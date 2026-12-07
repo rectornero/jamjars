@@ -454,7 +454,8 @@ func _ines_turn() -> void:
 				_log("You hopped down. Ines lets it go.")
 				return
 			var goal: Vector2i = s.cat if saw else s.last_seen
-			if not saw and s.ines == s.last_seen:
+			# she can't stand on a forbidden tile, so "next to where she saw you" is as close as she gets
+			if not saw and (s.ines == s.last_seen or _near(s.last_seen)):
 				s.mode = "routine"
 				_say("Where did you go?")
 				return
