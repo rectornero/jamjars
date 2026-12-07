@@ -9,6 +9,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const LightsOut := preload("res://scripts/lights_out.gd")
 const Closer := preload("res://scripts/closer.gd")
+const LN := preload("res://scripts/last_night.gd")
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -55,6 +56,7 @@ var _choices: VBoxContainer
 var _waiting_choice := false
 var _replay := false
 var _mini_title := ""
+var _last_key := ""
 var _new_leave_armed := false
 
 
@@ -86,7 +88,7 @@ func _ready() -> void:
 # --- Save -------------------------------------------------------------------
 
 func _load() -> void:
-	save = {"name": "", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "leaves": 1, "seed": randi() % 100000 + 1}
+	save = {"name": "", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "leaves": 1, "unchained": false, "leave_found": [], "seed": randi() % 100000 + 1}
 	if FileAccess.file_exists(SAVE):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 		if d is Dictionary:
@@ -369,10 +371,27 @@ func _pick_date() -> void:
 	_clear()
 	_music("home")
 	_bg("res://assets/bg/bridge.jpg", 0.6)
-	var head := _label("Evening %d of shore leave. Who will you ask out?" % (int(save.evenings) + 1), 28, f_title, C_PAPER)
+	var unch: bool = save.get("unchained", false)
+	var ev := int(save.evenings) + 1
+	if ev > LN.LEAVE_NIGHTS and not unch:
+		_leave_over()
+		return
+	var head := _label(("Evening %d of shore leave (time unchained). Who will you ask out?" % ev) if unch else ("Evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 28, f_title, C_PAPER)
 	head.position = Vector2(40, 24)
-	head.size = Vector2(1200, 40)
+	head.size = Vector2(900, 40)
 	root.add_child(head)
+	if unch:
+		var lb := _button("Spend the last night now", _last_night, false, 14)
+		lb.position = Vector2(1010, 24)
+		root.add_child(lb)
+	else:
+		var ub := _button("Unchain time", func():
+			save.unchained = true
+			_save()
+			_pick_date(), false, 14)
+		ub.tooltip_text = "Removes the %d-evening limit. You choose when the last night happens." % LN.LEAVE_NIGHTS
+		ub.position = Vector2(1080, 24)
+		root.add_child(ub)
 	var row := HBoxContainer.new()
 	row.position = Vector2(40, 84)
 	row.size = Vector2(1200, 560)
@@ -388,6 +407,70 @@ func _pick_date() -> void:
 	postc.size = Vector2(420, 30)
 	postc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(postc)
+
+
+func _leave_over() -> void:
+	_bg("res://assets/bg/beach_night.jpg", 0.5)
+	var v := _center_column(720)
+	var t := _label("Shore leave ends tomorrow.", 40, f_title, C_GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var b := _label("%d evenings gone. One night left on Halcyon Shore, and everyone you spent them with will be there." % LN.LEAVE_NIGHTS, 20, f_hand, C_PAPER)
+	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(b)
+	v.add_child(_button("Spend the last night", _last_night, true, 22))
+	v.add_child(_button("Unchain time: keep the leave going", func():
+		save.unchained = true
+		_save()
+		_pick_date(), false, 18))
+	v.add_child(_button("Back to title", _title, false, 16))
+
+
+func _last_night() -> void:
+	var pk: Array = LN.pick(save.ended, save.hearts, D.ORDER)
+	_last_key = pk[0]
+	_date_id = pk[1]
+	_place = "shore"
+	_gained = 0
+	_finale_choice = ""
+	_scene = LN.scene(_last_key, _date_id, D.CAST[_date_id].name)
+	_queue = _scene.steps.duplicate()
+	_build_date_screen()
+	_music("night")
+	_advance()
+
+
+func _leave_end() -> void:
+	var key := _last_key
+	_last_key = ""
+	var lf: Array = save.get("leave_found", [])
+	if not lf.has(key):
+		lf.append(key)
+	save["leave_found"] = lf
+	_save()
+	_clear()
+	_music("home")
+	_bg("res://assets/bg/beach_night.jpg", 0.6)
+	var v := _center_column(720)
+	var st := _label(LN.NAMES[key].to_upper(), 42, f_title, C_ROSE)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.add_theme_color_override("font_outline_color", C_PAPER)
+	st.add_theme_constant_override("outline_size", 5)
+	if not _reduced():
+		st.rotation_degrees = -3
+	v.add_child(st)
+	var l := _label("The end of shore leave no. %d. %d evenings, %d of %d shore leave endings found, %d of %d route endings." % [int(save.get("leaves", 1)), int(save.evenings), lf.size(), LN.ORDER.size(), found_count(), D.ORDER.size() * ENDING_KEYS.size()], 18, f_hand, C_PAPER)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	h.add_child(_button("Start a new shore leave", func():
+		_new_leave_armed = true
+		_new_leave(), true))
+	h.add_child(_button("Your shelf", _shelf, false, 16))
+	h.add_child(_button("Copy log card", func(): DisplayServer.clipboard_set("Contrary Quest: Our Place · shore leave %d · %s" % [int(save.get("leaves", 1)), LN.NAMES[key]]), false, 16))
+	v.add_child(h)
 
 
 func _date_card(id: String) -> Control:
@@ -836,6 +919,7 @@ func _lights_out() -> void:
 
 func _leave_date() -> void:
 	_box = null
+	_last_key = ""
 	_waiting_choice = false
 	if _replay:
 		_replay = false
@@ -846,6 +930,9 @@ func _leave_date() -> void:
 
 func _end_date() -> void:
 	_box = null
+	if _last_key != "":
+		_leave_end()
+		return
 	if _replay:
 		_replay = false
 		_shelf()
@@ -1007,6 +1094,12 @@ func _shelf() -> void:
 		var el := _label("%s: %s" % [D.CAST[id].name, ", ".join(parts)], 15, f_body, C_PAPER)
 		el.custom_minimum_size = Vector2(400, 0)
 		mem.add_child(el)
+	var lf: Array = save.get("leave_found", [])
+	mem.add_child(_label("Shore leave endings: %d of %d" % [lf.size(), LN.ORDER.size()], 20, f_title, C_GOLD))
+	for k in LN.ORDER:
+		var kl := _label(("♥ " + LN.NAMES[k]) if lf.has(k) else ("??? · " + LN.HINTS[k]), 14, f_body, C_PAPER if lf.has(k) else C_SOFT)
+		kl.custom_minimum_size = Vector2(400, 0)
+		mem.add_child(kl)
 	mem.add_child(_label("Hints: how many hearts you reach, your answer on the last night, and the way you've been with them (sweet, daring or teasing) all change the ending.", 14, f_hand, C_SOFT))
 	mem.add_child(_label("\nEvenings together: %d  ·  Shore leave no. %d" % [int(save.evenings), int(save.get("leaves", 1))], 16, f_hand, C_PAPER))
 	var nl := _button("Are you sure? Hearts and routes reset; keepsakes, Postcards and endings stay" if _new_leave_armed else "Start a new shore leave", _new_leave, _new_leave_armed, 14)
@@ -1028,6 +1121,8 @@ func _new_leave() -> void:
 	_new_leave_armed = false
 	for k in ["hearts", "step", "ended", "ending", "tones", "mg"]:
 		save[k] = {}
+	save["evenings"] = 0
+	save["unchained"] = false
 	save["notes_read"] = []
 	save["leaves"] = int(save.get("leaves", 1)) + 1
 	_save()

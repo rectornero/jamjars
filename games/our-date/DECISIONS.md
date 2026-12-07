@@ -81,3 +81,11 @@ The player character is written as an adult crewmate ("signed on just in time fo
   - A new interactive "Closer" beat (scripts/closer.gd) plays before Lights Out: three gestures with per-character reactions, a heartbeat that rises from 72 to 172 bpm, the vignette closing in, and a lamp going out.
   - Lights Out now has a bouncing, rocking ship, a DO NOT DISTURB sign, a gag for each character (banner flips to CLOSED, padlock clicks, cups clink, bell dings) and a clock that spins from 23:52 to 06:15.
   - All of it is our own device and nothing is explicit. The licence reasoning is unchanged from LIC-037.
+- **Shore leave calendar (Nero, card 16:45, "14 evenings, Unchain time"):** a shore leave lasts 14 evenings. Dates and games together each use an evening; the crew-evenings mode keeps its own count for now. After evening 14 comes the last night, scripts/last_night.gd, with 5 overall endings picked from how the routes ended:
+  - Someone to Come Home To: one Stay.
+  - A Very Busy Shore Leave: two or more Stays. A comic farewell dinner; nothing heavy.
+  - Slow Burn: a goodnight at the door.
+  - Good Company: only friends endings.
+  - The Pigeon's Plus-One: no route finished.
+
+  "Unchain time" removes the limit, per the studio rule, and adds a "Spend the last night now" button. A new shore leave resets the calendar. Test: tests/last_night_test.gd.
