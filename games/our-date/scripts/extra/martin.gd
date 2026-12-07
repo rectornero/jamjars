@@ -326,6 +326,7 @@ const ASKS_MORE := [
 			["Bless mine too, then", 0, [
 				["n", "He makes the smallest sign over your mug, completely solemn, and then ruins it by grinning."],
 				["s", "bright", "There. Warm and holy. Drink it before the Pigeon wants one."]]]]],
+		["s", "flustered", "I've spent my whole life noticing other people. Nobody ever kept a list of me before. I didn't know I'd been waiting for one."],
 		["s", "dozing", "Stay tonight? You can have the left pillow. It was always yours. I've ruled on it."],
 		["n", "You stay. He taps the deck twice, puts it away, and doesn't deal. The kettle clicks off on its own."],
 	],
@@ -339,6 +340,7 @@ const ASKS_MORE := [
 			["Bribe the Pigeon with one crumb", 0, [
 				["n", "The Pigeon takes the crumb, looks at you both for a long moment, and leaves. It promises nothing."],
 				["s", "flustered", "That wasn't silence. That was a down payment. We'll be paying that bird for years."]]]]],
+		["s", "neutral", "A priest belongs to the whole ship. That's the job, and I've never minded it. But I've never been one person's before. Out loud, where Mara can see. I'd like to stay that."],
 		["s", "flustered", "Walk me home? And then don't walk home. Stay. ...Sure thing?"],
 		["n", "Sure thing. You leave Mara a thank-you crumb on the plate and go to his cabin together."],
 	],
