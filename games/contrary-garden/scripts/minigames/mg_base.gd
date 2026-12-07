@@ -94,6 +94,11 @@ func draw_backdrop(title: String, help: String) -> void:
 		var t := float(i) / 20
 		draw_rect(Rect2(0, 720 * t, 1280, 37), Color("#3a2347").lerp(Color("#0f0814"), t))
 	draw_rect(Rect2(0, 560, 1280, 160), Color("#2b1d33"))
+	var soil = m._tile("soil") if m.spr.get("tiles", {}).has("tiles") else null
+	if soil != null:
+		for i in 16:
+			draw_texture_rect(soil, Rect2(i * 82, 560, 82, 82), false, Color(0.6, 0.5, 0.64))
+			draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 642, 82, 82), false, Color(0.42, 0.36, 0.48))
 	for i in 40:
 		draw_colored_polygon(PackedVector2Array([Vector2(i * 33, 560), Vector2(i * 33 + 6, 544), Vector2(i * 33 + 12, 560)]), Color("#160b1d"))
 	text(Vector2(28, 62), title, m.metal, 52, Color("#f1d6ff"))

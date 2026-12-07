@@ -443,6 +443,14 @@ func _draw_stage() -> void:
 	for k in 3:
 		var x: float = 240.0 + k * 400.0 + sin(m.t_total * 0.7 + k) * 60.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 20, 0), Vector2(x + 20, 0), Vector2(x + 170, 560), Vector2(x - 170, 560)]), Color(LILAC, 0.07))
+	# painted ground under the singers (v0.8)
+	var soil = m._tile("soil") if m.spr.get("tiles", {}).has("tiles") else null
+	if soil != null:
+		for i in 16:
+			draw_texture_rect(soil, Rect2(i * 82, 520, 82, 82), false, Color(0.62, 0.52, 0.66))
+			draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 602, 82, 82), false, Color(0.45, 0.38, 0.5))
+			draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 684, 82, 82), false, Color(0.35, 0.3, 0.4))
+		draw_rect(Rect2(0, 516, size.x, 6), Color("#160b1d"))
 	# crowd: horned skull silhouettes, headbanging on beats
 	for i in 26:
 		var x: float = 20.0 + i * 49.0

@@ -2224,7 +2224,11 @@ func _draw_neighbours() -> void:
 				r = Rect2(PLOT + Vector2(CELL * D.SIZE + 12, CELL * i), Vector2(CELL * 0.62, CELL))
 			else:
 				r = Rect2(PLOT + Vector2(CELL * i, -CELL * 0.62 - 12), Vector2(CELL, CELL * 0.62))
-			cv.draw_rect(r.grow(-3), Color("#d9c7e3") if n.id == "vex" else Color("#d8b8b0"))
+			var nt := _tile("soil_moss" if n.id == "vex" else "soil_deep") if not spr.get("tiles", {}).is_empty() else null
+			if nt != null:
+				cv.draw_texture_rect(nt, r.grow(-3), false, Color(0.78, 0.72, 0.86) if n.id == "vex" else Color(0.9, 0.78, 0.74))
+			else:
+				cv.draw_rect(r.grow(-3), Color("#d9c7e3") if n.id == "vex" else Color("#d8b8b0"))
 			var c: Dictionary = n.border[i]
 			if c.type == "plant":
 				_draw_plant(r.get_center() + Vector2(0, 10), c, 0.62, 0.0)

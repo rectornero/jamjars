@@ -23,16 +23,16 @@ const STEPS := [
 		"text": "You owe the garden [b]one[/b] gesture a day. You may add two more (Encores), but every touch costs stillness. When you're done, press [b]Bring the Night[/b]. After your third gesture you get a Dusk preview of what the night will do."},
 	{"open": "day:2", "goal": "sow", "mark": ["plate:sow"],
 		"title": "They fought. Good.",
-		"text": "Plants that touch [b]fight[/b] every night; the red bolts on the plot point at tonight's loser. A loser that lives earns a [b]scar[/b], and only scarred adults reach their final form. The number on each square is its stillness. Now [b]Sow[/b] a seed on an empty square, away from your plants: sowing shakes the whole 3 by 3."},
+		"text": "Plants that touch [b]fight[/b] every night; the red bolts on the plot point at tonight's loser. A loser that lives earns a [b]scar[/b], and only scarred adults reach their final form. The [b]3/7[/b] on a square means 3 still nights so far, 7 needed to grow up. Now [b]Sow[/b] a seed on an empty square, away from your plants: sowing shakes the whole 3 by 3."},
 	{"open": "after:sow", "goal": "listen", "mark": ["shed:listen"], "ok": "Got it",
 		"title": "Talk is free.",
-		"text": "Everything up in the [b]Shed[/b] (top right) is free and never touches a plant: [b]Listen[/b], the Herbarium, the Armoury, the Duel. Try Listen and click a plant. They have opinions about you."},
+		"text": "Everything up in the [b]Shed[/b] (top right) is free and never touches a plant: [b]Listen[/b], the Herbarium, the Armoury (seeds for notes), and [b]Games[/b] (quick minigames with your plants that pay Mulch). Try Listen and click a plant. They have opinions about you."},
 	{"open": "day:3", "goal": "abstain", "mark": ["abstain"], "ok": "Not today",
 		"title": "The most metal move.",
 		"text": "[b]Abstain[/b] skips the whole day: no gesture at all. You get three a season, and only before your first gesture of the day. Everything stays still, which is exactly the point."},
 	{"open": "day:4", "goal": "ok", "mark": [], "ok": "Thanks, Vex",
 		"title": "The Frost is coming.",
-		"text": "On night 40 the [b]Long Frost[/b] kills every seedling. Keep your [b]commission[/b] (in the letter below) alive through it, then the Gods of Death stage a Shout-Off. Press [b]I[/b] on any plant to see its full painted model. Help (top right) has the field manual. I was never here."},
+		"text": "On night 40 the [b]Long Frost[/b] kills every seedling. Keep your [b]commission[/b] (in the letter below) alive through it. Then the Gods of Death stage a [b]Shout-Off[/b]: your three loudest surviving plants against a Neighbour's. Grand, scarred, rare plants are loudest. Press [b]I[/b] on any plant to see its full painted model. Help (top right) has the field manual. I was never here."},
 ]
 
 var m
@@ -112,6 +112,10 @@ const TIPS := {
 	"dusk": "Sister Vex: Dusk. Your gestures are spent; the panel shows what the night will do. Look around, then Bring the Night.",
 	"frost": "Sister Vex: Five nights to the Long Frost. Every seedling dies on night 40. Keep your commission safe.",
 	"grown": "Sister Vex: It grew up because you left it alone. Remember that feeling.",
+	"fury": "Sister Vex: See the red thorn crown? You disturbed that square, so the plant is in Fury: it hits harder tonight, and a Fury win earns a scar.",
+	"seed": "Sister Vex: Every evolution shakes out a seed of its kind. Short of seeds? Sell grown plants at the Armoury for notes and buy crates.",
+	"games": "Sister Vex: Bored between gestures? Games (top right) lets one of your plants play a quick minigame. It pays Mulch and never touches the garden.",
+	"thirst": "Sister Vex: The blue dots on a square are its water. A plant with too few dots dies of thirst tonight. Baptise saves it, at a price.",
 }
 
 func _tips() -> void:
@@ -126,10 +130,19 @@ func _tips() -> void:
 		want = "fight"
 	elif not seen.has("frost") and g.day >= 35:
 		want = "frost"
+	elif not seen.has("thirst") and not m.night_prev.get("thirsty", []).is_empty():
+		want = "thirst"
+	elif not seen.has("seed") and g.events.size() > 0 and g.day >= 2:
+		want = "seed"
+	elif not seen.has("games") and g.day >= 6 and seen.size() >= 3:
+		want = "games"
 	else:
 		for c in g.cells:
 			if c.get("type", "") != "plant":
 				continue
+			if not seen.has("fury") and c.get("fury", 0) > 0 and not g.is_flower(c):
+				want = "fury"
+				break
 			if not seen.has("scar") and c.get("scars", 0) > 0:
 				want = "scar"
 				break
