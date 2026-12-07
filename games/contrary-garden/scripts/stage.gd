@@ -659,6 +659,22 @@ func _draw_verdict() -> void:
 		_text(Vector2(640, 300), "You brought nothing. Respect.", m.rocker, 30, BONE, true)
 	else:
 		_text(Vector2(640, 290), "Shout-Off %s %d - %d" % ["won" if sh.won() else "lost", sh.wins(), sh.losses()], m.rocker, 30, BONE, true)
+	# v0.8: your singers take a bow on the stage floor, and a win rains pastel petals
+	for i in sh.slots():
+		var c: Dictionary = sh.mine[i]
+		if not c.is_empty():
+			var won_v: bool = i < sh.verses.size() and sh.verses[i].get("win", false)
+			_plant(Vector2(250 + i * 390, 690), c, 1.25, false, 1.0 if won_v else 0.0)
+	if sh.won():
+		var cols := [MINT, LILAC, Color("#ffb38a"), Color("#f1d6ff")]
+		for i in 46:
+			var t: float = 0.0 if m.reduce_motion else m.t_total
+			var x := fmod(i * 97.3 + t * (14.0 + (i % 3) * 9.0), 1280.0)
+			var y := fmod(i * 53.1 + t * (55.0 + (i % 5) * 14.0), 720.0)
+			var rot := t * (1.0 + i % 4) + i
+			var q := Vector2.from_angle(rot) * 6.0
+			var q2 := q.orthogonal() * 0.5
+			draw_colored_polygon(PackedVector2Array([Vector2(x, y) + q, Vector2(x, y) + q2, Vector2(x, y) - q, Vector2(x, y) - q2]), Color(cols[i % 4], 0.85))
 	var fs := 84 if v != "MASTER CARETAKER" else int(84 + sin(m.t_total * 6.0) * 4)
 	if v == "MASTER CARETAKER":
 		for i in 18:

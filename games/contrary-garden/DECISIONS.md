@@ -193,3 +193,33 @@ build thread's. Fold this into DECISIONS.md when merging.
   all three inside the real main scene.
 
 Tune after playtest: ammo counts, course gaps, zone widths.
+
+## v0.8 polish pass (7 Dec, 16:00 to 16:20 UTC; Nero: "do as much as possible" before 19:00 Rome)
+
+- **Bugs fixed:**
+  - The Shout-Off buttons covered the rival's opening line. They now sit at the top right.
+  - Plant names in the Shout-Off hung over the pennants. They now sit on name plates.
+  - Shouted words covered faces. They now fly between the two singers.
+  - Toasts covered Sister Vex's strip and the overlays. They now appear at the foot of the dispatch panel and are hidden while the Herbarium, Inspect, the year's end, the Perfect Plant, the Armoury or the Shed is open.
+  - In the Armoury, the hint line sat under the new taller tabs.
+  - The stage cached its own sound players in the main game's list. After the stage was freed, this crashed (reported by the minigames thread). The stage now keeps its own players.
+- **Balance (sim, 600 years, careful bot, Assist on):** Grimgor's lift went from [1,0,0] to [1,-1,0]. The Shout-Off with Assist is now about 49% against Grimgor (was 33%) and 51% against Vex. A player who times their verses scores above that. The year win rate is unchanged at about 51 to 55%. Headbang now climbs 25% (was 35%), because Grim at 270 bpm was brutal for a seedling with one life.
+- **More Shout-Off content:**
+  - 14 shouts per type (was 8).
+  - More intros and lines for Grimgor and Vex.
+  - Hoarse, super heavy and verdict lines.
+  - New "verse won" and "forfeit" lines.
+  - A rival taunt before verses 2 and 3.
+  - Three variants per judge for each tier, picked from the year code. Everything is original and teen-rated, in the lore thread's canon (Marrow Country, Horn Tithe, Cold Vigil, Gardening Inquiry, greenhorn).
+- **Tutorial clarity:**
+  - "3/7" is explained as still nights so far and nights needed.
+  - The Shed step names Games and the Armoury.
+  - The last step says what the Shout-Off is and what makes a plant loud.
+  - New one-time tips from Vex: Fury (the red crown), seeds from evolution and the Armoury, thirst (the blue dots), and Games.
+- **Juice:**
+  - Painted soil under the Shout-Off stage, the Shed minigames and the Neighbours' strips.
+  - The title's hero sheet cycles through every species, 7 seconds each with a crossfade. It runs on play time, not the real clock.
+  - A lineup of your grandest known form of each plant rocks on the title soil.
+  - At the verdict your singers take a bow, and a Shout-Off win rains pastel petals.
+  - T opens the Shed from the title and the year's end, with last year's survivors.
+- **Music:** the music thread has no finished tracks yet (Suno sign-in pending), so the build still uses the code-synth sound.
