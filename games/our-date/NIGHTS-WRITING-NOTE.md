@@ -4,4 +4,4 @@ Base: claude/project-thread-1zx0yv. Only `NIGHTS` in scripts/extra/{wilhelm,mart
 
 Done: 2 new morning-after scenes per romance (5 each, was 3). main.gd picks `ns[cnt % ns.size()]`, so they slot in with no code change. Still off-screen; warmer and more grown-up (what last night meant, trust, care), nothing explicit.
 
-Not done (time ran out): ending lines (`FOCUS_ENDINGS`), `ASK_NIGHT`, night talks 4-10, `NOT_TONIGHT`. Not parse-tested in Godot: run tests under `timeout` before merging.
+Also: one warmer closing line added to each "intimacy" ending in `FOCUS_ENDINGS` (before the next ending key, so it plays near the end). Not done (time ran out): the other endings, `ASK_NIGHT`, night talks 4-10, `NOT_TONIGHT`. Not parse-tested in Godot: run tests under `timeout` before merging.

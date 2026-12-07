@@ -449,6 +449,7 @@ const FOCUS_ENDINGS := {
 		["s", "flustered", "I'm already here. You say 'come here' and I'm across the room before the words land. It's very undignified. I don't care at all."],
 		["n", "Mornings come late and slow, under one blanket that has, over the months, become entirely yours. He doesn't mind being cold on one side. He says it's a good ratio."],
 		["s", "bright", "Good morning. The arm's gone again. It's fine. It's had a wonderful life. It's spent most of it as your pillow."],
+		["s", "neutral", "Some nights I just lie awake listening to you breathe, and I think: I was built for carrying things. And then you hold me, and for once I'm the one being carried. ...Don't tell the crew. Tell me again instead."],
 	]},
 	"own": {"name": "Two Pairs of Hands", "steps": [
 		["n", "There's a sign over the Dock workbench now, painted in big careful letters: 'SMALL REPAIRS. Gentle hands. No job too tiny.' Underneath, smaller, in your handwriting: 'Tables by arrangement.'"],

@@ -433,6 +433,7 @@ const FOCUS_ENDINGS := {
 		["s", "bright", "I do not! ...What do I say? No. Don't tell me. Tell me in the morning. Tell me every morning."],
 		["n", "Martin, unasked, adds a line to the rota: HOSTESS UNAVAILABLE BEFORE NINE. He bets it never changes. It's the surest bet he's ever made."],
 		["s", "neutral", "How are you? The real answer. ...I know. I can always tell now. Come back here and tell me anyway."],
+		["s", "neutral", "Do you know what I write on the clipboard now, last thing at night? Nothing. I put it face down and come to bed. Whatever we are in the dark doesn't need a list. It needs you, and then more of you."],
 	]},
 	"own": {"name": "Both Parties Agree", "steps": [
 		["n", "The Constellation offers Aria a real treaty post: her own desk, her own hours, and somebody else at the front of the Hall. She reads the letter four times, then says yes on the first try."],

@@ -434,7 +434,8 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "Every night. 'May the deck be kind, the tea be warm, and may I never once count the nights.' I've kept my vow. I couldn't tell you how many there have been. Only that each one was the best one."],
 		["s", "dozing", "Mornings are my second favourite. You, warm, the bell knocked off the shelf again, and nobody getting up to fix it."],
 		["n", "He still loses count when you kiss him. He has stopped pretending to look for the number."],
-		["s", "flustered", "Rule three still stands: you get the warm side of the bunk forever. Every rule I've written since is the same one. It just says 'stay', {name}."]]},
+		["s", "flustered", "Rule three still stands: you get the warm side of the bunk forever. Every rule I've written since is the same one. It just says 'stay', {name}.",
+		["s", "neutral", "I used to think closeness was something you confessed. Now it's just where I live. Your hand on my back in the dark, telling me I'm allowed. Every night I'm allowed."]]},
 	"own": {"name": "Partners in the Parish", "steps": [
 		["n", "A year on. The chapel by the Dock has a new sign, painted by Martin and corrected twice by you: 'Order of the Open Ear. Confessions Tuesdays. Cards Thursdays. Quiet hour daily, no exceptions.'"],
 		["s", "bright", "The quiet hour was your idea. One hour a day when nobody kneels, nobody confesses and nobody asks me the odds. The flock loves it. Charlotte naps. Wilhelm knits."],

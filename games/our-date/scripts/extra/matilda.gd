@@ -440,6 +440,7 @@ const FOCUS_ENDINGS := {
 		["s", "bright", "One. You're very distracting. I haven't finished a kit check before noon in weeks. The rope has filed a formal grievance."],
 		["n", "She reaches past you, turns the lock one more click for luck, and pulls you back under the blanket."],
 		["s", "flustered", "Door's locked. Lamp's low. Nobody's coming and nobody's leaving. Best posting I ever had. Come here, {name}. I'm not finished memorising you."],
+		["s", "neutral", "I keep my guard up all day. Then the door shuts and I put it down at your feet, piece by piece, and you never once pick it up to look at it. You just pull me in. That's the whole secret. You just pull me in."],
 	]},
 	"own": {"name": "Two Signatures", "steps": [
 		["n", "A month later. A new sign hangs on a door on deck two: 'STORES AND SECURITY. MATILDA AND {name}. KNOCK TWICE.'"],
