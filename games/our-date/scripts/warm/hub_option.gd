@@ -15,7 +15,9 @@ var note := ""                 # small word after it ("favourite")
 var card_a := ""               # what the card says while this is under the pointer
 var card_b := ""
 var voice := false             # card_a is the person speaking
-var style := "chalk"           # chalk, tag, page, tape, burned, cloth, index, brass, chip, plain
+var style := "chalk"           # chalk, tag, page, tape, burned, cloth, index, brass, chip, plain, spot
+var tag_at := Vector2.INF      # spot: where its name tag sits (local), else under it
+var quiet := false             # spot: its words are already written in the picture (no ring, no tag)
 var pal: Dictionary = {}       # paper, ink, accent, dim, light
 var f_main: Font
 var f_small: Font
@@ -106,6 +108,8 @@ func _process(delta: float) -> void:
 ## The smallest box the title fits in at its own size (the note is extra: it turns into a dot when there
 ## is no room for the word). The hub grows a slot to this when a name is long or the text is larger.
 func wanted() -> Vector2:
+	if style == "spot":          # a thing in the picture: it is as big as the thing
+		return size
 	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "burned": 14.0, "cloth": 14.0, "index": 14.0, "brass": 30.0,
 		"chip": 12.0, "plain": 6.0}.get(style, 10.0)
 	if style == "chalk" and boxed:
@@ -138,6 +142,7 @@ func _draw() -> void:
 		"brass": _brass(hs)
 		"chip": _chip(hs)
 		"plain": _plain(hs)
+		"spot": _spot(hs)
 		_: _chalk(hs)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -380,6 +385,65 @@ func _brass(hs: Vector2) -> void:
 	_words(Vector2(hs.x - 14, hs.y), c("ink", "#f3e9d8"), 6.0)
 	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
 	_focus_ring(hs, c("brass", "#c49a52"))
+
+
+## A thing in the painted place (the screen is the place): nothing drawn on it at rest but a small
+## soft mark, so it can be found; pointed at, its edge glows and its name hangs on a small tag.
+func _spot(hs: Vector2) -> void:
+	var glow := c("light", "#f0c27a")
+	var ink := c("card_ink", "#f3e9d8")
+	var a := 0.5 if blocked else 1.0
+	var e := maxf(_h, lit * 0.6)
+	if e > 0.02:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(glow, 0.07 * e)
+		sb.set_corner_radius_all(10)
+		sb.border_color = Color(glow, 0.85 * e * a)
+		sb.set_border_width_all(2)
+		sb.shadow_color = Color(glow, 0.35 * e)
+		sb.shadow_size = int(10.0 * e)
+		sb.anti_aliasing = true
+		draw_style_box(sb, Rect2(-hs, hs * 2.0))
+	if quiet:
+		if show_num and num > 0 and num <= 9:
+			draw_string(f_small, Vector2(hs.x - 14.0, -hs.y + size_small + 4.0), str(num), HORIZONTAL_ALIGNMENT_LEFT, -1, size_small, Color(ink, 0.9))
+		if has_focus() or (contrast and _on):
+			draw_rect(Rect2(-hs - Vector2(3, 3), hs * 2.0 + Vector2(6, 6)), Color(glow, 0.9), false, 2.0)
+		return
+	# the mark: a small ring at its top, breathing slowly
+	var m := Vector2(0, -hs.y + 10.0)
+	var br := 0.0 if reduced else 0.5 + 0.5 * sin(Time.get_ticks_msec() / 700.0 + _seed)
+	draw_circle(m, 7.0, Color(0, 0, 0, 0.35 * (1.0 - _h)))
+	draw_arc(m, 5.5 + br * 1.5, 0, TAU, 20, Color(glow, (0.55 + 0.3 * br) * a * (1.0 - 0.6 * _h)), 2.0, true)
+	if lit > 0.3:
+		draw_circle(m, 3.0, Color(c("accent", "#d9757e"), 0.9))
+	if show_num and num > 0 and num <= 9:
+		draw_string(f_small, m + Vector2(-4, 5), str(num), HORIZONTAL_ALIGNMENT_LEFT, -1, size_small, Color(ink, 0.9))
+	# the name tag, while pointed at (or always when the keys are in use)
+	if _h > 0.02 or show_num or has_focus():
+		var tsz := f_main.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_main)
+		var osz := Vector2.ZERO if over == "" else f_small.get_string_size(over, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small)
+		var w := maxf(tsz.x, osz.x) + 24.0
+		var hh := f_main.get_height(size_main) + (size_small + 2.0 if over != "" else 0.0) + 10.0
+		var at := (tag_at - hs) if tag_at != Vector2.INF else Vector2(0, hs.y + 6.0 + hh * 0.5)
+		var r := Rect2(at - Vector2(w, hh) * 0.5, Vector2(w, hh))
+		var vis := maxf(_h, 0.85 if (show_num or has_focus()) else 0.0)
+		var sb2 := StyleBoxFlat.new()
+		sb2.bg_color = Color(c("card", "#1c1019"), 0.9 * vis)
+		sb2.set_corner_radius_all(int(hh * 0.5))
+		sb2.border_color = Color(glow, 0.6 * vis)
+		sb2.set_border_width_all(1)
+		sb2.anti_aliasing = true
+		draw_style_box(sb2, r)
+		var y := r.position.y + 5.0
+		if over != "":
+			draw_string(f_small, Vector2(r.position.x, y + f_small.get_ascent(size_small)), over, HORIZONTAL_ALIGNMENT_CENTER, w, size_small, Color(ink, 0.65 * vis * a))
+			y += size_small + 2.0
+		draw_string(f_main, Vector2(r.position.x, y + f_main.get_ascent(size_main)), title, HORIZONTAL_ALIGNMENT_CENTER, w, size_main, Color(ink, vis * a))
+		if note != "":
+			draw_string(f_small, Vector2(r.position.x, r.end.y + size_small + 2.0), note, HORIZONTAL_ALIGNMENT_CENTER, w, size_small, Color(c("note", "#e8c58a"), vis * a))
+	if has_focus() or (contrast and _on):
+		draw_rect(Rect2(-hs - Vector2(3, 3), hs * 2.0 + Vector2(6, 6)), Color(glow, 0.9), false, 2.0)
 
 
 func _chip(hs: Vector2) -> void:

@@ -25,7 +25,8 @@ func _shot(p: String) -> void:
 	print("saved ", p)
 
 
-func _evening(id: String, open: bool) -> void:
+func _evening(id: String, open: bool, scene := "together") -> void:
+	main.save["hub_scene"] = {id: scene}
 	main.save.name = "Robin"
 	main.save.hearts[id] = 10 if open else 5
 	main.save["nights"] = {id: 2} if open else {}
@@ -64,7 +65,10 @@ func _process(_d: float) -> bool:
 			_add(2, func(): Input.warp_mouse(Vector2(640, 700)); _evening(id, false))
 			_add(70, func(): _point("go", true))
 			_add(50, func(): _shot("/tmp/hub_live_%s_a.png" % id))
-			_add(2, func(): Input.warp_mouse(Vector2(640, 700)); _evening(id, true))
+			_add(2, func(): Input.warp_mouse(Vector2(640, 700)); _evening(id, false, "life"))
+			_add(50, func(): _point("help"))
+			_add(40, func(): _shot("/tmp/hub_live_%s_life.png" % id))
+			_add(2, func(): Input.warp_mouse(Vector2(640, 700)); _evening(id, true, "rest"))
 			_add(40, func(): _point("night"))
 			_add(60, func(): _shot("/tmp/hub_live_%s_b.png" % id))
 		_add(2, func(): Input.warp_mouse(Vector2(640, 700)); _evening("clem", false))

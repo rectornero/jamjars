@@ -44,7 +44,8 @@ func _page() -> Control:
 	return h if h != null and is_instance_valid(h) and not h.is_queued_for_deletion() and h.is_inside_tree() else null
 
 
-func _save_for_clem(open: bool) -> void:
+func _save_for_clem(open: bool, scene := "together") -> void:
+	main.save["hub_scene"] = {"clem": scene}
 	main.save.name = "Robin"
 	main.save.hearts = {"clem": 9 if open else 2}
 	main.save.needs = {}
@@ -80,13 +81,23 @@ func _process(_d: float) -> bool:
 				if o.kind == "go":
 					gos += 1
 			check(gos == main.D.PLACE_ORDER.size(), "clem: one option per place (%d)" % gos)
-			for k in ["help", "rest", "mini", "night", "back", "list"]:
+			for k in ["move", "back", "list"]:
 				check(_opt(hub, k) != null, "clem: has %s" % k)
 			var nums: Array = []
+			var moves := 0
 			for o in hub.options:
 				if o.num > 0:
 					nums.append(o.num)
-			check(nums.size() == gos + 4 and nums.max() <= 9, "clem: numbered 1..%d" % nums.size())
+				if o.kind == "move":
+					moves += 1
+			check(moves == 2, "clem: the together place has a way to each of the other two (%d)" % moves)
+			check(nums.size() == gos + moves and nums.max() <= 9, "clem: numbered 1..%d" % nums.size())
+			# her life place holds help and the game; her rest place holds rest and the night
+			hub.go_to("life")
+			check(_opt(hub, "help") != null and _opt(hub, "mini") != null and _opt(hub, "go") == null, "clem: her life place has help and the game")
+			hub.go_to("rest")
+			check(_opt(hub, "rest") != null and _opt(hub, "night") != null, "clem: her rest place has rest and the night")
+			check(String(main.save.get("hub_scene", {}).get("clem", "")) == "rest", "clem: the place you walked to is remembered")
 			# 2. the night is closed: choosing it says why, in her voice, and goes nowhere
 			var n := _opt(hub, "night")
 			check(n.blocked, "clem: night blocked when the gate is closed")
@@ -119,7 +130,7 @@ func _process(_d: float) -> bool:
 			check(_page() != null, "room view: back in the room")
 			check(not bool(main.save.get("hub_list", false)), "room view: remembered")
 			# 5. an open night goes to main's own night (number key)
-			_save_for_clem(true)
+			_save_for_clem(true, "rest")
 			main._pick_place("clem")
 			stage = 4
 			wait_until = f + 2
@@ -136,7 +147,7 @@ func _process(_d: float) -> bool:
 		5:
 			check(main._kind == "night", "clem open: number key starts the night (kind %s)" % main._kind)
 			# 6. help goes to main's own care scene
-			_save_for_clem(false)
+			_save_for_clem(false, "life")
 			main._pick_place("clem")
 			stage = 6
 			wait_until = f + 2
@@ -149,6 +160,7 @@ func _process(_d: float) -> bool:
 		7:
 			check(main._kind == "help", "clem: Help starts her care scene (kind %s)" % main._kind)
 			# 7. a date at her favourite place
+			main.save["hub_scene"] = {"clem": "together"}
 			main._pick_place("clem")
 			stage = 8
 			wait_until = f + 2
@@ -203,29 +215,32 @@ func _layout() -> void:
 	for id in Stub.NAMES:
 		for sc in [1.0, 1.25, 1.5]:
 			for open in [false, true]:
-				var hub: Control = Hub.new()
-				hub.size = Vector2(1280, 720)
-				hub.setup(Stub.ctx(id, open), Stub.fonts(), false, sc, false)
-				root.add_child(hub)
-				var screen := Rect2(0, 0, 1280, 720)
-				var head: Rect2 = hub.figure.head()
-				var rects: Array = []
-				for o in hub.options:
-					var r := Rect2(o.position, o.size)
-					check(screen.encloses(r), "%s x%.2f: %s '%s' on screen %s" % [id, sc, o.kind, o.title, r])
-					if o.kind in ["go", "help", "rest", "mini", "night"]:
-						check(not r.grow(-4).intersects(head), "%s x%.2f: %s '%s' clear of the face" % [id, sc, o.kind, o.title])
-						var want: Vector2 = o.wanted()
-						check(want.x <= r.size.x + 1.0 or o.size_main <= 14, "%s x%.2f: '%s' fits (%d < %d)" % [id, sc, o.title, int(r.size.x), int(want.x)])
-						rects.append([o, r])
-				for a in rects.size():
-					for b in range(a + 1, rects.size()):
-						var ra: Rect2 = rects[a][1]
-						var rb: Rect2 = rects[b][1]
-						var inter := ra.intersection(rb)
-						var small := minf(ra.get_area(), rb.get_area())
-						check(inter.get_area() < 0.2 * small, "%s x%.2f: '%s' and '%s' overlap %d%%" % [id, sc, rects[a][0].title, rects[b][0].title, int(100.0 * inter.get_area() / small)])
-				hub.free()
+				for place in ["life", "together", "rest"]:
+					var hub: Control = Hub.new()
+					hub.size = Vector2(1280, 720)
+					var cx: Dictionary = Stub.ctx(id, open)
+					cx["scene"] = place
+					hub.setup(cx, Stub.fonts(), false, sc, false)
+					root.add_child(hub)
+					var screen := Rect2(0, 0, 1280, 720)
+					var head: Rect2 = hub.figure.head()
+					var rects: Array = []
+					for o in hub.options:
+						var r := Rect2(o.position, o.size)
+						check(screen.encloses(r), "%s x%.2f: %s '%s' on screen %s" % [id, sc, o.kind, o.title, r])
+						if o.kind in ["go", "help", "rest", "mini", "night"]:
+							check(not r.grow(-4).intersects(head), "%s x%.2f: %s '%s' clear of the face" % [id, sc, o.kind, o.title])
+							var want: Vector2 = o.wanted()
+							check(want.x <= r.size.x + 1.0 or o.size_main <= 14, "%s x%.2f: '%s' fits (%d < %d)" % [id, sc, o.title, int(r.size.x), int(want.x)])
+							rects.append([o, r])
+					for a in rects.size():
+						for b in range(a + 1, rects.size()):
+							var ra: Rect2 = rects[a][1]
+							var rb: Rect2 = rects[b][1]
+							var inter := ra.intersection(rb)
+							var small := minf(ra.get_area(), rb.get_area())
+							check(inter.get_area() < 0.2 * small, "%s x%.2f: '%s' and '%s' overlap %d%%" % [id, sc, rects[a][0].title, rects[b][0].title, int(100.0 * inter.get_area() / small)])
+					hub.free()
 
 
 func _done() -> bool:

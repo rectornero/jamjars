@@ -15,6 +15,7 @@ extends Control
 ##   "outfits": [ids], "outfit": id, "outfit_labels": {id: label},
 ##   "figures": {"neutral": path, "bright": ..., "flustered": ..., "dozing": ...},
 ##   "lines": {"hello": [...], "closed": "...", "open": "..."}   (optional, overrides the room's own)
+##   "scene": "life" | "rest" | "together"   (which of their three places; scenes only, see scene_room.gd)
 ## }
 
 signal go_out(place_id: String)
@@ -25,10 +26,14 @@ signal outfit(outfit_id: String)
 signal back
 signal list_view
 signal sound(sfx_name: String, pitch: float)
+signal moved(scene: String)      # walked to another of their places (warm.gd remembers it)
 
 const Option := preload("res://scripts/warm/hub_option.gd")
 const Figure := preload("res://scripts/warm/hub_figure.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
+## Every person is drawn as three places, one need each (WARM-UI.md, "The screen is the place").
+const SCENE_ROOM := "res://scripts/warm/scene_room.gd"
+## The earlier code-drawn rooms: their palettes, fonts and lines are still used by the scenes.
 const ROOMS := {
 	"clem": "res://scripts/warm/rooms/room_clem.gd",
 	"delia": "res://scripts/warm/rooms/room_delia.gd",
@@ -74,6 +79,12 @@ static func has_room(room_id: String) -> bool:
 	return ROOMS.has(room_id) and ResourceLoader.exists(ROOMS[room_id])
 
 
+static func room_script(room_id: String) -> String:
+	if ResourceLoader.exists(SCENE_ROOM) and load(SCENE_ROOM).has_scenes(room_id):
+		return SCENE_ROOM
+	return ROOMS[room_id]
+
+
 func setup(p_ctx: Dictionary, p_fonts: Dictionary, p_reduced := false, p_scale := 1.0, p_contrast := false) -> void:
 	ctx = p_ctx
 	fonts = p_fonts
@@ -111,7 +122,7 @@ func _line(k: String, fallback: Variant = "") -> Variant:
 
 func _build() -> void:
 	var rid := String(ctx.get("room", ctx.get("id", "")))
-	room = load(ROOMS[rid]).new()
+	room = load(room_script(rid)).new()
 	room.ctx = ctx
 	room.fonts = fonts
 	room.reduced = reduced
@@ -278,9 +289,30 @@ func _build_options() -> void:
 		_slot(o, slots[i])
 		o.title = _caps(String(pl.name))
 		o.note = "favourite" if bool(pl.get("fav", false)) else ""
+		o.quiet = style == "spot"      # the place names are written on the board in the picture
 		o.card_a = String(pl.get("line", ""))
 		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]
 		_add(o)
+	if lay.has("help"):
+		_build_help(lay, style)
+	if lay.has("rest"):
+		_build_rest(lay, style)
+	if lay.has("mini"):
+		_build_mini(lay, style)
+	if lay.has("night"):
+		_build_night(lay, style)
+	for ex in lay.get("exits", []):
+		var e := _opt("move", String(ex.scene), style)
+		_slot(e, ex)
+		e.title = String(ex.title)
+		e.over = "WALK TO"
+		e.card_a = String(ex.get("line", ex.title))
+		e.card_b = String(ex.get("what", ""))
+		_add(e)
+	_build_corner(name)
+
+
+func _build_help(lay: Dictionary, style: String) -> void:
 	var h := _opt("help", "", style)
 	_slot(h, lay.help)
 	h.over = "HELP"
@@ -288,6 +320,9 @@ func _build_options() -> void:
 	h.card_a = "Look after their own life tonight."
 	h.card_b = "Raises their own needs a lot. Closeness a little."
 	_add(h)
+
+
+func _build_rest(lay: Dictionary, style: String) -> void:
 	var r := _opt("rest", "", style)
 	_slot(r, lay.rest)
 	r.over = "REST"
@@ -295,6 +330,9 @@ func _build_options() -> void:
 	r.card_a = "Let them rest tonight."
 	r.card_b = "Raises their rest a lot. Closeness a little."
 	_add(r)
+
+
+func _build_mini(lay: Dictionary, style: String) -> void:
 	var mi: Dictionary = ctx.get("mini", {})
 	var m := _opt("mini", "", style)
 	_slot(m, lay.mini)
@@ -304,6 +342,9 @@ func _build_options() -> void:
 	m.card_a = ("Already played %s this week." % String(mi.get("name", "it"))) if m.blocked else String(mi.get("label", ""))
 	m.card_b = "Ask again after your next date." if m.blocked else "A small game together. Closeness grows a little."
 	_add(m)
+
+
+func _build_night(lay: Dictionary, style: String) -> void:
 	var g: Dictionary = ctx.get("gate", {})
 	var n := _opt("night", "", style)
 	_slot(n, lay.night)
@@ -337,7 +378,10 @@ func _build_options() -> void:
 			n.card_a = String(_line("closed", "Not tonight."))
 		n.card_b = "  ·  ".join(parts)
 	_add(n)
-	# the common corner: the same place in every room
+
+
+## The common corner: the same place in every room.
+func _build_corner(name: String) -> void:
 	var outfits: Array = ctx.get("outfits", [])
 	var x := 1262.0
 	var lv := _opt("list", "", "chip")
@@ -366,7 +410,7 @@ func _build_options() -> void:
 	_add(b)
 	var num := 1
 	for o in options:
-		if o.kind in ["go", "help", "rest", "mini", "night"]:
+		if o.kind in ["go", "help", "rest", "mini", "night", "move"]:
 			o.num = num
 			num += 1
 
@@ -379,7 +423,7 @@ func _add(o: Control) -> void:
 
 ## A long name (or bigger text) gets a bigger slot: lists grow to the right, loose things about their middle.
 func _grow(o: Control) -> void:
-	if o.style in ["chip", "plain"]:
+	if o.style in ["chip", "plain", "spot"]:
 		return
 	var want: Vector2 = o.wanted()
 	var r := Rect2(o.position, o.size)
@@ -441,6 +485,7 @@ func _on_pressed(o: Control) -> void:
 		"rest": care.emit("rest")
 		"mini": minigame.emit()
 		"night": night.emit()
+		"move": go_to(o.key)
 		"back": back.emit()
 		"list": list_view.emit()
 		"wear":
@@ -448,9 +493,23 @@ func _on_pressed(o: Control) -> void:
 			outfit.emit(String(all[(all.find(String(ctx.get("outfit", ""))) + 1) % all.size()]))
 
 
+## Walk to another of their places: the page is built again around it.
+func go_to(scene: String) -> void:
+	ctx["scene"] = scene
+	moved.emit(scene)
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	options.clear()
+	spots.clear()
+	_hot = null
+	_keys = false
+	_build()
+
+
 func _card_for(o: Control) -> void:
 	var second: String = o.card_b
-	if fscale > 1.25 and o.kind in ["go", "help", "rest", "mini", "night"]:
+	if fscale > 1.25 and o.style != "spot" and o.kind in ["go", "help", "rest", "mini", "night", "move"]:
 		second = "%s.%s" % [String(o.title).capitalize() if bool(_th.get("caps", false)) else o.title, (" " + second) if second != "" else ""]
 	card.show_for(o.card_a, second, Rect2(o.position, o.size), o.voice)
 
