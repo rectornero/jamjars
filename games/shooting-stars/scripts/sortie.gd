@@ -73,6 +73,7 @@ var flash := 0.0
 var banner_t := 3.0
 var banner_txt := ""
 var cutin_t := 0.0
+var hurt_flash := 0.0
 
 
 func setup(p: Dictionary) -> void:
@@ -158,6 +159,7 @@ func _process(dt: float) -> void:
 	banner_t -= dt
 	shake = maxf(0.0, shake - dt * 30.0)
 	flash = maxf(0.0, flash - dt * 3.0)
+	hurt_flash = maxf(0.0, hurt_flash - dt * 2.0)
 	_move_player(dt)
 	_fire(dt)
 	_spawn(dt)
@@ -592,6 +594,8 @@ func _damage(f: Dictionary, amt: float) -> void:
 		_sfx("pop" if not f.boss else "boss_down")
 		if f.boss:
 			boss_dead_t = t
+			banner_txt = "STAR CAUGHT\n%s is down. Terasparks are flying to you." % String(stage.boss_name)
+			banner_t = 2.2
 			shake = 14.0
 			for b in bullets:
 				if b.enemy: b.life = 0.0
@@ -612,6 +616,7 @@ func _hurt() -> void:
 		return
 	hull -= 1
 	hits_taken += 1
+	hurt_flash = 0.0 if reduce_motion else 0.5
 	no_hit_t = 0.0
 	ramp = 0.0
 	invuln = 1.4
@@ -827,6 +832,8 @@ func _draw() -> void:
 		draw_string(font, fl.p + Vector2(-80, 0), fl.t, HORIZONTAL_ALIGNMENT_CENTER, 160 if fl.t.length() < 20 else 520, 16, Color(fl.col, minf(1.0, fl.life * 2)))
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, W, H), Color(1, 0.95, 0.85, flash * 0.35))
+	if hurt_flash > 0.0:
+		draw_rect(Rect2(0, TOP, W, H - TOP), Color(1, 0.2, 0.25, hurt_flash * 0.35))
 	draw_set_transform(Vector2.ZERO)
 	_draw_hud()
 
