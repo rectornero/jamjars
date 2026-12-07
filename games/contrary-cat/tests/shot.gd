@@ -51,6 +51,13 @@ func _run() -> void:
 	main._close_overlay()
 	main._snap_draw()
 	await _snap("07_week2_vacuum")
+	# end of week 2
+	main.house.week.day = 13
+	main.house.start_day()
+	while not main.house.s.over:
+		main.house.act("loaf")
+	main.show_week_end()
+	await _snap("08_week_end")
 	main.gacha.add_resource("smug", 40)
 	main._show_parcel()
 	await _snap("06_parcel")

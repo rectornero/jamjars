@@ -1414,6 +1414,7 @@ func _replay_day() -> void:
 
 
 func show_week_end() -> void:
+	ui.visible = false
 	var wt: Dictionary = house.week_total()
 	save.weeks = int(save.weeks) + 1
 	save.best = maxi(int(save.best), int(wt.done))
@@ -1422,6 +1423,10 @@ func show_week_end() -> void:
 	var v := _vbox(p, 12)
 	_label(v, "Week %d is over" % wt.week, 22, C_SOFT, title_font, true)
 	_label(v, wt.verdict, 48, C_BLOOD, metal_font, true)
+	var art := Control.new()
+	art.custom_minimum_size = Vector2(700, 190)
+	art.draw.connect(_draw_end_art.bind(art, wt.key))
+	v.add_child(art)
 	_label(v, "%d of %d Wants  ·  %d Smug earned" % [wt.done, wt.of, wt.smug], 18, C_INK, null, true)
 	_label(v, "Ines's last note: \"%s\"" % wt.note, 15, C_VOID)
 	var row := _row(v)
@@ -1430,6 +1435,54 @@ func show_week_end() -> void:
 	_btn(row, "Start over" if not house.game_over() else "Start a new game", _new_week, house.game_over(), 220)
 	_btn(row, "The Mystery Parcel", _show_parcel, false, 220)
 	_btn(row, "Title", show_title, false, 140)
+
+
+## The end-of-week picture: Ines on the sofa, the cat where it wants to be, the House Rules on the floor.
+func _draw_end_art(c: Control, key: String) -> void:
+	var w := 700.0
+	c.draw_rect(Rect2(0, 0, w, 190), Color("#f6e2d4"))
+	c.draw_rect(Rect2(0, 0, w, 60), Color("#f1cdb9"))
+	for i in 14:
+		c.draw_line(Vector2(25 + i * 50, 0), Vector2(25 + i * 50, 60), Color("#ecc3ad"), 6)
+	c.draw_rect(Rect2(0, 60, w, 6), C_PAPER)
+	# window with a moon
+	c.draw_rect(Rect2(500, 10, 120, 44), Color("#3b2a5a"))
+	c.draw_circle(Vector2(590, 28), 10, Color("#fff1b8"))
+	c.draw_rect(Rect2(500, 10, 120, 44), C_INK, false, 3)
+	# sofa
+	c.draw_rect(Rect2(160, 70, 340, 60), Color("#9a7cb8"))
+	c.draw_rect(Rect2(150, 110, 360, 50), Color("#b79bd0"))
+	c.draw_rect(Rect2(150, 110, 360, 50), C_INK, false, 3)
+	# Ines, sitting
+	var ip := Vector2(300, 100)
+	c.draw_rect(Rect2(ip + Vector2(-24, 0), Vector2(48, 44)), Color("#9fd4b3"))
+	c.draw_rect(Rect2(ip + Vector2(-8, 0), Vector2(16, 44)), C_PEACH)
+	c.draw_circle(ip + Vector2(0, -18), 20, Color("#f2c9a8"))
+	c.draw_arc(ip + Vector2(0, -22), 20, PI, TAU, 16, Color("#4a2b3a"), 10)
+	c.draw_circle(ip + Vector2(0, -44), 10, Color("#4a2b3a"))
+	c.draw_arc(ip + Vector2(-7, -18), 3, PI + 0.3, TAU - 0.3, 6, C_INK, 2)
+	c.draw_arc(ip + Vector2(7, -18), 3, PI + 0.3, TAU - 0.3, 6, C_INK, 2)
+	c.draw_arc(ip + Vector2(0, -8), 6, 0.3, PI - 0.3, 8, C_INK, 2)
+	# the cat: on her lap if the week went well, on the sofa's top otherwise (still contrary)
+	var cp := ip + Vector2(0, 22) if key != "low" else Vector2(440, 64)
+	c.draw_circle(cp + Vector2(-10, 4), 16, C_INK)
+	c.draw_circle(cp + Vector2(10, 4), 16, C_INK)
+	c.draw_circle(cp + Vector2(16, -12), 13, C_INK)
+	c.draw_colored_polygon(PackedVector2Array([cp + Vector2(6, -18), cp + Vector2(8, -34), cp + Vector2(16, -22)]), C_INK)
+	c.draw_colored_polygon(PackedVector2Array([cp + Vector2(18, -22), cp + Vector2(26, -34), cp + Vector2(28, -14)]), C_INK)
+	c.draw_line(cp + Vector2(10, -13), cp + Vector2(15, -13), C_EYE, 2)
+	c.draw_line(cp + Vector2(19, -13), cp + Vector2(24, -13), C_EYE, 2)
+	c.draw_polyline(PackedVector2Array([cp + Vector2(-24, 6), cp + Vector2(-38, -6), cp + Vector2(-34, -20)]), C_INK, 6, true)
+	# the House Rules, crumpled on the floor
+	var rp := Vector2(560, 150)
+	c.draw_colored_polygon(PackedVector2Array([rp, rp + Vector2(70, -8), rp + Vector2(76, 26), rp + Vector2(4, 32)]), Color("#fff8c9"))
+	c.draw_line(rp + Vector2(10, 10), rp + Vector2(64, 4), C_BLOOD, 2)
+	c.draw_line(rp + Vector2(10, 18), rp + Vector2(60, 13), C_SOFT, 1)
+	c.draw_line(rp + Vector2(4, 30), rp + Vector2(76, -6), C_BLOOD, 3)
+	c.draw_rect(Rect2(0, 0, w, 190), C_INK, false, 3)
+	# a little box in the corner, of course
+	c.draw_rect(Rect2(40, 130, 70, 46), Color("#d6ac78"))
+	c.draw_rect(Rect2(40, 130, 70, 46), C_INK, false, 2)
 
 
 func show_help() -> void:
