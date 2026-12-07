@@ -262,7 +262,7 @@ const SHED := [
 	["listen", "Listen", "Free and unlimited: click a plant to hear what it thinks of you. Touches nothing. (L)"],
 	["herb", "Herbarium", "Every species, its forms, trait, wild riddle and anthem. (H)"],
 	["armoury", "Armoury", "Madam Kettlebrand's stall: sell evolved plants for Mulch, buy seed crates. (K)"],
-	["duel", "Duel", "Thorn Duel, a quick minigame. Pays Mulch, never touches your garden. (T)"],
+	["duel", "Games", "Six quick minigames played with a plant from your garden. They pay Mulch and never touch the garden. (T)"],
 	["gear", "Settings", "Text size, motion, plant style, the Oath."],
 	["help", "Help", "The field manual, and the First Week again. (F1)"],
 ]
