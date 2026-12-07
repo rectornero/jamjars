@@ -115,7 +115,7 @@ The player character is written as an adult crewmate ("signed on just in time fo
 - **Safety (test thread, 17:12):**
   - Closer no longer shows a face close-up. It frames two code-drawn hands and a large lamp.
   - "Not tonight after all" is always available in Closer. It costs nothing: on the finale it becomes the goodnight-kiss ending, and on a night it becomes a cup of tea.
-- **Warm Night (Nero 16:59, "our own way is colder"):** scripts/warm_night.gd replaces Lights Out in play. It shows a painted cabin, a lamp glow, a soft bounce, hearts rising in the character's colour, one tender object per character and a cosy dawn. Licence row OD-022 / studio LIC-0xx (vs NSO).
+- **Warm Night (Nero 16:59, "our own way is colder"):** scripts/warm_night.gd replaces Lights Out in play. It shows a painted cabin, a lamp glow, a soft bounce, hearts rising in the character's colour, one tender object per character and a cosy dawn. Licence row OD-022 / studio LIC-039 (vs NSO).
 - **QA fixes:**
   - Leaving a date rolls back that evening's hearts.
   - The epilogue only follows a Stay, not a Not yet.
