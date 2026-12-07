@@ -24,11 +24,12 @@ func _init() -> void:
 				var sp: String = D.STARTER_SPECIES[g.rng.randi_range(0, 2)]
 				if g.can_do(gest, p, sp) == "":
 					g.act(gest, p, sp)
+					g.end_day()
 					done = true
 					break
 			if not done:
 				if not g.abstain():
-					g.act("stone", Vector2i(0, 0)) if g.can_do("stone", Vector2i(0, 0)) == "" else g._night()
+					(g.act("stone", Vector2i(0, 0)) and g.end_day()) if g.can_do("stone", Vector2i(0, 0)) == "" else g._night()
 			evolutions += g.events.size()
 			deaths += g.deaths.size()
 			for c in g.cells:

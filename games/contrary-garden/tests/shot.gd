@@ -19,12 +19,14 @@ func _process(_d: float) -> bool:
 				for x in 6:
 					if not done and g.can_do("sow", Vector2i(x, y), "thistle") == "" and (x + y) % 3 == 0:
 						g.act("sow", Vector2i(x, y), "thistle")
+						g.end_day()
 						done = true
 			if not done:
 				g.abstain()
 		for i in 6:
-			g.abstain() if g.abstains > 0 else g.act("stone", Vector2i(5, 5)) if g.can_do("stone", Vector2i(5,5)) == "" else g._night()
-		main.hover = Vector2i(2, 2)
+			g.abstain() if g.abstains > 0 else g._night()
+		g.act("sow", Vector2i(1, 2), "daisy")
+		main.hover = Vector2i(1, 1)
 		main.gesture = "sow"
 		main._refresh()
 	if step == 40:

@@ -19,6 +19,7 @@ func _init() -> void:
 				var p := Vector2i(x, y)
 				if sown < 2 and g.at(p).type == "empty" and ((g.stones_beside(p) >= 1) == wantA) and g.can_do("sow", p, sp) == "":
 					g.act("sow", p, sp)
+					g.end_day()
 					sown += 1
 		while not g.over:
 			# find the plant most at risk of thirst
@@ -37,12 +38,14 @@ func _init() -> void:
 							worst = p
 			if worst_v <= 0 and worst.x >= 0:
 				g.act("baptise", worst)
+				g.end_day()
 			elif g.abstains > 0:
 				g.abstain()
 			else:
 				# touch the least valuable square: raise a stone in a corner far from plants, or water the worst
 				if worst.x >= 0:
 					g.act("baptise", worst)
+					g.end_day()
 				else:
 					g.abstain() if g.abstains > 0 else g._night()
 		if g.won:

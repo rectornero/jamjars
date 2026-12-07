@@ -23,6 +23,9 @@ var neighbours: Array = []             # two neighbour dictionaries
 var offer: Dictionary = {}             # Vex's current offer, or {}
 var discovered: Dictionary = {}        # form name -> true, filled by the caller from the save
 var unlocked: Array = []
+var gestures_today: int = 0           # 0..MAX_GESTURES (Encores, Nero 2026-12-07)
+const MAX_GESTURES := 1  # Encores (up to 3) are on hold pending research (Nero, 2026-12-07)
+const MAX_FURY := 3
 
 func setup(code: int, unlocked_species: Array) -> void:
 	seed_code = code
@@ -60,7 +63,7 @@ func _empty() -> Dictionary:
 
 func _new_plant(sp: String) -> Dictionary:
 	return {"type": "plant", "species": sp, "form": "S", "still": 0, "water": 2,
-		"wilt": 0, "scars": 0, "trim": 0, "coax": false, "touched": false, "lost": false}
+		"wilt": 0, "scars": 0, "trim": 0, "coax": false, "touched": false, "lost": false, "fury": 0}
 
 func _idx(p: Vector2i) -> int:
 	return p.y * D.SIZE + p.x
@@ -105,7 +108,7 @@ func power(c: Dictionary) -> int:
 	if c.get("passive", false):
 		return 0
 	var sp: Dictionary = D.SPECIES[c.species]
-	var p: int = sp.base + stage(c) * 2 + mini(c.scars, 2)
+	var p: int = sp.base + stage(c) * 2 + mini(c.scars, 2) + c.get("fury", 0)
 	if c.water >= 2:
 		p += 1
 	return p
@@ -149,6 +152,8 @@ func ripple_squares(g: String, target: Vector2i) -> Array:
 func can_do(g: String, p: Vector2i, sp: String = "") -> String:
 	if over:
 		return "The year is over."
+	if gestures_today >= MAX_GESTURES:
+		return "No gestures left today. End the day."
 	if not inside(p):
 		return "Outside the garden."
 	var c := at(p)
@@ -204,11 +209,19 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 			c.still = 0
 			say("You coaxed the %s. It will take the %s form." % [form_name(c), D.SPECIES[c.species].forms[adult_branch(p)]])
 	_ripple(g, p)
+	gestures_today += 1
+	emit_signal("changed")
+	return true
+
+## Ends the day after at least one gesture. Abstain ends a day with none.
+func end_day() -> bool:
+	if over or gestures_today == 0:
+		return false
 	_night()
 	return true
 
 func abstain() -> bool:
-	if over or abstains <= 0:
+	if over or abstains <= 0 or gestures_today > 0:
 		return false
 	abstains -= 1
 	say("You abstained. The garden held its breath. (%d left this season)" % abstains)
@@ -224,9 +237,11 @@ func _ripple(g: String, target: Vector2i) -> void:
 			continue
 		if g == "sever" and q == target:
 			c.touched = true  # keeps its halved stillness but does not grow tonight
+			c.fury = mini(MAX_FURY, c.get("fury", 0) + 1)
 			continue
 		c.still = 0
 		c.touched = true
+		c.fury = mini(MAX_FURY, c.get("fury", 0) + 1)
 
 # ---------------------------------------------------------------- the night
 
@@ -281,6 +296,15 @@ func _night() -> void:
 	for e in contests():
 		if e.winner == -1:
 			continue
+		var winner_c: Dictionary
+		if e.winner == 0:
+			winner_c = at(e.a)
+		elif e.has("border"):
+			winner_c = _neighbour(e.border).border[e.bi]
+		else:
+			winner_c = at(e.b)
+		if winner_c.get("fury", 0) > 0 and winner_c.type == "plant":
+			winner_c["fury_win"] = true
 		var loser: Dictionary
 		if e.winner == 1:
 			loser = at(e.a)
@@ -312,8 +336,10 @@ func _night() -> void:
 				_bury(p, c.get("cause", "thirst"))
 				continue
 			c.erase("cause")
-			if c.lost:
+			if c.lost or c.get("fury_win", false):
 				c.scars = mini(D.MAX_SCARS, c.scars + 1)
+			c.erase("fury_win")
+			c.fury = 0  # Fury is spent in tonight's Struggle
 			if not c.touched:
 				c.still += 1
 			c.touched = false
@@ -335,6 +361,7 @@ func _night() -> void:
 			choices = unlocked.duplicate()
 		offer = {"species": choices[rng.randi_range(0, choices.size() - 1)], "cost": "one Abstain"}
 	day += 1
+	gestures_today = 0
 	if day > D.YEAR_DAYS:
 		_frost()
 		return
@@ -512,7 +539,7 @@ func snapshot() -> Dictionary:
 	return {
 		"day": day, "abstains": abstains, "cells": cells.duplicate(true), "seeds": seeds.duplicate(true),
 		"neighbours": neighbours.duplicate(true), "offer": offer.duplicate(true), "over": over, "won": won,
-		"rng": rng.state, "log": log_lines.duplicate(), "unlocked": unlocked.duplicate(),
+		"rng": rng.state, "gestures": gestures_today, "log": log_lines.duplicate(), "unlocked": unlocked.duplicate(),
 	}
 
 func restore(s: Dictionary) -> void:
@@ -525,8 +552,21 @@ func restore(s: Dictionary) -> void:
 	over = s.over
 	won = s.won
 	rng.state = s.rng
+	gestures_today = s.gestures
 	log_lines = s.log.duplicate()
 	unlocked = s.unlocked.duplicate()
 	events.clear()
 	deaths.clear()
 	emit_signal("changed")
+
+## What tonight would bring if the day ended after this gesture: used for the
+## grave forecast. Runs the real rules on a copy, so preview and result agree.
+func forecast(g: String, p: Vector2i, sp: String = "") -> Dictionary:
+	var copy = get_script().new()
+	copy.restore(snapshot())
+	copy.commission = commission
+	copy.discovered = discovered.duplicate()
+	if g != "" and copy.can_do(g, p, sp) == "":
+		copy.act(g, p, sp)
+	copy._night()
+	return {"deaths": copy.deaths.duplicate(true), "events": copy.events.duplicate(true)}

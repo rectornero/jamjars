@@ -45,6 +45,12 @@ var t_total := 0.0
 var screen := "title"   # title, play, end, herbarium
 var toast := ""
 var toast_t := 0.0
+var stamp := ""
+var stamp_t := 0.0
+var abstain_t := 0.0
+var forecast := {}            # cell -> epitaph, for the grave forecast
+var forecast_key := ""
+var bang := {}                # cell -> time left of the headbang
 
 # ui nodes
 var btns := {}
@@ -374,7 +380,14 @@ func _gui_input(e: InputEvent) -> void:
 		_gesture_fx(gesture, center, p)
 		g.act(gesture, p, seed_species)
 		history.append(snap)
-		_after_night()
+		for q in g.ripple_squares(gesture, p):
+			bang[q] = 0.35
+		_stamp(D.GESTURES[gesture].label)
+		if g.gestures_today >= GardenT.MAX_GESTURES:
+			g.end_day()
+			_after_night()
+		else:
+			_refresh()
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
@@ -478,6 +491,14 @@ func _show_herbarium() -> void:
 	b.pressed.connect(func(): herb_root.visible = false)
 	herb_root.visible = true
 
+func _stamp(t: String) -> void:
+	stamp = t.to_upper()
+	stamp_t = 0.6
+
+func _end_day() -> void:
+	if screen == "play" and anim_queue.is_empty() and g.end_day():
+		_after_night()
+
 func _toast(s: String) -> void:
 	toast = s
 	toast_t = 2.6
@@ -505,6 +526,14 @@ func _refresh() -> void:
 	undo_btn.visible = mode_gentle
 	undo_btn.disabled = history.is_empty()
 
+	# grave forecast for the hovered gesture (same rules as the night)
+	var fk := "%s|%s|%s|%d|%d" % [gesture, hover, seed_species, g.day, history.size()]
+	if fk != forecast_key:
+		forecast_key = fk
+		forecast = {}
+		if hover.x >= 0 and g.can_do(gesture, hover, seed_species) == "" and GardenT.MAX_GESTURES - g.gestures_today <= 1:
+			for d in g.forecast(gesture, hover, seed_species).deaths:
+				forecast[d.pos] = d.epitaph
 	# info about the hovered square
 	var t := "[b]%s[/b]: %s" % [D.GESTURES[gesture].label, D.GESTURES[gesture].help]
 	if gesture == "sow":
@@ -521,13 +550,15 @@ func _refresh() -> void:
 					nxt = "final form needs a scar" if c.scars < 1 else "becomes %s" % D.SPECIES[c.species].forms[c.form + "F"]
 				else:
 					nxt = "final form"
-				t = "[b]%s[/b] (%s)\nStillness %d/%d, %s.  Water %d (drinks %d tonight).  Scars %d.  Power %d.%s%s" % [
-					GardenT.form_name(c), D.SPECIES[c.species].common, c.still, need, nxt, c.water, g.thirst(c), c.scars, g.power(c),
+				t = "[b]%s[/b] (%s)\nStillness %d/%d, %s.  Water %d (drinks %d tonight).  Scars %d.  Fury %d.  Power %d.%s%s" % [
+					GardenT.form_name(c), D.SPECIES[c.species].common, c.still, need, nxt, c.water, g.thirst(c), c.scars, c.get("fury", 0), g.power(c),
 					"  Sheltered by stones." if g.sheltered(hover) else "", "  Severed: not fighting." if c.trim > 0 else ""]
 			"grave":
 				t = "[b]Here lies the %s.[/b]\n%s" % [c.name, c.epitaph]
 			"stone":
 				t = "[b]A stone.[/b] Plants beside a stone turn into their first adult form. Two stones beside a plant shelter it from ripples."
+	if not forecast.is_empty():
+		t += "\n[color=#c2243b][b]Grave forecast:[/b] this ends with %d death%s tonight.[/color]" % [forecast.size(), "" if forecast.size() == 1 else "s"]
 	info.text = t
 
 	var s := "[b]Day %d of %d[/b] · %s, day %d · Commission: [b]%s[/b] alive after the Long Frost." % [g.day, D.YEAR_DAYS, g.season_name(), g.day_in_season(), g.commission.name]
@@ -565,6 +596,12 @@ func _process(dt: float) -> void:
 	flash = maxf(0.0, flash - dt * 2.5)
 	if toast_t > 0:
 		toast_t -= dt
+	stamp_t = maxf(0.0, stamp_t - dt)
+	abstain_t = maxf(0.0, abstain_t - dt)
+	for k in bang.keys():
+		bang[k] -= dt
+		if bang[k] <= 0:
+			bang.erase(k)
 	if not anim_queue.is_empty():
 		var before := anim_t
 		anim_t += dt
@@ -653,6 +690,13 @@ func _gesture_fx(k: String, at: Vector2, cell: Vector2i) -> void:
 				fx.append({"kind": "rune", "pos": at + Vector2.from_angle(a) * 34, "vel": Vector2.from_angle(a + PI / 2) * 60, "life": 0.9, "max": 0.9, "size": 7.0, "col": C_VOID})
 
 func _abstain_fx() -> void:
+	abstain_t = 2.0
+	for y in D.SIZE:
+		for x in D.SIZE:
+			if g.at(Vector2i(x, y)).type == "plant":
+				var c := PLOT + Vector2(x, y) * CELL + Vector2(CELL, CELL) / 2
+				for i in 4:
+					fx.append({"kind": "ember", "pos": c + Vector2(randf_range(-14, 14), 0), "vel": Vector2(randf_range(-8, 8), randf_range(-50, -25)), "life": 2.0, "max": 2.0, "size": 2.5, "col": C_EMBER})
 	_flash(Color("#2a0f1c"), 0.55)
 	_burst(Vector2(640, 40), "lightning", 1)
 	_kick(10)
@@ -699,6 +743,26 @@ func _draw_top() -> void:
 	if not anim_queue.is_empty():
 		_draw_evolution(anim_queue[0], anim_t)
 	cv.draw_set_transform(Vector2.ZERO)
+	if screen == "play" and anim_queue.is_empty():
+		for q in forecast.keys():
+			var gc := PLOT + Vector2(q) * CELL + Vector2(CELL / 2, 14)
+			cv.draw_rect(Rect2(gc + Vector2(-9, -6), Vector2(18, 18)), Color("#d9d2e3"))
+			cv.draw_circle(gc + Vector2(0, -6), 9, Color("#d9d2e3"))
+			cv.draw_string(metal, gc + Vector2(-5, 9), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, C_BLOOD)
+	if abstain_t > 0:
+		var a := minf(1.0, abstain_t) * minf(1.0, (2.0 - abstain_t) * 3.0)
+		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.05, 0.14, 0.6 * a))
+		var w := metal.get_string_size("ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110).x
+		cv.draw_string(metal, Vector2(640 - w / 2, 390), "ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(C_EMBER, a))
+		for i in 24:
+			var ang := float(i) / 24 * TAU + t_total
+			var base := Vector2(640, 350) + Vector2.from_angle(ang) * Vector2(300, 120)
+			cv.draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), base + Vector2(0, -26 * a), base + Vector2(6, 0)]), Color(C_EMBER, a * 0.8))
+	if stamp_t > 0:
+		var a2 := minf(1.0, stamp_t * 3.0)
+		var fs := int(70 + (0.6 - stamp_t) * 40)
+		var w2 := metal.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		cv.draw_string(metal, Vector2(PLOT.x + CELL * 3 - w2 / 2, PLOT.y + CELL * 3 + 20), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a2))
 	if flash > 0:
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(flash_col, flash * 0.6))
 	if toast_t > 0 and toast != "":
@@ -782,12 +846,32 @@ func _draw_plot() -> void:
 					_draw_grave(center, c)
 				"plant":
 					var sway := 0.0 if reduce_motion else sin(t_total * 2.0 + x + y * 1.7) * 0.06
-					_draw_plant(center + Vector2(0, 16), c, 1.0, sway)
+					if _in_preview(p) and not reduce_motion:
+						sway += 0.1 * (1.0 if p.x >= hover.x else -1.0)
+					var sc := 1.0
+					if bang.has(p) and not reduce_motion:
+						sc = 1.0 - sin(bang[p] / 0.35 * PI) * 0.15
+					_draw_plant(center + Vector2(0, 16), c, sc, sway)
 					_draw_badges(r, c, p)
 
+func _in_preview(p: Vector2i) -> bool:
+	if hover.x < 0 or g.can_do(gesture, hover, seed_species) != "":
+		return false
+	if gesture == "baptise" and p == hover:
+		return false
+	return p in g.ripple_squares(gesture, hover) and not (p != hover and g.sheltered(p))
+
 func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
+	# Fury horns, top centre: peach, ember, blood
+	var fury: int = c.get("fury", 0)
+	for i in fury:
+		var hc: Color = [Color("#ffb38a"), C_EMBER, C_BLOOD][i]
+		var o := r.position + Vector2(r.size.x / 2 - 10 + i * 10, 14)
+		cv.draw_colored_polygon(PackedVector2Array([o, o + Vector2(3, -10), o + Vector2(5, 0)]), hc)
 	# stillness / needed, bottom right
 	var txt := "%d/%d" % [c.still, g.still_needed(c)] if GardenT.stage(c) < 2 else "MAX"
+	if GardenT.stage(c) == 1 and c.scars < 1 and c.still >= g.still_needed(c):
+		txt = "scar!"
 	cv.draw_string(body, r.position + Vector2(r.size.x - 34, r.size.y - 6), txt, HORIZONTAL_ALIGNMENT_RIGHT, 32, 12, Color("#ffe9d6"))
 	# water drops, top left; red if it will go thirsty tonight
 	var danger: bool = c.water - g.thirst(c) < 0
@@ -927,7 +1011,9 @@ func _draw_hover() -> void:
 				cv.draw_line(p0.lerp(p1, k / L), p0.lerp(p1, minf(k + dash, L) / L), col, 2.0)
 				k += dash * 2
 		if c.type == "plant" and not shielded and not (gesture == "baptise" and q == hover):
-			cv.draw_string(body, r.position + Vector2(6, r.size.y - 4), "-%d" % c.still, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#ffd6dd"))
+			cv.draw_rect(Rect2(r.position + Vector2(2, r.size.y - 34), Vector2(66, 30)), Color(C_INK, 0.75))
+			cv.draw_string(body, r.position + Vector2(6, r.size.y - 20), "%d -> 0" % c.still, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#ffd6dd"))
+			cv.draw_string(body, r.position + Vector2(6, r.size.y - 7), "+1 Fury", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffb38a"))
 	var hr := Rect2(PLOT + Vector2(hover) * CELL, Vector2(CELL, CELL)).grow(-2)
 	cv.draw_rect(hr, Color(1, 1, 1, 0.9) if ok else Color(0.2, 0.2, 0.2, 0.5), false, 3.0)
 
