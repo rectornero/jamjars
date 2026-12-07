@@ -21,6 +21,7 @@ var outfit := {}     # {"hat","neck","hand","pal"}
 var near := ""       # id of the person/spot in reach
 var t := 0.0
 var still := false   # reduce motion
+var quiet := false   # title and ghost walk: no "!" marks
 var pup_x := S.HOME_X
 var thought := ""
 var thought_t := 0.0
@@ -355,6 +356,6 @@ func _marker(id: String, x: float, h: float) -> void:
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 20
 		K.rect(self, Rect2(top + Vector2(-w * 0.5, -34), Vector2(w, 28)), K.c("paper"), ink, 1.8, int(x) + 50)
 		K.text(self, font, top + Vector2(-w * 0.5 + 10, -14), label, 18, ink)
-	elif state.has_new(id) and id != "home":
+	elif not quiet and state.has_new(id) and id != "home":
 		K.circle(self, top + Vector2(0, -12), 12, K.c("paper"), ink, 1.6, int(x) + 51, 10)
 		K.text(self, font, top + Vector2(-4, -4), "!", 20, K.c("red"))

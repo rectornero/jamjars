@@ -11,7 +11,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const SET := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://contrary_walk.json"
-const VERSION := "0.3"
+const VERSION := "0.4"
 
 var body_font: Font = preload("res://assets/fonts/PatrickHand-Regular.ttf")
 var title_font: Font = preload("res://assets/fonts/GloriaHallelujah.ttf")
@@ -197,12 +197,22 @@ func _process(delta: float) -> void:
 		get_tree().call_group("sketch", "queue_redraw")
 	_vignette.modulate.a = K.dk * 0.75
 	var dir := 0.0
+	if mode == "ghost":
+		_ghost_t += delta
+		dir = 1.0 if street.ned_x < 3120.0 else 0.0
+		var want := clampi(int(_ghost_t / 2.0), 0, S.TRUTHS.size())
+		while state.truths.size() < want:
+			state.truths.append(S.TRUTHS[state.truths.size()].id)
+			dk_target = state.darkness()
+		if dir == 0.0 and _ghost_t > 16.0:
+			_title()
 	if mode == "walk":
 		dir = Input.get_axis("ui_left", "ui_right")
 		if Input.is_key_pressed(KEY_A):
 			dir = -1.0
 		if Input.is_key_pressed(KEY_D):
 			dir = 1.0
+	street.quiet = mode == "ghost" or mode == "title"
 	var was: bool = street.moving
 	street.update(delta, dir)
 	if street.moving and not was:
@@ -225,6 +235,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.keycode
 		match mode:
+			"ghost":
+				_title()
+				get_viewport().set_input_as_handled()
+				return
 			"walk":
 				if k in [KEY_E, KEY_SPACE, KEY_ENTER] and street.near != "":
 					_interact(street.near)
@@ -243,7 +257,9 @@ func _unhandled_input(e: InputEvent) -> void:
 					_close_to_walk()
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		if mode == "walk":
+		if mode == "ghost":
+			_title()
+		elif mode == "walk":
 			var wx: float = e.position.x * (1280.0 / get_viewport_rect().size.x) + street.cam_x
 			var hit: String = street.target_at(wx)
 			if hit != "" and hit == street.near:
@@ -430,12 +446,37 @@ func _title() -> void:
 	v.add_child(_button("New walk", _new_run, 26, Color("#d6f0dc") if not (run is Dictionary) else Color("#fff6e6")))
 	v.add_child(_button("The Lost & Found Box  (%d Pebbles)" % gacha.balance("pebbles"), _gacha, 22, Color("#f6d9e4")))
 	v.add_child(_button("Wardrobe", _wardrobe, 22))
+	v.add_child(_button("Watch a ghost walk (the whole Row, pastel to dark)", _ghost, 18))
 	v.add_child(_button("Settings", func(): _settings(_title), 22))
 	v.add_child(_button("Credits and licences", _credits, 22))
 	var best = save.get("best", null)
 	if best is Dictionary:
 		v.add_child(_label("Best walk: %s, %d of 5 truths, %d days." % [best.stamp, int(best.truths), int(best.days)], 18))
 	v.add_child(_label("A Jam Jar by Artache · v%s · no timers, no money, odds always shown." % VERSION, 16, false, Color(_ink(), 0.7)))
+
+
+var _ghost_t := 0.0
+
+
+## Attract mode: Ned walks the whole Row on his own while the five truths land, one every two seconds.
+func _ghost() -> void:
+	mode = "ghost"
+	_ghost_t = 0.0
+	state = WS.new()
+	state.day = 6
+	street.state = state
+	street.ned_x = S.HOME_X + 60.0
+	street.cam_x = 0.0
+	street.thought_seen = {}
+	dk_target = 0.0
+	K.dk = 0.0
+	_clear_overlay()
+	var l := _label("Ghost walk · any key or click to stop", 20, false, Color(_ink(), 0.8))
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.position = Vector2(20, 680)
+	l.add_theme_color_override("font_outline_color", Color("#fffaf0"))
+	l.add_theme_constant_override("outline_size", 6)
+	overlay.add_child(l)
 
 
 func _new_run() -> void:
@@ -527,6 +568,11 @@ func _refresh_hud() -> void:
 	day.text = "Day %d" % state.day
 	var info: Label = hud.find_child("Info", true, false)
 	info.text = "%d pieces · %d of %d truths" % [state.pieces.size(), state.truths.size(), S.TRUTHS.size()]
+	var nb: Button = hud.find_child("NB", true, false)
+	var nag: bool = state.can_tie()
+	var want := "Notebook (N)  ✱ something fits" if nag else "Notebook (N)"
+	if nb.text != want:
+		nb.text = want
 	var prompt: Label = hud.find_child("Prompt", true, false)
 	prompt.visible = mode == "walk"
 	if street.near == "":
@@ -599,7 +645,12 @@ func _talk_next() -> void:
 	_close_to_walk()
 	if _talk.piece != "":
 		_play("note")
-		toast("✎ Into the notebook: %s" % S.PIECES[_talk.piece].who)
+		if state.pieces.size() == 1:
+			toast("✎ First piece in the notebook. Press N to read it.")
+		elif state.can_tie() and state.truths.is_empty():
+			toast("✎ Something doesn't add up. Open the notebook (N) and tie two pieces.")
+		else:
+			toast("✎ Into the notebook: %s" % S.PIECES[_talk.piece].who)
 
 
 class Portrait extends Control:

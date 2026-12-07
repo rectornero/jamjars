@@ -11,7 +11,9 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 
 - **Nero, 2026-12-07:** every Jam Jar keeps a focused, manageable scope and grows only if it succeeds.
 - *provisional:* one street (Linden Row), six neighbours, three places to look at, one mystery with five truths, two endings. About 20 to 40 minutes.
-- Cut for now, extend if it succeeds: inside of houses, more streets, Ned's own house and back story, a "Ghost walk" (bot playing in view on the title), voice blips, a second mystery, controller support, keyboard menu navigation.
+- *provisional (v0.4):* the template's "Watch a Ghost Year" becomes a **Ghost walk** on the title: Ned walks home to pond on his own while the five truths land every two seconds, so anyone can see the whole pastel-to-dark arc in 16 seconds without spoilers in text. It doesn't touch the save.
+- *provisional (v0.4):* so nobody feels lost (Nero's feedback on Contrary Garden), the Notebook button reads "something fits" whenever two held pieces tie, the first piece says "press N", and the first tie-able piece says "open the notebook and tie two pieces".
+- Cut for now, extend if it succeeds: inside of houses, more streets, Ned's own house and back story, voice blips, a second mystery, controller support, keyboard menu navigation.
 
 ## World and story
 

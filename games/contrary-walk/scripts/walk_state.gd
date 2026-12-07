@@ -130,6 +130,17 @@ func hint() -> String:
 	return "Nothing ties yet. Tomorrow's walk, then. Talk to everyone; read the board; look at No. 9."
 
 
+## True when Ned holds two pieces that tie into a truth he hasn't found yet.
+func can_tie() -> bool:
+	for t in S.TRUTHS:
+		if knows(t.id):
+			continue
+		for p in t.pairs:
+			if pieces.has(p[0]) and pieces.has(p[1]):
+				return true
+	return false
+
+
 func all_known() -> bool:
 	return truths.size() == S.TRUTHS.size()
 
