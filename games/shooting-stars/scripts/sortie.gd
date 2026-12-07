@@ -89,6 +89,9 @@ var reroll_rect := Rect2()
 var banter_txt := ""
 var banter_t := 0.0
 var banter_said := {}
+var burner_t := 0.0
+var wind_used := false
+var battery_t := 0.0
 
 
 func _banter(kind: String) -> void:
@@ -236,6 +239,13 @@ func _process(dt: float) -> void:
 	_timers(dt)
 	_card_timers(dt)
 	banter_t = maxf(0.0, banter_t - dt)
+	burner_t = maxf(0.0, burner_t - dt)
+	if _pw("battery") > 0 and shield == 0:
+		battery_t += dt
+		if battery_t >= 20.0:
+			battery_t = 0.0
+			shield = 1
+			_float(pos + Vector2(0, -40), "Shield Battery!", Color("#f1d6ff"))
 	if t > 5.5:
 		_banter("start")
 	if not picking and kills >= next_pick and boss_dead_t < 0.0 and hull > 0:
@@ -324,7 +334,7 @@ func BOSS_PATTERN(f: Dictionary) -> String:
 # ---------------------------------------------------------------- player weapons
 
 func _rate_mult() -> float:
-	return (1.15 if gear.has("spare_match") else 1.0) * (1.0 + 0.15 * _pw("hot_barrels")) * (1.1 if _pw("matchbook") > 0 else 1.0) * (1.25 if _pw("overdrive") > 0 else 1.0)
+	return (1.15 if gear.has("spare_match") else 1.0) * (1.0 + 0.15 * _pw("hot_barrels")) * (1.1 if _pw("matchbook") > 0 else 1.0) * (1.25 if _pw("overdrive") > 0 else 1.0) * (1.5 if burner_t > 0.0 else 1.0)
 
 
 func _fire(dt: float) -> void:
@@ -431,6 +441,8 @@ func _special() -> void:
 	cutin_t = 0.0 if reduce_motion else 1.3
 	_sfx("special")
 	flash = 0.5 if not reduce_motion else 0.0
+	if _pw("afterburner") > 0:
+		burner_t = 4.0
 	if _pw("starlit") > 0:
 		for b in bullets:
 			if b.enemy: b.life = 0.0
@@ -811,6 +823,11 @@ func _damage(f: Dictionary, amt: float) -> void:
 		var n: int = f.sparks + 2 * int(f.get("stolen", 0))
 		if _pw("lucky") > 0 and rng.randf() < 0.25 * _pw("lucky"):
 			n += 1
+		if f.boss:
+			n += 15 * _pw("bounty")
+		if _pw("scatter") > 0:
+			for i in 3 * _pw("scatter"):
+				_shot(f.p, Vector2.from_angle(rng.randf() * TAU) * 600.0, 1.0, 0, Color("#fff2a8"), 3.0)
 		if not f.boss and D.FOES.has(f.kind) and D.FOES[f.kind].get("split", false):
 			for i in 2:
 				_foe("slimelet", f.p + Vector2(0, (i * 2 - 1) * 26), {"ph": i * PI})
@@ -860,7 +877,12 @@ func _hurt() -> void:
 	hurt_flash = 0.0 if reduce_motion else 0.5
 	no_hit_t = 0.0
 	ramp = 0.0
-	invuln = 1.4 + (0.5 if _pw("slipstream") > 0 else 0.0)
+	invuln = 1.4 + (0.5 if _pw("slipstream") > 0 else 0.0) + (0.6 if _pw("cool_head") > 0 else 0.0)
+	battery_t = 0.0
+	if hull <= 0 and _pw("second_wind") > 0 and not wind_used:
+		wind_used = true
+		hull = 1
+		_float(pos + Vector2(0, -60), "Second Wind!", Color("#a6ff7a"), 1.8)
 	if hull == 1:
 		_banter("low")
 	shake = 8.0

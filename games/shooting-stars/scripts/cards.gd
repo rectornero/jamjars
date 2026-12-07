@@ -16,6 +16,12 @@ const CARDS := {
 	"tips": {"name": "Sharp Tips", "text": "Shots go through one more foe.", "tag": "any", "max": 2},
 	"spark_plugs": {"name": "Spark Plugs", "text": "Your special charges 25% faster.", "tag": "any", "max": 3},
 	"lucky": {"name": "Lucky Star", "text": "Foes sometimes drop an extra Teraspark.", "tag": "any", "max": 2},
+	"afterburner": {"name": "Afterburner", "text": "After your special, guns fire 50% faster for 4 s.", "tag": "any", "max": 1},
+	"second_wind": {"name": "Second Wind", "text": "Once per sortie, a hit that would end you leaves you on 1 hull.", "tag": "any", "max": 1},
+	"scatter": {"name": "Scatter Stars", "text": "Foes burst into three little shots when they fall.", "tag": "any", "max": 2},
+	"bounty": {"name": "Bounty", "text": "Bosses drop 15 more Terasparks.", "tag": "any", "max": 2},
+	"battery": {"name": "Shield Battery", "text": "Every 20 s without a hit, gain a shield (up to 1).", "tag": "any", "max": 1},
+	"cool_head": {"name": "Cool Head", "text": "After a hit you stay safe 0.6 s longer.", "tag": "any", "max": 1},
 	# Your guns
 	"tracer": {"name": "Extra Barrel", "text": "Forward guns: +1 barrel.", "tag": "wpn:straight", "max": 2},
 	"tracer_r": {"name": "Extra Barrel", "text": "Repeater: +1 barrel.", "tag": "wpn:rampup", "max": 1},

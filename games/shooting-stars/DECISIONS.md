@@ -113,3 +113,6 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - **Pilot banter**: each pilot says one line at the start, when a boss arrives, at their last hull, and at the first falling star (40 JJ-only lines). They show in a small box under the HUD, so the ship stays visible.
 - Juice: muzzle flashes, and gold sparks when you hit a boss (off with Reduce motion).
 - Bot sim on 4 ships x 2 pilots: stages 1-5 cleared 69-94% (Starfall is endless).
+
+## v0.19 (2026-12-07 17:24 UTC), final build today
+- Six more general cards: Afterburner (guns +50% for 4 s after a special), Second Wind (once per sortie, a hit that would end you leaves you on 1 hull), Scatter Stars (fallen foes burst into little shots), Bounty (+15 Terasparks per boss), Shield Battery (a shield after 20 s with no hit), Cool Head (+0.6 s safe after a hit). That makes 61 cards. Final bot sim: stages 1-5 cleared 63-94%.

@@ -19,3 +19,4 @@
 - 2026-12-07 17:11 UTC, v0.16: card redraw (1 per sortie, Laura 2).
 - 2026-12-07 17:12 UTC, v0.17: card sounds (deal flip on a falling star, a chime and ring on a pick).
 - 2026-12-07 17:21 UTC, v0.18: 8 combo cards, pilot banter, muzzle flashes, boss hit sparks.
+- 2026-12-07 17:24 UTC, v0.19: six more general cards (61 total). Final build of the day.
