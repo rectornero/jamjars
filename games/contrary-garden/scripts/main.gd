@@ -13,6 +13,7 @@ const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
 const ArmT := preload("res://scripts/armoury.gd")
+const FxJ := preload("res://scripts/fx/juice.gd")   # v0.9.3 field juice (looks only)
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
 const C_SKY := Color("#e9dcf2")
@@ -1524,6 +1525,8 @@ func _note_fights() -> void:
 
 func _after_night() -> void:
 	history.clear()  # v0.9: undo never reaches back across a night
+	if not reduce_motion:
+		FxJ.night(self, pending_fights, CISTERN_RECT.get_center())
 	for e in pending_fights:
 		if e.winner == -1 or e.has("border"):
 			continue
@@ -2297,6 +2300,8 @@ func _gesture_fx(k: String, at: Vector2, cell: Vector2i) -> void:
 			for i in 14:
 				var a := float(i) / 14.0 * TAU
 				fx.append({"kind": "rune", "pos": at + Vector2.from_angle(a) * 34, "vel": Vector2.from_angle(a + PI / 2) * 60, "life": 0.9, "max": 0.9, "size": 7.0, "col": C_VOID})
+	if not reduce_motion:
+		FxJ.gesture(self, k, at, cell)
 
 func _abstain_fx() -> void:
 	abstain_t = 2.0
@@ -2314,6 +2319,8 @@ func _abstain_fx() -> void:
 			bang[Vector2i(x, y)] = 2.0
 	_kick(14)
 	_hit(0.15)
+	if not reduce_motion:
+		FxJ.shock(fx, PLOT + Vector2(CELL * 3, CELL * 3), CELL * 3.6, C_EMBER, 0.8)
 	_toast("ABSTAINED. The garden holds its breath.")
 
 func _evolve_fx(ev: Dictionary) -> void:
@@ -2349,10 +2356,14 @@ func _evolve_fx(ev: Dictionary) -> void:
 	_kick(18)
 	_hit(0.15)
 	_sfx("slam")
+	if not reduce_motion:
+		FxJ.evolve(self, ev, at)
 
 func _frost_fx() -> void:
 	frosted = true
 	_flash(Color("#dff3ff"), 0.6)
+	if not reduce_motion:
+		FxJ.glints(fx, Vector2(640, 360), 36, Color("#dff3ff"), 600.0, 2.5)
 	for i in 90:
 		fx.append({"kind": "snow", "pos": Vector2(randf_range(0, 1280), randf_range(-200, 0)), "vel": Vector2(randf_range(-20, 20), randf_range(60, 140)), "life": 6.0, "max": 6.0, "size": randf_range(2, 4), "col": Color.WHITE})
 	_kick(14)
@@ -2581,6 +2592,7 @@ func _draw_plot() -> void:
 					if fury_n > 0 and not GardenT.is_flower(c):
 						_draw_fury_aura(pos, fury_n, x * 7 + y * 3)
 					fury_now = fury_n
+					FxJ.shadow(cv, pos, sc)
 					_draw_plant(pos, c, sc, sway)
 					fury_now = 0
 					snarl = 0.0
@@ -3505,6 +3517,8 @@ func _draw_fx() -> void:
 					x += rng.randf_range(-26, 26)
 				cv.draw_polyline(pts, Color(C_VOID, k * 0.6), 9.0)
 				cv.draw_polyline(pts, Color(1, 1, 1, k), 3.0)
+			_:
+				FxJ.draw_particle(cv, p, k)  # petal, drop, glint, soul, homing, dust, shock, note
 
 var paint_tex := {}
 
