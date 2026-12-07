@@ -595,6 +595,9 @@ const CAT_TIPS := [
 	"The cat sits on your answer. The crew remember what you tell them, and they talk to each other.",
 	"The cat yawns at the Little Contract stall. Everything there is decoration. The odds are on the sign.",
 	"The cat walks ahead. Each crew member moves between rooms from evening to evening, not by the real clock.",
+	"The cat sits between two chairs. When two of the crew share a room, you can sit with both.",
+	"The cat tilts its head. On ordinary visits, you can ask them something first.",
+	"The cat paws at the Bonds book. Open someone's card to read their stories again.",
 ]
 
 ## Room music (Starchasers soundtrack, in-house).
@@ -839,7 +842,7 @@ const ASK_ANSWERS := {
 	"aria": {
 		"day": ["happy", "This. Sitting without a script. Also the galley smelled like barley all afternoon."],
 		"forward": ["happy", "Finding out what off-duty me likes. So far: bad jokes, warm cups, you lot."],
-		"surprise": ["neutral", "Zephir. He brought me a flower. A dried one, from an ancient list. I cried. Good crying!"],
+		"surprise": ["neutral", "Zephir. He brought me barley without being asked. I didn't know he noticed when I'm tired. Good crying!"],
 		"miss": ["shy", "The noise of the Hall, a little. All those hellos. Then I remember I can visit, and I'm fine."],
 		"try": ["happy", "Giving someone a flower for no reason. Take one from my basket. Go on!"],
 	},
