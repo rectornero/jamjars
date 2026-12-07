@@ -53,6 +53,7 @@ const LOG_LINES := {
 	"matilda": "Cabin door: locked from the inside. Exits counted: none.",
 	"wilhelm": "Chamomile: two cups, gone cold. Nobody minded.",
 	"martin": "Bell rung: once. Odds: not calculated.",
+	"clem": "Galley board: CLOSED FOR A LONG SIT. Marks: one.",
 }
 
 

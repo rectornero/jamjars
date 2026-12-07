@@ -1,5 +1,5 @@
 extends SceneTree
-## QA: the four games together, driven through main.gd. timeout 90 godot --headless --path . -s tests/qa/minigames_qa.gd -- --shot
+## QA: the five games together, driven through main.gd. timeout 90 godot --headless --path . -s tests/qa/minigames_qa.gd -- --shot
 var main
 var frames := 0
 var fails := 0
@@ -89,13 +89,20 @@ func _play(id: String, best: bool) -> int:
 			if g.phase != "results":
 				g._show_results()
 			g._done()
+		"clem":
+			g._start()
+			for i in g.orders.size():
+				g.level = float(g.orders[i][2]) if best else 0.0
+				g._serve()
+			g._show_results()
+			g._finish(g._score())
 	return got[0]
 
 func _process(_d: float) -> bool:
 	frames += 1
 	if frames != 3:
 		return false
-	for id in ["aria", "matilda", "wilhelm", "martin"]:
+	for id in ["aria", "matilda", "wilhelm", "martin", "clem"]:
 		for best in [true, false]:
 			_fresh()
 			var pc0: int = main.gacha.balance("postcards")

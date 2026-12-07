@@ -32,7 +32,7 @@ func _process(_d: float) -> bool:
 		return false
 	var N = load("res://scripts/needs.gd")
 	var bad := 0
-	for id in ["aria", "matilda", "wilhelm", "martin"]:
+	for id in ["aria", "matilda", "wilhelm", "martin", "clem"]:
 		main.save.hearts = {}
 		main.save.needs = {}
 		main.save["nights"] = {}
