@@ -91,6 +91,19 @@ func _process(_d: float) -> bool:
 	main.save["skins"] = keep_skins
 	gch.greenhouse = keep_gh
 	gch.owned = keep_owned
+	# v0.9 review: W works on the year's end; the Shout-Off hides the Wardrobe and clears a try-on
+	main._start(false)
+	main.g._frost()
+	main._show_end()
+	main.screen = "end"
+	var ek := InputEventKey.new()
+	ek.keycode = KEY_W
+	ek.pressed = true
+	main._unhandled_key_input(ek)
+	_ok(main.ward_root.visible, "W opens the Wardrobe on the year's end")
+	main.skin_preview = "skin_halo"
+	main._start_shout()
+	_ok(not main.ward_root.visible and main.skin_preview == "", "Shout-Off closes the Wardrobe and its try-on")
 	print("wardrobe_test: %d failures" % fails)
 	quit()
 	return true

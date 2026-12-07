@@ -234,4 +234,4 @@ Tune after playtest: ammo counts, course gaps, zone widths.
   - Species-only skins (Chrome Thistle, Bone Daisy, Spotlight Rose, Flaming Fern) say so and are greyed on other species.
   - The picker is W (play, title, year's end) or the Shed's WARDROBE button. Hover tries any skin on, owned or not; only owned skins can be worn. One choice per species, saved.
   - Your plants only: Neighbours' plants (Shout-Off rival side, fence strips) and Herbarium silhouettes never wear skins. A test checks skins never change a run.
-  - "The crowd chants its name" for Gods' Favourite is left for later (looks only so far: the skull halo).
+  - Gods' Favourite: while it sings at the Shout-Off, the crowd chants its name ("ROSE! ROSE! ROSE!") above the stage. Looks only.

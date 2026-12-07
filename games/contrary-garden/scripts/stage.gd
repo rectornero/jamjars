@@ -566,6 +566,12 @@ func _draw_verse() -> void:
 	var lunge_them := 20.0 * bang if singing_them else 0.0
 	_plant(Vector2(330 + lunge_me, 520), a, 2.1, false, 1.0 if singing_me else 0.3)
 	_plant(Vector2(950 - lunge_them, 520), b, 2.1, true, 1.0 if singing_them else 0.3)
+	# Gods' Favourite (Wardrobe legend skin): the crowd chants its name while it sings. Looks only.
+	if singing_me and m.skin_for(a) == "skin_halo":
+		var w0 := GardenT.form_name(a).get_slice(" ", 0).to_upper()
+		var chant := "%s! %s! %s!" % [w0, w0, w0]
+		var wob := 0.0 if m.reduce_motion else sin(m.t_total * 8.0) * 3.0
+		_text(Vector2(640, 138 + wob), chant, m.metal, 30, Color("#efe3d3", 0.9), true)
 	for side in [[330.0, a], [950.0, b]]:
 		var nm := GardenT.form_name(side[1])
 		var nw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

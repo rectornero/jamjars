@@ -74,7 +74,10 @@ func _gui_input(e: InputEvent) -> void:
 		if hs != hover_sp or hk != hover_sk:
 			hover_sp = hs
 			hover_sk = hk
-			m.skin_preview = sk[hk].id if hk >= 0 and WardT.fits(sk[hk].id, species) else ""
+			if hk == 0:
+				m.skin_preview = "none"  # try on bare
+			else:
+				m.skin_preview = sk[hk].id if hk > 0 and WardT.fits(sk[hk].id, species) else ""
 			queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if _back_rect().has_point(e.position):
@@ -82,6 +85,8 @@ func _gui_input(e: InputEvent) -> void:
 			return
 		if _merch_rect().has_point(e.position):
 			close()
+			if m.shed_root != null:
+				m.shed_root.visible = false  # nothing stays live under the Merch Stand
 			m._show_merch()
 			return
 		var sp := _species()
@@ -159,7 +164,7 @@ func _draw() -> void:
 	m._draw_plant(stand, c, 2.5, 0.0 if m.reduce_motion else sin(m.t_total * 1.6) * 0.04)
 	m.cv = keep
 	_text(Vector2(510, 612), D.SPECIES[species].common.to_upper(), m.metal, 30, Color("#f1d6ff"), true)
-	if m.skin_preview != "" and not m.gacha.owns(m.skin_preview):
+	if m.skin_preview not in ["", "none"] and not m.gacha.owns(m.skin_preview):
 		_text(Vector2(510, 640), "Trying on: %s (not yours yet)" % WardT.item(m.skin_preview).name, m.body, 14, Color(EMBER, 0.9), true)
 	elif msg != "":
 		_text(Vector2(510, 640), msg, m.body, 14, Color(MINT, 0.95), true)

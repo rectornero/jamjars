@@ -57,6 +57,7 @@ var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_tainted := false    # v0.9: a Ghost Year you took over pays nothing at the end
 var skin_off := false         # v0.9: true while drawing a Neighbour's plant (skins are yours only)
 var ward_root: Control        # the Wardrobe picker (W)
+var merch_root: Control       # the Merch Stand panel while it is open
 var skin_preview := ""        # a skin being tried on in the Wardrobe (owned or not)
 var ghost_t := 0.0
 var bot
@@ -180,7 +181,10 @@ func _show_merch() -> void:
 	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
 	p.setup(gacha, st, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"}, th)
 	add_child(p)
-	p.closed.connect(p.queue_free)
+	merch_root = p
+	p.closed.connect(func():
+		p.queue_free()
+		merch_root = null)
 
 ## Owned pennants (or all, with the greenhouse open), for the Shout-Off fence.
 func pennants() -> Array:
@@ -716,8 +720,10 @@ func _build_title() -> void:
 
 ## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
 ## (inspect, help, settings) don't count, so their own keys still close them.
-func _overlay_open(ui_only := false) -> bool:
-	var roots := [shed_root, arm_root, herb_root, end_root, perfect_root, ward_root]
+func _overlay_open(ui_only := false, skip_end := false) -> bool:
+	var roots := [shed_root, arm_root, herb_root, perfect_root, ward_root, merch_root]
+	if not skip_end:
+		roots.append(end_root)
 	if not ui_only:
 		roots += [inspect_root, help_root, settings_root]
 	for r in roots:
@@ -785,7 +791,7 @@ func _draw_title_bg() -> void:
 			var nxt := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[(idx + 1) % D.SPECIES_ORDER.size()])
 			if nxt != null:
 				c.draw_texture_rect(nxt, r, false, Color(1, 1, 1, fade))
-	c.draw_string(rocker, Vector2(420, 670), "Press T for the Shed's games", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
+	c.draw_string(rocker, Vector2(420, 670), "T: the Shed's games · W: the Wardrobe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
 	# v0.8: your grandest known form of each plant, rocking on the soil (silhouettes until met)
 	var keep_cv = cv
 	cv = c
@@ -867,7 +873,7 @@ func _build_help() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Duel.\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Duel · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -1226,10 +1232,8 @@ func _pick_seed(sp: String) -> void:
 func _do_abstain() -> void:
 	if screen != "play" or not anim_queue.is_empty():
 		return
-	var snap := g.snapshot()
 	_note_fights()
 	if g.abstain():
-		history.append(snap)
 		_sfx("riff")
 		_abstain_fx()
 		_react("abstain")
@@ -1307,7 +1311,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		show_shed()
 		return
 	if screen in ["title", "end", "play"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_W \
-			and not _overlay_open() and not (ghost and screen == "play"):
+			and not _overlay_open(false, true) and not (ghost and screen == "play"):
 		show_wardrobe()
 		return
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
@@ -1472,9 +1476,13 @@ func _start_shout() -> void:
 	shout.setup(g, 1 if g.oath else 0)
 	screen = "shout"
 	ui_root.visible = false
-	for r in [shed_root, arm_root, herb_root, inspect_root, help_root, settings_root]:
+	for r in [shed_root, arm_root, herb_root, inspect_root, help_root, settings_root, ward_root]:
 		if r != null and is_instance_valid(r):
 			r.visible = false
+	skin_preview = ""
+	if merch_root != null and is_instance_valid(merch_root):
+		merch_root.queue_free()
+	merch_root = null
 	var stg = StageT.new()
 	add_child(stg)
 	stg.setup(self, shout, ghost)
@@ -2764,7 +2772,7 @@ func skin_for(c: Dictionary) -> String:
 	if sil or skin_off or gacha == null or c.is_empty():
 		return ""
 	if skin_preview != "" and ward_root != null and ward_root.visible:
-		return skin_preview if WardT.fits(skin_preview, c.species) else ""
+		return skin_preview if WardT.fits(skin_preview, c.species) else ""  # "none" tries on bare
 	var id: String = save.get("skins", {}).get(c.get("species", ""), "")
 	if id == "" or not gacha.owns(id) or not WardT.fits(id, c.species):
 		return ""
