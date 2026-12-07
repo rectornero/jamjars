@@ -42,6 +42,10 @@ var _dialog_done: Callable
 var _sfx := {}
 var _bark_i := 0
 var _idle_t := 0.0
+var _gacha_panel: Node
+var _reword_t := 0.0
+## The kit panel was made for Contrary Garden; these swap its garden words for this jar's.
+const REWORD := {"The Fence": "The Rail", "Greenhouse open: everything is unlocked.": "Wardrobe open: every look is unlocked.", "Greenhouse": "Open"}
 var _hint_busy := false
 var _shot_mode := false
 var _music: AudioStreamPlayer
@@ -258,15 +262,15 @@ func show_title() -> void:
 	row.add_theme_constant_override("separation", 10)
 	col.add_child(row)
 	_button(row, "Wardrobe", show_wardrobe)
-	_button(row, "Merch Toss (gacha)", show_gacha)
+	_button(row, "Brave Face (gacha)", show_gacha)
 	_button(row, "Settings", show_settings)
 	_button(row, "Credits", show_credits)
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 10)
 	col.add_child(row2)
 	_button(row2, "Open the road: " + ("ON" if save.open_road else "off"), func(): save.open_road = not save.open_road; _save(); show_title())
-	_button(row2, "Open the greenhouse: " + ("ON" if gacha.greenhouse else "off"), func(): gacha.unlock_all(not gacha.greenhouse); _save(); show_title())
-	_label(col, "Nerve: %d   (earned by finishing rooms; spend it in the Merch Toss or the Wardrobe)" % _nerve(), 16, Color("#5a4466"))
+	_button(row2, "Open the wardrobe: " + ("ON" if gacha.greenhouse else "off"), func(): gacha.unlock_all(not gacha.greenhouse); _save(); show_title())
+	_label(col, "Nerve: %d   (earned by finishing rooms; spend it at the Brave Face stall or in the Wardrobe)" % _nerve(), 16, Color("#5a4466"))
 	_label(col, "Arrows or WASD move · Space waits · Z undo · R restart · H hint · G ghost · Esc back", 16, Color("#5a4466"))
 	var hero := _hero_pic(root, 22, false)
 	hero.position = Vector2(780, 150)
@@ -617,6 +621,11 @@ func ghost_walk() -> void:
 
 
 func _process(delta: float) -> void:
+	if screen == "gacha" and is_instance_valid(_gacha_panel):
+		_reword_t -= delta
+		if _reword_t <= 0.0:
+			_reword_t = 0.2
+			_reword(_gacha_panel)
 	if screen == "title" and is_instance_valid(_title_hero):
 		# move the mouse near the crumb and watch the champion
 		var near := get_global_mouse_position().distance_to(Vector2(1194, 588)) < 170
@@ -640,6 +649,15 @@ func _process(delta: float) -> void:
 	act(SV.ACTS[ch], true)
 	if _ghost == "" and board.state == "won":
 		_say("The ghost made it. It doesn't count, ghosts can't carry a Tithe. Your turn: R to start.")
+
+
+func _reword(n: Node) -> void:
+	if n is Label or n is Button:
+		var t: String = n.text
+		if REWORD.has(t):
+			n.text = REWORD[t]
+	for c in n.get_children():
+		_reword(c)
 
 
 func _room_won(idx := -1, which = null) -> void:
@@ -770,7 +788,7 @@ func show_wardrobe() -> void:
 	bot.add_theme_constant_override("separation", 10)
 	root.add_child(bot)
 	_button(bot, "Back", show_title)
-	_button(bot, "Merch Toss (Nerve %d)" % _nerve(), show_gacha, true)
+	_button(bot, "Brave Face stall (Nerve %d)" % _nerve(), show_gacha, true)
 
 
 func _rarity_word(r: String) -> String:
@@ -800,6 +818,8 @@ func show_gacha() -> void:
 	panel.setup(gacha, settings, {"font": font_px}, {"nerve": "Nerve", "lumens": "Lumens"}, themed)
 	root.add_child(panel)
 	panel.closed.connect(func(): _save(); show_wardrobe())
+	_gacha_panel = panel
+	_reword_t = 0.0
 
 
 # ---------------- settings and credits ----------------
@@ -841,7 +861,7 @@ func show_credits() -> void:
 		"Fonts: Pixelify Sans (SIL OFL 1.1), Metal Mania (SIL OFL 1.1).",
 		"Engine: Godot 4.5.1 (MIT). Gacha, Lumens stub and settings: the Jam Jars kit.",
 		"Gacha cards and panels: the Jam Jars kit theme, made for Contrary Garden.",
-		"No money, ever. Odds printed. Take any item directly. Open the greenhouse unlocks everything.",
+		"No money, ever. Odds printed. Take any item directly. Open the wardrobe (title) unlocks every look.",
 	]:
 		_label(v, line, 20, BONE)
 	_button(v, "Back", show_title)
