@@ -1,0 +1,26 @@
+# Contrary Garden: My Grass Looks Darker
+
+A still, turn-based, very hard garden roguelike with a heavy-metal-parody look, set among the Skulled Ones (see `../../LORE.md`). The only enemy in this garden is the gardener.
+
+Concept page (private): https://claude.ai/artifact/6UmbzVi23fimBWpGwbWW9d
+
+## Rules (as built)
+- A year is 40 days, four seasons. Each day you make one gesture; skipping costs an Abstain (3 per season).
+- Every gesture disturbs the squares in its shape: those plants lose their stillness. Baptise waters at the roots, so its target stays still; the splash disturbs the four around it.
+- Plants evolve after enough still days. Seedlings become an adult form: the A form beside a stone, the B form otherwise (Coax swaps it). Adults reach a final form only with a scar.
+- Each night, touching plants fight (the Struggle). Power = base + 2 per stage + scars (max 2) + 1 if watered (2+). The loser drinks less and, if it lives, earns a scar. A big gap (3+) makes it wilt. Two wilts and it dies.
+- Two stones beside a plant shelter it from ripples.
+- Neighbours over the fence (Grimgor east, Sister Vex north) announce tomorrow's move; their border plants join the Struggle. Vex offers seeds for an Abstain.
+- On night 40 the Long Frost kills every seedling. Win: the commissioned final form is alive.
+- Hardcore (no undo) or Gentle (undo). "Open the greenhouse" unlocks everything.
+
+## Run
+Godot 4.5.1 (GL Compatibility). Open `project.godot`, or: `godot --path games/contrary-garden`.
+
+Tests (headless): `godot --headless --path games/contrary-garden -s tests/rules_test.gd` and `tests/bot_test.gd`.
+Screens to PNG: `xvfb-run godot --path games/contrary-garden -s tests/shot.gd`.
+
+Keys: 1-6 gestures, A abstain, Ctrl+Z undo (Gentle), Space or click to skip an evolution.
+
+## Sound
+Placeholder sounds are synthesised in code by `tools/make_audio.py` (no samples).
