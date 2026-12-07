@@ -38,7 +38,7 @@ func setup(main) -> void:
 	add_child(tabs)
 	for t in [["plants", "Plant ammunition"], ["flowers", "Flower ammunition"], ["sell", "Requisition hardware"]]:
 		var b = m._button(tabs, t[1], 17)
-		b.pressed.connect(func(): mode = t[0]; _layout())
+		b.pressed.connect(func(): mode = t[0]; hover = -1; _layout())
 	var back = m._button(tabs, "Back to the front", 17)
 	back.pressed.connect(func(): visible = false; m._refresh())
 	sell_box = ScrollContainer.new()
@@ -55,8 +55,18 @@ func open() -> void:
 	k += 1
 	line = AL.GREET[(m.g.day + k) % AL.GREET.size()]
 	mode = "plants"
+	hover = -1
 	visible = true
 	_layout()
+
+## v0.9.2: Esc (or K again) closes the Armoury.
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if e.keycode in [KEY_ESCAPE, KEY_K]:
+		visible = false
+		m._refresh()
+		get_viewport().set_input_as_handled()
 
 func _layout() -> void:
 	sell_box.visible = mode == "sell"
@@ -110,7 +120,7 @@ func _gui_input(e: InputEvent) -> void:
 				var idle: Array = AL.IDLE
 				line = idle[(k + h) % idle.size()]
 			queue_redraw()
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and hover >= 0:
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and hover >= 0 and hover < st.size():
 		_buy(st[hover])
 
 func _buy(sp: String) -> void:

@@ -111,6 +111,7 @@ func release() -> void:
 		if nx >= 0:
 			_shatter(nx, p)
 			pts += 1
+			score = pts
 			pop("+1 THE NEXT ONE TOO", jar_pos(nx) + Vector2(0, -70), MINT)
 	var n := _next_whole(cur)
 	if n < 0:

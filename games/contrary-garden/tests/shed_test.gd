@@ -32,8 +32,16 @@ func _init() -> void:
 	var TradeT = load("res://scripts/trade.gd")
 	var D = load("res://scripts/data.gd")
 	var all_ok := true
+	var keys: Array = []
 	for sp in D.SPECIES_ORDER:
-		for key in [sp, sp + "+" + D.SPECIES_ORDER[(D.SPECIES_ORDER.find(sp) + 3) % 11]]:
+		keys.append(sp)
+	for a in D.PLANTS:
+		for b2 in D.PLANTS:
+			if a != b2:
+				keys.append(D.cross_key(a, b2))
+	ok(not TradeT.decode(TradeT.encode("daisy+amp_lily", 5)).ok and not TradeT.decode(TradeT.encode("fern+daisy", 5)).ok, "codes for hybrids that can't grow are refused")
+	for sp in [0]:
+		for key in keys:
 			for n in [0, 1, 777777, 1048575]:
 				var code: String = TradeT.encode(key, n)
 				var r: Dictionary = TradeT.decode(code)

@@ -58,5 +58,10 @@ static func decode(code: String) -> Dictionary:
 		return {"ok": false, "why": "That code names a plant this garden doesn't know."}
 	var seed: String = D.SPECIES_ORDER[host]
 	if partner != NONE:
-		seed += "+" + D.SPECIES_ORDER[partner]
+		var hs: String = D.SPECIES_ORDER[host]
+		var ps: String = D.SPECIES_ORDER[partner]
+		# v0.9.2: only real hybrids (two different plants, in the garden's own order)
+		if not hs in D.PLANTS or not ps in D.PLANTS or hs == ps or D.cross_key(hs, ps) != hs + "+" + ps:
+			return {"ok": false, "why": "That code names a hybrid that can't grow. One letter is probably off."}
+		seed = hs + "+" + ps
 	return {"ok": true, "seed": seed, "key": c, "why": ""}

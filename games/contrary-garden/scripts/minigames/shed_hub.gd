@@ -399,7 +399,7 @@ func _draw_plant_card(i: int) -> void:
 	_text(r.position + Vector2(r.size.x / 2, 153), knobs, m.body, 11, Color(MINT, 0.85), true)
 
 func _draw_last() -> void:
-	if last.get("grade_name", "") == "LEFT":
+	if last.get("grade_name", "") == "LEFT" or last.get("quit", false):
 		return
 	var a := clampf(last_t * 4.0, 0.0, 1.0)
 	var r := Rect2(560, 630, 500, 64)

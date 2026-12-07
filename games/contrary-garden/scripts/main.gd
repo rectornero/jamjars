@@ -1335,7 +1335,8 @@ func _gui_input(e: InputEvent) -> void:
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	# v0.8: the Shed's games also open from the title and the year's end (last year's survivors)
-	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T:
+	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T \
+			and not _overlay_open(false, true):
 		show_shed()
 		return
 	if screen in ["title", "end", "play"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_W \
