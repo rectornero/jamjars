@@ -145,12 +145,6 @@ func _sell(p: Vector2i) -> void:
 	m._burst(center, "spark", 16, m.C_EMBER)
 	for q in m.g.ripple_squares("uproot", p):
 		m.bang[q] = 0.35
-	if m.g.gestures_today >= GardenT.MAX_GESTURES:
-		visible = false
-		m._note_fights()
-		m.g.end_day()
-		m._after_night()
-		return
 	_layout()
 	m._refresh()
 

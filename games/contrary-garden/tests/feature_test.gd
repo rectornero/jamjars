@@ -126,5 +126,19 @@ func _init() -> void:
 	var before: int = g10.seeds.get("daisy", 0)
 	g10.end_day() if g10.act("stone", Vector2i(5, 5)) else null
 	check(g10.seeds.get("daisy", 0) == before + 1, "an evolution shakes out a seed of its kind")
+	# night preview matches the night
+	var g11 = blank()
+	var w1 = put(g11, Vector2i(2, 2), "thistle", "B")
+	put(g11, Vector2i(3, 2), "daisy", "S")
+	var dry = put(g11, Vector2i(0, 5), "rose", "S")
+	dry.water = 0
+	dry.wilt = 1
+	g11.act("stone", Vector2i(5, 0))
+	var pv: Dictionary = g11.night_preview()
+	check(pv.fights.size() == 1 and pv.fights[0][2] == Vector2i(2, 2), "preview: the thistle is favoured in its fight")
+	check(Vector2i(0, 5) in pv.thirsty, "preview: the dry rose dies of thirst")
+	check(g11.at(Vector2i(0, 5)).type == "plant", "preview changes nothing")
+	g11.end_day()
+	check(g11.at(Vector2i(0, 5)).type == "grave", "and the night agrees")
 	print("feature failures: %d" % fails)
 	quit(1 if fails > 0 else 0)

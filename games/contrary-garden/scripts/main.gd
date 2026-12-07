@@ -738,12 +738,7 @@ func _gui_input(e: InputEvent) -> void:
 			_react("raise" if gesture == "stone" else gesture)
 		if gesture == "sow" and g.seeds.get(seed_species, 0) <= 0:
 			gesture = "baptise"
-		if g.gestures_today >= GardenT.MAX_GESTURES:
-			_note_fights()
-			g.end_day()
-			_after_night()
-		else:
-			_refresh()
+		_refresh()  # Dusk: after the third gesture the player ends the day themselves (UI thread)
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:

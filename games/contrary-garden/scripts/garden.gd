@@ -666,7 +666,7 @@ func _bury(p: Vector2i, cause: String) -> void:
 	var lines: Array = D.EPITAPHS[cause] + L.EPITAPHS_EXTRA.get(cause, [])
 	var ep: String = lines[rng.randi_range(0, lines.size() - 1)]
 	cells[_idx(p)] = {"type": "grave", "name": form_name(c), "epitaph": ep, "species": c.species}
-	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep, "species": c.species})
+	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep, "species": c.species, "cause": cause})
 	say("Here lies the %s. %s" % [form_name(c), ep])
 
 func _frost() -> void:
@@ -905,6 +905,36 @@ func restore(s: Dictionary) -> void:
 
 ## What tonight would bring if the day ended after this gesture: used for the
 ## grave forecast. Runs the real rules on a copy, so preview and result agree.
+## Read-only preview of tonight if you end the day now (for the Dusk panel and plant cards).
+## fights: [cell_a, cell_b, favoured cell or (-1,-1) on a tie, border id or ""] (border fights have
+## cell_b (-1,-1)); evolve: cells that evolve; thirsty: cells that die of thirst; deaths: every death
+## as {pos, cause}; anthems: flower cells that will play.
+func night_preview() -> Dictionary:
+	var fights: Array = []
+	for e in contests():
+		var fav := Vector2i(-1, -1)
+		if e.winner == 0:
+			fav = e.a
+		elif e.winner == 1:
+			fav = e.b
+		fights.append([e.a, e.b, fav, e.get("border", "")])
+	var anth: Array = []
+	for y in D.SIZE:
+		for x in D.SIZE:
+			if playing(at(Vector2i(x, y))):
+				anth.append(Vector2i(x, y))
+	var f := forecast("", Vector2i(-1, -1))
+	var evolve: Array = []
+	for ev in f.events:
+		evolve.append(ev.pos)
+	var thirsty: Array = []
+	var died: Array = []
+	for d in f.deaths:
+		died.append({"pos": d.pos, "cause": d.get("cause", "")})
+		if d.get("cause", "") == "thirst":
+			thirsty.append(d.pos)
+	return {"fights": fights, "evolve": evolve, "thirsty": thirsty, "deaths": died, "anthems": anth}
+
 func forecast(g: String, p: Vector2i, sp: String = "") -> Dictionary:
 	var copy = get_script().new()
 	copy.restore(snapshot())
