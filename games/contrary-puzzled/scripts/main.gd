@@ -13,6 +13,9 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 
 const SAVE_PATH := "user://puzzled.save"
+## Other Skulled Ones are Hornwall's sprite in other plate, cape and horn sets.
+const CAST := {"hornwall": [], "wellbreaker": ["ember", "grey", "notched"], "grimgor": ["slag", "grey", "notched"],
+	"vex": ["mint", "void", "default"], "vorga": ["void", "nocrumbs", "gilded"]}
 const INK := Color("#1d1024")
 const BONE := Color("#f3e8f7")
 const LAV := Color("#e9dcf2")
@@ -307,9 +310,17 @@ func _next_line() -> void:
 	box.name = "Line"
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(box)
-	if ln[0] == "hornwall":
-		var h := _hero_pic(box, 14, true)
-		h.position = Vector2(140, 120)
+	if CAST.has(ln[0]):
+		var c: Array = CAST[ln[0]]
+		var t := TextureRect.new()
+		t.texture = PX.hero(ln[0] == "hornwall", c[0], c[1], c[2]) if ln[0] != "hornwall" else PX.hero(true, save.look.plate, save.look.cape, save.look.horns)
+		t.custom_minimum_size = Vector2(16, 16) * 20
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		t.position = Vector2(140 if ln[0] == "hornwall" else 820, 140)
+		t.size = t.custom_minimum_size
+		t.flip_h = ln[0] != "hornwall"
+		box.add_child(t)
 	var p := _panel(box, Rect2(120, 470, 1040, 190), Color("#1c0d24"))
 	var v := VBoxContainer.new()
 	p.add_child(v)
