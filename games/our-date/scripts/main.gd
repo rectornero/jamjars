@@ -10,7 +10,7 @@ const S := preload("res://addons/jj_kit/jj_settings.gd")
 const LightsOut := preload("res://scripts/lights_out.gd")
 
 const SAVE := "user://our_date.json"
-const VERSION := "0.2"
+const VERSION := "0.3"
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
@@ -369,7 +369,7 @@ func _date_card(id: String) -> Control:
 
 func _unread_note(id: String) -> int:
 	var k := step(id) - 1
-	if k < 0 or k >= D.NOTES[id].size():
+	if k < 0 or k >= D.notes(id).size():
 		return -1
 	var read: Array = save.get("notes_read", [])
 	return -1 if read.has("%s_%d" % [id, k]) else k
@@ -398,16 +398,18 @@ func _show_note(id: String, k: int) -> void:
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
 	v.add_child(_label("For %s" % _pname(), 26, f_hand, C_ROSE.darkened(0.2)))
-	v.add_child(_label(_txt(D.NOTES[id][k]), 30, f_hand, C_INK))
+	v.add_child(_label(_txt(D.notes(id)[k]), 30, f_hand, C_INK))
 	var close := func():
 		_pick_date()
 	v.add_child(_button("Keep it", close, true, 18))
 
 
 func _next_title(id: String) -> String:
-	var r: Array = D.ROUTES[id]
+	var r: Array = D.route(id)
 	var st := step(id)
-	if st >= r.size():
+	if st == r.size():
+		return D.epilogue(id).title + " (together)"
+	if st > r.size():
 		return "another evening"
 	if r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS:
 		return "a quiet evening (%d of %d hearts for the next step)" % [hearts(id), D.FINALE_HEARTS]
@@ -465,10 +467,12 @@ func _start_date(id: String, place: String) -> void:
 	_place = place
 	_gained = 0
 	_finale_choice = ""
-	var r: Array = D.ROUTES[id]
+	var r: Array = D.route(id)
 	var st := step(id)
 	if st < r.size() and not (r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS):
 		_scene = r[st]
+	elif st == r.size():
+		_scene = D.epilogue(id)
 	else:
 		_scene = D.QUIET_EVENING
 	_queue = []
@@ -717,7 +721,7 @@ func _end_date() -> void:
 		_shelf()
 		return
 	var id := _date_id
-	var r: Array = D.ROUTES[id]
+	var r: Array = D.route(id)
 	var st := step(id)
 	var was_route := _scene != D.QUIET_EVENING
 	if was_route:
@@ -779,7 +783,8 @@ func _replay_scene(id: String, k: int) -> void:
 	_place = D.CAST[id].fav
 	_gained = 0
 	_finale_choice = ""
-	_scene = D.ROUTES[id][k]
+	var rr: Array = D.route(id)
+	_scene = rr[k] if k < rr.size() else D.epilogue(id)
 	_queue = _scene.steps.duplicate()
 	_build_date_screen()
 	_advance()
@@ -836,10 +841,11 @@ func _shelf() -> void:
 	mem.add_child(_label("Memories", 26, f_title, C_GOLD))
 	for id in D.ORDER:
 		var e: String = save.ended.get(id, "")
-		var t := "%s: %d hearts, %d of 4 evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), 4), ("  ·  " + ("stayed the night" if e == "stay" else "goodnight kiss")) if e != "" else ""]
+		var rl: int = D.route(id).size()
+		var t := "%s: %d hearts, %d of %d evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), rl), rl, ("  ·  " + ("stayed the night" if e == "stay" else "goodnight kiss")) if e != "" else ""]
 		mem.add_child(_label(t, 16, f_body, C_PAPER))
-		for k in min(step(id), 4):
-			var sc: Dictionary = D.ROUTES[id][k]
+		for k in min(step(id), rl + 1):
+			var sc: Dictionary = D.route(id)[k] if k < rl else D.epilogue(id)
 			var rb := _button("Replay: %s" % sc.title, func(): _replay_scene(id, k), false, 13)
 			rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			mem.add_child(rb)

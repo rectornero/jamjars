@@ -69,6 +69,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 
 func _finish() -> void:
+	if _done:
+		return
 	_done = true
 	finished.emit()
 	queue_free()

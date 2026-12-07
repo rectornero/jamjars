@@ -17,7 +17,7 @@ Rule (coordinator brief, from Nero's "checked to be grown up"): only characters 
 | **Wilhelm** | Adult, dateable | "Twenty years of mercenary work." (`story/bond/wilhelm_romance_1..8.txt`, also "I've been a mercenary twenty years") → at least mid-thirties. |
 | **Martin** | Adult, dateable | "Twenty years of hearing everyone" as a priest (`story/bond/martin_romance_*.txt`); grew up in his father's gambling house, then joined the priesthood. |
 | **Matilda** | Adult, dateable | "Seven years in the Empire's colours" before deserting (`story/bond/matilda_romance_*.txt`, "Seven years of it. I left the uniform"), then left two towns and an inn. |
-| **Aria** | Adult, dateable | Holds two adult posts aboard: Hostess of the Summoning Hall and the ship's treaty notes for the Bridge ("Twelve hours of welcome and then four hours of treaty notes"), trained at "hostess school" (`story/bond/aria_*`). Her romance routes already include Starchasers' PC-only 18+ DLC "Unfade From Black" (`scripts/bonds.gd`). No number is stated: **Nero, please confirm** (provisional). |
+| **Aria** | Adult, dateable, **24** | **Nero, 2026-12-07 16:12 UTC (JJ canon call): "Aria should be 24, considering she is a new worker for the Constellation."** Also holds two adult posts aboard (Hostess of the Summoning Hall, treaty notes for the Bridge) and already has romance routes in Starchasers' PC-only 18+ DLC "Unfade From Black". Her age is shown on her card in game. |
 | Nero | Left out | The only number on record is "about 18" (ContraryQuest handoff 2026-10-21, pre-redesign). Too close to the line. He stays the Captain, mentioned, never dated. |
 | Charlotte, Zephir | Left out | Speak of "the academy" and first-years; no evidence of age after it. |
 | Laura, Mara | Left out | No age evidence found (Mara talks about "after school" with her brother). |
@@ -41,7 +41,8 @@ The player character is written as an adult crewmate ("signed on just in time fo
 ## Core loop
 
 - *provisional:* an evening is a turn: pick who to ask out, then where (Galley, Bridge, Dock, Summoning Hall, Halcyon Shore). Favourite places come from Starchasers' `FAV_PLACE` (Aria, Matilda, Martin: the shore; Wilhelm: the dock) and add 1 heart.
-- *provisional:* each route has 4 evenings: 3 dates with 2 choices each (0, 1 or 2 hearts), then the finale "Stay a while?" which needs 8 hearts. Below 8 you get a quiet evening (+1) instead, so nobody gets locked out. Choices are shuffled so the warmest answer isn't always first.
+- *provisional (v0.3, longer routes after Nero's "maximum progress" at 16:02):* each route has 6 evenings: 5 dates with 2 choices each (0, 1 or 2 hearts), then the finale "Stay a while?" which needs 14 hearts, then one epilogue evening as a couple, then quiet evenings. A note arrives under your door after every evening. Dates 4-5 and the epilogues were drafted by four parallel Claude writers from the same brief and edited in. (v0.1-0.2 had 4 evenings and needed 8 hearts.)
+- *provisional (v0.1):* each route had 4 evenings: 3 dates with 2 choices each, then the finale which needed 8 hearts. Below 8 you get a quiet evening (+1) instead, so nobody gets locked out. Choices are shuffled so the warmest answer isn't always first.
 - *provisional:* the finale offers "Stay" (Lights Out, then the morning after) or a goodnight kiss at the door. Both clear the route and are remembered on the shelf.
 - No real clock anywhere: no days, no timers, no decay. Hearts never go down.
 

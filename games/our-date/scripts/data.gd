@@ -8,15 +8,15 @@ extends RefCounted
 ## {name} is replaced by the player's chosen name.
 
 const WEEK_NIGHTS := 7
-const FINALE_HEARTS := 8          # hearts needed before the fourth evening is "Stay a while?"
+const FINALE_HEARTS := 14         # hearts needed before the last route evening is "Stay a while?"
 const FAV_BONUS := 1              # a date at their favourite place
 const POSTCARDS_BASE := 2         # gacha resource per finished date (play only, never per day)
 const PULL_COST := 5
 
 ## Only characters with canon evidence of adulthood are here. Evidence: DECISIONS.md, "Who can be dated".
 const CAST := {
-	"aria": {"name": "Aria", "title": "Hostess of the Hall", "fav": "shore", "color": "#c9a0dc",
-		"pitch": "Runs the Summoning Hall and writes the ship's treaty notes. Has never once taken a day off properly.",
+	"aria": {"name": "Aria", "title": "Hostess of the Hall", "fav": "shore", "color": "#c9a0dc", "age": 24,
+		"pitch": "24, a new worker for the Constellation. Runs the Summoning Hall and writes treaty notes. Never takes a day off.",
 		"banner": "res://assets/art/banner_aria.jpg"},
 	"matilda": {"name": "Matilda", "title": "Off Duty", "fav": "shore", "color": "#7fb49a",
 		"pitch": "Seven years in the Empire's colours, then she walked out. Always sits facing the door.",
@@ -437,3 +437,27 @@ const NOTES := {
 		"Still picking cards up off the floor. Found the four of hearts under your side. Keeping it. — M.",
 	],
 }
+
+## Longer routes (v0.3): three first dates, two more (scripts/extra/<id>.gd), then the finale; one epilogue after it.
+const EXTRA := {
+	"aria": preload("res://scripts/extra/aria.gd"),
+	"matilda": preload("res://scripts/extra/matilda.gd"),
+	"wilhelm": preload("res://scripts/extra/wilhelm.gd"),
+	"martin": preload("res://scripts/extra/martin.gd"),
+}
+
+static func route(id: String) -> Array:
+	var base: Array = ROUTES[id]
+	var r: Array = base.slice(0, 3)
+	r.append_array(EXTRA[id].DATES)
+	r.append(base[3])
+	return r
+
+static func epilogue(id: String) -> Dictionary:
+	return EXTRA[id].EPILOGUE
+
+## One note per finished evening: route evenings in order, then the epilogue's.
+static func notes(id: String) -> Array:
+	var base: Array = NOTES[id]
+	var extra: Array = EXTRA[id].NOTES_NEW
+	return base.slice(0, 3) + extra.slice(0, 2) + [base[3], extra[2]]
