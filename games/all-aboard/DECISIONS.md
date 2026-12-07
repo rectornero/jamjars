@@ -67,6 +67,10 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - Leech shine 3000 to match the extra crew member. Sim, 8 runs: Calm 100%, Standard 100%, Double 75%. Shore leave Mossway extra favours 200 (Double was 3%).
 - Fixes from the test thread (Test and polish All Aboard): Shore leave shows all four maps; shore wave numbers count within the map; buttons never take focus, so Space only calls the wave; DejaVu Sans fallback so the stall's rarity shapes show on the web build; Lumens saved to user:// on web (kit fix, also in kit/); Give up pays no notes; Settings > Back unpauses; Leech calm burst at the Leech; wrong-spot sound. tests/qa.gd merged from that thread (146 checks pass).
 
+## v0.5.1 (17:25 UTC, after the test thread's casual-player sim)
+
+- A casual bot (random spots, never moves anyone) cleared 0% of Standard and 3% of Calm; the Mossway was the wall. Calm Seas shine 0.75 -> 0.6, Mossway wave 2 has 2 goats (was 3), wave 4 has 4 goats and 8 eels (was 5 and 10). Casual Calm now 15% cleared with 97% aboard. Leech 3000 -> 2800 (smart bot: Standard and Double 100%), Shore leave on the Hollow +1000 favours (it was nearly unbeatable at 3000). Kinder on purpose: nobody gets defeated in this game, and the road finds aren't counted by the bots.
+
 ## Scope (JJ rule)
 
 - **Nero, 7 Dec 12:26:** focused scope; extend only if the jar succeeds.
