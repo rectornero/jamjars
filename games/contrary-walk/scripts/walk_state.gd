@@ -11,7 +11,8 @@ var said := {}                  # "who:index" -> true (lines already said)
 var talked_today := {}          # who/spot -> true
 var wrong_ties := 0
 var tried := {}                 # "a|b" -> true (pairs already tried)
-var ending := ""                # "", "tell" or "walk"
+var ending := ""                # "", "tell", "pin" or "walk"
+var reacted := {}               # "who:truth" -> true
 
 
 func darkness() -> float:
@@ -45,6 +46,19 @@ func _mood() -> int:
 ## What happens when Ned talks to a person or looks at a spot.
 ## Returns {say: [[speaker, text]...], piece: id or "", new: bool}
 func meet(who: String) -> Dictionary:
+	var pre: Array = []
+	for t in truths:
+		var r: Array = S.REACTIONS.get(who, {}).get(t, [])
+		if not r.is_empty() and not reacted.has(who + ":" + t):
+			reacted[who + ":" + t] = true
+			pre += r
+	var res := _meet(who)
+	if not pre.is_empty():
+		res.say = pre + res.say
+	return res
+
+
+func _meet(who: String) -> Dictionary:
 	var table: Dictionary = S.LINES if S.LINES.has(who) else S.SPOT_LINES
 	var lines: Array = table.get(who, [])
 	if not talked_today.has(who):
@@ -128,7 +142,7 @@ func end_day() -> void:
 func pebbles_earned() -> Dictionary:
 	var n := 12 + 3 * truths.size()
 	var why := ["12 for the walk", "%d for %d truths" % [3 * truths.size(), truths.size()]]
-	if ending == "tell":
+	if ending == "tell" or ending == "pin":
 		n += 6
 		why.append("6 for telling")
 	var quick := clampi(14 - day, 0, 6)
@@ -140,7 +154,7 @@ func pebbles_earned() -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {"day": day, "pieces": pieces, "truths": truths, "said": said.keys(), "today": talked_today.keys(),
-		"wrong": wrong_ties, "tried": tried.keys(), "ending": ending}
+		"wrong": wrong_ties, "tried": tried.keys(), "ending": ending, "reacted": reacted.keys()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -158,3 +172,6 @@ func from_dict(d: Dictionary) -> void:
 	for k in d.get("tried", []):
 		tried[k] = true
 	ending = str(d.get("ending", ""))
+	reacted = {}
+	for k in d.get("reacted", []):
+		reacted[k] = true

@@ -30,7 +30,7 @@ var thought_seen := {}   # index -> day it was thought
 func targets() -> Array:
 	var out := []
 	for id in S.PEOPLE:
-		out.append({"id": id, "x": S.person_x(id, state.day), "kind": "person", "name": S.PEOPLE[id].name})
+		out.append({"id": id, "x": S.person_x(id, state.day, state.truths.size()), "kind": "person", "name": S.PEOPLE[id].name})
 	for id in S.SPOTS:
 		if state.spot_open(id):
 			out.append({"id": id, "x": S.SPOTS[id].x, "kind": "spot", "name": S.SPOTS[id].name, "verb": S.SPOTS[id].verb})
@@ -332,7 +332,7 @@ func _pond() -> void:
 
 func _people() -> void:
 	for id in S.PEOPLE:
-		var x: float = S.person_x(id, state.day)
+		var x: float = S.person_x(id, state.day, state.truths.size())
 		var face := 1 if ned_x > x else -1
 		var bob := 0.0 if still else sin(t * 2.0 + x) * 1.5
 		F.person(self, id, Vector2(x, FEET + bob * 0.2), 1.0, 0.0, face, {}, 3000 + int(x))

@@ -11,7 +11,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const SET := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://contrary_walk.json"
-const VERSION := "0.2"
+const VERSION := "0.3"
 
 var body_font: Font = preload("res://assets/fonts/PatrickHand-Regular.ttf")
 var title_font: Font = preload("res://assets/fonts/GloriaHallelujah.ttf")
@@ -461,9 +461,15 @@ func _continue() -> void:
 
 # --- The walk ---------------------------------------------------------------
 
+var _pieces_at_dawn := 0
+var _truths_at_dawn := 0
+
+
 func _morning() -> void:
 	mode = "card"
 	_new_today = 0
+	_pieces_at_dawn = state.pieces.size()
+	_truths_at_dawn = state.truths.size()
 	_clear_overlay()
 	_dim(0.35)
 	var p := _paper(overlay, Rect2(290, 150, 700, 380), Color("#fffaf0"), 34)
@@ -638,12 +644,29 @@ func _go_home() -> void:
 
 func _evening() -> void:
 	_play("door")
-	var noted := _new_today
+	var day: int = state.day
+	var new_pieces: Array = state.pieces.slice(_pieces_at_dawn)
+	var new_truths: Array = state.truths.slice(_truths_at_dawn)
 	state.end_day()
 	_save_run()
-	_morning()
-	if noted > 0:
-		toast("Yesterday: %d new piece%s in the notebook." % [noted, "" if noted == 1 else "s"])
+	mode = "card"
+	_clear_overlay()
+	_dim(0.5)
+	var p := _paper(overlay, Rect2(240, 70, 800, 580), Color("#fbf3e2").lerp(Color("#cfc4b4"), K.dk * 0.5), 34)
+	var v := _vbox(p, 10)
+	v.add_child(_label("Evening, day %d" % day, 40, true))
+	if new_pieces.is_empty() and new_truths.is_empty():
+		v.add_child(_label(["Walked. Came home. Nothing new. That's the Row for you.", "Nothing new today. Which is its own kind of new, lately.", "Nothing new. I keep looking anyway."][mini(state.truths.size() / 2, 2)], 24))
+	for pid in new_pieces.slice(0, 5):
+		var txt: String = S.PIECES[pid].text
+		if txt.length() > 90:
+			txt = txt.substr(0, 88) + "..."
+		v.add_child(_label("· %s: %s" % [S.PIECES[pid].who, txt], 20))
+	for tid in new_truths:
+		v.add_child(_label("Today I found out: %s." % S.truth(tid).title, 22, false, Color("#c2243b")))
+	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sp)
+	v.add_child(_button("Sleep", _morning, 24, Color("#d6f0dc")))
 
 
 func _save_run() -> void:
@@ -807,12 +830,13 @@ func _hedge_choice() -> void:
 	mode = "card"
 	_clear_overlay()
 	_dim(0.7)
-	var p := _paper(overlay, Rect2(240, 140, 800, 440), Color("#2e2236"), 36)
-	var v := _vbox(p, 16)
+	var p := _paper(overlay, Rect2(220, 110, 840, 500), Color("#2e2236"), 36)
+	var v := _vbox(p, 14)
 	v.add_child(_label("No. 9's back hedge", 40, true, Color("#f6d9e4")))
 	v.add_child(_label("Freshly dug earth under the chicken wire. Pudding was right. Ned knows enough now. He has known for a few days.", 24, false, Color("#fff4ea")))
 	v.add_child(_label("What does he do with it?", 24, false, Color("#fff4ea")))
 	v.add_child(_button("Write it all down and post it to the police in town", func(): _end("tell"), 22, Color("#d6f0dc")))
+	v.add_child(_button("Pin every piece to the Committee noticeboard, for the whole Row", func(): _end("pin"), 22, Color("#fbe7b5")))
 	v.add_child(_button("Put the notebook in a drawer and keep walking", func(): _end("walk"), 22, Color("#f6d9e4")))
 	v.add_child(_button("Not yet", _close_to_walk, 20))
 
@@ -821,7 +845,7 @@ func _end(which: String) -> void:
 	state.ending = which
 	mode = "card"
 	var e: Dictionary = S.ENDINGS[which]
-	dk_target = 0.35 if which == "tell" else 0.0
+	dk_target = 0.0 if which == "walk" else 0.35
 	_clear_overlay()
 	_dim(0.6)
 	var p := _paper(overlay, Rect2(200, 70, 880, 580), Color("#fffaf0"), 36)

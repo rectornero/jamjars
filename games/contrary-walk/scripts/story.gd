@@ -152,6 +152,30 @@ const LINES := {
 	],
 }
 
+## Once a truth is known, people react the next time Ned talks to them (said once, before the day's line,
+## so it never costs anyone their daily piece).
+const REACTIONS := {
+	"pell": {
+		"never_went": [["pell", "You've got a look on you, Ned. The look people get when they've stopped believing a postcard."]],
+		"typed": [["pell", "I'm not leaving, Ned. Tell whoever you like. Seventy-one years on this Row and I'm not leaving because of a sticky 'e'."]],
+		"hedge": [["pell", "I saw Pudding digging. I've been watering the roses with my back to No. 9 for a week."]]},
+	"okafor": {
+		"pension": [["okafor", "£412? That's a lot of buns, Ned. That's... that's somebody's whole month."]],
+		"typed": [["okafor", "My typewriter. My typewriter wrote those letters. I'm going to need a minute. Gerald, I'm going to need a minute."]]},
+	"rafi": {
+		"pension": [["rafi", "Brown envelopes, every month. I carried them. I carried them right to him and said thank you."], ["ned", "You weren't to know, Rafi."], ["rafi", "I'm a postman, Mr. Lark. Knowing where things go is the whole job."]],
+		"buying": [["rafi", "Funny thing. Linden Row Homes Ltd. gets a lot of post. All to the same door."]]},
+	"fairweather": {
+		"never_went": [["fairweather", "You were at the bakery a long time, Ned. Bread's bad for you, you know. In quantity."]],
+		"hedge": [["fairweather", "I see you've been round the back of No. 9. Private garden, Ned. Committee rules."], ["fairweather", "...Lovely day."]]},
+	"bea": {
+		"buying": [["bea", "Mum got a letter. She cried and then she laughed and then she put it in the bin and then she took it out of the bin."]],
+		"hedge": [["bea", "I washed the carpet drawing off. Mum said I should. I drew it again on paper. Just in case someone asks."]]},
+	"constance": {
+		"buying": [["constance", "He offered for No. 8 on Tuesday. \"Before prices drop,\" he said. Prices of what, I said. He just smiled."]],
+		"hedge": [["constance", "Pudding's been right all along, hasn't she. She usually is. I should listen to her more."]]},
+}
+
 ## Said when a person has nothing new today. Picked by how dark the Row has become (0 light .. 2 dark).
 const FILLERS := {
 	"pell": [["Lovely morning.", "The aphids are back. Aphids always come back."], ["Still walking, Ned?", "I'd keep to the front of the houses, if I were you."], ["Go home, Ned.", "...No. Keep walking. Someone should."]],
@@ -201,6 +225,11 @@ const ENDINGS := {
 		"By Tuesday there was tape across No. 9's garden. Mr. Hollis was found, and his sister came to take him home properly.",
 		"The Abaras sent a card. Mr. Okafor got his typewriter back and threw it in the canal. Mrs. Pell let the roses go wild.",
 		"Ned still walks every day. The colours came back. Not pastel. Just true."]},
+	"pin": {"stamp": "LINDEN ROW KNOWS", "lines": [
+		"Ned took the Committee's drawing pins and put every piece on the noticeboard, string and all, in his best handwriting.",
+		"Mrs. Pell read it first. Then Mr. Okafor, then Rafi, then Constance, then Pudding, who sniffed it. Bea copied it all in chalk, very large, outside the Hall.",
+		"By evening the whole Row was standing at No. 9's back hedge, and somebody had called the police, and nobody was saying \"lovely day\".",
+		"Mr. Fairweather's boater was found on the bench by the pond. The seven ducks had no comment. The colours came back, all at once, and stayed."]},
 	"walk": {"stamp": "JUST A WALK", "lines": [
 		"Ned put the notebook in a drawer, under the good tea towels.",
 		"The next morning the sky was pink again. It was very pink. It stayed very pink.",
@@ -224,7 +253,9 @@ const WRONG := [
 	"Bread and ducks. No.", "If I squint, maybe. I won't squint.", "The string won't hold that."]
 
 
-static func person_x(id: String, day: int) -> float:
+static func person_x(id: String, day: int, truths := 0) -> float:
+	if id == "fairweather" and truths >= 4:
+		return 2650.0  # he has started standing by No. 9, watching who walks past
 	if id == "rafi":
 		return RAFI_X[(day - 1) % RAFI_X.size()]
 	return PEOPLE[id].x
