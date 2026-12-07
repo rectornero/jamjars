@@ -1,0 +1,31 @@
+{
+ "tile": [
+  164,
+  164
+ ],
+ "cell": 82,
+ "draw_scale": 0.5,
+ "filter": "linear (mipmaps on)",
+ "tiles": {
+  "soil": "soil.png",
+  "soil_deep": "soil_deep.png",
+  "soil_wet": "soil_wet.png",
+  "soil_cracked": "soil_cracked.png",
+  "path": "path.png",
+  "frost": "frost.png",
+  "scorched": "scorched.png",
+  "soil_moss": "soil_moss.png",
+  "stone": "stone.png",
+  "grave": "grave.png",
+  "hedge": "hedge.png",
+  "fence": "fence.png"
+ },
+ "strips": {
+  "hedge": "hedge_strip.png",
+  "fence": "fence_strip.png"
+ },
+ "objects": {
+  "stone": "stone_object.png",
+  "grave": "grave_object.png"
+ }
+}
