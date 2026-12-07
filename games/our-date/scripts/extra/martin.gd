@@ -448,3 +448,49 @@ const FOCUS_ENDINGS := {
 		["n", "On Sundays you ring the bell properly, the way the old chaplain said. On Thursdays he deals. The Pigeon attends both and approves of neither."],
 		["s", "bright", "Partners, {name}. In the parish, at the table, and everywhere else. That isn't a bet. That's the surest thing I own."]]},
 }
+
+## Our Place: intimacy rises his own way (a guess, not yet reviewed). Bonus per evening activity, added in evening().
+const INTIMACY_WAY := {"date": 8, "game": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending, and no coda.
+const PLAIN_ENDING := {"name": "Even Money", "steps": [
+	["n", "A year on. Martin keeps the year's tally on the back of the four of hearts, wins in one column and losses in the other. They come out exactly even."],
+	["s", "neutral", "Even money. Every column. I've checked it three times. Nothing went wrong. Nothing went spectacularly right. The dullest year of my life."],
+	["n", "The bell rings at nine. Thursday is cards. You win about half. He blesses breakfast in under ten words."],
+	["s", "bright", "...I'd bet on another one just like it. Which tells you something. I only bet on sure things."],
+]}
+
+## Played after the story ending, for the need you gave least. He handled it his own contrary way, and it worked.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Losing Streak", "steps": [
+		["n", "Nobody ever took the deck out of his hands and sent him to bed. So Martin did the only thing he knows how to do. He made it a bet."],
+		["s", "bright", "I bet Mara a bun I couldn't sleep eight hours straight. Then I remembered I only bet on sure things. So I have to lose. On purpose. Every night."],
+		["s", "dozing", "Eleven nights running. Nine hours, last night. I owe her eleven buns. Best money I've ever spent. She chews them at me. I'm too rested to mind."],
+		["n", "Mara keeps the tally on the galley wall. It runs to forty before anyone notices it's a sleep chart. The nine o'clock service moves to half past. Nobody complains."],
+		["s", "neutral", "Worst gambler on the ship. Every night I go to bed knowing I'll lose. I've never slept better."],
+	]},
+	"closeness": {"name": "Pick a Card", "steps": [
+		["n", "You were never one for holding hands in corridors. Martin respected that. Then he found a loophole, because at heart he's still a boy behind a card table."],
+		["s", "bright", "Pick a card. Any card. ...No, I'll need to see your hand. Properly. Palm up. Hold still. This may take a while."],
+		["n", "It's always the four of hearts. It always ends up in your palm. Getting it there always means he holds your hand for a very long time, for reasons he calls technical."],
+		["y", "You've done this trick nine times today."],
+		["s", "flustered", "Ten. You weren't counting. I was. ...It's a very difficult trick. It needs a lot of practice. With you specifically. Again?"],
+		["n", "By midwinter the whole ship has seen the trick and nobody has worked out how it's done. You have. You keep his secret."],
+	]},
+	"own": {"name": "The Wrong Side of the Grille", "steps": [
+		["n", "Nobody helped with the sermons or kept the flock off his back. So Martin, cornered, tried something no chaplain on record had dared. He sat on the wrong side of the grille."],
+		["s", "bright", "Now I confess to them. Tuesdays. 'Forgive me, Wilhelm, I took the last bun.' They have to sit there and listen. They're terrible at absolution. It's the quietest hour of my week."],
+		["n", "The sermon goes the same way. Everyone brings one sentence to the nine o'clock. Mara's is always about buns. Charlotte's is usually on fire. The whole service takes eleven minutes."],
+		["s", "neutral", "Turns out a flock can look after itself if you stop counting it. Who knew. Well. Sheep, presumably."],
+		["s", "flustered", "Wilhelm still sits at the front. Every week his sentence is 'Martin is doing well.' Every week it's true. I can't keep blushing in my own chapel."],
+	]},
+	"intimacy": {"name": "Fifty-Two Hearts", "steps": [
+		["n", "You were always the one who said goodnight at his door. Martin didn't take it personally. He took it to the card table."],
+		["n", "One evening he deals you a single hand on the big galley table. You turn the cards over. Four of hearts. Four of hearts. Four of hearts. Four of hearts. Four of hearts."],
+		["s", "flustered", "Twenty years, I've never once cheated. I want that on the record. This deck is special. I had it printed. Fifty-two of them, and every one asks the same thing."],
+		["y", "And if I fold?"],
+		["s", "neutral", "Then I pick them up, we have tea, and I keep the deck for another night. No odds on it. It's the only bet I've ever made that I don't mind losing."],
+		["n", "You don't fold. He blows out the galley lamp, takes your hand, and leaves all fifty-two hearts face up on the table. What happens next stays behind his door."],
+		["s", "bright", "Morning. ...The Pigeon's been at the deck. It took one card. Fifty-one left. I like my chances."],
+	]},
+}

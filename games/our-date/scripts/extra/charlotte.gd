@@ -444,3 +444,49 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "I thought I'd spend my life setting things on fire by accident and apologising. It turns out I can light other people's first flames, and that's the best spell there is."],
 		["s", "bright", "Partners, {name}. In the classroom, on the ship, and in the jar, on the very last slip. That's not a joke. That's just how it is."]]},
 }
+
+## Story needs: the care activity that also raises intimacy for her, and by how much. Charlotte, through gentle evenings.
+const INTIMACY_WAY := {"rest": 8, "date": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending. No coda follows it.
+const PLAIN_ENDING := {"name": "A Sensible Size", "steps": [
+	["n", "A year on. The flame is a sensible size. Charlotte practises a sensible amount and sleeps a sensible amount. Nothing has caught fire since spring, which the crew find slightly eerie."],
+	["s", "flustered", "It was a good year. A balanced year. I hate it a bit. Nobody writes songs about a witch who got the right amount of sleep."],
+	["y", "I'd write one."],
+	["s", "neutral", "It would be very short. ...Leave it short. Short's fine. Come and sit on the cushion."],
+	["n", "The bucket by the bunk has been dry all year. Somebody has started keeping umbrellas in it."]]}
+
+## After the story ending: the need you gave least, which she handled her own contrary way. Never guilt, always a payoff.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Advanced Napping", "steps": [
+		["n", "One more thing. Nobody ever made Charlotte go to bed early. So she did what she always does with things she's bad at. She started practising."],
+		["s", "bright", "Page one of resting: lie down. I've done page one. Page two: stay lying down. Page two is a nightmare. I've been on page two for a month."],
+		["n", "She keeps a log. NAP, SIX MINUTES, LEAKED. NAP, ELEVEN MINUTES, PILLOW CAUGHT (SMALL). NAP, FORTY MINUTES, NOTHING HAPPENED AT ALL."],
+		["y", "Forty minutes is good."],
+		["s", "flustered", "Forty minutes is a RECORD. Aria's furious. She founded the Halfway Club and she's never done forty. I'm club captain now. There was a vote. I voted."],
+		["n", "In the end she sleeps through a whole Tuesday with the giant match for a pillow. The small flame stays lit beside her all day, steady, and never needs watching once."],
+		["s", "dozing", "Turns out resting is just practising not practising. I'm very good at it now. I've got slips. Wake me for supper. Not before."]]},
+	"closeness": {"name": "The Ember Stove", "steps": [
+		["n", "One more thing. You never did spend many evenings on the spell room floor with her. So Charlotte found a loophole."],
+		["s", "neutral", "The ship's heating is terrible. Everybody says so. I run hot. It's a public service. I'm being useful."],
+		["n", "From then on, wherever you sit, the Bridge, the galley, a crate on the dock, Charlotte arrives a minute later and sits right beside you, shoulder to shoulder, because you look cold."],
+		["y", "I'm not cold."],
+		["s", "flustered", "You're not cold because I'm HERE. That's how it works. That's the whole spell. Move up."],
+		["n", "By winter the crew are calling her the Ember Stove. She hates it. She also keeps sitting a little closer, and your side of everything is always the warm side."],
+		["s", "bright", "I'm reading to you, by the way. Out loud. Page twelve. You don't have to do anything. Just sit there and be warmed."]]},
+	"own": {"name": "Toast, On Purpose", "steps": [
+		["n", "One more thing. You never sat with her through page twelve, or brought her a sandwich at the right moment. So Charlotte stopped practising the small flame. She started making toast with it."],
+		["s", "bright", "It's practice! It's practice you can eat! Too big and it's charcoal. Too small and it's warm bread, which is an insult. It has to be exactly small. On purpose."],
+		["n", "The first week is a great deal of charcoal. The galley toaster, retired, watches from the shelf with what Mara swears is a disappointed face."],
+		["y", "And the mana?"],
+		["s", "neutral", "That's the clever part. Every slice I don't burn, I eat. I've never been this full, and the flame's never been this steady. The academy should put it in the first chapter. Toast."],
+		["n", "By spring she can toast one side of a slice and leave the other soft, and there's a queue at breakfast. Every perfect slice gets a slip in the good jar."],
+		["s", "flustered", "Yours is the one with the scorch mark shaped like a heart. ...It's an accident. It happens every morning. It's an accident every morning."]]},
+	"intimacy": {"name": "Bring the Bucket", "steps": [
+		["n", "One more thing. The two of you never had many quiet evenings. Charlotte, who has never once waited for anything, got tired of waiting."],
+		["n", "A slip of paper comes under your door one night, folded small and scorched at one corner. It's one of hers, from the good jar. It says: CHARLOTTE. BRAVE TRY. Underneath, smaller and shakier: Bring the bucket."],
+		["n", "You bring the bucket. She opens the door before you knock, already pink to the ears."],
+		["s", "flustered", "Don't say anything nice. Nice makes me leak. Just come in and put the bucket down and... that was nice. You were nice. Ugh. Come in."],
+		["n", "The door shuts. The bucket stays outside it till morning, unused, which Charlotte later describes, loudly and to everyone, as a complete success."],
+		["s", "bright", "New slip for the jar. CHARLOTTE. BRAVE TRY. WORKED."]]},
+}

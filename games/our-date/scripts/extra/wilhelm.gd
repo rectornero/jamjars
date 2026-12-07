@@ -462,3 +462,49 @@ const FOCUS_ENDINGS := {
 		["s", "flustered", "Two pairs of hands. My big ones and yours. That's the whole business. That's the whole rest of my life, if you'll keep holding the torch."],
 	]},
 }
+
+## Our Place: intimacy rises his own way (a guess, not yet reviewed). Bonus per evening activity, added in evening().
+const INTIMACY_WAY := {"rest": 8, "help": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending, and no coda.
+const PLAIN_ENDING := {"name": "Nothing Squeaks", "steps": [
+	["n", "A year on. Nothing on the ship squeaks. Wilhelm checks every evening, and is very slightly disappointed every time."],
+	["s", "neutral", "Hinges, quiet. Kettle, fine. Me, rested, mostly. You, here. There's nothing to fix. I keep looking. It's a very nice problem."],
+	["n", "Two cups every morning, one of them yours. Thursdays are Thursdays. The Pigeon's perch has stopped wobbling, and the Pigeon seems to resent it."],
+	["s", "bright", "A good year. Not a big one. I'd like another exactly this size, please."],
+]}
+
+## Played after the story ending, for the need you gave least. He handled it his own contrary way, and it worked.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Asleep on the Job", "steps": [
+		["n", "Nobody ever made Wilhelm sit down. So Wilhelm, being Wilhelm, never quite did. He found another way."],
+		["n", "He learned to nap standing up. Leaning on a bulkhead. Leaning on a mast. Once, very gently, leaning on Martin, who held still for twenty minutes and called it a vigil."],
+		["s", "flustered", "It's an old mercenary trick. Sleep wherever you stop. I've just stopped stopping in sensible places."],
+		["n", "The crew adapts. Cushions appear, wedged at shoulder height on every pillar of the Dock. Nobody admits to putting them there. One has a W sewn on it, in very small stitches."],
+		["s", "dozing", "Best sleep of my life. Upright. Like a lighthouse. ...If I tip over, catch me slowly. I'm a lot of lighthouse."],
+	]},
+	"closeness": {"name": "One and a Bit", "steps": [
+		["n", "You were never much for leaning. Wilhelm took that very seriously, and very quietly, and went to the workshop."],
+		["n", "Benches start appearing around the ship. On the Bridge, on the Dock, by the Galley window. Lovely benches. Oak. Smooth as butter. Every one of them slightly too small for two."],
+		["s", "neutral", "That's just how the wood came. I measured very carefully. I measured you very carefully. It's a coincidence."],
+		["y", "This bench is exactly one of you and a third of me."],
+		["s", "flustered", "Is it? Goodness. Then you'll have to sit very close. Or on my knee. The bench doesn't mind. I asked it."],
+		["n", "By the end of the year there are eleven of them. Laura sits on one alone, frowns, and files a complaint about the design. Wilhelm thanks her for the feedback and changes nothing."],
+	]},
+	"own": {"name": "The Brass Garden", "steps": [
+		["n", "Nobody brought him squeaky hinges or tiny screws. So Wilhelm went looking for small work on his own, and found the smallest there is."],
+		["n", "Brass flowers. One a night, with the little pliers, at the galley table. Coin-sized. Not one petal bent."],
+		["s", "bright", "I've made a hundred and twelve. Zephir has a buttonhole. Charlotte has a hair pin. The Pigeon has a medal. It didn't earn it. It insisted."],
+		["s", "neutral", "Twenty years, my hands were for breaking doors. Now they're for this. I didn't need a job. I needed a hobby three millimetres wide."],
+		["n", "By spring there's a brass garden along the galley windowsill, catching the light at every meal. Nobody on the Contrary remembers a breakfast without it."],
+		["s", "flustered", "The next one's yours. ...They've all been yours, really. I've just been lending them out."],
+	]},
+	"intimacy": {"name": "A Very Small Question", "steps": [
+		["n", "You were always the one who went home after the chamomile. Wilhelm never pushed. He isn't built for pushing. He's built for waiting, and for very small gestures."],
+		["n", "So one evening there's a pair of enormous boots outside your cabin door. Side by side. Unlaced. Nobody in them."],
+		["n", "In the left boot, a note in big careful letters: 'If you bring them in, that's yes. If you don't, that's fine too. I'll fetch them. Cold feet, warm heart. W.'"],
+		["n", "You bring them in. A minute later there's a soft double tap on the frame, and a very large man in his socks, trying not to look delighted."],
+		["s", "bright", "You brought them in. You brought my boots in. ...Mind your head. No, mine. I'll mind mine. Close the door, {name}."],
+		["n", "The rest of the night belongs to the two of you. In the morning there are two cups on the shelf, and from then on his boots live by your door."],
+	]},
+}

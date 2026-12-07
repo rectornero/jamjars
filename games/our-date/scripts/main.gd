@@ -27,7 +27,7 @@ const MINI := {
 	"charlotte": ["Small On Purpose", "Keep a small flame steady with Charlotte in the spell room", preload("res://scripts/minigames/charlotte.gd")],
 	"mara": ["Gerald's Rhythm", "Find the sandbag's swing with Mara on the training deck", preload("res://scripts/minigames/mara.gd")],
 }
-const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy"]
+const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy", "story_plain", "coda_rest", "coda_closeness", "coda_own", "coda_intimacy"]
 ## A small keepsake from each night together; it stays in your pocket until the next evening (and on the shelf for good).
 const KEEPS := {
 	"aria": ["a lilac hair ribbon", "a barley-tea leaf pressed in a treaty note", "her spare Hall key", "a banner tassel", "a doodled heart on a form", "her warm shawl", "a cup that doesn't match yours", "a dried shore flower", "a 'CLOSED' sign in her writing", "her handwriting on your palm"],
@@ -41,7 +41,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.3.3"
+const VERSION := "1.3.4"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
@@ -82,6 +82,7 @@ var _mini_title := ""
 var _last_key := ""
 var _kind := ""   # route, quiet, epilogue, friends, help, rest, night
 var _story_end := ""
+var _story_coda := ""
 var _earned: Array = []
 var _new_leave_armed := false
 
@@ -166,8 +167,12 @@ func ending_name(id: String, key: String) -> String:
 		return E.NOT_YET
 	if key.begins_with("stay_"):
 		return E.CODAS[key.substr(5)].name
+	if key == "story_plain":
+		return E.PLAIN_ENDING.name
 	if key.begins_with("story_"):
 		return E.FOCUS_ENDINGS[key.substr(6)].name
+	if key.begins_with("coda_"):
+		return E.CONTRARY_CODAS[key.substr(5)].name
 	return ""
 
 
@@ -779,6 +784,7 @@ func _start_night(id: String) -> void:
 	_finale_choice = ""
 	_kind = "night"
 	_story_end = ""
+	_story_coda = ""
 	var E = D.EXTRA[id]
 	var all: Array = (E.ASKS as Array) + (E.ASKS_MORE as Array)
 	var n := N.nights(save, id)
@@ -1129,9 +1135,15 @@ func _lights_out() -> void:
 			var keep: String = KEEPS[_date_id][cnt % 10]
 			_queue = (ns[cnt % ns.size()] as Array).duplicate() + [["n", "You keep something from last night: %s." % keep]]
 			if cnt + 1 >= N.STORY_NIGHTS:
-				_story_end = N.focus(save, _date_id)
-				var fe: Dictionary = D.EXTRA[_date_id].FOCUS_ENDINGS[_story_end]
+				var se: Dictionary = N.story_end(save, _date_id)
+				_story_end = se.end
+				_story_coda = se.coda
+				var E2 = D.EXTRA[_date_id]
+				var fe: Dictionary = E2.PLAIN_ENDING if _story_end == "plain" else E2.FOCUS_ENDINGS[_story_end]
 				_queue += [["n", "— %s —" % fe.name]] + (fe.steps as Array).duplicate()
+				if _story_coda != "":
+					var cd: Dictionary = E2.CONTRARY_CODAS[_story_coda]
+					_queue += [["n", "— %s —" % cd.name]] + (cd.steps as Array).duplicate()
 			_advance()
 			return
 		var tn := tone(_date_id)
@@ -1193,6 +1205,8 @@ func _end_date() -> void:
 			var sfl: Array = save.found.get(id, [])
 			if not sfl.has(sk):
 				sfl.append(sk)
+			if _story_coda != "" and not sfl.has("coda_" + _story_coda):
+				sfl.append("coda_" + _story_coda)
 			save.found[id] = sfl
 	_earned = N.evening(save, id, act)
 	if was_route:

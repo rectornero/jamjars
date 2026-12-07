@@ -453,3 +453,48 @@ const FOCUS_ENDINGS := {
 		["s", "bright", "Orders done. Kit in order. Partner in place. Every box ticked, {name}. Now we go home and I don't check a single thing. Except you. Twice."],
 	]},
 }
+
+## Our Place: intimacy rises through trust. Bonus per evening activity, added in evening().
+const INTIMACY_WAY := {"help": 8, "date": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending, and no coda.
+const PLAIN_ENDING := {"name": "Nothing to Report", "steps": [
+	["n", "A year later. Matilda writes the same line in the log every night: NOTHING TO REPORT. Block capitals. Underlined."],
+	["s", "neutral", "Rest, adequate. Closeness, adequate. Kit, in order. You, present. Status: fine. The Empire never had fine. I'm keeping it."],
+	["n", "On shore leave you skip stones. She gets seven, sometimes eight. Never nine again. Neither of you minds."],
+	["s", "bright", "Same again next year, {name}. Same beach, same stones. That's an order. A small one."],
+]}
+
+## Played after the story ending, for the need you gave least. She handled it her own contrary way, and it worked.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Sleep Watch", "steps": [
+		["n", "Nobody ever made Matilda stand down. So she gave herself the order. In writing. Signed, countersigned, pinned to the wall with the knife."],
+		["s", "neutral", "New watch on the roster. 'Sleep watch, 2200 to 0600. Posted: Matilda.' It's a duty. I don't skip duties. Problem solved."],
+		["s", "bright", "First night I slept at attention. Second night I slept facing the door. Third night I slept through Mara singing. That's a decorated performance."],
+		["n", "She logs every shift: hours slept, disturbances, and a tiny star for the good ones. By midwinter the stars have taken over the page."],
+		["s", "flustered", "Laura says it's the best attendance record on the ship. I said I'm a professional. ...Don't wake me before my watch ends. That's insubordination."],
+	]},
+	"closeness": {"name": "Buddy System", "steps": [
+		["n", "You were never one for sitting shoulder to shoulder. Matilda treated it as a tactical problem."],
+		["s", "neutral", "New ship policy. Buddy system, all decks. Nobody walks the corridors alone after dark. I drafted it. Nero signed it without reading. I assign the pairs."],
+		["s", "bright", "Mara's with Wilhelm. Laura's with Zephir. The Pigeon's with the Pigeon. You're with me. Every watch. It's policy. I wrote it so that I can't change it."],
+		["n", "Your shoulder is against hers on every walk from the Galley to the Bridge. After a month the crew stops noticing. After two, so do you."],
+		["s", "flustered", "Corridor's clear. Policy says we stand down together. ...Policy also says hold hands on the stairs. Section four. Look it up."],
+	]},
+	"own": {"name": "Unlaced", "steps": [
+		["n", "Nobody ever checked Matilda's pack with her, or oiled her picks, or read the inventory out loud. So one morning she tried something new."],
+		["n", "She walks into the Galley with her boots unlaced. On purpose. Both of them. The laces trail behind her like a dare."],
+		["s", "bright", "Look at that. Not ready. Not ready at all. I could trip. Anything could happen. Mara's dropped her toast."],
+		["s", "neutral", "Seven years I couldn't sleep with one buckle loose. Turns out nobody attacks you over a shoelace. I've tested it. Extensively."],
+		["n", "The roster on her wall stays half-ticked most weeks now. The rope's system has a gap in it. She walks past it whistling."],
+		["s", "flustered", "I'll lace them when we're actually going somewhere. ...You can do the left one, if you like. That's not an order. It's an invitation. I'm new at those."],
+	]},
+	"intimacy": {"name": "Authorised Entry", "steps": [
+		["n", "You were always the one who said goodnight at her door. Matilda reviewed the situation and identified the obstacle: your lock."],
+		["n", "One night there's a knock, then a click, and the door swings open from the outside in four seconds flat. She's leaning in the doorway with a pick between her teeth and a pillow under her arm."],
+		["s", "flustered", "I did knock. Knocking first is good manners. Picking it after is good reconnaissance. Say the word and I'll lock it again from out here."],
+		["y", "Come in. Lock it from in here."],
+		["s", "bright", "Your lock's a disgrace, by the way. Five pins. I've seen better on a biscuit tin. I'll fix it in the morning. From this side."],
+		["n", "She does not fix it in the morning. Whatever happened in between is classified, and she never once files the report."],
+	]},
+}

@@ -446,3 +446,48 @@ const FOCUS_ENDINGS := {
 		["s", "dozing", "Partner of the second part. That's you. In every treaty that matters. ...Sign here. Use your thumb. You know how."],
 	]},
 }
+
+## Our Place: intimacy rises her own way. Bonus per evening activity, added in evening().
+const INTIMACY_WAY := {"rest": 8, "help": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending, and no coda.
+const PLAIN_ENDING := {"name": "Fine, Thank You", "steps": [
+	["n", "A year on. Nothing much happens, and all of it goes fine."],
+	["s", "neutral", "I made a list of this year's highlights. Item one: everything was fine. Item two: see item one."],
+	["n", "The Hall opens at nine and closes at six. The barley is warm. You both sleep about the right amount. The Pigeon stays disappointed, which is also about the right amount."],
+	["s", "bright", "Same again next year? ...Good. I'll copy the list out. It's very short. It's a good list."],
+]}
+
+## Played after the story ending, for the need you gave least. She handled it her own contrary way, and it worked.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Hostess on Break", "steps": [
+		["n", "Nobody ever made Aria sit down. So, in the end, she booked herself in."],
+		["n", "A new line appears on the Hall rota, in her neatest hand: 2:00 TO 2:20, HOSTESS ON BREAK. VERY OFFICIAL. DO NOT WELCOME."],
+		["s", "bright", "Welcome to my nap! ...I welcome myself to it. It's the only way I'll go. I run it like an event. There's a sign-in sheet. I'm the only name on it."],
+		["s", "flustered", "Zephir tried to book a pull during it. I pointed at the sign without opening my eyes. He read it out loud, nodded, and came back after. I've never felt so powerful."],
+		["n", "Twenty minutes becomes forty. The Constellation's next review calls the Hall 'unusually calm'. Aria frames the line and hangs it over the bench she naps on."],
+		["s", "dozing", "You can come to the next one. You have to sign in. ...I've already written your name. It's under mine."],
+	]},
+	"closeness": {"name": "The Annexe", "steps": [
+		["n", "You were never much for sitting close and doing nothing. Aria noticed. Aria, being Aria, opened a branch office."],
+		["n", "One morning there is a tiny desk outside your cabin door. A tiny banner. A cup of barley, still warm. A sign: SUMMONING HALL (ANNEXE). OPEN WHENEVER {name} IS."],
+		["s", "bright", "Welcome! I'm the hostess here too. You don't have to do anything. You just have to walk past. I'm very good at walk-pasts."],
+		["s", "flustered", "Every time you go in or out, I get a second of you. I counted. It's forty seconds a day. Some treaties get less."],
+		["n", "The forty seconds add up. By spring you've stopped walking past. Most mornings you sit on the corner of the tiny desk, and she pretends to process your paperwork."],
+		["s", "neutral", "Form one: how are you. The real answer. ...Stamped. Approved. Same time tomorrow."],
+	]},
+	"own": {"name": "Clause Zero", "steps": [
+		["n", "Nobody ever carried half her pile, or helped her send a single no. So Aria found a loophole. She is, after all, a professional."],
+		["s", "neutral", "Clause zero. I put it at the very top of every treaty, before anyone's awake enough to read. 'The parties agree the hostess is off on Sundays.'"],
+		["s", "flustered", "Nobody reads clause zero. Eleven systems have signed it. Two of them gave their own staff Sundays too, by accident. I'm a menace."],
+		["n", "Sundays become hers. Then, because she wrote the clause to be a little ambiguous, Sunday afternoons become yours as well."],
+		["s", "bright", "I never said no once. I wrote it down very small and everyone said yes for me. ...It still counts. The goat's in clause nine, if you were wondering."],
+	]},
+	"intimacy": {"name": "RSVP", "steps": [
+		["n", "You were always the one who said goodnight at the door. So one evening a card slides under it. Thick paper. Gold edge. Her very best handwriting."],
+		["s", "flustered", "It's an invitation. To the little room. There's a dress code. The dress code is 'whatever'. I agonised over that word for an hour."],
+		["n", "There are three boxes: YES, YES (LATER), and NO (BUT COME FOR BARLEY). You tick the first. She had already ticked it in pencil, very faintly, just in case."],
+		["s", "bright", "You came! I mean, welcome. I mean... no. I'm not saying welcome. I'm closing the door now. That's the rest of the invitation."],
+		["n", "What happens after is nobody's business. In the morning the sign on the door says CLOSED FOR A PRIVATE EVENT, and underneath, smaller: AGAIN."],
+	]},
+}

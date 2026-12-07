@@ -434,3 +434,46 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "I thought I'd spend my life hitting things until they were sorry. Turns out I'd rather teach people to sit still afterwards. With someone. With you, mostly."],
 		["s", "bright", "Partners, {name}. On the mat, in the book, on the sign. That's not loud. That's just true."]]},
 }
+
+## Story needs: the care activity that also raises intimacy for her, and by how much. Mara, in stillness.
+const INTIMACY_WAY := {"rest": 8, "game": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending. No coda follows it.
+const PLAIN_ENDING := {"name": "About Twenty", "steps": [
+	["n", "A year on. Mara does about twenty push-ups, sits still for about twenty minutes, writes Nadir about two pages, and sleeps about as long as a person should. Gerald swings at a moderate pace."],
+	["s", "bright", "It was a good year! Nothing exploded. I didn't hit anything that wasn't already sorry."],
+	["s", "neutral", "I told Nadir it was a good year. He wrote back one line. 'Good.' He didn't underline it. Nothing needed underlining."],
+	["n", "You sit on the mat together for twenty minutes. Then twenty-one. Nobody counts the extra one."]]}
+
+## After the story ending: the need you gave least, which she handled her own contrary way. Never guilt, always a payoff.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Gerald's Recovery Day", "steps": [
+		["n", "One more thing. Nobody ever made Mara go to bed. So she decided Gerald needed one."],
+		["s", "neutral", "He's overtrained. Look at him. He's losing stuffing. Recovery day, every third day. Doctor's orders. I'm the doctor."],
+		["n", "On Gerald's recovery days the training deck is closed. Gerald hangs with a towel over his head. Mara lies on the mat directly underneath him, supervising, with her eyes shut."],
+		["y", "You're asleep."],
+		["s", "dozing", "I'm monitoring. You monitor with your eyes shut, so you can hear him breathe. ...Gerald. Do not get up."],
+		["n", "Gerald's form improves enormously. So does Mara's. Wilhelm, who has been asking her to take a day off for two years, now brings Gerald a cup of chamomile on recovery days and leaves it by Mara's hand."],
+		["s", "bright", "Best-rested sandbag in the fleet. I wrote to Nadir about it. He wrote back 'Good for Gerald.' He underlined Gerald."]]},
+	"closeness": {"name": "Two Hundred and Thirteen", "steps": [
+		["n", "One more thing. You never did spend many evenings on the mat beside her. Mara has never waited for anyone to walk up to her in her life, and she wasn't going to start."],
+		["n", "So every day, wherever you are, she walks up, plants her feet, and asks, loud enough for the whole room: 'Can I sit next to you?'"],
+		["y", "You don't have to ask every time."],
+		["s", "bright", "I know! I like asking! Asking's the best bit! You always say yes. Do you know how good that is, a yes every day? It's better than a medal."],
+		["n", "It becomes a ship thing. The galley goes quiet when she walks in, waiting for it. Charlotte keeps count on slips. Martin takes bets on the day you'll say no, and has lost every one."],
+		["s", "flustered", "Two hundred and twelve yeses. ...Can I sit next to you? Thanks. Two hundred and thirteen."]]},
+	"own": {"name": "Letters in a Plank", "steps": [
+		["n", "One more thing. You never did help her sit still, or fill four pages to Nadir. So Mara solved both at once, the only way she knows."],
+		["n", "She writes her letters in a plank now: elbows on the mat, pen in hand, page on the floor under her nose. Nobody can fidget in a plank. She stays perfectly still for twenty minutes at a time, shaking slightly, writing."],
+		["s", "bright", "It's efficient! The letter gets written, the still minutes get done, and my core is incredible. Feel my core. Don't feel my core, I'll fall over."],
+		["n", "The letters come out short, because it is very hard to write a long one in a plank. Two lines. Straight ones. Exactly like his."],
+		["y", "What did Nadir say?"],
+		["s", "flustered", "He wrote back FOUR PAGES. Four! He's never written four pages to anyone! Three of them were asking if I was all right. The fourth was about you. He underlined you."]]},
+	"intimacy": {"name": "Sitting-Still Contest", "steps": [
+		["n", "One more thing. The two of you never had many nights together. Mara has never been good at waiting, so she made it a contest."],
+		["s", "bright", "Sitting-still contest. My cabin. Tonight. First one to move loses. Loser makes the coffee for a week. I've never lost a contest, except the one with the fence."],
+		["n", "Her cabin, the lamp low, Gerald the Third turned to face the wall. You sit side by side on the bunk, very still, for eleven whole minutes."],
+		["s", "flustered", "...Can I kiss you? That's not moving. Asking isn't moving. I checked the rules. I wrote the rules."],
+		["n", "Neither of you can say, afterwards, who moved first. You both make the coffee for a week. Neither of you minds."],
+		["s", "dozing", "Rematch tonight. Same rules. I'm going to lose again. I've been practising."]]},
+}

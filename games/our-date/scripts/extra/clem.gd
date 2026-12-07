@@ -431,3 +431,50 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "I thought I'd spend my life keeping one room awake. Turns out I can keep two, and go places in between, as long as someone's carrying the chalk."],
 		["s", "bright", "Partners, {name}. Behind the bar, on the ship, and on the board, in the one box. That's not a joke. That's just how it is."]]},
 }
+
+## Story needs: the care activity that also raises intimacy for her, and by how much. Clem, through laughter.
+const INTIMACY_WAY := {"game": 8, "date": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending. No coda follows it.
+const PLAIN_ENDING := {"name": "A Solid Three", "steps": [
+	["n", "A year on. The galley opens at eight, which is neither early nor late. The board has a fair number of marks on it. Nobody's column is winning by much."],
+	["s", "neutral", "It was a good year. I'd give it three marks. A solid three. Not a five. Nothing went wrong enough to be a story."],
+	["y", "Is that bad?"],
+	["s", "bright", "It's the best kind of bad. Hedda's asked for news all year and I've written 'fine' eleven times. She's furious. ...Same stool tomorrow?"],
+	["n", "Same stool tomorrow. Nothing else happens. Clem gives that a mark too."]]}
+
+## After the story ending: the need you gave least, which she handled her own contrary way. Never guilt, always a payoff.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Back in Ten Minutes", "steps": [
+		["n", "One more thing. Nobody ever sent Clem to bed, so she found her own way round it. Every afternoon at three, a sign goes up on the galley counter: BACK IN TEN MINUTES."],
+		["n", "The sign stays up for an hour. Behind the counter, on two flour sacks and a folded apron, Clem is asleep with the chalk still in her hand."],
+		["s", "dozing", "I'm not napping. I'm having a long sit. It's in the name of the inn. It's practically my job."],
+		["y", "It's been an hour."],
+		["s", "dozing", "It's been ten minutes, inn time. Inn time's different. Mum ran on it for thirty years."],
+		["n", "The crew have learned to pour their own and chalk their own marks while she sleeps. They chalk them honestly. Mostly. Martin gives himself one extra every day, and Clem, waking, lets him keep it."],
+		["s", "bright", "Best hour of the day. I wake up and the room's still awake without me. I've put the sign on the board. It's got more marks than you."]]},
+	"closeness": {"name": "The Long Sit, Mobile Branch", "steps": [
+		["n", "One more thing. You were never much for the stool across the counter. So one morning the counter came to you."],
+		["n", "Clem has a tray on a strap round her neck, like a seller at the fair: two mugs, a kettle in a cosy, and a chalkboard the size of a biscuit."],
+		["s", "bright", "The Long Sit, mobile branch. Opening hours: wherever you're standing. Table service, corridor service, engine-room service if you insist, but it's very hot down there and I'll complain."],
+		["y", "You followed me to the airlock."],
+		["s", "neutral", "Mum always said if they won't come to the bar, take the bar to them. She meant weddings. It works for this."],
+		["n", "The crew get used to it. Wherever you go, Clem turns up a minute later with the tray, pours you something, and stands right there, telling you the goose joke in instalments."],
+		["s", "flustered", "It's better, actually. A stool's a whole counter away. This is a tray away. ...Don't tell me you planned that."]]},
+	"own": {"name": "The Lost Sit", "steps": [
+		["n", "One more thing. You never did help with the board, or take her anywhere new. So Clem went exploring on her own, with a stub of chalk and no sense of direction at all."],
+		["n", "She was lost for most of an afternoon. When she turned up again she had cobwebs in her ponytail and a look of enormous triumph."],
+		["s", "bright", "There's a room! Behind the laundry! Nobody's been in it for years! It's got a counter! A whole counter! The ship was hiding a bar from me!"],
+		["y", "That's the old officers' mess."],
+		["s", "bright", "It was. Now it's the Lost Sit. You can only find it if you get lost. Charlotte's found it twice. Wilhelm's been looking for a week."],
+		["n", "The Lost Sit has a board, a drip over table two that she refuses to let anyone fix because it feels like home, and a crowd of hecklers who wander in by accident and stay out of pride."],
+		["s", "flustered", "I made you a column anyway. You're on no marks. You've never found it. ...I'll draw you a map. A bad one. Get lost properly."]]},
+	"intimacy": {"name": "The Punchline's Upstairs", "steps": [
+		["n", "One more thing. You were always slow to ask, and for a long while so was she. Then one evening at supper Clem leans over the counter and tells you the first half of a joke."],
+		["s", "neutral", "A goose walks into an inn. Asks for a room. The innkeeper looks at it and says..."],
+		["s", "flustered", "...The punchline's upstairs. In my bunk. It's not coming down. You'll have to go and get it."],
+		["n", "The whole galley goes very quiet. Mara whistles. Martin hands Wilhelm a coin he has clearly owed him for some time."],
+		["y", "What does the innkeeper say?"],
+		["s", "bright", "Ten minutes, then the stairs. You'll find out. It's the best one I've got. I've been saving it a year."],
+		["n", "Nobody else ever hears how that goose joke ends. The next morning there's one small mark on the little board over the bunk, and Clem is humming."]]},
+}

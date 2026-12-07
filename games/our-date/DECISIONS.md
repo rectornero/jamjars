@@ -198,3 +198,15 @@ The player character is written as an adult crewmate ("signed on just in time fo
 | Shared tables | Every per-character table Clem's commit touched now has all eight; the content files' "shared table entries" were copied in and removed from `extra/<id>.gd` so there is one copy | data.gd keeps its per-table shape. |
 | Art | Delia: canon figures (`story/figures_px/delia_*`, dozing = neutral) and the hot-springs full-body CG as banner (OD-025). Charlotte and Mara: **code-drawn placeholder silhouettes and banners** (OD-026) until the art desk's adult repaint from the v3 sheet | Delia is Nero's original cast (row 10). Charlotte's and Mara's existing art is the crew-mode look; the art desk queue already has "new adult base figures" for both. Delia's banner is swimwear at the springs: non-explicit canon art, but Nero may prefer a cosier CG. |
 | Version | 1.3 | |
+
+## v1.3.4 contrary care (7 Dec 23:20 UTC; spec warm-ui/prototype/needs-spec.md, Nero OK 23:02 "all your recommended up to the first prototype")
+
+| Call | Choice |
+|---|---|
+| Intimacy their own way | INTIMACY_WAY per person in extra/<id>.gd, added on top of EFFECTS for that evening's activity. |
+| Easier unlock | Every gate drops by round(intimacy x 0.2) (at 100: rest 30, closeness 40, own 25). NIGHT_HEARTS stays 8. |
+| Plain ending | No need above 34% of the focus total -> story_plain (PLAIN_ENDING, 4-5 steps, on purpose the smallest), no coda. |
+| Contrary coda | Named CONTRARY_CODAS (CODAS was already the finale tone codas). Goes to the need that frayed 3+ evenings in a row most often, else the least-focused need; never the ending's own need. Found codas count as endings (coda_<need>), so each person has 14. |
+| Fray | save.fray[id][need] = consecutive evenings at 15 or less; save.fray_runs counts streaks that reached 3. No penalty. |
+| nudge() | Public wrapper of _apply for the warm UI diary. |
+| Tests | tests/contrary_test.gd (all 8 people). |

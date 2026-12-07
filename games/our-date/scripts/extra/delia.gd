@@ -429,3 +429,47 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "I thought I'd spend my life at one table in a back room. Turns out I can keep two, and people at both of them, as long as somebody's carrying the trays."],
 		["s", "bright", "Partners, {name}. At the oven, on the ship, and at Rosa's table, side by side. That's not a recipe. That's just how it is."]]},
 }
+
+## Story needs: the care activity that also raises intimacy for her, and by how much. Delia, over food and early mornings.
+const INTIMACY_WAY := {"help": 8, "date": 4}
+
+## The balanced ending: every need cared for about equally. On purpose the smallest ending. No coda follows it.
+const PLAIN_ENDING := {"name": "Tuesday Bread", "steps": [
+	["n", "A year on. The oven goes on at five, a compromise nobody wanted and everybody likes. The batches come out at about three-quarters. Rosa's table is mostly full. Delia gets mostly enough sleep."],
+	["s", "neutral", "It was a good year. Not a Lantern Night year. A Tuesday-bread year. Good crumb, nothing to write on a card."],
+	["y", "What would Rosa have said?"],
+	["s", "bright", "'Fine. Eat it.' That's what she said about Tuesday bread. It was nearly the highest praise she had. ...Pass the end crust."],
+	["n", "You pass the end crust. It is a perfectly good end crust."]]}
+
+## After the story ending: the need you gave least, which she handled her own contrary way. Never guilt, always a payoff.
+const CONTRARY_CODAS := {
+	"rest": {"name": "Proving", "steps": [
+		["n", "One more thing. Nobody ever sent Delia to bed at seven, so she worked out her own arrangement with the dough."],
+		["s", "neutral", "Dough has to rest, or it's tough. Everybody knows that. And you can't leave dough resting on its own. That's just rude."],
+		["n", "So every afternoon, when the loaves go under the cloth for their second rise, Delia goes under a blanket on the flour sacks beside them, for exactly as long as they take."],
+		["s", "dozing", "Shh. We're proving. Both of us. Come back in forty minutes."],
+		["n", "It turns out the bread rises better when nobody lifts the cloth every five minutes to check on it. So does Delia. Dot has written PROVING, DO NOT DISTURB on a card and propped it against her boots."],
+		["s", "bright", "Best bread I've made in years. Rosa used to doze by the oven too. I thought she was keeping an eye on the bread. She was keeping an eye on herself."]]},
+	"closeness": {"name": "Special Delivery", "steps": [
+		["n", "One more thing. You never did spend many mornings across the table from her. So Delia started bringing the table to you, one end crust at a time."],
+		["n", "Day one: an end crust in a cloth, outside your door. Day two: on your pillow. Day three: in your coat pocket, still warm, which raises questions."],
+		["y", "Delia. How did you get into my coat?"],
+		["s", "flustered", "Bakers are up at four. Everyone else is asleep at four. It isn't a skill. It's just timing."],
+		["n", "By the second week the crust comes with butter. By the third it comes with Delia, sitting on the end of your bunk with two mugs, saying she was just passing."],
+		["s", "bright", "The end crust's for people you like. I like you. You're very hard to give bread to, so I kept getting closer. ...Budge up."]]},
+	"own": {"name": "Half a Batch, On Purpose", "steps": [
+		["n", "One more thing. You never once helped her bake a whole batch. So Delia stopped trying. She bakes twenty, on purpose, and has put a sign on the galley door: HALF-BATCH. SHARE, OR ELSE."],
+		["s", "bright", "Twenty rolls. Forty people. I'm a baker, not a mathematician. Zephir is a mathematician. Zephir's been wrong about it twice."],
+		["n", "Nobody can take a whole roll and walk off with it. You have to find someone to split it with, and sit down, and argue about who got the bigger half. By six the long table is full every morning, and louder than it has ever been."],
+		["y", "So half a batch filled the table."],
+		["s", "neutral", "Maybe that's why Rosa called it the Half-Batch. I never asked her. I've decided it was."],
+		["s", "flustered", "Lopsided, loved. You get half of mine. The bigger half. Don't tell Mara."]]},
+	"intimacy": {"name": "Overnight Rise", "steps": [
+		["n", "One more thing. You never quite stayed the night as often as either of you meant to. Delia, who plans everything twelve hours ahead, decided to plan this too."],
+		["n", "One evening there's a single roll on your plate at supper, unbaked, with a small star already pressed into the middle."],
+		["s", "neutral", "That's tomorrow's breakfast. It needs to prove overnight. In my bunk. Where it's warm."],
+		["y", "The roll does?"],
+		["s", "flustered", "The roll. Yes. Obviously the roll. ...And you. Bakers plan ahead, {name}. Dough tonight, bread in the morning. That's the whole trade."],
+		["n", "Mara chokes on her tea. Wilhelm pats her on the back and studies the ceiling with great interest."],
+		["n", "The next morning the first roll out of the oven has a star in it. Delia sings the lamp song while it bakes, and doesn't get a single word wrong."]]},
+}

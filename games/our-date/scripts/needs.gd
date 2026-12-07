@@ -89,12 +89,13 @@ static func conditions(id: String, save: Dictionary) -> Array:
 	var nd := get_needs(save, id)
 	var E = D.EXTRA[id]
 	var h := int(save.hearts.get(id, 0))
-	var rest_ok := int(nd.get("rest", START)) >= GATE_REST
-	var close_ok := int(nd.get("closeness", START)) >= GATE_CLOSE and h >= NIGHT_HEARTS
+	var drop := gate_drop(save, id)
+	var rest_ok := int(nd.get("rest", START)) >= GATE_REST - drop
+	var close_ok := int(nd.get("closeness", START)) >= GATE_CLOSE - drop and h >= NIGHT_HEARTS
 	var own_ok := true
 	var own_hint := ""
 	for k in own_keys(id):
-		if int(nd.get(k, START)) < GATE_OWN:
+		if int(nd.get(k, START)) < GATE_OWN - drop:
 			own_ok = false
 			own_hint = E.NOT_TONIGHT.get(k, "Their own life needs you first.")
 	var close_hint: String = E.NOT_TONIGHT.get("hearts", "Get to know each other first.") if h < NIGHT_HEARTS else E.NOT_TONIGHT.get("closeness", "Spend some time together first.")
@@ -111,8 +112,12 @@ static func evening(save: Dictionary, id: String, activity: String) -> Array:
 	for o in D.ORDER:
 		if o == id:
 			_apply(save, o, EFFECTS.get(activity, {}))
+			var way: Dictionary = _const(o, "INTIMACY_WAY", {})
+			if way.has(activity):
+				_apply(save, o, {"intimacy": int(way[activity])})   # their own way in (spec 1)
 		else:
 			_apply(save, o, DRIFT)
+	_track_fray(save)
 	var fc := _dict(save, "focus")
 	if FOCUS.has(activity):
 		var f: Dictionary = fc.get(id, {})
@@ -156,3 +161,78 @@ static func gate(id: String, save: Dictionary) -> Dictionary:
 	var has := opps(save, id) >= 1
 	lines.append([("Opportunity %d of %d is ready" % [n + 1, STORY_NIGHTS]) if has else ("Meet all three to earn opportunity %d of %d" % [n + 1, STORY_NIGHTS]) if n < STORY_NIGHTS else "Your story together has reached its ending", has])
 	return {"open": has and n < STORY_NIGHTS, "lines": lines}
+
+
+## ---- v1.3.4: contrary care (needs-spec.md, Nero OK 7 Dec 23:02 UTC) ----
+const FRAY_AT := 15          # a need at or below this counts as frayed for the evening
+const PLAIN_SHARE := 0.34    # no need above this share of the focus = balanced = the plain ending
+
+
+static func _const(id: String, name: String, fallback):
+	var m: Dictionary = (D.EXTRA[id] as Script).get_script_constant_map()
+	return m.get(name, fallback)
+
+
+## Gates drop as intimacy rises: at 100, rest 30, closeness 40, own 25.
+static func gate_drop(save: Dictionary, id: String) -> int:
+	return int(round(int(get_needs(save, id).get("intimacy", START_INTIMACY)) * 0.2))
+
+
+## Public wrapper for the warm UI (diary: "closeness -10 if seen").
+static func nudge(save: Dictionary, id: String, key: String, delta: int) -> void:
+	_apply(save, id, {key: delta})
+
+
+## Consecutive evenings each need sat at FRAY_AT or below; "fray_runs" counts streaks that reached 3. No penalty.
+static func _track_fray(save: Dictionary) -> void:
+	var fr := _dict(save, "fray")
+	var runs := _dict(save, "fray_runs")
+	for o in D.ORDER:
+		var nd := get_needs(save, o)
+		var f: Dictionary = fr.get(o, {})
+		var r: Dictionary = runs.get(o, {})
+		for k in nd:
+			if int(nd[k]) <= FRAY_AT:
+				f[k] = int(f.get(k, 0)) + 1
+				if int(f[k]) == 3:
+					r[k] = int(r.get(k, 0)) + 1
+			else:
+				f[k] = 0
+		fr[o] = f
+		runs[o] = r
+
+
+static func fray(save: Dictionary, id: String) -> Dictionary:
+	return _dict(save, "fray").get(id, {})
+
+
+## The story's ending at night 10: {"end": focus key or "plain", "coda": need key or ""}.
+## Balanced care gives the plain ending and no coda. Otherwise the contrary coda goes to the need that frayed
+## 3+ times most often, else the least-focused need (own needs count as "own").
+static func story_end(save: Dictionary, id: String) -> Dictionary:
+	var f: Dictionary = _dict(save, "focus").get(id, {})
+	var keys := ["intimacy", "closeness", "own", "rest"]
+	var total := 0.0
+	var top := 0.0
+	for k in keys:
+		total += float(f.get(k, 0.0))
+		top = max(top, float(f.get(k, 0.0)))
+	if total <= 0.0 or top / total <= PLAIN_SHARE:
+		return {"end": "plain", "coda": ""}
+	var end := focus(save, id)
+	var runs: Dictionary = _dict(save, "fray_runs").get(id, {})
+	var coda := ""
+	var best := 0
+	for k in runs:
+		var kk: String = "own" if k in own_keys(id) else String(k)
+		if kk != end and int(runs[k]) > best and kk in keys:
+			best = int(runs[k])
+			coda = kk
+	if coda == "":
+		var low := INF
+		for k in ["rest", "own", "closeness", "intimacy"]:
+			var v := float(f.get(k, 0.0))
+			if k != end and v < low:
+				low = v
+				coda = k
+	return {"end": end, "coda": coda}
