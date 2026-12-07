@@ -21,6 +21,8 @@ One row per asset or group. Everything visual and audible is reused from **recto
 | AA-050 | Oxanium, Nunito, Caveat (`assets/fonts/`) | fonts | google/fonts via starchasers | SIL OFL 1.1 | clear | n/a | OFL texts shipped. |
 | AA-051 | Pumphouse map (`assets/maps/pumphouse_s1.jpg`) | images | starchasers `assets/maps/weary_reach/hollow_s1.png` (canon Pumphouse backdrop in `scripts/screens/story.gd`), resized to 1280x720 JPEG q90 | AI output, Nero's (SC-106) | clear | allowlist | Added v0.4. Not Dimwick. |
 | AA-052 | Tap Drip (`assets/fauna/drip.png`) | images | starchasers `assets/monsters/drip.png` (canon Weary Reach pump foe, `td_stages.gd`, `battle_gimmicks.gd`) | AI output, Nero's (SC-108) | clear | allowlist | Added v0.4. |
+| AA-053 | Mara sprites (`assets/crew/mara_idle.png`, `mara_walk.png`) | images | starchasers `assets/sprites/cast/` | AI output, Nero's (SC-105), v3 redesign | clear, with credit | never from here | Added v0.5. One of the fifteen v3 crew (REUSABLE-ART row 11): Tsuyuki credit line kept in Credits. Lines written from her canon voice (story: "Me! Me! Pick me!", "Do it again!"). |
+| AA-054 | DejaVu Sans (`assets/fonts/DejaVuSans.ttf`) | font | system package fonts-dejavu-core | Bitstream Vera / DejaVu free licence (text in `assets/fonts/DejaVu-LICENSE.txt`) | clear | n/a | Added v0.5 as a fallback so the stall's rarity shapes show on the web build. |
 
 ## Audit
 

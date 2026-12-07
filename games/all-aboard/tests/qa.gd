@@ -59,7 +59,7 @@ func _leech() -> void:
 		g.tick(0.01)
 		var lv = g.leech()
 		ok(not lv.is_empty(), "%s: Leech spawns" % diff)
-		ok(is_equal_approx(lv.shine, round(2700.0 * sqrt(D.DIFFICULTY[diff].shine))), "%s: Leech shine %d" % [diff, lv.shine])
+		ok(is_equal_approx(lv.shine, round(D.FAUNA.leech.shine * sqrt(D.DIFFICULTY[diff].shine))), "%s: Leech shine %d" % [diff, lv.shine])
 		ok(g.leech_met, "%s: leech_met set" % diff)
 	# drain: everyone near it but Charlotte at half speed
 	var g = R.new("standard", 5, 3)

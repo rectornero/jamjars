@@ -8,7 +8,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE := "user://all_aboard_save.json"
-const VERSION := "0.4"
+const VERSION := "0.5"
 
 const INK := Color("#231e33")
 const NIGHT := Color("#0d0b1e")
@@ -55,6 +55,7 @@ var result := {}
 var stars := []
 var bubbles := {}            # crew id -> {text, t}: speech bubbles over the crew
 var shore := -1              # Shore leave map, or -1 for the whole run
+var gave_up := false
 var shake := 0.0             # screen shake strength (px), off with reduce motion
 var banner := {}             # {text, t}: big centred wave title
 var rings: Array = []        # {pos, t}: gold rings where guests board
@@ -66,6 +67,11 @@ func _ready() -> void:
 	f_title = load("res://assets/fonts/Oxanium[wght].ttf")
 	f_body = load("res://assets/fonts/Nunito[wght].ttf")
 	f_hand = load("res://assets/fonts/Caveat[wght].ttf")
+	# the web build has no system fonts: DejaVu Sans covers the stall's rarity shapes and arrows
+	var dv: Font = load("res://assets/fonts/DejaVuSans.ttf")
+	for f in [f_title, f_body, f_hand]:
+		f.fallbacks = [dv]
+	ThemeDB.fallback_font = f_body
 	for id in D.CREW_ORDER:
 		tex[id] = load("res://assets/crew/%s_idle.png" % id)
 	tex["cat"] = load("res://assets/crew/guide_cat_walk.png")
@@ -218,6 +224,7 @@ func _button(parent: Node, text: String, cb: Callable, primary := false, size :=
 	b.add_theme_stylebox_override("pressed", _box(base.darkened(0.2), GOLD))
 	b.add_theme_stylebox_override("disabled", _box(Color(0.12, 0.11, 0.18, 0.8), Color(0.3, 0.3, 0.35)))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.focus_mode = Control.FOCUS_NONE   # Space calls the wave; it must never press the last clicked button
 	b.add_theme_color_override("font_color", GOLD if primary else VELLUM)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.55, 0.6))
@@ -290,15 +297,15 @@ func _shore_screen() -> void:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for i in range(D.MAPS.size()):
 		var m = D.MAPS[i]
-		var x := 80.0 + i * 380.0
+		var x := 60.0 + i * 295.0
 		var tr := TextureRect.new()
 		tr.texture = tex[m.bg]
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tr.position = Vector2(x, 190)
-		tr.size = Vector2(350, 197)
+		tr.size = Vector2(275, 155)
 		ui.add_child(tr)
-		var v := _vbox(ui, Vector2(x, 400), 350, 8)
+		var v := _vbox(ui, Vector2(x, 356), 275, 8)
 		_label(v, m.name, 24, GOLD, f_title)
 		var n := 0
 		for w in m.waves:
@@ -341,8 +348,8 @@ func _help() -> void:
 		"Click a crew member at the bottom, then click beside the route to ask them for a favour. Each of the six is hired once and comes along to every map.",
 		"Each one takes the shine off in their own way. A creature with no shine left is calm, trots aboard and moves in. Calm creatures thank you with Favours.",
 		"A creature that arrives still shining barges in and makes a Mess. At 25 Mess Laura closes the doors and the run ends. Nobody is ever hurt.",
-		"Click a placed crew member to upgrade them (Lazy, Mildly bothered, Actually trying) or move them. Moving takes a moment: nobody here runs.",
-		"You call each wave yourself. There is no clock. Space calls the next wave, 2 toggles double speed, P pauses, Esc cancels.",
+		"Click a placed crew member to coax them (Lazy, Mildly bothered, Actually trying) or move them. The last coax picks a habit: more reach or more speed. Moving takes a moment: nobody here runs.",
+		"You call each wave yourself. There is no clock. Space calls the next wave, 2 toggles double speed, P pauses, Esc cancels. Shore leave on the title plays any one map.",
 		"Finish a run to earn Thank-you Notes for Jimmy and Jesse's stall. Everything there is a hat for your guests. Odds are printed and you can just buy what you want.",
 	]
 	for s in txt:
@@ -367,9 +374,9 @@ func _credits() -> void:
 	var lines := [
 		"Contrary Quest: All Aboard. A Jam Jar by Artache. Directed by Nero. Built with Claude (Anthropic).",
 		"Characters, creatures and world from Contrary Quest: Starchasers (Nero's own). Art reused from Starchasers: crew walk sprites, Weary Reach fauna, the Stamina Leech, Weary Reach maps, the Contrary, story CGs. Made with AI image tools (ChatGPT Images) on Nero's account and owned by Nero.",
-		"Original designs of Nero, Aria, Charlotte, Laura and Zephir from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki. The art in this game is the Starchasers redesign.",
+		"Original designs of Nero, Aria, Charlotte, Laura, Zephir and Mara from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki. The art in this game is the Starchasers redesign.",
 		"Music and sound effects synthesised in house for Starchasers. Dawn horizon motif: Artache.",
-		"Fonts: Oxanium (The Oxanium Project Authors), Nunito (Vernon Adams et al.), Caveat (The Caveat Project Authors), all SIL Open Font License 1.1.",
+		"Fonts: Oxanium (The Oxanium Project Authors), Nunito (Vernon Adams et al.), Caveat (The Caveat Project Authors), all SIL Open Font License 1.1. DejaVu Sans (Bitstream Vera / DejaVu free licence).",
 		"Made with Godot Engine (MIT licence, (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur).",
 		"This game contains AI-generated art. It never connects to the internet, sells nothing and has no timers.",
 	]
@@ -408,6 +415,7 @@ func _settings_screen() -> void:
 
 func _back_from_settings() -> void:
 	if game != null and not game.over:
+		paused = false
 		_play_ui()
 	else:
 		_title()
@@ -436,6 +444,7 @@ func _stall() -> void:
 func _start_run() -> void:
 	game = R.new(difficulty, int(Time.get_ticks_msec()) + int(save.seed), shore)
 	bubbles.clear()
+	gave_up = false
 	speed = 1.0
 	paused = false
 	placing = ""
@@ -479,12 +488,12 @@ func _play_ui() -> void:
 	for id in D.CREW_ORDER:
 		var b := Button.new()
 		b.position = Vector2(x, 638)
-		b.size = Vector2(150, 76)
+		b.size = Vector2(134, 76)
 		b.icon = _frame(id)
 		b.expand_icon = true
-		b.add_theme_constant_override("icon_max_width", 44)
+		b.add_theme_constant_override("icon_max_width", 40)
 		b.add_theme_font_override("font", f_body)
-		b.add_theme_font_size_override("font_size", fs(13))
+		b.add_theme_font_size_override("font_size", fs(12))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_stylebox_override("normal", _box(Color(0.1, 0.08, 0.2, 0.95), GOLD_DEEP, 8))
 		b.add_theme_stylebox_override("hover", _box(Color(0.18, 0.14, 0.32, 0.95), GOLD, 8))
@@ -493,15 +502,16 @@ func _play_ui() -> void:
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		b.add_theme_color_override("font_color", VELLUM)
 		b.add_theme_color_override("font_disabled_color", Color(0.6, 0.6, 0.65))
+		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(_card_pressed.bind(id))
 		ui.add_child(b)
 		hud.cards[id] = b
-		x += 156
+		x += 137
 	hud.wave = _button(ui, "Call the next wave", _call_wave, true, 20)
-	hud.wave.position = Vector2(950, 642)
-	hud.wave.size = Vector2(320, 44)
-	hud.next = _label(ui, "", 13, LILAC)
-	hud.next.position = Vector2(952, 692)
+	hud.wave.position = Vector2(972, 642)
+	hud.wave.size = Vector2(300, 44)
+	hud.next = _label(ui, "", 12, LILAC)
+	hud.next.position = Vector2(974, 692)
 	# selected crew panel
 	hud.sel = _panel(ui, Rect2(10, 440, 420, 184), Color(0.07, 0.06, 0.14, 0.94))
 	hud.sel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -526,8 +536,8 @@ func _refresh_hud() -> void:
 		return
 	var m = D.MAPS[game.map_i]
 	hud.map.text = m.name
-	var wv: int = game.global_wave() + 1 if game.wave_i >= 0 else game.global_wave() + 1
-	hud.stats.text = "Wave %d of %d     Favours %d     Aboard %d     Mess %d / %d" % [max(1, wv), game.total_waves(), game.favours, game.aboard, game.mess, D.MESS_MAX]
+	var wv: int = game.shown_wave()
+	hud.stats.text = "Wave %d of %d     Favours %d     Aboard %d     Mess %d / %d" % [max(1, wv), game.shown_total(), game.favours, game.aboard, game.mess, D.MESS_MAX]
 	hud.speed.text = "%dx" % int(speed)
 	hud.pause.text = "Resume" if paused else "Pause"
 	for id in D.CREW_ORDER:
@@ -548,7 +558,7 @@ func _refresh_hud() -> void:
 	elif game.map_done:
 		hud.wave.text = "Map clear"
 	else:
-		hud.wave.text = "Call wave %d" % (game.global_wave() + 2)
+		hud.wave.text = "Call wave %d" % (game.shown_wave() + 1)
 	hud.next.text = _next_preview()
 	_refresh_sel()
 
@@ -646,7 +656,7 @@ func _menu() -> void:
 	_label(v, "PAUSED", 26, GOLD, f_title)
 	_button(v, "Back to the route", func(): paused = false; _play_ui(), true)
 	_button(v, "Settings", _settings_screen)
-	_button(v, "Give up the run", func(): game.over = true; game.won = false; _finish())
+	_button(v, "Give up the run", func(): game.over = true; game.won = false; gave_up = true; _finish())
 	_button(v, "Title", _title)
 
 
@@ -688,7 +698,7 @@ func _process(delta: float) -> void:
 
 func _refresh_hud_light() -> void:
 	if hud.has("stats") and game != null:
-		hud.stats.text = "Wave %d of %d     Favours %d     Aboard %d     Mess %d / %d" % [max(1, game.global_wave() + 1), game.total_waves(), game.favours, game.aboard, game.mess, D.MESS_MAX]
+		hud.stats.text = "Wave %d of %d     Favours %d     Aboard %d     Mess %d / %d" % [max(1, game.shown_wave()), game.shown_total(), game.favours, game.aboard, game.mess, D.MESS_MAX]
 		for id in D.CREW_ORDER:
 			var c = game.crew[id]
 			hud.cards[id].disabled = (not c.placed) and game.favours < game.hire_cost(id)
@@ -730,6 +740,13 @@ func _handle_events() -> void:
 						_burst(p, Color("#7fd6e8"), 8)
 					"lucene":
 						_burst(p, Color("#fff2b0"), 4)
+					"mara":
+						var mp: Vector2 = game.crew.mara.pos
+						_float("STOMP", mp + Vector2(0, -60), Color("#ffb27a"))
+						_burst(mp + Vector2(0, 26), Color("#ffb27a"), 10)
+						rings.append({"pos": mp + Vector2(0, 26), "t": 0.6})
+						_shake(2.5)
+						play("fx_hit_sun", -10.0)
 				if randf() < 0.04 and not bubbles.has(e.id):
 					var st: Dictionary = D.CREW[e.id]
 					_bubble(e.id, st.lines[randi() % st.lines.size()])
@@ -831,8 +848,8 @@ func _map_done() -> void:
 	dim.color = Color(0, 0, 0, 0.45)
 	dim.size = Vector2(1280, 720)
 	hud.overlay.add_child(dim)
-	_panel(hud.overlay, Rect2(390, 160, 500, 380), Color(0.07, 0.06, 0.14, 0.96))
-	var v := _vbox(hud.overlay, Vector2(430, 190), 420, 10)
+	_panel(hud.overlay, Rect2(370, 70, 540, 500), Color(0.07, 0.06, 0.14, 0.96))
+	var v := _vbox(hud.overlay, Vector2(405, 92), 470, 7)
 	var m = D.MAPS[game.map_i]
 	_label(v, m.name.to_upper() + " IS QUIET", 26, GOLD, f_title)
 	_label(v, "%d have moved in so far. Mess: %d of %d." % [game.aboard, game.mess, D.MESS_MAX], 18, VELLUM)
@@ -842,10 +859,17 @@ func _map_done() -> void:
 			var tl := _label(v, "%s: %s" % [D.CREW[ln[0]].name, ln[1].replace("{n}", str(game.aboard))], 21, VELLUM, f_hand)
 			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var nm: String = D.MAPS[game.map_i + 1].name if game.map_i + 1 < D.MAPS.size() else ""
-	_button(v, "On to " + nm, func():
-		game.start_map(game.map_i + 1)
-		selected = ""; placing = ""; moving = ""
-		_enter_map(), true, 20)
+	_label(v, "On the road to %s you find something. Take one:" % nm, 15, GOLD)
+	for fd in D.FINDS:
+		var fb := _button(v, fd.name, func():
+			game.start_map(game.map_i + 1)
+			game.take_find(fd.id)
+			selected = ""; placing = ""; moving = ""
+			_enter_map()
+			_say(fd.name + ": " + fd.what), false, 16)
+		fb.tooltip_text = fd.what
+		var fl := _label(v, fd.what, 13, LILAC)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	play("fanfare5", -6.0)
 
 
@@ -895,6 +919,8 @@ func _results() -> void:
 		if verdict[0] >= 1.0 and not game.leech_calmed and (game.only_map < 0 or game.only_map == D.MAPS.size() - 1):
 			verdict = D.VERDICTS[1]
 	var notes: Dictionary = game.notes_earned()
+	if gave_up:
+		notes = {"n": 0, "why": "No Thank-you Notes for a run you gave up. Nobody minds."}
 	if notes.n > 0:
 		gacha.add_resource("notes", notes.n)
 	var best = save.get("best", {})
@@ -912,7 +938,7 @@ func _results() -> void:
 	_label(v, "Moved in: %d of %d met     Mess: %d of %d     Shift: %s%s" % [game.aboard, game.met, game.mess, D.MESS_MAX, D.DIFFICULTY[difficulty].name, ("     Shore leave: " + D.MAPS[game.only_map].name) if game.only_map >= 0 else ""], 18, LILAC, f_body, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
 	if game.leech_calmed:
 		_label(v, "The Stamina Leech lives in the engine room now, under a blanket.", 18, VELLUM, f_hand, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
-	_label(v, notes.why if notes.n > 0 else "No Thank-you Notes this time (nobody moved in).", 18, GOLD, f_body, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
+	_label(v, notes.why if (notes.n > 0 or gave_up) else "No Thank-you Notes this time (nobody moved in).", 18, GOLD, f_body, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
 	var acts := []
 	for id in D.CREW_ORDER:
 		if game.crew[id].hired:
@@ -984,7 +1010,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				placing = ""
 			else:
 				_say("Not there. Too close to the route or to someone else." if game.favours >= game.hire_cost(placing) else "Not enough favours yet.")
-				play("chime_wrong", -6.0)
+				play("ui_back", -6.0)
 			_refresh_hud()
 			return
 		if moving != "":
