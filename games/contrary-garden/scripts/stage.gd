@@ -117,18 +117,22 @@ func _hit_sound(ty: String) -> void:
 		hitp.stream = load(path)
 		hitp.play()
 
+var own_sfx := {}              # players this stage owns; never put into m.audio (freed with the stage)
+
 func _sfx(n: String) -> void:
-	if m.audio.has(n):
+	if m.audio.has(n) and is_instance_valid(m.audio[n]):
 		m._sfx(n)
 		return
-	var path := "res://assets/audio/%s.wav" % n
-	if ResourceLoader.exists(path):
+	if not own_sfx.has(n):
+		var path := "res://assets/audio/%s.wav" % n
+		if not ResourceLoader.exists(path):
+			return
 		var p := AudioStreamPlayer.new()
 		p.stream = load(path)
 		p.volume_db = -6.0
 		add_child(p)
-		m.audio[n] = p
-		p.play()
+		own_sfx[n] = p
+	own_sfx[n].play()
 
 # ------------------------------------------------------------------ flow
 

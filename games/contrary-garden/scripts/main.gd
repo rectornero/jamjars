@@ -204,7 +204,7 @@ func _load_audio() -> void:
 		audio.ambient.play()
 
 func _sfx(n: String) -> void:
-	if audio.has(n):
+	if audio.has(n) and is_instance_valid(audio[n]):
 		audio[n].play()
 
 # ================================================================= UI build
