@@ -464,8 +464,9 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 				I.line(ci, slot.position + Vector2(30, 30), slot.end + Vector2(0, 0), c2, 1.2, 270 + i))
 	var tl := _label(hold, r.title, Rect2(12, 12, rc.size.x - 24, 44), 18, true)
 	var two := title_font.get_string_size(r.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs(18)).x > rc.size.x - 40
-	tl.size.y = 46 if two else 26
-	_rich(hold, P.request_text(r) + "  [i]— %s[/i]" % r.giver, Rect2(12, 58 if two else 38, rc.size.x - 20, rc.size.y - (94 if two else 74)), 15)
+	var th := fs(18) * 1.3 * (2 if two else 1)
+	tl.size.y = th
+	_rich(hold, P.request_text(r) + "  [i]— %s[/i]" % r.giver, Rect2(12, 14 + th, rc.size.x - 20, rc.size.y - th - 50), 15)
 	if a == "":
 		_label(hold, "Who goes?", Rect2(rc.size.x - 128, rc.size.y - 34, 120, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
