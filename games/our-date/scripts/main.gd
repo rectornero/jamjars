@@ -10,6 +10,7 @@ const S := preload("res://addons/jj_kit/jj_settings.gd")
 const LightsOut := preload("res://scripts/lights_out.gd")
 const Closer := preload("res://scripts/closer.gd")
 const LN := preload("res://scripts/last_night.gd")
+const LogBook := preload("res://scripts/log_book.gd")
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -376,8 +377,13 @@ func _pick_date() -> void:
 	if ev > LN.LEAVE_NIGHTS and not unch:
 		_leave_over()
 		return
-	var head := _label(("Evening %d of shore leave (time unchained). Who will you ask out?" % ev) if unch else ("Evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 28, f_title, C_PAPER)
-	head.position = Vector2(40, 24)
+	var book := LogBook.new()
+	book.font_hand = f_hand
+	book.page_no = ev
+	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(book)
+	var head := _label(("Ship's Log · evening %d (time unchained). Who will you ask out?" % ev) if unch else ("Ship's Log · evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 26, f_title, C_PAPER)
+	head.position = Vector2(30, 18)
 	head.size = Vector2(900, 40)
 	root.add_child(head)
 	if unch:
@@ -393,17 +399,17 @@ func _pick_date() -> void:
 		ub.position = Vector2(1080, 24)
 		root.add_child(ub)
 	var row := HBoxContainer.new()
-	row.position = Vector2(40, 84)
-	row.size = Vector2(1200, 560)
-	row.add_theme_constant_override("separation", 20)
+	row.position = Vector2(48, 74)
+	row.size = Vector2(1184, 560)
+	row.add_theme_constant_override("separation", 14)
 	root.add_child(row)
 	for id in D.ORDER:
 		row.add_child(_date_card(id))
-	var back := _button("Back to title", _title, false, 16)
-	back.position = Vector2(40, 660)
+	var back := _button("Back to title", _title, false, 14)
+	back.position = Vector2(30, 682)
 	root.add_child(back)
 	var postc := _label("Postcards: %d   ·   Lumens: %d" % [gacha.balance("postcards"), gacha.balance("lumens")], 16, f_body, C_SOFT)
-	postc.position = Vector2(820, 668)
+	postc.position = Vector2(820, 688)
 	postc.size = Vector2(420, 30)
 	postc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(postc)
@@ -477,7 +483,7 @@ func _date_card(id: String) -> Control:
 	var c: Dictionary = D.CAST[id]
 	var p := PanelContainer.new()
 	p.custom_minimum_size = Vector2(285, 560)
-	p.add_theme_stylebox_override("panel", _panel_box(Color(C_PAPER, 0.94), 16, Color(c.color)))
+	p.add_theme_stylebox_override("panel", _panel_box(Color(1, 1, 1, 0.28), 10, Color(c.color)))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
