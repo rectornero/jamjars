@@ -592,6 +592,7 @@ func _draw_house() -> void:
 			else:
 				draw_rect(r, Color("#3a2a44"))
 				draw_rect(Rect2(r.position + Vector2(0, TILE - 6), Vector2(TILE, 6)), ink)
+	_draw_sunbeam()
 	# Ines's sight: her room, lit, in peach (shadows excluded)
 	var ir := House.room_of(s.ines)
 	if ir != "" and house.lit(ir):
@@ -608,7 +609,12 @@ func _draw_house() -> void:
 	# room names
 	for room in D.ROOMS:
 		var rr: Rect2i = D.ROOMS[room]
-		_txt(ORIGIN + Vector2(rr.position) * TILE + Vector2(6, 14), D.ROOM_NAMES[room].to_upper(), 10, Color(C_SOFT, 0.6))
+		var nm: String = D.ROOM_NAMES[room].to_upper()
+		var w := body_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, settings.font_size(10)).x
+		var pos := ORIGIN + Vector2(rr.end.x, rr.position.y) * TILE + Vector2(-w - 14, -TILE + 10)
+		draw_rect(Rect2(pos, Vector2(w + 10, 15)), Color(C_PAPER, 0.92))
+		draw_rect(Rect2(pos, Vector2(w + 10, 15)), Color(C_INK, 0.6), false, 1)
+		_txt(pos + Vector2(5, 11), nm, 10, C_SOFT)
 
 
 func _draw_tile(p: Vector2i) -> void:
@@ -639,18 +645,15 @@ func _draw_tile(p: Vector2i) -> void:
 			draw_line(g.position + Vector2(g.size.x - 8, 8), g.position + Vector2(g.size.x - 8, 24), ink, 3)
 			_txt(g.position + Vector2(4, 32), "rules", 9, C_BLOOD)
 		"T":
-			draw_rect(g, Color("#d9a97e"))
-			draw_rect(g, ink, false, 2)
+			_draw_table(p, r)
 		"S":
-			draw_rect(g.grow_individual(0, 0, 3, 0), Color("#b79bd0"))
-			draw_rect(Rect2(g.position, Vector2(g.size.x + 3, 10)), Color("#9a7cb8"))
-			draw_rect(g.grow_individual(0, 0, 3, 0), ink, false, 2)
+			_draw_sofa(p, r)
 		"W":
 			draw_rect(g, Color("#cfe8f7"))
 			draw_rect(g, ink, false, 2)
 			if house.cond_ok("sun"):
-				var a := 0.25 + 0.08 * sin(t * 2.0)
-				draw_rect(r.grow(-1), Color(1.0, 0.88, 0.45, a))
+				var a := 0.42 + 0.1 * sin(t * 2.0)
+				draw_rect(r.grow(-1), Color(1.0, 0.86, 0.4, a))
 				draw_line(g.position + Vector2(6, 30), g.position + Vector2(30, 6), Color(1, 1, 1, 0.6), 3)
 		"L":
 			draw_rect(g, Color("#d9a97e"))
@@ -663,16 +666,21 @@ func _draw_tile(p: Vector2i) -> void:
 			if warm and not lid:
 				draw_rect(lr.grow(3), Color(1.0, 0.55, 0.3, 0.25 + 0.1 * sin(t * 4)), false, 3)
 		"c":
-			draw_circle(r.get_center(), 13, Color("#8a5a44"))
-			draw_circle(r.get_center(), 13, ink, false, 2)
-		"B":
-			draw_rect(r.grow(-1), Color("#c9b5e6"))
-			draw_rect(r.grow(-1), Color("#a58fcb"), false, 2)
-		"P":
-			draw_rect(r.grow(-1), Color("#c9b5e6"))
-			var pr := Rect2(g.position + Vector2(2, 6), g.size - Vector2(4, 12))
-			draw_rect(pr, C_PAPER)
-			draw_rect(pr, ink, false, 2)
+			# her desk chair, seen from above: seat, back, five little wheels
+			var cc := r.get_center() + Vector2(0, 3)
+			for i in 5:
+				var a := TAU * i / 5.0 + 0.3
+				draw_line(cc, cc + Vector2(cos(a), sin(a)) * 16, Color("#3a2a44"), 3)
+				draw_circle(cc + Vector2(cos(a), sin(a)) * 16, 2.5, ink)
+			var warm_c: bool = int(s.get("chair_warm_until", -1)) > int(s.turn)
+			if warm_c:
+				draw_circle(cc, 17, Color(1.0, 0.55, 0.3, 0.22 + 0.08 * sin(t * 4)))
+			draw_circle(cc, 12, Color("#8a5a44"))
+			draw_circle(cc, 12, ink, false, 2)
+			draw_rect(Rect2(cc + Vector2(-13, -17), Vector2(26, 7)), Color("#6e4636"))
+			draw_rect(Rect2(cc + Vector2(-13, -17), Vector2(26, 7)), ink, false, 2)
+		"B", "P":
+			_draw_bed(p, r)
 		"X":
 			if s.basket:
 				var lid: bool = house.has_twist("laundry", "lid") and not s.opened.get("laundry", false)
@@ -716,8 +724,22 @@ func _draw_tile(p: Vector2i) -> void:
 				draw_rect(Rect2(g.position + Vector2(3 + i * 7, 5), Vector2(5, g.size.y - 10)), cols[(i + p.x) % 5])
 			draw_rect(g, ink, false, 2)
 		"R":
-			draw_rect(r, Color("#d7b7d9"))
-			draw_line(r.position + Vector2(0, 8), r.position + Vector2(TILE, 8), Color("#b694b8"), 2)
+			var rg := r.grow_individual(0, -5, 0, -5)
+			draw_rect(rg, Color("#f2c9a6"))
+			draw_rect(rg.grow(-4), Color("#d9906a"), false, 2)
+			var dc := rg.get_center()
+			draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -8), dc + Vector2(9, 0), dc + Vector2(0, 8), dc + Vector2(-9, 0)]), Color("#e7a57f"))
+			draw_circle(dc, 2.5, C_PAPER)
+			draw_line(rg.position, rg.position + Vector2(rg.size.x, 0), ink, 1.5)
+			draw_line(rg.end - Vector2(rg.size.x, 0), rg.end, ink, 1.5)
+			for side in [-1, 1]:
+				var q := p + Vector2i(side, 0)
+				if House.ch(q) != "R":
+					var ex := rg.position.x if side < 0 else rg.end.x
+					draw_line(Vector2(ex, rg.position.y), Vector2(ex, rg.end.y), ink, 1.5)
+					for i in 5:
+						var fy := rg.position.y + 3 + i * (rg.size.y - 6) / 4.0
+						draw_line(Vector2(ex, fy), Vector2(ex + side * 5, fy), Color("#d9906a"), 1.5)
 		"Z":
 			draw_rect(g, Color("#8a5a44"))
 			draw_rect(g, ink, false, 2)
@@ -758,6 +780,103 @@ func _draw_box(r: Rect2) -> void:
 	draw_line(g.position + Vector2(g.size.x, 0), g.position + Vector2(g.size.x + 6, -8), C_INK, 2)
 	if it.get("id", "") == "box_crate":
 		_txt(g.position + Vector2(2, 22), "MERCH", 8, C_PAPER)
+
+
+func _draw_sofa(p: Vector2i, r: Rect2) -> void:
+	# one long sofa across its tiles: back, seat cushions, armrests at the ends
+	var left := House.ch(p + Vector2i.LEFT) != "S"
+	var right := House.ch(p + Vector2i.RIGHT) != "S"
+	var body := r.grow_individual(0, -2, 0, -4)
+	draw_rect(body, Color("#b79bd0"))
+	draw_rect(Rect2(body.position, Vector2(body.size.x, 12)), Color("#9a7cb8"))
+	var cush := Rect2(body.position + Vector2(3, 14), Vector2(body.size.x - 6, body.size.y - 18))
+	draw_rect(cush, Color("#c6addc"))
+	draw_rect(cush, Color("#8f70ab"), false, 1.5)
+	if left:
+		draw_rect(Rect2(body.position, Vector2(8, body.size.y)), Color("#8f70ab"))
+	if right:
+		draw_rect(Rect2(body.end - Vector2(8, body.size.y), Vector2(8, body.size.y)), Color("#8f70ab"))
+	draw_line(body.position, body.position + Vector2(body.size.x, 0), C_INK, 2)
+	draw_line(body.end - Vector2(body.size.x, 0), body.end, C_INK, 2)
+	if left:
+		draw_line(body.position, body.position + Vector2(0, body.size.y), C_INK, 2)
+	if right:
+		draw_line(body.end - Vector2(0, body.size.y), body.end, C_INK, 2)
+
+
+func _draw_table(p: Vector2i, r: Rect2) -> void:
+	var left := House.ch(p + Vector2i.LEFT) != "T"
+	var right := House.ch(p + Vector2i.RIGHT) != "T"
+	var top := r.grow_individual(-3 if left else 0, -4, -3 if right else 0, -2)
+	draw_rect(top, Color("#d9a97e"))
+	for i in 3:
+		draw_line(top.position + Vector2(0, 8 + i * 10), top.position + Vector2(top.size.x, 8 + i * 10), Color("#c08f66"), 1)
+	draw_rect(Rect2(top.position + Vector2(0, 12), Vector2(top.size.x, 12)), Color("#fbf6ee", 0.85))
+	draw_line(top.position, top.position + Vector2(top.size.x, 0), C_INK, 2)
+	draw_line(top.end - Vector2(top.size.x, 0), top.end, C_INK, 2)
+	if left:
+		draw_line(top.position, top.position + Vector2(0, top.size.y), C_INK, 2)
+		draw_circle(top.get_center() + Vector2(4, -2), 7, Color("#ffd1a8"))
+		draw_circle(top.get_center() + Vector2(4, -2), 7, C_INK, false, 1.5)
+		draw_circle(top.get_center() + Vector2(1, -4), 3, C_BLOOD)
+		draw_circle(top.get_center() + Vector2(7, -1), 3, C_MINT.darkened(0.2))
+	if right:
+		draw_line(top.end - Vector2(0, top.size.y), top.end, C_INK, 2)
+
+
+func _draw_bed(p: Vector2i, r: Rect2) -> void:
+	# her bed: headboard on top, pillows (P) and the quilt (B)
+	var is_bed := func(q: Vector2i) -> bool: return House.ch(q) in ["P", "B"]
+	var left: bool = not is_bed.call(p + Vector2i.LEFT)
+	var right: bool = not is_bed.call(p + Vector2i.RIGHT)
+	var up: bool = not is_bed.call(p + Vector2i.UP)
+	var down: bool = not is_bed.call(p + Vector2i.DOWN)
+	var b := r.grow_individual(-3 if left else 0, -2 if up else 0, -3 if right else 0, -2 if down else 0)
+	draw_rect(b, Color("#efe6f7"))
+	if House.ch(p) == "B":
+		var q := b.grow_individual(0, -6 if House.ch(p + Vector2i.UP) == "P" else 0, 0, 0)
+		draw_rect(q, Color("#c9b5e6"))
+		for i in 2:
+			for j in 2:
+				draw_rect(Rect2(q.position + Vector2(4 + i * 20, 4 + j * 18), Vector2(14, 12)), Color("#b9a1dc"))
+		if House.ch(p + Vector2i.UP) == "P" or up:
+			draw_rect(Rect2(q.position, Vector2(q.size.x, 7)), Color("#fbf6ee"))
+			draw_line(q.position + Vector2(0, 7), q.position + Vector2(q.size.x, 7), Color("#a58fcb"), 1.5)
+	else:
+		var pr := Rect2(b.position + Vector2(4, 9), b.size - Vector2(8, 14))
+		draw_rect(pr, C_PAPER)
+		draw_rect(pr, C_INK, false, 2)
+		draw_line(pr.position + Vector2(6, pr.size.y * 0.5), pr.end - Vector2(6, pr.size.y * 0.5), Color("#d9cfe4"), 1.5)
+	if up:
+		draw_rect(Rect2(b.position, Vector2(b.size.x, 6)), Color("#8a5a44"))
+	if up:
+		draw_line(b.position, b.position + Vector2(b.size.x, 0), C_INK, 2)
+	if down:
+		draw_line(b.end - Vector2(b.size.x, 0), b.end, C_INK, 2)
+	if left:
+		draw_line(b.position, b.position + Vector2(0, b.size.y), C_INK, 2)
+	if right:
+		draw_line(b.end - Vector2(0, b.size.y), b.end, C_INK, 2)
+
+
+func _draw_sunbeam() -> void:
+	# the good sunbeam: a warm shaft from the windows, sliding across the floor as the day goes
+	if not house.cond_ok("sun"):
+		return
+	var s: Dictionary = house.s
+	var end_t := D.BLINDS_END if house.has_twist("sun", "blinds") else D.SUN.y
+	var f := clampf(float(int(s.turn) - D.SUN.x) / maxf(1.0, float(end_t - D.SUN.x)), 0.0, 1.0)
+	var x0 := ORIGIN.x + 8 * TILE
+	var x1 := ORIGIN.x + 11 * TILE
+	var y0 := ORIGIN.y + 2 * TILE
+	var y1 := ORIGIN.y + 4 * TILE - 6
+	var slant := lerpf(TILE * 1.6, -TILE * 0.2, f)
+	var a := 0.16 + 0.04 * sin(t * 1.5)
+	draw_colored_polygon(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1 + slant, y1), Vector2(x0 + slant, y1)]), Color(1.0, 0.86, 0.42, a))
+	for i in 4:
+		var mx := x0 + 14 + i * 30 + slant * 0.5 + sin(t * 0.7 + i) * 6
+		var my := y0 + 18 + fmod(t * 6.0 + i * 13.0, float(y1 - y0 - 24))
+		draw_circle(Vector2(mx, my), 1.6, Color(1, 1, 1, 0.55))
 
 
 func _draw_marks() -> void:
