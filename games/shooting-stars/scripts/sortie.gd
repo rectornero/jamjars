@@ -977,7 +977,7 @@ func _offer_cards() -> void:
 		return
 	picking = true
 	pick_sel = 0
-	_sfx("spark")
+	_sfx("rare")
 
 
 func _take(id: String) -> void:
@@ -1007,6 +1007,8 @@ func _take(id: String) -> void:
 				elif cp == "gold_plating":
 					gold_shield += 1
 	_float(pos + Vector2(0, -50), C.CARDS[id].name + "!", Color("#ffe3a3"), 1.6)
+	_sfx("epic")
+	rings.append({"p": pos, "t": 0.0, "max": 160.0, "life": 0.5, "col": Color("#ffe3a3")})
 	invuln = maxf(invuln, 1.0)
 	queue_redraw()
 
@@ -1021,7 +1023,7 @@ func _reroll() -> void:
 	fresh.sort_custom(func(a, b): return int(old.has(a)) < int(old.has(b)))
 	offer = fresh
 	pick_sel = 0
-	_sfx("spark")
+	_sfx("common")
 	queue_redraw()
 
 

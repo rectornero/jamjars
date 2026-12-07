@@ -17,3 +17,4 @@
 - 2026-12-07 17:08 UTC, v0.14: cards caught listed on the result screen and the copied result card.
 - 2026-12-07 17:09 UTC, v0.15: the hangar names the shooting star cards your build favours.
 - 2026-12-07 17:11 UTC, v0.16: card redraw (1 per sortie, Laura 2).
+- 2026-12-07 17:12 UTC, v0.17: card sounds (deal flip on a falling star, a chime and ring on a pick).
