@@ -79,6 +79,12 @@ const EYEBROW_3 := [
 	"If this is charity, I'll throw the deck at you.",
 ]
 const STORIES := [
+	"When the lights went out in 1977 we played by candle for a week. I won six nights. The seventh, the candle cheated.",
+	"Carla was born on a Sunday and has been keeping score ever since.",
+	"Franco once bet his bicycle on a Three of Coins. I still have the bicycle.",
+	"Pia and I have known each other sixty years. Fifty-nine of them she was wrong.",
+	"Teo thinks I can't see his phone under the table. I can see everything under this table.",
+	"Your grandfather let me win exactly once. I made him sleep on the sofa for it.",
 	"When I was your age we played for chestnuts. I won a whole sack once. Ate them all. Sick for two days.",
 	"Pia cheats at Scopa, you know. Everyone knows. Nobody says anything. That's friendship.",
 	"Your grandfather proposed during a game like this. He played his Ace of Cups and asked. I took the Ace. Then I said yes.",
@@ -192,9 +198,9 @@ const GUESTS := {
 	],
 }
 const GASP := {
-	"teo": ["Nonna! NONNA. Did you see that?", "That was an Ace. I'm just saying it was an Ace.", "Unbelievable. Un-be-lievable."],
-	"franco": ["Ehh! In 1974 a man got thrown out of a bar for less.", "Ines, they gave you that. Gave it!", "Hm. Hmmmm. I'm only saying hm."],
-	"carla": ["I'm writing that down. With a little star next to it.", "Interesting. Very interesting. Column B.", "Mamma, check the numbers. Please check the numbers."],
+	"teo": ["I KNEW it. I knew it! Nobody listens to me.", "Nonna! NONNA. Did you see that?", "That was an Ace. I'm just saying it was an Ace.", "Unbelievable. Un-be-lievable."],
+	"franco": ["Generous. Very generous. Like our father with the wine.", "Ehh! In 1974 a man got thrown out of a bar for less.", "Ines, they gave you that. Gave it!", "Hm. Hmmmm. I'm only saying hm."],
+	"carla": ["That does not add up. Things in this kitchen rarely do.", "I'm writing that down. With a little star next to it.", "Interesting. Very interesting. Column B.", "Mamma, check the numbers. Please check the numbers."],
 }
 
 const PIA_GASP := [
@@ -223,12 +229,16 @@ const GUESTS_2 := {
 		["carla", "I do taxes all day, and this is still the most stressful table I sit at."],
 		["nonna", "Carla, stop underlining things. It makes me nervous."],
 		["carla", "For the record, I always let her win too. She knows. We don't talk about it."],
+		["nonna", "Carla, what's the total? Don't round. You always round down for your brother."],
+		["carla", "Mamma, you're three points ahead of where I'd like you to be. Statistically."],
 	],
 	"sat2": [
 		["teo", "I'm watching every card. Every. Single. Card."],
 		["teo", "I brought a notebook this time. Carla lent it to me."],
 		["nonna", "Teo, if you keep staring, I'll make you wash the pots."],
 		["teo", "Last week I was ten points from proving it. Ten points."],
+		["nonna", "Teo, a detective needs patience. And to dry the glasses."],
+		["teo", "I'm writing down every Ace. There are four. I've seen two."],
 	],
 	"sun2": [
 		["carla", "Twelve people, one tablecloth, and Mamma still wants the good chair."],
