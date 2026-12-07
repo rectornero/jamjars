@@ -37,6 +37,9 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 - *provisional (v0.3):* **Ghost walk (G)**: the solver walks the whole room from the start at about four steps a second, like Contrary Garden's Ghost Year. It never pays Nerve and any key stops it. With Hint, nobody is ever stuck.
 - *provisional (v0.3):* one generated room (Vorga's Sewing Room) starts with Hornwall already next to a thimble. Kept: he starts the room shaking, which suits Mother Vorga's house.
 
+- *provisional (v0.4):* mouse and touch: click a square to step one square toward it, click Hornwall to wait. Ending screen with totals and Mother Vorga's verdict (BRAVEST OF THE MARROW COUNTRY needs every par).
+- *rejected (Claude, v0.4):* an easier "Brave Face" assist where diagonals stop scaring him. The solver showed it makes The Picnic, Lamplighter and The Bone Altar unsolvable, because those rooms use panic as a way to move. Hint and Ghost are the assists instead. (`tests/solve.gd -- brave` re-checks it.)
+
 ## Free gacha (from the kit)
 
 - *provisional:* pull resource **Nerve**, earned per finished room only: first clear +4, first time at par +3, replays +1. Never per day, streak or login.

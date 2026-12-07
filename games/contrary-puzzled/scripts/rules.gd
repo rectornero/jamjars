@@ -22,6 +22,7 @@ var lamps := {}     # Vector2i -> lit (bool)
 var smalls: Array = []  # [{kind, pos: Vector2i, dir: Vector2i}]
 var state := "play" # play | won | frozen
 var moves := 0
+var brave := false  # Brave Face assist: diagonals stop scaring him (fear only straight up, down, left, right)
 
 
 static func from_rows(rows: Array) -> RefCounted:
@@ -79,7 +80,7 @@ func restore(d: Dictionary) -> void:
 
 func clone() -> RefCounted:
 	var b = load("res://scripts/rules.gd").new()
-	b.w = w; b.h = h; b.walls = walls; b.exit_pos = exit_pos
+	b.w = w; b.h = h; b.walls = walls; b.exit_pos = exit_pos; b.brave = brave
 	b.restore(snapshot())
 	return b
 
@@ -111,7 +112,7 @@ func feared_by(p: Vector2i) -> Array:
 	var out: Array = []
 	for m in smalls:
 		var d: Vector2i = m.pos - p
-		if absi(d.x) <= 1 and absi(d.y) <= 1:
+		if absi(d.x) <= 1 and absi(d.y) <= 1 and not (brave and absi(d.x) + absi(d.y) == 2):
 			out.append(m)
 	return out
 

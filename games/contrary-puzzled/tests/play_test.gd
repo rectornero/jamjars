@@ -36,7 +36,10 @@ func _run() -> void:
 	await process_frame
 	main.show_gacha()
 	await process_frame
-	main.show_settings(); main.show_credits(); main.show_title(); main.show_road()
+	main.show_settings(); main.show_credits(); main.show_ending(); main.show_title(); main.show_road()
+	main.start_room(0, false)
+	main._on_cell(main.board.hero + Vector2i(0, -3))
+	print("click moved to ", main.board.hero)
 	await process_frame
 	# undo and restart
 	main.start_room(1, false)

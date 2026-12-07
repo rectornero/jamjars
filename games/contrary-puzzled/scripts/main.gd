@@ -424,6 +424,7 @@ func start_room(i: int, with_intro := false) -> void:
 	view.high_contrast = settings.get_value("high_contrast")
 	root.add_child(view)
 	view.set_board(board)
+	view.cell_clicked.connect(_on_cell)
 	var bp := _panel(root, Rect2(16, 640, 1248, 68), Color("#1c0d24"))
 	bark = _label(bp, "", 22, PEACH)
 	bark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -516,6 +517,19 @@ func act(dir: Vector2i, from_ghost := false) -> void:
 	if board.state == "won":
 		_play("win")
 		get_tree().create_timer(0.5 if not settings.get_value("reduce_motion") else 0.05).timeout.connect(_room_won.bind(room_i, board))
+
+
+func _on_cell(c: Vector2i) -> void:
+	## Mouse and touch: click Hornwall to wait, anywhere else to step one square that way.
+	if board == null or board.state != "play":
+		return
+	var d: Vector2i = c - board.hero
+	if d == Vector2i.ZERO:
+		act(Vector2i.ZERO)
+	elif absi(d.x) >= absi(d.y):
+		act(Vector2i(signi(d.x), 0))
+	else:
+		act(Vector2i(0, signi(d.y)))
 
 
 func do_undo() -> void:
@@ -640,10 +654,44 @@ func _room_won(idx := -1, which = null) -> void:
 	if room_i + 1 < LV.ROOMS.size():
 		_button(row, "Next room", start_room.bind(room_i + 1, true), true, 24)
 	else:
-		_button(row, "The Altar", func(): _talk(ST.ENDING, show_title), true, 24)
+		_button(row, "The Altar", func(): _talk(ST.ENDING, show_ending), true, 24)
 	_button(row, "Again", start_room.bind(room_i, false))
 	_button(row, "Road", show_road)
 	_button(row, "Copy result", func(): DisplayServer.clipboard_set(card); _say(""))
+
+
+func show_ending() -> void:
+	screen = "ending"
+	_clear()
+	_bg(Color("#2a1836"))
+	var p := _panel(root, Rect2(200, 60, 880, 600), Color("#1c0d24"))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	var t := _label(v, "THE TITHE IS GIVEN", 54, Color("#ffd86b"), true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var h := _hero_pic(v, 10)
+	h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var total := 0
+	for k in save.cleared:
+		total += int(save.cleared[k])
+	var pars: int = save.par.size()
+	var lines := [
+		"Rooms walked: %d of %d" % [save.cleared.size(), LV.ROOMS.size()],
+		"Steps taken (best runs): %d" % total,
+		"Rooms at par: %d" % pars,
+		"Small things touched: 0. Not one. Ever.",
+		"Mother Vorga's verdict: BRAVEST OF THE MARROW COUNTRY" if pars == LV.ROOMS.size() else "Mother Vorga's verdict: BRAVE ENOUGH (every par earns the full title)",
+	]
+	for ln in lines:
+		_label(v, ln, 22, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	_button(row, "Title", show_title, true)
+	_button(row, "Road", show_road)
+	_button(row, "Copy result", func(): DisplayServer.clipboard_set("Contrary Puzzled · Tithe given · %d rooms · %d steps · %d at par · 0 small things touched" % [save.cleared.size(), total, pars]))
 
 
 # ---------------- wardrobe and gacha ----------------
@@ -798,5 +846,5 @@ func _unhandled_input(e: InputEvent) -> void:
 				return
 			act(d)
 		get_viewport().set_input_as_handled()
-	elif k == KEY_ESCAPE and screen in ["road", "wardrobe", "settings", "credits"]:
+	elif k == KEY_ESCAPE and screen in ["road", "wardrobe", "settings", "credits", "ending"]:
 		show_title()

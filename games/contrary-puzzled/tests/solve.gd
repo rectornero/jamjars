@@ -11,6 +11,7 @@ const SV := preload("res://scripts/solver.gd")
 
 func _init() -> void:
 	var only := -1
+	var brave := "brave" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("room="):
 			only = int(a.substr(5)) - 1
@@ -20,6 +21,7 @@ func _init() -> void:
 			continue
 		var room: Dictionary = LV.ROOMS[i]
 		var b = R.from_rows(room.rows)
+		b.brave = brave
 		var t := Time.get_ticks_msec()
 		var s: Dictionary = SV.solve(b)
 		var free = R.from_rows(room.rows)

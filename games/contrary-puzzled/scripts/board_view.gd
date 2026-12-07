@@ -3,6 +3,8 @@ extends Control
 
 const PX := preload("res://scripts/pix.gd")
 
+signal cell_clicked(cell: Vector2i)
+
 var b                      # rules.gd board
 var tile := 64
 var origin := Vector2.ZERO
@@ -48,6 +50,15 @@ func _fit() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_fit()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if b == null:
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		var g: Vector2 = ((e.position - origin) / float(tile)).floor()
+		cell_clicked.emit(Vector2i(int(g.x), int(g.y)))
+		accept_event()
 
 
 func before_step() -> void:
