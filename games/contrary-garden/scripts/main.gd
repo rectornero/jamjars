@@ -1530,10 +1530,10 @@ func _draw_plot() -> void:
 						sway += clampf(float(hover.x - p.x), -1.0, 1.0) * 0.18 * snarl  # raises its weapon toward your hand
 					elif snarl > 0.0 and hover == p:
 						sc *= 1.0 + 0.06 * snarl
-					face_a = faces.get(p, 0.0)
+					rage = faces.get(p, 0.0)
 					_draw_plant(pos, c, sc, sway)
 					snarl = 0.0
-					face_a = 0.0
+					rage = 0.0
 					_draw_badges(r, c, p)
 			if marks.has(p):
 				var mc := r.position + Vector2(r.size.x - 12, r.size.y - 26)
@@ -1628,8 +1628,9 @@ var _o := Vector2.ZERO
 var _kk := 0.4
 var _sw := 0.0
 var snarl := 0.0              # 0..1: raises its weapon at the cursor, thorns bristle
-var face_a := 0.0             # 0..1: face visibility for the plant being drawn
-var faces := {}               # cell -> face amount, eased over 120 ms
+var face_a := 1.0             # 0..1: face visibility (faces on by default, Nero 14:03)
+var rage := 0.0               # 0..1: Fury or a fight opens the mouth
+var faces := {}               # cell -> rage amount, eased over 120 ms
 var snarls := {}              # cell -> snarl amount, eased over 120 ms
 var lunges := {}              # cell -> {t, dir}: a lunge with the weapon in the Struggle
 var growl_t := 0.0
@@ -1669,15 +1670,23 @@ func _rpoly(a: Array, cx: float, cy: float, deg: float, fill: Color) -> void:
 		b.append_array(_rot(a[i], a[i + 1], cx, cy, deg))
 	_poly(b, fill)
 
-## The face: two ember slit eyes and brows angled in. Plants are faceless by default; the
-## face fades in only while a plant holds Fury or fights (look thread 13:41). Wild forms always show it.
-func _face(cx: float, cy: float, s: float, _fangs: int = 2, eye := C_EMBER) -> void:
+## The face (Nero 7 Dec 14:03: "I like them the most with faces: they are funnier").
+## Every plant scowls by default; Fury and fights open the mouth wider (rage), hover bares the fangs.
+func _face(cx: float, cy: float, s: float, fangs: int = 2, eye := C_EMBER) -> void:
 	if sil or face_a <= 0.01:
 		return
+	var sn := clampf(snarl + rage, 0.0, 1.0)
 	for d in [-1.0, 1.0]:
 		var e := _pts([cx + d * 12 * s, cy - 5 * s, cx + d * 3 * s, cy - 1 * s, cx + d * 11 * s, cy + 1.5 * s])
 		cv.draw_colored_polygon(e, Color(eye, face_a))
-		cv.draw_line(_P(cx + d * 15 * s, cy - 11 * s), _P(cx + d * 3 * s, cy - 4 * s), Color(C_INK, face_a), maxf(1.5, 4.0 * s * _kk))
+		cv.draw_line(_P(cx + d * 15 * s, cy - (11 - sn * 2) * s), _P(cx + d * 3 * s, cy - (4 - sn * 2) * s), Color(C_INK, face_a), maxf(1.5, 4.0 * s * _kk))
+	if fangs <= 0:
+		return
+	var mo := 4.0 + sn * 5.0
+	cv.draw_colored_polygon(_pts([cx - 9 * s, cy + 6 * s, cx + 9 * s, cy + 6 * s, cx + 6 * s, cy + (6 + mo) * s, cx - 6 * s, cy + (6 + mo) * s]), Color(Color("#120a1c"), face_a))
+	var fx_: Array = [0.0] if fangs == 1 else [-5.0, 5.0]
+	for f in fx_:
+		cv.draw_colored_polygon(_pts([cx + (f - 2.5) * s, cy + 6 * s, cx + (f + 2.5) * s, cy + 6 * s, cx + f * s, cy + (11 + sn * 3) * s]), Color(C_BONE, face_a))
 
 func _stem(top_y: float, col := C_BLADE, thorns := true) -> void:
 	cv.draw_line(_P(70, 150), _P(70, top_y), _k(col), maxf(2.0, 6.0 * _kk))
@@ -1770,7 +1779,7 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 		for i in 5:
 			_rpoly([66, 84, 70, 72 - snarl * 4, 74, 84], 70, 96, -60.0 + i * 30.0, _k(C_BONE))
 		_circ(70, 96, 15, petal)
-		cv.draw_line(_P(62, 96), _P(78, 96), _k(heart.darkened(0.3)), maxf(1.0, 2.0 * _kk))
+		_face(70, 97, 0.85, 1, eye)
 		face_a = keep_face
 		return
 	if st == 2:
@@ -2136,13 +2145,11 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 	var before_form: String = "S" if ev.form.length() == 1 else ev.form.substr(0, 1)
 	var before := {"species": ev.species, "form": before_form, "scars": 0}
 	var grow := clampf((t - 0.55) / 0.5, 0, 1)
-	face_a = 1.0
 	if t < 0.55:
 		var quiver := 0.0 if reduce_motion else sin(t * 70.0) * 0.08 * (t / 0.55)
 		_draw_plant(center, before, 2.4, quiver)
 	else:
 		_draw_plant(center, fake, 2.4 + (1.0 - grow) * 1.2, 0.0)
-	face_a = 0.0
 	if t > 0.6:
 		var a := clampf((t - 0.6) / 0.25, 0, 1) * dim
 		var title: String = ev.name
