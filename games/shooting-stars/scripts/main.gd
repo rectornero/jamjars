@@ -4,7 +4,7 @@ extends Control
 
 const D := preload("res://scripts/data.gd")
 const Cards := preload("res://scripts/cards.gd")
-const VERSION := "0.20"
+const VERSION := "0.21"
 const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const Wallet := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const Settings := preload("res://addons/jj_kit/jj_settings.gd")

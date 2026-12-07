@@ -21,3 +21,4 @@
 - 2026-12-07 17:21 UTC, v0.18: 8 combo cards, pilot banter, muzzle flashes, boss hit sparks.
 - 2026-12-07 17:24 UTC, v0.19: six more general cards (61 total). Final build of the day.
 - 2026-12-07 17:28 UTC, v0.20: QA fixes (parcel burst, frame-rate-proof fire, right-click, pad, pick delay, focus delay, Starfall laps, text-size route bar, Rate-Up/Form 7-B balance), version in footer.
+- 2026-12-07 17:50 UTC, v0.21: three enemy formations (Swarm Wall, Dog Vee, Skate Ring), Big Bullets and Bulwark cards (63). Stopped here for the day.

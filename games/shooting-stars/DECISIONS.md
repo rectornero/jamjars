@@ -129,3 +129,8 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - The version shows in the title footer.
 - Corrected: card picks come at 8 kills, then at kills + 12 + 6 x cards taken (8, 20, 34, 50...).
 - Not fixed today: minor log noise (reduce-motion title tween, a second Rescue Call visit reconnecting a signal), partial or mistyped saves, the kit charging Take for a ship you already own, and the clipped Take label.
+
+## v0.21 (2026-12-07 17:50 UTC), last minutes
+- Enemy formations built from the creatures we already have: **Swarm Wall** (eight swarmlings in a column with one two-wide gap to fly through) in Harbour Lights, The Long Way Home and Starfall; **Dog Vee** (five Megistus dogs in a V) in Gold on the Water and Starfall; **Skate Ring** (six skates circling in) in The Long Way Home and Starfall.
+- Two more general cards: Big Bullets (shots 40% bigger) and Bulwark (+1 gold shield). That makes 63 cards.
+- STOPPED HERE at 18:00 UTC. Next ideas: painted versions of the 5 code-drawn enemies once image credits reset; more formations; the open minor bugs from v0.20.

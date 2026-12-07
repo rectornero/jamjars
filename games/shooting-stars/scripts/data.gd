@@ -132,7 +132,7 @@ const WINGMATES := [
 
 const STAGES := [
 	{"id": "harbour", "name": "Harbour Lights", "where": "Sonnet's harbour, where the Great Space Ocean starts",
-		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.55), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip", "seal", "swarmling", "skate"], "boss": "puffer",
+		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.55), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip", "seal", "swarmling", "skate", "f_wall"], "boss": "puffer",
 		"boss_name": "The Gilded Puffer", "gear": ["spare_match", "heart_lantern"], "len": 70.0,
 		"intro": "Creep-touched fauna over the harbour. Clear the lane before the liners come in."},
 	{"id": "survey", "name": "Survey Lane", "where": "a Constellation survey lane out on the Ocean",
@@ -140,7 +140,7 @@ const STAGES := [
 		"boss_name": "The Sealed Vault", "gear": ["colour_tabs", "nap_cushion"], "len": 75.0,
 		"intro": "The forecast says forty per cent chance of Creep. The forecast is being modest."},
 	{"id": "raid", "name": "Gold on the Water", "where": "beyond the harbour, under Megistus colours",
-		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth", "drone", "mawgistus", "megi_dog", "thief"], "boss": "flagship",
+		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth", "drone", "mawgistus", "megi_dog", "thief", "f_vee"], "boss": "flagship",
 		"boss_name": "A Megimander's flagship", "gear": ["form_7b", "gold_contract"], "len": 80.0, "gold_zones": true,
 		"intro": "Gold water is Megistus property. Fly through it and you pay, in Terasparks."},
 	{"id": "shine", "name": "The Shine", "where": "deep water, where everything has a gold sheen",
@@ -148,12 +148,12 @@ const STAGES := [
 		"boss_name": "Something that drinks the light", "gear": ["vault_keys", "big_wrench"], "len": 85.0,
 		"intro": "The Creep is close here. The gold on every creature is brighter, and hungrier."},
 	{"id": "homeward", "name": "The Long Way Home", "where": "back across the Ocean, toward Sonnet's lights",
-		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider", "drone", "hermit", "seal", "skate"], "boss": "meter",
+		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider", "drone", "hermit", "seal", "skate", "f_ring", "f_wall"], "boss": "meter",
 		"boss_name": "The Tally Engine", "gear": ["spare_biscuit", "pocket_star"], "len": 75.0,
 		"intro": "Everything you met out here wants one more word with you. Something has been counting."},
 	{"id": "starfall", "name": "Starfall", "where": "the open Ocean on a night of falling light (endless)", "endless": true,
 		"bg": "gardens", "no_bg1": true, "veil": Color(0.05, 0.03, 0.14, 0.7), "sky": [Color("#0a0820"), Color("#2a1440")],
-		"foes": ["moth", "jelly", "drip", "eel", "armadillo", "puffer_s", "raider", "drone", "slime", "seal", "hermit", "goat", "nest", "thief", "mawgistus", "megi_dog", "skate", "angler", "bell_beetle", "swarmling"], "boss": "leviathan",
+		"foes": ["moth", "jelly", "drip", "eel", "armadillo", "puffer_s", "raider", "drone", "slime", "seal", "hermit", "goat", "nest", "thief", "mawgistus", "megi_dog", "skate", "angler", "bell_beetle", "swarmling", "f_wall", "f_vee", "f_ring"], "boss": "leviathan",
 		"boss_name": "Starfall", "gear": [], "len": 70.0,
 		"intro": "No harbour at the end of this one. Fly until the hull gives out; every boss you've met comes round again, a little angrier."},
 ]

@@ -427,7 +427,7 @@ func _fire(dt: float) -> void:
 
 
 func _shot(p: Vector2, v: Vector2, dmg: float, pierce := 0, col := Color("#c9f0ff"), r := 4.0) -> Dictionary:
-	var b := {"p": p, "v": v, "dmg": dmg, "enemy": false, "pierce": pierce, "col": col, "r": r, "life": 2.5, "hit": []}
+	var b := {"p": p, "v": v, "dmg": dmg, "enemy": false, "pierce": pierce, "col": col, "r": r * (1.0 + 0.4 * _pw("big_bullets")), "life": 2.5, "hit": []}
 	bullets.append(b)
 	return b
 
@@ -571,6 +571,21 @@ func _spawn(dt: float) -> void:
 				_foe(kind, Vector2(W + 40 + i * 140, rng.randf_range(TOP + 60, H - 60)))
 		"thief":
 			_foe(kind, Vector2(W + 30, y0), {"stolen": 0})
+		"f_wall":
+			# A wall of swarmlings with one gap to fly through.
+			var gap_i := rng.randi_range(1, 6)
+			for i in 8:
+				if i == gap_i or i == gap_i + 1: continue
+				_foe("swarmling", Vector2(W + 30, TOP + 40 + i * (H - TOP - 80) / 7.0), {"ph": 0.0, "y0": TOP + 40 + i * (H - TOP - 80) / 7.0})
+		"f_vee":
+			# Megistus dogs in a V.
+			for i in 5:
+				_foe("megi_dog", Vector2(W + 40 + absf(i - 2) * 60, clampf(y0 + (i - 2) * 50, TOP + 40, H - 40)), {"ph": 0.0})
+		"f_ring":
+			# Skates circling in.
+			for i in 6:
+				var a := i * TAU / 6.0
+				_foe("skate", Vector2(W + 140 + cos(a) * 90, clampf(y0 + sin(a) * 90, TOP + 40, H - 40)))
 		"drone":
 			for i in 2:
 				_foe(kind, Vector2(W + 30 + i * 50, clampf(y0 + i * 60, TOP + 40, H - 40)), {"stolen": 0})
@@ -1063,7 +1078,7 @@ func _take(id: String) -> void:
 			shield += 1
 		"iron_lung":
 			max_hull += 2; hull = mini(max_hull, hull + 2); shield += 1
-		"gold_plating":
+		"gold_plating", "bulwark":
 			gold_shield += 1
 		"knock_off":
 			var others := pw.keys().filter(func(k): return k != "knock_off" and _pw(k) < int(C.CARDS[k].max))

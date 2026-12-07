@@ -21,6 +21,8 @@ const CARDS := {
 	"scatter": {"name": "Scatter Stars", "text": "Foes burst into three little shots when they fall.", "tag": "any", "max": 2},
 	"bounty": {"name": "Bounty", "text": "Bosses drop 15 more Terasparks.", "tag": "any", "max": 2},
 	"battery": {"name": "Shield Battery", "text": "Every 20 s without a hit, gain a shield (up to 1).", "tag": "any", "max": 1},
+	"big_bullets": {"name": "Big Bullets", "text": "Your shots are 40% bigger, so they hit more.", "tag": "any", "max": 2},
+	"bulwark": {"name": "Bulwark", "text": "+1 gold shield (no invoice, for once).", "tag": "any", "max": 1},
 	"cool_head": {"name": "Cool Head", "text": "After a hit you stay safe 0.6 s longer.", "tag": "any", "max": 1},
 	# Your guns
 	"tracer": {"name": "Extra Barrel", "text": "Forward guns: +1 barrel.", "tag": "wpn:straight", "max": 2},
