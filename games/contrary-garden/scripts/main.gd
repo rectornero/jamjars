@@ -58,6 +58,7 @@ var ghost_tainted := false    # v0.9: a Ghost Year you took over pays nothing at
 var skin_off := false         # v0.9: true while drawing a Neighbour's plant (skins are yours only)
 var ward_root: Control        # the Wardrobe picker (W)
 var merch_root: Control       # the Merch Stand panel while it is open
+var gallery_root: Control     # v0.9.2: the year's gallery, before the end card
 var dig_mode := false         # v0.9.2: D: dig or fill furrows (free, not a gesture, not a touch)
 var risk := {}                # v0.9.2: p -> {wilt, dies} for tonight, refreshed with the panel
 const CISTERN_RECT := Rect2(212, 5, 128, 46)
@@ -726,7 +727,7 @@ func _build_title() -> void:
 ## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
 ## (inspect, help, settings) don't count, so their own keys still close them.
 func _overlay_open(ui_only := false, skip_end := false) -> bool:
-	var roots := [shed_root, arm_root, herb_root, perfect_root, ward_root, merch_root]
+	var roots := [shed_root, arm_root, herb_root, perfect_root, ward_root, merch_root, gallery_root]
 	if not skip_end:
 		roots.append(end_root)
 	if not ui_only:
@@ -1229,6 +1230,68 @@ func _pick_gesture(k: String) -> void:
 	dig_mode = false
 	_refresh()
 
+## v0.9.2 (Nero's pick "Both"): the year's gallery. Before the end card, your survivors stand on
+## the stage at full size, grandest first, with the full painted sheet of the best one. Click to go on.
+func _show_gallery() -> void:
+	if ghost or g == null:
+		return
+	var alive: Array = []
+	for c in g.cells:
+		if c.type == "plant":
+			alive.append(c)
+	if alive.is_empty():
+		return
+	alive.sort_custom(func(a, b): return GardenT.stage(a) * 10 + mini(a.scars, 3) + (5 if a.form == "W" else 0) > GardenT.stage(b) * 10 + mini(b.scars, 3) + (5 if b.form == "W" else 0))
+	alive = alive.slice(0, 5)
+	if gallery_root == null:
+		gallery_root = Control.new()
+		gallery_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		gallery_root.mouse_filter = Control.MOUSE_FILTER_STOP
+		add_child(gallery_root)
+		gallery_root.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.pressed:
+				gallery_root.visible = false)
+		gallery_root.draw.connect(func(): _draw_gallery())
+	gallery_root.set_meta("plants", alive)
+	move_child(gallery_root, get_child_count() - 1)
+	gallery_root.visible = true
+	gallery_root.queue_redraw()
+
+func _draw_gallery() -> void:
+	var gc := gallery_root
+	var plants: Array = gc.get_meta("plants", [])
+	if plants.is_empty():
+		return
+	for i in 20:
+		var tt := float(i) / 20
+		gc.draw_rect(Rect2(0, 720 * tt, 1280, 37), Color("#2c1a3a").lerp(Color("#0d0712"), tt))
+	var ttl := "THE YEAR'S GALLERY"
+	gc.draw_string(metal, Vector2(640 - metal.get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x / 2, 58), ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#f1d6ff"))
+	var best: Dictionary = plants[0]
+	var sheet := _paint("res://assets/concept/sheet_%s.webp" % best.species)
+	if sheet:
+		var sr := Rect2(400, 82, 480, 320)
+		gc.draw_rect(sr.grow(5), C_INK)
+		gc.draw_texture_rect(sheet, sr, false)
+		gc.draw_rect(sr.grow(5), C_EMBER, false, 3.0)
+	# the survivors on the stage, grandest first
+	gc.draw_rect(Rect2(0, 600, 1280, 120), Color("#140b1a"))
+	var keep = cv
+	cv = gc
+	var n := plants.size()
+	for i in n:
+		var x := 640.0 + (i - (n - 1) / 2.0) * 240.0
+		var c: Dictionary = plants[i]
+		_draw_plant(Vector2(x, 604), c, 1.6 if i > 0 else 1.9, 0.0 if reduce_motion else sin(t_total * 2.0 + i) * 0.05)
+		var nm := GardenT.form_name(c)
+		var fs := 15
+		var w := rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		gc.draw_rect(Rect2(x - w / 2 - 6, 618, w + 12, 24), Color(C_INK, 0.85))
+		gc.draw_string(rocker, Vector2(x - w / 2, 636), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_EMBER if i == 0 else Color("#f1d6ff"))
+	cv = keep
+	var hint := "Click or Space for the judges' verdict"
+	gc.draw_string(body, Vector2(640 - body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2, 690), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#cbb8d6"))
+
 ## v0.9.2: toggle furrow digging (the Cistern chip in the top bar, or D).
 func _toggle_dig() -> void:
 	if ghost or g == null or g.over:
@@ -1334,6 +1397,11 @@ func _gui_input(e: InputEvent) -> void:
 		_refresh()  # Dusk: after the third gesture the player ends the day themselves (UI thread)
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if gallery_root != null and gallery_root.visible and e is InputEventKey and e.pressed and not e.echo \
+			and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE]:
+		gallery_root.visible = false
+		get_viewport().set_input_as_handled()
+		return
 	# v0.8: the Shed's games also open from the title and the year's end (last year's survivors)
 	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T \
 			and not _overlay_open(false, true):
@@ -1539,6 +1607,7 @@ func _start_shout() -> void:
 
 func _show_end() -> void:
 	screen = "end"
+	_show_gallery()
 	for ch in end_root.get_child(0).get_child(0).get_children():
 		ch.queue_free()
 	var v: VBoxContainer = end_root.get_child(0).get_child(0)
@@ -2083,6 +2152,10 @@ func _process(dt: float) -> void:
 		if before < 0.55 and anim_t >= 0.55:
 			var ev: Dictionary = anim_queue[0]
 			_evolve_fx(ev)
+		# v0.9.2 (Nero's pick "Both"): a form seen for the first time holds its full art until you click
+		var ev0: Dictionary = anim_queue[0]
+		if ev0.get("first", false) and not ghost and anim_t >= 2.15 and before < 2.15 + 0.0001:
+			anim_t = 2.15
 		if anim_t > 2.6:
 			anim_queue.pop_front()
 			anim_t = 0.0
@@ -2092,6 +2165,8 @@ func _process(dt: float) -> void:
 	queue_redraw()
 	if top:
 		top.queue_redraw()
+	if gallery_root != null and gallery_root.visible:
+		gallery_root.queue_redraw()
 
 func _hit(sec: float) -> void:
 	hitstop = minf(sec, 0.06) if reduce_motion else sec
@@ -3481,3 +3556,15 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 			cv.draw_string(body, Vector2(640 - w4 / 2, 648), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
 		var hint := "click to continue"
 		cv.draw_string(body, Vector2(600, 672), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
+	# v0.9.2: the first time, the full painted sheet takes the stage and stays until you click
+	if ev.first and not ghost and t >= 1.4:
+		var sheet := _paint("res://assets/concept/sheet_%s.webp" % ev.species)
+		if sheet:
+			var sa := clampf((t - 1.4) / 0.5, 0, 1) * dim
+			var sr := Rect2(560, 205, 600, 400)
+			cv.draw_rect(sr.grow(6), Color(C_INK, sa))
+			cv.draw_texture_rect(sheet, sr, false, Color(1, 1, 1, sa))
+			cv.draw_rect(sr.grow(6), Color(C_EMBER, sa), false, 3.0)
+			if t >= 2.1:
+				var pulse := 1.0 if reduce_motion else 0.7 + 0.3 * sin(t_total * 4.0)
+				cv.draw_string(rocker, Vector2(sr.position.x, sr.end.y + 34), "Click or Space when you've had your look.", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff", sa * pulse))
