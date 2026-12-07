@@ -731,7 +731,7 @@ func _ceremony(results: Array, taken := false) -> void:
 			c.position = from
 			c.pivot_offset = cs * 0.5
 			var apex: Vector2 = (from + to) * 0.5 + Vector2(0, -240)
-			var tw := create_tween().set_parallel()
+			var tw := c.create_tween().set_parallel()  # dies with the card, so the lambda never outlives c
 			tw.tween_method(func(t: float): if is_instance_valid(c): c.position = from.lerp(apex, t).lerp(apex.lerp(to, t), t), 0.0, 1.0, 0.6 + 0.02 * i).set_ease(Tween.EASE_OUT)
 			tw.tween_property(c, "scale", Vector2.ONE, 0.6).from(Vector2(0.4, 0.4))
 			tw.tween_property(c, "rotation", 0.0, 0.6).from(randf_range(-2.5, 2.5))
@@ -927,4 +927,4 @@ func _show_gag() -> void:
 	box.add_child(_center(_button("Open it", _close_overlay, true)))
 	if not _reduced():
 		b.modulate.a = 0.0
-		create_tween().tween_interval(1.0).finished.connect(func(): if is_instance_valid(b): b.modulate.a = 1.0)
+		b.create_tween().tween_interval(1.0).finished.connect(func(): if is_instance_valid(b): b.modulate.a = 1.0)
