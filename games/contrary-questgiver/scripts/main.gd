@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.5"
+const VERSION := "0.6"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -850,6 +850,12 @@ func _build_evening() -> void:
 			save.days[k] = maxi(int(save.days.get(k, -1)), rights)
 		save["matches_right"] = int(save.get("matches_right", 0)) + rights
 		_log_book(true)
+		if not save.has("errands"):
+			save["errands"] = {}
+		for rid in day.reqs:
+			var who: String = assign[rid]
+			if P.fits(P.adv(who), P.req(rid)):
+				save.errands[who] = int(save.errands.get(who, 0)) + 1
 		if day_index == D.DAYS.size() - 1 and not gacha.owned.has("st_gold"):
 			gacha.grant_earned("st_gold")  # a surprise thank-you; earned items keep their seal
 		_write_save()
@@ -1195,8 +1201,22 @@ func _build_book() -> void:
 				if known.has(k):
 					n += 1
 			var line: String = "%d/3 · fears " % n + (D.PLACES[a.fear][1].to_lower() if known.has("fear") else "?")
-			_label(hold, line, Rect2(10, 140, cw - 16, 22), 12, false, I.CRIMSON if known.has("fear") else I.INK_SOFT).clip_text = true
-			hold.tooltip_text = a.name + ": \"" + a.hello + "\""
+			_label(hold, line, Rect2(10, 140, cw - 70, 22), 12, false, I.CRIMSON if known.has("fear") else I.INK_SOFT).clip_text = true
+			var done := int((save.get("errands", {}) as Dictionary).get(aid, 0))
+			hold.tooltip_text = a.name + ": \"" + a.hello + "\"\nErrands done right: %d" % done
+			if done > 0:
+				var many := done > 3
+				_sketch(hold, Rect2(cw - 58, 140, 54, 22), func(ci):
+					for k in (1 if many else done):
+						var c := Vector2(44 - k * 17, 11)
+						var pts := PackedVector2Array()
+						for j in 11:
+							var t := -PI / 2 + TAU * j / 10.0
+							pts.append(c + Vector2(cos(t), sin(t)) * (9.0 if j % 2 == 0 else 4.2))
+						ci.draw_colored_polygon(pts, Color("#f2c75c"))
+						ci.draw_polyline(I.wobble(pts, 990 + k, 0.3), I.ink(), 1.2, true))
+				if many:
+					_label(hold, "%d×" % done, Rect2(cw - 92, 141, 52, 22), 12, false, I.GOLD.darkened(0.35), HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			_label(hold, "Not met yet", Rect2(80, 34, cw - 86, 24), 15, false, I.INK_SOFT)
 	_btn(root, "Back", Vector2(44, 650), func(): _show("title"), "quiet", 22)
