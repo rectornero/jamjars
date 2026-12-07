@@ -95,3 +95,33 @@ The player character is written as an adult crewmate ("signed on just in time fo
   - The shelf is a log spread: keepsakes on the left, memories and endings on the right.
   - Entries are kept in save.log (the last 40).
   - It's our answer to NSO's desktop and copies nothing of it. The cabin comms panel option was rejected because it sat too close to NSO.
+
+## v1.1 (7 Dec, 17:20 UTC): nights together as a mechanic, needs, warm night
+- **Nero 17:01 / 17:03:** intimacy should be a mechanic, not a late-game prize. It raises the bond and is only available under conditions, which turns the game into dialogue-led resource management. Each character has their own life and needs, with some common threads.
+- **Needs (scripts/needs.gd):** each dateable adult has 4 needs from 0 to 100. Two are shared by everyone, Rest and Closeness. Two belong to the character's own life:
+  - Aria: Time off, Treaty notes
+  - Matilda: Orders done, Kit
+  - Wilhelm: Useful hands, Gentle
+  - Martin: Quiet, Flock
+- **Evenings:** one evening is one activity with one person. Activities change needs as follows:
+  - Date: closeness +20, rest -6
+  - Game: closeness +12
+  - Help with their life: both own needs +30
+  - Let them rest: rest +35
+  - Night together: closeness +30, rest -20, +3 hearts
+
+  Everyone you don't see drifts down (rest -5, closeness -4, own needs -7). The drift counts in turns only and never uses the real clock. Bonds (hearts) never drop.
+- **Night together gate:** at least 8 hearts, rest 50+, closeness 60+, and both of their own needs at 45+. Each unmet condition shows a warm line in their voice (NOT_TONIGHT). Nights are repeatable, with 3 morning-after vignettes per character. Choices made while asking give no hearts, so the ask can't be farmed. The finale Stay still exists as the story beat.
+- **Safety (test thread, 17:12):**
+  - Closer no longer shows a face close-up. It frames two code-drawn hands and a large lamp.
+  - "Not tonight after all" is always available in Closer. It costs nothing: on the finale it becomes the goodnight-kiss ending, and on a night it becomes a cup of tea.
+- **Warm Night (Nero 16:59, "our own way is colder"):** scripts/warm_night.gd replaces Lights Out in play. It shows a painted cabin, a lamp glow, a soft bounce, hearts rising in the character's colour, one tender object per character and a cosy dawn. Licence row OD-022 / studio LIC-039 (vs NSO).
+- **QA fixes:**
+  - Leaving a date rolls back that evening's hearts.
+  - The epilogue only follows a Stay, not a Not yet.
+  - The favourite-place heart now counts before the finale check.
+  - At larger text sizes the evening cards drop the pitch text (it moves to a tooltip).
+  - Games together unlock again after a route ends.
+- **UI split with the "Design warm UI for Our Place" thread:**
+  - It owns scripts/warm/* and the per-character life panels (scripts/warm/life_<id>.gd, setup(id, needs, defs, gate)).
+  - _pick_place falls back to code-drawn bars when no panel exists.

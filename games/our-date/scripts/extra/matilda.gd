@@ -170,3 +170,89 @@ const CODAS := {
 		["n", "She laughs into your shoulder until the pigeon leaves in protest. Then she doesn't move for a very long time, and neither do you."],
 	]},
 }
+
+## Needs shown on her care screen. "shared" needs are tended together; the rest are her own life.
+const NEEDS := [
+	{"key": "rest", "label": "Rest", "shared": true, "blurb": "Actual sleep. Not sentry sleep with one eye on the door."},
+	{"key": "closeness", "label": "Closeness", "shared": true, "blurb": "Your shoulder against hers. She'll call it shared warmth."},
+	{"key": "orders", "label": "Orders done", "shared": false, "blurb": "Her duty roster, ticked off. Old habits want every box filled."},
+	{"key": "kit", "label": "Kit in order", "shared": false, "blurb": "Pack checked, picks oiled, boots by the door. Ready means calm."},
+]
+
+## Evening care scenes. "help" raises her own needs; "rest" sends her to sit down and you leave early.
+const CARE := {
+	"help": {"title": "Kit inspection", "steps": [
+		["n", "Matilda's cabin. Her pack is laid out on the bunk in perfect rows, and her duty roster is pinned to the wall with a knife."],
+		["s", "neutral", "Cargo inventory for Wilhelm, a hatch seal on deck two, and my kit check. In that order. Don't touch the rope, it has a system."],
+		["y", "Give me a job, then."],
+		["s", "bright", "Ha. Volunteer. Fine. You read the inventory out loud. I tick. If you skip a line, I'll know."],
+		["n", "You read. She ticks. Somewhere around 'dried apricots, eleven tins', her shoulders come down from around her ears."],
+		["c", [
+			["Oil her picks while she does the hatch seal", 1, [
+				["n", "When she comes back, they're laid out shining in a neat row, smallest to largest."],
+				["s", "flustered", "You sorted them by size. That's... exactly how I do it. Stop being exactly how I do it. It's distracting."]]],
+			["Tie off the rope the way she showed you", 1, [
+				["s", "bright", "Field coil. Clean. Who taught you that? ...Oh. Me. I'm a very good teacher."]]],
+			["Read the inventory in a dramatic voice", 0, [
+				["s", "bright", "'Socks. Four pairs.' Don't say it like it's a tragedy. ...Say it again. That was good."]]]]],
+		["n", "Every line on the roster gets its tick. She pulls the knife out of the wall and puts it away like a full stop."],
+		["s", "neutral", "Done. All of it. Before nine. That's never happened."],
+		["s", "flustered", "Turns out orders go faster with a second pair of hands. Your hands. Don't let it go to your head. Let it go a bit."],
+	]},
+	"rest": {"title": "Stand down", "steps": [
+		["n", "You find Matilda in the Galley at the end of a long shift, still in her boots, writing a list of tomorrow's jobs on the back of her hand."],
+		["s", "neutral", "I've got the deck two seal, a lock for Laura, and my kit. I'll sleep when it's—"],
+		["n", "You put a mug of tea in front of her. Then you take the pen."],
+		["s", "flustered", "That's my pen. That's theft. ...That's very warm tea."],
+		["c", [
+			["Take the deck two seal off her list. 'Mine now'", 1, [
+				["s", "neutral", "You don't know how to do a hatch seal. ...You'll ask Wilhelm. Fine. That's allowed. Barely."]]],
+			["Sit her down and unlace her boots", 1, [
+				["n", "She watches you do it, very still, like nobody has ever been on that side of her boots before."],
+				["s", "flustered", "Nobody's done that since basic. And that was a sergeant. And he was much, much worse at it."]]],
+			["Tell her she's off duty. Captain's orders", 0, [
+				["s", "bright", "Nero didn't say that. ...Nero would say that. Fine. Standing down. Under protest."]]]]],
+		["s", "dozing", "Five minutes. I'll just sit. Back to the wall, eyes open. Mostly open."],
+		["n", "By the second sip her eyes are not open. You put a blanket over her shoulders and the pen in her pocket."],
+		["s", "dozing", "...You're leaving early. Good. Go. Leave the door how it is. I like hearing you in the corridor."],
+	]},
+}
+
+## The lead-in when you decide to spend the night together. Repeatable.
+const ASK_NIGHT := [
+	["n", "Her cabin door. She's got her hand on the lock, and she isn't opening it, and she isn't leaving either."],
+	["s", "flustered", "Tactical question. If I asked you to stay, would you want the side by the door, or the side by me? Trick question. It's the same side."],
+	["y", "Then I'll take it."],
+	["n", "She opens the door without looking at the lock, which for Matilda is practically a love letter."],
+	["s", "bright", "Boots off at the threshold. Kit rules. ...Everything else, we'll improvise. I'm getting better at that."],
+]
+
+## Morning-after vignettes for repeated nights, picked in turn.
+const NIGHTS := [
+	[
+		["n", "Morning. Matilda is awake first, as always, but she hasn't got up. She's lying very still with her nose against your shoulder."],
+		["s", "dozing", "I did a perimeter check at four. Door, vent, you. All secure. Then I came back. That's the important part. I came back."],
+		["s", "flustered", "Don't smile like that. I can feel you smiling. It's in your ribs."],
+	],
+	[
+		["n", "You wake to the soft clink of metal. Matilda is cross-legged at the end of the bunk in your shirt, oiling her picks on a towel."],
+		["s", "bright", "Morning. Don't move. You're in a very good position. I'm memorising it. For tactical reasons."],
+		["y", "What tactics?"],
+		["s", "flustered", "The 'get back in there' kind. Two more picks. Keep my side warm."],
+	],
+	[
+		["n", "Her pack is by the door where it always is. Overnight, one of your socks has ended up inside it. Neither of you mentions it."],
+		["s", "dozing", "The pigeon was in the vent at dawn. It saw everything. It looked so disappointed in us."],
+		["s", "bright", "I've added you to the kit list, by the way. Line one. Above the rope. The rope is furious."],
+		["n", "She pulls the blanket over both your heads, which she says is an advanced form of cover, and laughs into the dark."],
+	],
+]
+
+## Why a night together isn't right tonight, by the need that's too low (or "hearts": too early).
+const NOT_TONIGHT := {
+	"rest": "Matilda yawns mid-sentence and glares at the yawn. \"I'd be asleep on my feet. You deserve me awake. All of me.\"",
+	"closeness": "\"I've hardly seen you all week. I want to sit with you first. Talk. Lean. Then the rest. In order.\"",
+	"orders": "\"My roster's half empty and it's shouting at me. I'd lie there ticking boxes in my head. Tomorrow. Promise.\"",
+	"kit": "\"My kit's in pieces on the floor. I can't relax with my picks unoiled. I know. I know. Help me tomorrow?\"",
+	"hearts": "She stops at her door and squeezes your hand. \"Not yet. I'm still learning where all your exits are. I want to know them first.\"",
+}

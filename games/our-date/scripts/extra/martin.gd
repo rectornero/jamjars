@@ -164,3 +164,86 @@ const CODAS := {
 		["n", "A sharp tap at the door. Martin opens it a crack. The Interstellar Pigeon looks past him at the cards on the floor, at you, at him, and walks away with enormous disdain."],
 		["s", "bright", "Judged by the mascot. Worth it. The house always wins, {name}. And for once, I think I'm the house."]]},
 }
+
+## Needs shown on his card. The first two are shared by everyone; the last two are his.
+const NEEDS := [
+	{"key": "rest", "label": "Rest", "shared": true, "blurb": "Sleep that isn't spent doing sums in the dark."},
+	{"key": "closeness", "label": "Closeness", "shared": true, "blurb": "A hand in his that he didn't have to win."},
+	{"key": "quiet", "label": "Quiet", "shared": false, "blurb": "An hour where nobody kneels, confesses or asks him for odds."},
+	{"key": "flock", "label": "Flock", "shared": false, "blurb": "His people looked after: bell rung, sermon written, Wilhelm reassured."},
+]
+
+## Evening care scenes. "help" raises quiet and flock; "rest" sends him to bed and you home early.
+const CARE := {
+	"help": {"title": "Sermon by lamplight", "steps": [
+		["n", "Martin's cabin. One lamp, a pile of crossed-out sermon drafts, and the brass bell wearing a sock so it stops ringing every time he knocks the desk."],
+		["s", "flustered", "Nine o'clock service tomorrow and all I've got is 'Be nice. Amen.' It's accurate. It's not twenty minutes."],
+		["y", "Give me a stack. I'll sort them while you write."],
+		["n", "You sort. Keep, maybe, absolutely not. One draft is just a list of who owes him a bun. Another is a sermon on honesty with three card tricks written in the margin."],
+		["c", [
+			["Read the bun list out loud, very solemnly", 1, [
+				["s", "bright", "That's not scripture. That's accounting. ...Although Mara does owe me four. Amen."]]],
+			["Hold up the honesty one. 'This. Minus the card tricks'", 1, [
+				["s", "flustered", "You'd cut my best material. ...You're right. You're always right on Thursdays. It's unsettling."]]],
+			["Just rub his shoulders while he writes", 0, [
+				["n", "He stops writing entirely for a full minute. Then he writes one very good sentence."],
+				["s", "flustered", "That one was yours. I'm crediting you as 'a parishioner'. A very distracting parishioner."]]]]],
+		["n", "Half an hour later there is a sermon, a tidy desk, and a note for Wilhelm that says 'Yes, you can still sit at the front. No, you're not too big.'"],
+		["s", "neutral", "Do you know what's strange? I wasn't counting anything just now. Not pages, not minutes. Just you, turning them over."],
+		["s", "bright", "Sure thing, {name}. That's tomorrow's sermon. It's about you, mostly. Nobody will notice. Wilhelm will notice."]]},
+	"rest": {"title": "House rules: sit", "steps": [
+		["n", "The galley, late. Martin is shuffling the same deck for the fourth time without dealing it. His eyes are doing that slow, heavy blink."],
+		["s", "neutral", "Three confessions, two baptisms of a very wet engine, and Charlotte wanted a blessing for her new boots. I'm fine. I'm wide awake. Look at my eyes."],
+		["y", "I'm looking. They're closing."],
+		["n", "You put a mug of barley tea in front of him and gently take the deck out of his hands. He lets you. That's how you know."],
+		["c", [
+			["'House rule: no cards after ten. Sit'", 1, [
+				["s", "flustered", "You can't make house rules. ...You can, actually. I said you could. I regret nothing. I'm sitting."]]],
+			["'I'll ring the bell for tomorrow's service. You sleep in'", 1, [
+				["s", "bright", "You'd ring my bell? In public? That's practically a proposal. ...Thank you. Truly."]]],
+			["Sit beside him and let him lean on you", 0, [
+				["n", "He tips sideways onto your shoulder like a card falling off the table. He's warm, and he's out of jokes."],
+				["s", "dozing", "Just a minute. Don't count it."]]]]],
+		["s", "dozing", "You're very bossy when you're kind. It's my favourite thing. Don't tell anyone. I'll be ruined."],
+		["n", "You walk him to his cabin door. He leans on the frame and tries to look like a man who'd stay up another hour. He fails beautifully."],
+		["s", "flustered", "Going home early? On purpose? For me? ...The odds of me dreaming about you just went up to roughly a hundred percent. Goodnight, {name}."]]},
+}
+
+## When you both decide to stay the night. Repeatable.
+const ASK_NIGHT := [
+	["n", "His cabin door. He has his hand on it, not opening it, and he's very obviously working something out."],
+	["s", "flustered", "I've done the maths on asking you in. The odds are excellent. My hands didn't get the memo."],
+	["y", "Ask anyway. You only bet on sure things."],
+	["s", "flustered", "Right. Yes. Stay? ...Stay. I'll take the hat off. I'll take the bell off the shelf so it doesn't ring at the wrong moment. Again."],
+	["n", "He holds the door, then holds your hand, then forgets the door entirely. It closes on its own. Neither of you checks if it latched."],
+]
+
+## Morning-after vignettes for repeated nights.
+const NIGHTS := [
+	[
+		["n", "Morning. Martin is lying on his back, very awake, looking at the ceiling with the expression of a man doing sums."],
+		["s", "dozing", "I've been counting your breaths. Lost track at forty. Started again. Lost track at forty. You do something at forty. I won't say what. It's adorable."],
+		["s", "bright", "Nine o'clock service. I'm going to be late, and I'm going to bless everyone extremely warmly, and Wilhelm is going to know why."],
+	],
+	[
+		["n", "You wake to the soft slap of cards. Martin is sitting on the end of the bunk in yesterday's shirt, dealing solitaire on the blanket over your knees."],
+		["s", "bright", "Don't move. You're the table. Best table I've ever had. Warm, patient, occasionally steals the king."],
+		["y", "I'm not stealing it. It's just near my hand."],
+		["s", "flustered", "That's how it starts. That's exactly how it started for me. ...Keep it. Kiss me first, then keep it."],
+	],
+	[
+		["n", "The brass bell is on the pillow between you. Nobody remembers putting it there. Martin is holding it very carefully so it won't ring."],
+		["s", "dozing", "If I put it down it rings, and if it rings the whole corridor thinks it's Sunday. So I'm just going to hold it. Forever. Here. With you."],
+		["n", "A tap at the door. The Interstellar Pigeon. It looks at the bell, at you, at Martin, and leaves before anyone has to say anything."],
+		["s", "flustered", "That's the second time this month. I think it's taking notes. I think the notes are good."],
+	],
+]
+
+## Why tonight isn't the night, by whichever need is lowest (or hearts too few).
+const NOT_TONIGHT := {
+	"rest": "He yawns mid-sentence, mid-joke and mid-kiss. 'I'd fall asleep on you. Lovingly, but asleep. Next time, when I can stay awake for it.'",
+	"closeness": "'I'd like to ask you in. I'd like to hold your hand for a whole evening first, though. I've missed it. Odd thing to miss so much.'",
+	"quiet": "His head is still full of other people's confessions. 'Tonight I'd bring a crowd in with us. Let me empty the room first. Then it's just you.'",
+	"flock": "'Wilhelm's waiting on a blessing and there's no sermon written. If I stay with you I'll worry about them. I want to only think about you.'",
+	"hearts": "'I like you. A lot. But I've only seen half your cards and you've seen fewer of mine. Let's play a few more hands first. Sure thing.'",
+}

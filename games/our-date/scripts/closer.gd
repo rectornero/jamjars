@@ -6,6 +6,7 @@ extends Control
 ## Nothing is shown beyond a held hand and a lean. Reduced motion: no zoom, no shake, no pulsing scale.
 
 signal finished
+signal declined   # "Not tonight after all": always available, no cost
 
 var reduced := false
 var who_id := ""        # aria/matilda/wilhelm/martin
@@ -210,6 +211,16 @@ func _build_ui() -> void:
 		b.pressed.connect(func(): _gesture(idx))
 		_btn_box.add_child(b)
 		_btns.append(b)
+	var nb := _mk_button("Not tonight after all", 16)
+	nb.position = Vector2(30, 18)
+	nb.custom_minimum_size = Vector2(240, 38)
+	nb.pressed.connect(func():
+		if _done:
+			return
+		_done = true
+		declined.emit()
+		queue_free())
+	_ui.add_child(nb)
 	_hurry_btn = _mk_button("Hurry ›", 16)
 	_hurry_btn.position = Vector2(1132, 662)
 	_hurry_btn.custom_minimum_size = Vector2(112, 38)
@@ -443,7 +454,9 @@ func _draw() -> void:
 		draw_rect(full, Color("#3a2034"))
 	draw_rect(full, Color(0.80, 0.26, 0.42, 0.14 + 0.10 * _warm + 0.04 * _beat))
 	# the lamp, very far away
+	draw_set_transform(LAMP * -2.0, 0.0, Vector2(3, 3))
 	_draw_lamp()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# a rose glow behind the date, beating
 	var face := _face_pos()
 	var gc := face + Vector2(0, 150)
@@ -454,10 +467,8 @@ func _draw() -> void:
 	if not reduced and _jolt > 0.0:
 		sh = Vector2(sin(t * 55.0) * 5.0 * _jolt, -sin(_jolt * PI) * 8.0)
 	var fcol: Color = Color(1, 1, 1).lerp(Color(0.62, 0.42, 0.48), (1.0 - dim) / 0.35)
-	if _fig_prev and _mix < 1.0:
-		_draw_fig(_fig_prev, face, sh, Color(fcol, 1.0 - _mix))
-	if _fig:
-		_draw_fig(_fig, face, sh, Color(fcol, _mix if _fig_prev else 1.0))
+	# Safety (QA 17:12): no close-up of a face. We frame two hands and the lamp instead.
+	_draw_hands(sh, fcol)
 	# the vignette closes in
 	var vs := Vector2(1280, 720) * _vig
 	draw_texture_rect(_vig_tex, Rect2(Vector2(600, 340) - vs / 2.0, vs), false)
@@ -489,6 +500,29 @@ func _draw_fig(tex: Texture2D, face: Vector2, sh: Vector2, col: Color) -> void:
 	var sz := Vector2(FIG_H * tex.get_width() / tex.get_height(), FIG_H) * _zoom
 	var pos := face - FACE * sz + sh
 	draw_texture_rect(tex, Rect2(pos, sz), false, col)
+
+
+func _draw_hands(sh: Vector2, tint: Color) -> void:
+	## Two hands reaching for each other, closer with every gesture. Code-drawn, no faces.
+	var gap: float = lerpf(230.0, 18.0, clampf(_warm, 0.0, 1.0))
+	var c := Vector2(430, 430) + sh
+	var tones: Array = [Color(0.96, 0.80, 0.70), Color(0.86, 0.66, 0.54)]
+	for side in 2:
+		var dir := -1.0 if side == 0 else 1.0
+		var col: Color = (tones[side] as Color) * tint
+		var base := c + Vector2(dir * (gap * 0.5 + 150.0), 40.0)
+		var palm := c + Vector2(dir * (gap * 0.5 + 40.0), 0.0)
+		# sleeve and wrist
+		draw_line(base + Vector2(dir * 120.0, 30.0), base, Color(col.darkened(0.45), col.a), 46.0)
+		draw_line(base, palm, Color(col, col.a), 38.0)
+		# palm and fingers, pointing at the other hand
+		draw_circle(palm, 34.0, Color(col, col.a))
+		for f in 4:
+			var fy := -24.0 + f * 16.0
+			var tip := palm + Vector2(-dir * (40.0 + (6.0 if f == 1 or f == 2 else 0.0)), fy)
+			draw_line(palm + Vector2(-dir * 10.0, fy), tip, Color(col, col.a), 13.0)
+			draw_circle(tip, 6.5, Color(col, col.a))
+		draw_line(palm + Vector2(0, -26), palm + Vector2(-dir * 22.0, -44.0), Color(col, col.a), 14.0)
 
 
 func _draw_lamp() -> void:

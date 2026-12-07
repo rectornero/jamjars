@@ -168,3 +168,90 @@ const CODAS := {
 ## Ending names: goodnight kiss at the door, and the friends finale.
 const NOT_YET := "Cups and All"
 const FRIENDS_NAME := "Table-Sized Friends"
+
+## Our Place: what he needs, the care evenings, and nights together.
+const NEEDS := [
+	{"key": "rest", "label": "Rest", "shared": true, "blurb": "A night when nobody needs anything lifted and he sleeps past the kettle."},
+	{"key": "closeness", "label": "Closeness", "shared": true, "blurb": "Someone near enough that he doesn't have to lean a minute early."},
+	{"key": "hands", "label": "Useful hands", "shared": false, "blurb": "A hinge, a valve, a crate: something on the ship his hands can make better."},
+	{"key": "gentle", "label": "Gentleness", "shared": false, "blurb": "Proof that his big hands can hold something small and nothing breaks."},
+]
+
+const CARE := {
+	"help": {"title": "The squeaky hinge list", "steps": [
+		["n", "The Dock, evening. Wilhelm has a list chalked on a crate lid: the galley hinge, Laura's chair, a drawer on the Bridge that sticks, and, underlined twice, 'Zephir's glasses (tiny screw)'."],
+		["s", "bright", "You came! Good. I have a list. It's a romantic list. Every item on it is something that squeaks."],
+		["n", "He hands you the little pliers like they're a ring. Then he hands you a torch, because you'll need both."],
+		["c", [
+			["Hold the torch while he does the tiny screw", 1, [
+				["n", "He bends over Zephir's glasses with the pliers, breathing very carefully. The screw goes in. He doesn't crush anything. He looks up at you like a man who has defused a bomb."],
+				["s", "flustered", "Did you see that? Tiny. Perfect. Nothing bent. You were holding the light, so it counts as both of us."]]],
+			["Do the tiny screw yourself while he holds the torch", 1, [
+				["s", "neutral", "Go on. Slowly. Lefty loosey— no, you've got it. Look at you. Look at your hands."],
+				["s", "flustered", "Sorry. I'm staring at your hands. Professionally. Mostly professionally."]]],
+			["Kiss his knuckles before he starts. For luck", 1, [
+				["s", "flustered", "That's— that's not how luck works. ...Do the other hand. In case it is."]]]]],
+		["n", "Between you, the list gets shorter. Laura's chair stops complaining. The Bridge drawer slides like butter. The galley hinge gets oiled and, at his insistence, thanked."],
+		["s", "neutral", "Twenty years, I fixed things alone. Nobody passes you the wrench when you're a mercenary. They just stand back."],
+		["s", "bright", "You don't stand back. You stand right here. Elbow in my ribs. It's the best place on the ship for an elbow."],
+		["n", "He wipes his hands, crosses the last item off the crate lid and, after a pause, chalks underneath it: 'kiss {name}'."],
+		["s", "flustered", "It was on the list the whole time. I just wrote it in very small letters. Very small gesture."]]},
+	"rest": {"title": "Sit, Wilhelm", "steps": [
+		["n", "The Galley, late. Wilhelm is at the counter with three cups out and the kettle going, and he hasn't sat down since breakfast. You can tell by the way he's leaning on the counter like it's holding him up."],
+		["s", "neutral", "Hello. Sit, sit. I'll make chamomile. Then I promised Charlotte I'd look at the oven. And the Pigeon's perch is wobbly. And—"],
+		["c", [
+			["Take the kettle off him and point at the chair", 1, [
+				["s", "flustered", "That's my kettle. That's my job. You're... very firm about this. Alright. Alright, I'm sitting."],
+				["n", "The chair complains. He doesn't apologise to it this time. He's too busy watching you make him tea, like it's a magic trick."]]],
+			["Pull him down onto the bench beside you", 1, [
+				["n", "He goes down like a felled tree, very carefully, so as not to land on you. Then he just stays there, shoulder against yours."],
+				["s", "dozing", "Oh. Sitting. I'd forgotten about sitting. It's very good. Somebody should tell people."]]],
+			["Tell him the oven can wait. You've already told Charlotte", 1, [
+				["s", "neutral", "You told Charlotte? And she said yes? Without a candle? ...You're braver than me."]]]]],
+		["n", "You put a cup in his hands. For once he doesn't have to hold it carefully. He just holds it."],
+		["s", "dozing", "It's strange having it made for me. It tastes different. Better. Don't tell my kettle."],
+		["n", "Halfway through the cup his eyes close. His head tips, slowly, until it's resting on top of yours, which is a long way down for him."],
+		["s", "dozing", "Not asleep. Resting my eyes. On your head. It's a good head."],
+		["n", "You slide the cup out of his hand, put the blanket from the bench over his knees, and leave him a note under the kettle: 'Oven tomorrow. Me tomorrow too.' The Pigeon settles on his shoulder to guard him."],
+		["s", "dozing", "...{name}? Two cups tomorrow. You make one. I'll make the other. That's fair..."]]},
+}
+
+const ASK_NIGHT := [
+	["n", "The kettle clicks off. Neither of you moves to pour it. Wilhelm is looking at the door to his cabin, then at you, then very hard at the kettle."],
+	["s", "flustered", "I could make two cups. Or... I could make them in the morning. For both of us. In there. I mean— stay? If you'd like. I've practised saying it. It was better with the broom."],
+	["c", [
+		["Take his hand and walk him to the door yourself", 2, [
+			["s", "flustered", "Right. Yes. You're leading. I'm being led. I'm a very large thing being led and I'm extremely happy about it."]]],
+		["Tell him to carry you. It's only fair", 2, [
+			["n", "He lifts you like you're the brass flower, and ducks under the door frame without being asked. He's learned."],
+			["s", "bright", "Mind your head. Mind my heart. It's doing something loud."]]]]],
+	["n", "He switches off the galley lamp with one careful finger, and the two cups stay on the counter, waiting for morning."],
+]
+
+const NIGHTS := [
+	[
+		["n", "Morning. Wilhelm is awake but hasn't moved, because your head is on his arm and he would rather lose the arm."],
+		["s", "dozing", "Morning. Don't get up. The arm's gone. It's fine. It had a good life. It was a good arm."],
+		["y", "I can move."],
+		["s", "flustered", "No. Stay. I'll learn to make chamomile with one hand. I'm very adaptable. Twenty years in the field."],
+	],
+	[
+		["n", "You wake to the smell of chamomile and a strange metallic tapping. Wilhelm is sitting on the floor by the bed, so as not to wake you, fixing the drawer of your bedside table with the little pliers."],
+		["s", "neutral", "It stuck last night. When you were looking for— it stuck. I couldn't leave it. You know I couldn't leave it."],
+		["s", "flustered", "It's fixed now. Silent. Nobody on this ship will ever hear that drawer again. ...Your cup's on the shelf. It's still hot. I timed it."],
+	],
+	[
+		["n", "Morning. Somewhere in the night the blanket has migrated entirely to your side, and Wilhelm has slept the whole time half out of the bed rather than take it back."],
+		["s", "bright", "Good morning! I'm cold on one side and very happy on the other. It's a good ratio."],
+		["n", "There's a soft coo from the foot of the bed. The Interstellar Pigeon is there again. Nobody knows how it got in. The door was locked. He checked twice."],
+		["s", "neutral", "I've stopped asking. It's family now. Family doesn't knock. ...Budge up a bit? Just my shoulder. I'll stay small. I'm good at small now."],
+	],
+]
+
+const NOT_TONIGHT := {
+	"rest": "He's swaying on his feet and still trying to offer you a cup. \"Tonight I'd fall asleep mid-sentence. Mid-good-sentence. Let me sleep first, and then I'll be all yours.\"",
+	"closeness": "\"I'd like to. I really would. But we've hardly sat together this week, and I don't want to skip to the end. I want the middle bits. The leaning. Give me the middle bits first.\"",
+	"hands": "He keeps glancing at the door, at the hinge, at his own hands. \"There's a valve groaning somewhere and I can hear it. I'd be listening to it all night. Let me fix something first. Then I'll fix my whole attention on you.\"",
+	"gentle": "He flexes his hands and looks at them like they belong to someone else. \"Rough day. Crates and shouting. I don't trust my hands to be soft tonight. Tomorrow. I'll bring them back gentle.\"",
+	"hearts": "He goes very red and very kind. \"I'd like to know you better first. All of you. Your breakfast face. Your bad days. I'm a slow builder, {name}. I build things to last.\"",
+}
