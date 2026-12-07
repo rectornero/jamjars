@@ -1,4 +1,5 @@
 # Contrary Questgiver: devlog
 
+- **2026-12-07 v0.3**: 18 adventurers, 46 requests, check-mark and hop when you match.
 - **2026-12-07 v0.2**: drag and drop, hover, The Desk Waltz, letters arrive one by one, Laura's last page + earned Gold Star, gacha renamed The Unclaimed Drawer.
 - **2026-12-07 v0.1** (jam day 1): playable. 14 ledger days + free counter, 14 adventurers, 30 requests, Chat and Ask Laura, evening letters, Unclaimed Drawer and Sticker Tin (kit gacha, ink skin), shelf and margin stickers, settings, credits. Windows build on Nero's PC: `Desktop\Claude\JamJars\ContraryQuestgiver\v0.1`.

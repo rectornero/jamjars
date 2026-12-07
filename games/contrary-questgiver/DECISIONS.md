@@ -59,3 +59,8 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* tall adventurer cards (3-4 request days) show the adventurer's own hello line.
 - *provisional:* a **morning page** opens each ledger day: Laura's note in big handwriting, the day's pins, "Open the Desk".
 - *provisional:* **Watch Laura work** on the title: Laura plays a 4-request free day herself (chats every "?", then matches), the template's "watch the bot" pattern. Any click on the board or bench takes over.
+
+## Polish (v0.3, 7 Dec 2026 evening)
+
+- *provisional:* four more Dimwick regulars (Odessa, Bruno, Carla, Remo), 18 in all, each with three talents, a fear and chat lines; ten more requests (46 in all), including a lullaby for ducklings, the Duchess's tea and a storytime that crosses out "singer".
+- *provisional:* matching feels like Laura's pen: a green check mark is drawn onto the note, the note pops, the adventurer's card hops. Reduce motion skips the hop and the pop.

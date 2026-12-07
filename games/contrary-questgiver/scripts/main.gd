@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.2"
+const VERSION := "0.3"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -44,6 +44,7 @@ var _laura_rich: RichTextLabel
 var _laura_sketch: Control
 var _send_btn
 var _taught := false
+var _just := {}          # the pair matched a moment ago, for its little animation
 
 
 func _ready() -> void:
@@ -414,6 +415,7 @@ func _build_desk() -> void:
 	var all_set := assign.size() == n
 	_send_btn = _btn(root, "Send them off", Vector2(1030, 616), _send_off, "primary", 26, 220)
 	_send_btn.disabled = not all_set
+	_just = {}
 	_label(root, "%d of %d matched" % [assign.size(), n], Rect2(1030, 678, 220, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -472,6 +474,24 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 		_label(hold, "Who goes?", Rect2(rc.size.x - 128, rc.size.y - 34, 120, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
 		_label(hold, P.adv(a).name + ("?" if pencilled.has(rid) else ""), Rect2(rc.size.x - 100, rc.size.y - 34, 96, 24), 16, true).clip_text = true
+	if a != "":
+		var ck := _sketch(hold, Rect2(rc.size.x - 40, 4, 36, 36), Callable())
+		ck.set_meta("t", 1.0)
+		ck.fn = func(ci):
+			var t: float = ck.get_meta("t")
+			var pts := [Vector2(4, 18), Vector2(13, 28), Vector2(32, 4)]
+			var out := PackedVector2Array([pts[0]])
+			var seg := t * 2.0
+			out.append(pts[0].lerp(pts[1], clampf(seg, 0, 1)))
+			if seg > 1.0:
+				out.append(pts[1].lerp(pts[2], clampf(seg - 1.0, 0, 1)))
+			ci.draw_polyline(I.wobble(out, 990 + i, 0.6), Color("#4f7a48") if not pencilled.has(rid) else I.INK_SOFT, 3.2, true)
+		if _just.get("r", "") == rid and not settings.get_value("reduce_motion"):
+			ck.set_meta("t", 0.0)
+			var tw := ck.create_tween()
+			tw.tween_method(func(v): if is_instance_valid(ck): ck.set_meta("t", v); ck.queue_redraw(), 0.0, 1.0, 0.32)
+			hold.scale = Vector2(1.05, 1.05)
+			tw.parallel().tween_property(hold, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	hold.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _click_req(rid))
 	_hover(hold, I.SKY)
 	hold.set_drag_forwarding(func(_p): return _drag_start({"req": rid}, ""),
@@ -528,6 +548,11 @@ func _card(aid: String, rc: Rect2, i: int) -> void:
 	if left > 0:
 		var b = _btn(hold, "Chat", Vector2(22, rc.size.y - 42), func(): _chat(aid), "chip", 16)
 		b.tooltip_text = "Ask about the '?' on the card. Free, and kind."
+	if _just.get("a", "") == aid and not settings.get_value("reduce_motion"):
+		var y0 := hold.position.y
+		hold.position.y -= 12
+		var tw := hold.create_tween()
+		tw.tween_property(hold, "position:y", y0, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	hold.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _click_adv(aid))
 	_hover(hold, I.BUTTER)
 	hold.set_drag_forwarding(func(_p): return _drag_start({"adv": aid}, aid),
@@ -610,6 +635,7 @@ func _assign(rid: String, aid: String) -> void:
 			pencilled.erase(r)
 	assign[rid] = aid
 	pencilled.erase(rid)
+	_just = {"r": rid, "a": aid}
 	selected = ""
 	selected_req = ""
 	var a := P.adv(aid)
