@@ -595,8 +595,11 @@ func _try_evolve(p: Vector2i, c: Dictionary) -> void:
 	var name := form_name(c)
 	var first := not discovered.has(name)
 	discovered[name] = true
-	events.append({"pos": p, "species": c.species, "graft": c.get("graft", ""), "form": c.form, "name": name, "before": before, "first": first, "wild": wild})
-	say("%s became %s!" % [before, name])
+	# every evolution shakes out one seed of its own kind (hybrids drop their hybrid seed)
+	var sk: String = c.species + ("+" + c.graft if c.get("graft", "") != "" else "")
+	seeds[sk] = seeds.get(sk, 0) + 1
+	events.append({"pos": p, "species": c.species, "graft": c.get("graft", ""), "form": c.form, "name": name, "before": before, "first": first, "wild": wild, "seed": sk})
+	say("%s became %s! It shook out a seed." % [before, name])
 	if wild:
 		_arrive(p, c)
 

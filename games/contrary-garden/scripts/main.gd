@@ -2385,5 +2385,9 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 			var nf := "NEW FORM PRESSED INTO THE HERBARIUM"
 			var w3 := rocker.get_string_size(nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			cv.draw_string(rocker, Vector2(640 - w3 / 2, 560), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
+		if ev.has("seed"):
+			var sd := "+1 seed in your bag: %s" % D.seed_label(ev.seed)
+			var w4 := body.get_string_size(sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			cv.draw_string(body, Vector2(640 - w4 / 2, 584), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
 		var hint := "click to continue"
-		cv.draw_string(body, Vector2(600, 600), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
+		cv.draw_string(body, Vector2(600, 612), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
