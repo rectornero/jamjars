@@ -130,6 +130,10 @@ func _ready() -> void:
 	metal = load("res://assets/fonts/MetalMania-Regular.ttf")
 	rocker = load("res://assets/fonts/NewRocker-Regular.ttf")
 	body = load("res://assets/fonts/Inter.ttf")
+	if ResourceLoader.exists("res://scripts/fx/backdrop.gd"):
+		BackdropT = load("res://scripts/fx/backdrop.gd")
+	if ResourceLoader.exists("res://scripts/fx/gallery_look.gd"):
+		GalleryT = load("res://scripts/fx/gallery_look.gd")
 	_load_save()
 	_load_audio()
 	_load_sprites()
@@ -319,6 +323,9 @@ var dusk_lbl: RichTextLabel
 var commission_lbl: RichTextLabel
 var pips: Control
 var hud_fx: Control
+# v0.9.3 look modules (scripts/fx/*.gd). Each is optional: without its file the older drawing is used.
+var BackdropT = null   # seasonal sky and far scenery behind the field
+var GalleryT = null    # the Year's Gallery stage
 var night_prev := {}
 var tonight_fights: Array = []   # the Struggle as tonight will really play it (cached with night_prev)
 var night_key := ""
@@ -1282,6 +1289,7 @@ func _show_gallery() -> void:
 				gallery_root.visible = false)
 		gallery_root.draw.connect(func(): _draw_gallery())
 	gallery_root.set_meta("plants", alive)
+	gallery_root.set_meta("t0", t_total)
 	move_child(gallery_root, get_child_count() - 1)
 	gallery_root.visible = true
 	gallery_root.queue_redraw()
@@ -1290,6 +1298,9 @@ func _draw_gallery() -> void:
 	var gc := gallery_root
 	var plants: Array = gc.get_meta("plants", [])
 	if plants.is_empty():
+		return
+	if GalleryT != null:
+		GalleryT.draw(gc, self, plants, float(gc.get_meta("t0", t_total)))
 		return
 	for i in 20:
 		var tt := float(i) / 20
@@ -2411,10 +2422,13 @@ func _draw_top() -> void:
 
 func _draw_backdrop() -> void:
 	var h := size.y
-	var bands := 24
-	for i in bands:
-		var t := float(i) / bands
-		cv.draw_rect(Rect2(0, h * t, size.x, h / bands + 1), C_SKY.lerp(C_SKY2, t))
+	if BackdropT != null:
+		BackdropT.draw(cv, self)
+	else:
+		var bands := 24
+		for i in bands:
+			var t := float(i) / bands
+			cv.draw_rect(Rect2(0, h * t, size.x, h / bands + 1), C_SKY.lerp(C_SKY2, t))
 	# thorny frame
 	for side_i in 2:
 		var x := 8.0 if side_i == 0 else size.x - 8.0

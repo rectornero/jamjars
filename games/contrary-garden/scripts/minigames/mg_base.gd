@@ -8,6 +8,7 @@ signal finished(result)
 const D := preload("res://scripts/data.gd")
 const GardenT := preload("res://scripts/garden.gd")
 const ShowT := preload("res://scripts/showdown.gd")
+const FxT := preload("res://scripts/fx/mini_fx.gd")
 
 const INK := Color("#1d1024")
 const BONE := Color("#efe3d3")
@@ -26,6 +27,9 @@ var t0_us := 0
 var shake := 0.0
 var player: AudioStreamPlayer
 var result := {}
+var fx := FxT.new()           # shared juice (scripts/fx/mini_fx.gd): cosmetic only
+var streak := 0               # good hits in a row, for the glints at milestones
+var done_t := 0.0             # seconds on the end card, for the grade's pop
 var sent := false             # finished already emitted (guards double Mulch on repeated input)
 
 func setup(main, p: Dictionary) -> void:
@@ -36,6 +40,7 @@ func setup(main, p: Dictionary) -> void:
 	player = AudioStreamPlayer.new()
 	player.volume_db = -6.0
 	add_child(player)
+	fx.on = true
 	_ready_game()
 
 func _ready_game() -> void:
@@ -69,10 +74,16 @@ func now() -> float:
 	return (Time.get_ticks_usec() - t0_us) / 1000000.0 - lat
 
 func finish(grade: int, score: int) -> void:
+	var fresh := state != "done"   # the end card's confetti falls once, however often this is called
 	player.stop()
 	state = "done"
 	result = {"game": game_id, "grade": grade, "grade_name": GRADE_NAMES[grade], "mulch": PAY[grade], "score": score}
 	m._sfx("riff" if grade >= 1 else "chord")
+	if fresh:
+		done_t = 0.0
+		streak = 0
+		fx.calm = m.reduce_motion
+		fx.end_card(grade)        # confetti by grade; CRACKED gets one sad leaf
 
 func text(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
@@ -117,7 +128,10 @@ func draw_done() -> void:
 	draw_rect(Rect2(390, 230, 500, 280), Color(INK, 0.92))
 	draw_rect(Rect2(390, 230, 500, 280), LILAC, false, 2.0)
 	text(Vector2(640, 268), GardenT.form_name(plant).to_upper(), m.rocker, 18, Color(BONE, 0.85), true)
-	text(Vector2(640, 336), result.grade_name, m.metal, 64, EMBER if result.grade >= 1 else BONE, true)
+	var sc := 1.0 if m.reduce_motion else 1.0 + 0.55 * pow(maxf(0.0, 1.0 - done_t / 0.32), 2.0)   # the grade stamps down
+	draw_set_transform(Vector2(640, 314), 0.0, Vector2(sc, sc))
+	text(Vector2(0, 22), result.grade_name, m.metal, 64, EMBER if result.grade >= 1 else BONE, true)
+	draw_set_transform(Vector2.ZERO)
 	text(Vector2(640, 364), "score %d" % result.score, m.body, 15, Color(BONE, 0.8), true)
 	text(Vector2(640, 436), "+%d Mulch for the Merch Stand" % result.mulch, m.rocker, 24, MINT, true)
 	text(Vector2(640, 484), "Space or click to go on", m.body, 14, Color(BONE, 0.6), true)
@@ -149,4 +163,28 @@ func start() -> void:
 
 func _process(dt: float) -> void:
 	shake = maxf(0.0, shake - dt * 30.0)
+	fx.calm = m != null and m.reduce_motion
+	fx.update(dt)
+	if state == "done":
+		done_t += dt
 	queue_redraw()
+
+# ------------------------------------------------------------------ juice (cosmetic only)
+
+## A good hit at the timing mark: sparks and a ring in the type colour, a tiny screen kick,
+## and glints over the plant (star) when the streak reaches a milestone.
+func fx_hit(at: Vector2, col: Color, perfect := false, star := Vector2.ZERO) -> void:
+	fx.hit(at, col.lightened(0.3), perfect)
+	shake = maxf(shake, 3.0 if perfect else 1.5)
+	streak += 1
+	if streak in [3, 5, 8] or (streak >= 10 and streak % 5 == 0):
+		fx.glints(at + Vector2(0, -56) if star == Vector2.ZERO else star, EMBER.lightened(0.45), mini(3 + int(streak * 0.25), 7), 56.0)
+
+## A miss: a grey puff by the plant. A lost life (hurt) adds the red flash at the screen edge.
+func fx_miss(at: Vector2, hurt := true) -> void:
+	streak = 0
+	fx.miss(at, hurt)
+
+## Each game's _draw calls this over its scene and under its ready or end card.
+func draw_fx() -> void:
+	fx.draw(self, size)

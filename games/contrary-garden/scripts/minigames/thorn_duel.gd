@@ -73,6 +73,7 @@ func _press(side: String) -> void:
 	if best < 0:
 		stray += 1
 		pops.append(["WHIFF", t, LILAC])
+		fx_miss(Vector2(390, 450), false)
 		return
 	if side != at[best].side:
 		_take_hit(best, t)
@@ -83,6 +84,8 @@ func _press(side: String) -> void:
 		shake = 6.0
 		m._sfx("slam")
 		m._hit(0.09)
+		fx_hit(Vector2(HIT_X, LANE[side]), D.TYPES[ty].tint, true, Vector2(340, 330))
+		fx.shards(Vector2(HIT_X, LANE[side]), BONE, 4)
 		if is_wild():
 			var n := _next_open(best + 1)
 			if n >= 0:
@@ -92,6 +95,7 @@ func _press(side: String) -> void:
 		marks[best] = "block"
 		pops.append(["BLOCK", t, MINT])
 		m._sfx("chord")
+		fx_hit(Vector2(HIT_X, LANE[side]), D.TYPES[ty].tint, false, Vector2(340, 330))
 
 func _take_hit(i: int, t: float) -> void:
 	marks[i] = "hit"
@@ -100,6 +104,7 @@ func _take_hit(i: int, t: float) -> void:
 	squash = 1.0
 	shake = 4.0
 	lives -= 1
+	fx_miss(Vector2(350, 450))
 	m._sfx("growl")
 	if lives <= 0:
 		for k in marks.size():
@@ -174,6 +179,7 @@ func _draw() -> void:
 			draw_circle(Vector2(60 + i * 28, 130), 10, BLOOD)
 			draw_circle(Vector2(60 + i * 28, 130), 10, BONE, false, 2.0)
 	draw_set_transform(Vector2.ZERO)
+	draw_fx()
 	if state == "ready":
 		draw_ready()
 	elif state == "done":
