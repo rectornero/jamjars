@@ -112,6 +112,17 @@ func _play(k: String) -> void:
 		sfx[k].play()
 
 
+## A few soft pops at the adventurer's own pitch, like a voice behind the words.
+func _voice(aid: String) -> void:
+	if not sfx.has("pop"):
+		return
+	var base := 0.7 + float(absi(hash(aid)) % 70) / 100.0
+	for k in 3:
+		sfx.pop.pitch_scale = base * randf_range(0.95, 1.08)
+		sfx.pop.play()
+		await get_tree().create_timer(0.09).timeout
+
+
 # --- Save -------------------------------------------------------------------------------------
 
 func _load_save() -> void:
@@ -681,7 +692,7 @@ func _chat(aid: String) -> void:
 			var q := "Anything I should log, %s?" % a.name.split(" ")[0]
 			if f == "fear":
 				q = "Is there anywhere you'd rather not go?"
-			_play("chime")
+			_voice(aid)
 			_say("[b]Laura[/b]: \"%s\"\n[b]%s[/b]: \"%s\"" % [q, a.name, a.chat[key]], "smile")
 			break
 	_show_keep()

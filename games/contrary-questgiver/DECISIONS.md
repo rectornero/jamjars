@@ -72,3 +72,5 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - Big text (150%) checked on the new screens: Who's Who trims long names (full name in the tooltip), evening letters make room for two-line titles, the evening button row squeezes to stay on screen, the score line drops its explanation.
 - *provisional:* the morning page shows the day's adventurers sitting on a bench (faces only, nothing hidden is shown).
 - *provisional:* `tests/trailer.gd` records a 30-second preview with Godot's movie maker (title, Laura plays a free day, evening, Who's Who, Drawer), converted to mp4 for review on a phone.
+- *provisional:* Chat plays three soft pops at the adventurer's own pitch (a voice under the words) instead of the shared chime.
+- `tests/fuzz.gd`: 400 random actions across every screen and text size; no script errors.
