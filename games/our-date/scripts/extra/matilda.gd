@@ -256,3 +256,188 @@ const NOT_TONIGHT := {
 	"kit": "\"My kit's in pieces on the floor. I can't relax with my picks unoiled. I know. I know. Help me tomorrow?\"",
 	"hearts": "She stops at her door and squeezes your hand. \"Not yet. I'm still learning where all your exits are. I want to know them first.\"",
 }
+
+## The "very special" talk before each night together (1st, 2nd, 3rd; later ones cycle).
+const ASKS := [
+	[
+		["n", "Her cabin, late. Matilda has checked the lock three times. She's still holding the key, and she hasn't let go of it once."],
+		["s", "flustered", "Full disclosure. I've planned this conversation for two days. I have contingencies. None of them start with my hands shaking."],
+		["y", "We don't have to do anything. I can just stay."],
+		["s", "neutral", "That's the problem. I want it. Not the room, not a safe spot. You. Seven years, I never wanted anything I couldn't carry out the door in one pack."],
+		["c", [
+			["Hold out your hand, palm up, and wait", 0, [
+				["n", "She looks at it for a long moment. Then she puts the key in it, and her hand after."],
+				["s", "flustered", "That's both items surrendered. Don't drop either. I'll know."]]],
+			["Admit you're nervous too", 0, [
+				["s", "bright", "You are? ...Good. Thank you. Then we're a unit. Units get nervous together. It's in the manual. I'm writing it in the manual."]]],
+			["'Tell me what you need'", 0, [
+				["s", "neutral", "Slow. The lamp on. And you saying my name now and then, so I know where I am. That's the whole list. I wrote it twice."]]]]],
+		["s", "flustered", "Right. Decision made. You're staying tonight. I'm not checking the exits. I'm checking you. Slowly. For accuracy."],
+		["n", "She turns the key and, for the first time since you've known her, puts it down on the table instead of in her pocket."],
+	],
+	[
+		["n", "Late. The lamp's turned low. Matilda is lying on her bunk with her boots still on, staring at the ceiling like it owes her an answer."],
+		["s", "neutral", "I'm going to tell you something nobody knows. Not Laura, not the Empire, not the pigeon. If it gets out, I'll know it was you."],
+		["y", "My lips are sealed."],
+		["s", "flustered", "Night watch. Seven years. Every night, when the perimeter went quiet, I sang. To the fence. Old harbour songs my gran used to hum."],
+		["s", "bright", "Hundreds of nights and nobody ever caught me. Best-kept secret in the Imperial Army. Very proud. Very off-key."],
+		["c", [
+			["Ask her to sing one now", 0, [
+				["n", "She takes a breath like it's a lock she isn't sure of. Then she sings two lines into the space between you, low and a little rough, and not off-key at all."],
+				["s", "flustered", "That's all you get. That was a state secret. Don't clap. ...You can clap a bit."]]],
+			["Promise to keep it secret forever", 0, [
+				["s", "bright", "Forever's a long watch. ...Good. Then one night I'll sing you to sleep, and you'll have to pretend you didn't hear. Classified lullaby."]]],
+			["Ask what her gran sang about", 0, [
+				["s", "neutral", "Boats coming home. Every single one. Seven years of singing about coming home, and I never noticed. I've noticed now."]]]]],
+		["s", "dozing", "Stay tonight? If I fall asleep first I might hum. It's involuntary. You'll have to be the fence."],
+		["n", "You unlace her boots. She lets you, and moves over to make room, and by the time the lamp's out she's humming something about a boat coming home."],
+	],
+	[
+		["n", "Your cabin. Matilda comes in without knocking, which is new, and sets a flat grey stone on your table. The one from the beach. The one she didn't skip."],
+		["s", "neutral", "I've been thinking about procedure. Every post I ever had, there was a challenge and a password. Right word, you're let in. Wrong word, you're not."],
+		["s", "flustered", "I want one for us. Just us. Nobody else on this ship gets to know it. Not even Nero. Especially not Nero."],
+		["y", "What's the challenge?"],
+		["s", "bright", "I say 'Status?' And you say... that's the bit I couldn't decide. You pick. It's your door too."],
+		["c", [
+			["'Home. All secure'", 0, [
+				["s", "flustered", "Home. ...That's going to make my knees go every single time. Fine. Accepted. Logged."]]],
+			["'Facing the sea'", 0, [
+				["s", "bright", "Not the door. The sea. You've been listening. That's the most dangerous thing about you."]]],
+			["'Biscuit'", 0, [
+				["s", "bright", "The moon! Nobody would ever guess it. Tactically flawless. You're brilliant and I'm keeping you."]]]]],
+		["s", "neutral", "And the promise. Every night we're both aboard, I knock twice, I ask, you answer. Even if I'm cross. Even if I'm tired. Especially then. That's my word. I don't give it out much."],
+		["n", "She steps back out, knocks twice on your open door, very softly, and asks. You answer. She takes her boots off at the threshold, and stays."],
+	],
+]
+
+## The "very special" talk before nights 4 to 10 (with ASKS, ten in all). The arc ends in "the question".
+const ASKS_MORE := [
+	[
+		["n", "Her cabin, late. Matilda sets out two mugs with the handles pointing the same way. She does it every night now and has never once noticed."],
+		["s", "bright", "Status report. You steal the blanket at two. You hum when you brush your teeth. And you say 'right then' before you do anything at all."],
+		["y", "I do not say 'right then'."],
+		["c", [
+			["'Right then.' Say it on purpose", 0, [
+				["s", "bright", "Ha! Logged. That's eleven today. I keep a tally on the wall, next to the nine skips. It's catching up."]]],
+			["List her habits back at her", 0, [
+				["n", "Under-the-bunk check, twice. Boots lined up toe to toe. Tea drunk facing the door, and then, lately, facing you."],
+				["s", "flustered", "That last one's not a habit. That's a development. ...You've been taking notes. Stop it. Don't stop it."]]]]],
+		["s", "dozing", "Right then. Stay. ...Oh no. It's catching. You've infected me. Get under the blanket, it's cold, and it's yours till two."],
+	],
+	[
+		["n", "The Galley, after hours. Matilda has called Laura to 'a short formal meeting' and sits very straight, facing the door, holding your hand under the table like contraband."],
+		["s", "neutral", "Laura. This is {name}. You've met. This is different. This is an official introduction. As my... I had a word. I've lost the word."],
+		["n", "Laura looks at your joined hands, raises one eyebrow, and quietly pays back every coin she owes. All of it. Then she leaves without a word."],
+		["c", [
+			["Supply the word: 'Partner'", 0, [
+				["s", "flustered", "Partner. Yes. That one. I had it. I was getting to it. ...Say it again later. When it's just us."]]],
+			["Ask what the money means", 0, [
+				["s", "bright", "It means 'I approve, and I'll cry about it later, alone.' That's Laura for a hug. She's never paid me back before. Ever."]]]]],
+		["s", "dozing", "That's my whole world met. Laura, the pigeon, and now you, on file. Walk me back. And stay. Introductions are exhausting."],
+	],
+	[
+		["n", "The Dock, late. You've brought Matilda to the crate by the loading doors where you sit when your head gets too loud. You've never brought anyone here."],
+		["s", "neutral", "So this is yours. Open doors, the planet right there, one crate. ...You picked a seat with a view of the way out. You never told me you did that."],
+		["y", "I think I learned it from you."],
+		["c", [
+			["Open the crate and show her what's inside", 0, [
+				["n", "A chipped mug, a paperback with no cover, and every note she's ever slipped under your door, flattened, in order."],
+				["s", "flustered", "You kept them. In order. That's my filing system. You stole my filing system. ...I need to sit down. Move over."]]],
+			["Tell her what you think about out here", 0, [
+				["s", "bright", "Me? Mostly me? ...That's the correct answer. I'm going to sit on this crate sometimes. With permission. Probably."]]]]],
+		["s", "dozing", "Thank you for showing me your quiet spot. Now come and be quiet in mine. All night. That's an order. A soft one."],
+	],
+	[
+		["n", "Your cabin. Matilda's pack is by the door, fully packed for the first time in weeks, and she's sitting next to it like it's a dog that might bolt."],
+		["s", "neutral", "I didn't pack it to go. I woke up from a nap and my hands just did it. Old drill. Packed means I can always leave."],
+		["s", "flustered", "Here's the fear. Not that I'll run. That I'll forget how. That I'll get used to this and need it. Need. Seven years I didn't need anything. It's a terrifying word."],
+		["c", [
+			["Unpack it with her, one thing at a time", 0, [
+				["n", "Rope, picks, socks, field manual. She finds each one a home somewhere in your cabin, and says nothing until the bag lies flat."],
+				["s", "flustered", "That's my whole kit, spread across your room. Least tactical thing I've ever done. ...It feels good. Don't tell the rope."]]],
+			["'Need me. I'm not going anywhere either'", 0, [
+				["s", "bright", "Either. So you're staying too. Mutual. That's a treaty, and I've never broken a treaty in my life. Come here."]]]]],
+		["s", "dozing", "Fear logged. Filed. Much smaller now. Stay tonight. The pack can stay by the door. You stay by me."],
+	],
+	[
+		["n", "Halcyon Shore, both moons up. Matilda has drawn a map in the wet sand with a stick and keeps glaring at the tide like it's an enemy patrol."],
+		["s", "bright", "Briefing. Next shore leave, and the one after, and the one after that. I've planned about forty years. In pencil. Roughly."],
+		["s", "neutral", "Here's the beach. Here's a small house, one door, facing the sea. A shed for my kit. And you. I drew you bigger than the house. Scale's off. On purpose."],
+		["c", [
+			["Add a pigeon on the roof", 0, [
+				["s", "bright", "No. Absolutely not. ...Fine. It'll find us anyway. It can have a perch. Rent-free. Typical."]]],
+			["Draw a second door. 'For guests. Not for leaving'", 0, [
+				["s", "flustered", "A door that isn't an exit. That's a new concept. You'll have to explain it to me slowly. Possibly all night."]]]]],
+		["s", "dozing", "The tide's got the house. Doesn't matter. I've memorised it. Walk me back and stay. I'll draw it again on your back with one finger until you're asleep."],
+	],
+	[
+		["n", "Two knocks on your door, regulation spacing. Matilda comes in with something behind her back and stares at your forehead so she doesn't have to meet your eyes."],
+		["s", "flustered", "I made you something. It's not good. Don't say it's good. If you say it's good I'll have to leave."],
+		["n", "It's a lockpick, filed down from one of her own, with a tiny pigeon scratched into the handle. Half her kit, it turns out, is now very slightly yours."],
+		["c", [
+			["Ask her to teach you, right now", 0, [
+				["n", "She stands behind you and guides your wrist against her locker, very patient, very close, breathing a little faster than lock work calls for."],
+				["s", "flustered", "Gently. Listen for it. ...Click. Oh. You're a natural. That's terrible news for my locker and wonderful news for me."]]],
+			["Give her something back: your scarf, for keeps", 0, [
+				["s", "bright", "It smells like you. That's the whole point, isn't it. Sneaky. I'm wearing it to bed. Don't argue."]]]]],
+		["s", "dozing", "Gift delivered. Mission complete. I'm off duty now, and I'm staying. Lift the blanket. That's an order, and so is the next one."],
+	],
+	[
+		["n", "The Bridge, the quiet watch. Matilda is sitting on the floor with her back to the console, facing the window, not the door. She's been waiting for you."],
+		["s", "neutral", "Ten nights. I counted. I count everything. Here's what I can't count: what we are. I've looked. The manual hasn't got a word for it."],
+		["y", "What do you want it to be?"],
+		["s", "flustered", "Not a posting. Not a mission. Something with no end date. ...That was me asking. That's what it sounds like when I ask for something. It's awful. Answer quickly."],
+		["c", [
+			["'Yours. No end date'", 0, [
+				["s", "flustered", "No end date. ...Right. Confirmed. Logged. I need to sit down, and I'm already sitting down."]]],
+			["Sit beside her, facing the window, and take her hand", 0, [
+				["n", "She looks at your hand, then the stars, then you, and laughs, a small helpless sound."],
+				["s", "bright", "That's an answer. That's the best answer. You didn't even use words. Show-off."]]]]],
+		["s", "dozing", "Then come to bed, {name}. Ours. Tonight, and the night after, and the one after that. I've stopped counting. On purpose."],
+	],
+]
+
+## Endings after the 10th night, by the need the player cared for most. "own" covers orders and kit.
+const FOCUS_ENDINGS := {
+	"rest": {"name": "Slow Mornings", "steps": [
+		["n", "A month later, Halcyon Shore. It's ten in the morning and Matilda is still in bed, which has never happened before in recorded history."],
+		["s", "dozing", "I slept nine hours. Nine. Like the skips. I didn't wake up once to check the door. I don't know who I am any more. I love it."],
+		["n", "Her boots stand by the door, unlaced. Her pack lives in a cupboard. Her pen lives in your pocket now, and she has stopped asking for it back."],
+		["s", "neutral", "You did this. Every time I said 'five minutes', you made it fifty. Every time I wrote a list on my hand, you took the pen. Sneaky. Thorough. Very effective."],
+		["y", "Breakfast in bed?"],
+		["s", "bright", "Breakfast in bed, then a nap, then the beach, then a nap on the beach. I've written a new roster. It's mostly naps. Wilhelm signed it twice."],
+		["n", "She pulls the blanket over both your heads and settles against your chest, slow and heavy and completely unguarded."],
+		["s", "dozing", "No watch tonight. No watch, maybe ever. Just slow mornings, and you, and the sea doing all the work. Wake me at lunch. Or don't."],
+	]},
+	"closeness": {"name": "Shoulder to Shoulder", "steps": [
+		["n", "A month later. There's a new sign in the Galley, in Matilda's block capitals, taped to the chair next to yours: 'TAKEN. PERMANENTLY.'"],
+		["s", "bright", "Mara tried to sit in it. I didn't say anything. I just looked at her. She apologised to the chair."],
+		["n", "You go everywhere together now. The Bridge at night, the Dock at dusk, the beach every shore leave, her shoulder always against yours."],
+		["s", "neutral", "Seven years I sat with my back to a wall. Now I sit with my back to you. Turns out you're the better wall. Warmer. Says nice things."],
+		["y", "Where to tonight?"],
+		["s", "flustered", "Anywhere. That's the joke. I don't need the exits now. I've got the one person I'd follow through any of them. ...That was soppy. Strike it. No. Keep it."],
+		["n", "The Interstellar Pigeon lands on the table between you, looks at your joined hands, and leaves to find somewhere less romantic."],
+		["s", "bright", "Shoulder to shoulder, {name}. Every date, every shore leave, every quiet watch. That's the whole plan. It's short. It's the best one I've ever made."],
+	]},
+	"intimacy": {"name": "Locked From Inside", "steps": [
+		["n", "A month later. Matilda's cabin has been officially decommissioned. Her name is on your door now, under yours, scratched in neatly with a lockpick."],
+		["s", "flustered", "Laura asked why I moved in. I said 'tactical consolidation'. She laughed for a full minute and told me I was blushing. I wasn't. It's a warm ship."],
+		["n", "Mornings start late in your cabin. The lamp stays on low, the door stays locked from the inside, and nobody aboard is brave enough to knock before ten."],
+		["s", "dozing", "I used to sleep in my boots. Now it's your shirt, or your arms, or just the blanket. I've stopped keeping a kit list for bed. You're the whole list."],
+		["s", "neutral", "Seven years, the closest anyone got was a bunkmate snoring three feet away. Now I know the exact spot on your neck that makes you laugh. I check it nightly. For accuracy."],
+		["y", "Any complaints?"],
+		["s", "bright", "One. You're very distracting. I haven't finished a kit check before noon in weeks. The rope has filed a formal grievance."],
+		["n", "She reaches past you, turns the lock one more click for luck, and pulls you back under the blanket."],
+		["s", "flustered", "Door's locked. Lamp's low. Nobody's coming and nobody's leaving. Best posting I ever had. Come here, {name}. I'm not finished memorising you."],
+	]},
+	"own": {"name": "Two Signatures", "steps": [
+		["n", "A month later. A new sign hangs on a door on deck two: 'STORES AND SECURITY. MATILDA AND {name}. KNOCK TWICE.'"],
+		["s", "bright", "Nero made me quartermaster. I said yes on one condition: two signatures on everything. Mine and yours. Nero agreed before I'd finished the sentence."],
+		["n", "The duty roster on the wall has two columns now. Hers is in neat capitals. Yours has doodles. Every evening she ticks both, and leaves the last box for you."],
+		["s", "neutral", "I used to think ready meant alone. Pack by the door, everything I owned in one bag. Now half my kit's in your drawer, and I've never been more ready for anything."],
+		["y", "What's on tomorrow's roster?"],
+		["s", "flustered", "Inventory, with you. Lock repairs, with you. Lunch, with you, that one's mandatory. And your six-pin tumbler lesson, because you're getting good and I'm unbearably proud."],
+		["n", "At the end of the shift you walk the stores together, ticking off the last shelves, her hip bumping yours at every corner."],
+		["s", "bright", "Orders done. Kit in order. Partner in place. Every box ticked, {name}. Now we go home and I don't check a single thing. Except you. Twice."],
+	]},
+}

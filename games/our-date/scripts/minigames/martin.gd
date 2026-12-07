@@ -33,6 +33,44 @@ const L_END_HIGH := "You count like you grew up behind a table. I'll make the eg
 const L_END_MID := "Close. I'll make the coffee, you make the rest. Fair odds."
 const L_END_LOW := "You're making breakfast. I'll sit close and count the toast."
 
+# --- Rounds (rotate each time you play; counted in user://our_date_games.cfg) ---
+const GAMES_CFG := "user://our_date_games.cfg"
+const ROUND_NAMES := ["Higher or Lower", "Read the Room", "Double or Nothing"]
+const ROUND_SUBS := [
+	"Loser makes breakfast. No money, ever.",
+	"He calls the card. You call the bluff.",
+	"No money. Confessions and a kiss on the cheek.",
+]
+const ROUND_RULES := [
+	"A card is face up. Guess if the next one is Higher or Lower (Up / Down keys work too). Ties count as right. Ten guesses. Watch his count.",
+	"Before each card, Martin tells you which way it goes. Sometimes he's lying, and he has one tell when he lies. Find it. Higher or Lower (Up / Down). Ties count as right.",
+	"Higher or Lower, ten guesses, ties count as right. Every three right in a row, he owes you a confession. Miss after a run of three, and you owe him a kiss on the cheek.",
+]
+const ROUND_STAKES := ["Loser makes breakfast.", "Loser makes breakfast. Liars wash up.", "Nothing on the table but the truth."]
+const L_INTRO_ROOM := "New game. I tell you what's coming, you decide if I'm lying. Twenty years in a confessional: I know a tell. Do you know mine?"
+const L_INTRO_DOUBLE := "Double or nothing. Nothing meaning no money; my father ruined money for me. Three in a row and I confess something. Your forfeit's a kiss on the cheek. I'm a man of the cloth. Mostly."
+const TELLS := ["touches his collar", "taps the deck twice", "doesn't blink", "smiles with one side of his mouth"]
+const CLAIM_HI := ["Higher. I'd stake my collar on it.", "It's high. Trust a priest.", "Higher. Probably. Certainly."]
+const CLAIM_LO := ["Lower. Believe me.", "Low card coming. On my honour.", "Lower. I've seen this deck before. I mean, I haven't."]
+const L_BLUFF_CAUGHT := ["You saw it. Nobody sees it. My father never saw it.", "Caught. Absolution granted. Grudgingly."]
+const L_BLUFF_FOOLED := ["Forgive me. I'll confess it later. Probably to you.", "That one was a lie. A small one. Practically a hymn."]
+const L_HONEST_DOUBTED := ["I was telling the truth. It happens. You'll learn the difference, or you won't and I'll enjoy it.", "Honest, that time. Look at my face. No, closer. That's the honest one."]
+const CONFESSIONS := [
+	"Confession: I let you win the first hand tonight. Not this one. The first one.",
+	"Confession: my father taught me to deal before anyone taught me to pray. The order still shows.",
+	"Confession: I've heard everyone's secrets for twenty years. Yours is the first I wanted to keep.",
+	"Confession: I practised that smile. In a spoon. It took a while.",
+	"Confession: I don't know the odds on you. I stopped calculating somewhere around the second date.",
+	"Confession: I ring the chapel bell when I'm nervous. I rang it twice today.",
+	"Confession: I read your note three times. It said 'see you at eight'. It was very well written.",
+	"Confession: I brought this deck because it's my lucky one. I don't believe in luck. I brought it anyway.",
+]
+const L_KISS_OWED := ["Run's over. House rules: you owe me one. Cheek. Collect later.", "Ah. That's a kiss you owe. I'll write it in the count."]
+const L_STREAK3 := "Three in a row. In my father's house, that's when they brought you a free drink and watched your hands."
+const L_STREAK5 := "Five straight. I'm starting to think you're counting me, not the cards."
+const L_STREAK7 := "Seven. If you were a sinner, I'd be worried. Lucky for you, you're only cheating at being lucky."
+const L_PERFECT := "Ten for ten. Twenty years of hearing everything, and I've never heard of that. I'll make breakfast. And lunch."
+
 var rng := RandomNumberGenerator.new()
 var deck: Array[int] = []
 var pos := 0            # index of the face-up card
@@ -41,6 +79,17 @@ var right := 0
 var busy := false
 var phase := "title"    # title, play, results
 var emitted := false
+var round_i := 0          # 0 Higher or Lower, 1 Read the Room, 2 Double or Nothing
+var plays := 0
+var streak := 0
+var best_streak := 0
+var bluff_tell := 0       # index into TELLS used only when he lies (Read the Room)
+var claim_hi := true      # what he claimed for the next card
+var claim_lie := false
+var bluffs_caught := 0
+var confessions := 0
+var kisses_owed := 0
+var conf_order: Array[int] = []
 
 var fig: TextureRect
 var tex_cache := {}
@@ -141,6 +190,7 @@ func _ready() -> void:
 	if font_hand == null:
 		font_hand = font_body
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_load_plays()
 	_build_deck()
 	_build_ui()
 	_show_title()
@@ -248,8 +298,8 @@ func _build_ui() -> void:
 
 	# header
 	var head := _panel(Rect2(320, 20, 620, 84), Color(C_PLUM, 0.92))
-	_label(head, "Sure Things", Rect2(20, 6, 300, 44), font_title, 32, C_GOLD)
-	_label(head, "Loser makes breakfast. No money, ever.", Rect2(20, 46, 400, 30), font_body, 17, C_SOFT)
+	_label(head, "Sure Things: %s" % ROUND_NAMES[round_i], Rect2(20, 6, 420, 44), font_title, 28, C_GOLD)
+	_label(head, ROUND_SUBS[round_i], Rect2(20, 46, 400, 30), font_body, 17, C_SOFT)
 	progress_label = _label(head, "", Rect2(330, 10, 270, 64), font_body, 20, C_PAPER, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# cards
@@ -301,10 +351,10 @@ func _build_ui() -> void:
 	# title card
 	title_panel = _overlay()
 	var tc := _panel_in(title_panel, Rect2(300, 150, 680, 400))
-	_label(tc, "Sure Things", Rect2(20, 20, 640, 60), font_title, 46, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(tc, "Card night on the shore with %s." % who_name, Rect2(20, 84, 640, 34), font_hand, 24, C_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(tc, "A card is face up. Guess if the next one is Higher or Lower (Up / Down keys work too). Ties count as right. Ten guesses. Watch his count.", Rect2(40, 126, 600, 100), font_body, 20, C_PAPER, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(tc, "Loser makes breakfast.", Rect2(20, 230, 640, 40), font_title, 26, C_ROSE, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(tc, "Sure Things", Rect2(20, 14, 640, 54), font_title, 44, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(tc, "Tonight's game: %s  (card night %d with %s)" % [ROUND_NAMES[round_i], plays + 1, who_name], Rect2(20, 70, 640, 34), font_hand, 22, C_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(tc, ROUND_RULES[round_i], Rect2(40, 108, 600, 120), font_body, 19, C_PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(tc, ROUND_STAKES[round_i], Rect2(20, 232, 640, 40), font_title, 26, C_ROSE, HORIZONTAL_ALIGNMENT_CENTER)
 	btn_start = _button(tc, "Start", Rect2(240, 300, 200, 60), true)
 	btn_start.pressed.connect(_start)
 
@@ -358,7 +408,7 @@ func _show_title() -> void:
 	phase = "title"
 	cur_card.value = deck[0]
 	_refresh()
-	_say(L_STAKES)
+	_say([L_STAKES, L_INTRO_ROOM, L_INTRO_DOUBLE][round_i])
 	_set_buttons(false)
 
 
@@ -368,7 +418,10 @@ func _start() -> void:
 	phase = "play"
 	title_panel.visible = false
 	_set_buttons(true)
+	_count_play()
 	_say(L_STAKES + " Your card's a %d. Higher or lower?" % deck[pos])
+	if round_i == 2:
+		_say("Your card's a %d. Three right in a row and I start confessing. Higher or lower?" % deck[pos])
 	_maybe_hint()
 
 
@@ -410,10 +463,13 @@ func _refresh() -> void:
 	tally.seen = _seen_counts()
 	tally.current = deck[pos]
 	tally.queue_redraw()
-	progress_label.text = "Guess %d of %d\nRight: %d" % [min(guesses + 1, GUESSES), GUESSES, right]
+	progress_label.text = "Guess %d of %d\nRight: %d%s" % [min(guesses + 1, GUESSES), GUESSES, right, _streak_text()]
 
 
 func _maybe_hint() -> void:
+	if round_i == 1:
+		_make_claim()
+		return
 	var c := _seen_counts()
 	var cur := deck[pos]
 	var o := _odds()
@@ -444,6 +500,7 @@ func _guess(higher: bool) -> void:
 	guesses += 1
 	if ok:
 		right += 1
+	_round_effects(ok, higher, cur, nxt)
 	next_card.value = nxt
 	if reduced:
 		next_card.face_up = true
@@ -467,7 +524,10 @@ func _guess(higher: bool) -> void:
 
 func _react(ok: bool, against: bool) -> void:
 	var pick := rng.randi_range(0, 1)
-	if ok and not against:
+	if _special != "":
+		_set_mood(_special_mood)
+		_say(_special)
+	elif ok and not against:
 		_set_mood("bright")
 		_say(L_RIGHT[pick])
 	elif ok and against:
@@ -479,7 +539,9 @@ func _react(ok: bool, against: bool) -> void:
 	else:
 		_set_mood("neutral")
 		_say(L_UNLUCKY)
-	progress_label.text = "%s\n%d of %d so far" % ["Right!" if ok else "Not this time", right, guesses]
+	progress_label.text = "%s\n%d of %d so far%s" % ["Right!" if ok else "Not this time", right, guesses, _streak_text()]
+	if streak >= 3 and ok:
+		_pulse_streak()
 
 
 func _advance() -> void:
@@ -534,7 +596,16 @@ func _show_results() -> void:
 		breakfast = "You make breakfast. He'll help."
 		line = L_END_LOW
 		_set_mood("dozing")
-	results_text.text = "Right guesses: %d of %d\n%s" % [right, guesses, breakfast]
+	var extra := "Best streak: %d" % best_streak
+	if round_i == 1:
+		extra += "   Bluffs caught: %d" % bluffs_caught
+	elif round_i == 2:
+		extra += "   Confessions: %d   Kisses owed: %d" % [confessions, kisses_owed]
+	if guesses >= GUESSES and right == guesses:
+		line = L_PERFECT
+		_set_mood("flustered")
+		_flourish()
+	results_text.text = "Right guesses: %d of %d\n%s\n%s" % [right, guesses, breakfast, extra]
 	results_line.text = "\"%s\"" % line
 	_say(line)
 
@@ -563,3 +634,146 @@ func _input(event: InputEvent) -> void:
 	elif phase == "results" and (k == KEY_ENTER or k == KEY_SPACE or k == KEY_KP_ENTER):
 		_done()
 		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- depth: rounds, streaks, flourish
+
+var _special := ""
+var _special_mood := "neutral"
+
+
+func _load_plays() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(GAMES_CFG) == OK:
+		plays = int(cf.get_value("martin", "plays", 0))
+	plays = max(plays, 0)
+	round_i = plays % ROUND_NAMES.size()
+	bluff_tell = rng.randi_range(0, TELLS.size() - 1)
+	conf_order.clear()
+	for i in CONFESSIONS.size():
+		conf_order.append(i)
+	conf_order.shuffle()
+
+
+func _count_play() -> void:
+	var cf := ConfigFile.new()
+	cf.load(GAMES_CFG)  # missing file is fine
+	cf.set_value("martin", "plays", plays + 1)
+	cf.save(GAMES_CFG)
+
+
+func _streak_text() -> String:
+	return "   Streak: %d" % streak if streak >= 2 else ""
+
+
+## Read the Room: before each card he claims a direction. When he lies, he shows his one tell;
+## when he's honest he shows one of the others.
+func _make_claim() -> void:
+	if pos + 1 >= deck.size():
+		return
+	var cur := deck[pos]
+	var nxt := deck[pos + 1]
+	var truth_hi := nxt >= cur
+	if nxt == cur:
+		truth_hi = rng.randf() < 0.5
+	claim_lie = rng.randf() < 0.4 and nxt != cur
+	claim_hi = truth_hi != claim_lie
+	var tell := bluff_tell
+	if not claim_lie:
+		var others: Array[int] = []
+		for i in TELLS.size():
+			if i != bluff_tell:
+				others.append(i)
+		tell = others[rng.randi_range(0, others.size() - 1)]
+	var said: String = (CLAIM_HI if claim_hi else CLAIM_LO)[rng.randi_range(0, 2)]
+	_say("Your card's a %d. He %s. \"%s\"" % [cur, TELLS[tell], said])
+
+
+func _round_effects(ok: bool, higher: bool, _cur: int, _nxt: int) -> void:
+	_special = ""
+	var prev := streak
+	if ok:
+		streak += 1
+		best_streak = max(best_streak, streak)
+	else:
+		streak = 0
+	if round_i == 1:
+		var believed := higher == claim_hi
+		if claim_lie and not believed and ok:
+			bluffs_caught += 1
+			_special = L_BLUFF_CAUGHT[rng.randi_range(0, 1)]
+			_special_mood = "flustered"
+		elif claim_lie and believed:
+			_special = L_BLUFF_FOOLED[rng.randi_range(0, 1)]
+			_special_mood = "bright"
+		elif not claim_lie and not believed and not ok:
+			_special = L_HONEST_DOUBTED[rng.randi_range(0, 1)]
+			_special_mood = "neutral"
+	elif round_i == 2:
+		if ok and streak > 0 and streak % 3 == 0:
+			_special = CONFESSIONS[conf_order[confessions % conf_order.size()]]
+			_special_mood = "flustered"
+			confessions += 1
+		elif not ok and prev >= 3:
+			kisses_owed += 1
+			_special = L_KISS_OWED[rng.randi_range(0, 1)]
+			_special_mood = "bright"
+	if _special == "" and ok:
+		if streak == 3:
+			_special = L_STREAK3
+			_special_mood = "bright"
+		elif streak == 5:
+			_special = L_STREAK5
+			_special_mood = "flustered"
+		elif streak == 7:
+			_special = L_STREAK7
+			_special_mood = "flustered"
+
+
+func _pulse_streak() -> void:
+	if reduced or not is_inside_tree():
+		return
+	progress_label.pivot_offset = progress_label.size * 0.5
+	var tw := create_tween()
+	tw.tween_property(progress_label, "scale", Vector2(1.12, 1.12), 0.12)
+	tw.tween_property(progress_label, "scale", Vector2.ONE, 0.18)
+
+
+class Sparkle extends Control:
+	var col := Color("#e8b45a")
+	func _draw() -> void:
+		var c := size * 0.5
+		var pts := PackedVector2Array()
+		for i in 10:
+			var a := -PI / 2.0 + i * PI / 5.0
+			var rr := size.x * 0.5 if i % 2 == 0 else size.x * 0.22
+			pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_colored_polygon(pts, col)
+
+
+## Perfect round: the deck fans out in a gold burst behind the results card.
+func _flourish() -> void:
+	if reduced or not is_inside_tree():
+		return
+	var centre := Vector2(640, 350)
+	for i in 14:
+		var sp := Sparkle.new()
+		sp.size = Vector2(26, 26)
+		sp.col = C_GOLD if i % 2 == 0 else C_ROSE
+		sp.position = centre - sp.size * 0.5
+		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(sp)
+		var a := TAU * float(i) / 14.0
+		var to := centre + Vector2(cos(a), sin(a)) * rng.randf_range(260, 380) - sp.size * 0.5
+		var tw := sp.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(sp, "position", to, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sp, "rotation", rng.randf_range(-3.0, 3.0), 0.9)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.5).set_delay(0.8)
+		tw.chain().tween_callback(sp.queue_free)
+	var rp: Control = results_panel.get_child(0) if results_panel.get_child_count() > 0 else null
+	if rp:
+		rp.pivot_offset = rp.size * 0.5
+		rp.scale = Vector2(0.9, 0.9)
+		var t2 := rp.create_tween()
+		t2.tween_property(rp, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

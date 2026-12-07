@@ -255,3 +255,196 @@ const NOT_TONIGHT := {
 	"gentle": "He flexes his hands and looks at them like they belong to someone else. \"Rough day. Crates and shouting. I don't trust my hands to be soft tonight. Tomorrow. I'll bring them back gentle.\"",
 	"hearts": "He goes very red and very kind. \"I'd like to know you better first. All of you. Your breakfast face. Your bad days. I'm a slow builder, {name}. I build things to last.\"",
 }
+
+const ASKS := [
+	[
+		["n", "The galley lamp is the only light. Wilhelm has made two cups and hasn't touched his. He keeps turning the handle so it points at you."],
+		["s", "flustered", "Can I tell you something first? Before anything. I've been carrying it round all day like a crate with no label."],
+		["s", "neutral", "Twenty years I slept with my boots on. Back to the wall, one eye open. I never once wanted to take my boots off for anyone. I want to. With you. That's the whole confession. It terrifies me."],
+		["c", [
+			["What are you afraid of?", 0, [
+				["s", "flustered", "That I'll hold you too hard in my sleep. That I snore like a siege engine. That you'll see me with nothing to fix and find out I'm just... big. And soft. And yours."]]],
+			["Take his hand. 'Me too'", 0, [
+				["n", "His hand closes around yours like he's checking you're real."],
+				["s", "flustered", "You too? You're nervous too? Oh, thank goodness. Then we're nervous together. That's half as much each."]]],
+			["Kneel and start unlacing his boots", 0, [
+				["n", "He goes very still, then laughs, a low helpless sound, and lets you."],
+				["s", "flustered", "The left one sticks. It's always stuck. Nobody's ever... right. Yes. Thank you."]]]]],
+		["s", "neutral", "There. I said it out loud and the ship's still flying. ...Stay with me tonight? Not for anything big. For the boots. For waking up and you're still there."],
+		["y", "I'm staying."],
+		["n", "He blows out the lamp with great care, as if it might startle, and leaves both cups on the counter for morning."],
+	],
+	[
+		["n", "The Dock, late. Wilhelm sits on an upturned crate, turning something over in his hands: a small, threadbare felt dragon with one button eye."],
+		["s", "flustered", "Don't laugh. ...You can laugh a little. I've never shown this to anyone. Not Martin. Not the Pigeon. The Pigeon would eat it."],
+		["s", "neutral", "My first contract, I was nineteen. Guarding a travelling puppet show across the hill country, all summer. Their dragon quit in the second week. So I did the dragon. Every night. Two shows on market days."],
+		["s", "bright", "I was very good. The old woman who ran it paid me in chamomile lessons. She said big hands should learn small jobs. Twenty years, I never told a soul. Mercenaries don't do voices."],
+		["c", [
+			["Do the dragon voice. Please", 0, [
+				["n", "He clears his throat, lifts the felt dragon, and produces a rumble so deep and theatrical that the crates seem to listen."],
+				["s", "flustered", "'WHO DARES WAKE ME FROM MY NAP.' ...That was the first line. It was a very sleepy dragon. I related to it."]]],
+			["So that's where the chamomile comes from", 0, [
+				["s", "neutral", "Every cup. I make it how she did, lid on so the good part stays in. I think of her every time I make yours."]]],
+			["Your secret's safe with me", 0, [
+				["s", "bright", "I know. That's why it's you. Keep it somewhere nice. A drawer. A drawer I fixed."]]]]],
+		["s", "flustered", "I wanted someone to have it. I wanted it to be you. ...Will you stay tonight? I'd like to fall asleep knowing somebody knows."],
+		["n", "He tucks the dragon into his breast pocket, button eye peeking out, and takes your hand. The cargo lights dim to their night setting as you walk back together."],
+	],
+	[
+		["n", "Wilhelm's cabin door is open a crack. Inside, he's setting two cups on the shelf by the bed, moving them a finger's width, then moving them back."],
+		["s", "neutral", "In the field we left before dawn. No goodbyes. You woke up and someone's bedroll was just gone. I hated it for twenty years and never said so."],
+		["s", "flustered", "So here's a promise. I will never be gone when you wake without a cup there to say where I went. Hot. Every time. And I'd like a thing that's only ours. Every night, before we sleep."],
+		["c", [
+			["One small good thing each, before the lamp goes out", 0, [
+				["s", "bright", "Yes! One small good thing. I'll go first. ...You came. That's tonight's. That's going to be hard to beat."]]],
+			["Two taps on the door frame. One for each of us", 0, [
+				["n", "He reaches up and taps the frame twice, very softly, like knocking on something asleep."],
+				["s", "flustered", "Two taps. One for you, one for me. The Pigeon can make its own arrangements."]]],
+			["Hold my hand until one of us falls asleep", 0, [
+				["s", "flustered", "That'll be me. It's always going to be me. I'll hold on in my sleep. Gently. I've been practising gently."]]]]],
+		["s", "neutral", "There. A promise and a thing. Nobody else gets them. Not the ship's log. Laura would log it, so we won't tell Laura."],
+		["s", "flustered", "Stay, {name}? Tonight, and the nights after, if you like. Your cup's already out."],
+		["y", "Tonight, and the nights after."],
+		["n", "He closes the door behind you both, so gently the latch doesn't even click."],
+	],
+]
+
+## Night-together talks for opportunities 4-10 (after ASKS 1-3). #10 is the question.
+const ASKS_MORE := [
+	[
+		["n", "Wilhelm's cabin. On the inside of the door, in chalk, there's a column of tiny tally marks, and beside it, in very small letters: 'small good things'. It's nearly reached the hinge."],
+		["s", "bright", "I've been keeping count. Don't read the bottom ones. ...Fine. 'Laughed at the valve joke again.' 'Stole the blanket, apologised to it.' You're catching my habits. I'm very proud."],
+		["s", "flustered", "And I've caught yours. I hum when the kettle boils now. Laura logged it: 'Wilhelm: humming?' With a question mark. She isn't sure it counts as music."],
+		["c", [
+			["Add tonight's mark yourself", 0, [
+				["n", "He hands you the chalk like it's a medal. Your mark comes out crooked. He looks at it as if it's the finest line anyone has ever drawn."],
+				["s", "flustered", "Crooked. Perfect. That's my favourite one now. Don't tell the others."]]],
+			["Hum the kettle song at him", 0, [
+				["s", "bright", "That's not how it goes! It goes— no, that is how it goes. Oh no. We have a song. We have a kettle song."]]]]],
+		["y", "Tonight's small good thing: I'm staying."],
+		["n", "He taps the door frame twice, one for each of you, and the lamp goes out on a door full of small good things."],
+	],
+	[
+		["n", "The Bridge, after hours. Wilhelm has borrowed the comm screen. On it, a tiny old woman in a shawl squints at you over a teapot the size of a bucket."],
+		["s", "flustered", "{name}, this is Bettina. Puppet show. Chamomile. She heard about the second cup and said if I didn't introduce you, she'd come and see for herself. She would. She has a boat."],
+		["c", [
+			["'He talks about you all the time'", 0, [
+				["n", "Bettina sniffs, looks you over, and announces that you'll do. Then she tells you he cried at the dragon's death scene every night for a whole summer, and hangs up."],
+				["s", "flustered", "It was a very moving death scene! The dragon forgave the knight! I wrote that bit!"]]],
+			["Ask her for embarrassing stories", 0, [
+				["n", "Bettina cackles. She has three ready. The best involves a goose, a moat and a nineteen-year-old Wilhelm in a felt dragon suit."],
+				["s", "flustered", "The goose started it. I want that on record. ...She likes you. She only tells the goose one to people she likes."]]]]],
+		["y", "Your turn next. You have to meet my people."],
+		["s", "bright", "Yes. Please. All of them. Tell me their names tonight and I'll know them by morning. I'll bring chamomile when I meet them. And a small, very respectful table."],
+		["n", "You walk back to his cabin together, naming them one by one, and he repeats every name under his breath, like he's learning them by heart."],
+	],
+	[
+		["n", "The Dock, late. Wilhelm stands by the cargo doors, very still, listening to the ship. Every so often his hand drifts to the wrench on his belt, and stops."],
+		["s", "neutral", "Twenty years, something always went wrong. An alarm. An ambush. A bridge giving way. I got very good at waiting for it. Nothing's gone wrong in weeks, and I'm still waiting."],
+		["s", "flustered", "That's the fear. Silly, isn't it? I'm scared because I'm happy. I don't know where to put happy. It doesn't go on a hook."],
+		["c", [
+			["Put his hand over your heart. 'Put it here'", 0, [
+				["n", "His palm covers nearly all of you there. He holds very still, the way he holds the brass flower, as if it might bruise."],
+				["s", "flustered", "There. Yes. That's a good place. It's warm and it's ticking. Like a very small, very good engine."]]],
+			["'If something goes wrong, we'll fix it together'", 0, [
+				["s", "bright", "Together. You pass the wrench, I hold the torch. Or the other way round. ...That's less scary. That's much less scary."]]]]],
+		["y", "Stay with me tonight. If you wake at three waiting for an alarm, you'll find me instead."],
+		["n", "He leaves the wrench on the crate, for once, and walks you back with both hands free. One of them is holding yours."],
+	],
+	[
+		["n", "Wilhelm's cabin. The bed is covered in graph paper, and every sheet is the same little house, drawn over and over in carpenter's pencil with enormous care."],
+		["s", "flustered", "Don't look yet! ...Alright, look. It's a plan. For after the voyage. A place. Our place, if you'd like one. It's only pencil. Pencil rubs out."],
+		["s", "bright", "Door frames tall enough that I don't apologise to them. A shelf low enough for you to reach the cups. A workbench. A perch for the Pigeon, far from the bed. Two hooks. I measured your coat."],
+		["c", [
+			["Draw a window by the bed yourself", 0, [
+				["n", "You take his pencil and draw a wobbly window. He studies it like an engineer, then adds a tiny moon outside it."],
+				["s", "flustered", "A window. Of course. So we can watch the weather and not go out in it. You're better at houses than me."]]],
+			["'Where does the table go?'", 0, [
+				["s", "bright", "Ha! I knew you'd ask. There. Right in the middle. Every room leads to the table. The table started all this. It gets the best spot."]]]]],
+		["y", "Don't rub out a single line. Now clear the bed. I'm staying."],
+		["n", "He moves the plans to the shelf one careful sheet at a time, grinning the whole while, and the little house keeps watch over you both all night."],
+	],
+	[
+		["n", "The Galley. Two cups, as always. Between them sits a lumpy parcel wrapped in clean cargo cloth and tied, unmistakably, with fuse wire."],
+		["s", "flustered", "For you. Open it before I lose my nerve. I broke four needles. Twenty years I gave people big things. This is the first thing I've ever made just to be kept."],
+		["n", "Inside is a small felt dragon, sewn with huge, careful stitches, its two button eyes not quite matching. A twin for the one in his pocket."],
+		["c", [
+			["Introduce it to his dragon", 0, [
+				["n", "His own dragon is out of his breast pocket at once. The two of them touch noses on the galley table."],
+				["s", "bright", "Look. They get on. I was worried. Mine's been on its own since the puppet show. It's very shy. It gets that from me."]]],
+			["Ask what its first line is", 0, [
+				["s", "flustered", "Its first line. Ahem. 'WHO DARES WAKE ME. Oh. It's you. Come in, I made tea.' ...It's a softer dragon than mine. It knows who it's for."]]]]],
+		["y", "Stay tonight. They shouldn't have to sleep apart. Neither should we."],
+		["n", "He sets the two dragons on the shelf by his bed and turns the lamp down. The last thing you see is two felt noses, touching, keeping watch."],
+	],
+	[
+		["n", "The Galley, late. Wilhelm has his back to you, warming the pot and humming the kettle song."],
+		["s", "neutral", "Lid on, so the good part stays in. Pass the honey? Thank you. I love you. Two spoons, not three, three's showing off—"],
+		["s", "flustered", "...Oh. That came out. In the middle of honey. I had a plan! Shore leave, a river, a bridge. And I've said it next to a spoon."],
+		["c", [
+			["'Say it again. Without the honey'", 0, [
+				["s", "flustered", "I love you. ...I love you. Oh, it gets easier, like a stuck bolt. I love you, {name}. That's three. Three's showing off. I don't care."]]],
+			["'I love you too. Two spoons, not three'", 0, [
+				["n", "He sets the honey down very carefully, then covers his face with both hands and laughs until his shoulders shake."],
+				["s", "flustered", "You said it back. Next to a spoon. That's our story now. That's what we tell Bettina."]]]]],
+		["y", "Stay tonight. Say it a few more times in the dark. For practice."],
+		["n", "The chamomile is forgotten. Two cups sit on the counter till morning, sweetened with exactly two spoons each."],
+	],
+	[
+		["n", "The galley lamp. Two cups. The kettle clicks off and, for once, Wilhelm doesn't reach for it. He's turning the little pliers over in his hands, and they're not for anything."],
+		["s", "neutral", "Ten nights. I counted. I count everything with you. Bettina asked me what you are to me, and I opened my mouth and nothing came out. Twenty years, I've always had a word for things."],
+		["s", "flustered", "So I'm asking. What are we, {name}, after all this? 'Sweetheart' is too small. 'Partner' sounds like we rob caravans. Anything bigger and I'll need a bigger table."],
+		["c", [
+			["'Home. We're each other's home'", 0, [
+				["s", "flustered", "Home. I've never had one without wheels or a tent flap. ...Yes. That's the word. I'm keeping it. I'm putting it on a hook."]]],
+			["'Yours. And you're mine'", 0, [
+				["n", "He sets the pliers down without a sound and cups your face in both hands, carefully, like the most important small job he's ever had."],
+				["s", "flustered", "Yours. Mine. Two words that fit together like a hinge. I always knew there was a reason I liked hinges."]]]]],
+		["y", "Whatever the word is, I'm staying. Tonight, and after."],
+		["n", "He switches off the lamp with one careful finger and takes your hand. The two cups stay on the counter, side by side, the way they'll be every morning from now on."],
+	],
+]
+
+## Endings after the 10th night, chosen by the need the player cared for most.
+const FOCUS_ENDINGS := {
+	"rest": {"name": "Nothing Left to Fix", "steps": [
+		["n", "Some months on. A morning, probably; nobody has checked. The kettle clicked off a while ago, and Wilhelm, for once in his life, hasn't got up."],
+		["s", "dozing", "Mm. Kettle. ...The kettle can wait. You taught me that. Everything can wait. Valve {name} is a grown valve. It can look after itself."],
+		["n", "He sleeps properly now. Boots off, back to nobody's wall, one arm flung over you like a warm fallen beam. Most mornings he sleeps right past the kettle, and he's stopped apologising for it."],
+		["s", "neutral", "Twenty years I thought resting was what happened when you broke. You showed me it's what you do so you don't. I'd never have learned it from anyone who didn't make me sit."],
+		["y", "Sit, Wilhelm."],
+		["s", "bright", "Sitting! Look at me. Sitting on purpose, for no reason. Laura logged it: 'Wilhelm: resting.' No question mark. I'm having it framed."],
+		["n", "Slow mornings become a habit, then a rule, then simply how things are. Two cups go cold on the shelf more often than not, and nobody minds. The chalk tally of small good things has run out of door and started on the wall."],
+		["s", "dozing", "Five more minutes. ...Ten. Let's say an hour. Stay right there. This is my favourite job. It's the only one I've ever had where I don't have to do anything at all."],
+	]},
+	"closeness": {"name": "Every Day a Thursday", "steps": [
+		["n", "It started with Thursdays. Then Thursdays and Sundays. Then Wilhelm hung a calendar in the galley and wrote 'Thursday' on every single day of it."],
+		["s", "bright", "I said I wanted more than Thursdays. I've solved it. Engineering. Captain Nero says that's not how calendars work. Captain Nero has never had a Thursday like ours."],
+		["n", "Picnics on Halcyon Shore, with the table, every time, because it's tradition now. Night shifts on the Bridge with two cups and the stars doing all the work. Dancing on the Dock, your feet on his boots, the cargo lights humming along."],
+		["s", "neutral", "I don't have to start leaning a minute early anymore. I'm just always leaning. My posture's ruined. I've never been happier."],
+		["n", "On shore leave he finds the river he promised. He carries you across it whether it needs carrying or not, then back again because you asked, then a third time for the Pigeon, which insisted."],
+		["y", "Same time tomorrow?"],
+		["s", "flustered", "Same time tomorrow. And the day after. I've booked every Thursday until we're both old and creaky. I'll oil your knees. You'll oil mine. Very romantic oil."],
+		["n", "Aria throws you that party after all. There is a table. Nobody sets it on fire. Wilhelm doesn't let go of your hand all night, and by now nobody on the ship expects him to."],
+	]},
+	"intimacy": {"name": "Boots by the Door", "steps": [
+		["n", "Two pairs of boots stand by the cabin door every night now. Twenty years he slept in his. These days he can never remember where he kicked them off, and he laughs about it."],
+		["s", "flustered", "I built us a bed. A long one. My feet used to hang off the end like a gangplank. Now there's room for all of me and all of you and, somehow, the Pigeon."],
+		["n", "The nights are yours. Two taps on the door frame, one small good thing each, the lamp out, and whatever comes after is nobody's business but your own. Laura has stopped logging it. She says she ran out of question marks."],
+		["s", "neutral", "I was so afraid of holding too hard. Now I know exactly how hard. You taught my hands. They're the best thing I own, and they're yours."],
+		["y", "Come here."],
+		["s", "flustered", "I'm already here. You say 'come here' and I'm across the room before the words land. It's very undignified. I don't care at all."],
+		["n", "Mornings come late and slow, under one blanket that has, over the months, become entirely yours. He doesn't mind being cold on one side. He says it's a good ratio."],
+		["s", "bright", "Good morning. The arm's gone again. It's fine. It's had a wonderful life. It's spent most of it as your pillow."],
+	]},
+	"own": {"name": "Two Pairs of Hands", "steps": [
+		["n", "There's a sign over the Dock workbench now, painted in big careful letters: 'SMALL REPAIRS. Gentle hands. No job too tiny.' Underneath, smaller, in your handwriting: 'Tables by arrangement.'"],
+		["s", "bright", "We're open! We were always open, but now there's a sign, so it's official. Martin blessed it. He said we were a sure thing. He's never wrong about those."],
+		["n", "The whole ship brings you things: Zephir's glasses, Laura's chair, Charlotte's candlesticks, a music box from the Hall that hasn't played in years. You hold the torch and he holds the pliers. Some days it's the other way round."],
+		["s", "neutral", "You didn't just pass me the wrench. You found me work that's mine. Small work, where my hands make things better and nothing breaks. Twenty years I was hired muscle. Now I'm a craftsman. With a partner."],
+		["y", "Partner. Not the caravan-robbing kind."],
+		["s", "flustered", "The good kind. The kind with matching aprons. I've ordered matching aprons. Don't look at me like that. They have pockets for pliers."],
+		["n", "The music box plays again one Thursday evening. It's the song you danced to on his boots. He didn't know it was in there. He sits down on a crate, very suddenly, and has to be handed a cup of chamomile."],
+		["s", "flustered", "Two pairs of hands. My big ones and yours. That's the whole business. That's the whole rest of my life, if you'll keep holding the torch."],
+	]},
+}

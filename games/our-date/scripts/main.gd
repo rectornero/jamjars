@@ -21,7 +21,14 @@ const MINI := {
 	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm", preload("res://scripts/minigames/wilhelm.gd")],
 	"martin": ["Sure Things", "Play Martin at higher-or-lower (loser makes breakfast)", preload("res://scripts/minigames/martin.gd")],
 }
-const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold"]
+const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy"]
+## A small keepsake from each night together; it stays in your pocket until the next evening (and on the shelf for good).
+const KEEPS := {
+	"aria": ["a lilac hair ribbon", "a barley-tea leaf pressed in a treaty note", "her spare Hall key", "a banner tassel", "a doodled heart on a form", "her warm shawl", "a cup that doesn't match yours", "a dried shore flower", "a 'CLOSED' sign in her writing", "her handwriting on your palm"],
+	"matilda": ["a bent hairpin she swears is lucky", "a brass button from her old coat", "her second-best lockpick", "a boot lace tied in a bow", "a folded map with an X on your cabin", "her scarf, still warm", "a key to nothing in particular", "a pebble from the shore she skipped twice", "an Empire medal she's done with", "a note: 'Stay. That's an order.'"],
+	"wilhelm": ["a chamomile flower behind your ear", "a carved wooden bird", "a mended sleeve", "a tea tin with your name scratched on", "a smooth whetstone", "his spare gloves, far too big", "a third cup", "a pressed sprig from the galley pot", "a brass ring he made at the bench", "a note: 'Same time. Same kettle.'"],
+	"martin": ["the ribbon from his bell", "a playing card: the queen of hearts", "a candle stub, still warm", "a pocket psalter with a pressed flower", "a lucky coin he won't bet with", "his scarf, smelling of incense", "a bet slip that just says 'you'", "a cufflink he swears he'll come back for", "a chess piece: the king", "a note: 'Sure thing. Always.'"],
+}
 
 const SAVE := "user://our_date.json"
 const VERSION := "1.1"
@@ -63,6 +70,8 @@ var _replay := false
 var _mini_title := ""
 var _last_key := ""
 var _kind := ""   # route, quiet, epilogue, friends, help, rest, night
+var _story_end := ""
+var _earned: Array = []
 var _new_leave_armed := false
 
 
@@ -146,6 +155,8 @@ func ending_name(id: String, key: String) -> String:
 		return E.NOT_YET
 	if key.begins_with("stay_"):
 		return E.CODAS[key.substr(5)].name
+	if key.begins_with("story_"):
+		return E.FOCUS_ENDINGS[key.substr(6)].name
 	return ""
 
 
@@ -417,6 +428,12 @@ func _pick_date() -> void:
 	var back := _button("Back to title", _title, false, 14)
 	back.position = Vector2(30, 682)
 	root.add_child(back)
+	var pk: Dictionary = save.get("pocket", {})
+	if not pk.is_empty() and int(pk.get("evening", -1)) == int(save.evenings):
+		var pl := _label("In your pocket: %s, from last night with %s." % [pk.item, D.CAST[pk.id].name], 17, f_hand, C_ROSE.lightened(0.3))
+		pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pl.position = Vector2(200, 688)
+		root.add_child(pl)
 	var postc := _label("Postcards: %d   ·   Lumens: %d" % [gacha.balance("postcards"), gacha.balance("lumens")], 16, f_body, C_SOFT)
 	postc.position = Vector2(820, 688)
 	postc.size = Vector2(420, 30)
@@ -619,7 +636,7 @@ func _pick_place(id: String) -> void:
 	v.add_child(mb)
 	v.add_child(_label("Together", 18, f_title, C_GOLD))
 	var g: Dictionary = N.gate(id, save)
-	var nb := _button("Spend the night together (%d so far)" % int(save.get("nights", {}).get(id, 0)) if g.open else "Spend the night together: not tonight", func(): _start_night(id), g.open, 18)
+	var nb := _button(("♥ Spend the night together: opportunity %d of %d" % [N.nights(save, id) + 1, N.STORY_NIGHTS]) if g.open else ("Your story together has reached its ending" if N.nights(save, id) >= N.STORY_NIGHTS else "Spend the night together: no opportunity yet"), func(): _start_night(id), g.open, 18)
 	nb.disabled = not g.open
 	nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(nb)
@@ -693,12 +710,16 @@ func _start_night(id: String) -> void:
 	_gained = 0
 	_finale_choice = ""
 	_kind = "night"
-	var ask: Array = D.EXTRA[id].ASK_NIGHT.duplicate(true)
+	_story_end = ""
+	var E = D.EXTRA[id]
+	var all: Array = (E.ASKS as Array) + (E.ASKS_MORE as Array)
+	var n := N.nights(save, id)
+	var ask: Array = (all[n % all.size()] as Array).duplicate(true)
 	for st in ask:
 		if st[0] == "c":
 			for o in st[1]:
 				o[1] = 0   # the night itself is the bond; asking can't be farmed for hearts
-	_scene = {"title": "A night together", "steps": ask + [["night"]]}
+	_scene = {"title": "Opportunity %d of %d" % [n + 1, N.STORY_NIGHTS], "steps": ask + [["night"]]}
 	_queue = _scene.steps.duplicate()
 	_build_date_screen()
 	_advance()
@@ -730,7 +751,7 @@ func _mini_done(id: String, score: int) -> void:
 	save.mg[id] = step(id)
 	_gained = clampi(score, 0, 3)
 	save.hearts[id] = hearts(id) + _gained
-	N.evening(save, id, "game")
+	_earned = N.evening(save, id, "game")
 	save.evenings = int(save.evenings) + 1
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
@@ -1015,8 +1036,13 @@ func _lights_out() -> void:
 		_build_date_screen()
 		if _kind == "night":
 			var ns: Array = D.EXTRA[_date_id].NIGHTS
-			var cnt := int(save.get("nights", {}).get(_date_id, 0))
-			_queue = (ns[cnt % ns.size()] as Array).duplicate()
+			var cnt := N.nights(save, _date_id)
+			var keep: String = KEEPS[_date_id][cnt % 10]
+			_queue = (ns[cnt % ns.size()] as Array).duplicate() + [["n", "You keep something from last night: %s." % keep]]
+			if cnt + 1 >= N.STORY_NIGHTS:
+				_story_end = N.focus(save, _date_id)
+				var fe: Dictionary = D.EXTRA[_date_id].FOCUS_ENDINGS[_story_end]
+				_queue += [["n", "— %s —" % fe.name]] + (fe.steps as Array).duplicate()
 			_advance()
 			return
 		var tn := tone(_date_id)
@@ -1057,12 +1083,29 @@ func _end_date() -> void:
 	var was_route := _kind in ["route", "friends", "epilogue"]
 	var act: String = {"help": "help", "rest": "rest", "night": "night", "declined": "declined"}.get(_kind, "date")
 	if _kind == "night":
+		var keep: String = KEEPS[id][N.nights(save, id) % 10]
 		var nn: Dictionary = save.get("nights", {})
 		nn[id] = int(nn.get(id, 0)) + 1
 		save["nights"] = nn
+		var op: Dictionary = save.get("opps", {})
+		op[id] = 0   # the opportunity is spent; refill it by looking after them
+		save["opps"] = op
 		save.hearts[id] = hearts(id) + N.NIGHT_HEARTS_GAIN
 		_gained += N.NIGHT_HEARTS_GAIN
-	N.evening(save, id, act)
+		save["pocket"] = {"id": id, "item": keep, "evening": int(save.evenings) + 1}
+		var kp: Array = save.get("night_keeps", [])
+		kp.append("%s: %s" % [D.CAST[id].name, keep])
+		save["night_keeps"] = kp
+		if _story_end != "":
+			var sk := "story_" + _story_end
+			save.ending[id] = sk
+			if save.ended.get(id, "") == "":
+				save.ended[id] = "stay"
+			var sfl: Array = save.found.get(id, [])
+			if not sfl.has(sk):
+				sfl.append(sk)
+			save.found[id] = sfl
+	_earned = N.evening(save, id, act)
 	if was_route:
 		save.step[id] = st + 1
 	if _finale_choice != "":
@@ -1160,6 +1203,14 @@ func _result_card(id: String, pc: int) -> void:
 	if en != "":
 		rp.add_child(_ink("Ending found: %s. %d of %d route endings found; a new shore leave from your shelf finds the others." % [en, found_count(), D.ORDER.size() * ENDING_KEYS.size()], 18, f_hand, C_ROSE.darkened(0.3)))
 	rp.add_child(_ink("+%d Postcards (%d for the evening, %d for the hearts). The Keepsake Capsule takes them." % [pc, D.POSTCARDS_BASE, _gained], 16, f_body, Color(C_INK, 0.7)))
+	if not _earned.is_empty():
+		var en_names: Array = []
+		for e in _earned:
+			en_names.append(D.CAST[e].name)
+		rp.add_child(_ink("♥ A new opportunity for a night together: %s." % ", ".join(en_names), 19, f_hand, C_ROSE.darkened(0.25)))
+		_earned = []
+	if _kind == "night":
+		rp.add_child(_ink("Opportunity %d of %d spent. Look after their rest and their life to earn the next." % [N.nights(save, id), N.STORY_NIGHTS], 16, f_body, Color(C_INK, 0.75)))
 	if was_note_for(id):
 		rp.add_child(_ink("A note will be under your door.", 20, f_hand, C_ROSE.darkened(0.2)))
 	var left: int = LN.LEAVE_NIGHTS - int(save.evenings)
