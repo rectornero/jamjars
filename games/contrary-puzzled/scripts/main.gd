@@ -42,6 +42,8 @@ var _dialog_done: Callable
 var _sfx := {}
 var _bark_i := 0
 var _idle_t := 0.0
+var _run_panics := 0
+var _run_undos := 0
 var _gacha_panel: Node
 var _notes: Control
 var _reword_t := 0.0
@@ -421,6 +423,8 @@ func start_room(i: int, with_intro := false) -> void:
 	room_i = i
 	_ghost = ""
 	_idle_t = 0.0
+	_run_panics = 0
+	_run_undos = 0
 	_set_track("music_altar" if i >= LATE_ROAD and not LV.ROOMS[i].get("home", false) else "music_road")
 	var nm: String = LV.ROOMS[i].name
 	if with_intro and ST.INTROS.has(nm):
@@ -535,6 +539,9 @@ func act(dir: Vector2i, from_ghost := false) -> void:
 				_sfx.crawl.pitch_scale = {"ant": 1.0, "ladybug": 0.7, "moth": 1.5}.get(e.kind, 1.0)
 			"panic":
 				sounds["panic"] = true
+				if not from_ghost:
+					_run_panics += 1
+					save["panics"] = int(save.get("panics", 0)) + 1
 				_say(ST.PANIC[_bark_i % ST.PANIC.size()])
 				_bark_i += 1
 				said = true
@@ -571,6 +578,7 @@ func _on_cell(c: Vector2i) -> void:
 func do_undo() -> void:
 	if screen != "play" or undo.is_empty():
 		return
+	_run_undos += 1
 	_ghost = ""
 	board.restore(undo.pop_back())
 	view.set_board(board)
@@ -698,6 +706,10 @@ func _room_won(idx := -1, which = null) -> void:
 	var st := _label(v, stamp, 54, Color("#ffd86b"), true)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label(v, "%d. %s   ·   %d moves (par %d)" % [room_i + 1, LV.ROOMS[room_i].name, board.moves, par], 24, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var calm := "Tactical retreats: %d   ·   Undos: %d" % [_run_panics, _run_undos]
+	if _run_panics == 0 and _run_undos == 0:
+		calm = "No retreats, no undos. Unsettlingly calm."
+	_label(v, calm, 18, Color("#c9a6dc")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var h := _hero_pic(v, 8)
 	h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_label(v, "Hornwall: \"%s\"" % ST.OUTROS.get(LV.ROOMS[room_i].name, "Brave enough."), 22, PEACH).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -757,6 +769,7 @@ func show_ending() -> void:
 		"Steps taken (best runs): %d" % total,
 		"Rooms at par: %d" % pars,
 		"Small things touched: 0. Not one. Ever.",
+		"Tactical retreats, all told: %d" % int(save.get("panics", 0)),
 		"Mother Vorga's verdict: BRAVEST OF THE MARROW COUNTRY" if road_pars == altar + 1 else "Mother Vorga's verdict: BRAVE ENOUGH (every par on the road earns the full title)",
 		"Home safe. Wellbreaker doesn't know a thing." if home_left < 0 else "The way home is still full of small things.",
 	]
