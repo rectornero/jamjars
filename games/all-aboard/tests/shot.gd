@@ -35,6 +35,9 @@ func _run() -> void:
 	main.selected = "laura"; main._refresh_hud()
 	main._bubble("laura", "Upgraded. Logged, of course."); main._bubble("nero", "Sit down. What did you actually want?")
 	await _snap("play")
+	g.aboard = 36; main._map_done()
+	await _snap("mapdone")
+	main.hud.overlay.visible = false
 	g.start_map(2); main._enter_map(); g.favours = 900
 	g.place("nero", Vector2(780, 520)); g.place("laura", Vector2(520, 360)); g.place("charlotte", Vector2(780, 660 - 140))
 	g.place("aria", Vector2(1040, 520)); g.place("zephir", Vector2(420, 400)); g.place("lucene", Vector2(700, 470))

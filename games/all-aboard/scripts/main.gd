@@ -8,7 +8,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE := "user://all_aboard_save.json"
-const VERSION := "0.3"
+const VERSION := "0.3.1"
 
 const INK := Color("#231e33")
 const NIGHT := Color("#0d0b1e")
@@ -791,12 +791,16 @@ func _map_done() -> void:
 	dim.color = Color(0, 0, 0, 0.45)
 	dim.size = Vector2(1280, 720)
 	hud.overlay.add_child(dim)
-	_panel(hud.overlay, Rect2(390, 220, 500, 250), Color(0.07, 0.06, 0.14, 0.96))
-	var v := _vbox(hud.overlay, Vector2(430, 250), 420, 12)
+	_panel(hud.overlay, Rect2(390, 160, 500, 380), Color(0.07, 0.06, 0.14, 0.96))
+	var v := _vbox(hud.overlay, Vector2(430, 190), 420, 10)
 	var m = D.MAPS[game.map_i]
 	_label(v, m.name.to_upper() + " IS QUIET", 26, GOLD, f_title)
 	_label(v, "%d have moved in so far. Mess: %d of %d." % [game.aboard, game.mess, D.MESS_MAX], 18, VELLUM)
 	_label(v, "The crew walk on with you and wait on the bench. Placing them again is free.", 15, LILAC).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if game.map_i < D.MAP_TALKS.size():
+		for ln in D.MAP_TALKS[game.map_i]:
+			var tl := _label(v, "%s: %s" % [D.CREW[ln[0]].name, ln[1].replace("{n}", str(game.aboard))], 21, VELLUM, f_hand)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var nm: String = D.MAPS[game.map_i + 1].name if game.map_i + 1 < D.MAPS.size() else ""
 	_button(v, "On to " + nm, func():
 		game.start_map(game.map_i + 1)

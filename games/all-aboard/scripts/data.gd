@@ -45,6 +45,11 @@ const CREW := {
 		"lines": ["I wrote it down for you.", "Charlotte, your sleeve's on fire.", "Diligence is a kind of magic.", "Page forty, paragraph two."],
 		"up_lines": ["I've started a second notebook.", "Appendix added. You're welcome."]},
 }
+# Crew talk on the "map is quiet" card between maps (index = map just finished). {n} = guests so far.
+const MAP_TALKS := [
+	[["laura", "{n} guests so far. Logged, of course."], ["nero", "Can we nap before the next one?"], ["charlotte", "You napped the whole time."]],
+	[["aria", "The ship's getting full! I love it!"], ["zephir", "The Hollow is next. I could rewind us past it. I won't."], ["lucene", "I've packed extra notebooks. Just in case."]],
+]
 const LEVEL_NAMES := ["Lazy", "Mildly bothered", "Actually trying"]
 
 # Fauna of the Weary Reach under the Creep's gold shine.
