@@ -79,7 +79,11 @@ func _write_save() -> void:
 
 
 func _setup_gacha() -> void:
-	gacha = G.new(int(hash(OS.get_unique_id())) & 0x7fffffff)
+	# A seed kept in the save (OS.get_unique_id() is not available on the web build).
+	if not save.has("seed"):
+		randomize()
+		save["seed"] = randi() & 0x7fffffff
+	gacha = G.new(int(save.seed))
 	gacha.wallet = Wallet.open("shooting-stars")
 	var pool := []
 	for id in D.SHIPS:
