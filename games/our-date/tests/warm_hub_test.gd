@@ -162,13 +162,14 @@ func _process(_d: float) -> bool:
 			wait_until = f + 2
 		9:
 			check(main._place == String(main.D.CAST.clem.fav) and main._kind != "", "clem: a place starts a date there (place %s)" % main._place)
-			# 8. people without a room keep the old page
+			# 8. the first four have rooms too
 			main.save.erase("hub_list")
 			main._pick_place("aria")
 			stage = 10
 			wait_until = f + 2
 		10:
-			check(_page() == null, "aria: no room yet, old page kept")
+			check(_page() != null and _page().ctx.get("room", "") == "aria", "aria: her own room (the hall)")
+			check(not Hub.has_room("nobody"), "someone without a room keeps the old page")
 			# 9. Esc goes back to the Ship's Log
 			main._pick_place("clem")
 			stage = 11
@@ -182,7 +183,7 @@ func _process(_d: float) -> bool:
 		12:
 			check(_page() == null, "Esc leaves the page")
 			# 10. every new date opens in their own room; flat "art coming" figures give way to the stand-in
-			for id in ["delia", "charlotte", "mara", "clem"]:
+			for id in main.D.ORDER:
 				if not main.D.CAST.has(id):
 					continue
 				main._pick_place(id)

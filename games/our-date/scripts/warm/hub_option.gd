@@ -15,7 +15,7 @@ var note := ""                 # small word after it ("favourite")
 var card_a := ""               # what the card says while this is under the pointer
 var card_b := ""
 var voice := false             # card_a is the person speaking
-var style := "chalk"           # chalk, tag, page, tape, chip, plain
+var style := "chalk"           # chalk, tag, page, tape, burned, cloth, index, brass, chip, plain
 var pal: Dictionary = {}       # paper, ink, accent, dim, light
 var f_main: Font
 var f_small: Font
@@ -106,7 +106,8 @@ func _process(delta: float) -> void:
 ## The smallest box the title fits in at its own size (the note is extra: it turns into a dot when there
 ## is no room for the word). The hub grows a slot to this when a name is long or the text is larger.
 func wanted() -> Vector2:
-	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "chip": 12.0, "plain": 6.0}.get(style, 10.0)
+	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "burned": 14.0, "cloth": 14.0, "index": 14.0, "brass": 30.0,
+		"chip": 12.0, "plain": 6.0}.get(style, 10.0)
 	if style == "chalk" and boxed:
 		pad = 14.0
 	var w := f_main.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_main).x
@@ -131,6 +132,10 @@ func _draw() -> void:
 		"tag": _tag(hs)
 		"page": _page(hs)
 		"tape": _tape(hs)
+		"burned": _burned(hs)
+		"cloth": _cloth(hs)
+		"index": _index(hs)
+		"brass": _brass(hs)
 		"chip": _chip(hs)
 		"plain": _plain(hs)
 		_: _chalk(hs)
@@ -273,6 +278,108 @@ func _tape(hs: Vector2) -> void:
 		draw_line(Vector2(-hs.x + 12, hs.y - 5), Vector2(-hs.x + 12 + (hs.x * 2.0 - 24.0) * _h, hs.y - 5), Color(c("accent", "#6f9a5c"), 0.95), 3.0, true)
 	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
 	_focus_ring(hs, c("light", "#e8b45a"))
+
+
+## Wilhelm: a label burned into an offcut of oak. Straight edges, a joiner's inset line, an ember underline.
+func _burned(hs: Vector2) -> void:
+	var wood := c("paper", "#b48d62")
+	if blocked:
+		wood = wood.darkened(0.3)
+	wood = wood.lerp(c("light", "#e09a3e"), 0.18 * lit)
+	var lift := Vector2(0, -2.0 * _h)
+	draw_set_transform(size * 0.5 + Vector2(3, 4 + 2.0 * _h), tilt, Vector2.ONE)
+	draw_rect(Rect2(-hs, hs * 2.0), Color(0, 0, 0, 0.4))
+	draw_set_transform(size * 0.5 + lift, tilt, Vector2.ONE)
+	draw_rect(Rect2(-hs, hs * 2.0), wood)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed + 3
+	for i in 4:      # the grain
+		var yy := lerpf(-hs.y + 5, hs.y - 5, (i + 0.5) / 4.0) + rng.randf_range(-2.0, 2.0)
+		draw_line(Vector2(-hs.x + 3, yy), Vector2(hs.x - 3, yy + rng.randf_range(-2.0, 2.0)), Color(0, 0, 0, 0.07), 1.0, true)
+	draw_rect(Rect2(-hs + Vector2(4, 4), hs * 2.0 - Vector2(8, 8)), Color(c("ink", "#2a1a10"), 0.22), false, 1.0)
+	draw_rect(Rect2(-hs, hs * 2.0), Color(0, 0, 0, 0.35), false, 1.0)
+	if boxed and lit > 0.02:
+		draw_rect(Rect2(-hs - Vector2(2, 2), hs * 2.0 + Vector2(4, 4)), Color(c("light", "#e09a3e"), 0.7 * lit), false, 2.0)
+	_words(hs, c("ink", "#2a1a10"), 14.0)
+	if _h > 0.02:    # the iron's line, still glowing
+		draw_line(Vector2(-hs.x + 14, hs.y - 7), Vector2(-hs.x + 14 + (hs.x * 2.0 - 28.0) * _h, hs.y - 7), Color(c("accent", "#e09a3e"), 0.95), 2.0, true)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("light", "#e09a3e"))
+
+
+## Martin: a square of altar linen with a stitched edge. The night's cloth carries a red ribbon.
+func _cloth(hs: Vector2) -> void:
+	var linen := c("paper", "#e8e1d0")
+	if blocked:
+		linen = linen.darkened(0.28)
+	linen = linen.lerp(c("light", "#d9a441"), 0.16 * lit)
+	var lift := Vector2(0, -2.0 * _h)
+	draw_set_transform(size * 0.5 + Vector2(2, 4 + 2.0 * _h), tilt, Vector2.ONE)
+	draw_rect(Rect2(-hs, hs * 2.0), Color(0, 0, 0, 0.38))
+	draw_set_transform(size * 0.5 + lift, tilt, Vector2.ONE)
+	var sag := PackedVector2Array()
+	for i in 9:     # the bottom hem hangs a little
+		var f := float(i) / 8.0
+		sag.append(Vector2(lerpf(hs.x, -hs.x, f), hs.y + sin(f * PI) * 2.0))
+	var shape := PackedVector2Array([-hs, Vector2(hs.x, -hs.y)])
+	shape.append_array(sag)
+	draw_colored_polygon(shape, linen)
+	var st := c("accent", "#d9a441") if _h > 0.5 or lit > 0.5 else Color(c("ink", "#3a3530"), 0.45)
+	var r := Rect2(-hs + Vector2(5, 5), hs * 2.0 - Vector2(10, 10))
+	for e in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
+		draw_dashed_line(e[0], e[1], st, 1.2, 4.0, false)
+	if boxed:      # the one red ribbon in the room
+		draw_colored_polygon(PackedVector2Array([Vector2(hs.x - 22, -hs.y), Vector2(hs.x - 10, -hs.y), Vector2(hs.x - 10, -hs.y + 22), Vector2(hs.x - 16, -hs.y + 16), Vector2(hs.x - 22, -hs.y + 22)]),
+			c("ribbon", "#7a1f2b").lerp(c("light", "#d9a441"), 0.2 * lit))
+	_words(Vector2(hs.x - (12.0 if boxed else 0.0), hs.y), c("ink", "#3a3530"), 14.0)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("accent", "#d9a441"))
+
+
+## Matilda: an index card with a tab, ruled; the tab takes her tea colour when you point at it.
+func _index(hs: Vector2) -> void:
+	var paper := c("paper", "#f1ede4")
+	if blocked:
+		paper = paper.darkened(0.25)
+	paper = paper.lerp(c("light", "#e8a860"), 0.16 * lit)
+	var lift := Vector2(0, -2.0 * _h)
+	var tab := Rect2(Vector2(-hs.x + 8, -hs.y - 8), Vector2(minf(64.0, hs.x * 0.6), 9))
+	draw_set_transform(size * 0.5 + Vector2(2, 3 + 2.0 * _h), tilt, Vector2.ONE)
+	draw_rect(Rect2(-hs, hs * 2.0), Color(0, 0, 0, 0.35))
+	draw_set_transform(size * 0.5 + lift, tilt, Vector2.ONE)
+	draw_rect(tab, c("accent", "#c97b4a").lerp(paper, 0.55 * (1.0 - maxf(_h, lit))))
+	draw_rect(Rect2(-hs, hs * 2.0), paper)
+	draw_line(Vector2(-hs.x, -hs.y + 7), Vector2(hs.x, -hs.y + 7), Color(c("pin", "#b33a3a"), 0.45), 1.0)
+	for i in 2:
+		var yy := -hs.y + 7 + (hs.y * 2.0 - 7) * (i + 1) / 3.0
+		draw_line(Vector2(-hs.x + 2, yy), Vector2(hs.x - 2, yy), Color(0.3, 0.45, 0.65, 0.12), 1.0)
+	if boxed and lit > 0.02:
+		draw_rect(Rect2(-hs - Vector2(2, 2), hs * 2.0 + Vector2(4, 4)), Color(c("light", "#e8a860"), 0.8 * lit), false, 2.0)
+	_words(Vector2(hs.x, hs.y - 1), c("ink", "#22252a"), 14.0)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("accent", "#c97b4a"))
+
+
+## Aria: velvet with a thin brass rule, and a brass dot that fills when you point at it.
+func _brass(hs: Vector2) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(c("velvet", "#2e1a2b").lerp(c("light", "#e8b07a"), 0.12 * lit), 0.93 if not blocked else 0.75)
+	sb.set_corner_radius_all(4)
+	sb.border_color = Color(c("brass", "#c49a52"), 0.55 + 0.45 * maxf(_h, lit))
+	sb.set_border_width_all(2 if (contrast or has_focus() or (boxed and lit > 0.5)) else 1)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 4
+	sb.anti_aliasing = true
+	var lift := Vector2(0, -1.5 * _h)
+	draw_style_box(sb, Rect2(-hs + lift, hs * 2.0))
+	var dot := Vector2(-hs.x + 16, lift.y)
+	draw_arc(dot, 5.0, 0, TAU, 18, c("brass", "#c49a52"), 1.5, true)
+	if _h > 0.02 or lit > 0.02:
+		draw_circle(dot, 5.0 * maxf(_h, lit * 0.8), c("accent", "#d9757e") if lit > 0.5 else c("brass", "#c49a52"))
+	draw_set_transform(size * 0.5 + lift + Vector2(14, 0), tilt, Vector2.ONE)
+	_words(Vector2(hs.x - 14, hs.y), c("ink", "#f3e9d8"), 6.0)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("brass", "#c49a52"))
 
 
 func _chip(hs: Vector2) -> void:

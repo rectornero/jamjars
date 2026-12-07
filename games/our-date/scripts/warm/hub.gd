@@ -34,6 +34,10 @@ const ROOMS := {
 	"delia": "res://scripts/warm/rooms/room_delia.gd",
 	"charlotte": "res://scripts/warm/rooms/room_charlotte.gd",
 	"mara": "res://scripts/warm/rooms/room_mara.gd",
+	"wilhelm": "res://scripts/warm/rooms/room_wilhelm.gd",
+	"martin": "res://scripts/warm/rooms/room_martin.gd",
+	"matilda": "res://scripts/warm/rooms/room_matilda.gd",
+	"aria": "res://scripts/warm/rooms/room_aria.gd",
 }
 const SCREEN := Rect2(12, 58, 1256, 652)
 const WORDS := ["running low", "all right", "well looked after"]

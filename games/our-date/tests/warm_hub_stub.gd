@@ -6,11 +6,18 @@ const OWN := {
 	"delia": [["batch", "The batch", "A full batch, started and finished."], ["table", "Rosa's table", "Over, under, breathe. The plait she stopped making."]],
 	"charlotte": [["mana", "Mana", "She runs out halfway through a sentence."], ["flame", "The small flame", "Small. On purpose. It takes a calm evening."]],
 	"mara": [["still", "Still minutes", "Sitting still without it getting crowded."], ["letters", "Letters to Nadir", "She writes every port. Two straight lines come back."]],
+	"wilhelm": [["hands", "Useful hands", "A hinge, a valve, a crate."], ["gentle", "Gentleness", "Big hands holding something small."]],
+	"martin": [["quiet", "Quiet", "An hour where nobody kneels."], ["flock", "Flock", "His people looked after."]],
+	"matilda": [["orders", "Orders done", "Her duty roster, ticked off."], ["kit", "Kit in order", "Ready means calm."]],
+	"aria": [["timeoff", "Time off", "An evening the Hall doesn't get."], ["notes", "Treaty notes", "Four hours of paperwork a night."]],
 }
-const NAMES := {"clem": "Clem", "delia": "Delia", "charlotte": "Charlotte", "mara": "Mara"}
+const NAMES := {"clem": "Clem", "delia": "Delia", "charlotte": "Charlotte", "mara": "Mara", "wilhelm": "Wilhelm", "martin": "Martin", "matilda": "Matilda", "aria": "Aria"}
 const MINI := {"clem": ["Last Orders", "Pour the crew's drinks with Clem at the galley counter"], "delia": ["Over, Under", "Plait the festival loaf with Delia"],
-	"charlotte": ["Small Flame", "Hold the page while Charlotte keeps a flame small"], "mara": ["Twenty Minutes", "Sit still with Mara under the sandbag"]}
-const CARE := {"clem": ["The galley rush", "Chairs up"], "delia": ["Rosa's order", "No second rise"], "charlotte": ["The flickering ward", "Charging"], "mara": ["Patch day", "Between punches"]}
+	"charlotte": ["Small On Purpose", "Keep a small flame steady with Charlotte"], "mara": ["Gerald's Rhythm", "Find the sandbag's swing with Mara"],
+	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm"], "martin": ["Sure Things", "Play Martin at higher-or-lower"],
+	"matilda": ["Hold Still", "Let Matilda teach you to pick a lock"], "aria": ["In Step", "Dance with Aria on the shore"]}
+const CARE := {"clem": ["The galley rush", "Chairs up"], "delia": ["Rosa's order", "No second rise"], "charlotte": ["The flickering ward", "Charging"], "mara": ["Patch day", "Between punches"],
+	"wilhelm": ["The squeaky hinge list", "Sit, Wilhelm"], "martin": ["Sermon by lamplight", "House rules: sit"], "matilda": ["Kit inspection", "Stand down"], "aria": ["Two pens, one pile", "Sit. Stay."]}
 
 
 static func fonts() -> Dictionary:

@@ -101,9 +101,9 @@ Fonts are the game's existing Caveat, Nunito and Cinzel (SIL OFL 1.1, OD-015). N
 | OD-036 | Life panels (`scripts/warm/life_panel.gd`, `life_*.gd`): workbench, chapel shelf, duty desk, hall counter; Rest lamp and Closeness cups | design, code | Claude for Nero, 2026-12-07 | studio-owned | clear with conditions | n/a | Needs as objects, own names. No NSO, Monster Prom or Persona stat names, no OS-window look, no Spiritfarer art. |
 | OD-037 | Warm UI facade and tests (`scripts/warm/warm.gd`, `tests/warm_*.gd`) | code | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | |
 
-## The evening page: the character is the interface (built 2026-12-07 for the four new dates)
+## The evening page: the character is the interface (built 2026-12-07 for all eight)
 
-Nero (18:53 UTC): "Work on new dates' UI/UX." Built from the plan below, for Clem, Delia, Charlotte and Mara. The original four keep the list page with the life panels until their rooms are built.
+Nero (18:53 UTC): "Work on new dates' UI/UX." Built from the plan below, first for Clem, Delia, Charlotte and Mara (build v1.3.1), then the same evening for Wilhelm, Martin, Matilda and Aria. The life panels now show only on the list page ("List view").
 
 What the player sees, for every one of them:
 - They stand in their own room and take the middle of the page. Everything you can do tonight sits on something of theirs: Clem's chalkboard (OUT for places, IN for help and the game together), Delia's bread tags tied to the loaves and tins, Charlotte's scorched pages on the chalk circle and the shelf, Mara's wrap tape on her medals, on Gerald and on the mat.
@@ -120,8 +120,12 @@ What the player sees, for every one of them:
 | Delia | her table before the first batch | kraft bread tags on strings | the brick oven | two rolls on the end-crust plate | star rolls on the tray | the batch rack (`batch`); Rosa's plait (`table`) | the lamp up the stairs |
 | Charlotte | the spell room, lights low | scorched pages on the chalk circle and the shelf | the lab lamp, steady when rested | two barley cups on the crate | small flames kept in jars | the mana vial (`mana`); practice candles lit small (`flame`) | the hand lantern at the end of the shelf |
 | Mara | the training deck after lights-out | wrap tape on medals, Gerald and the mat | the caged deck lamp and floor strips | two pairs of gloves on their pegs | THE LIST, where your name climbs | Gerald swings when she is restless (`still`); letters to Nadir on the bench (`letters`) | warm light under her cabin door |
+| Wilhelm | the workbench, lamp still warm | burned oak planks on his coat hooks and the bench | the hanging lamp | two mugs (his big one, yours) | small carved birds on the bench | tools back on the pegboard (`hands`); petals of a brass flower finished one by one (`gentle`) | a warm sliver of light at the door; the hinge is his toy |
+| Martin | the chapel alcove, one candle short | altar linen under a candle in each niche, cloth on the rail | the moon in the window slit | two face-down cards, his and yours | kept chips, his sure things | the hourglass of his quiet hour (`quiet`); votives lit for his people, and the bell (`flock`) | every niche candle dims but the one by his hand; the two-headed coin is his toy |
+| Matilda | the duty desk, last shift nearly done | index slips pinned on her board, in a grid that loosens with closeness | the desk lamp, steady when rested | two mugs, nearer as you grow closer | folded notes kept in a tin | the roster with ticks and a DONE stamp (`orders`); picks oiled bright and boots laced by the door (`kit`) | the desk lamp goes out, the lantern by the door is lit; her pen click is the toy |
+| Aria | the hall after closing | brass-ruled velvet labels under posters on the far wall; the empty floor is "In Step" | the chandelier and the master switch | two barley cups on the counter | ticket stubs on the spike | the clock's rose wedge of an evening kept for herself (`timeoff`); the treaty-notes pile that shrinks (`notes`) | the door sign turns to CLOSED, the hall dims and one lamp lights over the counter; the service bell is the toy |
 
-Figures: a painted figure is used as it is (Clem, Delia: the same art as the date screen). A flat "art coming" placeholder (Charlotte, Mara, OD-026) is treated as no figure, and the room draws its own stand-in: a faceless adult shadow lit by the room's lamps (`hub_standin.gd`). The cut is measured, not named: a 46 x 100 sample of a painting has 1,200 to 2,000 colours, a placeholder 137 to 187; under 500 counts as a placeholder. The adult repaint replaces the PNGs and appears with no code change.
+Figures: a painted figure is used as it is (Clem, Delia, Wilhelm, Martin, Matilda, Aria: the same art as the date screen; all six still read youthful and wait for the art desk's adult repaint). A flat "art coming" placeholder (Charlotte, Mara, OD-026) is treated as no figure, and the room draws its own stand-in: a faceless adult shadow lit by the room's lamps (`hub_standin.gd`). The cut is measured, not named: a 46 x 100 sample of a painting has 1,200 to 2,000 colours, a placeholder 137 to 187; under 500 counts as a placeholder. The adult repaint replaces the PNGs and appears with no code change.
 
 ### Files
 
@@ -130,18 +134,18 @@ Figures: a painted figure is used as it is (Clem, Delia: the same art as the dat
 | `scripts/warm/hub.gd` | the page: top bar, options, need spots, hover card, figure, heart, keys. Emits only: `go_out(place)`, `care("help"/"rest")`, `minigame`, `night`, `outfit(id)`, `back`, `list_view`, `sound(name, pitch)` |
 | `scripts/warm/hub_room.gd` | base of a room: two paint passes, `layout()`, `need_spots()`, `person()`, `person_lights()`, `touch()`, paint helpers, `need_v(key)`, `own_v(slot)` |
 | `scripts/warm/rooms/room_<id>.gd` | one room per person: palette, option style, where things sit, the lines only they say |
-| `scripts/warm/hub_option.gd` | one option drawn as chalk, tag, page or tape; mouse, focus, number keys; a blocked option still explains itself |
+| `scripts/warm/hub_option.gd` | one option drawn as chalk, tag, page, tape, burned (Wilhelm), cloth (Martin), index (Matilda) or brass (Aria); mouse, focus, number keys; a blocked option still explains itself |
 | `scripts/warm/hub_figure.gd` | painted figure or the stand-in; breathing, lean, mood cross-fade, "noticed"; room light clipped to the figure |
 | `scripts/warm/hub_standin.gd` | the stand-in adult shadow (poses hips, cup, table, bar; hair bun, beret, pinned, ponytail) |
 | `scripts/warm/warm.gd` | `hub(id) -> bool`, `hub_ctx(id)`: builds the page from the game's data and connects it to main's own functions |
 
 Hook (agreed with the build thread, 19:06 UTC): one line in `main._pick_place`, right after `_clear()`: `if warm.hub(id): return`. `warm.hub` reads `D.CAST`, `D.PLACES`/`PLACE_ORDER`, `E.CARE`, `MINI`, `N.defs/get_needs/gate/conditions/nights/opps`, `O.list/label/path`, `_outfit_of`, and calls `_start_date`, `_start_care`, `_minigame`, `_start_night`, `_set_outfit`, `_pick_date`. It writes only `save.hub_list`. Optional per person: `const HUB` in `scripts/extra/<id>.gd` overrides the room's lines (`hello` [..], `open`, `closed`, `caught` [..], `still`).
 
-Room lines are UI copy taken or adapted from Starchasers canon (`story/talk/dw_clem.txt`, `dw_delia.txt`, `charlotte.txt`, `mara.txt` and their heart, unfade and romance files), read first-hand in a read-only clone.
+Room lines are UI copy taken or adapted from Starchasers canon (`story/talk/dw_clem.txt`, `dw_delia.txt`, `charlotte.txt`, `mara.txt` and their heart, unfade and romance files), read first-hand in a read-only clone. The lines for Wilhelm, Martin, Matilda and Aria are new, written from this game's own data (`scripts/extra/<id>.gd` needs, care and dates).
 
 ### Tests
 
-- `tests/warm_hub_test.gd` (headless, `-- --shot`): through the real `main`: Clem's page, one option per place, numbers, blocked night shows the first missing condition and starts nothing, Tab focus and number hints, List view and Room view, open night by number key, Help, a date at her favourite place, Aria keeps the list page, Esc; all four new dates open their rooms with the right figure; layout of every room at text 1.0, 1.25 and 1.5, night open and closed (on screen, clear of the face, names fit, no two options overlapping more than a fifth).
+- `tests/warm_hub_test.gd` (headless, `-- --shot`): through the real `main`: Clem's page, one option per place, numbers, blocked night shows the first missing condition and starts nothing, Tab focus and number hints, List view and Room view, open night by number key, Help, a date at her favourite place, Aria opens her own room, Esc; all eight open their rooms with the right figure; layout of every room at text 1.0, 1.25 and 1.5, night open and closed (on screen, clear of the face, names fit, no two options overlapping more than a fifth).
 - `tests/warm_hub_live.gd` (xvfb): pictures inside the real game, `/tmp/hub_live_<id>_{a,b}.png`, the list view and text 1.5 with high contrast.
 - `tests/warm_hub_shot.gd` (xvfb): each room alone with stand-in data (`tests/warm_hub_stub.gd`).
 - Passing on the merged branch: route, play, night, story, last_night, outfit, place_exit, warm_choices, warm_fx, warm_life.
@@ -150,10 +154,11 @@ Room lines are UI copy taken or adapted from Starchasers canon (`story/talk/dw_c
 
 - Flat placeholders give way to the room's stand-in on this page only; the date screen keeps the build thread's figures.
 - The list page stays one click away and is remembered, so nobody is stuck with a page they find harder to read.
-- No new fonts: Caveat for chalk and pages, Cinzel for Delia's tags, a heavier Nunito for Mara's tape.
+- No new fonts: Caveat for chalk and pages (and Martin's linen), Cinzel for Delia's tags and Aria's brass labels, a heavier Nunito in capitals for Mara's tape, Wilhelm's planks and Matilda's index slips.
+- The room ideas in `/mnt/project-files/jamjars/cq-our-place/redesign/` were followed where they fit the game's real options (go out, help, rest, the game together, the night). Where a plan option does not exist in the game (Aria's "tease", Matilda's "ask how she is"), the object stays as set dressing (the bell, the photo on the board).
 - Words on objects stop growing at text 1.25; the card carries the larger size.
 
-### Register rows (studio register LIC-042)
+### Register rows (studio register LIC-042, LIC-043)
 
 | id | asset | kind | source | license | status | into AI | notes |
 |---|---|---|---|---|---|---|---|
@@ -161,6 +166,8 @@ Room lines are UI copy taken or adapted from Starchasers canon (`story/talk/dw_c
 | OD-039 | Rooms for Clem, Delia, Charlotte, Mara (`scripts/warm/rooms/`) | design, code | Claude for Nero, 2026-12-07; objects from Nero's Starchasers canon | studio-owned | clear | n/a | Drawn in code. The bell, the board, Rosa's apron and plait, the misc. jar, the giant match, Gerald, THE LIST, letters to Nadir are Starchasers canon. |
 | OD-040 | Stand-in adult figures (`scripts/warm/hub_standin.gd`) | design, code | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | Faceless flat shadows, drawn in code; placeholders until the art desk's adult repaint. |
 | OD-041 | Room lines (hello, open, closed, caught, still, toy lines in each room) | text | adapted from Starchasers canon talk files (Nero's) | studio-owned | clear | n/a | Override per person with `const HUB` in `scripts/extra/<id>.gd`. |
+| OD-042 | Rooms for Wilhelm, Martin, Matilda, Aria (`scripts/warm/rooms/`) and option styles burned, cloth, index, brass | design, code | Claude for Nero, 2026-12-07; objects from this game's own data | studio-owned | clear | n/a | Drawn in code, no images. Generic objects (pegboard, coat hooks, chapel niches, cork board, padlock, chandelier, service bell, posters with no text). No layout, name or look of another game. |
+| OD-043 | Room lines for Wilhelm, Martin, Matilda, Aria | text | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | New lines in each room's `look()`; override with `const HUB`. |
 
 ## Redesign: the character is the interface (plan, 2026-12-07; built for the four new dates, see above)
 
@@ -221,4 +228,4 @@ Differences from the redesign files, to settle before building:
 3. After Nero picks a direction: a brief to the art desk for adult-proportioned figures and the four rooms, under the Switchboard lock, each with a provenance line.
 4. Retire `life_panel.gd` and its wrappers once the hubs are in a build; mark OD-036 as removed and add rows for the hubs and any new font.
 
-Status: built for Clem, Delia, Charlotte and Mara (section "The evening page" above; `hub_<id>.gd` became `rooms/room_<id>.gd`). Still to build: the rooms for Wilhelm, Martin, Matilda and Aria from the table above, then retire `life_panel.gd`.
+Status: built for all eight (section "The evening page" above; `hub_<id>.gd` became `rooms/room_<id>.gd`). Left: retire `life_panel.gd` once the build thread agrees the list page can lose the panels (OD-036), and the art desk brief for adult figures after Nero has seen the rooms.
