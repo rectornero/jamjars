@@ -65,3 +65,19 @@ The player character is written as an adult crewmate ("signed on just in time fo
 - [x] Settings: text size, reduce motion, high contrast, music volume
 - [x] Age gate, adult-only cast with evidence above
 - [ ] Hosting/price: not decided (prototype)
+
+## v0.4 (7 Dec, 16:45 UTC): merged with Our Place, endings, closer intimacy, games together
+- **Name (Nero, card 16:42):** the merged game is **Contrary Quest: Our Place**. The folder stays games/our-date for now so the merge doesn't break paths.
+- **Merge (Nero 16:26):** Our Place is ported whole as "Evenings with the crew" (scripts/place/, assets/place/, own save user://our_place.json). It is friendship-only for everyone. Romance stays only on the four verified adults (Wilhelm, Martin, Matilda, Aria at 24). Nero, Charlotte, Laura, Mara, Zephir and Lucene are never dateable.
+- **Endings (Nero 16:18, "different options lead to different results"), Claude's design:** every choice worth hearts also carries a tone (tender, bold or playful; extra/<id>.gd TONES). Each route has 5 endings:
+  - **Friends:** reach the last evening under FINALE_HEARTS (now 18).
+  - **Not yet:** the goodnight-kiss answer.
+  - **Three morning-after codas:** Stay, chosen by your most-used tone.
+  - That makes 20 endings in all, with an Endings gallery on the shelf and hints.
+  - "Start a new shore leave" resets hearts and routes, but keeps keepsakes, Postcards and found endings, so the 20 endings are the replay goal.
+- **FINALE_HEARTS 14 → 18:** a middling date alone now ends in friendship. Middling dates plus the favourite place and the games together reach Stay (tests/route_test.gd checks both).
+- **Games together (Nero 16:17):** one per dateable character: Aria In Step, Matilda Hold Still, Wilhelm Two Cups, Martin Sure Things. Each can be played once per route step. A game gives 0–3 hearts and 2 + hearts Postcards, counts as an evening, and never advances the route.
+- **Intimacy (Nero 16:17, "bland"):**
+  - A new interactive "Closer" beat (scripts/closer.gd) plays before Lights Out: three gestures with per-character reactions, a heartbeat that rises from 72 to 172 bpm, the vignette closing in, and a lamp going out.
+  - Lights Out now has a bouncing, rocking ship, a DO NOT DISTURB sign, a gag for each character (banner flips to CLOSED, padlock clicks, cups clink, bell dings) and a clock that spins from 23:52 to 06:15.
+  - All of it is our own device and nothing is explicit. The licence reasoning is unchanged from LIC-037.

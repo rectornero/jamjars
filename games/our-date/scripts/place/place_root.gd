@@ -374,7 +374,7 @@ func show_title() -> void:
 	bw.add_child(_button("The Little Contract", func(): show_gacha(func(): show_title()), "ghost"))
 	bw.add_child(_button("Settings", func(): show_settings(func(): show_title()), "ghost"))
 	bw.add_child(_button("Credits and licences", func(): show_credits(), "ghost"))
-	bw.add_child(_button("Back to Our Date", func(): _leave(), "ghost"))
+	bw.add_child(_button("Back to the title", func(): _leave(), "ghost"))
 	# crew lineup on the right
 	var x := 700.0
 	for id in ["aria", "nero", "charlotte"]:
@@ -1418,7 +1418,7 @@ func show_credits() -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); p.add_child(v)
 	v.add_child(_label("Credits and licences", 28, f_title, INK))
 	for line in [
-		"Evenings with the crew (from Contrary Quest: Our Place), the friendship side of Our Date. A Jam Jar prototype by Artache. Directed by Nero.",
+		"Evenings with the crew (from Contrary Quest: Our Place), the friendship side of Contrary Quest: Our Place. A Jam Jar prototype by Artache. Directed by Nero.",
 		"Characters, rooms, props and postcards from Contrary Quest: Starchasers (Artache). Pictures made with",
 		"ChatGPT Images on Nero's account (AI-generated art). Crew looks are the approved Starchasers redesign (11 Nov).",
 		"Original designs of the crew from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki.",

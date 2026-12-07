@@ -305,7 +305,8 @@ func _title() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var started: bool = int(save.get("evenings", 0)) > 0
-	v.add_child(_button("Continue" if started else "Begin", _begin, true, 24))
+	v.add_child(_button(("Continue dating" if started else "Dates (18+ romance)"), _begin, true, 22))
+	v.add_child(_button("Evenings with the crew (friends)", _crew_evenings, true, 20))
 	v.add_child(_button("Keepsake Capsule (free parody gacha)", _open_gacha))
 	v.add_child(_button("Your shelf and memories", _shelf))
 	v.add_child(_button("Settings", _settings))
@@ -318,6 +319,19 @@ func _title() -> void:
 	ver.autowrap_mode = TextServer.AUTOWRAP_OFF
 	ver.position = Vector2(16, 690)
 	root.add_child(ver)
+
+
+## The friendship layer (ported from Our Place): its own screens, save and music. Everyone is friendship only there.
+func _crew_evenings() -> void:
+	_clear()
+	_box = null
+	_music("")
+	var pr = load("res://scripts/place/place_root.gd").new()
+	pr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(pr)
+	pr.exit.connect(func():
+		_music_key = "-"
+		_title())
 
 
 func _begin() -> void:
