@@ -11,6 +11,7 @@ const LOOK := {
 	"rafi": {"coat": Color("#f2c46d"), "dark": Color("#3a3020"), "skin": Color("#c99470"), "h": 0.98, "hair": Color("#2b2222")},
 	"fairweather": {"coat": Color("#cfe9c4"), "dark": Color("#21301f"), "skin": Color("#f6cdb2"), "h": 1.08, "hair": Color("#c8a46a")},
 	"bea": {"coat": Color("#ffd3a8"), "dark": Color("#5a3a26"), "skin": Color("#e8b896"), "h": 0.66, "hair": Color("#7a4a2a")},
+	"ruth": {"coat": Color("#e8c99a"), "dark": Color("#3a3428"), "skin": Color("#f0d0bc"), "h": 0.94, "hair": Color("#bdb6c4")},
 	"dabney": {"coat": Color("#b6e0e6"), "dark": Color("#2a3a4a"), "skin": Color("#f3d6c4"), "h": 0.95, "hair": Color("#f4f0f4")},
 	"constance": {"coat": Color("#c7b6e6"), "dark": Color("#352a4a"), "skin": Color("#f0cfb4"), "h": 1.0, "hair": Color("#3a2a2a")},
 }
@@ -51,7 +52,7 @@ static func person(ci: CanvasItem, id: String, feet: Vector2, k := 1.0, phase :=
 		K.line(ci, foot, foot + Vector2(face * 9 * k, 0), ink, 4.0 * k, s + side * 7)
 	# coat (a trapezoid)
 	var cw := 17.0 * k
-	var bw := 24.0 * k if id in ["pell", "constance", "dabney"] else 21.0 * k
+	var bw := 24.0 * k if id in ["pell", "constance", "dabney", "ruth"] else 21.0 * k
 	var coat_pts := PackedVector2Array([sh + Vector2(-cw, 0), sh + Vector2(cw, 0), hip + Vector2(bw, h * 0.08), hip + Vector2(-bw, h * 0.08)])
 	K.shape(ci, coat_pts, coat, ink, 2.2 * k, s + 20)
 	if K.dk > 0.3:
@@ -87,7 +88,7 @@ static func person(ci: CanvasItem, id: String, feet: Vector2, k := 1.0, phase :=
 	# hair
 	var hair := _col(id, "hair")
 	match id:
-		"pell", "constance", "dabney":
+		"pell", "constance", "dabney", "ruth":
 			K.circle(ci, head + Vector2(-face * 6 * k, -6 * k), hr * 0.75, hair, ink, 1.5 * k, s + 71, 10)
 		"bea":
 			K.circle(ci, head + Vector2(-hr, 2 * k), 5 * k, hair, ink, 1.4 * k, s + 72, 8)

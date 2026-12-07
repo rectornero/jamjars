@@ -11,7 +11,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const SET := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://contrary_walk.json"
-const VERSION := "0.5"
+const VERSION := "0.6"
 
 var body_font: Font = preload("res://assets/fonts/PatrickHand-Regular.ttf")
 var title_font: Font = preload("res://assets/fonts/GloriaHallelujah.ttf")
@@ -117,7 +117,7 @@ func _audio() -> void:
 		_music_dark.stream = md
 		_music_dark.play()
 	for n in ["step", "note", "tie", "wrong", "truth", "door", "page",
-			"voice_ned", "voice_pell", "voice_okafor", "voice_rafi", "voice_fairweather", "voice_bea", "voice_constance"]:
+			"voice_ned", "voice_pell", "voice_okafor", "voice_rafi", "voice_fairweather", "voice_bea", "voice_constance", "voice_ruth"]:
 		var s = _try_load("res://assets/audio/%s.wav" % n)
 		if s:
 			var p := AudioStreamPlayer.new()
@@ -494,6 +494,9 @@ func _new_run() -> void:
 func _continue() -> void:
 	state = WS.new()
 	state.from_dict(save.run)
+	_resume_dawn = true
+	_pieces_at_dawn = int(save.run.get("dawn_pieces", state.pieces.size()))
+	_truths_at_dawn = int(save.run.get("dawn_truths", state.truths.size()))
 	street.state = state
 	street.ned_x = S.HOME_X + 60.0
 	dk_target = state.darkness()
@@ -503,6 +506,7 @@ func _continue() -> void:
 
 # --- The walk ---------------------------------------------------------------
 
+var _resume_dawn := false
 var _pieces_at_dawn := 0
 var _truths_at_dawn := 0
 
@@ -510,8 +514,10 @@ var _truths_at_dawn := 0
 func _morning() -> void:
 	mode = "card"
 	_new_today = 0
-	_pieces_at_dawn = state.pieces.size()
-	_truths_at_dawn = state.truths.size()
+	if not _resume_dawn:
+		_pieces_at_dawn = state.pieces.size()
+		_truths_at_dawn = state.truths.size()
+	_resume_dawn = false
 	_clear_overlay()
 	_dim(0.35)
 	var p := _paper(overlay, Rect2(290, 150, 700, 380), Color("#fffaf0"), 34)
@@ -581,7 +587,8 @@ func _refresh_hud() -> void:
 	elif S.PEOPLE.has(street.near):
 		prompt.text = "E: talk to %s" % S.PEOPLE[street.near].name
 	else:
-		prompt.text = "E: %s (%s)" % [S.SPOTS[street.near].verb, S.SPOTS[street.near].name]
+		var lb: Dictionary = S.label(street.near, state.day)
+		prompt.text = "E: %s (%s)" % [lb.verb, lb.name]
 
 
 func _interact(id: String) -> void:
@@ -684,7 +691,7 @@ func _go_home() -> void:
 	v.add_child(_label("Home", 40, true))
 	var unseen := 0
 	for id in S.PEOPLE:
-		if not state.talked_today.has(id):
+		if S.present(id, state.truths) and not state.talked_today.has(id):
 			unseen += 1
 	var t := "Go in and end day %d?" % state.day
 	if unseen > 0:
@@ -710,11 +717,13 @@ func _evening() -> void:
 	v.add_child(_label("Evening, day %d" % day, 40, true))
 	if new_pieces.is_empty() and new_truths.is_empty():
 		v.add_child(_label(["Walked. Came home. Nothing new. That's the Row for you.", "Nothing new today. Which is its own kind of new, lately.", "Nothing new. I keep looking anyway."][mini(state.truths.size() / 2, 2)], 24))
-	for pid in new_pieces.slice(0, 5):
+	for pid in new_pieces.slice(0, 6):
 		var txt: String = S.PIECES[pid].text
 		if txt.length() > 90:
 			txt = txt.substr(0, 88) + "..."
 		v.add_child(_label("· %s: %s" % [S.PIECES[pid].who, txt], 20))
+	if new_pieces.size() > 6:
+		v.add_child(_label("...and %d more in the notebook." % (new_pieces.size() - 6), 20))
 	for tid in new_truths:
 		v.add_child(_label("Today I found out: %s." % S.truth(tid).title, 22, false, Color("#c2243b")))
 	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -724,6 +733,8 @@ func _evening() -> void:
 
 func _save_run() -> void:
 	save["run"] = state.to_dict()
+	save.run["dawn_pieces"] = _pieces_at_dawn
+	save.run["dawn_truths"] = _truths_at_dawn
 	_save()
 
 
@@ -751,7 +762,9 @@ func _notebook() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	sc.add_child(grid)
 	if state.pieces.is_empty():
-		grid.add_child(_label("Nothing yet. Talk to people; read the board.", 22))
+		var none := _label("Nothing yet. Talk to people; read the board.", 22)
+		none.custom_minimum_size.x = 780
+		grid.add_child(none)
 	for pid in state.pieces:
 		var pc: Dictionary = S.PIECES[pid]
 		var used := false

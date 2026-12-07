@@ -59,6 +59,17 @@ func meet(who: String) -> Dictionary:
 
 
 func _meet(who: String) -> Dictionary:
+	if who == "event":
+		var key := "event:%d" % day
+		if S.EVENTS.has(day) and not said.has(key):
+			said[key] = true
+			talked_today[who] = true
+			var ev: Dictionary = S.EVENTS[day]
+			var ep: String = ev.get("piece", "")
+			if ep != "" and not pieces.has(ep):
+				pieces.append(ep)
+			return {"say": ev.say, "piece": ep, "new": true}
+		return {"say": [["ned", "Nothing more to see. I looked twice."]], "piece": "", "new": false}
 	var table: Dictionary = S.LINES if S.LINES.has(who) else S.SPOT_LINES
 	var lines: Array = table.get(who, [])
 	if not talked_today.has(who):
@@ -91,6 +102,8 @@ func _filler(who: String) -> Array:
 func has_new(who: String) -> bool:
 	if talked_today.has(who):
 		return false
+	if who == "event":
+		return S.EVENTS.has(day) and not said.has("event:%d" % day)
 	var table: Dictionary = S.LINES if S.LINES.has(who) else S.SPOT_LINES
 	var lines: Array = table.get(who, [])
 	for i in lines.size():
@@ -155,7 +168,7 @@ func pebbles_earned() -> Dictionary:
 	var why := ["12 for the walk", "%d for %d truths" % [3 * truths.size(), truths.size()]]
 	if ending == "tell" or ending == "pin":
 		n += 6
-		why.append("6 for telling")
+		why.append("6 for speaking up")
 	var quick := clampi(14 - day, 0, 6)
 	if quick > 0:
 		n += quick

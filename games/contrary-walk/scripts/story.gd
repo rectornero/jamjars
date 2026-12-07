@@ -13,6 +13,7 @@ const PEOPLE := {
 	"fairweather": {"name": "Mr. Gideon Fairweather", "x": 1720.0, "role": "chair of the Committee"},
 	"bea": {"name": "Bea", "x": 2180.0, "role": "chalk artist, aged eleven"},
 	"constance": {"name": "Constance", "x": 2560.0, "role": "walks Pudding"},
+	"ruth": {"name": "Ruth Hollis", "x": 2770.0, "role": "Mr. Hollis's sister", "after": "never_went"},
 }
 const RAFI_X := [900.0, 1480.0, 2020.0, 1080.0, 2380.0, 1960.0, 760.0, 1400.0]
 
@@ -39,6 +40,8 @@ const PIECES := {
 	"pudding": {"who": "Constance", "text": "Pudding pulls to No. 9's back hedge every single day and digs like she's found treasure."},
 	"carpet": {"who": "Bea", "text": "Bea's chalk: a man in a straw hat carrying a rolled-up carpet into No. 9's garden. \"In March. At night. I couldn't sleep.\""},
 	# Pieces that lead nowhere (the Row is full of them).
+	"ruth_pension": {"who": "Ruth Hollis", "text": "Arthur Hollis's pension is still paid out every month. Ruth rang the office. Someone is collecting it, and it isn't Arthur."},
+	"marmalade": {"who": "Lamppost flyer", "text": "LOST: Marmalade, ginger, answers to nothing. Bea's Queen of No. 6 is black, so not her."},
 	"gerald": {"who": "Mr. Okafor", "text": "His sourdough starter is called Gerald. Gerald is eleven years old."},
 	"roses": {"who": "Mrs. Pell", "text": "Her roses won Best in Row for the fifth year running. The judge is Mr. Fairweather."},
 	"newsletter": {"who": "Mr. Fairweather", "text": "\"The Linden Row Newsletter, every Friday! Typed by hand, the old way.\""},
@@ -54,7 +57,7 @@ const TRUTHS := [
 		"pairs": [["sister_moved", "sister_asking"], ["fair_postcard", "sister_asking"]],
 		"text": "Mr. Hollis's sister hasn't heard from him since winter. The only person who says he moved to Saltby is Mr. Fairweather."},
 	{"id": "pension", "title": "The monthly donation",
-		"pairs": [["forwarding", "donation"]],
+		"pairs": [["forwarding", "donation"], ["ruth_pension", "donation"]],
 		"text": "£412 a month is a pension. Mr. Hollis's money still arrives at No. 9, goes to Mr. Fairweather, and comes out the other side as an 'anonymous donation'."},
 	{"id": "buying", "title": "Who buys the Row",
 		"pairs": [["abara_letter", "homes_ltd"]],
@@ -142,6 +145,21 @@ const LINES := {
 			["ned", "A straw hat."],
 			["bea", "A boater. Mum says it's called a boater. Only one man on the Row wears one."]]},
 	],
+	"ruth": [
+		{"day": 1, "after": ["never_went"], "piece": "ruth_pension", "say": [
+			["ruth", "You're Ned? Mr. Okafor said you'd been asking about my brother."],
+			["ruth", "Ruth. Ruth Hollis. I came back because nobody on this street will give me a straight answer."],
+			["ruth", "His pension still goes out every month. I rang the office. Someone is collecting it, and it isn't Arthur."]]},
+		{"day": 1, "after": ["buying"], "say": [
+			["ruth", "The man from the Committee offered to buy No. 9 off me. \"Arthur would want it kept lovely,\" he said."],
+			["ruth", "Arthur hated that word. He said it was what people say when they've stopped looking."]]},
+		{"day": 1, "after": ["typed"], "say": [
+			["ruth", "Arthur wrote to me every Christmas. By hand, in green ink, very badly."],
+			["ruth", "Mr. Fairweather says he gets postcards. Arthur never typed a word in his life."]]},
+		{"day": 1, "after": ["hedge"], "say": [
+			["ruth", "I'm staying until somebody digs. I've brought a flask. I've brought two."],
+			["ned", "I'll bring a third."]]},
+	],
 	"constance": [
 		{"day": 1, "piece": "same_walk", "say": [
 			["constance", "Same walk as you, Ned. Twice round the Row. Different speed."],
@@ -171,6 +189,8 @@ const REACTIONS := {
 	"bea": {
 		"buying": [["bea", "Mum got a letter. She cried and then she laughed and then she put it in the bin and then she took it out of the bin."]],
 		"hedge": [["bea", "I washed the carpet drawing off. Mum said I should. I drew it again on paper. Just in case someone asks."]]},
+	"ruth": {
+		"pension": [["ruth", "A donation. My brother's money, pinned to a noticeboard as a donation."]]},
 	"constance": {
 		"buying": [["constance", "He offered for No. 8 on Tuesday. \"Before prices drop,\" he said. Prices of what, I said. He just smiled."]],
 		"hedge": [["constance", "Pudding's been right all along, hasn't she. She usually is. I should listen to her more."]]},
@@ -183,6 +203,7 @@ const FILLERS := {
 	"rafi": [["Nothing for you, Mr. Lark.", "Lovely day for a round.", "Seven years on this round and I've never once been rained on. Not natural, is it?"], ["Nothing for you. Plenty for Mr. Fairweather.", "Heavy bag today."], ["I've stopped delivering to No. 9.", "I just leave it at the gate. Feels wrong to go in."]],
 	"fairweather": [["Lovely day, Ned!", "Have you read Friday's newsletter?", "Hedges trimmed to regulation, Ned? Ha! Only joking. Mostly."], ["Lovely day, Ned. Lovely.", "You do walk past my house a great deal."], ["Lovely day.", "Lovely, lovely, lovely day."]],
 	"bea": [["I'm drawing the clouds.", "That one's a duck.", "I drew you. You're the one walking. You're always walking."], ["I'm drawing the windows.", "Some of them watch back."], ["I'm not drawing today.", "Mum says to stay in the front garden."]],
+	"ruth": [["Still waiting for the Committee to ring me back.", "They won't, will they."], ["I've left four messages at the Hall.", "Mr. Fairweather is always \"just out\"."], ["I'm not going home without him.", "Whatever \"him\" turns out to mean."]],
 	"constance": [["Twice round, Ned.", "Pudding says hello. With her whole body.", "We met a squirrel. It went badly for the squirrel's dignity."], ["Once round today.", "Pudding won't settle."], ["We're not walking past No. 9 any more.", "Pudding won't. So I won't."]],
 }
 
@@ -251,6 +272,38 @@ const THOUGHTS := [
 const WRONG := [
 	"Those two don't touch.", "I'm seeing shapes in clouds.", "Hm. No. That's just the Row being the Row.",
 	"Bread and ducks. No.", "If I squint, maybe. I won't squint.", "The string won't hold that."]
+
+
+## Something different on the Row each day (a turn, not a date). Day 1 is meant to be boring.
+const EVENTS := {
+	2: {"x": 870.0, "name": "A balloon in the tree", "verb": "Look", "kind": "balloon",
+		"say": [["ned", "A red balloon caught in the tree. Somebody's birthday."], ["ned", "Somebody's not-birthday, now. It'll be there for weeks."]]},
+	3: {"x": 760.0, "name": "A flyer on the lamppost", "verb": "Read", "kind": "flyer", "piece": "marmalade",
+		"say": [["ned", "LOST: Marmalade. Ginger. Answers to nothing."], ["ned", "Bea's Queen of No. 6 is black. So not her. Probably not anything."]]},
+	4: {"x": 1010.0, "name": "A van outside No. 4", "verb": "Look", "kind": "van",
+		"say": [["ned", "A white van: LINDEN ROW HOMES LTD. Two men carry the Abaras' piano out of No. 4."], ["ned", "Nobody plays it on the way out. You'd think somebody would."]]},
+	5: {"x": 1660.0, "name": "A banner on the Hall", "verb": "Read", "kind": "banner",
+		"say": [["ned", "A new banner on the Hall: LINDEN ROW, LOVELIEST ROW SEVEN YEARS RUNNING."], ["ned", "Seven years. Seven ducks. I've started counting everything."]]},
+	6: {"x": 2170.0, "name": "A skip outside No. 7", "verb": "Look", "kind": "skip",
+		"say": [["ned", "A skip outside No. 7. Somebody's whole kitchen is in it."], ["ned", "On top, a shoebox of letters. All typed. I don't need to read them. I read one anyway."]]},
+	7: {"x": 2940.0, "name": "Smoke behind No. 9", "verb": "Look", "kind": "smoke",
+		"say": [["ned", "Smoke from behind No. 9. Someone's burning paper."], ["ned", "It smells of envelopes. Brown ones. The official kind."]]},
+}
+
+
+static func present(id: String, truths: Array) -> bool:
+	var need: String = PEOPLE[id].get("after", "")
+	return need == "" or truths.has(need)
+
+
+## Name and verb for anything Ned can walk up to (a person, a spot or the day's event).
+static func label(id: String, day: int) -> Dictionary:
+	if PEOPLE.has(id):
+		return {"name": PEOPLE[id].name, "verb": "talk to"}
+	if id == "event":
+		var e: Dictionary = EVENTS.get(day, {})
+		return {"name": e.get("name", ""), "verb": e.get("verb", "Look")}
+	return {"name": SPOTS[id].name, "verb": SPOTS[id].verb}
 
 
 static func person_x(id: String, day: int, truths := 0) -> float:

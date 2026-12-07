@@ -33,11 +33,13 @@ func _process(_d: float) -> bool:
 		_check(main.mode == "card", "morning card")
 		main._close_to_walk()
 		_check(main.mode == "walk", "walking")
-		var ids: Array = ["pell", "rafi", "okafor", "board", "fairweather", "bea", "constance", "no9", "bench"]
+		var ids: Array = ["pell", "rafi", "okafor", "board", "fairweather", "bea", "constance", "ruth", "no9", "bench", "event"]
 		var guard := 0
 		while not main.state.all_known() and guard < 20:
 			guard += 1
 			for id in ids:
+				if (id == "ruth" and not main.state.knows("never_went")) or (id == "event" and not main.S.EVENTS.has(main.state.day)):
+					continue
 				main.street.ned_x = main.street.x_of(id)
 				main.street.update(0.016, 0.0)
 				_check(main.street.near == id, "near " + id + " got " + main.street.near)

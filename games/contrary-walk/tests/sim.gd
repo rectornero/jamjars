@@ -17,7 +17,7 @@ func _initialize() -> void:
 		var stuck := 0
 		for run in 300:
 			var st = WS.new()
-			var ids: Array = S.PEOPLE.keys() + ["board", "no9", "bench"]
+			var ids: Array = S.PEOPLE.keys() + ["board", "no9", "bench", "event"]
 			while not st.all_known() and st.day < 60:
 				var met := 0
 				for id in ids:

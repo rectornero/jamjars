@@ -31,10 +31,15 @@ var thought_seen := {}   # index -> day it was thought
 func targets() -> Array:
 	var out := []
 	for id in S.PEOPLE:
+		if not S.present(id, state.truths):
+			continue
 		out.append({"id": id, "x": S.person_x(id, state.day, state.truths.size()), "kind": "person", "name": S.PEOPLE[id].name})
 	for id in S.SPOTS:
 		if state.spot_open(id):
 			out.append({"id": id, "x": S.SPOTS[id].x, "kind": "spot", "name": S.SPOTS[id].name, "verb": S.SPOTS[id].verb})
+	if S.EVENTS.has(state.day):
+		var e: Dictionary = S.EVENTS[state.day]
+		out.append({"id": "event", "x": e.x, "kind": "spot", "name": e.name, "verb": e.verb})
 	return out
 
 
@@ -137,6 +142,7 @@ func _draw() -> void:
 		K.line(self, Vector2(x, FEET - 26), Vector2(x - 8, FEET + 18), Color(K.c("ink"), 0.25), 1.0, x)
 	_buildings()
 	_wires()
+	_event()
 	_chalk()
 	_pond()
 	_people()
@@ -277,6 +283,43 @@ func _buildings() -> void:
 			draw_circle(Vector2(lx, GROUND - 199), 30.0, Color(1, 0.85, 0.4, 0.08 + K.dk * 0.08))
 
 
+## The day's walk event, drawn in the street.
+func _event() -> void:
+	if not S.EVENTS.has(state.day):
+		return
+	var e: Dictionary = S.EVENTS[state.day]
+	var x: float = e.x
+	var ink := K.c("ink")
+	match e.kind:
+		"balloon":
+			var b := Vector2(x, GROUND - 230 + (0.0 if still else sin(t * 1.3) * 4.0))
+			K.line(self, b + Vector2(0, 22), Vector2(x + 6, GROUND - 160), ink, 1.2, 7001)
+			K.ellipse(self, b, 16, 21, K.c("red"), ink, 1.8, 7002)
+		"flyer":
+			K.rect(self, Rect2(x - 15, GROUND - 120, 30, 38), K.c("paper"), ink, 1.4, 7010)
+			K.circle(self, Vector2(x, GROUND - 106), 7, Color("#f2a55a").lerp(Color("#5a3a20"), K.dk), ink, 1.2, 7011, 9)
+			K.line(self, Vector2(x - 9, GROUND - 92), Vector2(x + 9, GROUND - 92), ink, 1.0, 7012)
+		"van":
+			var vr := Rect2(x - 90, GROUND - 70, 170, 80)
+			K.rect(self, vr, Color("#f4f4f0").lerp(Color("#5a5a5a"), K.dk), ink, 2.2, 7020)
+			K.rect(self, Rect2(x + 80, GROUND - 46, 40, 56), Color("#f4f4f0").lerp(Color("#5a5a5a"), K.dk), ink, 2.2, 7021)
+			K.rect(self, Rect2(x + 86, GROUND - 40, 26, 20), K.c("window"), ink, 1.4, 7022)
+			K.circle(self, Vector2(x - 50, GROUND + 12), 14, Color("#333333"), ink, 1.8, 7023, 10)
+			K.circle(self, Vector2(x + 90, GROUND + 12), 14, Color("#333333"), ink, 1.8, 7024, 10)
+			K.text(self, font, Vector2(x - 80, GROUND - 30), "L.R. HOMES LTD", 16, ink)
+		"banner":
+			K.rect(self, Rect2(x - 120, GROUND - 290, 220, 36), Color("#fbe7b5").lerp(Color("#5a5040"), K.dk), ink, 1.8, 7030)
+			K.text(self, font, Vector2(x - 110, GROUND - 266), "LOVELIEST ROW, 7 YEARS!", 15, K.c("red"))
+		"skip":
+			K.shape(self, PackedVector2Array([Vector2(x - 70, GROUND - 40), Vector2(x + 70, GROUND - 40), Vector2(x + 55, GROUND + 14), Vector2(x - 55, GROUND + 14)]), Color("#e0a040").lerp(Color("#4a3a20"), K.dk), ink, 2.0, 7040)
+			K.rect(self, Rect2(x - 40, GROUND - 66, 30, 28), Color("#ffffff").lerp(Color("#555555"), K.dk), ink, 1.4, 7041)
+			K.rect(self, Rect2(x + 4, GROUND - 58, 40, 20), Color("#c9a77a"), ink, 1.4, 7042)
+		"smoke":
+			for i in 5:
+				var py := GROUND - 60.0 - i * 34.0 - (0.0 if still else fmod(t * 14.0, 34.0))
+				K.circle(self, Vector2(x + sin(i * 1.7 + t * 0.5) * 12.0, py), 16.0 + i * 5.0, Color(0.55, 0.52, 0.56, 0.55 - i * 0.08), Color(K.c("ink"), 0.3), 1.2, 7050 + i, 10)
+
+
 func _wires() -> void:
 	var ink := K.c("ink")
 	var poles := [500.0, 1300.0, 2100.0, 2900.0]
@@ -333,6 +376,8 @@ func _pond() -> void:
 
 func _people() -> void:
 	for id in S.PEOPLE:
+		if not S.present(id, state.truths):
+			continue
 		var x: float = S.person_x(id, state.day, state.truths.size())
 		var face := 1 if ned_x > x else -1
 		var bob := 0.0 if still else sin(t * 2.0 + x) * 1.5
@@ -346,13 +391,15 @@ func _people() -> void:
 			_marker(id, S.SPOTS[id].x, 120.0 if id != "board" else 150.0)
 	if state.spot_open("home"):
 		_marker("home", S.HOME_X, 230.0)
+	if S.EVENTS.has(state.day):
+		_marker("event", S.EVENTS[state.day].x, 170.0)
 
 
 func _marker(id: String, x: float, h: float) -> void:
 	var ink := K.c("ink")
 	var top := Vector2(x, FEET - h - 12.0 + (0.0 if still else sin(t * 3.0 + x) * 3.0))
 	if id == near:
-		var label: String = (S.PEOPLE[id].name if S.PEOPLE.has(id) else S.SPOTS[id].name)
+		var label: String = S.label(id, state.day).name
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 20
 		K.rect(self, Rect2(top + Vector2(-w * 0.5, -34), Vector2(w, 28)), K.c("paper"), ink, 1.8, int(x) + 50)
 		K.text(self, font, top + Vector2(-w * 0.5 + 10, -14), label, 18, ink)

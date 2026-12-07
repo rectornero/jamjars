@@ -137,7 +137,7 @@ print("ok", sorted(os.listdir(OUT)))
 
 # voice blips: a short three-syllable mumble per person (pitch and colour differ), played as each line opens
 VOICES = {"ned": (118, 0.9), "pell": (232, 1.1), "okafor": (104, 0.8), "rafi": (150, 1.0),
-          "fairweather": (170, 1.3), "bea": (330, 1.2), "constance": (205, 0.95)}
+          "fairweather": (170, 1.3), "bea": (330, 1.2), "constance": (205, 0.95), "ruth": (215, 0.85)}
 for who, (f0, bright) in VOICES.items():
     parts = []
     rng = np.random.default_rng(len(who))
