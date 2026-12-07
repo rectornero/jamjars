@@ -359,7 +359,8 @@ func show_title() -> void:
 	bw.add_child(_button("The Little Contract", func(): show_gacha(func(): show_title()), "ghost"))
 	bw.add_child(_button("Settings", func(): show_settings(func(): show_title()), "ghost"))
 	bw.add_child(_button("Credits and licences", func(): show_credits(), "ghost"))
-	bw.add_child(_button("Quit", func(): get_tree().quit(), "ghost"))
+	if not OS.has_feature("web"):
+		bw.add_child(_button("Quit", func(): get_tree().quit(), "ghost"))
 	# crew lineup on the right
 	var x := 700.0
 	for id in ["aria", "nero", "charlotte"]:
