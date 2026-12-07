@@ -87,3 +87,8 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* **the second ledger**: the ship is delayed a week (a rudder and a goat), so Laura keeps the Desk open for days 15-21: five requests, two "?" facts per card, seven new morning notes, doodles on days 18, 20 and 21. Laura's last page and her Gold Star move to the end of day 21. The ledger has two tabs and opens on the second once the first is done.
 - *provisional:* six more requests (64 in all), one more crossed-out (NOT a singer: the parrot copies songs). Laura's desk tips (10) now show on every free counter page.
 - Fixed (QA thread's report): hover outlines no longer leave a lambda holding a freed node (connected to the outline's own show/hide), and the evening's letter and stamp tweens belong to their nodes. `tests/mash.gd` clicks randomly through the real input path: the jar's own screens are now silent; the remaining "Lambda capture" noise comes from the kit panel's card-flight tween (jj_gacha_panel.gd, tween_method capturing the card), fixed by the QA thread in the kit (commit 7333fc3, synced, includes the Lumens confirm); mash now prints no errors.
+
+## v1.0.1 (17:51 UTC, last minutes before the 19:00 Rome stop)
+- 8 more requests (72 total): bell tower rope, eel traps, twins' lullaby, goose parade, forge lunch, library cat (NOT strong), cellar barrels, kite day. Givers renamed where they clashed with adventurers (Nell, Pip, Rosa): Fisher Corra, Alderman Pell, Mother Lise; the barrels go to Innkeeper Bea's inn, which already has a cellar.
+- 3 more kind endings for wrong matches (MISMATCH_END).
+- Tests: puzzle_test PASS, sim 300/300 unique solutions, fuzz done without errors.

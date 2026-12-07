@@ -397,6 +397,38 @@ const REQUESTS := [
 		"text": "Someone {gentle}. NOT {!singer}: he copies every song and never stops.",
 		"needs": ["gentle"], "avoid": "singer", "place": "",
 		"thanks": "A quiet day. The parrot learned one new word: 'logged'. I don't know where he got it."},
+	{"id": "bell_rope", "giver": "Sexton Arlo", "title": "Fix the bell tower rope",
+		"text": "The rope snapped mid-chime. Someone {nimble} and {strong} to climb and splice it. It's {place}.",
+		"needs": ["nimble", "strong"], "place": "heights",
+		"thanks": "The bell rings again. It rang a little early on the first try, which woke the whole street. Sorry, street."},
+	{"id": "eel_trap", "giver": "Fisher Corra", "title": "Check the eel traps",
+		"text": "Someone {swimmer} and {clever} to fix the knots under the jetty. It's {place}.",
+		"needs": ["swimmer", "clever"], "place": "water",
+		"thanks": "All traps knotted, one eel very offended. We let him go. He'll write."},
+	{"id": "lullaby", "giver": "Mother Lise", "title": "Sing the twins to sleep",
+		"text": "Two babies, zero naps. Someone {singer} and {gentle}. The nursery is {place} after sundown.",
+		"needs": ["singer", "gentle"], "place": "dark",
+		"thanks": "Both asleep by the second verse. I fell asleep by the third. Thank you, truly."},
+	{"id": "goose_parade", "giver": "Alderman Pell", "title": "Lead the goose parade",
+		"text": "The geese walk the high street every spring. Someone {animals} and {charmer} to wave. It's {place}.",
+		"needs": ["animals", "charmer"], "place": "crowds",
+		"thanks": "Forty geese, one straight line, zero bites. The Alderman cried a little."},
+	{"id": "smithy_lunch", "giver": "Smith Hedda", "title": "Bring lunch to the forge",
+		"text": "My apprentices forget to eat. Someone {cook}, who doesn't mind it {place}.",
+		"needs": ["cook"], "place": "noise",
+		"thanks": "Stew at noon, and the apprentices said please. I didn't know they knew the word."},
+	{"id": "library_cat", "giver": "Librarian Odo", "title": "Find the library cat",
+		"text": "Whiskers is somewhere in the stacks. Someone {gentle}. NOT {!strong}: the shelves are old.",
+		"needs": ["gentle"], "avoid": "strong", "place": "",
+		"thanks": "Whiskers was in the Poetry section, under 'Naps'. Every shelf still standing."},
+	{"id": "cellar_wine", "giver": "Innkeeper Bea", "title": "Count the cellar barrels",
+		"text": "Someone {clever} to tally the barrels before the spring fair. It's {place} down there.",
+		"needs": ["clever"], "place": "dark",
+		"thanks": "Forty-one barrels, one of them empty and labelled 'not me'. Interesting."},
+	{"id": "kite_day", "giver": "Schoolteacher Mina", "title": "Help with kite day",
+		"text": "Twenty children, twenty kites, one tree. Someone {nimble} and {brave}. It's {place}.",
+		"needs": ["nimble", "brave"], "place": "heights",
+		"thanks": "Nineteen kites rescued. The twentieth lives in the tree now. It seems happy."},
 ]
 
 # What goes wrong, gently. {a} = adventurer, {g} = giver.
@@ -433,7 +465,7 @@ const AVOID := {
 	"swimmer": "{a} jumped in. Nobody asked for jumping in.",
 	"animals": "{a} made friends with every animal in sight, and they all followed {a} home.",
 }
-const MISMATCH_END := ["{g} sent a kind note anyway.", "Nobody minded much. It's Dimwick.", "Laura made a small note to do better. Then a smaller note not to worry.",
+const MISMATCH_END := ["{g} said it was the thought that counted, and the thought was lovely.", "{a} apologised with a pie. The pie helped.", "Laura wrote it down. Then drew a small flower next to it, so the page wouldn't feel bad.", "{g} sent a kind note anyway.", "Nobody minded much. It's Dimwick.", "Laura made a small note to do better. Then a smaller note not to worry.",
 	"{g} says next time, maybe. Laura wrote 'maybe' in pencil.", "There was tea afterwards, which helped.", "Everyone agreed it would make a good story later."]
 
 # Laura's notes, one per ledger day (the campaign). Starchasers canon voice: precise, warm, logs everything.
