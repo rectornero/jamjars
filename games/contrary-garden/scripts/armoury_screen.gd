@@ -33,7 +33,7 @@ func setup(main) -> void:
 	for n in ["backdrop", "crate", "crate_closed", "price_tag", "quartermaster_bust"]:
 		tex[n] = load("res://assets/armoury/armoury_%s.png" % n)
 	tabs = HBoxContainer.new()
-	tabs.position = Vector2(40, 104)
+	tabs.position = Vector2(40, 98)
 	tabs.add_theme_constant_override("separation", 8)
 	add_child(tabs)
 	for t in [["plants", "Plant ammunition"], ["flowers", "Flower ammunition"], ["sell", "Requisition hardware"]]:
@@ -42,7 +42,7 @@ func setup(main) -> void:
 	var back = m._button(tabs, "Back to the front", 17)
 	back.pressed.connect(func(): visible = false; m._refresh())
 	sell_box = ScrollContainer.new()
-	sell_box.position = Vector2(60, 170)
+	sell_box.position = Vector2(60, 196)
 	sell_box.size = Vector2(560, 380)
 	sell_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(sell_box)
@@ -185,7 +185,7 @@ func _draw() -> void:
 	draw_multiline_string(m.body, box.position + Vector2(12, 44), "\"%s\"" % line, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24, 13, 5, BONE)
 	if mode == "sell":
 		draw_rect(Rect2(48, 160, 584, 400), Color(INK, 0.78))
-		_text(Vector2(60, 154), "Hardware for requisition (a sale uses one gesture)", m.rocker, 16, Color("#f1d6ff"))
+		_text(Vector2(60, 184), "Hardware for requisition (a sale uses one gesture)", m.rocker, 16, Color("#f1d6ff"))
 	else:
 		var st := _stock()
 		for i in st.size():
@@ -209,7 +209,8 @@ func _draw() -> void:
 			if contraband:
 				_text(r.position + Vector2(r.size.x / 2, r.size.y + 18), "contraband", m.body, 12, BLOOD, true)
 			_text(r.position + Vector2(r.size.x / 2, r.size.y + (32 if contraband else 18)), "in bag: %d" % m.g.seeds.get(sp, 0), m.body, 11, Color(INK, 0.8), true)
-		_text(Vector2(60, 156), "Sell hardware for requisition notes, then click a crate: one seed. Buying uses no gesture.", m.body, 14, INK)
+		draw_rect(Rect2(48, 160, 590, 26), Color(BONE, 0.88))
+		_text(Vector2(60, 178), "Sell hardware for requisition notes, then click a crate: one seed. Buying uses no gesture.", m.body, 14, INK)
 	if stamp_t > 0:
 		var a := minf(1.0, stamp_t * 3.0)
 		var word := "REQUISITIONED" if mode == "sell" else "AMMUNITION"

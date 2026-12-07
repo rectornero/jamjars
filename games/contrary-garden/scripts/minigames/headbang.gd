@@ -5,7 +5,7 @@ extends "res://scripts/minigames/mg_base.gd"
 
 const START_BPM := {"doom": 60.0, "epic": 160.0, "pit": 180.0, "grim": 200.0}
 const LENGTH := 20.0
-const CLIMB := 0.35           # the tempo ends 35% faster than it starts
+const CLIMB := 0.25           # the tempo ends 25% faster than it starts (v0.8: 35% was brutal for Grim)
 const COUNT := 4
 
 var ty := "pit"

@@ -751,13 +751,35 @@ func _draw_title_bg() -> void:
 			c.draw_texture_rect(ft, Rect2(x, horizon - 34, 123, 45), false)
 			x += 123
 	# the hero: a painted sheet in a thorn frame
-	var sp := "rose"
-	var sheet := _paint("res://assets/concept/sheet_%s.webp" % sp)
+	# v0.8: the hero sheet cycles through every species, 7 s each, with a short crossfade
+	var cyc := t_total / 7.0
+	var idx := int(cyc) % D.SPECIES_ORDER.size()
+	var fade := clampf((cyc - floorf(cyc) - 0.88) / 0.12, 0.0, 1.0)
+	var sheet := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[idx])
 	if sheet != null:
 		var r := Rect2(660, 36, 570, 380)
 		var pn := SkinT.panel("dark", 0)
 		pn.draw(c.get_canvas_item(), r.grow(14))
 		c.draw_texture_rect(sheet, r, false)
+		if fade > 0.0:
+			var nxt := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[(idx + 1) % D.SPECIES_ORDER.size()])
+			if nxt != null:
+				c.draw_texture_rect(nxt, r, false, Color(1, 1, 1, fade))
+	c.draw_string(rocker, Vector2(420, 670), "Press T for the Shed's games", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
+	# v0.8: your grandest known form of each plant, rocking on the soil (silhouettes until met)
+	var keep_cv = cv
+	cv = c
+	for i in D.PLANTS.size():
+		var spn: String = D.PLANTS[i]
+		var best := "S"
+		for f in ["A", "B", "AF", "BF", "W"]:
+			if _known(D.SPECIES[spn].forms[f]):
+				best = f
+		var pc := {"type": "plant", "species": spn, "form": best, "graft": "", "scars": 1 if best.ends_with("F") else 0, "water": 2, "still": 0}
+		sil = best == "S" and not _known(D.SPECIES[spn].forms["S"]) and save.years == 0
+		_draw_plant(Vector2(792 + i * 84, 672), pc, 1.12, 0.0 if reduce_motion else sin(t_total * 2.1 + i * 1.3) * 0.09)
+		sil = false
+	cv = keep_cv
 	# the logo
 	for o in [Vector2(5, 5), Vector2.ZERO]:
 		var col := C_BLOOD if o != Vector2.ZERO else C_INK
@@ -1258,6 +1280,10 @@ func _gui_input(e: InputEvent) -> void:
 		_refresh()  # Dusk: after the third gesture the player ends the day themselves (UI thread)
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	# v0.8: the Shed's games also open from the title and the year's end (last year's survivors)
+	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T:
+		show_shed()
+		return
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
 		return
 	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax", KEY_L: "listen"}
@@ -1860,6 +1886,8 @@ func _refresh() -> void:
 # ================================================================= effects
 
 func _process(dt: float) -> void:
+	if screen == "title" and title_root != null and title_root.visible:
+		title_root.queue_redraw()
 	t_total += dt
 	if holding and perfect_root and perfect_root.visible:
 		tend_hold += dt
@@ -2150,7 +2178,10 @@ func _draw_top() -> void:
 		cv.draw_string(metal, Vector2(PLOT.x + CELL * 3 - w2 / 2, PLOT.y + CELL * 3 + 20), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a2))
 	if flash > 0:
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(flash_col, flash * 0.6))
-	var covered := (herb_root != null and herb_root.visible) or (end_root != null and end_root.visible) or (inspect_root != null and inspect_root.visible)
+	var covered := false
+	for ov in [herb_root, end_root, inspect_root, perfect_root, arm_root, shed_root]:
+		if ov != null and is_instance_valid(ov) and ov.visible:
+			covered = true
 	if toast_t > 0 and toast != "" and not covered:
 		# v0.8: over the bottom of the dispatch panel, so it never hides the plot or a Neighbour strip
 		var maxw := 580.0
