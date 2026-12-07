@@ -14,3 +14,4 @@
 - v0.4 (16:20): ordinary visits open with something new the person mentions (48 chatter lines), "Ask them" with 5 topics per person (40 answers), Memories from Bonds to reread any story, clearer title screen. tests/play.gd now sits with pairs too.
 - v0.5 (16:30): six more questions, second reactions, cat tips for the new features, Aria's answer fix.
 - v0.6 (16:25): number keys 1-9 pick talk choices, hover on Bonds cards, credits name the duo scenes and code-made stalls/voices, Quit hidden on web, web preset + make_web.py.
+- v0.7 (16:40): the toast, listen favourite in Memories, cleaned crew portraits.
