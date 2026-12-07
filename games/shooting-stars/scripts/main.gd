@@ -88,7 +88,7 @@ func _setup_gacha() -> void:
 			continue
 		pool.append({"id": id, "name": s.name, "rarity": s.rarity, "blurb": "%s. %s" % [D.FACTIONS[s.faction].name, s.blurb]})
 	gacha.add_banner({"id": "rescue", "title": "RESCUE CALL", "tagline": "Send a call for help. A ship answers and lands at the dock.",
-		"cost": {D.SPARK: D.PULL_COST, "lumens": 1}, "pool": pool, "art": load("res://assets/dock.jpg")})
+		"cost": {D.SPARK: D.PULL_COST, "lumens": 1}, "pool": pool, "art": load("res://assets/ui/rescue_banner.jpg")})
 	gacha.from_dict(save.get("gacha", {}))
 
 
@@ -559,8 +559,10 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 func _rescue() -> void:
 	_clear()
 	_music("music_duel")
-	var theme_d := {
-		"colors": {"ink": INK, "bone": PAPER, "velvet": Color("#160f2a"), "blood": Color("#c2243b"), "spectre": Color("#f1d6ff"), "gold": GOLD,
+	var theme_d: Dictionary = preload("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://assets/ui", {"banner": "rescue_banner",
+		"sign": Rect2(0.29, 0.06, 0.42, 0.13), "art_scale": 0.5})
+	theme_d.merge({
+		"colors": {"ink": PAPER, "bone": PAPER, "velvet": Color("#160f2a"), "blood": Color("#c2243b"), "spectre": Color("#f1d6ff"), "gold": GOLD,
 			"rarity": {"common": Color("#bfe3c8"), "rare": Color("#9fd0ff"), "epic": Color("#b07bff"), "legend": Color("#ffcf5a")}},
 		"fonts": {"title": title_font, "body": font, "accent": title_font},
 		"lines": {"rummage": ["Aria: Calling... calling... someone's answering!", "Aria: Oh, a ship! A real one! Mind the gap.", "Aria: The dock lights are on. Here they come."],
@@ -568,7 +570,7 @@ func _rescue() -> void:
 		"sounds": {"common": sfx.get("common"), "rare": sfx.get("rare"), "epic": sfx.get("epic"), "legend": sfx.get("legend")},
 		"words": {"collection": "The Dock", "unlocked": "Hangar open: every ship is yours to fly."},
 		"icons": {},
-	}
+	}, true)
 	for id in D.SHIPS:
 		theme_d.icons[D.SHIPS[id].name] = icons[id]
 	var panel = Panel_.new()
