@@ -12,38 +12,38 @@ const PAL := {
 }
 
 const HERO := [
-	"..hhh......hhh..",
-	".hHHHh....hHHHh.",
-	"hH..kkkkkkkk..Hh",
-	"hH.kwwwwwwwwk.Hh",
+	"..hhhh....hhhh..",
+	".hHHHHh..hHHHHh.",
+	"hH...kkkkkk...Hh",
+	"hH..kwwwwwwk..Hh",
 	".hHkwwwwwwwwkHh.",
+	"..kwkkwwwwkkwk..",
 	"..kwkkkwwkkkwk..",
-	"..kwkkkwwkkkwk..",
-	"..kwwwwwwwwwwk..",
-	"...kkwwggwwkk...",
-	"....kwgkkgwk....",
-	".ckkqkkwwkkqkkc.",
-	"ckqaaaakkaaaaqkc",
-	"ckaqaaayyaaaqakc",
+	"...kwwwwwwwwk...",
+	"....kwwwwwwk....",
+	"....kwwggwwk....",
+	".....kgkkgk.....",
+	".ckqaakkkkaaqkc.",
+	"ckqaaaayyaaaaqkc",
 	"ckaaAaaaaaaAaakc",
 	".ckAAAk..kAAAkc.",
 	"..kkkk....kkkk..",
 ]
 
 const HERO_SCARED := [
-	"..hhh......hhh..",
-	".hHHHh....hHHHh.",
-	"hH..kkkkkkkk..Hh",
-	"hH.kwwwwwwwwk.Hh",
+	"..hhhh....hhhh..",
+	".hHHHHh..hHHHHh.",
+	"hH...kkkkkk...Hh",
+	"hH..kwwwwwwk..Hh",
 	".hHkwwwwwwwwkHh.",
-	"..kwkkkwwkkkwk..",
+	"..kwkkwwwwkkwk..",
 	"..kwkekwwkekwk..",
-	"..kwwwwwwwwwwk..",
-	"...kkwwkkwwkk...",
+	"...kwwwwwwwwk...",
+	"....kwwwwwwk....",
 	"....kwkkkkwk....",
-	".ckkqkkwwkkqkkc.",
-	"ckqaaaakkaaaaqkc",
-	"ckaqaaayyaaaqakc",
+	".....kkwwkk.....",
+	".ckqaakkkkaaqkc.",
+	"ckqaaaayyaaaaqkc",
 	"ckaaAaaaaaaAaakc",
 	".ckAAAk..kAAAkc.",
 	"..kkkk....kkkk..",
@@ -270,6 +270,6 @@ static func hero_swaps(plate: String, cape: String, horns: String) -> Dictionary
 static func hero(scared: bool, plate := "default", cape := "default", horns := "default") -> ImageTexture:
 	var rows: Array = (HERO_SCARED if scared else HERO).duplicate()
 	if cape == "picnic":  # red-and-white check: the most crumb-attracting cape in Marrow Country
-		for y in [11, 13]:
+		for y in [12, 14]:
 			rows[y] = (rows[y] as String).replace("c", "C")
 	return tex(rows, hero_swaps(plate, cape, horns))
