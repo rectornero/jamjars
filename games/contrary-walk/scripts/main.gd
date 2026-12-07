@@ -270,6 +270,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			"pause":
 				if k == KEY_ESCAPE:
 					_close_to_walk()
+			"menu":
+				if k == KEY_ESCAPE and _menu_back.is_valid():
+					_menu_back.call()
 			"card", "truth":
 				if k in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 					_press_card_button(CARD_OK)
@@ -413,9 +416,20 @@ func _dim(a := 0.55) -> ColorRect:
 	return d
 
 
+var _menu_back := Callable()
+
+
+## A column of widgets. Inside a paper panel at large text sizes it scrolls, so nothing falls off the screen.
 func _vbox(parent: Control, sep := 12) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", sep)
+	if parent is MarginContainer and float(settings.get_value("text_scale")) > 1.01:
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		parent.add_child(sc)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(v)
+		return v
 	parent.add_child(v)
 	return v
 
@@ -792,7 +806,7 @@ func _notebook() -> void:
 				if pair.has(pid):
 					used = true
 		var b := _button("", func(): _pick(pid), 17, Color("#fffaf0") if not used else Color("#e6e0ea"), true)
-		b.custom_minimum_size = Vector2(262, 150)
+		b.custom_minimum_size = Vector2(262, 150.0 * float(settings.get_value("text_scale")) ** 2)
 		b.clip_text = false
 		var v := VBoxContainer.new()
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -983,6 +997,7 @@ func _pause() -> void:
 
 func _settings(back: Callable) -> void:
 	mode = "menu"
+	_menu_back = back
 	_clear_overlay()
 	_dim(0.45)
 	var p := _paper(overlay, Rect2(340, 90, 600, 540), Color("#fffaf0"), 30)
@@ -1012,6 +1027,7 @@ func _settings(back: Callable) -> void:
 
 func _credits() -> void:
 	mode = "menu"
+	_menu_back = _title
 	_clear_overlay()
 	_dim(0.45)
 	var p := _paper(overlay, Rect2(240, 80, 800, 560), Color("#fffaf0"), 30)
@@ -1031,6 +1047,7 @@ func _credits() -> void:
 
 func _wardrobe() -> void:
 	mode = "menu"
+	_menu_back = _title
 	_clear_overlay()
 	_dim(0.45)
 	var p := _paper(overlay, Rect2(200, 70, 880, 580), Color("#fffaf0"), 30)

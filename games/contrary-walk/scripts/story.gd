@@ -280,7 +280,7 @@ const EVENTS := {
 		"say": [["ned", "A red balloon caught in the tree. Somebody's birthday."], ["ned", "Somebody's not-birthday, now. It'll be there for weeks."]]},
 	3: {"x": 760.0, "name": "A flyer on the lamppost", "verb": "Read", "kind": "flyer", "piece": "marmalade",
 		"say": [["ned", "LOST: Marmalade. Ginger. Answers to nothing."], ["ned", "Bea's Queen of No. 6 is black. So not her. Probably not anything."]]},
-	4: {"x": 1010.0, "name": "A van outside No. 4", "verb": "Look", "kind": "van",
+	4: {"x": 975.0, "name": "A van outside No. 4", "verb": "Look", "kind": "van",
 		"say": [["ned", "A white van: LINDEN ROW HOMES LTD. Two men carry the Abaras' piano out of No. 4."], ["ned", "Nobody plays it on the way out. You'd think somebody would."]]},
 	5: {"x": 1660.0, "name": "A banner on the Hall", "verb": "Read", "kind": "banner",
 		"say": [["ned", "A new banner on the Hall: LINDEN ROW, LOVELIEST ROW SEVEN YEARS RUNNING."], ["ned", "Seven years. Seven ducks. I've started counting everything."]]},
