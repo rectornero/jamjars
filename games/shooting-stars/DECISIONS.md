@@ -139,4 +139,5 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - Fixed (log noise): with Reduce motion on, the title no longer starts a looping tween with nothing in it. The tween is only made when the logo bobs.
 - Fixed (log noise): a second Rescue Call visit no longer connects `gacha.changed` to the save again.
 - *Provisional, Claude:* both are two-line edits in `scripts/main.gd`. This thread's machine has no Godot, so the headless tests were NOT run on them. Run `tests/` before merging into the build branch.
-- Still open from v0.20: partial or mistyped saves, the kit charging Take for a ship you already own, the clipped Take label.
+- Fixed: Take never charges for a ship you already own (or once the hangar is open). The guard is in this game's copy of the kit (`addons/jj_kit/jj_gacha.gd`, `take()`), not yet in the shared `kit/`. Also untested here.
+- Still open from v0.20: partial or mistyped saves, the clipped Take label.
