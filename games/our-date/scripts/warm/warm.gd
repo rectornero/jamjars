@@ -8,6 +8,7 @@ extends Node
 ##   warm.set_mood(texture_path, mood)    cross-fade + a small reaction
 ##   warm.hearts(n)                       heartbeat thump, chime, a little more blush
 ##   warm.note(root, title, body, accent, on_close)   sealed handwritten note
+##   warm.hub(id) -> bool                  the evening page in their own room (false: main draws its list page)
 
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
@@ -15,6 +16,10 @@ const Choices := preload("res://scripts/warm/tactile_choices.gd")
 const Light := preload("res://scripts/warm/warm_light.gd")
 const Sfx := preload("res://scripts/warm/warm_sfx.gd")
 const Note := preload("res://scripts/warm/note_card.gd")
+const Hub := preload("res://scripts/warm/hub.gd")
+const D := preload("res://scripts/data.gd")
+const N := preload("res://scripts/needs.gd")
+const O := preload("res://scripts/outfits.gd")
 
 ## Small margin notes when they catch you looking. UI flourish, not dialogue.
 const CAUGHT := ["caught you looking", "…hm?", "you're staring", "(a small smile)", "…what?"]
@@ -252,3 +257,98 @@ func note(root: Control, title: String, body: String, accent: Color, on_close: C
 	root.add_child(nc)
 	nc.sound.connect(func(n): sfx.play(n))
 	nc.show_note(title, body, accent, reduced(), on_close)
+
+
+# --- The evening page ("the character is the interface") ----------------------
+
+## Which room someone's evening page uses, when it is not their own id (e.g. a guest borrowing a room).
+var room_alias := {}
+var hub_page: Control
+
+
+## Called by main._pick_place right after _clear(). Builds the evening page in their own room and returns
+## true; returns false (and main draws its list page) when they have no room yet or the player chose the
+## list. The page changes no rule: every choice goes to main's own functions.
+func hub(id: String) -> bool:
+	if main == null or not D.CAST.has(id):
+		return false
+	var room_id := String(room_alias.get(id, id))
+	if not Hub.has_room(room_id):
+		return false
+	if bool(main.save.get("hub_list", false)):
+		_room_chip.call_deferred(id)
+		return false
+	hub_page = Hub.new()
+	hub_page.setup(hub_ctx(id, room_id), {"title": main.f_title, "body": main.f_body, "hand": main.f_hand},
+		reduced(), float(main.settings.get_value("text_scale")), bool(main.settings.get_value("high_contrast")))
+	hub_page.go_out.connect(func(pid): main._start_date(id, pid))
+	hub_page.care.connect(func(which): main._start_care(id, which))
+	hub_page.minigame.connect(func(): main._minigame(id))
+	hub_page.night.connect(func(): main._start_night(id))
+	hub_page.outfit.connect(func(o): main._set_outfit(id, o))
+	hub_page.back.connect(func(): main._pick_date())
+	hub_page.list_view.connect(func():
+		main.save["hub_list"] = true
+		main._save()
+		main._pick_place(id))
+	hub_page.sound.connect(func(n, p): sfx.play(n, p))
+	main.root.add_child(hub_page)
+	return true
+
+
+## Everything the page shows, read from the game's own data. Nothing here writes to the save.
+func hub_ctx(id: String, room_id := "") -> Dictionary:
+	var c: Dictionary = D.CAST[id]
+	var E = D.EXTRA[id]
+	var save: Dictionary = main.save
+	var places: Array = []
+	for pid in D.PLACE_ORDER:
+		var pl: Dictionary = D.PLACES[pid]
+		places.append({"id": pid, "name": String(pl.name), "line": String(pl.get("line", "")), "fav": String(c.fav) == pid})
+	var nd: Dictionary = N.get_needs(save, id)
+	var needs: Array = []
+	for n in N.defs(id):
+		needs.append({"key": n.key, "label": n.label, "shared": n.shared, "blurb": String(n.get("blurb", "")), "value": int(nd.get(n.key, N.START))})
+	var mi: Array = main.MINI.get(id, [])
+	var used: bool = int(save.mg.get(id, -1)) == main.step(id) and main.step(id) < D.route(id).size()
+	var nights := N.nights(save, id)
+	var g: Dictionary = N.gate(id, save)
+	var outfits: Array = O.list(id)
+	var labels := {}
+	for o in outfits:
+		labels[o] = O.label(o)
+	var figs := {}
+	var wearing: String = main._outfit_of(id)
+	for m in ["neutral", "bright", "flustered", "dozing"]:
+		figs[m] = O.path(id, m, wearing)
+	var consts: Dictionary = (E as Script).get_script_constant_map() if E is Script else {}
+	return {
+		"id": id, "room": room_id if room_id != "" else id, "name": String(c.name), "color": String(c.get("color", "#e8b45a")),
+		"player": main._pname(), "hearts": main.hearts(id), "places": places,
+		"help": String(E.CARE.help.title), "rest": String(E.CARE.rest.title),
+		"mini": {"name": String(mi[0]) if mi.size() > 0 else "", "label": String(mi[1]) if mi.size() > 1 else "", "used": used} if not mi.is_empty() else {},
+		"needs": needs,
+		"gate": {"open": bool(g.open), "has": N.opps(save, id) >= 1, "ended": nights >= N.STORY_NIGHTS, "night": nights + 1, "max": N.STORY_NIGHTS,
+			"conds": N.conditions(id, save)},
+		"outfits": outfits, "outfit": wearing, "outfit_labels": labels,
+		"figures": figs,
+		"lines": consts.get("HUB", {}),
+	}
+
+
+## On main's list page: one chip back to the room.
+func _room_chip(id: String) -> void:
+	if main == null or main.root == null:
+		return
+	var b := Button.new()
+	b.text = "Room view"
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_override("font", main.f_body)
+	b.add_theme_font_size_override("font_size", main._fs(15))
+	b.position = Vector2(1110, 678)
+	b.tooltip_text = "Back to %s's room." % String(D.CAST[id].name)
+	b.pressed.connect(func():
+		main.save["hub_list"] = false
+		main._save()
+		main._pick_place(id))
+	main.root.add_child(b)

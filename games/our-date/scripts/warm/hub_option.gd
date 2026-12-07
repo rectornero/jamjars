@@ -103,14 +103,13 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## The smallest box these words fit in at their own size. The hub grows a slot to this when a name is long.
+## The smallest box the title fits in at its own size (the note is extra: it turns into a dot when there
+## is no room for the word). The hub grows a slot to this when a name is long or the text is larger.
 func wanted() -> Vector2:
 	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "chip": 12.0, "plain": 6.0}.get(style, 10.0)
 	if style == "chalk" and boxed:
 		pad = 14.0
 	var w := f_main.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_main).x
-	if note != "":
-		w += 10.0 + f_small.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small).x
 	if over != "":
 		w = maxf(w, f_small.get_string_size(over, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small).x)
 	var hh := f_main.get_height(size_main) + ((size_small + 3.0) if over != "" else 0.0)
@@ -145,6 +144,9 @@ func _words(hs: Vector2, ink: Color, pad := 12.0, centre := false) -> void:
 	var x := -hs.x + pad
 	var has_over := over != ""
 	var sz := _fit(f_main, title, size_main, w - (18.0 if show_num and num > 0 else 0.0))
+	var room_h := hs.y * 2.0 + 6.0 - ((size_small + 3.0) if has_over else 0.0)
+	while sz > 11 and f_main.get_height(sz) > room_h:
+		sz -= 1
 	var asc := f_main.get_ascent(sz)
 	var body_h := f_main.get_height(sz) + ((size_small + 3.0) if has_over else 0.0)
 	var y := -body_h * 0.5

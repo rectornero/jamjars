@@ -601,6 +601,7 @@ func _hearts_text(id: String) -> String:
 func _pick_place(id: String) -> void:
 	_date_id = id
 	_clear()
+	if warm.hub(id): return  # the evening page in their own room (scripts/warm/hub.gd); the list below is the fallback
 	var c: Dictionary = D.CAST[id]
 	var E = D.EXTRA[id]
 	_bg(c.banner, 0.6)

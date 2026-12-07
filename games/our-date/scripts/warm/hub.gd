@@ -174,8 +174,8 @@ func _build_top() -> void:
 	head.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	head.add_theme_constant_override("shadow_offset_y", 2)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.position = Vector2(340, 8)
-	head.size = Vector2(600, 30)
+	head.position = Vector2(290, 6)
+	head.size = Vector2(700, 30)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(head)
 	var sub := Label.new()
@@ -184,8 +184,8 @@ func _build_top() -> void:
 	sub.add_theme_font_size_override("font_size", fs(14))
 	sub.add_theme_color_override("font_color", Color(ink, 0.7))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(340, 36)
-	sub.size = Vector2(600, 20)
+	sub.position = Vector2(290, 6.0 + (fonts.title as Font).get_height(fs(22)) - 2.0)
+	sub.size = Vector2(700, 20)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(sub)
 
@@ -380,7 +380,9 @@ func _grow(o: Control) -> void:
 	var want: Vector2 = o.wanted()
 	var r := Rect2(o.position, o.size)
 	var w := maxf(r.size.x, minf(want.x, r.size.x * 1.6))
-	var hh := maxf(r.size.y, minf(want.y, r.size.y * 1.5))
+	var hh := r.size.y
+	if o.style != "chalk" or o.boxed:   # chalk lines on a board keep their row; the words shrink instead
+		hh = maxf(r.size.y, minf(want.y, r.size.y * 1.5))
 	if is_equal_approx(w, r.size.x) and is_equal_approx(hh, r.size.y):
 		return
 	var from_left: bool = o.style in ["chalk", "tag"]
@@ -609,21 +611,32 @@ class Card extends Control:
 		var fa: Font = hub._skew if voice else hub.fonts.body
 		var sa: int = hub.fs(17)
 		var sb: int = hub.fs(14)
-		var w := W
 		var one := fa.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, sa).x
 		var two := (hub.fonts.body as Font).get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, sb).x if b != "" and not b.contains("\n") else 0.0
-		w = clampf(maxf(one, two) + 2.0, 150.0, W)
-		var ha := fa.get_multiline_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, w, sa).y if a != "" else 0.0
-		var hb := (hub.fonts.body as Font).get_multiline_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, w, sb).y if b != "" else 0.0
-		size = Vector2(w + PAD * 2.0, ha + hb + (6.0 if a != "" and b != "" else 0.0) + PAD * 2.0)
-		position = _place(anchor)
+		var natural := clampf(maxf(one, two) + 2.0, 150.0, W)
+		# the widest card that finds a free spot wins; a narrower, taller card may fit beside a face
+		var best_cost := INF
+		for w in [natural, minf(natural, 330.0), minf(natural, 260.0)]:
+			var ha := fa.get_multiline_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, w, sa).y if a != "" else 0.0
+			var hb := (hub.fonts.body as Font).get_multiline_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, w, sb).y if b != "" else 0.0
+			var sz := Vector2(w + PAD * 2.0, ha + hb + (6.0 if a != "" and b != "" else 0.0) + PAD * 2.0)
+			var spot := _place(anchor, sz)
+			var cost: float = spot[1] + (natural - w) * 0.25
+			if cost < best_cost:
+				best_cost = cost
+				size = sz
+				position = spot[0]
 		queue_redraw()
 
-	func _place(anchor: Rect2) -> Vector2:
+	func _place(anchor: Rect2, sz: Vector2) -> Array:
+		size = sz
 		var face: Rect2 = hub.figure.head()
 		var tries := [
 			Vector2(anchor.end.x + 14.0, anchor.position.y + anchor.size.y * 0.5 - size.y * 0.5),
+			Vector2(anchor.end.x + 14.0, anchor.position.y),
+			Vector2(anchor.end.x + 14.0, anchor.end.y - size.y),
 			Vector2(anchor.position.x - size.x - 14.0, anchor.position.y + anchor.size.y * 0.5 - size.y * 0.5),
+			Vector2(anchor.position.x - size.x - 14.0, anchor.position.y),
 			Vector2(anchor.position.x + anchor.size.x * 0.5 - size.x * 0.5, anchor.end.y + 12.0),
 			Vector2(anchor.position.x + anchor.size.x * 0.5 - size.x * 0.5, anchor.position.y - size.y - 12.0),
 		]
@@ -648,7 +661,7 @@ class Card extends Control:
 			if cost < best_cost:
 				best_cost = cost
 				best = q
-		return best
+		return [best, best_cost]
 
 	func _process(delta: float) -> void:
 		_alpha = _want if hub.reduced else move_toward(_alpha, _want, delta * (7.0 if _want > _alpha else 4.0))
