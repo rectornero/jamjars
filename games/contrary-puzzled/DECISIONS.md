@@ -56,3 +56,8 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 ## Conduct gate
 
 See `TEMPLATE.md` section 9. No timers, energy, streaks or daily anything; no money; odds printed; Take and greenhouse work; pulled items untradeable (kit). Checked 2026-12-07 at the jam build.
+
+## v0.6 calls (Claude, 7 Dec 16:30 UTC)
+- New rooms go BEFORE the Bone Altar so the altar stays the finale; old saves are migrated rather than wiped.
+- One room ("The Thimble Drawer") had a stray void cell from the generator; it became floor and was re-solved.
+- Picked by generator score (moves with smalls vs moves without) from themes not yet on the road: mixed x2, thimbles, lampjar.

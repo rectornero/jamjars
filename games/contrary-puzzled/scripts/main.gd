@@ -26,7 +26,7 @@ const VELVET := Color("#2a1836")
 var font_px: Font = preload("res://assets/fonts/PixelifySans.ttf")
 var font_metal: Font = preload("res://assets/fonts/MetalMania-Regular.ttf")
 
-var save := {"cleared": {}, "par": {}, "seen_opening": false, "open_road": false, "look": {"plate": "default", "cape": "default", "horns": "default"}, "gacha": {}, "nerve_log": []}
+var save := {"cleared": {}, "par": {}, "seen_opening": false, "open_road": false, "look": {"plate": "default", "cape": "default", "horns": "default"}, "gacha": {}, "nerve_log": [], "rooms_v": 22}
 var settings
 var gacha
 var screen := ""
@@ -113,6 +113,14 @@ func _load() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if d is Dictionary:
 		save.merge(d, true)
+	# v0.6 put four rooms before the Bone Altar (was room 17, now 21): move old saves along.
+	if d is Dictionary and int(d.get("rooms_v", 18)) < 22:
+		for key in ["cleared", "par"]:
+			var m: Dictionary = save[key]
+			if m.has("17"):
+				m["21"] = m["17"]
+				m.erase("17")
+		save["rooms_v"] = 22
 
 
 func _save() -> void:
@@ -285,7 +293,7 @@ func show_road() -> void:
 		var x := 110.0 + k * (1060.0 / maxf(1, per_row - 1))
 		if row == 1:
 			x = 1170.0 - k * (1060.0 / maxf(1, per_row - 1))
-		pts.append(Vector2(x, 250.0 + row * 250.0 + (18.0 if k % 2 == 1 else 0.0)))
+		pts.append(Vector2(x, 250.0 + row * 250.0 + 0.0))
 	var here := 0
 	for i in n:
 		if _unlocked(i):
@@ -309,9 +317,9 @@ func show_road() -> void:
 			deco.draw_rect(Rect2(pts[i] - Vector2(12, 12), Vector2(24, 24)), Color("#1d1024"))
 			deco.draw_rect(Rect2(pts[i] - Vector2(8, 8), Vector2(16, 16)), c)
 		var hero_t: Texture2D = PX.hero(false, save.look.plate, save.look.cape, save.look.horns)
-		deco.draw_texture_rect(hero_t, Rect2(pts[here] - Vector2(32, 92), Vector2(64, 64)), false)
-		deco.draw_texture_rect(PX.tex(PX.EXIT), Rect2(pts[n - 1] + Vector2(-32, 26), Vector2(64, 64)), false)
-		deco.draw_string(font_px, pts[n - 1] + Vector2(-46, 108), "Bone Altar", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#5a4466")))
+		deco.draw_texture_rect(hero_t, Rect2(pts[here] + (Vector2(-32, 18) if (here % per_row) % 2 == 1 else Vector2(-32, -84)), Vector2(64, 64)), false)
+		deco.draw_texture_rect(PX.tex(PX.EXIT), Rect2(pts[n - 1] + Vector2(-104, -32), Vector2(64, 64)), false)
+		pass)
 	for i in n:
 		var room: Dictionary = LV.ROOMS[i]
 		var k := str(i)
@@ -322,7 +330,7 @@ func show_road() -> void:
 		var b := _button(root, label, start_room.bind(i, true), i == here and not save.cleared.has(k), 14)
 		b.custom_minimum_size = Vector2(150, 0)
 		b.size = Vector2(150, 54)
-		b.position = pts[i] + Vector2(-75, 22 if i != n - 1 else -110)
+		b.position = pts[i] + Vector2(-75, -84.0 if (i % per_row) % 2 == 1 else 22.0)
 		b.disabled = not _unlocked(i)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bot := HBoxContainer.new()

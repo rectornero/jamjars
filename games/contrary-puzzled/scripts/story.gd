@@ -32,6 +32,10 @@ const INTROS := {
 	"Two Moths": [["vex", "Two moths and three lamps. Somebody's been reading poetry in here."], ["hornwall", "Every lamp is a promise. I intend to keep them all lit."]],
 	"The Chase": [["vex", "This one's keen. She chases. It means she likes you."], ["hornwall", "Crates. Big, honest crates. Build me a wall, Hornwall."]],
 	"Ladybugs in Pairs": [["vex", "Ladybugs come in pairs this time of year. Like vows. Best of seven."]],
+	"The Pantry Run": [["grimgor", "My pantry. One ant, one ladybug, one crumb. I counted. I always count my pantry."], ["hornwall", "Then count me out of it, quickly."]],
+	"Under the Table": [["wellbreaker", "Dinner's over. Under the table is where the brave ones hide the evidence."], ["hornwall", "I am not hiding. I am inspecting the floor. Closely. From the far end."]],
+	"The Thimble Drawer": [["vorga", "My thimble drawer is open, child. Two thimbles, one moth, and you."], ["hornwall", "Thimbles are just very small helmets. Very small, very empty helmets."]],
+	"Night Light": [["vex", "It's dark already. Light the night light, Hornwall, the moth gets lonely."], ["hornwall", "Everybody gets lonely. Some of us get lonely from a safe distance."]],
 	"The Bone Altar": [["vorga", "Bring the Tithe, child. Mind the thimble on my step. I keep my needle in it."], ["hornwall", "The Gods of Death sew."]],
 }
 
@@ -53,6 +57,10 @@ const OUTROS := {
 	"Two Moths": "Two moths. Three lamps. One very bright champion, standing well back.",
 	"The Chase": "She chased. I built. The crate wall holds.",
 	"Ladybugs in Pairs": "Two jars. Two ladybugs. Zero hugs.",
+	"The Pantry Run": "The pantry is exactly as Grimgor counted it. Minus one champion.",
+	"Under the Table": "Inspected. Thoroughly. From the far end.",
+	"The Thimble Drawer": "Two little helmets. Nobody wore them. Nobody needed to.",
+	"Night Light": "The moth has her lamp. I have my dignity, mostly.",
 	"The Bone Altar": "The Tithe is given. The thimble is fine. I am fine.",
 }
 

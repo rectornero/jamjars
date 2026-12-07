@@ -5,3 +5,11 @@
 - 2026-12-07 v0.3: 18 rooms (Lantern Garden, Coat Closet, Picnic Leftovers, Vorga's Sewing Room), Ghost walk (G, never pays), road map, rule cards, animated small things, pitched sounds, title crumb gag, web build.
 - 2026-12-07 v0.4: mouse/touch steps, ending screen with stats, Brave assist tested and rejected.
 - 2026-12-07 v0.5: new Hornwall sprite (tapered goat skull, ram horns, open-mouth scared face), banner regenerated.
+
+## v0.6 (7 Dec 2026, 16:36 UTC)
+- Four new rooms before the Bone Altar, found with tests/gen.gd and proven by the solver: The Pantry Run (par 25), Under the Table (32), The Thimble Drawer (40), Night Light (51). 22 rooms now.
+- Intros and outros for each (Grimgor, Wellbreaker, Mother Vorga, Sister Vex).
+- Cast portraits: Vex wears her mint veil, Grimgor has the broken horn and sack, Vorga the bone crown, Wellbreaker the eye scar.
+- Road map relaid for 22 rooms: labels alternate above and below the path; Hornwall stands on the free side; the gate icon sits before the Bone Altar.
+- Old saves: the Bone Altar's clear moves from room 18 to room 22 (save key rooms_v).
+- Play test: all 22 rooms by solver through the real screens, PLAY TEST OK.
