@@ -18,7 +18,7 @@ static func banners() -> Array:
 				{"id": "armchair", "name": "Old armchair", "rarity": "common", "tex": D + "prop_armchair.png", "px": true, "slot": "floor"},
 				{"id": "bookshelf", "name": "Bookshelf", "rarity": "common", "tex": D + "prop_bookshelf.png", "px": true, "slot": "floor"},
 				{"id": "telescope", "name": "Brass telescope", "rarity": "common", "tex": D + "prop_telescope.png", "px": true, "slot": "floor"},
-				{"id": "pressed_flower", "name": "Frame of pressed flowers", "rarity": "rare", "tex": D + "keepsake_frame_two_moons.png", "slot": "wall"},
+				{"id": "pressed_flower", "name": "Empty frame (waiting for a picture)", "rarity": "rare", "tex": D + "keepsake_frame_two_moons.png", "slot": "wall"},
 				{"id": "star_lantern", "name": "Star lantern", "rarity": "rare", "tex": D + "keepsake_star_lantern.png", "slot": "wall"},
 				{"id": "tin_figurine", "name": "Little tin figurine", "rarity": "rare", "tex": D + "keepsake_tin_figurine.png", "slot": "table"},
 				{"id": "chamomile", "name": "Chamomile tin (city approved)", "rarity": "rare", "tex": D + "wish_calm_chamomile.png", "slot": "table"},

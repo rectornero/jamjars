@@ -32,6 +32,11 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 - Pull resource: **Barley** (the crew's drink, canon), earned per finished evening: 4 + 2 per seat used + 1 per question answered for the first time. Never per day. Lumens convert in at 1 per pull (kit placeholder).
 - Odds on the banner, no pity, Take directly at 1/3/10/30 pulls by rarity, greenhouse switch from the kit. Sonnet Post has an ended highlight so the kit's "...if we were evil!" gag shows once.
 
+## Friendship only
+
+- **Nero via the coordinator, 15:42 UTC:** this jar is strictly friendship and companionship; Nero and other crew of uncertain age are in it, so nothing romantic. Romance lives in "Our Date" (adults only).
+- Claude rewrote the lines that read as flirting (blushing jokes, Zephir's "it's you", Lucene's passenger as a romance lead, the balcony scene) into friendship. Lucene's serial stays (canon) but is "sappy", about two best-friend mages, and the player appears in it as the trusted friend.
+
 ## Lore (JJ-only, marks)
 
 - *Provisional, JJ-only:* the player is a passenger who came aboard at Sonnet; the crew cleared the cargo hold for them ("Ours," Laura corrected). Not Starchasers canon.

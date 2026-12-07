@@ -106,7 +106,12 @@ func _apply_volume() -> void:
 	sfx.volume_db = linear_to_db(maxf(0.001, mv))
 
 
+var _music_path := ""
+
 func _play_music(path: String) -> void:
+	if path == _music_path and music.playing:
+		return
+	_music_path = path
 	var s = load(path)
 	if s is AudioStreamOggVorbis:
 		s.loop = true
@@ -353,12 +358,33 @@ func show_name() -> void:
 
 func show_ship() -> void:
 	_clear(layer_ui); _clear(layer_over)
+	_talk_box = null
+	if not shot_mode:
+		_play_music("res://assets/audio/%s.ogg" % Data.ROOM_MUSIC.get(room, "music_home"))
 	_bg(Data.ROOMS[room].tex)
 	if room == "ourplace":
 		_draw_decor()
 	_draw_crew_in_room()
 	_draw_cat()
 	_draw_hud()
+	if not st.guide_seen:
+		st.guide_seen = true
+		_save()
+		var lines := []
+		for g in Data.GUIDE:
+			lines.append(["sline", g[0], g[1], g[2]])
+		play_scene(lines, func(): show_ship())
+	elif room == "ourplace" and st.all_finales():
+		var gb := _button("Gather everyone in Our Place" if not st.gathered else "Gather everyone again", func():
+			var lines := []
+			for g in Data.GATHERING:
+				lines.append(["sline", g[0], g[1], g[2]])
+			play_scene(lines, func():
+				st.gathered = true
+				_save()
+				show_ship(), true), "primary", 20)
+		gb.position = Vector2(520, 600)
+		layer_ui.add_child(gb)
 
 
 func _draw_hud() -> void:
@@ -621,6 +647,41 @@ func start_talk(id: String) -> void:
 	_next_step()
 
 
+## A short scene with several speakers (Laura's guide, the gathering). Uses the talk box.
+func play_scene(lines: Array, done: Callable, everyone := false) -> void:
+	_steps = lines.duplicate()
+	_steps.append(["done", done])
+	_talk_id = lines[0][1]
+	_build_talk_ui(_talk_id)
+	var skip_btn := layer_ui.get_child(layer_ui.get_child_count() - 1)
+	if skip_btn is Button:
+		skip_btn.text = "Skip"
+		for c in skip_btn.pressed.get_connections():
+			skip_btn.pressed.disconnect(c.callable)
+		skip_btn.pressed.connect(func(): _steps = []; _waiting_click = false; done.call())
+	if everyone:
+		_talk_sprite.visible = false
+		var ids: Array = Data.CREW_ORDER
+		for i in ids.size():
+			var t := TextureRect.new()
+			t.texture = _tex("res://assets/crew/%s_happy.png" % ids[i])
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.size = Vector2(170, 420)
+			t.position = Vector2(40 + i * 150, 90 + (i % 2) * 20)
+			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			layer_ui.add_child(t)
+			layer_ui.move_child(t, 0)
+	_next_step()
+
+
+func _speaker(id: String) -> void:
+	_talk_id = id
+	_talk_face.texture = _tex("res://assets/faces/%s.png" % id)
+	_talk_name.add_theme_color_override("font_color", Color(Data.CREW[id].color).darkened(0.25))
+	_talk_name.text = Data.CREW[id].name
+
+
 func _build_talk_ui(id: String) -> void:
 	_clear(layer_ui); _clear(layer_over)
 	_bg(Data.ROOMS[room].tex, 0.25)
@@ -630,7 +691,13 @@ func _build_talk_ui(id: String) -> void:
 	_talk_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_talk_sprite.position = Vector2(470, 30); _talk_sprite.size = Vector2(340, 560)
 	_talk_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_talk_sprite.pivot_offset = Vector2(170, 560)
 	layer_ui.add_child(_talk_sprite)
+	if not settings.get_value("reduce_motion") and not shot_mode:
+		var br := create_tween().set_loops()
+		br.bind_node(_talk_sprite)
+		br.tween_property(_talk_sprite, "scale", Vector2(1.0, 1.012), 1.6).set_trans(Tween.TRANS_SINE)
+		br.tween_property(_talk_sprite, "scale", Vector2(1.0, 1.0), 1.6).set_trans(Tween.TRANS_SINE)
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", _box(Color(CREAM, 0.97), GOLD, 18, 22))
 	box.position = Vector2(120, 470); box.size = Vector2(1040, 230)
@@ -718,6 +785,13 @@ func _next_step() -> void:
 		"title":
 			_toast("✦ " + s[1], 2.0)
 			_next_step()
+		"sline":
+			_speaker(s[1])
+			_mood(s[2])
+			_say(s[3])
+		"done":
+			_waiting_click = false
+			s[1].call()
 		"listen":
 			_ask_listen(s[1])
 		"question":
@@ -962,6 +1036,7 @@ func show_settings(back: Callable) -> void:
 		sl.value = settings.get_value(key[0]); sl.custom_minimum_size.x = 300
 		sl.value_changed.connect(func(x): settings.set_value(key[0], x))
 		h.add_child(sl)
+	v.add_child(_button("Have Laura show me around again", func(): st.guide_seen = false; _save(); _toast("Laura will show you around next time you're aboard.", 2.5), "", 15))
 	v.add_child(_label("Odds are always shown at the Little Contract. That one isn't a setting.", 14, f_body, INK_SOFT))
 	v.add_child(_button("Done", func(): _clear(layer_over); back.call(), "primary"))
 
@@ -1002,13 +1077,14 @@ func show_credits() -> void:
 func show_gacha(back: Callable) -> void:
 	_clear(layer_ui); _clear(layer_over)
 	var theme: Dictionary = GachaTheme.from_folder("res://assets/ui", {
+		"sign": Rect2(0.297, 0.128, 0.406, 0.131),
 		"fonts": {"title": f_title, "body": f_body, "accent": f_hand},
 		"colors": {"ink": INK, "bone": CREAM, "velvet": NIGHT, "blood": CORAL, "spectre": CREAM, "gold": GOLD,
 			"rarity": {"common": Color("#8fc6a0"), "rare": Color("#6fa8dc"), "epic": LILAC, "legend": GOLD}},
 		"lines": {"rummage": ["Aria: Welcome, welcome! Off duty, but I can't help it.", "Aria: Everything here is just for decorating. Promise."],
 			"legend": "Aria: Oh! That one's my favourite. Don't tell the Hall."},
 	})
-	var arts := {"little_contract": _tex(Data.ROOMS.galley.tex), "sonnet_post": _tex(Data.ROOMS.gardens.tex)}
+	var arts := {"little_contract": _tex("res://assets/ui/stall_little_contract.jpg"), "sonnet_post": _tex("res://assets/ui/stall_sonnet_post.jpg")}
 	for b in gacha.banner_order:
 		gacha.banners[b]["art"] = arts.get(b)
 	var panel = GachaPanel.new()

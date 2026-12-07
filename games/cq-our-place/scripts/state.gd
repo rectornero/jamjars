@@ -24,6 +24,8 @@ var barley_total := 0
 var evening_log: Array = []         # this evening: [{id, kind, warmth}]
 var gacha_state := {}
 var intro_seen := false
+var guide_seen := false
+var gathered := false
 
 
 func _init() -> void:
@@ -175,7 +177,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "player_name": player_name, "evening": evening, "sits_left": sits_left, "sat_with": sat_with,
 		"warmth": warmth, "talks_done": talks_done, "answers": answers, "asked": asked, "heard": heard,
 		"keepsakes": keepsakes, "placed": placed, "barley_total": barley_total, "evening_log": evening_log,
-		"gacha": gacha_state, "intro_seen": intro_seen}
+		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -195,6 +197,8 @@ func from_dict(d: Dictionary) -> void:
 	evening_log = d.get("evening_log", [])
 	gacha_state = d.get("gacha", {})
 	intro_seen = d.get("intro_seen", false)
+	guide_seen = d.get("guide_seen", false)
+	gathered = d.get("gathered", false)
 
 
 func save() -> void:

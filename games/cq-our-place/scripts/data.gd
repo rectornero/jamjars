@@ -129,7 +129,7 @@ const CREW := {
 		},
 		"recall": "You said you %s. I may have given that to a character. A nice one!",
 		"gossip": "Lucene says you %s. Then she wrote something down very fast.",
-		"hello": ["Oh! Hi! I wasn't writing. I was... studying. Romantically. No. Studying.", "Come in, the lantern's bright enough for two.", "You came at the perfect moment. I'm stuck on a sentence."],
+		"hello": ["Oh! Hi! I wasn't writing. I was... studying. Literarily. No. Studying.", "Come in, the lantern's bright enough for two.", "You came at the perfect moment. I'm stuck on a sentence."],
 		"keepsake": {"id": "ks_lucene", "name": "A signed first chapter", "tex": "res://assets/decor/keepsake_letter.png",
 			"blurb": "Signed with a pen name. You know whose. You won't tell."},
 	},
@@ -306,10 +306,10 @@ const TALKS := {
 		{"title": "A page for you", "lines": [
 			["neutral", "I counted. You have more pages in the log than the engine does."],
 			["happy", "Not because you broke anything. Because things kept happening when you were around."],
-			["shy", "Good things. I've started a new section. I didn't title it yet. I'm saving the title."]],
-		 "listen": {"ask": ["shy", "What would I title it? ...Maybe 'Ours'. Is that too much? It's too much."],
+			["shy", "Good things. Crew things. I've started a new section. I didn't title it yet. I'm saving the title."]],
+		 "listen": {"ask": ["shy", "What would I title it? ...Maybe 'Ours'. As in, the whole crew's. Is that too much? It's too much."],
 			"share": ["happy", "You'd write a page about me? In your nicest handwriting? Oh. Okay. Okay."],
-			"tease": ["shy", "I am not blushing, it's the lamp. The lamp is very warm."],
+			"tease": ["shy", "I am not getting sentimental, it's the lamp. The lamp is very warm."],
 			"quiet": ["happy", "We can just sit with the new page. It's blank. I like it blank, for now."]},
 		 "ask": "keep"},
 	],
@@ -326,10 +326,10 @@ const TALKS := {
 		{"title": "About Lucene", "lines": [
 			["neutral", "I'm a summoner. I can't cast without my implement. My implement is a person. Lucene."],
 			["shy", "She's better at magic than me. More careful. She reads the whole book before she tries the spell."],
-			["shy", "I'm, um. Nicer to her than to other people. Don't mention it. Ever."]],
-		 "listen": {"ask": ["shy", "Why nicer? Because she's... she makes it easy. That's all. That's all it is."],
+			["shy", "I'm, um. Nicer to her than to other people. She's my best friend. Don't mention it. Ever."]],
+		 "listen": {"ask": ["shy", "Why nicer? Because she's... she makes it easy. Best friends are like that."],
 			"share": ["neutral", "You've got someone like that? Then you know. You don't say it. You just know."],
-			"tease": ["shy", "I am NOT blushing! It's the match! It just lit! Look, it's lit!"],
+			"tease": ["shy", "I am NOT going soft! It's the match! It just lit! Look, it's lit!"],
 			"quiet": ["happy", "Yeah. Just... yeah. You're alright, you know that?"]},
 		 "ask": "friend"},
 		{"title": "The Leech", "lines": [
@@ -420,10 +420,10 @@ const TALKS := {
 		{"title": "No headache", "lines": [
 			["neutral", "Observation: when you're here, I don't rewind anything."],
 			["shy", "Either nothing goes wrong, or I don't mind when it does. Unclear which. Studying it."],
-			["happy", "Hypothesis: it's you. Further study required. Many evenings."]],
-		 "listen": {"ask": ["shy", "Is that a nice thing to say? I rewound it three times. It was the nicest version."],
+			["happy", "Hypothesis: good company. Further study required. Many evenings, with everyone."]],
+		 "listen": {"ask": ["shy", "Is that a nice thing to say? I rewound it three times. It was the friendliest version."],
 			"share": ["happy", "You feel the same. Data confirmed. Science is wonderful."],
-			"tease": ["shy", "Stop smiling, I'm being scientific. ...Fine. Smile."],
+			"tease": ["shy", "Stop grinning, I'm being scientific. ...Fine. Grin."],
 			"quiet": ["happy", "This. This is the evening I'd keep."]},
 		 "ask": "fear"},
 	],
@@ -439,26 +439,26 @@ const TALKS := {
 		 "ask": "song"},
 		{"title": "A secret", "lines": [
 			["shy", "Can you keep a secret? Promise? Okay."],
-			["shy", "There's a romance serial going around the ship. Everyone reads it. Even Zephir."],
+			["shy", "There's a serial going around the ship. Very sappy. Everyone reads it. Even Zephir."],
 			["happy", "I write it. Under a pen name. Please don't tell anyone. Especially Charlotte."]],
-		 "listen": {"ask": ["shy", "What's it about? Two mages who are definitely NOT based on anyone. Definitely."],
+		 "listen": {"ask": ["shy", "What's it about? Two mages, best friends, who argue a lot. Definitely NOT based on anyone."],
 			"share": ["happy", "You write things too? Oh, we have to trade pages. Secret pages. Secretly."],
 			"tease": ["shy", "Don't look at me like that, I can see you guessing! Stop guessing!"],
 			"quiet": ["happy", "Thank you for not making a big thing of it. It's my one secret thing."]},
 		 "ask": "wish"},
 		{"title": "Writer's block", "lines": [
-			["neutral", "I'm stuck. The two heroes are finally alone on a balcony and I don't know what they say."],
+			["neutral", "I'm stuck. The two heroes finally make up after a big fight, on a balcony, and I don't know what they say."],
 			["shy", "Everything I write sounds like a poster. 'I find my strength when I'm with you.' Ugh."],
-			["neutral", "Real people don't talk like that. Do they? Do you?"]],
+			["neutral", "Real people don't talk like that. Do they? Do you, with your friends?"]],
 		 "listen": {"ask": ["neutral", "What would they say? Maybe nothing. Maybe one of them just sits down closer."],
 			"share": ["happy", "Oh! That's better than anything I wrote. Can I steal it? I'm stealing it."],
-			"tease": ["shy", "That line is NOT about anyone on this ship, why would you think that."],
-			"quiet": ["happy", "...Oh. They don't talk. They just stay. That's it. That's the chapter."]},
+			"tease": ["shy", "Those two mages are NOT based on anyone on this ship. Stop looking at the engine room."],
+			"quiet": ["happy", "...Oh. They don't talk. They just stay, like friends do. That's it. That's the chapter."]},
 		 "ask": "friend"},
 		{"title": "A new character", "lines": [
-			["neutral", "I added a new character to the serial. A passenger. They came aboard with one bag."],
-			["happy", "Everyone in the story likes them. They listen. They ask good questions."],
-			["shy", "Readers keep writing in asking for more of them. I don't know where I got the idea."]],
+			["neutral", "I added a new character to the serial. Not one of the two mages. A friend. A passenger with one bag."],
+			["happy", "Everyone in the story trusts them. They listen. They ask good questions. They make the ship feel like home."],
+			["shy", "Readers keep writing in asking for more of the passenger. I don't know where I got the idea."]],
 		 "listen": {"ask": ["shy", "Is it you? ...Is it? I don't know! Maybe! Fiction is complicated!"],
 			"share": ["happy", "You'd read it? Even knowing? Oh no. Oh, I'm so happy. Oh no."],
 			"tease": ["shy", "The passenger is VERY different from you. Their bag is a different colour."],
@@ -565,6 +565,31 @@ const CAT_TIPS := [
 	"The cat sits on your answer. The crew remember what you tell them, and they talk to each other.",
 	"The cat yawns at the Little Contract stall. Everything there is decoration. The odds are on the sign.",
 	"The cat walks ahead. Each crew member moves between rooms from evening to evening, not by the real clock.",
+]
+
+## Room music (Starchasers soundtrack, in-house).
+const ROOM_MUSIC := {"ourplace": "music_home", "galley": "music_home", "bridge": "music_bridge", "engine": "music_bridge",
+	"beach": "music_break", "gardens": "music_halcyon"}
+
+## Laura shows you around on the first evening (once; Settings can show it again).
+const GUIDE := [
+	["laura", "happy", "Welcome to Our Place! I've written you into the log already. Page thirty-nine."],
+	["laura", "neutral", "Here's how evenings work. The list on the left shows every room and who's in it tonight. People move around from one evening to the next."],
+	["laura", "neutral", "Click someone to sit with them. You've got three seats a night. A lantern under their name lights up each time they tell you a story."],
+	["laura", "happy", "When you're ready, turn in for the night. Nothing goes stale while you're gone, not even the barley. I checked."],
+]
+
+## When everyone has brought something to Our Place: one evening with the whole crew.
+const GATHERING := [
+	["nero", "happy", "Okay. Everyone's here. Nobody's on watch. This is the laziest the Contrary has ever been. I'm so proud."],
+	["laura", "happy", "I've titled the section. It's called 'Ours'. All of us. Yes, Nero, you too."],
+	["aria", "happy", "No banners, no counter, no pitch. Just us. I didn't know I could sit this still."],
+	["charlotte", "shy", "I lit the match. For the room. Not for anyone. ...For everyone. Fine."],
+	["lucene", "happy", "This is going in the serial. The last chapter of the season: everybody, one room, nobody leaving."],
+	["zephir", "neutral", "I won't rewind tonight."],
+	["mara", "happy", "Group quiet hug! Everybody shuffle in a little. Shoulders. Perfect."],
+	["matilda", "happy", "I checked the locks. Then I came back, because this is the room I'm guarding."],
+	["nero", "neutral", "So, {name}. Our place. Stay as long as you like. That's an order. The only one I give."],
 ]
 
 const INTRO := [

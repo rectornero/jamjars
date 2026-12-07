@@ -1,3 +1,11 @@
 # Contrary Quest: Our Place: devlog
 
 - 2026-12-07 v0.1 (prototype): eight crew, 32 story talks, 10 questions, memory and gossip, Our Place decor, keepsakes, bonds journal, the Little Contract (2 banners), settings, credits. Windows build for Nero's PC.
+
+## v0.2 (7 Dec, 15:50 UTC)
+- Friendship only: every line reread; romance jokes became "going soft" and best-friend lines (coordinator note 15:42).
+- Laura shows you around on the first evening (replay from Settings).
+- All finales done: "Gather everyone in Our Place" plays a whole-crew scene that ends on your name.
+- Room music (home, bridge, break, halcyon), idle breathing on talk portraits.
+- Gacha: Aria's galley stall and the Sonnet Post stall, cards, sigils, panels and buttons drawn in code (`tools/make_ui.py`).
+- Tests: `tests/play.gd` presses through 20 evenings ("PLAY OK").

@@ -34,6 +34,9 @@ func _run() -> void:
 	await _snap("02_name")
 	m.room = "bridge"
 	m.show_ship()
+	await _snap("03a_guide")
+	m.st.guide_seen = true
+	m.show_ship()
 	await _snap("03_bridge")
 	m.start_talk("nero")
 	for i in 3:
@@ -58,6 +61,17 @@ func _run() -> void:
 	m.room = "ourplace"
 	m.show_ship()
 	await _snap("08_ourplace")
+	for id in m.st.talks_done.keys():
+		m.st.talks_done[id] = 5
+	m.show_ship()
+	await _snap("08b_gather_button")
+	var lines := []
+	for g in preload("res://scripts/data.gd").GATHERING:
+		lines.append(["sline", g[0], g[1], g[2]])
+	m.play_scene(lines, func(): pass, true)
+	m._next_step()
+	await _snap("08c_gathering")
+	m.st.talks_done["nero"] = 1; m.st.talks_done["laura"] = 2; m.st.talks_done["charlotte"] = 0
 	m.st.talks_done["laura"] = 2; m.st.talks_done["mara"] = 5; m.st.warmth["mara"] = 30; m.show_bonds()
 	await _snap("09_bonds")
 	m.show_evening_end()
