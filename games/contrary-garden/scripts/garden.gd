@@ -22,6 +22,7 @@ var log_lines: Array = []
 var events: Array = []                 # evolutions from the last night
 var deaths: Array = []                 # deaths from the last night
 var crosses: Array = []                # pollinations from the last night
+var cross_diagonals := false           # tuning switch (tests/sim.gd diag=1): crosses also count diagonal partners
 var anthems: Array = []                # flowers that played last night: {pos, species}
 var synergies: Array = []              # v0.9: what helped or hurt whom last night: {pos, text, good}
 var neighbours: Array = []             # two neighbour dictionaries
@@ -794,13 +795,24 @@ func cross_preview(p: Vector2i) -> String:
 	if f.type != "plant" or not playing(f) or f.get("pollen", -1) == season():
 		return ""
 	var adults: Array = []
-	for q in anthem_targets(p):
+	for q in _cross_cells(p):
 		if stage(at(q)) >= 1 and not at(q).species in adults:
 			adults.append(at(q).species)
 	if adults.size() < 2:
 		return ""
 	adults.sort_custom(func(a, b): return D.PLANTS.find(a) < D.PLANTS.find(b))
 	return D.cross_name(D.cross_key(adults[0], adults[1]))
+
+## The cells a flower can breed from: the four beside it, plus the four diagonals
+## when cross_diagonals is on (tuning option A, off by default).
+func _cross_cells(p: Vector2i) -> Array:
+	var out: Array = anthem_targets(p).duplicate()
+	if cross_diagonals:
+		for d in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			var q: Vector2i = p + d
+			if inside(q) and at(q).type == "plant" and not is_flower(at(q)):
+				out.append(q)
+	return out
 
 func _pollinate() -> void:
 	for y in D.SIZE:
@@ -810,7 +822,7 @@ func _pollinate() -> void:
 			if not playing(f) or f.get("pollen", -1) == season():
 				continue
 			var adults: Array = []
-			for q in anthem_targets(p):
+			for q in _cross_cells(p):
 				if stage(at(q)) >= 1 and not at(q).species in adults:
 					adults.append(at(q).species)
 			if adults.size() < 2:
