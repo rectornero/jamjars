@@ -150,9 +150,28 @@ func _setup_gacha() -> void:
 	gacha.greenhouse = save.greenhouse
 	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
 
+## The Merch Stand (template thread's themed panel with the look thread's art, Nero 14:44 "the
+## gacha is so plain"). Ceremony: Rummage, Toss, Stake with true rarity, Unfurl, Results. Skip works.
 func _show_merch() -> void:
+	var snd := func(n: String):
+		var path := "res://assets/audio/%s.wav" % n
+		return load(path) if ResourceLoader.exists(path) else null
+	var th = load("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://assets/merch", {
+		"banner": "merch_banner_grimgor",
+		"fonts": {"title": metal, "accent": rocker},
+		"colors": {"rarity": {"common": Color("#bfe3c8"), "rare": Color("#c9a6dc"), "epic": Color("#7b3fe4"), "legend": Color("#ff9a3c")}},
+		"lines": {"rummage": [
+			"Grimgor digs through the crate. \"That's mine. That's also mine. Fine, take that one.\"",
+			"\"I'm not hoarding. I'm curating.\"",
+			"\"Careful, that one's been to three Frosts.\"",
+			"Grimgor sniffs a pennant, nods, and throws it over the fence."],
+			"legend": "I didn't hoard it. It hoarded me."},
+		"sounds": {"common": snd.call("hit_pit"), "rare": snd.call("chord"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("slam")},
+	})
+	var st = load("res://addons/jj_kit/jj_settings.gd").new()
+	st.set_value("reduce_motion", reduce_motion)
 	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
-	p.setup(gacha, null, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"})
+	p.setup(gacha, st, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"}, th)
 	add_child(p)
 	p.closed.connect(p.queue_free)
 
