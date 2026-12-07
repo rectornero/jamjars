@@ -66,3 +66,4 @@ See `TEMPLATE.md` section 9. No timers, energy, streaks or daily anything; no mo
 - Garden words cleaned out: "Merch Toss" -> "Brave Face" stall, "Open the greenhouse" -> "Open the wardrobe" (same kit unlock_all), kit panel's "The Fence" collection -> "The Rail" (swapped in main.gd, kit untouched because the template thread owns it).
 - The Way Home is optional and comes after the ending, so the story still ends at the altar; the verdict ignores it.
 - Bad Dreams instead of a "daily puzzle": a daily seed is a clock mechanic (studio rule: none). Any code, any time, shared by hand. Reward stays tiny (1 Nerve) so dreams never beat the road for Nerve.
+- Second hero (coordinator, 16:54: "a second hero or mechanic twist across a short chapter"): Wellbreaker, afraid of the dark. Kept to 3 rooms after the homecoming so the main story is untouched (JJ scope rule). Light radius 2 (Chebyshev); a moth within 1 of a lamp smothers it; the gate square always counts as lit.

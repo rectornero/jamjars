@@ -22,6 +22,8 @@ var lamps := {}     # Vector2i -> lit (bool)
 var smalls: Array = []  # [{kind, pos: Vector2i, dir: Vector2i}]
 var state := "play" # play | won | frozen
 var moves := 0
+var dark := false  # Wellbreaker's Night: scared of the dark (needs a lit lamp within 2), not of small things
+const LIGHT := 2
 var brave := false  # Brave Face assist: diagonals stop scaring him (fear only straight up, down, left, right)
 
 
@@ -36,6 +38,9 @@ static func from_rows(rows: Array) -> RefCounted:
 			match row[x]:
 				"#", " ": b.walls[p] = true
 				"H": b.hero = p
+				"W":
+					b.hero = p
+					b.dark = true
 				"E": b.exit_pos = p
 				"C": b.crates[p] = ""
 				"J": b.jars[p] = ""
@@ -80,7 +85,7 @@ func restore(d: Dictionary) -> void:
 
 func clone() -> RefCounted:
 	var b = load("res://scripts/rules.gd").new()
-	b.w = w; b.h = h; b.walls = walls; b.exit_pos = exit_pos; b.brave = brave
+	b.w = w; b.h = h; b.walls = walls; b.exit_pos = exit_pos; b.brave = brave; b.dark = dark
 	b.restore(snapshot())
 	return b
 
@@ -107,9 +112,26 @@ func is_wall(p: Vector2i) -> bool:
 	return p.x < 0 or p.y < 0 or p.x >= w or p.y >= h or walls.has(p)
 
 
+func lit(p: Vector2i) -> bool:
+	## Dark mode: a lit lamp within LIGHT squares, not smothered by a moth sitting beside it.
+	if p == exit_pos:
+		return true
+	for l in lamps:
+		if lamps[l] and maxi(absi(l.x - p.x), absi(l.y - p.y)) <= LIGHT:
+			var smothered := false
+			for m in smalls:
+				if m.kind == "moth" and maxi(absi(m.pos.x - l.x), absi(m.pos.y - l.y)) <= 1:
+					smothered = true
+			if not smothered:
+				return true
+	return false
+
+
 func feared_by(p: Vector2i) -> Array:
 	## Every small thing within one step of p, diagonals included.
 	var out: Array = []
+	if dark:
+		return out
 	for m in smalls:
 		var d: Vector2i = m.pos - p
 		if absi(d.x) <= 1 and absi(d.y) <= 1 and not (brave and absi(d.x) + absi(d.y) == 2):
@@ -118,11 +140,15 @@ func feared_by(p: Vector2i) -> Array:
 
 
 func feared(p: Vector2i) -> bool:
+	if dark:
+		return not lit(p)
 	return not feared_by(p).is_empty()
 
 
 func dread(p: Vector2i) -> int:
 	## Distance to the nearest small thing (Chebyshev), for the shiver animation. 99 if none.
+	if dark:
+		return 1 if not lit(p) else 99
 	var best := 99
 	for m in smalls:
 		var d: Vector2i = m.pos - p
@@ -155,6 +181,8 @@ func step(dir: Vector2i) -> Dictionary:
 			hero = t
 			ev.append({"type": "move", "to": hero})
 		else:
+			if small_at(t) >= 0 and dark:
+				return {"ok": false, "events": [{"type": "bump", "at": t}]}
 			if small_at(t) >= 0:
 				return {"ok": false, "events": [{"type": "refuse", "at": t, "why": feared_by(t)}]}
 			hero = t

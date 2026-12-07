@@ -36,3 +36,7 @@
 - Bad Dreams (title): endless rooms from a five-letter code (scripts/roomgen.gd). Same code, same room on any computer, so codes can be shared. Each dream is built one candidate per frame (keeps the web build drawing) and solved before it is offered; par = the solver's shortest. Hint and Ghost work in dreams. Waking pays 1 Nerve; best moves per code kept; no clock, no streaks, no daily code.
 - tests/dream_test.gd: 8 codes all produce solvable rooms, codes are deterministic.
 - Title hero moved right so the wider button row fits.
+
+## v1.1 (7 Dec 2026, ~17:10 UTC)
+- Wellbreaker's Night: a 3-room chapter after the homecoming (Lights Out 17, The Moth Problem 25, Bugs After Dark 25). Second hero, flipped fear: Wellbreaker ignores small things but won't stand anywhere without a lit lamp within 2 squares; a moth sitting beside a lamp smothers it, so moths become the enemy and jars the cure. Rules flag `dark` set by the W legend; the solver, hint, ghost and generator work unchanged. Darkness drawn over unlit squares; rule card, Field Notes entry, own refusal lines, Dawn scene.
+- 29 rooms. Road map fits 29.

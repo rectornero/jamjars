@@ -18,6 +18,9 @@ const THEMES := {
 	"thimbles": {"w": 13, "h": 8, "walls": 2, "items": "ttpCCm U"},
 	"mixed": {"w": 14, "h": 9, "walls": 3, "items": "cb>oJC"},
 	"lampjar": {"w": 13, "h": 8, "walls": 2, "items": "mULJo"},
+	"night1": {"w": 12, "h": 7, "walls": 2, "items": "LmUUJ", "hero": "W"},
+	"night2": {"w": 13, "h": 8, "walls": 3, "items": "LmmUUUJJ", "hero": "W"},
+	"night3": {"w": 13, "h": 8, "walls": 2, "items": "LmUU>oUJ", "hero": "W"},
 }
 
 func _init() -> void:
@@ -71,7 +74,10 @@ func _room(rng: RandomNumberGenerator, th: Dictionary) -> Array:
 			var gap := rng.randi_range(1, w - 2)
 			for x in range(1, w - 1):
 				if absi(x - gap) > rng.randi_range(0, 1): g[y][x] = "#"
-	g[rng.randi_range(1, h - 2)][1] = "H"
+	var hy := rng.randi_range(1, h - 2)
+	g[hy][1] = th.get("hero", "H")
+	if th.has("hero"):
+		g[clampi(hy + rng.randi_range(-1, 1), 1, h - 2)][2] = "L"  # a lamp to start in
 	g[rng.randi_range(1, h - 2)][w - 2] = "E"
 	for ch in th.items:
 		for k in 40:

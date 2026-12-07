@@ -40,6 +40,9 @@ const INTROS := {
 	"The Long Way Round": [["vex", "You could take the short way, Hornwall. There's only one ladybug on it."], ["hornwall", "I'll take the long way. For the view. Of no ladybugs."]],
 	"Rush Hour": [["grimgor", "Rush hour. Four ants, one road, everybody late. I'd hoard the quiet if I could find any."]],
 	"Wellbreaker's Doorstep": [["wellbreaker", "Champion! You're back! Come in, come in, mind the doorstep, it's a bit... busy."], ["hornwall", "Busy with what. Wellbreaker. Busy with WHAT."]],
+	"Lights Out": [["narrator", "That night, Wellbreaker walks Hornwall's road back to fetch the champion's lost cape. Wellbreaker fears nothing on this earth. Except the dark."], ["wellbreaker", "Crumbs? Lovely. Ants? Friends. But that corner has no lamp in it, and I'm not going in that corner."]],
+	"The Moth Problem": [["wellbreaker", "The moths keep sitting on the lamps. Every time a moth sits down, a light goes out. On ME."], ["wellbreaker", "Jars. I need jars. Hornwall would understand. Hornwall would hate it, but he'd understand."]],
+	"Bugs After Dark": [["vex", "Out late, Wellbreaker? The ladybug wants a cuddle."], ["wellbreaker", "She can have one. In the light. Everything's allowed in the light."]],
 	"The Bone Altar": [["vorga", "Bring the Tithe, child. Mind the thimble on my step. I keep my needle in it."], ["hornwall", "The Gods of Death sew."]],
 }
 
@@ -69,11 +72,15 @@ const OUTROS := {
 	"The Long Way Round": "The view was lovely. It had no ladybugs in it.",
 	"Rush Hour": "Everybody got home late. Except me. I was very, very patient.",
 	"Wellbreaker's Doorstep": "Home. Door shut. Nobody saw a thing.",
+	"Lights Out": "Not one dark corner. I'm a champion too, you know. Of lamps.",
+	"The Moth Problem": "Two moths, jarred, glowing a bit. That counts as a lamp. I'm counting it.",
+	"Bugs After Dark": "Found the cape. Don't tell Hornwall I was scared. Don't tell him I was SO scared.",
 	"The Bone Altar": "The Tithe is given. The thimble is fine. I am fine.",
 }
 
 # Rule cards, shown after a room's intro the first time a thing appears. Plain words, no jokes.
 const RULES := {
+	"Lights Out": "WELLBREAKER'S NIGHT: Wellbreaker isn't scared of small things, only of the dark. Every square needs a lit lamp within 2 squares (the shaded squares are dark). A moth sitting beside a lamp smothers its light. Walk into a lamp to switch it.",
 	"The Crumb": "Hornwall won't stand on any square next to a small thing, diagonals included. Those squares are hatched red. Arrows or WASD move.",
 	"Out of Sight": "CRATES: push a crate onto a still small thing (crumb, button, pebble, thimble) to cover it. Covered things stop counting. Push the crate off and the thing is back.",
 	"Ant Lane": "ANTS: after each of his moves, every ant takes one step and turns round when blocked. Space waits a turn. If a small thing ends up beside him he panics and backs off the way he came.",
@@ -93,6 +100,15 @@ const HOMECOMING := [
 	["wellbreaker", "Oh! Before you do. There's a crumb on your shoulder."],
 	["narrator", "That evening Hornwall looked for a house with no small things in it. There is no such house. He is still looking, bravely."],
 ]
+
+const DAWN := [
+	["wellbreaker", "Here. Your cape. It was in the dark. I went into the dark for it. Mostly."],
+	["hornwall", "You walked the whole road at night? For me? With the CRUMBS?"],
+	["wellbreaker", "The crumbs were fine. It was the dark. Every champion has a thing."],
+	["narrator", "They agreed never to tell anyone. Mother Vorga knew anyway. She sews in the dark."],
+]
+
+const DARK := ["Too dark. Not going.", "There is no lamp there. There is no Wellbreaker there either.", "Dark corner. Absolutely not.", "I need a light. Lights are a champion's friend."]
 
 const REFUSE := {
 	"crumb": ["Is that... a crumb? I'm going round.", "Nope. Crumb.", "That crumb is looking at me."],

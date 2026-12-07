@@ -198,8 +198,15 @@ func _draw() -> void:
 					draw_rect(Rect2(r.position + Vector2(5, 9) * px, Vector2(2, 1) * px), Color("#d3c0e3"))
 				if (x * 3 + y * 11) % 7 == 0:
 					draw_rect(Rect2(r.position + Vector2(11, 4) * px, Vector2(1, 1) * px), Color("#d3c0e3"))
+	# Wellbreaker's Night: darkness over every square no lamp reaches
+	if b.dark:
+		for y in b.h:
+			for x in b.w:
+				var q := Vector2i(x, y)
+				if not b.is_wall(q) and not b.lit(q):
+					draw_rect(Rect2(_cell(Vector2(q)), Vector2(tile, tile)), Color(0.08, 0.04, 0.14, 0.55))
 	# fear zones
-	if show_fear:
+	if show_fear and not b.dark:
 		for m in b.smalls:
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
@@ -254,7 +261,7 @@ func _draw() -> void:
 	var sq := 0.0 if reduce_motion else _squash * 0.12
 	var hr := Rect2(_cell(hp) + jitter + Vector2(tile * sq * 0.5, tile * sq), Vector2(tile * (1.0 - sq), tile * (1.0 - sq)))
 	draw_rect(Rect2(hr.position + Vector2(3 * px, 15 * px), Vector2(10 * px, 1 * px)), Color(0.11, 0.06, 0.14, 0.25))
-	var tex: Texture2D = PX.hero(scared, look.plate, look.cape, look.horns)
+	var tex: Texture2D = PX.cast("wellbreaker", "ember", "grey", "notched") if b.dark else PX.hero(scared, look.plate, look.cape, look.horns)
 	if b.facing.x < 0:
 		draw_texture_rect(tex, Rect2(hr.position + Vector2(tile, 0), Vector2(-tile, tile)), false)
 	else:

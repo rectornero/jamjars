@@ -1,5 +1,6 @@
 extends RefCounted
 ## Rooms of the Road to the Bone Altar. Legend:
+##   W Wellbreaker (Wellbreaker's Night: scared of the dark, needs a lit lamp within 2; a moth beside a lamp smothers it)
 ##   # wall   (space) void   . floor   H Hornwall   E way on   C crate   J empty jam jar
 ##   L lamp (lit)   U lamp (out)   c crumb   b button   p pebble   t thimble
 ##   > < ^ v ant walking that way   o ladybug (walks toward Hornwall)   m moth (flies to the nearest lit lamp, else Hornwall)
@@ -381,6 +382,50 @@ const ROOMS := [
 			"#...C##..J..o.#",
 			"#H...##..<....#",
 			"###############",
+		],
+	},
+	{
+		"name": "Lights Out",
+		"par": 17,
+		"night": true,
+		"rows": [
+			"############",
+			"#.L#...m.U.#",
+			"#..J..U....#",
+			"#.........E#",
+			"#WL#..######",
+			"#..#.......#",
+			"############",
+		],
+	},
+	{
+		"name": "The Moth Problem",
+		"par": 25,
+		"night": true,
+		"rows": [
+			"#############",
+			"#.L.....U...#",
+			"#W..U.J....E#",
+			"#####L.######",
+			"#..m...#....#",
+			"#.###########",
+			"#.m..J.#U...#",
+			"#############",
+		],
+	},
+	{
+		"name": "Bugs After Dark",
+		"par": 25,
+		"night": true,
+		"rows": [
+			"#############",
+			"#.L..J......#",
+			"#W#########E#",
+			"#.>......o..#",
+			"#...U....U..#",
+			"#......mU...#",
+			"#.....L.....#",
+			"#############",
 		],
 	},
 ]

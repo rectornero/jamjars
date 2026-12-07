@@ -360,8 +360,11 @@ func show_road() -> void:
 			deco.draw_rect(Rect2(pts[i] - Vector2(12, 12), Vector2(24, 24)), Color("#1d1024"))
 			deco.draw_rect(Rect2(pts[i] - Vector2(8, 8), Vector2(16, 16)), c)
 		var hero_t: Texture2D = PX.hero(false, save.look.plate, save.look.cape, save.look.horns)
-		deco.draw_texture_rect(hero_t, Rect2(pts[here] + (Vector2(-32, 18) if (here % per_row) % 2 == 1 else Vector2(-32, -84)), Vector2(64, 64)), false)
-		deco.draw_texture_rect(PX.tex(PX.EXIT), Rect2(pts[n - 1] + Vector2(-104, -32), Vector2(64, 64)), false)
+		if here == n - 1:
+			deco.draw_texture_rect(hero_t, Rect2(pts[n - 1] + Vector2(-104, -32), Vector2(64, 64)), false)
+		else:
+			deco.draw_texture_rect(hero_t, Rect2(pts[here] + (Vector2(-32, 18) if (here % per_row) % 2 == 1 else Vector2(-32, -84)), Vector2(64, 64)), false)
+			deco.draw_texture_rect(PX.tex(PX.EXIT), Rect2(pts[n - 1] + Vector2(-104, -32), Vector2(64, 64)), false)
 		pass)
 	for i in n:
 		var room: Dictionary = LV.ROOMS[i]
@@ -372,9 +375,10 @@ func show_road() -> void:
 		var label := "%d. %s%s" % [i + 1, room.name, mark] if _unlocked(i) else "%d. ???" % (i + 1)
 		var b := _button(root, label, start_room.bind(i, true), i == here and not save.cleared.has(k), 13 if n > 22 else 14)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(150, 66 if n > 22 else 0)
-		b.size = Vector2(150, 54)
-		b.position = pts[i] + Vector2(-75, (-96.0 if n > 22 else -84.0) if (i % per_row) % 2 == 1 else 22.0)
+		var bw := 140.0 if n > 26 else 150.0
+		b.custom_minimum_size = Vector2(bw, 66 if n > 22 else 0)
+		b.size = Vector2(bw, 54)
+		b.position = pts[i] + Vector2(-bw / 2.0, (-96.0 if n > 22 else -84.0) if (i % per_row) % 2 == 1 else 22.0)
 		b.disabled = not _unlocked(i)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bot := HBoxContainer.new()
@@ -486,7 +490,10 @@ func start_room(i: int, with_intro := false) -> void:
 	var bp := _panel(root, Rect2(16, 640, 1248, 68), Color("#1c0d24"))
 	bark = _label(bp, "", 22, PEACH)
 	bark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_say("Reach the gate. Red hatching = too close to something small. He won't stand there.")
+	if board.dark:
+		_say("Reach the gate. Shaded squares are dark: no lamp within 2. Wellbreaker won't stand there.")
+	else:
+		_say("Reach the gate. Red hatching = too close to something small. He won't stand there.")
 	_update_hud()
 
 
@@ -523,7 +530,7 @@ func act(dir: Vector2i, from_ghost := false) -> void:
 			match e.type:
 				"refuse":
 					var kind: String = e.why[0].kind if not e.why.is_empty() else "crumb"
-					var lines: Array = ST.REFUSE.get(kind, ["Nope."])
+					var lines: Array = ST.DARK if board.dark else ST.REFUSE.get(kind, ["Nope."])
 					_say(lines[_bark_i % lines.size()])
 					_bark_i += 1
 					_sfx.nope.pitch_scale = 0.9 + float(_bark_i % 3) * 0.08
@@ -753,10 +760,12 @@ func _room_won(idx := -1, which = null) -> void:
 		_button(row, "Another dream", show_dreams, true, 24)
 	elif _rd(room_i).name == "The Bone Altar":
 		_button(row, "The Altar", func(): _talk(ST.ENDING, show_ending), true, 24)
+	elif _rd(room_i).name == "Wellbreaker's Doorstep":
+		_button(row, "Home", func(): _talk(ST.HOMECOMING, show_ending), true, 24)
 	elif room_i + 1 < LV.ROOMS.size():
 		_button(row, "Next room", start_room.bind(room_i + 1, true), true, 24)
 	else:
-		_button(row, "Home", func(): _talk(ST.HOMECOMING, show_ending), true, 24)
+		_button(row, "Dawn", func(): _talk(ST.DAWN, show_ending), true, 24)
 	_button(row, "Again", start_room.bind(room_i, false))
 	_button(row, "Road" if room_i != DREAM else "Title", show_road if room_i != DREAM else show_title)
 	_button(row, "Copy result", func(): DisplayServer.clipboard_set(card); _say(""))
@@ -900,7 +909,7 @@ func show_ending() -> void:
 		"Small things touched: 0. Not one. Ever.",
 		"Tactical retreats, all told: %d" % int(save.get("panics", 0)),
 		"Mother Vorga's verdict: BRAVEST OF THE MARROW COUNTRY" if road_pars == altar + 1 else "Mother Vorga's verdict: BRAVE ENOUGH (every par on the road earns the full title)",
-		"Home safe. Wellbreaker doesn't know a thing." if home_left < 0 else "The way home is still full of small things.",
+		"Home safe, cape found. Nobody saw anybody be scared." if home_left < 0 else ("Home safe. Wellbreaker doesn't know a thing. (Somebody left a cape on the road...)" if LV.ROOMS[home_left].get("night", false) else "The way home is still full of small things."),
 	]
 	for ln in lines:
 		_label(v, ln, 22, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -908,8 +917,10 @@ func show_ending() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
-	if home_left >= 0:
-		_button(row, "The way home (%d rooms)" % (LV.ROOMS.size() - home_left), start_room.bind(home_left, true), true)
+	if home_left >= 0 and LV.ROOMS[home_left].get("night", false):
+		_button(row, "Wellbreaker's Night (3 rooms)", start_room.bind(home_left, true), true)
+	elif home_left >= 0:
+		_button(row, "The way home", start_room.bind(home_left, true), true)
 	_button(row, "Title", show_title, home_left < 0)
 	_button(row, "Road", show_road)
 	_button(row, "Copy result", func(): DisplayServer.clipboard_set("Contrary Puzzled · Tithe given · %d rooms · %d steps · %d at par · 0 small things touched" % [save.cleared.size(), total, pars]))
@@ -1064,6 +1075,7 @@ func show_notes() -> void:
 		["Ant Lane", [PX.HERO_SCARED], "PANIC: if a small thing ends up next to him, he backs away the way he came until he is safe. If there is nowhere to go he freezes: undo (Z) or restart (R)."],
 		["Jam Jar", [PX.SMALL.ladybug, PX.JAR], ST.RULES["Jam Jar"]],
 		["Moth to Flame", [PX.SMALL.moth, PX.LAMP_ON], ST.RULES["Moth to Flame"]],
+		["Lights Out", [PX.LAMP_ON], ST.RULES["Lights Out"]],
 	]
 	var shown := 0
 	for en in entries:
