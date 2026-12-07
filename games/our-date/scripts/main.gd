@@ -41,7 +41,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.3.2"
+const VERSION := "1.3.3"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
