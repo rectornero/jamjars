@@ -89,6 +89,14 @@ const REFUSE := {
 	"moth": ["Dusty wings. Dusty WINGS.", "She'll flutter. They always flutter.", "Not the moth. Anything but the moth."],
 }
 
+const IDLE := [
+	"Thinking. Champions think. Mostly about crumbs.",
+	"Take your time. I'm not scared. I'm pacing, in my head.",
+	"Every small thing on this floor is watching me think.",
+	"I could stand here forever. Which is brave, actually.",
+	"The hint (H) is there if you want it. Not that I need it. You. Not that you need it.",
+]
+
 const UNTOUCHABLE := ["He will not touch a jar with something in it.", "Sealed. Fine. Fine. Leave it.", "There's a bug in there. That jar lives here now."]
 const FROZEN := "Hornwall has frozen solid. Undo (Z) or start the room again (R)."
 const PANIC := ["EEK! (tactical retreat)", "I meant to come back here.", "Advancing quickly backwards!"]

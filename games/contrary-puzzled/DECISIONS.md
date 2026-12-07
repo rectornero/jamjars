@@ -61,3 +61,5 @@ See `TEMPLATE.md` section 9. No timers, energy, streaks or daily anything; no mo
 - New rooms go BEFORE the Bone Altar so the altar stays the finale; old saves are migrated rather than wiped.
 - One room ("The Thimble Drawer") had a stray void cell from the generator; it became floor and was re-solved.
 - Picked by generator score (moves with smalls vs moves without) from themes not yet on the road: mixed x2, thimbles, lampjar.
+- Second music loop (altar dirge, D minor) from The Chase (room 14) to the ending; menus and early rooms keep the road loop.
+- Idle line: after 15 s without a move Hornwall says one flavour line. It changes nothing and repeats only after the next move, so it is not a timed mechanic.

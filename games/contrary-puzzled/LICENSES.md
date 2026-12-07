@@ -9,6 +9,7 @@
 | CP-005 | Gacha cards, sigils, panels, buttons (`assets/ui/pennant_*`, `sigil_*`, `panel_thorn_*`, `button_*`) | Art (code) | Jam Jars kit demo theme, made in code for Contrary Garden (look thread, 2026-12-07) | Studio-owned | clear | allowlist | Reused as-is (CG register CG-011/012 family). Not AI. |
 | CP-006 | Sounds (`assets/sfx/*.wav`) | Audio (code) | `tools/make_sfx.py`, square/triangle synthesis | Studio-owned | clear | allowlist | No samples. |
 | CP-011 | Music loop (`assets/sfx/music_road.wav`) | Audio (code) | `tools/make_music.py` | Studio-owned | clear | allowlist | Opens with the studio's Dawn horizon motif (F5 C6 Bb5 A5), register LIC-027; original, not a quote of any game. |
+| CP-012 | Music loop 2 (`assets/sfx/music_altar.wav`) | Audio (code) | `tools/make_music_altar.py` | Studio-owned | clear | allowlist | Dawn horizon motif (LIC-027) turned to D minor at 96 bpm with a code chip chug; plays from room 14 to the ending. Original. |
 | CP-007 | Pixelify Sans | Font | github.com/google/fonts (ofl/pixelifysans), by the Pixelify Sans Project Authors | SIL OFL 1.1 | clear | n/a | Licence text in `assets/fonts/OFL-PixelifySans.txt`. Embedded, not sold alone. |
 | CP-008 | Metal Mania | Font | Contrary Garden assets (Google Fonts) | SIL OFL 1.1 | clear | n/a | `assets/fonts/OFL-MetalMania.txt`. |
 | CP-009 | Inter | Font | Contrary Garden assets | SIL OFL 1.1 | clear | n/a | Kept for the kit panel fallback. |

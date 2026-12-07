@@ -41,6 +41,7 @@ var _dialog: Array = []
 var _dialog_done: Callable
 var _sfx := {}
 var _bark_i := 0
+var _idle_t := 0.0
 var _hint_busy := false
 var _shot_mode := false
 var _music: AudioStreamPlayer
@@ -83,6 +84,20 @@ func _ready() -> void:
 		_shot_mode = true
 		return
 	show_title()
+
+
+## Road loop for the first rooms and menus; the altar dirge from The Chase (room 14) to the Bone Altar.
+const LATE_ROAD := 13
+var _track := "music_road"
+
+func _set_track(t: String) -> void:
+	if t == _track or _music == null:
+		return
+	_track = t
+	var was := _music.playing
+	_music.stream = load("res://assets/sfx/%s.wav" % t)
+	if was:
+		_music.play()
 
 
 func _apply_settings() -> void:
@@ -215,6 +230,7 @@ func _nerve() -> int:
 # ---------------- title ----------------
 
 func show_title() -> void:
+	_set_track("music_road")
 	screen = "title"
 	_clear()
 	_bg(Color("#e9dcf2"))
@@ -274,6 +290,7 @@ func _unlocked(i: int) -> bool:
 
 
 func show_road() -> void:
+	_set_track("music_road")
 	if not save.seen_opening:
 		save.seen_opening = true
 		_save()
@@ -396,6 +413,8 @@ func _next_line() -> void:
 func start_room(i: int, with_intro := false) -> void:
 	room_i = i
 	_ghost = ""
+	_idle_t = 0.0
+	_set_track("music_altar" if i >= LATE_ROAD else "music_road")
 	var nm: String = LV.ROOMS[i].name
 	if with_intro and ST.INTROS.has(nm):
 		var lines: Array = ST.INTROS[nm].duplicate()
@@ -458,6 +477,7 @@ func _update_hud() -> void:
 func act(dir: Vector2i, from_ghost := false) -> void:
 	if screen != "play" or board == null:
 		return
+	_idle_t = 0.0
 	if _ghost != "" and not from_ghost:
 		_ghost = ""
 		_say("Ghost stopped. Your turn.")
@@ -603,6 +623,12 @@ func _process(delta: float) -> void:
 		_title_hero.texture = PX.hero(near, save.look.plate, save.look.cape, save.look.horns)
 		var jit: float = 0.0 if not near or settings.get_value("reduce_motion") else round(sin(Time.get_ticks_msec() * 0.04)) * 6.0
 		_title_hero.position = Vector2(780 + jit + (40.0 if near else 0.0), 150)
+	if screen == "play" and _ghost == "" and board != null and board.state == "play":
+		# flavour only: one line after a long think, never a timer that changes anything
+		_idle_t += delta
+		if _idle_t > 15.0 and _idle_t - delta <= 15.0:
+			_say(ST.IDLE[_bark_i % ST.IDLE.size()])
+			_bark_i += 1
 	if _ghost == "" or screen != "play":
 		return
 	_ghost_t += delta
@@ -670,6 +696,7 @@ func _room_won(idx := -1, which = null) -> void:
 
 func show_ending() -> void:
 	screen = "ending"
+	_set_track("music_altar")
 	_clear()
 	_bg(Color("#2a1836"))
 	var p := _panel(root, Rect2(200, 60, 880, 600), Color("#1c0d24"))
