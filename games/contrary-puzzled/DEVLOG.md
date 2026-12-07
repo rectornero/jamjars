@@ -25,3 +25,4 @@
 - The Way Home: four harder bonus rooms after the Tithe (Back Through the Market 34, The Long Way Round 36, Rush Hour 45, Wellbreaker's Doorstep 30), solver-proven, with intros, outros and a homecoming scene. The ending screen offers them; the road loop plays on the way home.
 - Mother Vorga's top verdict still counts only the road to the altar.
 - Road map fits 26 rooms (wrapped names, fixed-height labels).
+- Wardrobe cards re-dressed as capes on a hanger (tools/make_cards.py), so the Rail no longer shows Contrary Garden's fence pennants.
