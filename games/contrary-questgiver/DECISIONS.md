@@ -74,3 +74,4 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* `tests/trailer.gd` records a 30-second preview with Godot's movie maker (title, Laura plays a free day, evening, Who's Who, Drawer), converted to mp4 for review on a phone.
 - *provisional:* Chat plays three soft pops at the adventurer's own pitch (a voice under the words) instead of the shared chime.
 - `tests/fuzz.gd`: 400 random actions across every screen and text size; no script errors.
+- *provisional:* **Off they go**: after Send them off, a 3-second drawn interlude shows Laura at her desk while each adventurer walks a dashed path to a signpost for their errand (click skips; reduce motion goes straight to the evening). The last page is signed by Laura and counts the regulars you got to know. Free counter choice reads "a fresh page of 3 / 4 / 5 requests".

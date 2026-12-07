@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.4"
+const VERSION := "0.5"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -228,6 +228,7 @@ func _show(s: String) -> void:
 		"credits": _build_credits()
 		"farewell": _build_farewell()
 		"morning": _build_morning()
+		"road": _build_road()
 		"book": _build_book()
 
 
@@ -761,7 +762,74 @@ func _watch() -> void:
 # --- Evening ----------------------------------------------------------------------------------
 
 func _send_off() -> void:
-	_show("evening")
+	if settings.get_value("reduce_motion"):
+		_show("evening")
+	else:
+		_show("road")
+
+
+# --- The road (a short drawn interlude: everyone heads off to their errand) -------------------
+
+func _build_road() -> void:
+	_paper_bg()
+	var n: int = day.reqs.size()
+	var sk := _sketch(root, Rect2(0, 0, 1280, 720), Callable())
+	sk.set_meta("t", 0.0)
+	sk.mouse_filter = Control.MOUSE_FILTER_STOP
+	sk.fn = func(ci):
+		var t: float = sk.get_meta("t")
+		Dd.laura(ci, Vector2(130, 380), 1.0, 901, "grin")
+		# Laura's desk
+		I.wash_rect(ci, Rect2(40, 450, 200, 26), Color("#b88a5e"), 902, 1.6)
+		I.rect(ci, Rect2(40, 450, 200, 26), I.ink(), 1.8, 903, 3)
+		# a few Dimwick trees and roofs along the way
+		var trees := [Vector2(560, 128), Vector2(780, 122), Vector2(330, 640), Vector2(520, 652), Vector2(880, 646), Vector2(1220, 640)]
+		for j in trees.size():
+			var tp: Vector2 = trees[j]
+			I.line(ci, tp, tp + Vector2(0, 26), Color("#7a5a3e"), 3.0, 950 + j)
+			I.wash_circle(ci, tp + Vector2(0, -6), 18, I.SAGE, 960 + j, 15, 1.6)
+			I.circle(ci, tp + Vector2(0, -6), 18, I.ink(), 1.4, 970 + j, 15)
+		for j in 2:
+			var hp := Vector2(650 + j * 380, 632 - j * 4)
+			var body := Rect2(hp, Vector2(46, 32))
+			I.wash_rect(ci, body, I.BUTTER if j == 0 else I.ROSE, 980 + j, 1.4)
+			I.rect(ci, body, I.ink(), 1.4, 982 + j, 2)
+			I.line(ci, hp + Vector2(-6, 2), hp + Vector2(23, -20), I.ink(), 1.6, 984 + j)
+			I.line(ci, hp + Vector2(23, -20), hp + Vector2(52, 2), I.ink(), 1.6, 986 + j)
+		var lane_h := 440.0 / n
+		for i in n:
+			var rid: String = day.reqs[i]
+			var aid: String = assign.get(rid, "")
+			var y := 150.0 + lane_h * (i + 0.5)
+			# the path, dashed
+			var c := I.INK_SOFT
+			c.a = 0.6
+			for k in 22:
+				var x0 := 270.0 + k * 38.0
+				ci.draw_line(Vector2(x0, y + 24), Vector2(x0 + 20, y + 24 + sin(k * 1.7 + i) * 2.0), c, 1.6)
+			# the signpost
+			var sp := Vector2(1150, y)
+			I.line(ci, sp + Vector2(0, -6), sp + Vector2(0, 30), I.ink(), 2.4, 910 + i)
+			var board := Rect2(sp + Vector2(-26, -30), Vector2(52, 30))
+			I.wash_rect(ci, board, Color("#e6d6b8"), 920 + i, 1.5)
+			I.rect(ci, board, I.ink(), 1.6, 930 + i, 2)
+			var r := P.req(rid)
+			Dd.icon(ci, r.needs[0], board.get_center(), 0.8, 940 + i)
+			ci.draw_string(body_font, Vector2(sp.x - 300, y - 36), r.title, HORIZONTAL_ALIGNMENT_RIGHT, 270, fs(15), I.INK_SOFT)
+			# the walker
+			if aid != "":
+				var k := clampf((t - i * 0.12) / 0.75, 0.0, 1.0)
+				k = k * k * (3.0 - 2.0 * k)
+				var x := lerpf(290.0, 1075.0, k)
+				var bob := absf(sin(t * 18.0 + i)) * -4.0 if k < 1.0 else 0.0
+				Dd.face(ci, Vector2(x, y - 2 + bob), 0.42, P.adv(aid).look, hash(aid) % 500, "grin")
+	_label(root, "Off they go.", Rect2(60, 30, 800, 70), 46, true)
+	_label(root, "Laura waves until the last one turns the corner. Click to skip.", Rect2(64, 92, 900, 30), 18, false, I.INK_SOFT)
+	var tw := sk.create_tween()
+	tw.tween_method(func(v): if is_instance_valid(sk): sk.set_meta("t", v); sk.queue_redraw(), 0.0, 1.6, 2.6)
+	tw.tween_interval(0.5)
+	tw.tween_callback(func(): if screen == "road": _show("evening"))
+	sk.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and screen == "road": _show("evening"))
 
 
 func _build_evening() -> void:

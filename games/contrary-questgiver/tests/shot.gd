@@ -37,7 +37,9 @@ func _run() -> void:
 	for i in d.reqs.size():
 		main._assign(d.reqs[i], d.solution[d.reqs[i]])
 	await _snap("06_desk_full")
-	main._send_off()
+	main._show("road")
+	await _snap("06a_road")
+	main._show("evening")
 	await _snap("07_evening")
 	main._start_day(9)
 	main._show("desk")
@@ -46,7 +48,7 @@ func _run() -> void:
 	var advs: Array = d2.advs.duplicate()
 	for i in d2.reqs.size():
 		main._assign(d2.reqs[i], advs[(i + 1) % advs.size()])
-	main._send_off()
+	main._show("evening")
 	await _snap("09_evening_muddled")
 	main.gacha.add_resource("thanks", 60)
 	main._show("lost")
@@ -58,7 +60,7 @@ func _run() -> void:
 	var d3 = main.day
 	for i in d3.reqs.size():
 		main._assign(d3.reqs[i], d3.solution[d3.reqs[i]])
-	main._send_off()
+	main._show("evening")
 	await _snap("13_evening_last")
 	main._show("farewell")
 	await _snap("14_farewell")
