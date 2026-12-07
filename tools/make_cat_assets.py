@@ -90,7 +90,40 @@ def sounds():
     tone(a / "step.wav", 0.05, lambda p: (900 - 600 * p, 1 - p), vol=0.25)
 
 
-if __name__ == "__main__":
+def raw(path, dur, fn, rate=22050):
+    """fn(t_seconds, i) -> sample in -1..1"""
+    n = int(dur * rate)
+    with wave.open(str(path), "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, fn(i / rate, i))) * 32767)) for i in range(n)))
+
+
+def house_sounds():
+    """v0.8: the vacuum's hum (seamless 2 s loop), claws on the bedroom door, the front door's creak."""
+    a = OUT / "audio"
+    rnd = random.Random(9)
+    lp = [0.0]
+    def vac(t, i):
+        lp[0] = lp[0] * 0.85 + rnd.uniform(-1, 1) * 0.15          # brown-ish noise
+        hum = math.sin(2 * math.pi * 120 * t) * 0.35 + math.sin(2 * math.pi * 240 * t) * 0.15
+        wob = 0.8 + 0.2 * math.sin(2 * math.pi * 2 * t)            # 2 Hz wobble, whole cycles in 2 s
+        return (lp[0] * 2.2 + hum) * wob * 0.45
+    raw(a / "vacuum.wav", 2.0, vac)
+    def scratch(t, i):
+        k = (t * 9) % 1.0                                         # nine strokes a second
+        env = (1 - k) ** 2 if t < 0.55 else 0
+        return rnd.uniform(-1, 1) * env * (0.5 + 0.5 * math.sin(2 * math.pi * 1800 * t)) * 0.6
+    raw(a / "scratch.wav", 0.6, scratch)
+    def creak(t, i):
+        f = 140 + 60 * math.sin(t * 7)
+        env = min(1, t * 10) * min(1, (0.7 - t) * 5)
+        return (math.sin(2 * math.pi * f * t) * 0.5 + math.sin(2 * math.pi * f * 2.02 * t) * 0.3) * env * (0.6 + 0.4 * math.sin(2 * math.pi * 31 * t)) * 0.6
+    raw(a / "creak.wav", 0.7, creak)
+
+
+if __name__ == "__main__" and "house" in __import__("sys").argv:
+    house_sounds(); print("house sounds ok")
+elif __name__ == "__main__" and "music" not in __import__("sys").argv:
     banner(); sounds(); print("ok")
 
 

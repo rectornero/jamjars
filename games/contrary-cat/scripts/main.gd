@@ -50,6 +50,7 @@ var plant_tex: Texture2D
 var cat_draw := Vector2.ZERO
 var ines_draw := Vector2.ZERO
 var ines_queue: Array = []
+var vacuum_hum: AudioStreamPlayer
 var cat_face := 1.0
 var t := 0.0
 var fx: Array = []   # {kind, pos, text, life, max, col}
@@ -79,7 +80,7 @@ func _ready() -> void:
 	body_font = load("res://assets/fonts/Inter.ttf")
 	metal_font = load("res://assets/fonts/MetalMania-Regular.ttf")
 	plant_tex = load("res://assets/decor/spiky_plant.png")
-	for n in ["meow", "mrrp", "no", "purr", "step", "crack", "slam", "chord", "riff", "crowd"]:
+	for n in ["meow", "mrrp", "no", "purr", "step", "crack", "slam", "chord", "riff", "crowd", "scratch", "creak"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/audio/%s.wav" % n)
 		p.volume_db = -10.0 if n == "purr" else -4.0
@@ -87,6 +88,7 @@ func _ready() -> void:
 		audio[n] = p
 	music_day = _music("music_day")
 	music_night = _music("music_night")
+	vacuum_hum = _music("vacuum")
 	_apply_volume()
 	gacha = G.new(int(Time.get_unix_time_from_system()) & 0xffff)
 	gacha.wallet = Wallet.open("contrary-cat")
@@ -142,6 +144,13 @@ func _update_music(dt: float) -> void:
 		tgt_day += linear_to_db(mv); tgt_night += linear_to_db(mv)
 	music_day.volume_db = move_toward(music_day.volume_db, tgt_day, dt * 20.0)
 	music_night.volume_db = move_toward(music_night.volume_db, tgt_night, dt * 20.0)
+	# the vacuum roars louder the closer you are
+	if vacuum_hum:
+		var on: bool = in_game and house.stop_id() == "vacuum" and house.s.arrived and house.s.mode == "routine"
+		var tgt := -60.0
+		if on:
+			tgt = -8.0 - 1.6 * float(house.man(house.s.cat, house.s.ines))
+		vacuum_hum.volume_db = move_toward(vacuum_hum.volume_db, tgt, dt * 40.0)
 
 
 func _play(n: String) -> void:
@@ -299,7 +308,7 @@ func _handle_events() -> void:
 				_float(e.at, "CRASH", C_BLOOD)
 			"nudge":
 				_paw(e.at)
-				_play("mrrp")
+				_play("scratch" if e.at == D.BEDROOM_DOOR else "mrrp")
 				_float(e.at, "nudge", C_SOFT)
 			"no":
 				_play("no")
@@ -326,7 +335,7 @@ func _handle_events() -> void:
 				_play("purr")
 				_float(e.at, "purr", C_SOFT, 0.9, 13)
 			"door":
-				_play("mrrp")
+				_play("creak")
 
 
 func _undo() -> void:
