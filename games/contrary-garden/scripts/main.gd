@@ -58,10 +58,9 @@ var marks := {}               # Shed planning marks: cell -> 1 skull, 2 heart, 3
 var listen_k := 0
 var herb_sp := "daisy"
 var sil := false              # draw plants as black silhouettes (unknown Herbarium forms)
-var spr := {}                 # sprites.json from the sprites thread (pixel art, faces on)
-var spr_tex := {}             # file -> Texture2D
+var spr := {}                 # models.json and tiles.json from the sprites thread (painted, faces on)
 var sprite_anim := ""         # forces an animation row (the Shout-Off singer uses "lunge")
-var fury_now := 0             # Fury level of the plant being drawn (pixel crown)
+var fury_now := 0             # Fury level of the plant being drawn (painted model rocks harder)
 
 # effects
 var fx: Array = []
@@ -397,7 +396,7 @@ func _build_title() -> void:
 	rm.toggled.connect(func(on): reduce_motion = on)
 	v.add_child(rm)
 	var px := CheckButton.new()
-	px.text = "Pixel-art plants (off: the hand-drawn vector plants)"
+	px.text = "Painted plants (off: the hand-drawn vector plants)"
 	px.button_pressed = save.get("pixel", true)
 	px.add_theme_color_override("font_color", Color("#e9dcf2"))
 	px.toggled.connect(func(on): save["pixel"] = on; _write_save())
@@ -1684,19 +1683,33 @@ func _draw_neighbours() -> void:
 
 func _draw_plot() -> void:
 	var frame := Rect2(PLOT - Vector2(6, 6), Vector2(CELL * D.SIZE + 12, CELL * D.SIZE + 12))
-	cv.draw_rect(frame, Color("#5d8c4f"))
+	var painted: bool = not spr.get("tiles", {}).is_empty()
+	if painted:
+		_draw_hedge_frame()
+	else:
+		cv.draw_rect(frame, Color("#5d8c4f"))
 	for y in D.SIZE:
 		for x in D.SIZE:
 			var p := Vector2i(x, y)
 			var r := Rect2(PLOT + Vector2(x, y) * CELL, Vector2(CELL, CELL)).grow(-2)
-			cv.draw_rect(r, C_SOIL if (x + y) % 2 == 0 else C_SOIL2)
 			var c := g.at(p)
+			if painted:
+				var tt := _tile(_ground_for(p, c))
+				cv.draw_texture_rect(tt, Rect2(PLOT + Vector2(x, y) * CELL, Vector2(CELL, CELL)), false)
+			else:
+				cv.draw_rect(r, C_SOIL if (x + y) % 2 == 0 else C_SOIL2)
 			var center := r.get_center()
 			match c.type:
 				"stone":
-					_draw_stone(center)
+					if painted:
+						cv.draw_texture_rect(_tile_file(spr.tiles.objects.stone), Rect2(PLOT + Vector2(x, y) * CELL, Vector2(CELL, CELL)), false)
+					else:
+						_draw_stone(center)
 				"grave":
-					_draw_grave(center, c)
+					if painted:
+						cv.draw_texture_rect(_tile_file(spr.tiles.objects.grave), Rect2(PLOT + Vector2(x, y) * CELL, Vector2(CELL, CELL)), false)
+					else:
+						_draw_grave(center, c)
 				"plant":
 					# a fighter's stance: rocking side to side on the beat, like a boxer
 					var sway := 0.0 if reduce_motion else sin(t_total * 2.1 + float(x * 7 + y * 3)) * 0.09
@@ -1800,6 +1813,41 @@ func _draw_stone(at: Vector2) -> void:
 	# a little rune
 	cv.draw_line(at + Vector2(-4, -6), at + Vector2(4, 8), C_INK_SOFT, 2)
 	cv.draw_line(at + Vector2(4, -6), at + Vector2(-2, 2), C_INK_SOFT, 2)
+
+## Which painted ground a square shows (sprites thread README): soil and deep soil in a checker,
+## wet after a good watering, cracked under a plant about to evolve, moss beside moss, frost after
+## the Long Frost.
+func _ground_for(p: Vector2i, c: Dictionary) -> String:
+	if frosted:
+		return "frost"
+	if c.type == "plant" and c.get("water", 0) >= 3:
+		return "soil_wet"
+	if c.type == "plant" and c.get("scars", 0) > 0 and c.get("fury", 0) > 0:
+		return "scorched"
+	for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var q: Vector2i = p + o
+		if g.inside(q) and g.at(q).type == "plant" and g.at(q).species == "moss" and (p.x * 3 + p.y) % 3 == 0:
+			return "soil_moss"
+	return "soil" if (p.x + p.y) % 2 == 0 else "soil_deep"
+
+## The hedge strip repeated around the plot, with the fence strip on top (the Neighbours' side).
+func _draw_hedge_frame() -> void:
+	var hedge := _tile_file(spr.tiles.strips.hedge)
+	var fence := _tile_file(spr.tiles.strips.fence)
+	var w := CELL * D.SIZE
+	var th := 30.0
+	for i in D.SIZE * 2:
+		var x := PLOT.x + i * CELL / 2.0
+		cv.draw_texture_rect(hedge, Rect2(x, PLOT.y + w, CELL / 2.0, th), false)
+	for i in D.SIZE * 2:
+		var y := PLOT.y + i * CELL / 2.0
+		cv.draw_set_transform(Vector2(PLOT.x, y), PI / 2.0)
+		cv.draw_texture_rect(hedge, Rect2(0, 0, CELL / 2.0, th), false)
+		cv.draw_set_transform(Vector2(PLOT.x + w + th, y), PI / 2.0)
+		cv.draw_texture_rect(hedge, Rect2(0, 0, CELL / 2.0, th), false)
+	cv.draw_set_transform(Vector2.ZERO)
+	for i in D.SIZE * 2:
+		cv.draw_texture_rect(fence, Rect2(PLOT.x + i * CELL / 2.0, PLOT.y - 26, CELL / 2.0, 26), false)
 
 func _draw_grave(at: Vector2, c: Dictionary) -> void:
 	var r := Rect2(at + Vector2(-18, -20), Vector2(36, 42))
@@ -1934,69 +1982,100 @@ func _armour(y: float) -> void:
 
 ## The plant itself: every one has a face that means it and a weapon.
 func _load_sprites() -> void:
-	var f := FileAccess.open("res://assets/sprites/sprites.json", FileAccess.READ)
-	if f == null:
-		return
-	var d = JSON.parse_string(f.get_as_text())
-	if d is Dictionary:
-		spr = d
+	for k in ["models", "tiles"]:
+		var path: String = {"models": "res://assets/models/models.json", "tiles": "res://assets/tiles_painted/tiles.json"}[k]
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			continue
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Dictionary:
+			spr[k] = d
 
-func _tex(file: String) -> Texture2D:
-	if not spr_tex.has(file):
-		var path := "res://assets/sprites/" + file
-		spr_tex[file] = load(path) if ResourceLoader.exists(path) else null
-	return spr_tex[file]
+func _tile(name: String) -> CanvasTexture:
+	var file: String = spr.get("tiles", {}).get("tiles", {}).get(name, "")
+	return _paint("res://assets/tiles_painted/" + file) if file != "" else null
 
-## Pixel art from the sprites thread: 48x48 frames drawn at 2x, foot at (24, 46).
-## Picks the animation row from what the plant is doing. Returns false to fall back to code art.
+func _tile_file(file: String) -> CanvasTexture:
+	return _paint("res://assets/tiles_painted/" + file)
+
+## Painted small models from the sprites thread (Nero 14:44: drop pixel art, small models are
+## simplified versions of the full model). One image per form, 192x192, feet at (96, 186); every
+## motion is done here in code: boxer rock, lunge, squash on hits, droop for wilt, anthem pulse.
+## Drawn as a textured quad so it composes with whatever transform the caller set (stage, Shed).
+## Returns false to fall back to the code-drawn plant.
 func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
-	if spr.is_empty() or not save.get("pixel", true):
+	var mdl: Dictionary = spr.get("models", {})
+	if mdl.is_empty() or not save.get("pixel", true):
 		return false
 	var flower: bool = D.SPECIES[c.species].kind == "flower"
-	var entry: Dictionary = spr.get("flowers" if flower else "plants", {}).get(c.species, {}).get(c.form, {})
-	if entry.is_empty():
+	var key: String = c.form if not flower else ("S" if c.form == "S" else "BL")
+	var file: String = mdl.get("flowers" if flower else "models", {}).get(c.species, {}).get(key, "")
+	if file == "":
+		file = mdl.get("models", {}).get(c.species, {}).get(key, "")
+	if file == "":
 		return false
-	var tex := _tex(entry.file)
+	var tex := _paint("res://assets/models/" + file)
 	if tex == null:
 		return false
-	var anims: Dictionary = entry.anims
-	var an := "idle"
-	if flower:
-		an = "bud_idle" if c.form == "S" else ("silenced" if c.get("touched", false) else "anthem")
-	elif sprite_anim != "":
-		an = sprite_anim
-	elif c.get("wilt", 0) > 0 and not sil:
-		an = "wilt"
-	elif rage > 0.5 and fury_now == 0:
-		an = "lunge"
-	elif fury_now > 0 or c.form == "W" and rage > 0.5:
-		an = "fury"
-	elif snarl > 0.5:
-		an = "hover"
-	if not anims.has(an):
-		an = anims.keys()[0]
-	var a: Dictionary = anims[an]
-	var phase := int(absf(base.x * 0.37 + base.y * 0.11))
-	var fr := int(t_total * float(a.fps)) + phase
-	var nfr := int(a.frames)
-	fr = mini(nfr - 1, int(t_total * float(a.fps)) % (nfr + 4)) if an == "wilt" else fr % nfr
-	if reduce_motion and an in ["idle", "bud_idle", "bloom_idle"]:
-		fr = 0
-	var k := 2.0 * sc
-	var dst := Rect2(base - Vector2(24, 46) * k + Vector2(sway * 12.0, 0), Vector2(48, 48) * k)
-	var mod := Color(0.16, 0.1, 0.2) if sil else Color.WHITE
-	var crown: Dictionary = spr.get("overlays", {}).get("fury_crown", {})
-	if fury_now > 0 and not flower and not crown.is_empty() and not sil:
-		var cb := _tex(crown.back)
-		var cfr := int(t_total * 8.0) % 4
-		if cb:
-			cv.draw_texture_rect_region(cb, Rect2(base - Vector2(24, 46) * k, Vector2(48, 48) * k), Rect2(cfr * 48, (fury_now - 1) * 48, 48, 48))
-	cv.draw_texture_rect_region(tex, dst, Rect2(fr * 48, int(a.row) * 48, 48, 48), mod)
-	if fury_now > 0 and not flower and not crown.is_empty() and not sil:
-		var cf := _tex(crown.front)
-		var cfr2 := int(t_total * 8.0) % 4
-		if cf:
-			cv.draw_texture_rect_region(cf, Rect2(base - Vector2(24, 46) * k, Vector2(48, 48) * k), Rect2(cfr2 * 48, (fury_now - 1) * 48, 48, 48))
+	var k := 0.58 * sc
+	var sx := 1.0
+	var sy := 1.0
+	var skew := 0.0
+	var rot := sway * 0.6
+	var off := Vector2.ZERO
+	var mod := Color.WHITE
+	var an := sprite_anim
+	if an == "":
+		if not flower and c.get("wilt", 0) > 0:
+			an = "wilt"
+		elif not flower and (fury_now > 0 or rage > 0.5):
+			an = "fury"
+		elif snarl > 0.5:
+			an = "hover"
+	var t := t_total + base.x * 0.013
+	match an:
+		"lunge":
+			off = Vector2(14, -2)
+			rot += 0.12
+			sx = 1.06
+			sy = 0.96
+		"hit":
+			sx = 1.1
+			sy = 0.88
+			mod = Color(1.0, 0.72, 0.78)
+		"wilt":
+			sy = 0.9
+			skew = 0.12
+			mod = Color(0.82, 0.74, 0.9)
+		"fury":
+			if not reduce_motion:
+				rot += sin(t * 9.0) * 0.03
+				sy = 1.0 + 0.03 * absf(sin(t * 9.0))
+		"hover":
+			sy = 1.04
+	if flower and c.form != "S":
+		if c.get("touched", false):
+			mod = Color(0.7, 0.66, 0.78)
+		elif not reduce_motion:
+			var pulse := 1.0 + 0.04 * maxf(0.0, sin(t * 4.2))
+			sx *= pulse
+			sy *= pulse
+	if sil:
+		mod = Color(0.16, 0.1, 0.2)
+	if reduce_motion:
+		rot = 0.0
+	var foot := Vector2(96, 186)
+	var corners := [Vector2(0, 0), Vector2(192, 0), Vector2(192, 192), Vector2(0, 192)]
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cs := cos(rot)
+	var sn := sin(rot)
+	for q in corners:
+		var v: Vector2 = (q - foot) * Vector2(k * sx, k * sy)
+		v.x += v.y * skew
+		pts.append(base + off * sc + Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs))
+		uvs.append(q / 192.0)
+	cv.draw_polygon(pts, PackedColorArray([mod, mod, mod, mod]), uvs, tex)
 	return true
 
 func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:

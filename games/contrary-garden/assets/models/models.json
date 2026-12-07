@@ -1,0 +1,75 @@
+{
+ "canvas": [
+  192,
+  192
+ ],
+ "foot": [
+  96,
+  186
+ ],
+ "draw_scale": 0.5,
+ "filter": "linear (mipmaps on)",
+ "note": "Painted small models cut from GPT Images sheets. Same scale within a species; feet on the foot line.",
+ "models": {
+  "daisy": {
+   "S": "daisy_S.png",
+   "A": "daisy_A.png",
+   "B": "daisy_B.png",
+   "AF": "daisy_AF.png",
+   "BF": "daisy_BF.png",
+   "W": "daisy_W.png"
+  },
+  "fern": {
+   "S": "fern_S.png",
+   "A": "fern_A.png",
+   "B": "fern_B.png",
+   "AF": "fern_AF.png",
+   "BF": "fern_BF.png",
+   "W": "fern_W.png"
+  },
+  "thistle": {
+   "S": "thistle_S.png",
+   "A": "thistle_A.png",
+   "B": "thistle_B.png",
+   "AF": "thistle_AF.png",
+   "BF": "thistle_BF.png",
+   "W": "thistle_W.png"
+  },
+  "rose": {
+   "S": "rose_S.png",
+   "A": "rose_A.png",
+   "B": "rose_B.png",
+   "AF": "rose_AF.png",
+   "BF": "rose_BF.png",
+   "W": "rose_W.png"
+  },
+  "moss": {
+   "S": "moss_S.png",
+   "A": "moss_A.png",
+   "B": "moss_B.png",
+   "AF": "moss_AF.png",
+   "BF": "moss_BF.png",
+   "W": "moss_W.png"
+  },
+  "nightshade": {
+   "S": "nightshade_S.png",
+   "A": "nightshade_A.png",
+   "B": "nightshade_B.png",
+   "AF": "nightshade_AF.png",
+   "BF": "nightshade_BF.png",
+   "W": "nightshade_W.png"
+  },
+  "flowers": {
+   "amp_lily_S": "flowers_amp_lily_S.png",
+   "riot_poppy_S": "flowers_riot_poppy_S.png",
+   "hush_tulip_S": "flowers_hush_tulip_S.png",
+   "ballad_iris_S": "flowers_ballad_iris_S.png",
+   "requiem_orchid_S": "flowers_requiem_orchid_S.png",
+   "amp_lily_BL": "flowers_amp_lily_BL.png",
+   "riot_poppy_BL": "flowers_riot_poppy_BL.png",
+   "hush_tulip_BL": "flowers_hush_tulip_BL.png",
+   "ballad_iris_BL": "flowers_ballad_iris_BL.png",
+   "requiem_orchid_BL": "flowers_requiem_orchid_BL.png"
+  }
+ }
+}
