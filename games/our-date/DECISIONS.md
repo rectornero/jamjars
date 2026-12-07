@@ -89,3 +89,9 @@ The player character is written as an adult crewmate ("signed on just in time fo
   - The Pigeon's Plus-One: no route finished.
 
   "Unchain time" removes the limit, per the studio rule, and adds a "Spend the last night now" button. A new shore leave resets the calendar. Test: tests/last_night_test.gd.
+- **Frame (Nero, card 16:49, "Your Ship's Log"):** the game is framed as your Ship's Log, an open leather book drawn in code (scripts/log_book.gd).
+  - The evening picker spreads the crew across its two pages.
+  - Each result is a log page: past entries on the left, tonight's stamp on the right.
+  - The shelf is a log spread: keepsakes on the left, memories and endings on the right.
+  - Entries are kept in save.log (the last 40).
+  - It's our answer to NSO's desktop and copies nothing of it. The cabin comms panel option was rejected because it sat too close to NSO.

@@ -4,6 +4,7 @@ extends Control
 
 var spine_x := 646.0
 var page_no := 1
+var ribbon_x := -1.0   # -1: just inside the right edge of the book
 var font_hand: Font
 
 const LEATHER := Color("#4a2a3a")
@@ -47,7 +48,7 @@ func _draw() -> void:
 		draw_line(Vector2(spine_x, sy), Vector2(spine_x, sy + 8), Color(LEATHER, 0.6), 2.0)
 		sy += 22.0
 	# ribbon
-	var rx := spine_x + 290
+	var rx := ribbon_x if ribbon_x >= 0.0 else r.end.x - 16.0
 	draw_colored_polygon(PackedVector2Array([Vector2(rx, r.position.y - 6), Vector2(rx + 11, r.position.y - 6), Vector2(rx + 11, r.end.y + 34), Vector2(rx + 5.5, r.end.y + 26), Vector2(rx, r.end.y + 34)]), RIBBON)
 	# page numbers
 	var f: Font = font_hand if font_hand else ThemeDB.fallback_font

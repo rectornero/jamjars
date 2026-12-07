@@ -21,7 +21,7 @@ const MINI := {
 const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold"]
 
 const SAVE := "user://our_date.json"
-const VERSION := "0.9"
+const VERSION := "1.0"
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
@@ -380,6 +380,7 @@ func _pick_date() -> void:
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = ev
+	book.ribbon_x = 936.0
 	book.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(book)
 	var head := _label(("Ship's Log · evening %d (time unchained). Who will you ask out?" % ev) if unch else ("Ship's Log · evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 26, f_title, C_PAPER)
@@ -453,6 +454,7 @@ func _leave_end() -> void:
 	if not lf.has(key):
 		lf.append(key)
 	save["leave_found"] = lf
+	_log_add("Last night of shore leave no. %d: %s." % [int(save.get("leaves", 1)), LN.NAMES[key]])
 	_save()
 	_clear()
 	_music("home")
@@ -969,48 +971,91 @@ func _end_date() -> void:
 	_result_card(id, pc)
 
 
+func _book(bg: String, page: int) -> void:
+	_bg(bg, 0.65)
+	var book := LogBook.new()
+	book.font_hand = f_hand
+	book.page_no = page
+	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(book)
+
+
+func _page(x: float, w: float, y := 84.0) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.position = Vector2(x, y)
+	v.size = Vector2(w, 560)
+	v.custom_minimum_size = Vector2(w, 0)
+	v.add_theme_constant_override("separation", 10)
+	root.add_child(v)
+	return v
+
+
+func _ink(t: String, size := 18, font: Font = null, col := C_INK) -> Label:
+	var l := _label(t, size, font, col)
+	l.custom_minimum_size = Vector2(500, 0)
+	return l
+
+
+func _log_add(text: String) -> void:
+	var lg: Array = save.get("log", [])
+	lg.append(text)
+	while lg.size() > 40:
+		lg.pop_front()
+	save["log"] = lg
+
+
 func _result_card(id: String, pc: int) -> void:
 	_clear()
 	_music("home")
-	_bg(D.PLACES[_place].bg, 0.65)
 	var c: Dictionary = D.CAST[id]
-	var v := _center_column(640)
 	var en := ending_name(id, save.ending.get(id, "")) if _finale_choice != "" else ""
 	var stamp := (_mini_title.to_upper() + ": %d of 3" % _gained) if _mini_title != "" else (en.to_upper() if en != "" else "")
 	if stamp == "":
 		stamp = "STAYED THE NIGHT" if _finale_choice == "stay" else ("GOODNIGHT KISS" if _finale_choice == "door" else ("A LOVELY EVENING" if _gained >= 4 else ("A NICE EVENING" if _gained >= 2 else "A QUIET EVENING")))
-	var st := _label(stamp, 40, f_title, C_ROSE)
+	var what := _mini_title if _mini_title != "" else String(_scene.get("title", "an evening"))
+	var entry := "Evening %d. %s and %s, %s: %s. %s" % [int(save.evenings), _pname(), c.name, D.PLACES[_place].name, what, stamp.capitalize()]
+	_log_add(entry)
+	_save()
+	_book(D.PLACES[_place].bg, int(save.evenings))
+	var head := _label("Ship's Log · shore leave no. %d" % int(save.get("leaves", 1)), 26, f_title, C_PAPER)
+	head.position = Vector2(30, 18)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	root.add_child(head)
+	# left page: the log so far, newest last
+	var lp := _page(60, 560)
+	lp.add_child(_ink("Entries", 26, f_title, C_PLUM))
+	var lg: Array = save.get("log", [])
+	var from: int = max(0, lg.size() - 8)
+	for k in range(from, lg.size()):
+		var last: bool = k == lg.size() - 1
+		lp.add_child(_ink(("♥ " if last else "") + String(lg[k]), 19 if last else 17, f_hand, C_ROSE.darkened(0.25) if last else Color(C_INK, 0.75)))
+	# right page: tonight
+	var rp := _page(680, 520, 96)
+	var st := _label(stamp, 36, f_title, C_ROSE)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.custom_minimum_size = Vector2(520, 0)
 	st.add_theme_color_override("font_outline_color", C_PAPER)
-	st.add_theme_constant_override("outline_size", 5)
-	v.add_child(st)
+	st.add_theme_constant_override("outline_size", 4)
+	rp.add_child(st)
 	if not _reduced():
-		st.rotation_degrees = -3
-	var line := _label("Ship's log, evening %d: %s and %s, %s." % [int(save.evenings), _pname(), c.name, D.PLACES[_place].name], 20, f_hand, C_PAPER)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(line)
-	var hl := _label("+%d hearts tonight (%d in all)" % [_gained, hearts(id)], 22, f_body, C_PAPER)
-	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(hl)
+		st.pivot_offset = Vector2(260, 24)
+		st.rotation_degrees = -4
+	rp.add_child(_ink("+%d hearts tonight with %s (%d in all)" % [_gained, c.name, hearts(id)], 21, f_body))
 	if en != "":
-		var el := _label("Ending found: %s  ·  %d of %d endings found. Start a new shore leave from your shelf to find the others." % [en, found_count(), D.ORDER.size() * ENDING_KEYS.size()], 17, f_hand, C_GOLD)
-		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(el)
-	var pl := _label("+%d Postcards: %d for the date, %d for the hearts. Spend them on the Keepsake Capsule." % [pc, D.POSTCARDS_BASE, _gained], 16, f_body, C_SOFT)
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(pl)
+		rp.add_child(_ink("Ending found: %s. %d of %d route endings found; a new shore leave from your shelf finds the others." % [en, found_count(), D.ORDER.size() * ENDING_KEYS.size()], 18, f_hand, C_ROSE.darkened(0.3)))
+	rp.add_child(_ink("+%d Postcards (%d for the evening, %d for the hearts). The Keepsake Capsule takes them." % [pc, D.POSTCARDS_BASE, _gained], 16, f_body, Color(C_INK, 0.7)))
 	if was_note_for(id):
-		var nl := _label("A note will be under your door.", 18, f_hand, C_GOLD)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(nl)
-	var card := "Contrary Quest: Our Place · evening %d · %s · +%d hearts · %s" % [int(save.evenings), c.name, _gained, stamp.capitalize()]
+		rp.add_child(_ink("A note will be under your door.", 20, f_hand, C_ROSE.darkened(0.2)))
+	var left: int = LN.LEAVE_NIGHTS - int(save.evenings)
+	if not save.get("unchained", false):
+		rp.add_child(_ink(("%d evenings of shore leave left." % left) if left > 0 else "Shore leave ends tomorrow. One night left.", 18, f_hand, C_PLUM))
+	var card := "Contrary Quest: Our Place · " + entry
 	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 14)
+	h.add_theme_constant_override("separation", 12)
 	h.add_child(_button("Another evening", _pick_date, true))
 	h.add_child(_button("Copy log card", func(): DisplayServer.clipboard_set(card), false, 16))
 	h.add_child(_button("Title", _title, false, 16))
-	v.add_child(h)
+	rp.add_child(h)
 
 
 func was_note_for(id: String) -> bool:
@@ -1050,15 +1095,15 @@ func _open_gacha() -> void:
 
 func _shelf() -> void:
 	_clear()
-	_bg("res://assets/bg/galley.jpg", 0.7)
-	var head := _label("Your cabin shelf", 32, f_title, C_PAPER)
+	_book("res://assets/bg/galley.jpg", 99)
+	var head := _label("Ship's Log · your keepsakes and memories", 26, f_title, C_PAPER)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.position = Vector2(40, 24)
+	head.position = Vector2(30, 18)
 	root.add_child(head)
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.position = Vector2(40, 80)
-	grid.size = Vector2(760, 560)
+	grid.columns = 1
+	grid.position = Vector2(60, 84)
+	grid.size = Vector2(560, 560)
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 8)
 	root.add_child(grid)
@@ -1066,56 +1111,56 @@ func _shelf() -> void:
 		for it in b.pool:
 			var own: bool = gacha.owns(it.id)
 			var t := ("%s  ·  %s" % [it.name, G.RARITIES[it.rarity].shape + " " + G.RARITIES[it.rarity].word]) if own else "??? (%s)" % (G.RARITIES[it.rarity].shape + " " + G.RARITIES[it.rarity].word)
-			var l := _label(t, 17, f_body, C_PAPER if own else Color(C_SOFT, 0.6))
+			var l := _label(t, 17, f_body, C_INK if own else Color(C_INK, 0.4))
 			l.custom_minimum_size = Vector2(360, 0)
 			if own:
 				l.tooltip_text = it.get("blurb", "")
 			grid.add_child(l)
 	var scr := ScrollContainer.new()
-	scr.position = Vector2(830, 70)
-	scr.size = Vector2(430, 580)
+	scr.position = Vector2(672, 80)
+	scr.size = Vector2(560, 576)
 	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scr)
 	var mem := VBoxContainer.new()
-	mem.custom_minimum_size = Vector2(400, 0)
+	mem.custom_minimum_size = Vector2(530, 0)
 	mem.add_theme_constant_override("separation", 4)
 	scr.add_child(mem)
-	mem.add_child(_label("Memories", 26, f_title, C_GOLD))
+	mem.add_child(_label("Memories", 26, f_title, C_PLUM))
 	for id in D.ORDER:
 		var e: String = save.ended.get(id, "")
 		var rl: int = D.route(id).size()
 		var t := "%s: %d hearts, %d of %d evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), rl), rl, ("  ·  " + ending_name(id, save.ending.get(id, ""))) if e != "" else ""]
-		mem.add_child(_label(t, 16, f_body, C_PAPER))
+		mem.add_child(_label(t, 16, f_body, C_INK))
 		for k in min(step(id), rl + (0 if e == "friends" else 1)):
 			var sc: Dictionary = D.route(id)[k] if k < rl else D.epilogue(id)
 			var rb := _button("Replay: %s" % sc.title, func(): _replay_scene(id, k), false, 13)
 			rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			mem.add_child(rb)
-	mem.add_child(_label("\nEndings found: %d of %d" % [found_count(), D.ORDER.size() * ENDING_KEYS.size()], 24, f_title, C_GOLD))
+	mem.add_child(_label("\nEndings found: %d of %d" % [found_count(), D.ORDER.size() * ENDING_KEYS.size()], 24, f_title, C_PLUM))
 	for id in D.ORDER:
 		var fl: Array = save.found.get(id, [])
 		var parts: Array = []
 		for k in ENDING_KEYS:
 			parts.append(ending_name(id, k) if fl.has(k) else "???")
-		var el := _label("%s: %s" % [D.CAST[id].name, ", ".join(parts)], 15, f_body, C_PAPER)
-		el.custom_minimum_size = Vector2(400, 0)
+		var el := _label("%s: %s" % [D.CAST[id].name, ", ".join(parts)], 15, f_body, C_INK)
+		el.custom_minimum_size = Vector2(530, 0)
 		mem.add_child(el)
 	var lf: Array = save.get("leave_found", [])
-	mem.add_child(_label("Shore leave endings: %d of %d" % [lf.size(), LN.ORDER.size()], 20, f_title, C_GOLD))
+	mem.add_child(_label("Shore leave endings: %d of %d" % [lf.size(), LN.ORDER.size()], 20, f_title, C_PLUM))
 	for k in LN.ORDER:
-		var kl := _label(("♥ " + LN.NAMES[k]) if lf.has(k) else ("??? · " + LN.HINTS[k]), 14, f_body, C_PAPER if lf.has(k) else C_SOFT)
-		kl.custom_minimum_size = Vector2(400, 0)
+		var kl := _label(("♥ " + LN.NAMES[k]) if lf.has(k) else ("??? · " + LN.HINTS[k]), 14, f_body, C_INK if lf.has(k) else Color(C_INK, 0.55))
+		kl.custom_minimum_size = Vector2(530, 0)
 		mem.add_child(kl)
-	mem.add_child(_label("Hints: how many hearts you reach, your answer on the last night, and the way you've been with them (sweet, daring or teasing) all change the ending.", 14, f_hand, C_SOFT))
-	mem.add_child(_label("\nEvenings together: %d  ·  Shore leave no. %d" % [int(save.evenings), int(save.get("leaves", 1))], 16, f_hand, C_PAPER))
+	mem.add_child(_label("Hints: how many hearts you reach, your answer on the last night, and the way you've been with them (sweet, daring or teasing) all change the ending.", 15, f_hand, Color(C_INK, 0.7)))
+	mem.add_child(_label("\nEvenings together: %d  ·  Shore leave no. %d" % [int(save.evenings), int(save.get("leaves", 1))], 16, f_hand, C_INK))
 	var nl := _button("Are you sure? Hearts and routes reset; keepsakes, Postcards and endings stay" if _new_leave_armed else "Start a new shore leave", _new_leave, _new_leave_armed, 14)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nl.custom_minimum_size = Vector2(400, 0)
+	nl.custom_minimum_size = Vector2(530, 0)
 	mem.add_child(nl)
 	var back := _button("Back", func():
 		_new_leave_armed = false
 		_title(), false, 16)
-	back.position = Vector2(40, 660)
+	back.position = Vector2(30, 682)
 	root.add_child(back)
 
 
