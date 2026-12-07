@@ -38,6 +38,13 @@ var sweep_t0 := -1
 var float_txt := ""              # "+12 eyebrow" floating up from the meter
 var float_t0 := -1
 var last_rec := {}               # the previous trick, for the panel
+const TIPS := [
+	"Tip 1 of 3: Nonna has to WIN. Her pile must end on 61 or more, but only just: 61 to 68 is a Perfect evening.",
+	"Tip 2 of 3: hover a card to see what it does. Handing her an Ace or a Three on a trick you could take makes her eyebrow jump.",
+	"Tip 3 of 3: quiet ways to lose: pass small tricks with plain cards, keep your trumps, and win a cheap trick now and then to calm her.",
+]
+const TIP_RECT := Rect2(350, 176, 420, 100)
+var tip_i := -1
 
 
 func start(evening: Dictionary, seed_value: int, ghost_mode := false) -> void:
@@ -52,6 +59,7 @@ func start(evening: Dictionary, seed_value: int, ghost_mode := false) -> void:
 	tier = 0
 	mood = "smile"
 	_say(L.INTRO.get(ev.id, "Deal, tesoro."))
+	tip_i = 0 if (not ghost and int(main.save.get("stats", {}).get("evenings", 0)) == 0 and not main.pref("tips_seen", false)) else -1
 	_step(_gen)
 
 
@@ -237,6 +245,12 @@ func _gui_input(e: InputEvent) -> void:
 				h = i
 		hover = h
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if tip_i >= 0 and TIP_RECT.has_point(e.position):
+			tip_i += 1
+			if tip_i >= TIPS.size():
+				tip_i = -1
+				main.set_pref("tips_seen", true)
+			return
 		if hover >= 0 and _my_turn() and hover < g.hands[R.ME].size():
 			var c: int = g.hands[R.ME][hover]
 			hover = -1
@@ -278,9 +292,17 @@ func _draw() -> void:
 		A.card_back(self, body, Rect2(Vector2(790 + i * 54, 30 + absf(i - 1) * 4), SMALL), main.equipped("back"))
 	# speech bubble
 	if line != "":
-		var br := Rect2(350, 24, 410, 132)
+		var hs := mini(main.fs(24), 28)
+		var br := Rect2(350, 20, 420, 140 if hs <= 24 else 150)
 		var inner := A.bubble(self, br, Vector2(300, 170))
-		draw_multiline_string(main.font_hand, inner.position + Vector2(0, main.fs(24)), line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, main.fs(24), 4, K.INK)
+		draw_multiline_string(main.font_hand, inner.position + Vector2(0, hs), line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, hs, 4, K.INK)
+	# first-evening tips
+	if tip_i >= 0:
+		K.halftone_rect(self, Rect2(TIP_RECT.position + Vector2(5, 5), TIP_RECT.size), K.PINK, 0.9, 5)
+		draw_rect(TIP_RECT, K.YELLOW)
+		draw_rect(TIP_RECT, K.BLUE, false, 2.5)
+		draw_multiline_string(body, TIP_RECT.position + Vector2(12, 22), TIPS[tip_i], HORIZONTAL_ALIGNMENT_LEFT, TIP_RECT.size.x - 24, mini(main.fs(15), 18), 3, K.INK)
+		draw_string(main.font_bold, TIP_RECT.end - Vector2(150, 8), "click: next" if tip_i < TIPS.size() - 1 else "click: got it", HORIZONTAL_ALIGNMENT_RIGHT, 140, main.fs(13), K.PINK)
 	# deck and trump
 	var dpos := Vector2(820, 232)
 	if g.trump_card >= 0:
@@ -317,9 +339,9 @@ func _draw() -> void:
 		draw_string(body, rs[i].position + Vector2(0, CARD.y + 20), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, CARD.x, main.fs(14), Color(K.INK, 0.6))
 	if _my_turn():
 		var msg := "Your lead." if g.table.is_empty() else "Your turn: answer her card."
-		K.headline(self, title, Vector2(250, 492), msg, main.fs(22), K.BLUE, K.PINK)
+		K.headline(self, title, Vector2(250, 468), msg, mini(main.fs(22), 28), K.BLUE, K.PINK)
 	elif ghost:
-		K.headline(self, title, Vector2(250, 492), "Ghost evening: the good grandchild plays.", main.fs(20), K.BLUE, K.PINK)
+		K.headline(self, title, Vector2(250, 468), "Ghost evening: the good grandchild plays.", mini(main.fs(20), 26), K.BLUE, K.PINK)
 	# teacup
 	A.teacup(self, Vector2(880, 640), main.equipped("cup"), t, not main.reduced())
 	_panel(body, bold, title)
@@ -346,16 +368,18 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 	var y := r.position.y + 40
 	K.headline(self, title, Vector2(x, y), ev.get("day", ""), main.fs(26), K.BLUE, K.PINK)
 	y += 26
-	draw_string(bold, Vector2(x, y), ev.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(16), K.PINK)
+	draw_string(bold, Vector2(x, y), ev.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, mini(main.fs(16), 19), K.PINK, TextServer.JUSTIFICATION_NONE)
 	y += 34
 	draw_string(bold, Vector2(x, y), "Her pile", HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(18), K.INK)
-	draw_string(title, Vector2(x + 150, y + 2), str(g.score[R.NONNA]), HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(28), K.PINK)
+	draw_string(bold, Vector2(r.end.x - 118, y + 2), str(g.score[R.NONNA]), HORIZONTAL_ALIGNMENT_RIGHT, 100, mini(main.fs(28), 34), K.PINK)
 	y += 32
 	draw_string(bold, Vector2(x, y), "Your pile", HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(18), K.INK)
-	draw_string(title, Vector2(x + 150, y + 2), str(g.score[R.ME]), HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(28), K.BLUE)
+	draw_string(bold, Vector2(r.end.x - 118, y + 2), str(g.score[R.ME]), HORIZONTAL_ALIGNMENT_RIGHT, 100, mini(main.fs(28), 34), K.BLUE)
 	y += 26
 	var perfect_max: int = ev.get("perfect_max", 68)
-	draw_string(body, Vector2(x, y), "Goal: she ends with 61 to %d." % perfect_max, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(15), K.INK)
+	draw_multiline_string(body, Vector2(x, y), "Goal: she ends with 61 to %d." % perfect_max, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, mini(main.fs(15), 18), 2, K.INK)
+	if main.fs(15) > 16:
+		y += 20
 	y += 36
 	draw_string(bold, Vector2(x, y), "Trump", HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(18), K.INK)
 	A.suit(self, g.trump_suit, Vector2(x + 110, y - 6), 34)

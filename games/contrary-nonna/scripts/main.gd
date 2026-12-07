@@ -382,6 +382,15 @@ func _on_finished(v: Dictionary, ev: Dictionary, ghost: bool) -> void:
 	_result["mine"] = _table.g.score[R.ME]
 	_result["peak"] = int(_table.g.peak)
 	_result["ghost"] = ghost
+	var loud := {}
+	for h in _table.g.history:
+		if float(h.rise) > float(loud.get("rise", 0.0)):
+			loud = h
+	if not loud.is_empty() and float(loud.rise) >= 3.0:
+		var on_what := ("on her " + R.card_name(loud.lead)) if loud.leader == R.NONNA else "as your lead"
+		_result["loudest"] = "Loudest moment: trick %d, your %s %s (eyebrow +%d)." % [int(loud.trick) + 1, R.card_name(loud.my_card), on_what, int(round(float(loud.rise)))]
+	else:
+		_result["loudest"] = "She never raised an eyebrow."
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	_result_line = L.pick(L.RESULT[v.id], rng)
@@ -400,7 +409,7 @@ func _on_finished(v: Dictionary, ev: Dictionary, ghost: bool) -> void:
 
 func _result_screen() -> void:
 	var v := VBoxContainer.new()
-	v.position = Vector2(700, 470)
+	v.position = Vector2(700, 500)
 	v.add_theme_constant_override("separation", 10)
 	_ui.add_child(v)
 	var h := HBoxContainer.new()
@@ -436,12 +445,18 @@ func _draw_result() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	var y := 400.0
 	var x := 560.0
+	var back := Rect2(540, 368, 700, 112)
+	K.halftone_rect(self, Rect2(back.position + Vector2(6, 6), back.size), Color(K.BLUE, 0.6), 0.8, 6)
+	draw_rect(back, K.PAPER)
+	draw_rect(back, K.BLUE, false, 2.5)
 	draw_string(font_bold, Vector2(x, y), "Nonna %d, you %d.  Her eyebrow peaked at %d%%." % [_result.get("her", 0), _result.get("mine", 0), _result.get("peak", 0)], HORIZONTAL_ALIGNMENT_LEFT, 680, fs(20), K.INK)
 	y += 34
 	if _result.get("ghost", false):
 		draw_string(font_body, Vector2(x, y), "A ghost evening: no biscuits for watching.", HORIZONTAL_ALIGNMENT_LEFT, 680, fs(18), K.INK)
 	else:
 		draw_string(font_body, Vector2(x, y), "+%d Biscuits: %s." % [_result.get("biscuits", 0), _result.get("why", "")], HORIZONTAL_ALIGNMENT_LEFT, 680, fs(18), K.INK)
+	y += 30
+	draw_string(font_bold, Vector2(x, y), _result.get("loudest", ""), HORIZONTAL_ALIGNMENT_LEFT, 670, mini(fs(15), 18), K.PINK)
 
 
 func _tin() -> void:

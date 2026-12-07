@@ -27,6 +27,9 @@ func _run() -> void:
 			tb._click_play(B.choose(tb.g))
 		await create_timer(0.03).timeout
 	print("screen after evening: ", main.screen, " result: ", main._result.get("id"), " ", main._result.get("her"), "-", main._result.get("mine"))
+	for i in 8:
+		await process_frame
+	root.get_texture().get_image().save_png("/tmp/nonna-shots/result-live.png")
 	var after: int = main.gacha.balance("biscuits")
 	print("biscuits ", before, " -> ", after)
 	main.gacha.add_resource("biscuits", 10)

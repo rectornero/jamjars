@@ -37,6 +37,7 @@ var peak := 0.0
 var caught := false
 var last_gap := 0.0           # how obvious the player's last play looked (for lines and FX)
 var last_delta := 0.0         # eyebrow change from the last trick
+var last_rise := 0.0          # eyebrow rise from the player's card in the current trick
 var history: Array = []       # [{lead, follow, leader, winner, points, delta}]
 
 # Evening parameters (see evenings.gd).
@@ -126,7 +127,7 @@ func follow_score(lead: int, c: int) -> float:
 	var v := float(follow_value(lead, c))
 	if beats(lead, c, trump_suit):
 		if suit_of(c) == trump_suit:
-			v -= 2.0 + strength(c) * 0.4
+			v -= 2.0 + strength(c) * 0.9   # spending a big trump on a small trick is wasteful
 		v -= points(c) * 0.15
 	else:
 		v -= strength(c) * 0.05
@@ -178,8 +179,8 @@ func gap_for(c: int) -> float:
 	var lead: int = table[0].card
 	var honest := -INF
 	for o in hand:
-		honest = maxf(honest, float(follow_value(lead, o)))
-	var mine := float(follow_value(lead, c))
+		honest = maxf(honest, follow_score(lead, o))
+	var mine := follow_score(lead, c)
 	var gap := honest - mine
 	if not beats(lead, c, trump_suit):
 		if points(c) >= 10:
@@ -216,6 +217,7 @@ func play(c: int) -> Dictionary:
 		last_gap = gap_for(c)
 		suspicion += rise
 		last_delta = rise
+		last_rise = rise
 	hands[who].erase(c)
 	table.append({"who": who, "card": c})
 	if table.size() < 2:
@@ -237,7 +239,9 @@ func _finish_trick() -> Dictionary:
 	peak = maxf(peak, suspicion)
 	if suspicion >= CAUGHT_AT:
 		caught = true
-	var rec := {"lead": lead, "follow": follow, "leader": leader, "winner": winner, "points": pts, "delta": last_delta, "trick": trick_no}
+	var mine: int = lead if table[0].who == ME else follow
+	var rec := {"lead": lead, "follow": follow, "leader": leader, "winner": winner, "points": pts, "delta": last_delta, "trick": trick_no, "my_card": mine, "rise": last_rise}
+	last_rise = 0.0
 	history.append(rec)
 	table = []
 	trick_no += 1
