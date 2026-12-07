@@ -96,6 +96,17 @@ func _run() -> void:
 	m.play_scene(lines, func(): pass, true)
 	m._next_step()
 	await _snap("08c_gathering")
+	m.st.gathered = true
+	m.room = "ourplace"
+	m.show_ship()
+	for b in m.layer_ui.get_children():
+		if b is Button and b.text.begins_with("Gather everyone for a toast"):
+			b.pressed.emit()
+	for i in 6:
+		m._talk_text.visible_ratio = 1.0
+		m._next_step()
+	await _snap("08e_toast")
+	m.st.gathered = false
 	m.st.talks_done["nero"] = 1; m.st.talks_done["laura"] = 2; m.st.talks_done["charlotte"] = 0
 	m.st.talks_done["laura"] = 2; m.st.talks_done["mara"] = 5; m.st.warmth["mara"] = 30; m.st.answer("laura", "wish", 1); m.st.answer("aria", "rain", 2); m.st.answer("mara", "song", 3); for q in ["home", "sleep", "friend", "proud", "fear", "keep"]: m.st.answer("zephir", q, 0)
 	m.show_bonds()

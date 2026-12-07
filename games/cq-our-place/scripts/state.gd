@@ -140,6 +140,23 @@ func gossip_line(id: String) -> String:
 	return ""
 
 
+## One thing for this person to toast: something told to them, else anything the crew know.
+func toast_echo(id: String) -> String:
+	var mine := []
+	var any := []
+	for q in Data.QUESTION_ORDER:
+		if answers.has(q) and q != "fear":  # nobody raises a cup to a fear
+			any.append(answers[q].echo)
+			if answers[q].to == id:
+				mine.append(answers[q].echo)
+	var i: int = Data.CREW_ORDER.find(id)
+	if not mine.is_empty():
+		return mine[i % mine.size()]
+	if not any.is_empty():
+		return any[i % any.size()]
+	return Data.TOAST_FALLBACK
+
+
 func finish_story(id: String) -> void:
 	talks_done[id] += 1
 

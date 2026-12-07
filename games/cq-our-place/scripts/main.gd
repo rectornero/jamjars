@@ -465,10 +465,19 @@ func show_ship() -> void:
 		layer_ui.add_child(db)
 		db.position = Vector2(640 - db.get_combined_minimum_size().x / 2.0, 640)
 	if room == "ourplace" and st.all_finales() and st.guide_seen:
-		var gb := _button("Gather everyone in Our Place" if not st.gathered else "Gather everyone again", func():
+		var gb := _button("Gather everyone in Our Place" if not st.gathered else "Gather everyone for a toast", func():
 			var lines := []
-			for g in Data.GATHERING:
-				lines.append(["sline", g[0], g[1], g[2]])
+			if not st.gathered:
+				for g in Data.GATHERING:
+					lines.append(["sline", g[0], g[1], g[2]])
+			else:
+				# gathering again: the toast, one cup each for something you told the crew
+				for cid in Data.CREW_ORDER:
+					var e: String = st.toast_echo(cid)
+					var t: String = Data.TOAST[cid]
+					lines.append(["sline", cid, "happy", t % ([e, e] if t.count("%s") == 2 else [e])])
+				for g in Data.TOAST_END:
+					lines.append(["sline", g[0], g[1], g[2]])
 			play_scene(lines, func():
 				st.gathered = true
 				_save()

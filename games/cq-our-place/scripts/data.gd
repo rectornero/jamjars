@@ -888,3 +888,21 @@ const REACT2 := {
 	"mara": {"lazy": "Ooh, cosy! I'll fix you a pillow. A better pillow!", "plan": "Organised AND nice! You're like Laura but with snacks!", "kind": "Quiet hug incoming. Shoulders. Done. Did you feel it?", "bold": "LOUD answer! I love it! I'm being quiet about how much I love it!"},
 	"matilda": {"lazy": "Rest is part of the watch. Good.", "plan": "Somebody who plans is somebody I don't worry about. Much.", "kind": "That's the answer of someone people come home to.", "bold": "Brave. I'll walk you there. Facing the right way."},
 }
+
+
+## The toast (JJ-only): gathering everyone again. Each person raises a cup to something you told the crew.
+const TOAST := {
+	"nero": "Cups up. Lazily. To you, {name}, because you %s. Best passenger the Contrary never advertised for.",
+	"laura": "To you, {name}, because you %s. It's in the log. Underlined twice. That's my highest honour.",
+	"charlotte": "...Fine. To you, {name}. You %s. Don't look at me. I'm toasting. It's normal.",
+	"aria": "To you, {name}, because you %s! No banner, no pitch. Just true.",
+	"zephir": "To you, {name}. You %s. I won't rewind this. Any of it.",
+	"lucene": "To you, {name}, because you %s. That's going in the last chapter. With your permission. Probably.",
+	"mara": "TO {name}! You %s! Sorry. Quiet toast. To {name}. You %s.",
+	"matilda": "To you, {name}, because you %s. Door's locked, watch is off. We're all here. Good.",
+}
+const TOAST_FALLBACK := "keep turning up when it matters"
+const TOAST_END := [
+	["nero", "happy", "Okay. That's every cup. Nobody's on watch. Stay as long as you like. That's an order, the lazy kind."],
+	["laura", "happy", "Page forty-two: 'The toast.' I'm not writing anything else on it. It doesn't need anything else."],
+]
