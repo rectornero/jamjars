@@ -98,7 +98,10 @@ func answer(id: String, qid: String, idx: int) -> Dictionary:
 		asked[id].append(qid)
 	var w: int = Data.CREW[id].taste[tag]
 	add_warmth(id, w)
-	return {"warmth": w, "line": Data.CREW[id].react[tag], "new": is_new, "mood": _mood(w)}
+	var line: String = Data.CREW[id].react[tag]
+	if asked[id].size() % 2 == 0 and Data.REACT2.has(id):
+		line = Data.REACT2[id][tag]
+	return {"warmth": w, "line": line, "new": is_new, "mood": _mood(w)}
 
 
 func listen(id: String, style: String) -> int:

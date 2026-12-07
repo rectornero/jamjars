@@ -47,7 +47,7 @@ const CREW := {
 			"kind": "That's a good answer. Annoyingly good.",
 			"bold": "Ha! Don't say that near the helm, I might listen.",
 		},
-		"recall": "You told me %s. I've been stealing that idea.",
+		"recall": "You told me you %s. I've been stealing that idea.",
 		"gossip": "Nero says you %s. He sounded impressed, which is rare.",
 		"hello": ["Oh, it's you. Sit. The chair's warm, I've been in it for hours.", "Captain's orders: sit down and do nothing with me.", "You found me. Don't tell Laura where I am."],
 		"keepsake": {"id": "ks_nero", "name": "Nero's folded star map", "tex": "res://assets/decor/gear_folded_starmap.png",
@@ -228,8 +228,38 @@ const QUESTIONS := {
 		["plan", "The list I finished.", "would keep the list you finished"],
 		["kind", "This conversation.", "would keep a long talk with the crew"],
 		["bold", "The view from the bridge.", "would keep the view from the bridge"]]},
+	"morning": {"q": "Are you a morning person?", "a": [
+		["lazy", "Mornings are a rumour.", "think mornings are a rumour"],
+		["plan", "Up early. It's the quietest hour.", "get up early for the quietest hour"],
+		["kind", "I'm whatever the person next to me needs.", "become a morning person for whoever needs one"],
+		["bold", "I've never been to bed early enough to find out.", "have never gone to bed early enough to find out"]]},
+	"comfort": {"q": "What do you eat on a bad day?", "a": [
+		["lazy", "Toast. Standing up.", "eat toast standing up on bad days"],
+		["plan", "Soup I made on a good day, for exactly this.", "freeze soup on good days for the bad ones"],
+		["kind", "Whatever someone cooks for me. That's the point.", "let someone cook for you on bad days"],
+		["bold", "Something spicy enough to forget the day.", "eat something spicy enough to forget the day"]]},
+	"laugh": {"q": "What always makes you laugh?", "a": [
+		["lazy", "Someone falling asleep mid-sentence.", "laugh when someone falls asleep mid-sentence"],
+		["plan", "A pun I saw coming three lines early.", "laugh at puns you saw coming three lines early"],
+		["kind", "Other people laughing. It's catching.", "laugh because other people are laughing"],
+		["bold", "My own mistakes. Loudly.", "laugh at your own mistakes, loudly"]]},
+	"spot": {"q": "Where's your favourite spot on the Contrary?", "a": [
+		["lazy", "Anywhere with a cushion.", "like any spot with a cushion"],
+		["plan", "The galley. You know where everything is.", "like the galley because you know where everything is"],
+		["kind", "Wherever the most people are.", "like wherever the most people are"],
+		["bold", "The very front of the bridge, nose to the glass.", "like the front of the bridge, nose to the glass"]]},
+	"learn": {"q": "What would you like to learn while you're with us?", "a": [
+		["lazy", "How to nap anywhere. From the expert.", "want to learn to nap anywhere"],
+		["plan", "How the accounts work. Properly.", "want to learn how the accounts work"],
+		["kind", "Everyone's birthday. Without a list.", "want to learn everyone's birthday without a list"],
+		["bold", "How to steer. Just once. Briefly.", "want to steer the ship, just once"]]},
+	"gift": {"q": "What's the best present anyone ever gave you?", "a": [
+		["lazy", "A whole afternoon with nothing in it.", "once got a whole empty afternoon as a present"],
+		["plan", "A notebook with my name already on the first page.", "once got a notebook with your name on the first page"],
+		["kind", "Someone remembering a thing I said once.", "count being remembered as the best present"],
+		["bold", "A map with one place circled and no explanation.", "once got a map with one place circled and no explanation"]]},
 }
-const QUESTION_ORDER := ["drink", "home", "sleep", "wish", "rain", "song", "friend", "proud", "fear", "keep"]
+const QUESTION_ORDER := ["drink", "home", "sleep", "wish", "rain", "song", "friend", "proud", "fear", "keep", "morning", "comfort", "laugh", "spot", "learn", "gift"]
 
 ## Warmth needed to open each story talk (index 0..3) and the last visit to Our Place (4).
 const THRESHOLDS := [0, 5, 11, 18, 26]
@@ -841,4 +871,17 @@ const ASK_ANSWERS := {
 		"miss": ["neutral", "Not the empire. The boots, a bit. They were very good boots."],
 		"try": ["neutral", "Walking the whole ship once at night with me. You'll see. Everyone sleeps differently."],
 	},
+}
+
+
+## A second reaction per answer style, so long friendships don't repeat themselves (alternates).
+const REACT2 := {
+	"nero": {"lazy": "See, this is why I like you. Zero urgency.", "plan": "You've thought about it. I'm impressed and a bit tired.", "kind": "You'd make a better captain than me. Please don't.", "bold": "Okay, you're steering one day. I've decided. Lightly."},
+	"laura": {"lazy": "I'm logging that as 'restorative'. It sounds better.", "plan": "That's exactly how I'd do it. We should compare notebooks.", "kind": "That goes in the good section. With a star.", "bold": "My quill is shaking. In a good way. Mostly."},
+	"charlotte": {"lazy": "Okay. Same. Don't make it weird.", "plan": "Fine. That's smart. I'm not saying it twice.", "kind": "...You're too nice. It's suspicious. Keep doing it.", "bold": "Ha! Yes! Finally someone with fire. Unlike my match."},
+	"aria": {"lazy": "Off duty me loves that answer. On duty me is taking notes.", "plan": "Ooh, organised! The Hall would give you your own desk.", "kind": "Stop, you'll make me give away my whole basket.", "bold": "I'd sell tickets to watch you do that. Free ones!"},
+	"zephir": {"lazy": "Efficient laziness. My favourite kind.", "plan": "That plan works first try. I checked. Mentally.", "kind": "Observation: that was kind. Logging it.", "bold": "I wouldn't rewind that. Rare praise."},
+	"lucene": {"lazy": "That's so restful. I'm writing a scene where someone does exactly that.", "plan": "A plan! I love a plan. Plans are just outlines for life.", "kind": "Oh, that's a passenger line. I mean. A nice line. In general.", "bold": "Gasp. Okay. That's a cliffhanger answer."},
+	"mara": {"lazy": "Ooh, cosy! I'll fix you a pillow. A better pillow!", "plan": "Organised AND nice! You're like Laura but with snacks!", "kind": "Quiet hug incoming. Shoulders. Done. Did you feel it?", "bold": "LOUD answer! I love it! I'm being quiet about how much I love it!"},
+	"matilda": {"lazy": "Rest is part of the watch. Good.", "plan": "Somebody who plans is somebody I don't worry about. Much.", "kind": "That's the answer of someone people come home to.", "bold": "Brave. I'll walk you there. Facing the right way."},
 }
