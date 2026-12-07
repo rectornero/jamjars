@@ -26,6 +26,7 @@ var gacha_state := {}
 var intro_seen := false
 var guide_seen := false
 var gathered := false
+var duos_seen: Array = []           # duo scenes already shown (JJ-only)
 
 
 func _init() -> void:
@@ -145,6 +146,26 @@ func finish_finale(id: String) -> void:
 		keepsakes.append(k)
 
 
+## The duo scene for the two people in a room, if there is one they haven't shown you yet.
+func duo_key(room: String) -> String:
+	var ppl: Array = people_in(room)
+	if ppl.size() != 2:
+		return ""
+	var k := "%s+%s" % [ppl[0], ppl[1]]
+	if not Data.DUOS.has(k) or duos_seen.has(k):
+		return ""
+	return k
+
+
+## Sitting with both: one seat, a little warmth each, and both can still be sat with alone.
+func sit_duo(k: String) -> void:
+	duos_seen.append(k)
+	sits_left -= 1
+	evening_log.append({"duo": true})
+	for id in k.split("+"):
+		add_warmth(id, Data.SMALL_TALK_WARMTH + 1)
+
+
 func sit(id: String) -> void:
 	sat_with.append(id)
 	sits_left -= 1
@@ -156,6 +177,8 @@ func end_evening() -> int:
 	for e in evening_log:
 		if e.get("new_answer", false):
 			b += BARLEY_NEW_ANSWER
+		if e.get("duo", false):
+			b += BARLEY_PER_SIT
 	barley_total += b
 	evening += 1
 	sits_left = SITS_PER_EVENING
@@ -177,7 +200,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "player_name": player_name, "evening": evening, "sits_left": sits_left, "sat_with": sat_with,
 		"warmth": warmth, "talks_done": talks_done, "answers": answers, "asked": asked, "heard": heard,
 		"keepsakes": keepsakes, "placed": placed, "barley_total": barley_total, "evening_log": evening_log,
-		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered}
+		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered, "duos_seen": duos_seen}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -199,6 +222,7 @@ func from_dict(d: Dictionary) -> void:
 	intro_seen = d.get("intro_seen", false)
 	guide_seen = d.get("guide_seen", false)
 	gathered = d.get("gathered", false)
+	duos_seen = d.get("duos_seen", [])
 
 
 func save() -> void:

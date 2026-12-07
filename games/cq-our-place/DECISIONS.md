@@ -61,3 +61,10 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 - [x] DECISIONS, LICENSES, DEVLOG up to date; kit synced
 - [x] Scope focused
 - [ ] Hosting: not yet (prototype on Nero's PC)
+
+## v0.3 polish (7 Dec, 16:05 UTC, Claude's calls)
+- **Duo scenes.** When two crew share a room, "Sit with X and Y" plays a short scene between them that includes you. 11 pairs, one scene each, shown once. It costs one seat, gives each of them 2 warmth and the same Barley as a seat, and does NOT count as sitting with them, so their own stories stay available that evening. All JJ-only, friendship only, built from facts already in the talks (Laura's round numbers, Lucene's secret serial stays secret, Mara's quiet hugs, Matilda's night walk).
+- **Evening summary** shows the faces and lanterns of who you sat with, and where everyone will be tomorrow, so the next evening can be planned without guessing.
+- **Voice blips** while words type out: one code-made 40 ms tone, pitched per person. Off with Reduce motion (no typing), quiet (22% of master).
+- **The empty frame** from the Little Contract holds a tiny photo of the whole crew once you've gathered everyone in Our Place.
+- **Bonds** lists every answer the crew know about you and who you told.

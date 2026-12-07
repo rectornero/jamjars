@@ -10,3 +10,4 @@
 - Gacha: Aria's galley stall and the Sonnet Post stall, cards, sigils, panels and buttons drawn in code (`tools/make_ui.py`).
 - Tests: `tests/play.gd` presses through 20 evenings ("PLAY OK").
 - 15:58: Our Place wall gets its own layout (legend prints big, postcards framed, objects unframed, nothing under the crew); Bonds lists everything the crew know about you, with who you told.
+- v0.3 (16:05): duo scenes for 11 pairs, evening summary with faces and tomorrow's rooms, voice blips, the empty frame fills with a crew photo after the gathering.

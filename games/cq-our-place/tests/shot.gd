@@ -38,6 +38,18 @@ func _run() -> void:
 	m.st.guide_seen = true
 	m.show_ship()
 	await _snap("03_bridge")
+	m.st.guide_seen = true
+	m.show_ship()
+	await _snap("03b_duo_button")
+	var dl := []
+	for g in preload("res://scripts/data.gd").DUOS["nero+zephir"]:
+		dl.append(["sline", g[0], g[1], g[2]])
+	m.play_scene(dl, func(): pass, ["nero", "zephir"])
+	m._next_step()
+	await _snap("03c_duo_scene")
+	m.st.sits_left = 3
+	m.st.duos_seen = []
+	m.show_ship()
 	m.start_talk("nero")
 	for i in 3:
 		m._next_step()
@@ -67,8 +79,10 @@ func _run() -> void:
 			if not m.gacha.owns(it.id):
 				m.gacha.take(it.id, "barley")
 	m.st.keepsakes = ["ks_nero", "ks_laura", "ks_charlotte", "ks_aria", "ks_zephir"]
+	m.st.gathered = true
 	m.show_ship()
 	await _snap("08d_ourplace_full")
+	m.st.gathered = false
 	for id in m.st.talks_done.keys():
 		m.st.talks_done[id] = 5
 	m.show_ship()

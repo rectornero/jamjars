@@ -34,6 +34,11 @@ var layer_ui: Control
 var layer_over: Control
 var music: AudioStreamPlayer
 var sfx: AudioStreamPlayer
+var voice: AudioStreamPlayer
+var _voice_timer: Timer
+var _voice_pitch := 1.0
+## Each crew member's voice blip pitch while their words type out (code-made tone, no recordings).
+const VOICE := {"nero": 0.9, "laura": 1.12, "charlotte": 1.32, "aria": 1.2, "zephir": 0.82, "lucene": 1.26, "mara": 0.76, "matilda": 0.97}
 
 # talk runner
 var _steps: Array = []
@@ -72,6 +77,10 @@ func _ready() -> void:
 	layer_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	music = AudioStreamPlayer.new(); add_child(music)
 	sfx = AudioStreamPlayer.new(); add_child(sfx)
+	voice = AudioStreamPlayer.new(); add_child(voice)
+	voice.stream = _make_blip()
+	_voice_timer = Timer.new(); _voice_timer.wait_time = 0.075; add_child(_voice_timer)
+	_voice_timer.timeout.connect(_voice_tick)
 	_apply_volume()
 	settings.changed.connect(_apply_volume)
 	if not shot_mode:
@@ -104,6 +113,30 @@ func _apply_volume() -> void:
 	var mu: float = settings.get_value("music_volume")
 	music.volume_db = linear_to_db(maxf(0.001, mv * mu * 0.8))
 	sfx.volume_db = linear_to_db(maxf(0.001, mv))
+	voice.volume_db = linear_to_db(maxf(0.001, mv * 0.22))
+
+
+## A soft 40 ms "talk" blip: a sine with its octave, shaped so it never clicks.
+func _make_blip() -> AudioStreamWAV:
+	var rate := 22050
+	var n := int(rate * 0.04)
+	var data := PackedByteArray(); data.resize(n * 2)
+	for i in n:
+		var t := float(i) / rate
+		var env := sin(PI * float(i) / n)
+		var v := (sin(TAU * 440.0 * t) * 0.7 + sin(TAU * 880.0 * t) * 0.3) * env * 0.6
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = rate; w.stereo = false; w.data = data
+	return w
+
+
+func _voice_tick() -> void:
+	if _talk_text == null or not is_instance_valid(_talk_text) or _talk_text.visible_ratio >= 1.0:
+		_voice_timer.stop()
+		return
+	voice.pitch_scale = _voice_pitch * randf_range(0.94, 1.06)
+	voice.play()
 
 
 var _music_path := ""
@@ -374,7 +407,20 @@ func show_ship() -> void:
 		for g in Data.GUIDE:
 			lines.append(["sline", g[0], g[1], g[2]])
 		play_scene(lines, func(): show_ship())
-	elif room == "ourplace" and st.all_finales():
+	elif st.duo_key(room) != "" and st.sits_left > 0:
+		var k: String = st.duo_key(room)
+		var ids: PackedStringArray = k.split("+")
+		var db := _button("Sit with %s and %s" % [Data.CREW[ids[0]].name, Data.CREW[ids[1]].name], func():
+			st.sit_duo(k)
+			_save()
+			var lines := []
+			for g in Data.DUOS[k]:
+				lines.append(["sline", g[0], g[1], g[2]])
+			play_scene(lines, func(): show_ship(), Array(ids)), "primary", 18)
+		db.tooltip_text = "Uses one seat. They'll both still be here to sit with alone."
+		layer_ui.add_child(db)
+		db.position = Vector2(640 - db.get_combined_minimum_size().x / 2.0, 640)
+	if room == "ourplace" and st.all_finales() and st.guide_seen:
 		var gb := _button("Gather everyone in Our Place" if not st.gathered else "Gather everyone again", func():
 			var lines := []
 			for g in Data.GATHERING:
@@ -383,7 +429,7 @@ func show_ship() -> void:
 				st.gathered = true
 				_save()
 				show_ship(), true), "primary", 20)
-		gb.position = Vector2(520, 600)
+		gb.position = Vector2(520, 585)
 		layer_ui.add_child(gb)
 
 
@@ -594,6 +640,8 @@ func _place_item(it: Dictionary, pos: Vector2, slot: String) -> void:
 		sz = Vector2(176, 99)
 	elif slot == "wall":
 		sz = Vector2(128, 88) if String(it.tex).ends_with(".jpg") else Vector2(92, 92)
+		if it.id == "pressed_flower" and st.gathered:
+			sz = Vector2(124, 124)
 	else:
 		sz = Vector2(70, 70)
 	t.size = sz
@@ -604,7 +652,32 @@ func _place_item(it: Dictionary, pos: Vector2, slot: String) -> void:
 		frame.color = Color("#3b2618") if it.rarity != "legend" else GOLD_DEEP
 		frame.position = t.position - Vector2(6, 6); frame.size = sz + Vector2(12, 12)
 		layer_room.add_child(frame)
+	if it.id == "pressed_flower" and st.gathered:
+		_group_photo(t.position + sz * Vector2(0.31, 0.30), sz * Vector2(0.39, 0.47))
+		t.tooltip_text = "The frame: everyone in Our Place"
 	layer_room.add_child(t)
+
+
+## After the gathering, the empty frame finally holds a picture: the whole crew, small.
+func _group_photo(pos: Vector2, size: Vector2) -> void:
+	var box := Control.new(); box.clip_contents = true
+	box.position = pos; box.size = size; box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_room.add_child(box)
+	var bg := ColorRect.new(); bg.color = Color("#f6e7c8"); bg.size = size
+	box.add_child(bg)
+	var cols := 4
+	var cell := Vector2(size.x / cols, size.y / 2.0)
+	var big := Vector2.ONE * minf(cell.x * 1.3, cell.y)
+	for i in Data.CREW_ORDER.size():
+		var f := TextureRect.new()
+		f.texture = _tex("res://assets/faces/%s.png" % Data.CREW_ORDER[i])
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var c := Vector2((i % cols + 0.5) * cell.x, (i / cols + 0.5) * cell.y)
+		f.position = c - big / 2.0
+		f.size = big
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(f)
 
 
 # --- Talks --------------------------------------------------------------------------
@@ -653,7 +726,7 @@ func start_talk(id: String) -> void:
 
 
 ## A short scene with several speakers (Laura's guide, the gathering). Uses the talk box.
-func play_scene(lines: Array, done: Callable, everyone := false) -> void:
+func play_scene(lines: Array, done: Callable, everyone: Variant = false) -> void:
 	_steps = lines.duplicate()
 	_steps.append(["done", done])
 	_talk_id = lines[0][1]
@@ -664,7 +737,21 @@ func play_scene(lines: Array, done: Callable, everyone := false) -> void:
 		for c in skip_btn.pressed.get_connections():
 			skip_btn.pressed.disconnect(c.callable)
 		skip_btn.pressed.connect(func(): _steps = []; _waiting_click = false; done.call())
-	if everyone:
+	_duo_sprites = {}
+	if everyone is Array:
+		_talk_sprite.visible = false
+		for i in everyone.size():
+			var t := TextureRect.new()
+			t.texture = _tex("res://assets/crew/%s_happy.png" % everyone[i])
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.size = Vector2(320, 520)
+			t.position = Vector2(250 + i * 460, 30)
+			_duo_sprites[everyone[i]] = t
+			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			layer_ui.add_child(t)
+			layer_ui.move_child(t, 0)
+	elif everyone:
 		_talk_sprite.visible = false
 		var ids: Array = Data.CREW_ORDER
 		for i in ids.size():
@@ -680,8 +767,13 @@ func play_scene(lines: Array, done: Callable, everyone := false) -> void:
 	_next_step()
 
 
+var _duo_sprites := {}
+
 func _speaker(id: String) -> void:
 	_talk_id = id
+	for k in _duo_sprites:
+		if is_instance_valid(_duo_sprites[k]):
+			_duo_sprites[k].modulate = Color.WHITE if k == id else Color(0.72, 0.7, 0.8)
 	_talk_face.texture = _tex("res://assets/faces/%s.png" % id)
 	_talk_name.add_theme_color_override("font_color", Color(Data.CREW[id].color).darkened(0.25))
 	_talk_name.text = Data.CREW[id].name
@@ -772,6 +864,12 @@ func _say(text: String, who := "") -> void:
 			_typing.kill()
 		_typing = create_tween()
 		_typing.tween_property(_talk_text, "visible_ratio", 1.0, clampf(text.length() / 70.0, 0.25, 1.6))
+		var vid: String = _talk_id
+		for cid in VOICE:
+			if Data.CREW[cid].name == name:
+				vid = cid
+		_voice_pitch = VOICE.get(vid, 1.05)
+		_voice_timer.start()
 	else:
 		_talk_text.visible_ratio = 1.0
 	_talk_hint.visible = true
@@ -926,7 +1024,7 @@ func show_evening_end() -> void:
 	_clear(layer_ui); _clear(layer_over)
 	_bg(Data.ROOMS.beach.tex, 0.55)
 	var p := _panel()
-	p.position = Vector2(340, 150); p.custom_minimum_size = Vector2(600, 0)
+	p.position = Vector2(310, 90); p.custom_minimum_size = Vector2(660, 0)
 	layer_ui.add_child(p)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); p.add_child(v)
 	v.add_child(_label("Evening %d is over" % (st.evening - 1), 32, f_title, INK))
@@ -936,7 +1034,35 @@ func show_evening_end() -> void:
 	var l1 := _label("You sat with " + (", ".join(who) if not who.is_empty() else "the quiet, which is also allowed") + ".", 19)
 	l1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l1)
+	if not sat.is_empty():
+		var fr := HBoxContainer.new(); fr.add_theme_constant_override("separation", 18); v.add_child(fr)
+		for id in sat:
+			var col := VBoxContainer.new(); col.add_theme_constant_override("separation", 2); fr.add_child(col)
+			var f := TextureRect.new(); f.texture = _tex("res://assets/faces/%s.png" % id)
+			f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			f.custom_minimum_size = Vector2(84, 84)
+			col.add_child(f)
+			var lr := _lantern_row(id, 12, true)
+			lr.alignment = BoxContainer.ALIGNMENT_CENTER
+			col.add_child(lr)
 	v.add_child(_label("+%d Barley for the Little Contract" % b, 22, f_title, GOLD_DEEP))
+	var plan := []
+	for r in Data.ROOM_ORDER:
+		var ppl: Array = st.people_in(r)
+		if ppl.is_empty():
+			continue
+		var names := []
+		for id in ppl:
+			names.append(Data.CREW[id].name)
+		plan.append("%s  ·  %s" % [Data.ROOMS[r].name, " & ".join(names)])
+	v.add_child(_label("Tomorrow evening", 18, f_title, INK))
+	var pg := GridContainer.new(); pg.columns = 2
+	pg.add_theme_constant_override("h_separation", 20); pg.add_theme_constant_override("v_separation", 0)
+	v.add_child(pg)
+	for line in plan:
+		var pl := _label(line, 15, f_body, INK_SOFT)
+		pl.custom_minimum_size = Vector2(310, 0)
+		pg.add_child(pl)
 	var l2 := _label("Barley comes from finished evenings, not from days. Nothing fades while you're away.", 15, f_body, INK_SOFT)
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l2)
