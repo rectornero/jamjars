@@ -2,7 +2,7 @@
 
 Every asset here is copied from `rectornero/starchasers` (main at 525410b) and checked against its `LICENSES.md` and the studio inventory `/mnt/project-files/jamjars/REUSABLE-ART.md` (2026-12-07). Nothing was sent to any AI tool for this jar, and no new AI images were made.
 
-Warm UI (2026-12-07, studio LIC-040): rows OD-030 to OD-037 and the prior-art check for the tactile choices, blushing portrait, heartbeat, sealed note, lamp light, life panels and code-made sounds are in `WARM-UI.md`. All drawn or synthesised in code; no new third-party assets.
+Warm UI (2026-12-07, studio LIC-040 and LIC-042): rows OD-030 to OD-041 and the prior-art check for the tactile choices, blushing portrait, heartbeat, sealed note, lamp light, life panels and code-made sounds, and the evening page with its rooms for the four new dates are in `WARM-UI.md`. All drawn or synthesised in code; no new third-party assets.
 
 | id | asset | kind | source | license | status | into AI | notes |
 |---|---|---|---|---|---|---|---|
