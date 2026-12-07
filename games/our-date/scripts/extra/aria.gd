@@ -255,3 +255,182 @@ const NOT_TONIGHT := {
 	"notes": "She glances at the stack of treaty notes on her desk, then at you, with real regret. \"If I close that door with these out here, I'll be thinking about clause forty. You deserve all of me. Not most of me.\"",
 	"hearts": "\"I like you. I like you a lot. But I want to know how you take your barley before I know how you take up a pillow. Next time. Ask again next time.\"",
 }
+
+## The very special talk before each night together: 1st, 2nd, 3rd (later ones cycle). Each ends in staying.
+const ASKS := [
+	[
+		["n", "The little room behind the Hall. One lamp. Aria sits on the edge of the bed with the clipboard in her lap, very carefully not looking at it."],
+		["s", "flustered", "{name}, I made a list for tonight. It has one item on it. I've been staring at it for twenty minutes."],
+		["s", "neutral", "It says 'tell them the truth'. So. The truth is I've wanted this since the noodles. And I'm so nervous my hands keep doing the barley pour on their own."],
+		["c", [
+			["Take her hands and hold them still", 0, [
+				["s", "flustered", "Oh. That works. They stopped. Nobody's ever stopped them before. ...Don't let go yet."]]],
+			["Tell her you're nervous too", 0, [
+				["s", "bright", "You are? You look so calm! ...Your ears have gone red. They have. I love that. I'm putting it on a different list."]]],
+			["Ask to see the list", 0, [
+				["s", "flustered", "It's one line! There's nothing to... fine. Look. I underlined 'truth' three times. Like Wilhelm does with 'gently'."]]]]],
+		["s", "neutral", "I've welcomed so many people in. I've never once been the one hoping somebody stays. It's a lot, from this side of the counter."],
+		["y", "Then let me stay."],
+		["s", "dozing", "...Yes. Stay. I'm crossing it off. Look, the list is done. I've never finished a list this fast in my life."],
+		["n", "She drops the clipboard on the rug, face down, and reaches over you for the lamp."],
+	],
+	[
+		["n", "The little room. Aria takes a folded square of paper from the drawer under the bed. It's gone soft as cloth from being opened too many times."],
+		["s", "neutral", "I've never shown anybody this. Not Martin, not the Constellation. It's my first treaty. I was eight."],
+		["s", "flustered", "My sister and I shared a bunk. Clause one: the party of the top bunk shall not dangle feet. Clause two: the party of the bottom bunk shall not read with the big light on. We both signed. In crayon."],
+		["c", [
+			["Ask who broke it first", 0, [
+				["s", "bright", "Me! Three nights in! I read under the blanket with the big light. She found out and dangled both feet for a week. That's diplomacy."]]],
+			["Read clause three out loud, softly", 0, [
+				["y", "\"Clause three. Whoever gets scared first may come up. No questions.\""],
+				["s", "flustered", "...That one was mine. I went up every single night. She never asked one question."]]],
+			["Tell her that's why she's so good at treaty notes", 0, [
+				["s", "neutral", "That's what I think too. Every treaty is just two people trying to sleep in the same room without kicking each other."]]]]],
+		["s", "dozing", "I always felt silly, keeping it. But it was the first time anybody wrote down that I was allowed to need somebody."],
+		["y", "Then let's write a new one."],
+		["s", "bright", "Clause one: the party of the second part stays tonight. ...Sign here. I don't have a crayon. Use your thumb."],
+		["n", "You press your thumb into the corner. She folds it up, tucks it under her pillow, and turns off the big light."],
+	],
+	[
+		["n", "The little room. Aria has hung a second sign under the first, facing in. It's blank. She's holding the pen like it might go off."],
+		["s", "neutral", "Everybody on the Contrary gets 'welcome'. Four hundred a day. I want a word that's only yours. Nobody else gets it. Not even the Pigeon."],
+		["s", "flustered", "And a promise to go with it. Every night we're in here, before the lamp goes off, I ask how you are and you give me the real answer. Then you ask me. Even if it's 'tired'. Especially then."],
+		["c", [
+			["Ask for 'hello, you', like she's waited all day", 0, [
+				["s", "flustered", "Hello, you. ...Oh no, that's dangerous. I'll say it in the Hall by accident and Martin will know everything."]]],
+			["'Welcome home.' Just for you", 0, [
+				["s", "dozing", "Welcome home. ...I said it to a room with the rug in the wrong place, and it was true. I'm keeping it."]]],
+			["Let her pick. You'll know it when you hear it", 0, [
+				["s", "bright", "Then I'll pick it in the morning, when you're half asleep and can't argue. That's part of the ritual now. I've decided."]]]]],
+		["s", "neutral", "Okay. Ritual. I'll go first. ...How are you? The real answer."],
+		["y", "Nervous. Happy. Hoping you'll ask me to stay."],
+		["s", "flustered", "That's three answers! That's cheating. ...I'm tired, and I'm happy, and yes. Stay. Every night we can. That's the promise."],
+		["n", "She taps the blank sign once, for the word, and turns down the lamp."],
+	],
+]
+
+## Special talks before nights 4 to 10 (with ASKS, ten in all). The tenth leads into the ending.
+const ASKS_MORE := [
+	[
+		["n", "The little room. Aria sits cross-legged on the bed with the clipboard. The list at the top says OUR THINGS, underlined three times, Wilhelm-style."],
+		["s", "bright", "Item one: you hum when the kettle boils. Item two: I say welcome to the door, and you say thank you back. Item three: the rug moves by itself. We have agreed on this."],
+		["s", "flustered", "Wilhelm read it over my shoulder and said 'that's not a list, that's a marriage'. I dropped a whole tray of barley. He helped me mop and never once stopped smiling."],
+		["c", [
+			["Add one: 'She reads me the list every night'", 0, [
+				["s", "bright", "You can't put the list on the list! That's... it's on. I wrote it in green. Green is yours now."]]],
+			["Ask what item one hundred will be", 0, [
+				["s", "dozing", "I don't know yet. That's the best part. I never liked not knowing things before. I like this one."]]]]],
+		["n", "The kettle clicks off. You hum. She says welcome to the door, to nobody. Then she lays the clipboard face down and lifts the blanket for you."],
+	],
+	[
+		["n", "The little room, with a long-range comm propped against the lamp. Aria keeps smoothing her hair. The screen says CONNECTING: MY SISTER (TOP BUNK)."],
+		["s", "flustered", "She's four systems away and three hours behind and she's going to ask you everything. Everything. She once asked my landlord his intentions."],
+		["n", "The call connects. Her sister is in a dressing gown, eating cereal. She looks at you for a very long time, then says two words: 'Clause three?' Aria goes pink to the ears."],
+		["c", [
+			["Promise her sister you'll never dangle your feet", 0, [
+				["s", "bright", "She laughed! She never laughs on calls, it costs extra! ...She says you're allowed up. That's the highest honour in our family."]]],
+			["Tell her sister Aria finally sleeps past six", 0, [
+				["s", "flustered", "Don't tell her that! Now she knows why! ...She's doing the eyebrows. She'll be doing the eyebrows for a year."]]]]],
+		["n", "The call ends with a wave and a crumb on the screen. Aria flops back across your lap, swears she will never introduce you to anyone again, and pulls you down beside her anyway."],
+	],
+	[
+		["n", "Tonight it's your room, not hers. Aria stands in your doorway with a cup of barley in each hand, looking around like an inspector who has been asked not to inspect."],
+		["s", "bright", "Nobody's welcoming anybody. That's the rule. I'm a guest. I'll sit where you tell me and straighten nothing. ...Is that sock meant to be on the lamp?"],
+		["s", "neutral", "I wanted to see your things. Where you go when the Hall is shut and I'm not in it. What you look at before you sleep."],
+		["c", [
+			["Show her the drawer where you keep her notes", 0, [
+				["s", "flustered", "You kept them? All of them? Even the noodle one? ...They're in order. You put them in order. I'm going to cry on your sock."]]],
+			["Hand her the sock. 'Go on. Fix one thing'", 0, [
+				["s", "bright", "Just one? ...Fine. There. Folded. Don't look at me like that. I'm on holiday from fixing. This was a souvenir."]]]]],
+		["s", "dozing", "Your pillow smells like you. That's not information, that's a decision. I'm staying here. You'll have to fit around me."],
+	],
+	[
+		["n", "The little room. The lamp is low. Aria is quiet for so long you wonder if she's asleep, until she says your name to the ceiling."],
+		["s", "neutral", "Can I tell you a scared thing? A small one. People come into the Hall because they need something. I'm good at that. I'm very good at being needed."],
+		["s", "flustered", "What if one day you don't need anything from me? What if I run out of things to hand you, and you notice I'm just a person standing there with empty hands?"],
+		["c", [
+			["Take her empty hands. 'These are the ones I came for'", 0, [
+				["s", "flustered", "...That's a very unfair answer. It's going straight to the top of the list. Above the kettle."]]],
+			["Tell her your scared thing too", 0, [
+				["y", "That one day you'll be polite to me. Kind and busy, the way you are with everyone."],
+				["s", "bright", "Polite? To you? I stole your pillow last night and said 'mine'. That's the rudest I've been in my whole life."]]]]],
+		["s", "dozing", "Okay. Said it. It's smaller out loud. ...Stay anyway? No. Not anyway. Just stay."],
+	],
+	[
+		["n", "The little room. Aria has a new clipboard. It is blank except for one heading: AFTER THE CONTRARY. She has been looking at it all evening and writing nothing."],
+		["s", "neutral", "The voyage ends one day. Everybody pretends it won't. I've never planned past the next shore leave. I'm a planner. It's embarrassing."],
+		["s", "bright", "So. A proposal. Not that kind! A plan. A small house near water. Two moons optional. A door with a sign that only ever says OPEN, for you."],
+		["c", [
+			["Add a kettle. And a rug that moves by itself", 0, [
+				["s", "bright", "Obviously the rug. It's coming with us. It knows too much. ...Kettle, written. You hum, I pour. That's the whole economy."]]],
+			["Ask what she'd do all day, with no Hall", 0, [
+				["s", "dozing", "Write treaties. Real ones. Slowly, in the mornings. And in the afternoons... I don't know. That's the part I'd like to find out with you."]]]]],
+		["s", "flustered", "Sign it? ...Then it's a plan. Then you have to stay tonight, for the paperwork. Paperwork takes all night. Ask anyone."],
+	],
+	[
+		["n", "The little room. On your pillow, a small parcel wrapped in an old treaty page and tied with ribbon from a Hall banner. Aria is pretending to read. Upside down."],
+		["s", "flustered", "It's nothing. It's very small. Open it. Don't open it. ...Open it."],
+		["n", "Inside is a key, and a cup that matches nothing on the whole ship. The tag on the key, in her neatest hand: NO KNOCKING REQUIRED."],
+		["c", [
+			["Put the key on straight away. Wear it to bed", 0, [
+				["s", "bright", "You're wearing it! To bed! It'll leave a little key shape on you. ...I'm going to check for that in the morning."]]],
+			["Give her your own key, warm from your pocket", 0, [
+				["s", "flustered", "You had one ready? Since when? ...Since the sock. It was since the sock, wasn't it. Oh, we're the same. We're so the same."]]]]],
+		["s", "dozing", "The cup's for the shelf. Two cups was a visit. Three cups is a home. ...Now come here. You're letting the warm out."],
+	],
+	[
+		["n", "The little room. The lamp, the rug, three cups on the shelf. Aria sits facing you on the bed, knees against yours, the clipboard nowhere in sight."],
+		["s", "neutral", "Ten nights. I counted. Of course I counted. Zephir asked again today if we're a thing. I said yes. But 'a thing' isn't a word. I've got one question left and no list for it."],
+		["s", "flustered", "So... what are we? After all this? Not a schedule. Not a guest. I need the real answer. You know I'll wait for it."],
+		["c", [
+			["'Yours. If you'll have the whole thing'", 0, [
+				["s", "flustered", "The whole thing. Laundry and treaty notes and the boring days. ...Yes. I'll have it. I'm writing it down. I'm writing it everywhere."]]],
+			["'Us. Whatever comes next, we do it together'", 0, [
+				["s", "bright", "Us. Two letters, like no. But this one's the opposite. ...That's the best word anyone's ever given me. Better than welcome."]]]]],
+		["n", "She reaches past you and turns the lamp all the way down. Neither of you says goodnight. It isn't that kind of ending. It's the kind that keeps going."],
+	],
+]
+
+## Story endings after the tenth night, by the need you cared for most.
+const FOCUS_ENDINGS := {
+	"rest": {"name": "Slow Mornings", "steps": [
+		["n", "A year on. A small house near the water, with a rug that still moves on its own. It is nine o'clock. Aria is still in bed. On purpose."],
+		["s", "dozing", "Don't move. I'm doing nothing. I'm extremely good at it now. I have a certificate. You made it. It's on the fridge."],
+		["n", "The barley goes cold on the windowsill and neither of you minds. A gull lands outside and gets no welcome at all."],
+		["s", "neutral", "Remember when I wiped the same table three times? I thought if I stopped, everything would fall down. I stopped. Nothing fell. Except me. Into this pillow."],
+		["y", "You've slept eight hours four nights running."],
+		["s", "flustered", "Five! It's five now. I counted. Don't make that face. Counting sleep is resting. It's restful counting."],
+		["n", "Slow mornings become the shape of every week: sun across the blanket, one cup each, her cold feet on your shins as a matter of treaty."],
+		["s", "bright", "Here's my whole schedule for today. Item one: stay. ...That's it. That's the list. It's the best list I've ever written."],
+	]},
+	"closeness": {"name": "Every Day After", "steps": [
+		["n", "The Contrary sails on, and somewhere along the way the dates stop being dates. They're just your evenings. Every one of them, together."],
+		["s", "bright", "Tuesday is barley on the bridge. Thursday is the dock, for the planet smell. Saturday is the shore, if there's a shore. If there isn't, I draw one."],
+		["n", "Shore leave after shore leave, you find the good rock and sit on it until the moons get bored."],
+		["s", "neutral", "I used to say welcome to four hundred people a day and never really see one of them. Now I see you every day. That's a better number."],
+		["y", "Even on the boring days?"],
+		["s", "flustered", "Especially then. Laundry with you is my favourite date. Don't tell the shore. The shore gets jealous."],
+		["n", "Zephir starts calling you 'the two of them'. The Pigeon lands on each of your shoulders in turn, to be fair. Nobody on the ship can remember seeing one of you without the other."],
+		["s", "bright", "Same time tomorrow? ...I always ask. You always say yes. I'll keep asking anyway. It's my favourite question."],
+	]},
+	"intimacy": {"name": "The Sign Stays Up", "steps": [
+		["n", "The little room behind the Hall stops being a secret. The sign on the door becomes permanent, and so does the rug's new spot, and so does the second pillow."],
+		["s", "flustered", "I've stopped practising in the mirror. I don't need to. I look at you and my hands remember what to do. ...That came out bolder than it was in my head."],
+		["n", "Nights together become the safest place either of you knows: the lamp turned down, her head on your chest, long unhurried hours that are nobody's business but yours."],
+		["s", "dozing", "I used to fall asleep at my desk with a pen in my hand. Now I fall asleep holding you. Better grip. Fewer ink stains."],
+		["y", "You still talk in your sleep."],
+		["s", "bright", "I do not! ...What do I say? No. Don't tell me. Tell me in the morning. Tell me every morning."],
+		["n", "Martin, unasked, adds a line to the rota: HOSTESS UNAVAILABLE BEFORE NINE. He bets it never changes. It's the surest bet he's ever made."],
+		["s", "neutral", "How are you? The real answer. ...I know. I can always tell now. Come back here and tell me anyway."],
+	]},
+	"own": {"name": "Both Parties Agree", "steps": [
+		["n", "The Constellation offers Aria a real treaty post: her own desk, her own hours, and somebody else at the front of the Hall. She reads the letter four times, then says yes on the first try."],
+		["s", "bright", "I trained Laura to say welcome. She says it differently. Everyone still comes back. The Hall didn't fall down! It just got a new voice!"],
+		["n", "Her new desk has two chairs. One of them is yours. The colour system fills a whole drawer now, and green is still yours."],
+		["s", "neutral", "You helped me say no, and you helped me carry the pile. So now I say yes to the things I actually want. You're item one. Treaties are item two. They know."],
+		["y", "And clause forty?"],
+		["s", "flustered", "Still says goat. Every treaty I write now has one small goat in it somewhere. It's my signature. Nobody's noticed yet."],
+		["n", "Her days end at six. Her weekends are hers. Some mornings she writes with her feet in your lap, and the pages come out slower, and kinder, and better."],
+		["s", "dozing", "Partner of the second part. That's you. In every treaty that matters. ...Sign here. Use your thumb. You know how."],
+	]},
+}

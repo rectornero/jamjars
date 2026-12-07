@@ -2,7 +2,7 @@ extends RefCounted
 ## The last night of shore leave: one overall ending for the whole leave, after LEAVE_NIGHTS evenings.
 ## Picked from how each route ended. {who} is the person you were closest to, {name} is you.
 
-const LEAVE_NIGHTS := 14
+const LEAVE_NIGHTS := 30   # Nero 17:29: 10 opportunities per story need room; was 14 (card 16:45)
 const ORDER := ["together", "busy", "slow", "friends", "pigeon"]
 
 const NAMES := {
