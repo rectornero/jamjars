@@ -837,15 +837,17 @@ func game_over() -> bool:
 func week_total() -> Dictionary:
 	var done := 0
 	var of := 0
+	var smug := 0
 	var first: int = chapter() * D.WEEK_LEN + 1
 	for r in week.results:
 		if int(r.day) < first:
 			continue
 		done += r.done
 		of += r.of
+		smug += int(r.smug)
 	var key := "high" if done >= of * 0.7 else ("mid" if done >= of * 0.4 else "low")
 	var verdict := "THE HOUSE IS YOURS" if key == "high" else ("CONTRARY, MOSTLY" if key == "mid" else "SUSPICIOUSLY GOOD CAT")
-	return {"done": done, "of": of, "smug": week.smug, "key": key, "verdict": verdict, "note": (D.END_NOTES if chapter() == 0 else D.END_NOTES_2)[key], "week": chapter() + 1}
+	return {"done": done, "of": of, "smug": smug, "key": key, "verdict": verdict, "note": (D.END_NOTES if chapter() == 0 else D.END_NOTES_2)[key], "week": chapter() + 1}
 
 
 static func clock(turn: int) -> String:

@@ -1569,13 +1569,38 @@ func _replay_day() -> void:
 	show_day_intro()
 
 
+func _draw_week_days(c: Control) -> void:
+	# the week at a glance: one paw a day, a toe for each Want done
+	var first: int = house.chapter() * D.WEEK_LEN + 1
+	var by_day := {}
+	for r in house.week.results:
+		by_day[int(r.day)] = r
+	var w := 92.0
+	var x0 := (c.size.x - w * D.WEEK_LEN) * 0.5
+	for i in D.WEEK_LEN:
+		var d := first + i
+		var cx := x0 + w * i + w * 0.5
+		var r: Dictionary = by_day.get(d, {})
+		var done: int = int(r.get("done", 0))
+		var of: int = int(r.get("of", 4))
+		var played := not r.is_empty()
+		var col := C_INK if played else Color(C_SOFT, 0.35)
+		c.draw_circle(Vector2(cx, 21), 9, col)
+		for k in of:
+			var a := -PI * 0.85 + k * (PI * 0.7 / maxf(1.0, of - 1))
+			var tp := Vector2(cx, 21) + Vector2(cos(a), sin(a)) * 14
+			c.draw_circle(tp, 4.2, C_EMBER if k < done else Color(col, 0.25 if played else 0.2))
+			c.draw_arc(tp, 4.2, 0, TAU, 10, col, 1)
+		c.draw_string(body_font, Vector2(cx + 14, 33), "D%d" % (d - first + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, settings.font_size(11), C_SOFT)
+
+
 func show_week_end() -> void:
 	ui.visible = false
 	var wt: Dictionary = house.week_total()
 	save.weeks = int(save.weeks) + 1
 	save.best = maxi(int(save.best), int(wt.done))
 	_write_save()
-	var p := _card(760, 500)
+	var p := _card(760, 540)
 	var v := _vbox(p, 12)
 	_label(v, "Week %d is over" % wt.week, 22, C_SOFT, title_font, true)
 	_label(v, wt.verdict, 48, C_BLOOD, metal_font, true)
@@ -1584,6 +1609,10 @@ func show_week_end() -> void:
 	art.draw.connect(_draw_end_art.bind(art, wt.key))
 	v.add_child(art)
 	_label(v, "%d of %d Wants  ·  %d Smug earned" % [wt.done, wt.of, wt.smug], 18, C_INK, null, true)
+	var days := Control.new()
+	days.custom_minimum_size = Vector2(700, 38)
+	days.draw.connect(_draw_week_days.bind(days))
+	v.add_child(days)
 	_label(v, "Ines's last note: \"%s\"" % wt.note, 15, C_VOID)
 	var row := _row(v)
 	if not house.game_over():
