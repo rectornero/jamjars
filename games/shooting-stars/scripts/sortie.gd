@@ -848,11 +848,10 @@ func _draw_foe(f: Dictionary) -> void:
 		Art.draw(self, "raider", f.p, 0.6, f.t, not f.ally)
 		return
 	if f.kind == "flagship":
-		Art.draw(self, "raider", f.p, 2.6, f.t, true)
-		draw_arc(f.p, 150, 0, TAU, 40, Color(1, 0.8, 0.3, 0.3), 3.0)
+		Art.flagship(self, f.p, f.t, f.hitflash)
 		if tex.has("megi_commander"):
 			var mt: Texture2D = tex.megi_commander
-			draw_texture_rect(mt, Rect2(f.p + Vector2(-40, -150), mt.get_size() * 0.8), false, col)
+			draw_texture_rect(mt, Rect2(f.p + Vector2(-50, -200), mt.get_size() * 0.8), false, col)
 		_boss_bar(f)
 		return
 	var key: String = D.FOES[f.kind].tex if not f.boss else D.BOSSES[f.kind].tex

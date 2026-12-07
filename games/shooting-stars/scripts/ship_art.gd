@@ -107,3 +107,31 @@ static func _star(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 ## Renders one ship to an Image-backed texture (for cards and lists).
 static func icon(ship_id: String, size := Vector2i(160, 100)) -> Texture2D:
 	return null
+
+
+## A Megimander's flagship (boss, faces left): a long black hull with gold trim, three crowns for the three rulers,
+## gun decks and a gold shield arc.
+static func flagship(ci: CanvasItem, pos: Vector2, t: float, hurt: float) -> void:
+	var gold := Color("#e3b341")
+	var hull := Color("#15121a").lerp(Color(0.6, 0.2, 0.2), hurt * 0.5)
+	var P := func(x: float, y: float) -> Vector2: return pos + Vector2(-x, y)
+	var poly := func(pts: Array, col: Color) -> void:
+		var arr := PackedVector2Array()
+		for p in pts: arr.append(P.call(p.x, p.y))
+		ci.draw_colored_polygon(arr, col)
+	var fl := 30.0 + 10.0 * sin(t * 25.0)
+	for y in [-40.0, 0.0, 40.0]:
+		poly.call([Vector2(-150, y - 12), Vector2(-150 - fl, y), Vector2(-150, y + 12)], Color("#ffd36b"))
+	poly.call([Vector2(-150, -70), Vector2(-60, -110), Vector2(120, -60), Vector2(200, 0), Vector2(120, 60), Vector2(-60, 110), Vector2(-150, 70)], hull)
+	poly.call([Vector2(-130, -46), Vector2(-50, -80), Vector2(110, -40), Vector2(170, 0), Vector2(110, 40), Vector2(-50, 80), Vector2(-130, 46)], hull.lightened(0.12))
+	var rim := PackedVector2Array()
+	for p in [Vector2(-150, -70), Vector2(-60, -110), Vector2(120, -60), Vector2(200, 0), Vector2(120, 60), Vector2(-60, 110), Vector2(-150, 70), Vector2(-150, -70)]:
+		rim.append(P.call(p.x, p.y))
+	ci.draw_polyline(rim, gold, 4.0, true)
+	for i in 5:
+		ci.draw_rect(Rect2(P.call(-90 + i * 40, -20) - Vector2(10, 0), Vector2(14, 8)), gold)
+		ci.draw_rect(Rect2(P.call(-90 + i * 40, 14) - Vector2(10, 0), Vector2(14, 8)), gold)
+	for i in 3:
+		var c: Vector2 = P.call(-40 + i * 50, -96 + absf(i - 1) * 14)
+		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 8), c + Vector2(-12, -6), c + Vector2(-6, 0), c + Vector2(0, -10), c + Vector2(6, 0), c + Vector2(12, -6), c + Vector2(12, 8)]), gold)
+	ci.draw_arc(pos, 210.0, PI * 0.6, PI * 1.4, 32, Color(1, 0.82, 0.3, 0.35 + 0.15 * sin(t * 3.0)), 6.0)
