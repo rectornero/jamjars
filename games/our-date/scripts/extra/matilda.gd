@@ -246,6 +246,17 @@ const NIGHTS := [
 		["s", "bright", "I've added you to the kit list, by the way. Line one. Above the rope. The rope is furious."],
 		["n", "She pulls the blanket over both your heads, which she says is an advanced form of cover, and laughs into the dark."],
 	],
+	[
+		["n", "Before dawn. Matilda is lying on her side facing you, one hand flat on your chest like she's checking you're real, which is exactly what she's doing."],
+		["s", "dozing", "I didn't sleep with my back to the door. First time in eleven years. I slept with my back to nothing. My back was to you."],
+		["s", "flustered", "Last night, when I went quiet. That wasn't bad quiet. That was me not knowing what to do with somebody being careful with me. ...Be careful with me again sometime. Not too soon. Tonight's soon enough."],
+	],
+	[
+		["n", "Her duty boots are by the door, unlaced. She hasn't gone to put them on. She's tracing the line of your collarbone with one finger like a route on a map."],
+		["s", "bright", "Mapping. Known safe ground. This bit's mine now. And this bit. I'm annexing."],
+		["y", "Is there a treaty?"],
+		["s", "flustered", "Terms are: you stay, I stay, and nobody mentions I said your name like that last night. ...Fine. You can mention it. Quietly. Only to me."],
+	],
 ]
 
 ## Why a night together isn't right tonight, by the need that's too low (or "hearts": too early).

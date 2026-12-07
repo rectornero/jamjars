@@ -237,6 +237,17 @@ const NIGHTS := [
 		["n", "A tap at the door. The Interstellar Pigeon. It looks at the bell, at you, at Martin, and leaves before anyone has to say anything."],
 		["s", "flustered", "That's the second time this month. I think it's taking notes. I think the notes are good."],
 	],
+	[
+		["n", "The candle he lit last night has burned down to a coin of wax. Martin is watching it, one arm loose around you, his thumb moving slowly at your hip."],
+		["s", "dozing", "I prayed last night. Afterwards. Not the proper kind. Just 'thank you', over and over, like a man who's forgotten every other word."],
+		["s", "flustered", "You were so warm. I kept thinking I'd wake up in the chapel on the cold bench. Then you'd say my name and I'd be here again. ...Say it now? Just once. I like it best in the morning."],
+	],
+	[
+		["n", "You wake because he's laughing, very softly, trying not to shake the bunk."],
+		["s", "bright", "Sorry. Sorry. I just remembered you saying 'is this all right' in that serious voice, about everything, every single thing. Like I'm a sacrament."],
+		["y", "Was it all right?"],
+		["s", "flustered", "It was holy, {name}. I don't use that word loosely. I'm a professional. ...Come here. The service can start late. God's very patient. So am I. Mostly."],
+	],
 ]
 
 ## Why tonight isn't the night, by whichever need is lowest (or hearts too few).

@@ -245,6 +245,17 @@ const NIGHTS := [
 		["n", "The knocking stops. Something taps on the little window instead. The Pigeon. Of course it's the Pigeon."],
 		["s", "dozing", "Nobody gets a welcome this morning. Not Zephir. Not the Pigeon. ...You can have one. Quietly. Welcome. Stay till nine."],
 	],
+	[
+		["n", "Grey light. Aria is awake, not writing, not counting anything. Just looking at you with her chin on her folded hands."],
+		["s", "neutral", "I always know what comes next. Shift, inventory, Zephir, sign, close. Last night I didn't know what came next. And I wasn't scared. That's never happened."],
+		["y", "What came next?"],
+		["s", "flustered", "You did. Gently. Twice I forgot to breathe and you waited for me. ...Nobody waits for me. I'm the one who waits. Stay a bit. Let me get used to it."],
+	],
+	[
+		["n", "She has drawn a tiny map on the back of your hand in clipboard pencil while you slept: the Hall, the counter, and a little star on the bed marked 'here'."],
+		["s", "bright", "That's so you know where you are. In case you wake up somewhere else one day and forget. You won't, but. Contingencies."],
+		["s", "flustered", "Last night you kissed my wrist where the pen calluses are. Nobody's ever kissed the working parts. ...Do it again. For the record."],
+	],
 ]
 
 ## Why tonight isn't the night, when a need is low (or the hearts aren't there yet).
