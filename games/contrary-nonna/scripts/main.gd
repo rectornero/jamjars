@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.3"
+const VERSION := "0.3.1"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -365,6 +365,7 @@ func _start_table(ev, ghost := false) -> void:
 	var seed_value := int(save.get("seed", 1)) * 31 + int(save.stats.get("evenings", 0)) * 7919 + (999 if ghost else 0)
 	_table.start(ev, seed_value, ghost)
 	_table.finished.connect(func(v): _on_finished(v, ev, ghost))
+	_table.menu.connect(func(): show_screen("title" if ghost else "week"))
 	var b := Button.new()
 	b.text = "Leave the table"
 	b.add_theme_font_size_override("font_size", fs(16))

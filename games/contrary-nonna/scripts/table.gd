@@ -253,6 +253,8 @@ func _gui_input(e: InputEvent) -> void:
 		for i in rs.size():
 			if rs[i].grow(4).has_point(e.position):
 				h = i
+		if h != hover and h >= 0 and _my_turn():
+			main.sfx("click")
 		hover = h
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if tip_i >= 0 and TIP_RECT.has_point(e.position):
@@ -271,6 +273,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or not is_visible_in_tree():
 		return
 	var k: int = (e as InputEventKey).keycode
+	if k == KEY_ESCAPE:
+		menu.emit()
+		accept_event()
+		return
 	if k in [KEY_1, KEY_2, KEY_3] and _my_turn():
 		var i := k - KEY_1
 		if i < g.hands[R.ME].size():
