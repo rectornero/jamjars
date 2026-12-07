@@ -20,9 +20,17 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 - **Noise** starts at Mara kicking the leak (Pumphouse), Mara's pans (Galley), a Mara-Nadir squabble, or thunder (Squall night), and travels one room. It wakes Nero (good), wakes the Leech (+2 Hush needed) and spoils rest in the Bunks.
 - **Tired:** whoever works tonight, or rests in noisy Bunks, is tired tomorrow (-1). Aria works double shifts (never tired); Charlotte sleeps through anything; Matilda cancels tiredness in her room.
 - **Leftovers:** a missed job comes back the next night with +1. Nothing is lost for good.
-- **Stars:** 3 for every job done, 2 for one missed, 1 otherwise. Week verdict: 19+ SMOOTH SAILING, 14+ LOGGED, OF COURSE, else WE GOT THERE (always a happy arrival).
+- **Stars:** 3 for every job done, 2 for one missed, 1 otherwise. Week verdict: 20+ SMOOTH SAILING (19+ in v0.1), 14+ LOGGED, OF COURSE, else WE GOT THERE (always a happy arrival).
 - **Redo this night** is free and always offered, and **Ask Laura for a plan** pencils in a strong placement (the sim's bot). No-pressure rule: the puzzle is the fun, not the punishment.
 - Ship layout (who shares a wall): Bridge over Galley, Bunks and Hold; Galley and Engine room on the left; Hold and Pumphouse on the right; Engine room beside Pumphouse. The Bunks touch the Bridge, Galley and Hold only.
+
+## v0.2 additions (provisional, 7 Dec ~16:30 UTC)
+
+- **Captain's orders:** each night offers two of six orders (fixed per night number, so a redo shows the same two). Give one or none; each helps one way and costs another: Lights out (noise stays in its room, Bridge +1), Hot barley for all (nobody tired, Galley +1), Batten the hatches (Pumphouse -1, Hold +1), Pillow fort (Bunks always quiet, Bridge +1), Galley sing-along (Galley crew +1, Galley loud), Captain's inspection (Nero 3 anywhere, Hold +1). Why: a second lever each night, so the same crew puzzle plays differently.
+- **Crew wishes:** one per night (a fixed one per week night, a random one in Free Shift). Granting it pays +3 Shift Chits and a thank-you line; never a star, so ignoring it is fine. Some wishes are gentle traps (Nero asking for the Bridge alone).
+- **The Ship's Notebook:** 21 clashes and clicks, each with a clue; seen ones get a title. A collection only. New ones are tagged in Laura's log.
+- **Line variants:** the main jokes have two or three versions, picked by night number, so replays read fresh.
+- Sim after orders: strong bot 20-21/21, weak bot 17-20. Orders make the week a little kinder; a perfect 21 is now possible, so the top verdict moved to 20+.
 
 ## Crew quirks (provisional, JJ-only, built on Starchasers canon)
 

@@ -30,11 +30,21 @@ func _init() -> void:
 		var night_stars: Array = []
 		for i in D.NIGHTS.size():
 			var n: Dictionary = D.NIGHTS[i].duplicate(true)
+			n["wish"] = D.WISHES[i]
+			n["n"] = i
 			for r in carry:
 				n.needs[r] = int(n.needs.get(r, 0)) + carry[r]
 			n["tired"] = tired
-			var p := R.best_placement(n, tries, run * 31 + i)
-			var res := R.resolve(p, n)
+			var best_res := {}
+			var best_s := -INF
+			for o in [""] + R.orders_for(i):
+				n["order"] = o
+				var pp := R.best_placement(n, tries, run * 31 + i)
+				var sc := R.score(pp, n)
+				if sc > best_s:
+					best_s = sc
+					best_res = R.resolve(pp, n)
+			var res := best_res
 			stars += res.stars
 			night_stars.append(res.stars)
 			chits += R.chits_for(res)

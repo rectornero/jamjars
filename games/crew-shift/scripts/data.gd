@@ -73,7 +73,7 @@ const TWISTS := {
 }
 
 const VERDICTS := [
-	[19, "SMOOTH SAILING", "Laura: Every job done, nearly every night. I'm framing this page."],
+	[20, "SMOOTH SAILING", "Laura: Every job done, nearly every night. I'm framing this page."],
 	[14, "LOGGED, OF COURSE", "Laura: A few leftovers, all written down. That's what the ledger is for."],
 	[0, "WE GOT THERE", "Nero: We're in Sonnet. Nobody sank. I call that a win and a nap."],
 ]
@@ -97,3 +97,77 @@ const MORNING_SHORT := [
 const CHIT_PER_STAR := 3
 const CHIT_BASE := 2
 const PULL_COST := 10
+
+## Other ways a line can come out (the first version lives in rules.gd). Picked by night number.
+const VARIANTS := {
+	"nero_nap": ["Nero 'checks the horizon' with both eyes closed. Thorough.", "Nero builds a pillow out of the star chart. The stars will have to wait."],
+	"laura_logs_nero": ["Laura opens a new column: 'Captain, horizontal'. It fills up fast.", "Laura times Nero's naps to the second. Her own job waits."],
+	"laura_nadir": ["Nadir stacks the crates by colour. Laura had them by number. Silence.", "Nadir 'helps' Laura by moving the counted crates into the uncounted pile."],
+	"mara_kick": ["Mara kicks the pipe. The leak decides it has somewhere else to be. (Loud.)", "Mara gives the leak one warning. Then the boot. (Loud.)"],
+	"squabble": ["Mara and Nadir discover, again, that they disagree about everything. (Loud.)", "Nadir quotes a book at Mara. Mara quotes a boot at Nadir. (Loud.)"],
+	"charlotte_alone": ["Charlotte rests her chin on her hand. Her hand rests on the table. Everything rests.", "Nobody's watching, so Charlotte practises her nap. It's very good."],
+	"leech_copies": ["The Leech wakes, sees Charlotte asleep without a care, and decides she has the right idea.", "The Leech starts to stir. Charlotte snores once. The Leech, outclassed, lies back down."],
+	"laura_round": [],
+	"charlotte_sleeps": ["Charlotte, through all the noise: 'Mm. Five more minutes.'", "Something crashes. Charlotte rolls over. Champion."],
+	"aria_lantern": [],
+	"cat_hold": ["The cat sits on the most important crate. Everyone works around it, carefully, faster."],
+}
+
+## The Ship's Notebook: every clash and click you've seen at least once (a collection, nothing more).
+const NOTEBOOK := [
+	["nero_nap", "Asleep on watch", "Nero alone on the Bridge"],
+	["nero_awake", "Rudely awake", "Nero on the Bridge with Matilda, Laura or noise next door"],
+	["laura_logs_nero", "The nap column", "Laura in the same room as Nero"],
+	["laura_nadir", "Recount", "Laura in the same room as Nadir"],
+	["laura_round", "Round numbers", "Laura's room ends on an odd number"],
+	["laura_cat", "Counting the cat", "Laura in the Hold on the stowaway night"],
+	["mara_kick", "The boot", "Mara in the Pumphouse"],
+	["mara_pans", "Every pan at once", "Mara in the Galley"],
+	["squabble", "Family meeting", "Mara and Nadir in one room"],
+	["cheer", "Through the wall", "Mara and Nadir in rooms side by side"],
+	["charlotte_alone", "One second", "Charlotte alone in a room"],
+	["charlotte_sleeps", "Sleeps through it", "Charlotte in noisy Bunks"],
+	["leech_copies", "Outclassed", "Noise reaches the Engine room while Charlotte is there"],
+	["leech_wakes", "It's awake", "Noise reaches the Engine room without Charlotte"],
+	["aria_lantern", "Lantern light", "Aria shares a room"],
+	["zephir_rewind", "Second try", "Zephir next to a job one short"],
+	["matilda_yawn", "The look", "Someone tired works in Matilda's room"],
+	["bunks_noise", "Bad night", "Noise reaches the Bunks"],
+	["inspection", "Inspected", "Order a Captain's inspection"],
+	["sing_along", "Badly, loudly, happily", "Order a Galley sing-along with someone in the Galley"],
+	["wish", "Asked nicely", "Grant a crew member's wish"],
+]
+
+## One crew wish per night of the week: put them where they ask (or let them rest) for +3 Shift Chits.
+const WISHES := [
+	{"crew": "laura", "room": "hold", "ask": "Laura: I'd like the Hold tonight. I've been counting its crates in my sleep anyway.", "thanks": "Laura got the Hold. She's happier than anyone has ever been in a Hold."},
+	{"crew": "nero", "room": "bunks", "ask": "Nero: Hear me out. What if the captain slept in an actual bed, for once?", "thanks": "Nero sleeps in a real bunk. He describes it at breakfast like a holiday."},
+	{"crew": "nadir", "room": "engine", "ask": "Nadir: Let me sit with the Leech. I've got a new book to read to it.", "thanks": "Nadir reads to the Leech. It's a book about tides. They both enjoy it."},
+	{"crew": "charlotte", "room": "bunks", "ask": "Charlotte: Can I take the Bunks tonight? I'll sleep through the storm, I promise.", "thanks": "Charlotte slept through the whole squall. She asks if there was weather."},
+	{"crew": "mara", "room": "galley", "ask": "Mara: I'm baking. Don't argue. Galley, me, tonight.", "thanks": "Mara bakes. The bread is loud somehow, but excellent."},
+	{"crew": "aria", "room": "hold", "ask": "Aria: Put me in the Hold? I want to make friends with the cat.", "thanks": "Aria and the cat are friends now. The cat has decided this was its idea."},
+	{"crew": "zephir", "room": "bridge", "ask": "Zephir: I want to see Sonnet the first time it shows up. The Bridge, please.", "thanks": "Zephir sees Sonnet first. He rewinds the moment twice to see it again."},
+]
+
+## Free Shift picks a wish from this pool instead.
+const FREE_WISHES := [
+	{"crew": "matilda", "room": "bridge", "ask": "Matilda: Bridge. Someone has to keep an eye on the captain.", "thanks": "Matilda watched the captain all night. The captain did not enjoy it."},
+	{"crew": "laura", "room": "galley", "ask": "Laura: I want to try cooking. With a recipe. A precise one.", "thanks": "Laura cooked by the gram. It's the tidiest breakfast in the Great Space Ocean."},
+	{"crew": "mara", "room": "pumphouse", "ask": "Mara: The leak's been looking at me funny. Pumphouse.", "thanks": "Mara and the leak had words. Mara won."},
+	{"crew": "aria", "room": "bunks", "ask": "Aria: I never tire, but I'd still like a pillow. Just one night.", "thanks": "Aria took a night off. She still woke up first."},
+	{"crew": "nero", "room": "bridge", "ask": "Nero: Give me the Bridge. I'll be totally awake. Totally.", "thanks": "Nero had the Bridge, as he asked. Results may vary."},
+	{"crew": "charlotte", "room": "galley", "ask": "Charlotte: Let me light the stove. I have one match left and a good feeling.", "thanks": "Charlotte lit the stove with her last match. Breakfast is warm and slightly smoky."},
+	{"crew": "zephir", "room": "pumphouse", "ask": "Zephir: Water's my thing. Let me have the Pumphouse.", "thanks": "Zephir and the water get along fine tonight."},
+	{"crew": "nadir", "room": "hold", "ask": "Nadir: The Hold, please. The crates need organising. Properly.", "thanks": "Nadir organised the Hold. Laura will have opinions in the morning."},
+]
+
+## Captain's orders: each night offers two (by night number). Pick one or none; each helps and costs.
+const ORDERS := {
+	"lights_out": {"name": "Lights out", "text": "Noise stays in its own room tonight. The Bridge needs 1 more (it's dark)."},
+	"hot_barley": {"name": "Hot barley for all", "text": "Nobody works tired tonight. The Galley needs 1 more (someone has to brew it)."},
+	"batten": {"name": "Batten the hatches", "text": "The Pumphouse needs 1 less. The Hold needs 1 more (everything gets tied down)."},
+	"pillow_fort": {"name": "Pillow fort", "text": "The Bunks stay quiet, whatever happens. The Bridge needs 1 more (fewer people on watch)."},
+	"sing_along": {"name": "Galley sing-along", "text": "Everyone in the Galley does 1 more. The Galley is loud."},
+	"inspection": {"name": "Captain's inspection", "text": "Nero is wide awake wherever he works (3 at anything). The Hold needs 1 more (tidy it for him)."},
+}
+const ORDER_IDS := ["lights_out", "hot_barley", "batten", "pillow_fort", "sing_along", "inspection"]

@@ -93,7 +93,7 @@ func _ready() -> void:
 
 func _new_save() -> Dictionary:
 	return {"mode": "", "index": 0, "tired": {}, "carry": {}, "stars": [], "laughs": 0, "free_seed": 0,
-		"best_week": 0, "weeks_done": 0, "free_best": 0, "gacha": {}, "placement": {}, "seen_help": false}
+		"best_week": 0, "weeks_done": 0, "free_best": 0, "gacha": {}, "placement": {}, "seen_help": false, "notebook": {}}
 
 
 func _load() -> void:
@@ -375,6 +375,7 @@ func show_title() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
 	row.add_child(_button("Lost Property", func(): show_gacha(show_title), "", 16))
+	row.add_child(_button("Notebook %d/%d" % [_notebook_count(), D.NOTEBOOK.size()], func(): show_notebook(), "", 16))
 	row.add_child(_button("How to play", func(): show_help(), "", 16))
 	row.add_child(_button("Settings", func(): show_settings(), "", 16))
 	row.add_child(_button("Credits", func(): show_credits(), "", 16))
@@ -425,15 +426,20 @@ func _night_for(index: int) -> Dictionary:
 	var n: Dictionary
 	if st.mode == "week":
 		n = D.NIGHTS[index].duplicate(true)
+		n["wish"] = D.WISHES[index]
+		n["n"] = index
 	else:
 		n = R.free_night(int(st.free_seed), index)
 	for r in st.carry:
 		n.needs[r] = int(n.needs.get(r, 0)) + int(st.carry[r])
 	n["tired"] = st.tired.duplicate()
+	n["n"] = index
+	n["order"] = st.get("order", "")
 	return n
 
 
 func _begin_night() -> void:
+	st.order = ""
 	night = _night_for(int(st.index))
 	snapshot = {"index": st.index, "tired": st.tired.duplicate(), "carry": st.carry.duplicate(),
 		"stars": st.stars.duplicate(), "laughs": st.laughs, "chits": gacha.balance("chits")}
@@ -503,6 +509,7 @@ func _build_top() -> void:
 		bar.add_child(_label("%d ★ so far" % total, 17, f_title, GOLD))
 	bar.add_child(_label("%d Shift Chits" % gacha.balance("chits"), 17, f_title, MINT))
 	bar.add_child(_button("Lost Property", func(): show_gacha(show_night), "quiet", 15))
+	bar.add_child(_button("Notebook %d/%d" % [_notebook_count(), D.NOTEBOOK.size()], func(): show_notebook(), "quiet", 15))
 	bar.add_child(_button("?", func(): show_help(), "quiet", 15))
 	bar.add_child(_button("Menu", func():
 		_save()
@@ -759,13 +766,32 @@ func _build_roster() -> void:
 	# Detail panel.
 	var p := _panel(Color(NIGHT2, 0.95), Color(CREAM, 0.25))
 	p.position = Vector2(x0, 382)
-	p.size = Vector2(414, 222)
-	p.custom_minimum_size = Vector2(414, 222)
+	p.size = Vector2(414, 168)
+	p.custom_minimum_size = Vector2(414, 168)
 	layer_ui.add_child(p)
 	_detail_box = VBoxContainer.new()
-	_detail_box.add_theme_constant_override("separation", 4)
+	_detail_box.add_theme_constant_override("separation", 2)
 	p.add_child(_detail_box)
 	_fill_detail()
+	# Captain's orders: pick one of two, or none.
+	var orow := HBoxContainer.new()
+	orow.position = Vector2(x0, 556)
+	orow.size = Vector2(414, 48)
+	orow.add_theme_constant_override("separation", 6)
+	layer_ui.add_child(orow)
+	var ol := _label("Orders:", 14, f_title, GOLD)
+	orow.add_child(ol)
+	for oid in R.orders_for(int(st.index)):
+		var on: bool = st.get("order", "") == oid
+		var ob := _button(("✓ " if on else "") + D.ORDERS[oid].name, func():
+			st.order = "" if st.get("order", "") == oid else oid
+			night["order"] = st.order
+			_refresh(), "primary" if on else "", 13)
+		ob.tooltip_text = D.ORDERS[oid].text
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ob.clip_text = true
+		ob.mouse_entered.connect(func(): _show_order(oid))
+		orow.add_child(ob)
 
 
 func _fill_detail() -> void:
@@ -778,7 +804,7 @@ func _fill_detail() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 388
 		_detail_box.add_child(l)
-		var l2 := _label("Anyone who works tonight is tired tomorrow (-1). The Bunks are for resting, if they stay quiet.", 14, f_body, Color(CREAM, 0.7))
+		var l2 := _label("Workers are tired tomorrow (-1). Rest them in quiet Bunks.", 14, f_body, Color(CREAM, 0.7))
 		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l2.custom_minimum_size.x = 388
 		_detail_box.add_child(l2)
@@ -791,9 +817,9 @@ func _fill_detail() -> void:
 	var skills: Array = []
 	for j in info.skills:
 		skills.append("%s %d" % [_job_verb(j), info.skills[j]])
-	_detail_box.add_child(_label("Good at: " + ", ".join(skills) + "   ·   anything else: 1", 14, f_body, MINT))
+	_detail_box.add_child(_label("Good at: " + ", ".join(skills) + "   ·   anything else: 1", 13, f_body, MINT))
 	for q in info.quirks:
-		var l := _label("• " + q, 14, f_body, CREAM)
+		var l := _label("• " + q, 13, f_body, CREAM)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 388
 		_detail_box.add_child(l)
@@ -802,10 +828,23 @@ func _fill_detail() -> void:
 		var t := "Tonight in the %s: %d" % [D.ROOM[R.room_of(placement, c)].name, preview.per[c]]
 		if not rs.is_empty():
 			t += " (" + ", ".join(rs) + ")"
-		var l3 := _label(t, 14, f_title, GOLD)
+		var l3 := _label(t, 13, f_title, GOLD)
 		l3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l3.custom_minimum_size.x = 388
 		_detail_box.add_child(l3)
+
+
+func _show_order(oid: String) -> void:
+	if _detail_box == null or not is_instance_valid(_detail_box):
+		return
+	_clear(_detail_box)
+	_detail_box.add_child(_label("Captain's order: " + D.ORDERS[oid].name, 17, f_title, GOLD))
+	var l := _label(D.ORDERS[oid].text, 15, f_body, CREAM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 388
+	_detail_box.add_child(l)
+	_detail_box.add_child(_label("Click to give it, click again to take it back. One order a night, or none.", 13, f_body, Color(CREAM, 0.7)))
+	hovered = ""
 
 
 func _job_verb(j: String) -> String:
@@ -832,12 +871,21 @@ func _build_bottom() -> void:
 	var speaker := intro.get_slice(":", 0).to_lower()
 	if speaker in D.CREW:
 		row.add_child(_head(speaker, 64))
-	var l := _label(intro, 17, f_body, CREAM)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var l := _label(intro, 16, f_body, CREAM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 600
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(l)
+	col.add_child(l)
+	var wish: Dictionary = night.get("wish", {})
+	if not wish.is_empty():
+		var granted: bool = preview.get("wish_met", false)
+		var wl := _label(("WISH ✓ " if granted else "WISH: ") + wish.ask + ("" if granted else "  (+3 Chits if granted)"), 15, f_body, MINT if granted else GOLD)
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.custom_minimum_size.x = 600
+		col.add_child(wl)
 	if not st.carry.is_empty():
 		var parts: Array = []
 		for r in st.carry:
@@ -985,7 +1033,8 @@ func ring() -> void:
 			"bad": col = Color("#b0402c")
 			"joke": col = INK
 			"flavour": col = INK_SOFT
-		var l := _label(ln[1] + ("  ☺" if ln[2] == "joke" else ""), 17, f_body, col)
+		var is_new: bool = ln.size() > 3 and _in_notebook(ln[3]) and not st.notebook.has(ln[3])
+		var l := _label(ln[1] + ("  ☺" if ln[2] == "joke" else "") + ("   NEW in the notebook" if is_new else ""), 17, f_body, col)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 720
 		row.add_child(l)
@@ -1052,6 +1101,9 @@ func _finish(res: Dictionary) -> void:
 		if not res.met[r]:
 			carry[r] = 1
 	st.carry = carry
+	for ln in res.lines:
+		if ln.size() > 3 and ln[3] != "missed":
+			st.notebook[ln[3]] = true
 	st.index = int(st.index) + 1
 	_sfx("claim.wav")
 	if st.mode == "week" and st.index >= D.NIGHTS.size():
@@ -1143,6 +1195,7 @@ func show_help() -> void:
 		"3. Everyone has quirks that clash or click. Nero naps unless woken, Mara kicks the leak (loudly), Charlotte sleeps through anything, Laura rounds things up. Read their cards.",
 		"4. Noise travels one room. It wakes Nero (good), wakes the Leech (bad) and spoils rest in the Bunks.",
 		"5. Whoever works tonight is tired tomorrow (-1). Rest them in a quiet Bunks.",
+		"Captain's orders: each night offers two. Give one (or none): each helps one way and costs another.",
 		"6. Ring the bell when you're happy. Nothing is timed. A job you miss comes back tomorrow with +1, and you can always redo a night.",
 		"Each finished night earns Shift Chits for the Lost Property stalls: decor for the ship, nothing that changes a number.",
 	]:
@@ -1151,6 +1204,43 @@ func show_help() -> void:
 		l.custom_minimum_size.x = 720
 		v.add_child(l)
 	v.add_child(_button("Got it", func(): _overlay_close(), "primary"))
+
+
+func _in_notebook(id: String) -> bool:
+	for e in D.NOTEBOOK:
+		if e[0] == id:
+			return true
+	return false
+
+
+func _notebook_count() -> int:
+	var n := 0
+	for e in D.NOTEBOOK:
+		if st.notebook.has(e[0]):
+			n += 1
+	return n
+
+
+func show_notebook() -> void:
+	var v := _center_box(_overlay_open(), 900)
+	v.add_child(_label("The Ship's Notebook  ·  %d of %d clashes and clicks seen" % [_notebook_count(), D.NOTEBOOK.size()], 24, f_title, GOLD))
+	v.add_child(_label("Just a collection. The clue says how to see each one.", 14, f_body, Color(CREAM, 0.7)))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 4)
+	v.add_child(grid)
+	for e in D.NOTEBOOK:
+		var seen: bool = st.notebook.has(e[0])
+		var h := HBoxContainer.new()
+		h.custom_minimum_size.x = 420
+		h.add_child(_label(("✓ " + e[1]) if seen else "?  ???", 16, f_title, MINT if seen else Color(CREAM, 0.5)))
+		var c := _label("  " + e[2], 13, f_body, Color(CREAM, 0.8 if seen else 0.55))
+		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(c)
+		grid.add_child(h)
+	v.add_child(_button("Close", func(): _overlay_close(), "primary"))
 
 
 func show_settings() -> void:

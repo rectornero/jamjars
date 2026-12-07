@@ -36,6 +36,8 @@ func _run() -> void:
 	m.st.tired = {"mara": true, "nero": true}
 	m.st.carry = {"hold": 1}
 	m._begin_night()
+	m.st.order = "pillow_fort"
+	m.night["order"] = "pillow_fort"
 	m._ask_laura()
 	m.selected = ""
 	m.hovered = "mara"
@@ -50,4 +52,7 @@ func _run() -> void:
 	m.show_title()
 	m.show_settings()
 	await _snap("08-settings")
+	m.st.notebook = {"nero_nap": true, "mara_kick": true, "laura_round": true, "wish": true}
+	m.show_notebook()
+	await _snap("09-notebook")
 	quit()
