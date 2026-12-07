@@ -200,10 +200,58 @@ def title_sketch(sc_repo):
     tint = np.array([1.0, 0.95, 0.88]); arr = arr * tint + (1 - tint) * 255 * 0.15
     Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(UI / "title_laura_sketch.png")
 
+
+
+def music():
+    """'The Desk Waltz': a slow music-box waltz in F built on the studio's Dawn horizon motif (F5 C6 Bb5 A5, LIC-027),
+    with a soft pad. Synthesised here; loops seamlessly (whole bars, tails folded back to the start)."""
+    bpm = 84; beat = 60 / bpm; bars = 16; n = int(SR * beat * 3 * bars)
+    out = np.zeros(n)
+    def note(f, t0, dur, amp, kind="box"):
+        i0 = int(t0 * SR); m = int(dur * SR); t = np.arange(m) / SR
+        if kind == "box":
+            w = (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 2.0 * t) + 0.12 * np.sin(2 * np.pi * f * 4.2 * t)) * np.exp(-t / 0.9) * np.minimum(1, t / 0.003)
+        else:
+            w = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2 * t)) * np.sin(np.pi * np.minimum(1, t / dur)) ** 1.5
+        idx = (np.arange(m) + i0) % n
+        np.add.at(out, idx, w * amp)
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+    F4, A4, C5, D5, E5, F5, G5, A5, Bb5, C6, D6 = 65, 69, 72, 74, 76, 77, 79, 81, 82, 84, 86
+    Bb4, G4, E4 = 70, 67, 64
+    # melody: two 8-bar phrases, the motif opening each
+    mel = [(F5, 0, 1), (C6, 1, 1), (Bb5, 2, 1), (A5, 3, 3),
+           (G5, 6, 1), (A5, 7, 1), (Bb5, 8, 1), (C6, 9, 2), (A5, 11, 1),
+           (G5, 12, 2), (F5, 14, 1), (E5, 15, 1.5), (G5, 16.5, 0.5), (F5, 17, 1),
+           (D5, 18, 2), (E5, 20, 1), (F5, 21, 3),
+           (F5, 24, 1), (C6, 25, 1), (Bb5, 26, 1), (A5, 27, 2), (C6, 29, 1),
+           (D6, 30, 1.5), (C6, 31.5, 0.5), (Bb5, 32, 1), (A5, 33, 3),
+           (G5, 36, 1), (Bb5, 37, 1), (A5, 38, 1), (G5, 39, 2), (E5, 41, 1),
+           (F5, 42, 6)]
+    for m, b, d in mel:
+        note(hz(m), b * beat, max(1.2, d * beat + 0.8), 0.20)
+    chords = [[F4 - 12, A4 - 12, C5 - 12], [Bb4 - 12, D5 - 12, F5 - 12], [F4 - 12, A4 - 12, C5 - 12], [C5 - 24, E5 - 24, G5 - 24],
+              [D5 - 24, F4 - 12, A4 - 12], [Bb4 - 24, D5 - 24, F4 - 12], [C5 - 24, E5 - 24, G5 - 24], [F4 - 12, A4 - 12, C5 - 12]] * 2
+    for bar, ch in enumerate(chords):
+        t0 = bar * 3 * beat
+        note(hz(ch[0] - 12), t0, 3 * beat + 1.0, 0.09)            # oom
+        for k in (1, 2):
+            for c in ch[1:]:
+                note(hz(c + 12), t0 + k * beat, 1.2, 0.045)      # pah pah
+        for c in ch:
+            note(hz(c), t0, 3 * beat, 0.035, "pad")
+    out = np.convolve(out, np.ones(3) / 3, mode="same")
+    out = out / np.max(np.abs(out)) * 0.6
+    mdir = ROOT / "assets/music"; mdir.mkdir(parents=True, exist_ok=True)
+    d = (out * 32000).astype(np.int16)
+    with wave.open(str(mdir / "desk_waltz.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
+
+
 if __name__ == "__main__":
     sounds()
     paper_panel("panel_thorn_paper", (160, 160), (251, 247, 238, 255))
     paper_panel("panel_thorn_dark", (160, 160), (120, 92, 70, 255), (40, 28, 20, 255), True)
     buttons(); cards(); banner()
-    title_sketch(sys.argv[1] if len(sys.argv) > 1 else str(ROOT.parent.parent.parent / "starchasers"))
+    title_sketch(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else str(ROOT.parent.parent.parent / "starchasers"))
+    music()
     print("done")

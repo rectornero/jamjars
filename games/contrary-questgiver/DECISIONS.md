@@ -46,3 +46,11 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - Odds printed; Take and Open the whole box work; pulled items untradeable: kit.
 - Settings honoured: text size, reduce motion (boil, stamp tween; the kit handles its reveal), high contrast (darker ink, flat paper), volume.
 - `python tools/sync_kit.py --check`: passes (kit copied, not edited).
+
+## Polish (v0.2, 7 Dec 2026 afternoon)
+
+- *provisional:* gacha renamed **The Unclaimed Drawer** because Contrary Walk already has a "Lost & Found Box" (two jars, one banner name, would blur).
+- *provisional:* drag and drop both ways (adventurer onto request, request onto adventurer), plus click-click. Hover outline so cards feel picked up.
+- *provisional:* music: "The Desk Waltz", a 34-second music-box waltz in F that opens with the studio's Dawn horizon motif; synthesised, loops. Music volume in Settings.
+- *provisional:* the evening letters arrive one by one (page sound); reduce motion shows them at once.
+- *provisional:* finishing day 14 opens **Laura's last page** (her farewell letter with your counts) and grants her Gold Star sticker as an **earned** item (a surprise thank-you, per the Lumens brief's "kindness thanked by surprise"; earned items keep their seal and are the only tradeable kind).

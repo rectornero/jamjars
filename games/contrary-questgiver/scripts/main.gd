@@ -26,6 +26,7 @@ var title_font: Font
 var root: Control
 var screen := ""
 var sfx := {}
+var music: AudioStreamPlayer
 var _boil_t := 0.0
 
 # The day at the Desk
@@ -66,6 +67,15 @@ func _ready() -> void:
 			pl.stream = load(p)
 			add_child(pl)
 			sfx[k] = pl
+	if ResourceLoader.exists("res://assets/music/desk_waltz.wav"):
+		var st: AudioStreamWAV = load("res://assets/music/desk_waltz.wav")
+		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		st.loop_begin = 0
+		st.loop_end = int(st.get_length() * st.mix_rate)
+		music = AudioStreamPlayer.new()
+		music.stream = st
+		add_child(music)
+		music.play()
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
@@ -76,8 +86,11 @@ func _ready() -> void:
 
 func _apply_settings() -> void:
 	I.contrast = bool(settings.get_value("high_contrast"))
+	var mv := float(settings.get_value("master_volume"))
 	for k in sfx:
-		sfx[k].volume_db = linear_to_db(maxf(0.001, float(settings.get_value("master_volume"))))
+		sfx[k].volume_db = linear_to_db(maxf(0.001, mv))
+	if music:
+		music.volume_db = linear_to_db(maxf(0.001, mv * float(settings.get_value("music_volume")) * 0.7))
 	get_tree().call_group("ink", "queue_redraw")
 
 
@@ -200,6 +213,7 @@ func _show(s: String) -> void:
 		"lost": _build_lost()
 		"settings": _build_settings()
 		"credits": _build_credits()
+		"farewell": _build_farewell()
 
 
 func _paper_bg() -> void:
@@ -451,6 +465,10 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 	else:
 		_label(hold, P.adv(a).name + ("?" if pencilled.has(rid) else ""), Rect2(rc.size.x - 100, rc.size.y - 34, 96, 24), 16, true).clip_text = true
 	hold.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _click_req(rid))
+	_hover(hold, I.SKY)
+	hold.set_drag_forwarding(func(_p): return _drag_start({"req": rid}, ""),
+		func(_p, d): return d is Dictionary and d.has("adv"),
+		func(_p, d): _assign(rid, d.adv))
 	hold.tooltip_text = "Needs: %s. Place: %s." % [", ".join(r.needs.map(func(k): return D.TALENTS[k][1])), D.PLACES[r.place][1] if r.place != "" else "calm"]
 
 
@@ -501,7 +519,39 @@ func _card(aid: String, rc: Rect2, i: int) -> void:
 		var b = _btn(hold, "Chat", Vector2(22, rc.size.y - 42), func(): _chat(aid), "chip", 16)
 		b.tooltip_text = "Ask about the '?' on the card. Free, and kind."
 	hold.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _click_adv(aid))
+	_hover(hold, I.BUTTER)
+	hold.set_drag_forwarding(func(_p): return _drag_start({"adv": aid}, aid),
+		func(_p, d): return d is Dictionary and d.has("req"),
+		func(_p, d): _assign(d.req, aid))
 	hold.tooltip_text = a.hello
+
+
+## A soft wash under the pointer, so cards feel picked up.
+func _hover(hold: Control, col: Color) -> void:
+	var hl := _sketch(hold, Rect2(Vector2.ZERO, hold.size), func(ci):
+		I.rect(ci, Rect2(Vector2(-2, -2), hold.size + Vector2(4, 4)), col.darkened(0.25), 3.0, 77, 5))
+	hl.visible = false
+	hold.mouse_entered.connect(func(): hl.visible = true)
+	hold.mouse_exited.connect(func(): hl.visible = false)
+
+
+## Drag a card onto a request (or a request onto a card). The preview is a little doodle.
+func _drag_start(data: Dictionary, aid: String):
+	var pv := Sketch.new()
+	pv.size = Vector2(120, 60)
+	if aid != "":
+		var look: Dictionary = P.adv(aid).look
+		pv.fn = func(ci): Dd.face(ci, Vector2(30, 24), 0.45, look, 5, "grin")
+	else:
+		var title: String = P.req(data.req).title
+		pv.fn = func(ci):
+			I.wash_rect(ci, Rect2(0, 0, 160, 36), Color("#fffaf0"), 6, 3.0)
+			I.rect(ci, Rect2(0, 0, 160, 36), I.ink(), 1.6, 7, 3)
+			ci.draw_string(body_font, Vector2(8, 24), title, HORIZONTAL_ALIGNMENT_LEFT, 150, 15, I.ink())
+	pv.modulate.a = 0.85
+	root.set_drag_preview(pv)
+	_play("pen")
+	return data
 
 
 func _say(t: String, mood := "smile") -> void:
@@ -638,6 +688,8 @@ func _build_evening() -> void:
 			var k := str(day_index)
 			save.days[k] = maxi(int(save.days.get(k, -1)), rights)
 		save["matches_right"] = int(save.get("matches_right", 0)) + rights
+		if day_index == D.DAYS.size() - 1 and not gacha.owned.has("st_gold"):
+			gacha.grant_earned("st_gold")  # a surprise thank-you; earned items keep their seal
 		_write_save()
 		_play("stamp")
 	var label := ("Day %d" % (day_index + 1)) if day_index >= 0 else "Free counter"
@@ -651,7 +703,15 @@ func _build_evening() -> void:
 		var rc := Rect2(30 + col * 410, (150 if n == 3 else 90) + row * 250, 396, 236)
 		if n == 4:
 			rc = Rect2(30 + (i % 2) * 610, 90 + (i / 2) * 250, 596, 236)
-		_postcard(aid, rid, rc, i)
+		var pc := _postcard(aid, rid, rc, i)
+		if not settings.get_value("reduce_motion"):
+			pc.modulate.a = 0.0
+			pc.position.y += 14
+			var tw := create_tween()
+			tw.tween_interval(0.15 + i * 0.35)
+			tw.tween_callback(func(): _play("page"))
+			tw.tween_property(pc, "modulate:a", 1.0, 0.3)
+			tw.parallel().tween_property(pc, "position:y", rc.position.y, 0.3).set_ease(Tween.EASE_OUT)
 	var verdict := P.verdict(rights, n)
 	var stamp := _sketch(root, Rect2(70, 600, 420, 100), func(ci):
 		var r := Rect2(Vector2(6, 8), Vector2(400, 84))
@@ -673,6 +733,8 @@ func _build_evening() -> void:
 	if day_index >= 0 and day_index + 1 < D.DAYS.size():
 		var nx := day_index + 1
 		x += _btn(root, "Next day", Vector2(x, y), func(): _start_day(nx), "primary", 22).size.x + 14
+	elif day_index == D.DAYS.size() - 1:
+		x += _btn(root, "Laura's last page", Vector2(x, y), func(): _show("farewell"), "primary", 22).size.x + 14
 	elif day_index < 0:
 		x += _btn(root, "Another", Vector2(x, y), _start_free, "primary", 22).size.x + 14
 	var again := day.duplicate(true)
@@ -687,7 +749,7 @@ func _build_evening() -> void:
 	b1.tooltip_text = "Play this day again. Notes are paid for every finished day."
 
 
-func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> void:
+func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> Control:
 	var a := P.adv(aid)
 	var r := P.req(rid)
 	var g := P.grade(a, r)
@@ -718,6 +780,7 @@ func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> void:
 	_label(hold, r.title, Rect2(100, 10, rc.size.x - 160, 50), 18, true)
 	_label(hold, a.name + " went.", Rect2(100, 58, rc.size.x - 150, 24), 16, false, I.INK_SOFT)
 	_rich(hold, P.outcome(a, r, i) + (("  [i]— " + r.giver + "[/i]") if g == "right" else ""), Rect2(100, 82, rc.size.x - 112, rc.size.y - 90), 15)
+	return hold
 
 
 func _stream(k: String):
@@ -744,6 +807,39 @@ func _build_lost() -> void:
 	gacha.changed.connect(_write_save)
 
 
+# --- Laura's last page ------------------------------------------------------------------------
+
+func _build_farewell() -> void:
+	_paper_bg()
+	var page := Rect2(180, 30, 920, 660)
+	_sketch(root, Rect2(0, 0, 1280, 720), func(ci):
+		I.wash_rect(ci, page, Color("#fbf7ee"), 811, 2.5)
+		I.ruled(ci, Rect2(page.position + Vector2(0, 80), page.size - Vector2(0, 80)), 34, 70)
+		I.rect(ci, page, I.ink(), 2.0, 812, 5)
+		Dd.laura(ci, Vector2(1040, 560), 1.2, 813, "grin")
+		Dd.trinket(ci, "st_gold", Vector2(250, 110), 2.4, 814))
+	var right := int(save.get("matches_right", 0))
+	var kindly := 0
+	for k in save.days:
+		if int(save.days[k]) >= int(D.DAYS[int(k)][0]):
+			kindly += 1
+	_label(root, "The last page", Rect2(300, 50, 600, 70), 52, true)
+	var t := """Dear whoever reads this ledger next,
+
+The ship sails at first light. I've left very clear notes.
+
+In fourteen days at this Desk we sent %d people to the right place, and %d days ended with every match kind. I counted. Of course I counted. But the column I liked best was the one I didn't plan: the people who came back to say thank you.
+
+Sir Bram still bakes for the queue. Ulla sings the Corri baby to sleep on Tuesdays. Old Gus's dragon is now, apparently, the size of a barn.
+
+Here's my gold star. I've never given it to anyone. Logged, of course.
+
+Laura""" % [right, kindly]
+	_rich(root, t, Rect2(252, 140, 700, 480), 21)
+	_btn(root, "Back to the ledger", Vector2(252, 630), func(): _show("ledger"), "", 22)
+	_btn(root, "Title", Vector2(500, 630), func(): _show("title"), "quiet", 22)
+
+
 # --- Settings and credits -------------------------------------------------------------------
 
 func _build_settings() -> void:
@@ -756,6 +852,7 @@ func _build_settings() -> void:
 		["Reduce motion: " + ("on" if settings.get_value("reduce_motion") else "off"), func(): settings.set_value("reduce_motion", not settings.get_value("reduce_motion"))],
 		["High contrast: " + ("on" if settings.get_value("high_contrast") else "off"), func(): settings.set_value("high_contrast", not settings.get_value("high_contrast"))],
 		["Volume: %d%%" % int(float(settings.get_value("master_volume")) * 100), func(): settings.set_value("master_volume", fmod(float(settings.get_value("master_volume")) + 0.2, 1.2) if float(settings.get_value("master_volume")) < 0.99 else 0.0)],
+		["Music: %d%%" % int(float(settings.get_value("music_volume")) * 100), func(): settings.set_value("music_volume", fmod(float(settings.get_value("music_volume")) + 0.2, 1.2) if float(settings.get_value("music_volume")) < 0.99 else 0.0)],
 		["Open the whole box: " + ("on" if gacha.greenhouse else "off"), func(): gacha.unlock_all(not gacha.greenhouse); _write_save()],
 		["Pulling: " + ("on" if gacha.pulls_enabled else "off (Take still works)"), func(): gacha.pulls_enabled = not gacha.pulls_enabled; save["pulls_enabled"] = gacha.pulls_enabled; _write_save()],
 	]
@@ -776,7 +873,7 @@ func _build_credits() -> void:
 
 [b]Laura[/b] is from Contrary Quest: Starchasers (her v3 design, approved by Nero). Crew designs: Artache; original design lineage (C) Yutaro Tsuyuki. The title picture is a pencil-sketch treatment of the Starchasers banner splash of Laura (AI-assisted art owned by Nero).
 
-Everything else, the interface included, is drawn in code as ink and watercolour. Sounds are synthesised in code.
+Everything else, the interface included, is drawn in code as ink and watercolour. Sounds are synthesised in code. Music: "The Desk Waltz", a music-box waltz built on the Dawn horizon motif (Artache).
 
 [b]Fonts[/b]: Patrick Hand (Patrick Wagesreiter) and Gochi Hand (Juan Pablo del Peral, Huerta Tipográfica), both SIL Open Font License 1.1.
 [b]Engine[/b]: Godot Engine 4.5, MIT licence, (C) the Godot Engine contributors.

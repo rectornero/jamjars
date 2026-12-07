@@ -15,6 +15,7 @@ func _init() -> void:
 func _snap(name: String) -> void:
 	for i in 6:
 		await process_frame
+	await create_timer(2.2).timeout
 	var img := root.get_texture().get_image()
 	img.save_png(out.path_join(name + ".png"))
 	print("shot ", name)
@@ -49,6 +50,16 @@ func _run() -> void:
 	await _snap("10_lost_found")
 	main._show("settings")
 	await _snap("11_settings")
+	main._start_day(13)
+	var d3 = main.day
+	for i in d3.reqs.size():
+		main._assign(d3.reqs[i], d3.solution[d3.reqs[i]])
+	main._send_off()
+	await _snap("13_evening_last")
+	main._show("farewell")
+	await _snap("14_farewell")
+	main._show("ledger")
+	await _snap("15_ledger_after")
 	main._show("title")
 	await _snap("12_title_after")
 	quit()
