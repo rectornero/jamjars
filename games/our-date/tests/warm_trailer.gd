@@ -135,50 +135,33 @@ func _run() -> void:
 		if c.has_method("_break_seal"):
 			c._break_seal()
 	await _wait(5.2)
-	# 6. life panels
-	_say("")
-	_clear_stage()
-	await process_frame
-	var t := Label.new()
-	t.text = "Each person's life is a place. Tend it, and the night can happen."
-	t.add_theme_font_override("font", hand)
-	t.add_theme_font_size_override("font_size", 34)
-	t.add_theme_color_override("font_color", Color("#ffd9a0"))
-	t.position = Vector2(40, 8)
-	main.root.add_child(t)
-	var panels := []
-	var cfg := [
-		["wilhelm", Vector2(30, 70),
-			[{"key": "hands", "label": "Useful hands", "shared": false}, {"key": "small_things", "label": "Something small to make", "shared": false}, {"key": "rest", "label": "Rest", "shared": true}, {"key": "closeness", "label": "Closeness", "shared": true}],
-			{"hands": 70, "small_things": 30, "rest": 35, "closeness": 55},
-			{"open": false, "lines": [["He's rested enough to stay up", false], ["You've been close all week", false], ["The workshop is shut for the night", true]]}],
-		["aria", Vector2(660, 70),
-			[{"key": "timeoff", "label": "Time off", "shared": false}, {"key": "seen", "label": "Being seen, not just useful", "shared": false}, {"key": "rest", "label": "Rest", "shared": true}, {"key": "closeness", "label": "Closeness", "shared": true}],
-			{"timeoff": 20, "seen": 60, "rest": 30, "closeness": 70},
-			{"open": false, "lines": [["She's taken the evening off", false], ["You feel close to each other", true], ["She's had some real rest", false]]}]]
-	for c in cfg:
-		var p = load("res://scripts/warm/life_%s.gd" % c[0]).new()
-		p.setup(c[0], c[3], c[2], c[4])
-		p.position = c[1]
-		p.size = Vector2(590, 590)
-		main.root.add_child(p)
-		panels.append(p)
-	await _move(Vector2(330, 660), 0.6)
-	await _wait(2.4)
-	panels[0].set_values({"hands": 70, "small_things": 85, "rest": 80, "closeness": 82})
-	main.warm.sfx.play("chime")
-	await _wait(1.0)
-	panels[0].gate = {"open": true, "lines": [["He's rested enough to stay up", true], ["You've been close all week", true], ["The workshop is shut for the night", true]]}
-	main.warm.sfx.play("seal")
-	await _wait(1.6)
-	panels[1].set_values({"timeoff": 55, "seen": 75, "rest": 45, "closeness": 78})
-	main.warm.sfx.play("chime", 1.1)
+	# 6. life panels, on the real "who and where" page
+	cap.position = Vector2(250, 668)
+	_say("Each person's life is a place. Tend it, and the night can happen.")
+	main._box = null
+	main.save["needs"] = {"wilhelm": {"rest": 40, "closeness": 82, "hands": 75, "gentle": 35, "intimacy": 30}, "aria": {"rest": 30, "closeness": 72, "timeoff": 15, "notes": 40, "intimacy": 60}}
+	main._pick_place("wilhelm")
+	await _move(Vector2(930, 300), 0.7)
+	await _wait(2.2)
+	for c in main.root.get_children():
+		if c.has_method("set_values"):
+			c.set_values({"rest": 75, "closeness": 82, "hands": 75, "gentle": 80, "intimacy": 30})
+			main.warm.sfx.play("chime")
+	await _wait(3.0)
+	main._pick_place("aria")
+	await _wait(2.0)
+	for c in main.root.get_children():
+		if c.has_method("set_values"):
+			c.set_values({"rest": 30, "closeness": 72, "timeoff": 70, "notes": 85, "intimacy": 60})
+			main.warm.sfx.play("chime", 1.1)
 	await _wait(3.2)
+	cap.position = Vector2(40, 84)
+	_say("")
 	# 7. two hearts
 	_clear_stage()
 	await process_frame
 	var t2 := Label.new()
-	t2.text = "And then the lights go out, and two hearts fall into step."
+	t2.text = "Made for the night, not in tonight's build yet: two hearts fall into step."
 	t2.add_theme_font_override("font", hand)
 	t2.add_theme_font_size_override("font_size", 34)
 	t2.add_theme_color_override("font_color", Color("#ffd9a0"))

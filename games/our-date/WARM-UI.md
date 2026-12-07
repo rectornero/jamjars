@@ -100,3 +100,64 @@ Fonts are the game's existing Caveat, Nunito and Cinzel (SIL OFL 1.1, OD-015). N
 | OD-035 | Lamp glow, vignette, motes (`scripts/warm/warm_light.gd`) | code | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | Gradient textures made at run time. |
 | OD-036 | Life panels (`scripts/warm/life_panel.gd`, `life_*.gd`): workbench, chapel shelf, duty desk, hall counter; Rest lamp and Closeness cups | design, code | Claude for Nero, 2026-12-07 | studio-owned | clear with conditions | n/a | Needs as objects, own names. No NSO, Monster Prom or Persona stat names, no OS-window look, no Spiritfarer art. |
 | OD-037 | Warm UI facade and tests (`scripts/warm/warm.gd`, `tests/warm_*.gd`) | code | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | |
+
+## Redesign: the character is the interface (plan, 2026-12-07, not built yet)
+
+Nero's review (17:45 to 17:46 UTC): the four life panels are "bad prototypes". "Shouldn't characters be part of that interface? Research, and make them more mature. You can do the button layout, style, palette, and delay image creation." So the life panels (`life_panel.gd`, `life_*.gd`, row OD-036) are to be replaced, not polished.
+
+Reading taken for "more mature": both the screens (calmer, adult tone) and the look of the four people on them (clearly adult styling and poses, Aria above all). The screens are designed now; the people are repainted later by the art desk, with Nero's sign-off. If Nero meant only one of the two, the plan below still holds.
+
+### Research (limits first)
+
+One search pass by a research helper. The two article pages it tried to open were blocked by this session's network settings, so every fact below rests on search-result summaries, not on pages read in full. Points marked (ours) are our own judgement, not a source. Nothing usable was found on what makes a romance interface read as adult instead of cute.
+
+| Pattern | What we take (the idea only) | What we do not take | Source |
+|---|---|---|---|
+| The character's home is the hub | Options are things done together in their room, not a list | Any game's room, furniture, 3D look, names | Love and Deepspace store listing (marketing copy): https://apps.apple.com/gb/app/id6443467666 |
+| One identity colour, strict composition | One colour per person, the pose anchors the layout, test legibility early | Red, black and white scheme, cut-out lettering, star shapes | Persona 5 (Atlus talk, as reported): https://www.pcgamer.com/games/rpg/persona-series-director-says-atluss-flashy-menus-are-actually-really-annoying-to-design |
+| Options around a reacting person | Every option gets a visible reaction, every person has a different option set | Tea-table staging, topic wording, result labels | Fire Emblem: Three Houses tea time: https://www.rpgsite.net/feature/8778-fire-emblem-three-houses-tea-party-guide-tea-time-answers-favorite-tea-and-the-tea-for-two-quest |
+| The interface is an object from their life | The screen is something this person owns and uses | Messenger skin, chat layout, emblems | Mystic Messenger: https://sidequest.zone/2018/05/01/mystic-messenger-trash-intimacy-in-gameplay/ |
+| An action instead of a choice list | Care shown through a small task | Bar layout, drink names, pixel frame | VA-11 HALL-A (search summary of a Game Developer article) |
+| Adult tone through pace (ours) | Calm pacing, night light, adult talk; not explicit content | Cafe staging, cast | Coffee Talk review: https://www.pushsquare.com/reviews/ps4/coffee_talk |
+| The relationship kept as objects | The objects are the record; each need stated in the person's own terms | Keepsake designs, heart rows, codex layout | Hades: https://www.rpgsite.net/feature/10266-hades-nectar-guide-who-to-gift-nectar-to-for-keepsakes |
+
+Licence reading: ideas and mechanics are free to use; every layout, shape, name, icon and palette here is new, and no screenshot of another game is used as reference or sent to an image tool. This is general guidance, not legal advice.
+
+### The plan
+
+Layouts, palettes and type per person are specified in `/mnt/project-files/jamjars/cq-our-place/redesign/` (README.md, wilhelm.md, martin.md, matilda.md, aria.md), written by the thread "Plan Our Place screens per character". This section adopts those files as the layout source so there is one plan, and adds what the game and the warm code need.
+
+Shared grammar (the common threads):
+- The person stands or sits in the middle of the 1280x720 page and takes the largest area. The 590x590 panel at (650, 70) and the left-hand button column both go.
+- Every option sits on something in their space. Hovering an option makes them glance at it; choosing it gets a visible reaction (`warm_portrait.gd` `react`).
+- A need is read on the person and their objects (posture, light, the thing itself), with the plain name on hover. No bars, no percentages.
+- The gate is spoken by the person in their own words; the list of conditions appears on hover, not as a checklist.
+- Mature tone: low-saturation palette with one warm accent per person, slow ease-out motion, no bounce, no sparkles, no decorative hearts, straight plain type. Handwriting only for the person's own hand.
+- Kept from the warm UI: blush, the player's heartbeat, lamp light, tap / hold / drag gestures, sounds, the sealed note.
+
+What each page must carry (the real options in `main.gd` `_pick_place` today), mapped per person:
+
+| Option in the game | Wilhelm, workbench | Martin, chapel alcove | Matilda, duty desk | Aria, hall counter |
+|---|---|---|---|---|
+| Go out (each place, favourite marked) | tags on the coat hooks by the door | candles in the wall niches | slips pinned on the board | posters on the far wall |
+| Help (care) | the unrolled tool roll | the folded cloth | the stack of folders | the guest book |
+| Let them rest (care) | the lamp on its hook | the window slit with the moon | the desk lamp switch | the hall lights' switch |
+| Do something together (once a week) | the half-finished carving | the open book on his knee | the cold mug | the empty floor |
+| Spend the night (gated) | workshop door, a sliver of light | all candles dim but one | lamp off, notes fall out of grid | sign turned to Closed |
+| Own needs (from `needs.gd`) | hands, gentle | quiet, flock | orders, kit | timeoff, notes |
+| Shape of an option | label burned into wood | cloth panel, stitched edge | tabbed index label | text with a brass dot |
+| Accent | lamp amber #e09a3e | candle gold #d9a441 | warm tea #c97b4a | rose #d9757e |
+
+Differences from the redesign files, to settle before building:
+- Their option names (Talk, Gift, Confess, Tease, Dance) were guesses written without reading the game. The table above uses the options that exist. New options would be a rules change, which belongs to the build thread.
+- Fonts: the game ships Cinzel, Nunito and Caveat (OFL, already in the register). The files propose six more (Cormorant Garamond, Inter, Spectral SC, IBM Plex Serif and Mono, Playfair Display). Recommendation: build with the three we have and add at most one display face per person once Nero has seen the pages, each with a register row first.
+- Character readings in those files are Claude's guesses and need Nero's eye, Martin's most of all.
+
+### Build order (next session)
+
+1. `scripts/warm/hub.gd` (shared grammar: anchors, glance, hover text, gate in their voice) and `hub_<id>.gd` for the four, drawn in code with a flat silhouette where art is missing. `_pick_place` belongs to the build thread, so the swap is one hook line agreed with them, with the current page as fallback.
+2. Tests `tests/warm_hub_test.gd` (every option reachable by mouse and keys, gate closed and open) and four screenshots for Nero.
+3. After Nero picks a direction: a brief to the art desk for adult-proportioned figures and the four rooms, under the Switchboard lock, each with a provenance line.
+4. Retire `life_panel.gd` and its wrappers once the hubs are in a build; mark OD-036 as removed and add rows for the hubs and any new font.
+
+Status: nothing in this section is built. No mockups were made today.
