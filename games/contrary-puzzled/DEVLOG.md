@@ -43,3 +43,4 @@
 
 ## v1.2 (7 Dec 2026, ~17:15 UTC)
 - Accessibility: "Story scenes: skipped" (rule cards still show) and "Fear zones at start" in Settings; settings page laid out wide so Back is never pushed off screen.
+- Kit gacha panel synced from the QA thread's fix (e228b77): a direct buy with Lumens now asks first (No focused); Nerve takes stay one click. CP v1.3.
