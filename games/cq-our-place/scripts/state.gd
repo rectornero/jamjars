@@ -26,6 +26,7 @@ var gacha_state := {}
 var intro_seen := false
 var guide_seen := false
 var gathered := false
+var liked := {}                   # listen style you found each person loves
 var asked_them := {}              # ask-them topics each person has answered
 var chatter_i := {}               # next chatter line per person
 var duos_seen: Array = []           # duo scenes already shown (JJ-only)
@@ -107,6 +108,11 @@ func answer(id: String, qid: String, idx: int) -> Dictionary:
 func listen(id: String, style: String) -> int:
 	var w: int = Data.CREW[id].listen[style]
 	add_warmth(id, w)
+	var best: int = 0
+	for k in Data.CREW[id].listen:
+		best = maxi(best, int(Data.CREW[id].listen[k]))
+	if w == best:
+		liked[id] = style
 	return w
 
 
@@ -251,7 +257,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "player_name": player_name, "evening": evening, "sits_left": sits_left, "sat_with": sat_with,
 		"warmth": warmth, "talks_done": talks_done, "answers": answers, "asked": asked, "heard": heard,
 		"keepsakes": keepsakes, "placed": placed, "barley_total": barley_total, "evening_log": evening_log,
-		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered, "duos_seen": duos_seen, "chatter_i": chatter_i, "asked_them": asked_them}
+		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered, "duos_seen": duos_seen, "chatter_i": chatter_i, "asked_them": asked_them, "liked": liked}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -276,6 +282,7 @@ func from_dict(d: Dictionary) -> void:
 	duos_seen = d.get("duos_seen", [])
 	chatter_i = d.get("chatter_i", {})
 	asked_them = d.get("asked_them", {})
+	liked = d.get("liked", {})
 
 
 func save() -> void:

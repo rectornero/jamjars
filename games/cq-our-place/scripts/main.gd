@@ -1318,6 +1318,8 @@ func show_memories(id: String) -> void:
 		row.add_child(fb)
 	if n == 0:
 		row.add_child(_label("None yet. Sit with %s and they'll start." % c.name, 15, f_hand, CORAL))
+	if st.liked.has(id):
+		v.add_child(_label("%s lights up when you: %s." % [c.name, Data.LISTEN[st.liked[id]].to_lower()], 17, f_hand, CORAL))
 	var asked: Array = st.asked_them.get(id, [])
 	if not asked.is_empty():
 		v.add_child(_label("When you asked", 18, f_title, INK))
@@ -1325,12 +1327,14 @@ func show_memories(id: String) -> void:
 			if asked.has(t):
 				var l := _label("%s  \"%s\"" % [Data.ASK_TOPICS[t], Data.ASK_ANSWERS[id][t][1]], 14, f_body, INK_SOFT)
 				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				l.custom_minimum_size.x = 860
+				l.custom_minimum_size.x = 620
+				l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 				v.add_child(l)
 	if st.talks_done[id] >= 5:
 		var k := _label("Keepsake in Our Place: %s. %s" % [c.keepsake.name, c.keepsake.blurb], 17, f_hand, CORAL)
 		k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		k.custom_minimum_size.x = 860
+		k.custom_minimum_size.x = 620
+		k.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		v.add_child(k)
 
 

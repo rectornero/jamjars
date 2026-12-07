@@ -112,6 +112,7 @@ func _run() -> void:
 	m.show_bonds()
 	await _snap("09_bonds")
 	m.st.ask_them("aria", "day"); m.st.ask_them("aria", "miss")
+	m.st.liked["aria"] = "share"
 	m.show_memories("aria")
 	await _snap("09b_memories")
 	m.show_evening_end()
