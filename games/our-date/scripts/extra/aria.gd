@@ -320,6 +320,7 @@ const ASKS_MORE := [
 				["s", "bright", "You can't put the list on the list! That's... it's on. I wrote it in green. Green is yours now."]]],
 			["Ask what item one hundred will be", 0, [
 				["s", "dozing", "I don't know yet. That's the best part. I never liked not knowing things before. I like this one."]]]]],
+		["s", "neutral", "Every list I've ever written was for somebody else. Rooms, supplies, who needs what. This is the first one I'm on too. I keep reading the word 'our'."],
 		["n", "The kettle clicks off. You hum. She says welcome to the door, to nobody. Then she lays the clipboard face down and lifts the blanket for you."],
 	],
 	[
@@ -332,6 +333,7 @@ const ASKS_MORE := [
 			["Tell her sister Aria finally sleeps past six", 0, [
 				["s", "flustered", "Don't tell her that! Now she knows why! ...She's doing the eyebrows. She'll be doing the eyebrows for a year."]]]]],
 		["n", "The call ends with a wave and a crumb on the screen. Aria flops back across your lap, swears she will never introduce you to anyone again, and pulls you down beside her for the night anyway."],
+		["s", "dozing", "She's the only one who knew me before the Hall. Before I was any good at welcoming people. You've met the girl with the crayon now. Nobody's been that far back."],
 	],
 	[
 		["n", "Tonight it's your room, not hers. Aria stands in your doorway with a cup of barley in each hand, looking around like an inspector who has been asked not to inspect."],
@@ -342,6 +344,7 @@ const ASKS_MORE := [
 				["s", "flustered", "You kept them? All of them? Even the noodle one? ...They're in order. You put them in order. I'm going to cry on your sock."]]],
 			["Hand her the sock. 'Go on. Fix one thing'", 0, [
 				["s", "bright", "Just one? ...Fine. There. Folded. Don't look at me like that. I'm on holiday from fixing. This was a souvenir."]]]]],
+		["s", "neutral", "I've let hundreds of people into my Hall. I've never once asked to be let into someone else's room. Being the guest is harder. You have to trust where they put you."],
 		["s", "dozing", "Your pillow smells like you. That's not information, that's a decision. I'm staying here. You'll have to fit around me."],
 	],
 	[
@@ -357,17 +360,6 @@ const ASKS_MORE := [
 		["s", "dozing", "Okay. Said it. It's smaller out loud. ...Stay anyway? No. Not anyway. Just stay."],
 	],
 	[
-		["n", "The little room. Aria has a new clipboard. It is blank except for one heading: AFTER THE CONTRARY. She has been looking at it all evening and writing nothing."],
-		["s", "neutral", "The voyage ends one day. Everybody pretends it won't. I've never planned past the next shore leave. I'm a planner. It's embarrassing."],
-		["s", "bright", "So. A proposal. Not that kind! A plan. A small house near water. Two moons optional. A door with a sign that only ever says OPEN, for you."],
-		["c", [
-			["Add a kettle. And a rug that moves by itself", 0, [
-				["s", "bright", "Obviously the rug. It's coming with us. It knows too much. ...Kettle, written. You hum, I pour. That's the whole economy."]]],
-			["Ask what she'd do all day, with no Hall", 0, [
-				["s", "dozing", "Write treaties. Real ones. Slowly, in the mornings. And in the afternoons... I don't know. That's the part I'd like to find out with you."]]]]],
-		["s", "flustered", "Sign it? ...Then it's a plan. Then you have to stay tonight, for the paperwork. Paperwork takes all night. Ask anyone."],
-	],
-	[
 		["n", "The little room. On your pillow, a small parcel wrapped in an old treaty page and tied with ribbon from a Hall banner. Aria is pretending to read. Upside down."],
 		["s", "flustered", "It's nothing. It's very small. Open it. Don't open it. ...Open it."],
 		["n", "Inside is a key, and a cup that matches nothing on the whole ship. The tag on the key, in her neatest hand: NO KNOCKING REQUIRED."],
@@ -377,6 +369,17 @@ const ASKS_MORE := [
 			["Give her your own key, warm from your pocket", 0, [
 				["s", "flustered", "You had one ready? Since when? ...Since the sock. It was since the sock, wasn't it. Oh, we're the same. We're so the same."]]]]],
 		["s", "dozing", "The cup's for the shelf. Two cups was a visit. Three cups is a home. ...Now come here. You're letting the warm out."],
+	],
+	[
+		["n", "The little room. Aria has a new clipboard. It is blank except for one heading: AFTER THE CONTRARY. She has been looking at it all evening and writing nothing."],
+		["s", "neutral", "The voyage ends one day. Everybody pretends it won't. I've never planned past the next shore leave. I'm a planner. It's embarrassing."],
+		["s", "bright", "So. A proposal. Not that kind! A plan. A small house near water. Two moons optional. A door with a sign that only ever says OPEN, for you."],
+		["c", [
+			["Add a kettle. And a rug that moves by itself", 0, [
+				["s", "bright", "Obviously the rug. It's coming with us. It knows too much. ...Kettle, written. You hum, I pour. That's the whole economy."]]],
+			["Ask what she'd do all day, with no Hall", 0, [
+				["s", "dozing", "Write treaties. Real ones. Slowly, in the mornings. And in the afternoons... I don't know. That's the part I'd like to find out with you."]]]]],
+		["s", "flustered", "Sign it? ...Then it's a plan. Then you have to stay tonight, for the paperwork. Paperwork takes all night. Ask anyone."],
 	],
 	[
 		["n", "The little room. The lamp, the rug, three cups on the shelf. Aria sits facing you on the bed, knees against yours, the clipboard nowhere in sight."],

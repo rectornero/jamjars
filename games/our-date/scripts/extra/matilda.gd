@@ -322,6 +322,7 @@ const ASKS_MORE := [
 			["List her habits back at her", 0, [
 				["n", "Under-the-bunk check, twice. Boots lined up toe to toe. Tea drunk facing the door, and then, lately, facing you."],
 				["s", "flustered", "That last one's not a habit. That's a development. ...You've been taking notes. Stop it. Don't stop it."]]]]],
+		["s", "neutral", "Seven years, the only file on me was a rank and a number. Now somebody knows which way I face my tea. I didn't know I wanted to be on anyone's record. I do."],
 		["s", "dozing", "Right then. Stay. ...Oh no. It's catching. You've infected me. Get under the blanket, it's cold, and it's yours till two."],
 	],
 	[
@@ -333,6 +334,7 @@ const ASKS_MORE := [
 				["s", "flustered", "Partner. Yes. That one. I had it. I was getting to it. ...Say it again later. When it's just us."]]],
 			["Ask what the money means", 0, [
 				["s", "bright", "It means 'I approve, and I'll cry about it later, alone.' That's Laura for a hug. She's never paid me back before. Ever."]]]]],
+		["s", "neutral", "I've never introduced anyone as mine. You don't, in the Army. Somebody always gets posted. That was me saying it out loud, in front of a witness. No take-backs."],
 		["s", "dozing", "That's my whole world met. Laura, the pigeon, and now you, on file. Walk me back. And stay. Introductions are exhausting."],
 	],
 	[
@@ -345,6 +347,7 @@ const ASKS_MORE := [
 				["s", "flustered", "You kept them. In order. That's my filing system. You stole my filing system. ...Move over. I'm sitting with you."]]],
 			["Tell her what you think about out here", 0, [
 				["s", "bright", "Me? Mostly me? ...That's the correct answer. I'm going to sit on this crate sometimes. With permission. Probably."]]]]],
+		["s", "neutral", "I've spent seven years watching other people's exits. Nobody ever showed me theirs on purpose. I know what that costs. I'll keep it."],
 		["s", "dozing", "Thank you for showing me your quiet spot. Now come and be quiet in mine. All night. That's an order. A soft one."],
 	],
 	[
@@ -360,17 +363,6 @@ const ASKS_MORE := [
 		["s", "dozing", "Fear logged. Filed. Much smaller now. Stay tonight. The pack can stay by the door. You stay by me."],
 	],
 	[
-		["n", "Halcyon Shore, both moons up. Matilda has drawn a map in the wet sand with a stick and keeps glaring at the tide like it's an enemy patrol."],
-		["s", "bright", "Briefing. Next shore leave, and the one after, and the one after that. I've planned about forty years. In pencil. Roughly."],
-		["s", "neutral", "Here's the beach. Here's a small house, one door, facing the sea. A shed for my kit. And you. I drew you bigger than the house. Scale's off. On purpose."],
-		["c", [
-			["Add a pigeon on the roof", 0, [
-				["s", "bright", "No. Absolutely not. ...Fine. It'll find us anyway. It can have a perch. Rent-free. Typical."]]],
-			["Draw a second door. 'For guests. Not for leaving'", 0, [
-				["s", "flustered", "A door that isn't an exit. That's a new concept. You'll have to explain it to me slowly. Possibly all night."]]]]],
-		["s", "dozing", "The tide's got the house. Doesn't matter. I've memorised it. Take me back aboard and stay. I'll draw it again on your back with one finger until you're asleep."],
-	],
-	[
 		["n", "Two knocks on your door, regulation spacing. Matilda comes in with something behind her back and stares at your forehead so she doesn't have to meet your eyes."],
 		["s", "flustered", "I made you something. It's not good. Don't say it's good. If you say it's good I'll have to leave."],
 		["n", "It's a lockpick, filed down from one of her own, with a tiny pigeon scratched into the handle. Half her kit, it turns out, is now very slightly yours."],
@@ -381,6 +373,17 @@ const ASKS_MORE := [
 			["Give her something back: your scarf, for keeps", 0, [
 				["s", "bright", "It smells like you. That's the whole point, isn't it. Sneaky. I'm wearing it to bed. Don't argue."]]]]],
 		["s", "dozing", "Gift delivered. Mission complete. I'm off duty now, and I'm staying. Lift the blanket. Please. ...See? I can ask now."],
+	],
+	[
+		["n", "Halcyon Shore, both moons up. Matilda has drawn a map in the wet sand with a stick and keeps glaring at the tide like it's an enemy patrol."],
+		["s", "bright", "Briefing. Next shore leave, and the one after, and the one after that. I've planned about forty years. In pencil. Roughly."],
+		["s", "neutral", "Here's the beach. Here's a small house, one door, facing the sea. A shed for my kit. And you. I drew you bigger than the house. Scale's off. On purpose."],
+		["c", [
+			["Add a pigeon on the roof", 0, [
+				["s", "bright", "No. Absolutely not. ...Fine. It'll find us anyway. It can have a perch. Rent-free. Typical."]]],
+			["Draw a second door. 'For guests. Not for leaving'", 0, [
+				["s", "flustered", "A door that isn't an exit. That's a new concept. You'll have to explain it to me slowly. Possibly all night."]]]]],
+		["s", "dozing", "The tide's got the house. Doesn't matter. I've memorised it. Take me back aboard and stay. I'll draw it again on your back with one finger until you're asleep."],
 	],
 	[
 		["n", "The Bridge, the quiet watch. Matilda is sitting on the floor with her back to the console, facing the window, not the door. She's been waiting for you."],
