@@ -11,7 +11,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const SET := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://contrary_walk.json"
-const VERSION := "0.1"
+const VERSION := "0.2"
 
 var body_font: Font = preload("res://assets/fonts/PatrickHand-Regular.ttf")
 var title_font: Font = preload("res://assets/fonts/GloriaHallelujah.ttf")
@@ -52,6 +52,7 @@ func _ready() -> void:
 	state = WS.new()
 	street.state = state
 	add_child(street)
+	_paper_grain()
 	ui = Control.new()
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,6 +60,45 @@ func _ready() -> void:
 	_audio()
 	_apply_settings()
 	_title()
+
+
+var _vignette: TextureRect
+
+
+## Paper grain over the street (it reads as drawn on paper) and a vignette that closes in as the Row darkens.
+func _paper_grain() -> void:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for y in 256:
+		for x in 256:
+			var v := rng.randf()
+			var fibre := 0.5 + 0.5 * sin(x * 0.21 + y * 0.05 + rng.randf() * 0.6)
+			img.set_pixel(x, y, Color(0.35, 0.25, 0.3, (v * 0.8 + fibre * 0.2) * 0.1))
+	var grain := TextureRect.new()
+	grain.texture = ImageTexture.create_from_image(img)
+	grain.stretch_mode = TextureRect.STRETCH_TILE
+	grain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(grain)
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0))
+	g.set_color(1, Color(0.05, 0.02, 0.08, 1))
+	g.add_point(0.55, Color(0, 0, 0, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 1.05)
+	gt.width = 256
+	gt.height = 256
+	_vignette = TextureRect.new()
+	_vignette.texture = gt
+	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette.modulate.a = 0.0
+	add_child(_vignette)
 
 
 func _audio() -> void:
@@ -155,6 +195,7 @@ func _process(delta: float) -> void:
 		K.dk = move_toward(K.dk, dk_target, step)
 		_mix_music()
 		get_tree().call_group("sketch", "queue_redraw")
+	_vignette.modulate.a = K.dk * 0.75
 	var dir := 0.0
 	if mode == "walk":
 		dir = Input.get_axis("ui_left", "ui_right")
@@ -208,7 +249,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			if hit != "" and hit == street.near:
 				_interact(hit)
 			else:
-				street.target_x = (street.x_of(hit) if hit != "" else wx)
+				if hit != "":
+					var hx: float = street.x_of(hit)
+					street.target_x = hx - signf(hx - street.ned_x) * 50.0  # stop beside them, not on top
+				else:
+					street.target_x = wx
 				_pending = hit
 		elif mode == "talk":
 			_talk_next()

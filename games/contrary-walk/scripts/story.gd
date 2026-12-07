@@ -208,6 +208,16 @@ const ENDINGS := {
 		"It was a lovely day. Ned made sure of it, every day after."]},
 }
 
+## Ned's passing thoughts, once a walk each, by how dark the Row is (0 light .. 2 dark).
+const THOUGHTS := [
+	{"x": 600.0, "say": ["Roses. Red, pink, red, pink.", "Mrs. Pell watches the street more than the roses.", "Even the roses look like they're listening."]},
+	{"x": 1010.0, "say": ["No. 4. Quiet since the Abaras left.", "No. 4. Who leaves a house that fast?", "No. 4. Bought cheap. Sold cheaper."]},
+	{"x": 1300.0, "say": ["Smell of bread. Same as always.", "Smell of bread. Somehow less of it.", "The bakery smells of nothing today."]},
+	{"x": 1600.0, "say": ["The noticeboard. Pinned very straight.", "Someone reads this board as closely as I do.", "I can feel the noticeboard looking back."]},
+	{"x": 2860.0, "say": ["No. 9. Curtains half open.", "No. 9. Nobody's been in since March.", "Keep walking, Ned. Keep walking."]},
+	{"x": 3150.0, "say": ["Seven ducks. Lovely.", "Seven ducks. Always seven.", "The ducks have stopped quacking."]},
+]
+
 ## Ned's mutters when two pieces don't tie together.
 const WRONG := [
 	"Those two don't touch.", "I'm seeing shapes in clouds.", "Hm. No. That's just the Row being the Row.",

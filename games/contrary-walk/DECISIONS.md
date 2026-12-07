@@ -29,6 +29,7 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 - *provisional:* darkness = truths known / 5, eased over about 2.5 seconds after each truth. It drives every colour (sky, houses, people, UI cork), line wobble, hatching, crows on the wires (2 bluebirds become 8 crows), wilting roses, bare trees, a moon instead of the sun, lamp glow, No. 9's twitching curtains, the ducks all facing No. 9, and the music crossfade (music box in F major to the same tune in F minor over a drone).
 - *provisional:* fonts Patrick Hand (body) and Gloria Hallelujah (titles), both OFL.
 - *provisional:* the dialogue box sits at the top of the screen so the people stay visible below it.
+- *provisional (v0.2):* Ned thinks out loud once per walk at six spots (roses, No. 4, bakery, noticeboard, No. 9, pond), three moods each, so the boring walk has a voice that turns. Paper grain over the street; a vignette closes in as darkness rises.
 
 ## Free gacha (from the kit)
 

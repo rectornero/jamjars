@@ -22,6 +22,9 @@ var near := ""       # id of the person/spot in reach
 var t := 0.0
 var still := false   # reduce motion
 var pup_x := S.HOME_X
+var thought := ""
+var thought_t := 0.0
+var thought_seen := {}   # index -> day it was thought
 
 
 func targets() -> Array:
@@ -55,6 +58,13 @@ func update(delta: float, dir: float) -> void:
 	cam_x = lerpf(cam_x, want, 1.0 - exp(-delta * 6.0)) if not still else want
 	position.x = -cam_x
 	pup_x = lerpf(pup_x, ned_x - ned_face * 46.0, 1.0 - exp(-delta * 4.0))
+	if thought_t > 0.0:
+		thought_t -= delta
+	for i in S.THOUGHTS.size():
+		if absf(S.THOUGHTS[i].x - ned_x) < 40.0 and thought_seen.get(i, 0) != state.day and moving:
+			thought_seen[i] = state.day
+			thought = S.THOUGHTS[i].say[clampi(int(state.truths.size() / 2), 0, 2)]
+			thought_t = 3.2
 	near = ""
 	var best := 80.0
 	for tg in targets():
@@ -133,6 +143,15 @@ func _draw() -> void:
 	if outfit.get("pal", "") != "":
 		F.dog(self, Vector2(pup_x, FEET + 4), 0.8, ned_face, ned_phase, Color("#f4e2c8"), 777)
 	F.person(self, "ned", Vector2(ned_x, FEET), 1.0, ned_phase if moving else 0.0, ned_face, outfit, 1)
+	if thought_t > 0.0 and thought != "":
+		var a := clampf(thought_t, 0.0, 1.0)
+		var w := font.get_string_size(thought, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 24
+		var at := Vector2(clampf(ned_x - w * 0.5, cam_x + 10, cam_x + VIEW_W - w - 10), FEET - 268)
+		K.ellipse(self, Vector2(ned_x - 14, FEET - 190), 7, 5, Color(K.c("paper"), a), Color(K.c("ink"), a), 1.4, 61)
+		K.ellipse(self, Vector2(ned_x - 10, FEET - 170), 5, 4, Color(K.c("paper"), a), Color(K.c("ink"), a), 1.4, 62)
+		K.ellipse(self, Vector2(ned_x - 18, FEET - 214), 9, 6, Color(K.c("paper"), a), Color(K.c("ink"), a), 1.4, 64)
+		K.rect(self, Rect2(at, Vector2(w, 32)), Color(K.c("paper"), a), Color(K.c("ink"), a), 1.6, 63)
+		K.text(self, font, at + Vector2(12, 23), thought, 19, Color(K.c("ink"), a))
 	# foreground tufts
 	for x in range(int(L / 70) * 70, int(R), 70):
 		var tx := x + int(abs(x * 13) % 40)
