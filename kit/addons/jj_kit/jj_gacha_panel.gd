@@ -178,13 +178,23 @@ func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD) -> Cont
 		sh.size = Vector2(sz.x, sz.y * 0.22)
 		sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(sh)
+	var icon = look.get("icons", {}).get(name_txt) if known else null
+	if icon != null:  # optional per-item picture (jar's look "icons": {item name: Texture2D})
+		var ir := TextureRect.new()
+		ir.texture = icon
+		ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ir.position = Vector2(sz.x * 0.08, sz.y * 0.08)
+		ir.size = Vector2(sz.x * 0.84, sz.y * 0.36)
+		ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(ir)
 	if known and name_txt != "":
 		var dark := r == "epic"
 		var nl := _label(name_txt, maxi(10, int(sz.y * 0.075)), "title", style.bone if dark else style.ink)
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nl.position = Vector2(sz.x * 0.17, sz.y * 0.37)
+		nl.position = Vector2(sz.x * 0.17, sz.y * (0.5 if icon != null else 0.37))
 		nl.size = Vector2(sz.x * 0.66, sz.y * 0.3)
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(nl)
@@ -302,7 +312,7 @@ func _ready() -> void:
 	add_child(fence)
 	var fv := VBoxContainer.new()
 	fence.add_child(fv)
-	fv.add_child(_label("The Fence", 28, "title", style.ink))
+	fv.add_child(_label(look.get("words", {}).get("collection", "The Fence"), 28, "title", style.ink))
 	var fs := ScrollContainer.new()
 	fs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -419,7 +429,7 @@ func _build_wallet() -> void:
 	if gacha.wallet != null:
 		notes.append("Lumens come only from your Artache wallet. This jar never hands them out.")
 	if gacha.greenhouse:
-		notes.append("Greenhouse open: everything is unlocked.")
+		notes.append(look.get("words", {}).get("unlocked", "Greenhouse open: everything is unlocked."))
 	for t in notes:
 		var l := _label(t, 12, "body", Color(style.spectre, 0.8))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
