@@ -441,7 +441,7 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 		I.rect(ci, p, I.ink(), 1.6, 220 + i, 3)
 		if sel:
 			I.rect(ci, p.grow(4), I.CRIMSON, 3.0, 230 + i, 6)
-		I.pin(ci, Vector2(rc.size.x / 2, 8), [I.ROSE, I.SKY, I.BUTTER, I.PLUM, I.SAGE][i % 5], 240 + i)
+		I.pin(ci, Vector2(rc.size.x / 2, 1), [I.ROSE, I.SKY, I.BUTTER, I.PLUM, I.SAGE][i % 5], 240 + i)
 		# needs and place
 		var x := 18.0
 		for k in r.needs:
@@ -468,11 +468,11 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 				var c2 := I.INK_SOFT
 				c2.a = 0.8
 				I.line(ci, slot.position + Vector2(30, 30), slot.end + Vector2(0, 0), c2, 1.2, 270 + i))
-	var tl := _label(hold, r.title, Rect2(12, 12, rc.size.x - 24, 44), 18, true)
+	var tl := _label(hold, r.title, Rect2(12, 15, rc.size.x - 24, 44), 18, true)
 	var two := title_font.get_string_size(r.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs(18)).x > rc.size.x - 40
 	var th := fs(18) * 1.3 * (2 if two else 1)
 	tl.size.y = th
-	_rich(hold, P.request_text(r) + "  [i]— %s[/i]" % r.giver, Rect2(12, 14 + th, rc.size.x - 20, rc.size.y - th - 50), 15)
+	_rich(hold, P.request_text(r) + "  [i]— %s[/i]" % r.giver, Rect2(12, 16 + th, rc.size.x - 20, rc.size.y - th - 50), 15)
 	if a == "":
 		_label(hold, "Who goes?", Rect2(rc.size.x - 128, rc.size.y - 34, 120, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
@@ -840,7 +840,7 @@ func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> Control:
 		I.wash_rect(ci, p, I.SAGE if g == "right" else I.ROSE, 510 + i, 0.4)
 		I.rect(ci, p, I.ink(), 1.6, 520 + i, 3)
 		I.tape(ci, Vector2(rc.size.x / 2, 2), 70, 0.08, 530 + i)
-		Dd.face(ci, Vector2(52, 74), 0.7, a.look, hash(aid) % 500, "grin" if g == "right" else "worried")
+		Dd.face(ci, Vector2(54, 58), 0.6, a.look, hash(aid) % 500, "grin" if g == "right" else "worried")
 		# stamp: heart for right, drop for scared, squiggle for missing
 		var sc := Vector2(rc.size.x - 34, 34)
 		I.circle(ci, sc, 22, I.CRIMSON if g == "right" else I.INK_SOFT, 2.0, 540 + i)
@@ -849,8 +849,19 @@ func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> Control:
 		elif g == "fear":
 			Dd.icon(ci, a.fear, sc, 0.9, 542 + i)
 		else:
-			Dd.icon(ci, g.substr(8), sc, 0.9, 543 + i)
-			I.line(ci, sc + Vector2(-14, 14), sc + Vector2(14, -14), I.CRIMSON, 2.0, 544 + i))
+			Dd.icon(ci, g.get_slice(":", 1), sc, 0.9, 543 + i)
+			I.line(ci, sc + Vector2(-14, 14), sc + Vector2(14, -14), I.CRIMSON, 2.0, 544 + i)
+		)
+	# what happened, drawn: a little snapshot clipped to its frame
+	var kind := "right" if g == "right" else ("fear" if g == "fear" else g.get_slice(":", 0))
+	var vc := Control.new()
+	vc.position = Vector2(12, 114)
+	vc.size = Vector2(84, 110)
+	vc.clip_contents = true
+	vc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.add_child(vc)
+	_sketch(vc, Rect2(Vector2.ZERO, vc.size), func(ci):
+		Dd.vignette(ci, Rect2(1, 1, 82, 108), r.place, kind, a.look, 560 + i * 7))
 	_label(hold, r.title, Rect2(100, 10, rc.size.x - 160, 50), 18, true)
 	_label(hold, a.name + " went.", Rect2(100, 58, rc.size.x - 150, 24), 16, false, I.INK_SOFT)
 	_rich(hold, P.outcome(a, r, i) + (("  [i]— " + r.giver + "[/i]") if g == "right" else ""), Rect2(100, 82, rc.size.x - 112, rc.size.y - 90), 15)

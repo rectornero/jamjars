@@ -442,3 +442,86 @@ static func trinket(ci: CanvasItem, id: String, c: Vector2, s: float, seed_value
 			_star(ci, c + Vector2(-8, -10) * s, 3 * s, I.BUTTER, seed_value + 3)
 		_:
 			I.circle(ci, c, 10 * s, ink, 1.4 * s, seed_value)
+
+
+## A tiny hand-drawn snapshot of what happened on an errand: the place, the adventurer,
+## and the outcome marks (hearts when right, sweat when scared, a "?" when a talent was
+## missing, a crash when the crossed-out talent showed up).
+static func vignette(ci: CanvasItem, fr: Rect2, place: String, kind: String, look: Dictionary, sd: int) -> void:
+	var tint := {"heights": I.SKY, "water": I.SKY, "dark": I.PLUM, "crowds": I.BUTTER,
+		"critters": I.SAGE, "noise": I.TERRA}.get(place, I.BUTTER) as Color
+	I.wash_rect(ci, fr, Color("#fffdf6"), sd, 2.0)
+	I.wash_rect(ci, fr, tint, sd + 1, 0.55 if place != "dark" else 1.3)
+	var ink := I.ink()
+	var soft := I.INK_SOFT
+	var ground := fr.end.y - 14
+	var who := Vector2(fr.position.x + fr.size.x * 0.42, ground - 14)
+	match place:
+		"heights":  # a tall tower with a ladder, the adventurer up top
+			var tw := Rect2(fr.end.x - 30, fr.position.y + 14, 20, ground - fr.position.y - 14)
+			I.rect(ci, tw, soft, 1.3, sd + 2, 2)
+			for k in 4:
+				I.line(ci, Vector2(tw.position.x - 12, tw.position.y + 10 + k * 14), Vector2(tw.position.x - 2, tw.position.y + 10 + k * 14), soft, 1.0, sd + 3 + k)
+			I.line(ci, Vector2(tw.position.x - 12, tw.position.y + 4), Vector2(tw.position.x - 12, ground), soft, 1.0, sd + 8)
+			who = Vector2(fr.position.x + fr.size.x * 0.36, fr.position.y + 34)
+			I.line(ci, Vector2(fr.position.x + 8, who.y + 16), Vector2(tw.position.x, who.y + 16), ink, 1.3, sd + 9)
+		"water":  # waves and a little boat
+			for k in 3:
+				var y := ground - 4 + k * 6
+				var pts := PackedVector2Array()
+				for j in 9:
+					pts.append(Vector2(fr.position.x + 4 + j * (fr.size.x - 8) / 8.0, y + (2.5 if j % 2 == 0 else -2.5)))
+				ci.draw_polyline(I.wobble(pts, sd + 10 + k, 0.5), Color(I.SKY.darkened(0.3), 0.9), 1.4, true)
+			var hull := PackedVector2Array([who + Vector2(-20, 12), who + Vector2(20, 12), who + Vector2(14, 20), who + Vector2(-14, 20), who + Vector2(-20, 12)])
+			ci.draw_polyline(I.wobble(hull, sd + 14, 0.6), ink, 1.4, true)
+		"dark":  # moon and stars
+			I.arc(ci, fr.position + Vector2(fr.size.x - 18, 18), 9, 9, -1.2, 3.6, Color("#f3e7cf"), 2.0, sd + 15)
+			for k in 4:
+				var p := fr.position + Vector2(10 + k * 17, 12 + (k % 2) * 10)
+				ci.draw_circle(p, 1.4, Color("#f3e7cf"))
+		"crowds":  # a row of little heads
+			for k in 7:
+				var p := Vector2(fr.position.x + 8 + k * 12, ground + 2 + (k % 2) * 3)
+				I.circle(ci, p, 4.5, soft, 1.1, sd + 20 + k)
+		"critters":  # bugs with legs
+			for k in 3:
+				var p := Vector2(fr.position.x + 14 + k * 28, ground + 4 - (k % 2) * 6)
+				I.circle(ci, p, 5, ink, 1.2, sd + 30 + k, 3.5)
+				for j in 3:
+					I.line(ci, p + Vector2(-4 + j * 4, 2), p + Vector2(-6 + j * 6, 7), ink, 0.9, sd + 33 + j)
+		"noise":  # a bell with jagged lines
+			var b := fr.position + Vector2(fr.size.x - 20, 22)
+			I.arc(ci, b, 9, 10, PI, PI, ink, 1.5, sd + 40)
+			I.line(ci, b + Vector2(-11, 0), b + Vector2(11, 0), ink, 1.5, sd + 41)
+			for k in 3:
+				var z := PackedVector2Array([b + Vector2(-16 - k * 4, -6 + k * 8), b + Vector2(-20 - k * 4, -2 + k * 8), b + Vector2(-24 - k * 4, -6 + k * 8)])
+				ci.draw_polyline(z, I.CRIMSON, 1.2, true)
+		_:  # a calm errand: sun and grass
+			I.circle(ci, fr.position + Vector2(fr.size.x - 18, 18), 8, I.GOLD, 1.6, sd + 50)
+			for k in 5:
+				var g := Vector2(fr.position.x + 10 + k * 16, ground + 6)
+				I.line(ci, g, g + Vector2(-2, -7), I.SAGE.darkened(0.3), 1.2, sd + 51 + k)
+				I.line(ci, g, g + Vector2(3, -6), I.SAGE.darkened(0.3), 1.2, sd + 56 + k)
+	if place != "heights" and place != "water":
+		I.line(ci, Vector2(fr.position.x + 4, ground + 10), Vector2(fr.end.x - 4, ground + 10), soft, 1.0, sd + 60)
+	face(ci, who, 0.36, look, sd, "grin" if kind == "right" else "worried")
+	var top := who + Vector2(0, -24)
+	match kind:
+		"right":
+			icon(ci, "gentle", top + Vector2(-16, -4), 0.55, sd + 70)
+			icon(ci, "gentle", top + Vector2(16, -10), 0.45, sd + 71)
+		"fear":
+			for k in 3:
+				var d := top + Vector2(-14 + k * 14, 4 - (k % 2) * 6)
+				I.wash_circle(ci, d, 2.4, I.SKY.darkened(0.2), sd + 72 + k, 3.4, 2.0)
+		"missing":
+			var q := top + Vector2(14, -6)
+			I.arc(ci, q, 5, 5, -PI, PI * 1.4, ink, 1.6, sd + 76)
+			I.line(ci, q + Vector2(1, 5), q + Vector2(0, 9), ink, 1.6, sd + 77)
+			ci.draw_circle(q + Vector2(0, 13), 1.5, ink)
+		_:  # avoid: a crash
+			var c := top + Vector2(16, -4)
+			for k in 6:
+				var ang := k * TAU / 6.0
+				I.line(ci, c + Vector2(cos(ang), sin(ang)) * 3, c + Vector2(cos(ang), sin(ang)) * 9, I.CRIMSON, 1.4, sd + 78 + k)
+	I.rect(ci, fr.grow(-1), ink, 1.3, sd + 90, 0)

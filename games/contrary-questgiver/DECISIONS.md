@@ -64,3 +64,6 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 
 - *provisional:* four more Dimwick regulars (Odessa, Bruno, Carla, Remo), 18 in all, each with three talents, a fear and chat lines; ten more requests (46 in all), including a lullaby for ducklings, the Duchess's tea and a storytime that crosses out "singer".
 - *provisional:* matching feels like Laura's pen: a green check mark is drawn onto the note, the note pops, the adventurer's card hops. Reduce motion skips the hop and the pop.
+- *provisional:* **Laura's Who's Who** (title screen): the 18 regulars, greyed until met, with the facts you have learned. Facts you see on the desk or learn by Chat are written down; the evening fills in the rest of that day's people (the letters tell). It is a notebook you open from the title, so the "?" puzzle on the desk is unchanged.
+- *provisional:* every evening letter has a small drawn snapshot of the errand (the place, the adventurer, hearts when right, sweat when scared, a "?" when a talent was missing, a red crash when the crossed-out talent showed up), so what happens is drawn, not only written (Nero's brief).
+- Fixed: a crossed-out mismatch stamped the wrong icon on its letter.
