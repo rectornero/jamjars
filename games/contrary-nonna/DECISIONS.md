@@ -24,6 +24,7 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 - Sim v0.2 (tests/sim.gd, 200 evenings each): honest play wins ~57% of evenings. The "good grandchild" bot: Perfect 7-17%, Lovely 15-29%, Caught 0-1%, still wins 32-43% (the deal decides a lot; a human with hints should do better). A brazen bot (gives everything away) is caught 65-96% (Monday 23%, glasses off). Tune after Nero plays.
 - *provisional, v0.2:* the result screen names the loudest moment (the play that raised her eyebrow most), so players learn what she notices. First-ever evening shows 3 click-through tips.
 
+- *provisional, v0.3:* a play that still takes the trick counts only 40% of its gap (seen in a test: winning with a Seven instead of banking a Three cost +15; nobody calls taking a trick a throw).
 - *provisional, v0.3:* her brow twitches a little (up to 12%) while you hover a card that would raise it: a readable tell, on top of the hint text. Guests get their own lines on their evenings (Teo, Pia), shown in purple with their name.
 
 ## Free gacha (from the kit)

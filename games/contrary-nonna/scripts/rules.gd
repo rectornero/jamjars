@@ -182,7 +182,9 @@ func gap_for(c: int) -> float:
 		honest = maxf(honest, follow_score(lead, o))
 	var mine := follow_score(lead, c)
 	var gap := honest - mine
-	if not beats(lead, c, trump_suit):
+	if beats(lead, c, trump_suit):
+		gap *= 0.4                # you took the trick: nobody calls that a throw
+	else:
 		if points(c) >= 10:
 			gap *= 1.5 * watcher   # handing her an Ace or a Three: very visible
 		elif points(c) == 0:

@@ -313,9 +313,16 @@ func _week() -> void:
 	top.add_theme_font_override("font", font_title)
 	top.add_theme_font_size_override("font_size", fs(48))
 	top.add_theme_color_override("font_color", K.BLUE)
-	var sub := _lbl(_ui, "Every evening is open. Pick one. Your best result is stamped on its card.", 18, font_bold)
+	var perfect_count := 0
+	for e0 in E.EVENINGS:
+		if save.week.get(e0.id, "") == "perfect":
+			perfect_count += 1
+	var sub_txt := "Every evening is open. Pick one. Your best result is stamped on its card.  Perfect evenings: %d of 7." % perfect_count
+	if perfect_count == 7:
+		sub_txt = "A PERFECT WEEK. She's telling the whole street, and the street is telling the next street."
+	var sub := _lbl(_ui, sub_txt, 18, font_bold, K.PINK if perfect_count == 7 else K.INK)
 	sub.position = Vector2(64, 100)
-	sub.size = Vector2(900, 30)
+	sub.size = Vector2(1150, 30)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.position = Vector2(60, 140)
