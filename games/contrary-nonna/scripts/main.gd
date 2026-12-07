@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.4.1"
+const VERSION := "0.4.2"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")

@@ -349,10 +349,13 @@ func _draw() -> void:
 		var gr := Rect2(14, 500 - gh, 230, gh)
 		var gin := A.bubble(self, gr, Vector2(104, 546))
 		draw_multiline_string(main.font_hand, gin.position + Vector2(0, gs), guest_line, HORIZONTAL_ALIGNMENT_LEFT, gin.size.x, gs, 3, K.PURPLE)
-	# her hand
+	_evening_prop()
+	# her hand (on Friday her hands shake)
 	var hn: int = g.hands[R.NONNA].size()
+	var shaky: bool = ev.get("id", "") == "fri" and not main.reduced()
 	for i in hn:
-		A.card_back(self, body, Rect2(Vector2(790 + i * 54, 30 + absf(i - 1) * 4), SMALL), main.equipped("back"))
+		var wob: Vector2 = Vector2(sin(t * 23.0 + i * 1.7), cos(t * 19.0 + i)) * 1.6 if shaky else Vector2.ZERO
+		A.card_back(self, body, Rect2(Vector2(790 + i * 54, 30 + absf(i - 1) * 4) + wob, SMALL), main.equipped("back"))
 	# speech bubble
 	if line != "":
 		var hs := mini(main.fs(24), 28)
@@ -422,6 +425,62 @@ func _draw() -> void:
 	# teacup
 	A.teacup(self, Vector2(880, 640), main.equipped("cup"), t, not main.reduced())
 	_panel(body, bold, title)
+
+
+func _evening_prop() -> void:
+	# one small thing on the table that says which evening it is
+	var id: String = ev.get("id", "")
+	if id == "sun":
+		# birthday cake with candles
+		var c := Vector2(392, 372)
+		var plate := K.circle_pts(c + Vector2(0, 30), 70, 14, 30)
+		K.two_ink(self, plate, K.PAPER, K.BLUE)
+		K.outline(self, plate, K.BLUE, 2.0)
+		var cake := K.round_rect_pts(Rect2(c + Vector2(-52, -14), Vector2(104, 48)), 10)
+		K.two_ink(self, cake, K.PINK, K.BLUE)
+		K.halftone_poly(self, cake, Color(K.PAPER, 0.5), 0.35, 6)
+		K.outline(self, cake, K.BLUE, 2.0)
+		# icing drips
+		for i in 7:
+			var x := -46.0 + i * 15.3
+			draw_circle(c + Vector2(x, -12 + (i % 2) * 5), 7, K.PAPER)
+		draw_rect(Rect2(c + Vector2(-52, -20), Vector2(104, 10)), K.PAPER)
+		for i in 3:
+			var cx := -24.0 + i * 24.0
+			draw_rect(Rect2(c + Vector2(cx - 3, -44), Vector2(6, 24)), K.YELLOW if i != 1 else K.BLUE)
+			var fl := 1.0 + (sin(t * 9.0 + i * 2.0) * 0.18 if not main.reduced() else 0.0)
+			var flame := PackedVector2Array([c + Vector2(cx, -62 * fl + 6), c + Vector2(cx + 5, -48), c + Vector2(cx, -44), c + Vector2(cx - 5, -48)])
+			draw_colored_polygon(flame, K.YELLOW)
+			draw_polyline(PackedVector2Array([flame[0], flame[1], flame[2], flame[3], flame[0]]), K.PINK, 1.5, true)
+	elif id == "tue":
+		# the minestrone, still steaming
+		var c := Vector2(392, 380)
+		var bowl := K.circle_pts(c, 58, 30, 30, 0.0, PI)
+		bowl.append(c + Vector2(-58, 0))
+		K.two_ink(self, bowl, K.BLUE, K.PINK)
+		K.outline(self, bowl, K.INK, 2.0)
+		var soup := K.circle_pts(c, 58, 12, 30)
+		draw_colored_polygon(soup, Color("f08a3c"))
+		K.outline(self, soup, K.INK, 2.0)
+		for v in [Vector2(-30, -2), Vector2(-8, 3), Vector2(14, -4), Vector2(34, 2), Vector2(2, -6)]:
+			draw_circle(c + v, 4, K.YELLOW if int(v.x) % 2 == 0 else Color("6fb35a"))
+		if not main.reduced():
+			for i in 3:
+				var ph := fmod(t * 0.6 + i * 0.33, 1.0)
+				var sx := -20.0 + i * 20.0
+				var pts := PackedVector2Array()
+				for k in 8:
+					var yy := -10.0 - k * 6.0 - ph * 12.0
+					pts.append(c + Vector2(sx + sin(k * 0.9 + t * 2.0 + i) * 5.0, yy))
+				draw_polyline(pts, Color(K.BLUE, 0.45 * (1.0 - ph)), 3.0, true)
+	elif id == "mon":
+		# her glasses, left behind (she brought the case, not the glasses)
+		var c := Vector2(392, 384)
+		var case_pts := K.round_rect_pts(Rect2(c + Vector2(-46, -16), Vector2(92, 32)), 15)
+		K.two_ink(self, case_pts, K.PURPLE, K.PINK)
+		K.outline(self, case_pts, K.INK, 2.0)
+		draw_line(c + Vector2(-40, 0), c + Vector2(40, 0), Color(K.PAPER, 0.7), 2.0)
+		draw_string(main.font_hand, c + Vector2(-60, 44), "(empty)", HORIZONTAL_ALIGNMENT_CENTER, 120, main.fs(18), K.PURPLE)
 
 
 func _gmood() -> String:

@@ -73,5 +73,9 @@ func _run() -> void:
 	await _snap("setting")
 	main.show_screen("howto")
 	await _snap("howto")
+	for idx in [0, 1, 4, 6]:
+		main.show_screen("table", E.EVENINGS[idx])
+		await create_timer(0.3).timeout
+		await _snap("table-" + E.EVENINGS[idx].id)
 	main.set_pref("speed", 1.0)
 	quit()
