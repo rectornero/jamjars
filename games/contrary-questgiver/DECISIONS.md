@@ -1,0 +1,48 @@
+# Contrary Questgiver: decision log
+
+Every call, newest at the bottom of its section. **Nero** = final; *provisional* = Claude's call, open to veto. Claude's mistakes are recorded as Claude's.
+
+## Brief
+
+- **Nero, 2026-12-07 15:21 UTC:** "Contrary Questgiver: a game about Laura giving quests to the right adventurer. Warm, kind, slice of life, puzzle, matching. Everything that happens is drawn by hand. The interface too." Follows the JJ template, with its gacha. Reuse artwork, licence-check everything. Hard stop 19:00 Rome; playable on the PC by 18:30.
+
+## Scope (JJ rule)
+
+- **Nero, 2026-12-07:** every Jam Jar keeps a focused scope and grows only if it succeeds.
+- Cut for now: animated hand-drawn cut-scenes, voiced barks, Laura's own story arc, more than one location, music (only short synthesised sounds), a sticker-placing editor, web build.
+
+## Canon
+
+- *provisional, 15:24:* **Laura is the Starchasers crew's Laura** (canon: `rectornero/starchasers`, bond scenes, `scripts/bonds_data.gd`): the ledger keeper who counts and logs everything ("Logged, of course."). Her voice in the game follows those lines. She minds an **Errand Desk in Dimwick** while the ship is docked. Why: "giving quests to the right adventurer" fits a meticulous record keeper; Dimwick already has errands in canon (README: "Dimwick's side stories and Reach errands").
+- *provisional:* the 14 adventurers and the townsfolk who post requests are new for this jar (no canon claims). Nero appears once, in a day note, as the Captain asking for a job that's "mostly sitting".
+- *provisional:* Laura's look in code follows her v3 redesign (honey-blond wavy hair with a braid, quill, crimson coat with gold trim, white cravat), from the SC-305 banner splash.
+
+## Look
+
+- *provisional:* "drawn by hand" is done **in code**: every line wobbles and overshoots its corners like a pen, fills are two soft offset watercolour layers, and the drawing "boils" (redraws with a new wobble about 4 times a second, as in hand-drawn animation). Reduce motion stops the boil. Fonts are handwriting faces (Patrick Hand, Gochi Hand, OFL). No GPT Images were used, so the Switchboard lock was never taken.
+- *provisional:* the title picture is the one reused asset: Laura's Starchasers banner splash (SC-305, reusable per `jamjars/REUSABLE-ART.md` row 11) turned into a pencil sketch with a light wash by `tools/make_assets.py` (colour-dodge sketch, no AI, no upload). Credit line for the crew design lineage kept in Credits.
+- *provisional:* the Lost & Found panel (kit gacha) is reskinned with code-drawn index cards, sigils (circle, diamond, triangle, star, so rarity reads without colour), paper panels, ink buttons and a box-on-the-desk banner, all from `tools/make_assets.py`.
+
+## Core loop
+
+- *provisional:* a day = N requests pinned on the board, N adventurers on the bench (3 to 5). A match is **right** when the adventurer has every talent the request underlines and isn't scared of its place. Every day has **exactly one** way to match everyone right (checked by the generator and `tests/puzzle_test.gd`).
+- *provisional:* "contrary" = the cast reads against type (the huge knight bakes and fears mice, the barbarian sings lullabies and hates noise, the dragon-slayer can't stand a racket).
+- *provisional:* some facts on cards start as "?"; **Chat** reveals one with a line from that adventurer. Free, unlimited: it's being nice, not a resource.
+- *provisional:* **Ask Laura** pencils in one right pair, unlimited, no penalty (kindness game; the score is your own).
+- *provisional:* from four requests up, the day must defeat "give each request the first adventurer who fits" (generator rule), so it stays a small puzzle. Sim: that naive player gets ~76% of matches right; 300/300 days unique.
+- *provisional:* wrong matches never fail anyone: the evening letter is a gentle mishap and the day can be replayed at once. Verdict stamps: KINDLY MATCHED / MOSTLY MATCHED / MUDDLED (but everyone got tea).
+- *provisional:* 14 ledger days (3, 3, 3, 4 ... 5 requests), all open from the start; the next one is highlighted. Free counter with 3, 4 or 5 requests on fresh seeds. Days are pages, never the real clock.
+
+## Free gacha (from the kit)
+
+- *provisional:* pull resource = **Thank-you notes**, paid per finished day: 3 per right match, 1 per other, +3 when all are right (perfect day 12 to 18). Replays pay too; nothing per real day.
+- *provisional:* banners **The Lost & Found Box** (11 desk keepsakes, 5 notes or 1 Lumen a pull; they appear on Laura's shelf on the title) and **Laura's Sticker Tin** (8 ledger stickers, 4 notes; they decorate the ledger margins). Cosmetic only. Kit rules unchanged: odds printed, Take directly, no pity, Open the whole box (greenhouse) in Settings, pulls_enabled switch in Settings.
+- Sim pricing: a Legend Take (150 notes) is ~10 perfect days or ~14 naive ones.
+
+## Conduct gate
+
+- No timers, energy, daily rewards, streaks or growth while away: passed (boil is animation only).
+- No money on chance; Lumens never granted: passed (kit asserts).
+- Odds printed; Take and Open the whole box work; pulled items untradeable: kit.
+- Settings honoured: text size, reduce motion (boil, stamp tween; the kit handles its reveal), high contrast (darker ink, flat paper), volume.
+- `python tools/sync_kit.py --check`: passes (kit copied, not edited).

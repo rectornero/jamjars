@@ -1,0 +1,795 @@
+extends Control
+## Contrary Questgiver: Laura's Errand Desk. Every screen is drawn in code in ink and watercolour.
+
+const I := preload("res://scripts/ink.gd")
+const Dd := preload("res://scripts/doodle.gd")
+const P := preload("res://scripts/puzzle.gd")
+const D := preload("res://scripts/data.gd")
+const IB := preload("res://scripts/ink_button.gd")
+const G := preload("res://addons/jj_kit/jj_gacha.gd")
+const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
+const S := preload("res://addons/jj_kit/jj_settings.gd")
+const SAVE_PATH := "user://questgiver_save.json"
+const VERSION := "0.1"
+
+class Sketch extends Control:
+	var fn: Callable
+	func _draw() -> void:
+		if fn.is_valid():
+			fn.call(self)
+
+var settings
+var gacha
+var save := {}
+var body_font: Font
+var title_font: Font
+var root: Control
+var screen := ""
+var sfx := {}
+var _boil_t := 0.0
+
+# The day at the Desk
+var day := {}
+var day_index := -1      # campaign day, or -1 for the free counter
+var free_n := 4
+var assign := {}         # request id -> adventurer id
+var pencilled := {}      # request id -> true when Laura pencilled it in
+var selected := ""       # adventurer id
+var selected_req := ""
+var revealed := {}       # adventurer id -> [fact]
+var laura_text := ""
+var laura_mood := "smile"
+var _laura_rich: RichTextLabel
+var _laura_sketch: Control
+var _send_btn
+var _taught := false
+
+
+func _ready() -> void:
+	body_font = load("res://assets/fonts/PatrickHand-Regular.ttf")
+	title_font = load("res://assets/fonts/GochiHand-Regular.ttf")
+	settings = S.new()
+	settings.path = "user://questgiver_settings.cfg"
+	settings.load_settings()
+	settings.changed.connect(_apply_settings)
+	_load_save()
+	gacha = G.new(int(save.get("seed", 4242)))
+	gacha.wallet = W.open("contrary-questgiver")
+	for b in D.banners():
+		gacha.add_banner(b)
+	gacha.from_dict(save.get("gacha", {}))
+	gacha.pulls_enabled = bool(save.get("pulls_enabled", true))
+	for k in ["pen", "page", "stamp", "chime", "pop"]:
+		var p := "res://assets/sfx/%s.wav" % k
+		if ResourceLoader.exists(p):
+			var pl := AudioStreamPlayer.new()
+			pl.stream = load(p)
+			add_child(pl)
+			sfx[k] = pl
+	root = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	_apply_settings()
+	get_window().title = "Contrary Questgiver"
+	_show("title")
+
+
+func _apply_settings() -> void:
+	I.contrast = bool(settings.get_value("high_contrast"))
+	for k in sfx:
+		sfx[k].volume_db = linear_to_db(maxf(0.001, float(settings.get_value("master_volume"))))
+	get_tree().call_group("ink", "queue_redraw")
+
+
+func _process(delta: float) -> void:
+	if settings.get_value("reduce_motion"):
+		return
+	_boil_t += delta
+	if _boil_t >= 0.24:
+		_boil_t = 0.0
+		I.boil = (I.boil + 1) % 3
+		get_tree().call_group("ink", "queue_redraw")
+
+
+func _play(k: String) -> void:
+	if sfx.has(k):
+		sfx[k].pitch_scale = randf_range(0.94, 1.06)
+		sfx[k].play()
+
+
+# --- Save -------------------------------------------------------------------------------------
+
+func _load_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		var t := FileAccess.get_file_as_string(SAVE_PATH)
+		var v = JSON.parse_string(t)
+		if v is Dictionary:
+			save = v
+	if not save.has("seed"):
+		save["seed"] = randi() % 100000
+	if not save.has("days"):
+		save["days"] = {}
+
+
+func _write_save() -> void:
+	save["gacha"] = gacha.to_dict()
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(save))
+
+
+# --- Builders ---------------------------------------------------------------------------------
+
+func fs(base: int) -> int:
+	return settings.font_size(base)
+
+
+func _sketch(parent: Node, rc: Rect2, fn: Callable) -> Sketch:
+	var s := Sketch.new()
+	s.fn = fn
+	s.position = rc.position
+	s.size = rc.size
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.add_to_group("ink")
+	parent.add_child(s)
+	return s
+
+
+func _btn(parent: Node, t: String, at: Vector2, cb: Callable, kind := "", size := 22, min_w := 0.0):
+	var b = IB.new()
+	b.setup(t, body_font, fs(size), kind)
+	if min_w > 0:
+		b.custom_minimum_size.x = min_w
+	b.position = at
+	b.size = b.custom_minimum_size
+	b.pressed.connect(func(): _play("pop"); cb.call())
+	b.add_to_group("ink")
+	parent.add_child(b)
+	return b
+
+
+func _label(parent: Node, t: String, rc: Rect2, size := 20, title := false, col := Color(-1, 0, 0), align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.position = rc.position
+	l.size = rc.size
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = align
+	l.add_theme_font_override("font", title_font if title else body_font)
+	l.add_theme_font_size_override("font_size", fs(size))
+	l.add_theme_color_override("font_color", I.ink() if col.r < 0 else col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _rich(parent: Node, bb: String, rc: Rect2, size := 17) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.text = bb
+	r.position = rc.position
+	r.size = rc.size
+	r.scroll_active = true
+	r.add_theme_font_override("normal_font", body_font)
+	r.add_theme_font_override("italics_font", body_font)
+	r.add_theme_font_size_override("normal_font_size", fs(size))
+	r.add_theme_font_size_override("italics_font_size", fs(size))
+	r.add_theme_color_override("default_color", I.ink())
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
+func _clear() -> void:
+	for c in root.get_children():
+		c.queue_free()
+	_laura_rich = null
+
+
+func _show(s: String) -> void:
+	screen = s
+	_clear()
+	_play("page")
+	match s:
+		"title": _build_title()
+		"ledger": _build_ledger()
+		"desk": _build_desk()
+		"evening": _build_evening()
+		"lost": _build_lost()
+		"settings": _build_settings()
+		"credits": _build_credits()
+
+
+func _paper_bg() -> void:
+	_sketch(root, Rect2(0, 0, 1280, 720), func(ci): I.paper(ci, Rect2(0, 0, 1280, 720), 7))
+
+
+# --- Title ------------------------------------------------------------------------------------
+
+func _build_title() -> void:
+	_paper_bg()
+	var art_rc := Rect2(600, 50, 640, 400)
+	var tex_path := "res://assets/ui/title_laura_sketch.png"
+	if ResourceLoader.exists(tex_path):
+		var tr := TextureRect.new()
+		tr.texture = load(tex_path)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.position = art_rc.position
+		tr.size = art_rc.size
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(tr)
+	_sketch(root, Rect2(0, 0, 1280, 720), func(ci):
+		I.rect(ci, art_rc, I.ink(), 2.0, 5, 6.0)
+		I.tape(ci, art_rc.position + Vector2(40, 0), 90, -0.35, 1)
+		I.tape(ci, art_rc.position + Vector2(art_rc.size.x - 40, art_rc.size.y), 90, -0.35, 2)
+		# the word underline
+		I.line(ci, Vector2(64, 176), Vector2(560, 168), I.CRIMSON, 3.0, 3, 2.0)
+		Dd.laura(ci, Vector2(1150, 560), 0.85, 77, "grin"))
+	_label(root, "Contrary", Rect2(60, 30, 520, 70), 52, true, I.INK_SOFT)
+	_label(root, "Questgiver", Rect2(60, 74, 560, 110), 86, true)
+	_label(root, "Laura's Errand Desk, Dimwick. Give every request the right adventurer.", Rect2(64, 186, 520, 60), 22)
+	var y := 262.0
+	var rows := [["Open the ledger", func(): _show("ledger"), "primary"],
+		["Free counter", func(): _start_free(), ""],
+		["Lost & Found", func(): _show("lost"), ""],
+		["Settings", func(): _show("settings"), ""],
+		["Credits", func(): _show("credits"), ""],
+		["Close the Desk", func(): get_tree().quit(), "quiet"]]
+	for r in rows:
+		_btn(root, r[0], Vector2(70, y), r[1], r[2], 26, 280)
+		y += 58
+	# The shelf: everything from the Lost & Found box you own sits here (looks only).
+	_shelf(Rect2(600, 470, 470, 120))
+	_label(root, "No timers, no streaks, no money. Odds always on the label.", Rect2(600, 670, 640, 30), 16, false, I.INK_SOFT)
+	_label(root, "v" + VERSION + " · a Jam Jar by Artache", Rect2(1060, 690, 210, 24), 14, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _shelf(rc: Rect2) -> void:
+	var owned: Array = []
+	for it in D.banners()[0].pool:
+		if gacha.owns(it.id):
+			owned.append(it.id)
+	var total: int = D.banners()[0].pool.size()
+	_sketch(root, rc, func(ci):
+		var plank := Rect2(0, rc.size.y - 26, rc.size.x, 16)
+		I.wash_rect(ci, plank, Color("#b88a5e"), 61, 1.6)
+		I.rect(ci, plank, I.ink(), 1.8, 62, 3)
+		var x := 34.0
+		for id in owned:
+			Dd.trinket(ci, id, Vector2(x, rc.size.y - 48), 1.3, hash(id) % 100)
+			x += 42.0
+		if owned.is_empty():
+			var c := I.INK_SOFT
+			c.a = 0.7
+			ci.draw_string(body_font, Vector2(12, rc.size.y - 40), "An empty shelf. The Lost & Found box fills it.", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(17), c))
+	_label(root, "Laura's shelf: %d of %d keepsakes" % [owned.size(), total], Rect2(rc.position.x, rc.position.y + rc.size.y - 4, 400, 26), 16, false, I.INK_SOFT)
+
+
+# --- Ledger (day select) ----------------------------------------------------------------------
+
+func _build_ledger() -> void:
+	_paper_bg()
+	var page := Rect2(40, 20, 1200, 680)
+	_sketch(root, Rect2(0, 0, 1280, 720), func(ci):
+		I.wash_rect(ci, page, Color("#fbf7ee"), 81, 2.5)
+		I.ruled(ci, Rect2(page.position + Vector2(0, 70), page.size - Vector2(0, 70)), 42, 70)
+		I.rect(ci, page, I.ink(), 2.0, 82, 5)
+		# stickers from Laura's tin decorate the margin (looks only)
+		var k := 0
+		for it in D.banners()[1].pool:
+			if gacha.owns(it.id):
+				Dd.trinket(ci, it.id, Vector2(76 if k % 2 == 0 else 1210, 130 + (k / 2) * 120 + (k % 2) * 50), 1.2, 700 + k)
+				k += 1)
+	_label(root, "Laura's Ledger", Rect2(120, 22, 600, 70), 52, true)
+	_label(root, "Thank-you notes: %d" % gacha.balance("thanks"), Rect2(640, 40, 300, 30), 20, false, I.INK_SOFT)
+	_btn(root, "Back", Vector2(1120, 34), func(): _show("title"), "quiet", 20)
+	var best: Dictionary = save.days
+	var next := 0
+	while next < D.DAYS.size() and best.has(str(next)):
+		next += 1
+	for i in D.DAYS.size():
+		var y := 96.0 + i * 38.0
+		var n: int = D.DAYS[i][0]
+		var kind := "primary" if i == next else "quiet"
+		var idx := i
+		_btn(root, "Day %d · %d requests" % [i + 1, n], Vector2(118, y - 2), func(): _start_day(idx), kind, 18, 210)
+		var note: String = D.DAY_NOTES[i]
+		_label(root, note, Rect2(346, y + 4, 700, 36), 16, false, I.INK_SOFT).clip_text = true
+		if best.has(str(i)):
+			var r: int = int(best[str(i)])
+			var stamp := "★ kindly" if r >= n else "%d/%d" % [r, n]
+			_label(root, stamp, Rect2(1060, y + 2, 140, 34), 20, true, I.CRIMSON if r >= n else I.INK_SOFT)
+	_label(root, "Every day is open. The yellow one is next in Laura's order.", Rect2(118, 656, 560, 28), 15, false, I.INK_SOFT)
+	_btn(root, "Free counter: 3", Vector2(780, 650), func(): free_n = 3; _start_free(), "chip", 16)
+	_btn(root, "4", Vector2(950, 650), func(): free_n = 4; _start_free(), "chip", 16)
+	_btn(root, "5 requests", Vector2(1000, 650), func(): free_n = 5; _start_free(), "chip", 16)
+
+
+# --- The Desk ---------------------------------------------------------------------------------
+
+func _start_day(i: int) -> void:
+	day_index = i
+	day = P.campaign_day(i)
+	_reset_day()
+	laura_text = D.DAY_NOTES[i]
+	if i == 0 and not _taught:
+		laura_text += "\n[b]How it works:[/b] pick someone from the bench, then click the request they should take."
+	_show("desk")
+
+
+func _start_free() -> void:
+	day_index = -1
+	var sd := int(save.get("free_seed", 1))
+	save["free_seed"] = sd + 1
+	_write_save()
+	day = P.free_day(free_n, 50000 + sd * 31)
+	_reset_day()
+	laura_text = "Free counter. A fresh page, %d requests. Logged, of course." % free_n
+	_show("desk")
+
+
+func _reset_day() -> void:
+	assign = {}
+	pencilled = {}
+	selected = ""
+	selected_req = ""
+	revealed = {}
+	laura_mood = "smile"
+
+
+func _is_hidden(a: String, fact: String) -> bool:
+	return (day.hidden.get(a, []) as Array).has(fact) and not (revealed.get(a, []) as Array).has(fact)
+
+
+func _build_desk() -> void:
+	_paper_bg()
+	var n: int = day.reqs.size()
+	var label := ("Day %d" % (day_index + 1)) if day_index >= 0 else "Free counter"
+	_label(root, label + " · %d requests, %d adventurers" % [n, n], Rect2(24, 8, 600, 44), 30, true)
+	_btn(root, "Ask Laura", Vector2(780, 10), _hint, "chip", 19)
+	_btn(root, "Start over", Vector2(920, 10), func(): _reset_day(); laura_text = "Fresh page. Same people."; _show("desk"), "quiet", 19)
+	_btn(root, "Ledger", Vector2(1060, 10), func(): _show("ledger"), "quiet", 19)
+	_btn(root, "?", Vector2(1172, 10), _help, "quiet", 19)
+	# The board
+	var rows := (n + 1) / 2
+	var ch := minf(214.0, (500.0 - (rows - 1) * 8.0) / rows)
+	var board := Rect2(14, 60, 626, 538)
+	_sketch(root, board, func(ci):
+		var r := Rect2(Vector2.ZERO, board.size)
+		I.wash_rect(ci, r, Color("#c9a27a"), 101, 1.5)
+		I.hatch(ci, r.grow(-8), Color(0.45, 0.3, 0.2, 0.12), 9.0, 102)
+		I.rect(ci, r, I.ink(), 2.4, 103, 5))
+	_label(root, "The board", Rect2(30, 62, 200, 30), 20, true, I.INK_SOFT)
+	for i in n:
+		var col := i % 2
+		var row := i / 2
+		var rc := Rect2(26 + col * 306, 92 + row * (ch + 8), 296, ch)
+		if n % 2 == 1 and i == n - 1:
+			rc.position.x = 26 + 153
+		_note(day.reqs[i], rc, i)
+	# The bench
+	var bench := Rect2(650, 60, 616, 538)
+	_sketch(root, bench, func(ci):
+		var r := Rect2(Vector2.ZERO, bench.size)
+		I.wash_rect(ci, r, Color("#e6d6b8"), 111, 1.3)
+		I.rect(ci, r, I.ink(), 2.4, 112, 5))
+	_label(root, "The bench", Rect2(666, 62, 200, 30), 20, true, I.INK_SOFT)
+	for i in n:
+		var col := i % 2
+		var row := i / 2
+		var rc := Rect2(660 + col * 304, 92 + row * (ch + 8), 296, ch)
+		if n % 2 == 1 and i == n - 1:
+			rc.position.x = 660 + 152
+		_card(day.advs[i], rc, i)
+	# Laura's strip
+	var strip := Rect2(0, 602, 1280, 118)
+	_laura_sketch = _sketch(root, strip, func(ci):
+		var r := Rect2(Vector2(14, 4), Vector2(1252, 110))
+		I.wash_rect(ci, r, Color("#f3e7cf"), 121, 1.5)
+		I.rect(ci, r, I.ink(), 2.0, 122, 4)
+		Dd.laura(ci, Vector2(76, 50), 0.68, 123, laura_mood)
+		# speech bubble tail
+		I.line(ci, Vector2(136, 44), Vector2(162, 34), I.ink(), 1.6, 124)
+		I.line(ci, Vector2(136, 44), Vector2(162, 56), I.ink(), 1.6, 125))
+	_laura_rich = _rich(root, laura_text, Rect2(172, 610, 840, 104), 19)
+	var all_set := assign.size() == n
+	_send_btn = _btn(root, "Send them off", Vector2(1030, 616), _send_off, "primary", 26, 220)
+	_send_btn.disabled = not all_set
+	_label(root, "%d of %d matched" % [assign.size(), n], Rect2(1030, 678, 220, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _note(rid: String, rc: Rect2, i: int) -> void:
+	var r := P.req(rid)
+	var hold := Control.new()
+	hold.position = rc.position
+	hold.size = rc.size
+	hold.rotation = deg_to_rad([-1.2, 0.9, 0.6, -0.8, 1.1][i % 5])
+	hold.pivot_offset = rc.size / 2
+	hold.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	root.add_child(hold)
+	var a: String = assign.get(rid, "")
+	var sel := selected_req == rid
+	_sketch(hold, Rect2(Vector2.ZERO, rc.size), func(ci):
+		var p := Rect2(Vector2(2, 2), rc.size - Vector2(4, 4))
+		I.wash_rect(ci, p, Color("#fffaf0"), 200 + i, 3.0)
+		if a != "":
+			I.wash_rect(ci, p, I.SAGE, 210 + i, 0.6)
+		I.rect(ci, p, I.ink(), 1.6, 220 + i, 3)
+		if sel:
+			I.rect(ci, p.grow(4), I.CRIMSON, 3.0, 230 + i, 6)
+		I.pin(ci, Vector2(rc.size.x / 2, 8), [I.ROSE, I.SKY, I.BUTTER, I.PLUM, I.SAGE][i % 5], 240 + i)
+		# needs and place
+		var x := 18.0
+		for k in r.needs:
+			Dd.icon(ci, k, Vector2(x, rc.size.y - 18), 0.9, 250 + i)
+			x += 26
+		var plc: String = r.place if r.place != "" else "none"
+		Dd.icon(ci, plc, Vector2(x + 8, rc.size.y - 18), 0.9, 260 + i)
+		# who goes slot
+		var slot := Rect2(rc.size.x - 130, rc.size.y - 36, 122, 30)
+		if a == "":
+			var c := I.INK_SOFT
+			c.a = 0.6
+			for k in 8:
+				var x0 := slot.position.x + k * 16
+				ci.draw_line(Vector2(x0, slot.end.y), Vector2(x0 + 9, slot.end.y), c, 1.4)
+		else:
+			Dd.face(ci, slot.position + Vector2(14, 10), 0.36, P.adv(a).look, hash(a) % 500)
+			if pencilled.has(rid):
+				var c2 := I.INK_SOFT
+				c2.a = 0.8
+				I.line(ci, slot.position + Vector2(30, 30), slot.end + Vector2(0, 0), c2, 1.2, 270 + i))
+	var tl := _label(hold, r.title, Rect2(12, 12, rc.size.x - 24, 44), 18, true)
+	var two := title_font.get_string_size(r.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs(18)).x > rc.size.x - 40
+	tl.size.y = 46 if two else 26
+	_rich(hold, P.request_text(r) + "  [i]— %s[/i]" % r.giver, Rect2(12, 58 if two else 38, rc.size.x - 20, rc.size.y - (94 if two else 74)), 15)
+	if a == "":
+		_label(hold, "Who goes?", Rect2(rc.size.x - 128, rc.size.y - 34, 120, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		_label(hold, P.adv(a).name + ("?" if pencilled.has(rid) else ""), Rect2(rc.size.x - 100, rc.size.y - 34, 96, 24), 16, true).clip_text = true
+	hold.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _click_req(rid))
+	hold.tooltip_text = "Needs: %s. Place: %s." % [", ".join(r.needs.map(func(k): return D.TALENTS[k][1])), D.PLACES[r.place][1] if r.place != "" else "calm"]
+
+
+func _card(aid: String, rc: Rect2, i: int) -> void:
+	var a := P.adv(aid)
+	var hold := Control.new()
+	hold.position = rc.position
+	hold.size = rc.size
+	hold.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	root.add_child(hold)
+	var busy := ""
+	for r in assign:
+		if assign[r] == aid:
+			busy = r
+	var sel := selected == aid
+	var hidden_fear := _is_hidden(aid, "fear")
+	_sketch(hold, Rect2(Vector2.ZERO, rc.size), func(ci):
+		var p := Rect2(Vector2(2, 2), rc.size - Vector2(4, 4))
+		I.wash_rect(ci, p, Color("#fffdf6"), 300 + i, 3.0)
+		if busy != "":
+			I.wash_rect(ci, p, I.SAGE, 310 + i, 0.5)
+		I.rect(ci, p, I.ink(), 1.6, 320 + i, 3)
+		if sel:
+			I.rect(ci, p.grow(4), I.CRIMSON, 3.0, 330 + i, 6)
+		Dd.face(ci, Vector2(56, 58), 0.8, a.look, hash(aid) % 500, "worried" if sel and busy == "" and false else "smile")
+		# talents
+		var x := 122.0
+		for k in a.talents:
+			var hid := _is_hidden(aid, k)
+			Dd.icon(ci, k, Vector2(x, 82), 0.9, 340 + i, hid)
+			x += 58
+		Dd.icon(ci, a.fear, Vector2(122, rc.size.y - 22), 0.85, 350 + i, hidden_fear))
+	_label(hold, a.name, Rect2(108, 6, rc.size.x - 112, 28), 21, true).clip_text = true
+	if busy != "":
+		_label(hold, "off to: " + P.req(busy).title, Rect2(108, 32, rc.size.x - 112, 24), 14, false, Color("#4f7a48")).clip_text = true
+	else:
+		_label(hold, a.role, Rect2(108, 32, rc.size.x - 112, 24), 14, false, I.INK_SOFT).clip_text = true
+	var x := 108.0
+	for k in a.talents:
+		_label(hold, "?" if _is_hidden(aid, k) else D.TALENTS[k][1], Rect2(x, 94, 58, 20), 13, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		x += 58
+	_label(hold, "Scared of: " + ("?" if hidden_fear else D.PLACES[a.fear][1].to_lower()), Rect2(140, rc.size.y - 34, 150, 22), 15, false, I.CRIMSON if not hidden_fear else I.INK_SOFT)
+	var left := 0
+	for f in day.hidden.get(aid, []):
+		if _is_hidden(aid, f):
+			left += 1
+	if left > 0:
+		var b = _btn(hold, "Chat", Vector2(22, rc.size.y - 42), func(): _chat(aid), "chip", 16)
+		b.tooltip_text = "Ask about the '?' on the card. Free, and kind."
+	hold.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _click_adv(aid))
+	hold.tooltip_text = a.hello
+
+
+func _say(t: String, mood := "smile") -> void:
+	laura_text = t
+	laura_mood = mood
+	if _laura_rich:
+		_laura_rich.text = t
+	if _laura_sketch:
+		_laura_sketch.queue_redraw()
+
+
+func _click_adv(aid: String) -> void:
+	_play("pen")
+	if selected_req != "":
+		_assign(selected_req, aid)
+		return
+	selected = "" if selected == aid else aid
+	if selected != "":
+		_say("[b]%s[/b]: \"%s\"\nNow click the request %s should take." % [P.adv(aid).name, P.adv(aid).hello, P.adv(aid).name])
+	_show_keep()
+
+
+func _click_req(rid: String) -> void:
+	_play("pen")
+	if selected != "":
+		_assign(rid, selected)
+		return
+	if assign.has(rid):
+		assign.erase(rid)
+		pencilled.erase(rid)
+		_say("Rubbed out. Pencil is forgiving.", "think")
+		_show_keep()
+		return
+	selected_req = "" if selected_req == rid else rid
+	if selected_req != "":
+		_say("\"%s\". Who should go? Click someone on the bench." % P.req(rid).title, "think")
+	_show_keep()
+
+
+func _assign(rid: String, aid: String) -> void:
+	for r in assign.keys():
+		if assign[r] == aid:
+			assign.erase(r)
+			pencilled.erase(r)
+	assign[rid] = aid
+	pencilled.erase(rid)
+	selected = ""
+	selected_req = ""
+	var a := P.adv(aid)
+	var r := P.req(rid)
+	var msg := "%s for \"%s\". Logged in pencil." % [a.name, r.title]
+	if r.place != "" and r.place == a.fear and not _is_hidden(aid, "fear"):
+		msg = "Hm. %s is scared of %s, and this one is %s. Are we sure?" % [a.name, D.PLACES[a.fear][1].to_lower(), D.PLACES[r.place][0]]
+		_say(msg, "think")
+	else:
+		var missing := []
+		for k in r.needs:
+			if not a.talents.has(k) and not _is_hidden(aid, k):
+				missing.append(D.TALENTS[k][0])
+		if missing.size() > 0:
+			_say("%s for \"%s\"? It asks for someone %s. I don't see that on the card." % [a.name, r.title, " and ".join(missing)], "think")
+		else:
+			_say(msg + ("\nEvery underlined talent must be on their card, and nobody goes where they're scared." if not _taught else ""), "smile")
+			_taught = true
+	if assign.size() == day.reqs.size():
+		_say(laura_text + "\nEveryone has a request. Send them off when you're happy.", laura_mood)
+	_show_keep()
+
+
+func _chat(aid: String) -> void:
+	var a := P.adv(aid)
+	for f in day.hidden.get(aid, []):
+		if _is_hidden(aid, f):
+			if not revealed.has(aid):
+				revealed[aid] = []
+			revealed[aid].append(f)
+			var key: String = a.fear if f == "fear" else f
+			var q := "Anything I should log, %s?" % a.name.split(" ")[0]
+			if f == "fear":
+				q = "Is there anywhere you'd rather not go?"
+			_play("chime")
+			_say("[b]Laura[/b]: \"%s\"\n[b]%s[/b]: \"%s\"" % [q, a.name, a.chat[key]], "smile")
+			break
+	_show_keep()
+
+
+func _hint() -> void:
+	for rid in day.reqs:
+		var right: String = day.solution[rid]
+		if assign.get(rid, "") != right:
+			for r in assign.keys():
+				if assign[r] == right:
+					assign.erase(r)
+			assign[rid] = right
+			pencilled[rid] = true
+			_say("Pencilled in: %s for \"%s\". Pencil, so you can still change it." % [P.adv(right).name, P.req(rid).title], "grin")
+			_show_keep()
+			return
+	_say("Every match on the board is already right. I checked twice. Logged.", "grin")
+
+
+func _help() -> void:
+	_say("Click someone on the bench, then the request they should take (or the other way round). A match is right when every [u]underlined talent[/u] is on their card and the place isn't one they're scared of. [b]Chat[/b] reveals a '?'. [b]Ask Laura[/b] pencils one in. There's exactly one way to match everyone right.", "think")
+
+
+## Rebuilds the desk but keeps Laura's words (no page sound).
+func _show_keep() -> void:
+	var t := laura_text
+	var m := laura_mood
+	_clear()
+	laura_text = t
+	laura_mood = m
+	_build_desk()
+
+
+# --- Evening ----------------------------------------------------------------------------------
+
+func _send_off() -> void:
+	_show("evening")
+
+
+func _build_evening() -> void:
+	_paper_bg()
+	var n: int = day.reqs.size()
+	var rights := 0
+	for rid in day.reqs:
+		if P.fits(P.adv(assign[rid]), P.req(rid)):
+			rights += 1
+	var notes := P.notes_for(rights, n)
+	if not day.has("_paid"):
+		day["_paid"] = true
+		gacha.add_resource("thanks", notes)
+		if day_index >= 0:
+			var k := str(day_index)
+			save.days[k] = maxi(int(save.days.get(k, -1)), rights)
+		save["matches_right"] = int(save.get("matches_right", 0)) + rights
+		_write_save()
+		_play("stamp")
+	var label := ("Day %d" % (day_index + 1)) if day_index >= 0 else "Free counter"
+	_label(root, "Evening at the Desk · " + label, Rect2(30, 8, 800, 50), 36, true)
+	_label(root, "The letters come back.", Rect2(34, 54, 600, 28), 18, false, I.INK_SOFT)
+	for i in n:
+		var rid: String = day.reqs[i]
+		var aid: String = assign[rid]
+		var col := i % 3
+		var row := i / 3
+		var rc := Rect2(30 + col * 410, (150 if n == 3 else 90) + row * 250, 396, 236)
+		if n == 4:
+			rc = Rect2(30 + (i % 2) * 610, 90 + (i / 2) * 250, 596, 236)
+		_postcard(aid, rid, rc, i)
+	var verdict := P.verdict(rights, n)
+	var stamp := _sketch(root, Rect2(70, 600, 420, 100), func(ci):
+		var r := Rect2(Vector2(6, 8), Vector2(400, 84))
+		I.rect(ci, r, I.CRIMSON, 3.2, 401, 4)
+		I.rect(ci, r.grow(-6), I.CRIMSON, 1.6, 402, 3))
+	stamp.pivot_offset = Vector2(210, 50)
+	stamp.rotation = deg_to_rad(-4)
+	var vl := _label(stamp, verdict, Rect2(10, 16, 400, 76), 34 if verdict.length() < 16 else 24, true, I.CRIMSON, HORIZONTAL_ALIGNMENT_CENTER)
+	vl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if not settings.get_value("reduce_motion"):
+		stamp.scale = Vector2(1.6, 1.6)
+		stamp.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(stamp, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(stamp, "modulate:a", 1.0, 0.15)
+	_label(root, "%d of %d right · +%d thank-you notes (3 per right match, 1 per other, +3 when all are right)" % [rights, n, notes], Rect2(510, 596, 760, 30), 17)
+	var y := 640.0
+	var x := 510.0
+	if day_index >= 0 and day_index + 1 < D.DAYS.size():
+		var nx := day_index + 1
+		x = _btn(root, "Next day", Vector2(x, y), func(): _start_day(nx), "primary", 22).position.x + 150
+	elif day_index < 0:
+		x = _btn(root, "Another", Vector2(x, y), _start_free, "primary", 22).position.x + 130
+	var again := day.duplicate(true)
+	again.erase("_paid")
+	var b1 = _btn(root, "Try again", Vector2(x, y), func(): day = again.duplicate(true); _reset_day(); laura_text = "Same day, fresh page."; _show("desk"), "", 20)
+	x += 130
+	_btn(root, "Ledger", Vector2(x, y), func(): _show("ledger"), "quiet", 20)
+	x += 100
+	_btn(root, "Lost & Found", Vector2(x, y), func(): _show("lost"), "", 20)
+	x += 160
+	var card := "Contrary Questgiver · %s · %s %d/%d · +%d thank-you notes" % [label, verdict, rights, n, notes]
+	var cb = _btn(root, "Copy card", Vector2(x, y), func(): DisplayServer.clipboard_set(card), "chip", 18)
+	cb.tooltip_text = card
+	b1.tooltip_text = "Play this day again. Notes are paid for every finished day."
+
+
+func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> void:
+	var a := P.adv(aid)
+	var r := P.req(rid)
+	var g := P.grade(a, r)
+	var hold := Control.new()
+	hold.position = rc.position
+	hold.size = rc.size
+	hold.pivot_offset = rc.size / 2
+	hold.rotation = deg_to_rad([0.8, -0.9, 0.5, -0.6, 1.0][i % 5])
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hold)
+	_sketch(hold, Rect2(Vector2.ZERO, rc.size), func(ci):
+		var p := Rect2(Vector2(2, 2), rc.size - Vector2(4, 4))
+		I.wash_rect(ci, p, Color("#fffaf0"), 500 + i, 3.0)
+		I.wash_rect(ci, p, I.SAGE if g == "right" else I.ROSE, 510 + i, 0.4)
+		I.rect(ci, p, I.ink(), 1.6, 520 + i, 3)
+		I.tape(ci, Vector2(rc.size.x / 2, 2), 70, 0.08, 530 + i)
+		Dd.face(ci, Vector2(52, 74), 0.7, a.look, hash(aid) % 500, "grin" if g == "right" else "worried")
+		# stamp: heart for right, drop for scared, squiggle for missing
+		var sc := Vector2(rc.size.x - 34, 34)
+		I.circle(ci, sc, 22, I.CRIMSON if g == "right" else I.INK_SOFT, 2.0, 540 + i)
+		if g == "right":
+			Dd.icon(ci, "gentle", sc, 1.0, 541 + i)
+		elif g == "fear":
+			Dd.icon(ci, a.fear, sc, 0.9, 542 + i)
+		else:
+			Dd.icon(ci, g.substr(8), sc, 0.9, 543 + i)
+			I.line(ci, sc + Vector2(-14, 14), sc + Vector2(14, -14), I.CRIMSON, 2.0, 544 + i))
+	_label(hold, r.title, Rect2(100, 10, rc.size.x - 160, 50), 18, true)
+	_label(hold, a.name + " went.", Rect2(100, 58, rc.size.x - 150, 24), 16, false, I.INK_SOFT)
+	_rich(hold, P.outcome(a, r, i) + (("  [i]— " + r.giver + "[/i]") if g == "right" else ""), Rect2(100, 82, rc.size.x - 112, rc.size.y - 90), 15)
+
+
+func _stream(k: String):
+	return sfx[k].stream if sfx.has(k) else null
+
+
+# --- Lost & Found (the kit's free parody gacha, reskinned in ink) -------------------------------
+
+func _build_lost() -> void:
+	var theme = preload("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://assets/ui", {
+		"banner": "lostfound_banner",
+		"sign": Rect2(0.2, 0.08, 0.6, 0.16),
+		"fonts": {"title": title_font, "body": body_font, "accent": title_font},
+		"colors": {"ink": I.INK, "bone": I.PAPER, "velvet": Color("#6b5240"), "blood": I.CRIMSON, "spectre": I.PAPER, "gold": I.GOLD,
+			"rarity": {"common": Color("#8fb58a"), "rare": Color("#6f9fcc"), "epic": Color("#a77fc4"), "legend": Color("#d9a441")}},
+		"lines": {"rummage": ["Finders keepers? No. Finders display-ers.", "One mitten, one sock, one... is that a potato?", "Everything here is labelled. I labelled it."],
+			"legend": "Old Gus swears it moved. I've logged that it didn't."},
+		"sounds": {"common": _stream("pop"), "rare": _stream("chime"), "epic": _stream("chime"), "legend": _stream("stamp")},
+	})
+	var panel = preload("res://addons/jj_kit/jj_gacha_panel.gd").new()
+	panel.setup(gacha, settings, {}, {"thanks": "Thank-you notes", "lumens": "Lumens"}, theme)
+	root.add_child(panel)
+	panel.closed.connect(func(): _write_save(); _show("title"))
+	gacha.changed.connect(_write_save)
+
+
+# --- Settings and credits -------------------------------------------------------------------
+
+func _build_settings() -> void:
+	_paper_bg()
+	_label(root, "Settings", Rect2(60, 20, 600, 70), 52, true)
+	var y := 110.0
+	var ts: float = settings.get_value("text_scale")
+	var rows := [
+		["Text size: %d%%" % int(ts * 100), func(): settings.set_value("text_scale", {1.0: 1.25, 1.25: 1.5, 1.5: 1.0}.get(ts, 1.0))],
+		["Reduce motion: " + ("on" if settings.get_value("reduce_motion") else "off"), func(): settings.set_value("reduce_motion", not settings.get_value("reduce_motion"))],
+		["High contrast: " + ("on" if settings.get_value("high_contrast") else "off"), func(): settings.set_value("high_contrast", not settings.get_value("high_contrast"))],
+		["Volume: %d%%" % int(float(settings.get_value("master_volume")) * 100), func(): settings.set_value("master_volume", fmod(float(settings.get_value("master_volume")) + 0.2, 1.2) if float(settings.get_value("master_volume")) < 0.99 else 0.0)],
+		["Open the whole box: " + ("on" if gacha.greenhouse else "off"), func(): gacha.unlock_all(not gacha.greenhouse); _write_save()],
+		["Pulling: " + ("on" if gacha.pulls_enabled else "off (Take still works)"), func(): gacha.pulls_enabled = not gacha.pulls_enabled; save["pulls_enabled"] = gacha.pulls_enabled; _write_save()],
+	]
+	for r in rows:
+		var cb: Callable = r[1]
+		_btn(root, r[0], Vector2(80, y), func(): cb.call(); _show("settings"), "", 24, 420)
+		y += 64
+	_label(root, "Odds are always shown on every banner. That one isn't a setting.", Rect2(80, y + 10, 900, 30), 18, false, I.INK_SOFT)
+	_label(root, "Open the whole box shows every keepsake on the shelf at once; earned ones keep their seal.", Rect2(80, y + 40, 1000, 30), 18, false, I.INK_SOFT)
+	_btn(root, "Back", Vector2(80, 640), func(): _show("title"), "quiet", 22)
+	_sketch(root, Rect2(0, 0, 1280, 720), func(ci): Dd.laura(ci, Vector2(1040, 360), 1.6, 901, "smile"))
+
+
+func _build_credits() -> void:
+	_paper_bg()
+	_label(root, "Credits", Rect2(60, 20, 600, 70), 52, true)
+	var t := """[b]Contrary Questgiver[/b] · a Jam Jar by Artache, made in a day (7 Dec 2026). Direction: Nero. Built by Claude for Artache.
+
+[b]Laura[/b] is from Contrary Quest: Starchasers (her v3 design, approved by Nero). Crew designs: Artache; original design lineage (C) Yutaro Tsuyuki. The title picture is a pencil-sketch treatment of the Starchasers banner splash of Laura (AI-assisted art owned by Nero).
+
+Everything else, the interface included, is drawn in code as ink and watercolour. Sounds are synthesised in code.
+
+[b]Fonts[/b]: Patrick Hand (Patrick Wagesreiter) and Gochi Hand (Juan Pablo del Peral, Huerta Tipográfica), both SIL Open Font License 1.1.
+[b]Engine[/b]: Godot Engine 4.5, MIT licence, (C) the Godot Engine contributors.
+
+No timers, no streaks, no money on chance. The Lost & Found box prints its odds and lets you take anything directly."""
+	_rich(root, t, Rect2(80, 100, 1000, 520), 20)
+	_btn(root, "Back", Vector2(80, 640), func(): _show("title"), "quiet", 22)
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not e.is_pressed():
+		return
+	if (e as InputEventKey).keycode == KEY_ESCAPE and screen != "title" and screen != "lost":
+		_show("title" if screen != "desk" else "ledger")
+	if (e as InputEventKey).keycode == KEY_F1 and screen == "desk":
+		_help()
