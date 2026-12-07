@@ -107,6 +107,9 @@ func _back_rect() -> Rect2:
 func _trade_rect() -> Rect2:
 	return Rect2(470, 632, 420, 56)
 
+func _ward_rect() -> Rect2:
+	return Rect2(908, 640, 160, 46)
+
 func _take_rect() -> Rect2:
 	return Rect2(1010, 300, 170, 52)
 
@@ -148,6 +151,9 @@ func _gui_input(e: InputEvent) -> void:
 		if step == "games" and _trade_rect().has_point(e.position):
 			_open_trade()
 			return
+		if step == "games" and _ward_rect().has_point(e.position):
+			m.show_wardrobe()
+			return
 		if step == "trade":
 			_trade_click(e.position)
 			return
@@ -164,6 +170,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		_back()
 	elif e.keycode == KEY_0 and step == "games":
 		_open_trade()
+	elif e.keycode == KEY_W and step == "games":
+		m.show_wardrobe()
 	elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
 		var i: int = e.keycode - KEY_1
 		if i < _count():
@@ -327,6 +335,10 @@ func _draw() -> void:
 		draw_rect(tr, Color(INK, 0.92))
 		draw_rect(tr, MINT, false, 2.0)
 		_text(Vector2(tr.position.x + tr.size.x / 2, tr.position.y + 36), "0 · TRADE SEEDS OVER THE FENCE", m.rocker, 20, MINT, true)
+		var wr := _ward_rect()
+		draw_rect(wr, Color(INK, 0.92))
+		draw_rect(wr, LILAC, false, 2.0)
+		_text(Vector2(wr.position.x + wr.size.x / 2, wr.position.y + 30), "W · WARDROBE", m.rocker, 17, LILAC, true)
 	elif step == "trade":
 		_draw_trade()
 	else:

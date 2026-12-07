@@ -492,9 +492,11 @@ func _plant(at: Vector2, c: Dictionary, sc: float, flip := false, rage := 0.0) -
 	var keep_rage: float = m.rage
 	m.rage = rage
 	m.sprite_anim = "lunge" if rage >= 1.0 else ""
+	m.skin_off = flip  # the Neighbour's side never wears your skins
 	draw_set_transform(at, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
 	m._draw_plant(Vector2.ZERO, c, sc, sin(m.t_total * 2.1 + at.x) * 0.09)
 	draw_set_transform(Vector2.ZERO)
+	m.skin_off = false
 	m.rage = keep_rage
 	m.sprite_anim = ""
 	m.cv = keep_cv

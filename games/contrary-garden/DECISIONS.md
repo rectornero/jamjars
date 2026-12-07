@@ -223,3 +223,15 @@ Tune after playtest: ammo counts, course gaps, zone widths.
   - At the verdict your singers take a bow, and a Shout-Off win rains pastel petals.
   - T opens the Shed from the title and the year's end, with last year's survivors.
 - **Music:** the music thread has no finished tracks yet (Suno sign-in pending), so the build still uses the code-synth sound.
+
+## v0.9 (7 Dec, 16:20-17:55 UTC; Nero away, "do as much as possible")
+
+- **Bug sweep** (a read-only review of v0.8, then fixes): Listen no longer throws errors on hover; Undo can't reach back across a night or after the Frost (it duplicated years and Mulch); every saved setting now reloads (tips seen, First Week done, Gentle, big text, trade codes were being dropped); keys no longer leak through the Shed, Armoury, Herbarium and the year's end; buttons don't re-press on Enter or Space; Esc on a Shed game's end card keeps the Mulch you earned; the Shed won't open during a Ghost Year; overlays close when the Shout-Off starts; a Ghost Year you take over pays nothing at its end; a traded seed survives Undo.
+- **Painted flowers were never drawn.** models.json keeps them flat under `models.flowers` ("riot_poppy_BL"), and the lookup missed them, so flowers fell back to the code drawings. Fixed: the five flowers now show their painted models in the garden, Shout-Off and Shed.
+- **Grimgor's Back-Room Wardrobe** (minigames-spec v3 "Skins"): the second Merch Stand banner, 11 skins (5 common, 3 rare, 2 epic, 1 legend), same rules as the pennants (printed odds, no pity, 5 Mulch or 1 Lumen, Take directly, all open with the greenhouse). Claude's calls:
+  - Drawn in code over the painted models, not new images. Chrome Thistle, Bone Daisy and Pastel Corpse Paint are palette swaps made from the model once and kept; the rest are pieces drawn on top.
+  - Torso pieces anchor from the feet by growth stage, because final forms carry a tall aura above the head.
+  - Species-only skins (Chrome Thistle, Bone Daisy, Spotlight Rose, Flaming Fern) say so and are greyed on other species.
+  - The picker is W (play, title, year's end) or the Shed's WARDROBE button. Hover tries any skin on, owned or not; only owned skins can be worn. One choice per species, saved.
+  - Your plants only: Neighbours' plants (Shout-Off rival side, fence strips) and Herbarium silhouettes never wear skins. A test checks skins never change a run.
+  - "The crowd chants its name" for Gods' Favourite is left for later (looks only so far: the skull halo).

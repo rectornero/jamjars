@@ -9,6 +9,7 @@ const L := preload("res://scripts/lines.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
+const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe (cosmetic plant skins)
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
 const ArmT := preload("res://scripts/armoury.gd")
@@ -45,7 +46,7 @@ var reduce_motion := false
 var history: Array = []
 var save := {"discovered": {}, "unlocked": D.STARTER_SPECIES.duplicate(), "greenhouse": false, "years": 0, "wins": 0,
 	"best_touches": 0, "devotion": 0, "tends": 0, "rituals": [], "perfect": false, "perfect_grown": false,
-	"latency": 0.0, "assist": false, "shouts_won": 0, "pixel": true, "gacha": {}}
+	"latency": 0.0, "assist": false, "shouts_won": 0, "pixel": true, "gacha": {}, "skins": {}}
 var oath := false             # Oath of Hurt (harder)
 var shout                     # the Shout-Off after the Frost (showdown.gd)
 var gacha                     # Jam Jar kit parody gacha (cosmetic pennants)
@@ -54,6 +55,9 @@ var arm_root: Control         # the Armoury overlay
 var shed_root: Control        # the Shed: six minigames with plants from the plot
 var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_tainted := false    # v0.9: a Ghost Year you took over pays nothing at the end
+var skin_off := false         # v0.9: true while drawing a Neighbour's plant (skins are yours only)
+var ward_root: Control        # the Wardrobe picker (W)
+var skin_preview := ""        # a skin being tried on in the Wardrobe (owned or not)
 var ghost_t := 0.0
 var bot
 var fast := false             # fast nights: shows run three times quicker
@@ -148,6 +152,7 @@ func _setup_gacha() -> void:
 	gacha = load("res://addons/jj_kit/jj_gacha.gd").new()
 	gacha.wallet = load("res://addons/jj_kit/jj_lumens_stub.gd").open("contrary-garden")
 	gacha.add_banner(MerchT.BANNER.duplicate(true))
+	gacha.add_banner(WardT.BANNER.duplicate(true))
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
 	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
@@ -712,7 +717,7 @@ func _build_title() -> void:
 ## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
 ## (inspect, help, settings) don't count, so their own keys still close them.
 func _overlay_open(ui_only := false) -> bool:
-	var roots := [shed_root, arm_root, herb_root, end_root, perfect_root]
+	var roots := [shed_root, arm_root, herb_root, end_root, perfect_root, ward_root]
 	if not ui_only:
 		roots += [inspect_root, help_root, settings_root]
 	for r in roots:
@@ -1301,6 +1306,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T:
 		show_shed()
 		return
+	if screen in ["title", "end", "play"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_W \
+			and not _overlay_open() and not (ghost and screen == "play"):
+		show_wardrobe()
+		return
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
 		return
 	if herb_root.visible and e.keycode in [KEY_H, KEY_ESCAPE]:
@@ -1568,6 +1577,15 @@ func show_shed() -> void:
 		shed_root.setup(self)
 	move_child(shed_root, get_child_count() - 1)
 	shed_root.open()
+
+## v0.9: Grimgor's Back-Room Wardrobe (W, or from the Shed): choose each species' skin.
+func show_wardrobe() -> void:
+	if ward_root == null:
+		ward_root = load("res://scripts/wardrobe_screen.gd").new()
+		add_child(ward_root)
+		ward_root.setup(self)
+	move_child(ward_root, get_child_count() - 1)
+	ward_root.open()
 
 ## Kept for callers from before the Shed (UI thread, title): opens the Shed.
 func show_duel() -> void:
@@ -2290,7 +2308,9 @@ func _draw_neighbours() -> void:
 				cv.draw_rect(r.grow(-3), Color("#d9c7e3") if n.id == "vex" else Color("#d8b8b0"))
 			var c: Dictionary = n.border[i]
 			if c.type == "plant":
+				skin_off = true
 				_draw_plant(r.get_center() + Vector2(0, 10), c, 0.62, 0.0)
+				skin_off = false
 		# fence
 		var a: Vector2
 		var b: Vector2
@@ -2655,11 +2675,19 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 	var file: String = mdl.get("flowers" if flower else "models", {}).get(c.species, {}).get(key, "")
 	if file == "":
 		file = mdl.get("models", {}).get(c.species, {}).get(key, "")
+	if file == "" and flower:
+		# v0.9: models.json keeps the painted flowers flat under models.flowers ("riot_poppy_BL")
+		file = str(mdl.get("models", {}).get("flowers", {}).get("%s_%s" % [c.species, key], ""))
 	if file == "":
 		return false
 	var tex := _paint("res://assets/models/" + file)
 	if tex == null:
 		return false
+	var sk := skin_for(c)
+	if WardT.palette(sk) != "":
+		var rt := _paint_recoloured("res://assets/models/" + file, WardT.palette(sk))
+		if rt != null:
+			tex = rt
 	var k := 0.58 * sc
 	var sx := 1.0
 	var sy := 1.0
@@ -2718,8 +2746,62 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 		v.x += v.y * skew
 		pts.append(base + off * sc + Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs))
 		uvs.append(q / 192.0)
+	var X := func(q: Vector2) -> Vector2:
+		var v: Vector2 = (q - foot) * Vector2(k * sx, k * sy)
+		v.x += v.y * skew
+		return base + off * sc + Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs)
+	var used := Rect2()
+	if sk != "":
+		used = _used_rect("res://assets/models/" + file)
+		WardT.draw_back(cv, sk, X, used, t_total, reduce_motion)
 	cv.draw_polygon(pts, PackedColorArray([mod, mod, mod, mod]), uvs, tex)
+	if sk != "":
+		WardT.draw_front(cv, sk, X, used, t_total, reduce_motion, key)
 	return true
+
+## v0.9: the skin this plant wears ("" for none): yours only, owned, fitting, never on silhouettes.
+func skin_for(c: Dictionary) -> String:
+	if sil or skin_off or gacha == null or c.is_empty():
+		return ""
+	if skin_preview != "" and ward_root != null and ward_root.visible:
+		return skin_preview if WardT.fits(skin_preview, c.species) else ""
+	var id: String = save.get("skins", {}).get(c.get("species", ""), "")
+	if id == "" or not gacha.owns(id) or not WardT.fits(id, c.species):
+		return ""
+	return id
+
+var used_rects := {}
+## The painted area of a model (in its 192 canvas), so skins sit on the plant, not the air.
+func _used_rect(path: String) -> Rect2:
+	if not used_rects.has(path):
+		var r := Rect2(48, 70, 96, 116)
+		var tx: Texture2D = load(path)
+		if tx != null:
+			var img := tx.get_image()
+			if img != null:
+				if img.is_compressed():
+					img.decompress()
+				var u := img.get_used_rect()
+				if u.size.x > 8:
+					var f := 192.0 / img.get_width()
+					r = Rect2(Vector2(u.position) * f, Vector2(u.size) * f)
+		used_rects[path] = r
+	return used_rects[path]
+
+## A recoloured copy of a model (Chrome Thistle, Bone Daisy), made once and kept.
+func _paint_recoloured(path: String, kind: String) -> CanvasTexture:
+	var key := path + "#" + kind
+	if not paint_tex.has(key):
+		var ct: CanvasTexture = null
+		var tx: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		if tx != null and tx.get_image() != null:
+			var img := WardT.recolour(tx.get_image(), kind)
+			img.generate_mipmaps()
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = ImageTexture.create_from_image(img)
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		paint_tex[key] = ct
+	return paint_tex[key]
 
 func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	if _draw_sprite(base, c, sc, sway):
