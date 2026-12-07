@@ -192,7 +192,7 @@ static func request_text(r: Dictionary, bb := true) -> String:
 	for k in D.TALENTS:
 		var w: String = D.TALENTS[k][0]
 		t = t.replace("{" + k + "}", ("[u]%s[/u]" % w) if bb else w)
-		t = t.replace("{!" + k + "}", ("[s]%s[/s]" % w) if bb else w)
+		t = t.replace("{!" + k + "}", ("[color=#9e2a3a][s]%s[/s][/color]" % w) if bb else w)
 	var p: String = D.PLACES[r.place][0] if r.place != "" else "somewhere calm"
 	t = t.replace("{place}", ("[i]%s[/i]" % p) if bb else p)
 	return t

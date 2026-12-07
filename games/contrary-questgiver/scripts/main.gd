@@ -250,12 +250,13 @@ func _build_title() -> void:
 	var rows := [["Open the ledger", func(): _show("ledger"), "primary"],
 		["Free counter", func(): _start_free(), ""],
 		["Unclaimed Drawer", func(): _show("lost"), ""],
+		["Watch Laura work", func(): _watch(), "quiet"],
 		["Settings", func(): _show("settings"), ""],
 		["Credits", func(): _show("credits"), ""],
 		["Close the Desk", func(): get_tree().quit(), "quiet"]]
 	for r in rows:
 		_btn(root, r[0], Vector2(70, y), r[1], r[2], 26, 280)
-		y += 58
+		y += 52
 	# The shelf: everything from the Lost & Found box you own sits here (looks only).
 	_shelf(Rect2(600, 470, 470, 120))
 	_label(root, "No timers, no streaks, no money. Odds always on the label.", Rect2(600, 670, 640, 30), 16, false, I.INK_SOFT)
@@ -573,6 +574,7 @@ func _say(t: String, mood := "smile") -> void:
 
 
 func _click_adv(aid: String) -> void:
+	_watching = false
 	_play("pen")
 	if selected_req != "":
 		_assign(selected_req, aid)
@@ -584,6 +586,7 @@ func _click_adv(aid: String) -> void:
 
 
 func _click_req(rid: String) -> void:
+	_watching = false
 	_play("pen")
 	if selected != "":
 		_assign(rid, selected)
@@ -676,6 +679,34 @@ func _show_keep() -> void:
 	laura_text = t
 	laura_mood = m
 	_build_desk()
+
+
+## Laura plays a free counter day by herself: chats every '?', then matches everyone right.
+## Uses the same moves as the player. Any click on the bench or board takes over.
+var _watching := false
+
+
+func _watch() -> void:
+	free_n = 4
+	_start_free()
+	laura_text = "Watch me. I'll chat first, then match. Click anything to take over."
+	_watching = true
+	_show_keep()
+	await get_tree().create_timer(1.6).timeout
+	for aid in day.advs:
+		for f in day.hidden.get(aid, []):
+			if not _watching or screen != "desk":
+				return
+			_chat(aid)
+			await get_tree().create_timer(1.8).timeout
+	for rid in day.reqs:
+		if not _watching or screen != "desk":
+			return
+		_assign(rid, day.solution[rid])
+		await get_tree().create_timer(1.2).timeout
+	if _watching and screen == "desk":
+		_watching = false
+		_send_off()
 
 
 # --- Evening ----------------------------------------------------------------------------------

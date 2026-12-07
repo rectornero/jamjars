@@ -58,3 +58,4 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* ledger days are generated in order and avoid requests already used when a unique day still exists, so the 14 days show as many different requests as possible.
 - *provisional:* tall adventurer cards (3-4 request days) show the adventurer's own hello line.
 - *provisional:* a **morning page** opens each ledger day: Laura's note in big handwriting, the day's pins, "Open the Desk".
+- *provisional:* **Watch Laura work** on the title: Laura plays a 4-request free day herself (chats every "?", then matches), the template's "watch the bot" pattern. Any click on the board or bench takes over.
