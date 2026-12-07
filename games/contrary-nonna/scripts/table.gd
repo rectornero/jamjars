@@ -33,6 +33,11 @@ var flash_t := 0.0
 var _gen := 0
 var _story_due := 4
 var line_rng := RandomNumberGenerator.new()
+var sweep_to := Vector2.ZERO     # where the finished trick slides (her side or yours)
+var sweep_t0 := -1
+var float_txt := ""              # "+12 eyebrow" floating up from the meter
+var float_t0 := -1
+var last_rec := {}               # the previous trick, for the panel
 
 
 func start(evening: Dictionary, seed_value: int, ghost_mode := false) -> void:
@@ -120,7 +125,15 @@ func _play(c: int, gen: int) -> void:
 	var who: int = g.to_play()
 	busy = true
 	var before: float = g.suspicion
-	shown.append({"who": who, "card": c})
+	var from := Vector2(790, 30)
+	if who == R.ME:
+		var idx: int = g.hands[R.ME].find(c)
+		var rs := _hand_rects()
+		if idx >= 0 and idx < rs.size():
+			from = rs[idx].position
+	else:
+		from = Vector2(790 + g.hands[R.NONNA].find(c) * 54, 30)
+	shown.append({"who": who, "card": c, "from": from, "t0": Time.get_ticks_msec()})
 	main.sfx("card")
 	var rec: Dictionary = g.play(c)
 	if who == R.ME:
@@ -148,6 +161,12 @@ func _play(c: int, gen: int) -> void:
 				_say(L.pick(L.SHE_TAKES_SMALL, line_rng))
 	flash_t = 1.4
 	main.sfx("sweep")
+	last_rec = rec
+	sweep_to = Vector2(470, -220) if rec.winner == R.NONNA else Vector2(560, 760)
+	sweep_t0 = Time.get_ticks_msec()
+	if not await _wait(0.3, gen):
+		return
+	sweep_t0 = -1
 	shown = []
 	if g.caught:
 		mood = "shock"
@@ -177,6 +196,9 @@ func _react_to_play(before: float) -> void:
 		new_tier = 2
 	elif s >= 20.0:
 		new_tier = 1
+	if s - before >= 1.0:
+		float_txt = "+%d eyebrow" % int(round(s - before))
+		float_t0 = Time.get_ticks_msec()
 	if new_tier > tier or (s - before) >= 12.0:
 		match new_tier:
 			3: _say(L.pick(L.EYEBROW_3, line_rng)); mood = "flat"
@@ -270,11 +292,19 @@ func _draw() -> void:
 		A.card_back(self, body, Rect2(dpos + Vector2(-i * 1.5, -i * 2.0), SMALL), main.equipped("back"))
 	draw_string(bold, dpos + Vector2(0, SMALL.y + 26), "%d left" % g.cards_left(), HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(16), K.INK)
 	# cards on the table
+	var now := Time.get_ticks_msec()
 	for i in shown.size():
 		var it: Dictionary = shown[i]
 		var p: Vector2 = Vector2(470, 250) if it.who == R.NONNA else Vector2(570, 280)
 		if i == 0 and it.who == R.ME:
 			p = Vector2(520, 290)
+		if not main.reduced():
+			var k := clampf((now - int(it.get("t0", 0))) / 180.0, 0.0, 1.0)
+			k = 1.0 - pow(1.0 - k, 3.0)
+			p = (it.get("from", p) as Vector2).lerp(p, k)
+			if sweep_t0 >= 0:
+				var k2 := clampf((now - sweep_t0) / 300.0, 0.0, 1.0)
+				p = p.lerp(sweep_to, k2 * k2)
 		A.card_face(self, bold, Rect2(p, CARD * 0.9), it.card, g.trump_suit)
 	if flash_t > 0.0 and trick_flash != "":
 		var a: float = clampf(flash_t, 0.0, 1.0)
@@ -341,6 +371,14 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 	draw_rect(bar, K.BLUE, false, 2.0)
 	for k in [0.2, 0.45, 0.75]:
 		draw_line(bar.position + Vector2(bar.size.x * k, 0), bar.position + Vector2(bar.size.x * k, bar.size.y), K.BLUE, 1.5)
+	if float_t0 >= 0:
+		var age := (Time.get_ticks_msec() - float_t0) / 1000.0
+		if age < 1.6:
+			var a2 := clampf(1.6 - age, 0.0, 1.0)
+			var rise := 0.0 if main.reduced() else age * 18.0
+			draw_string(title, Vector2(bar.end.x - 110, bar.position.y - 6 - rise), float_txt, HORIZONTAL_ALIGNMENT_RIGHT, 110, main.fs(18), Color(K.PINK, a2))
+		else:
+			float_t0 = -1
 	y += 44
 	var words := ["Calm", "Hm.", "Eyebrow up", "Very suspicious"]
 	draw_string(title, Vector2(x, y), "%s  %d%%" % [words[tier], int(g.suspicion)], HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(20), K.PINK if tier >= 2 else K.BLUE)
@@ -362,3 +400,12 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 			y += 24
 	elif _my_turn():
 		draw_string(body, Vector2(x, y), "Hover a card (or press 1-3) to see what it does.", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(15), Color(K.INK, 0.7))
+	# the previous trick, at the foot of the panel
+	if not last_rec.is_empty():
+		var ly := r.end.y - 96
+		draw_line(Vector2(x, ly - 22), Vector2(r.end.x - 18, ly - 22), Color(K.BLUE, 0.4), 1.5)
+		draw_string(bold, Vector2(x, ly), "Last trick", HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(15), K.INK)
+		var who_led := "She" if last_rec.leader == R.NONNA else "You"
+		draw_string(body, Vector2(x, ly + 22), "%s led %s" % [who_led, R.card_name(last_rec.lead)], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(14), K.INK)
+		draw_string(body, Vector2(x, ly + 42), "answered %s" % R.card_name(last_rec.follow), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(14), K.INK)
+		draw_string(bold, Vector2(x, ly + 62), ("Hers, +%d" if last_rec.winner == R.NONNA else "Yours, +%d") % last_rec.points, HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(14), K.PINK if last_rec.winner == R.NONNA else K.BLUE)

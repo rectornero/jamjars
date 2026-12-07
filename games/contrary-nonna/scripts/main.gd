@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.1"
+const VERSION := "0.2"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -34,6 +34,7 @@ var _grain: ColorRect
 var _sfx := {}
 var _players: Array = []
 var _theme: Theme
+var _music: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -57,6 +58,11 @@ func _ready() -> void:
 		var pl := AudioStreamPlayer.new()
 		add_child(pl)
 		_players.append(pl)
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
+	if ResourceLoader.exists("res://assets/music/kitchen_waltz.wav"):
+		_music.stream = load("res://assets/music/kitchen_waltz.wav")
+		_music.finished.connect(func(): _music.play())
 	_theme = _make_theme()
 	theme = _theme
 	_ui = Control.new()
@@ -120,6 +126,13 @@ func sfx(key: String) -> void:
 
 
 func _apply_settings() -> void:
+	if _music and _music.stream:
+		var mv := float(settings.get_value("master_volume")) * float(settings.get_value("music_volume")) * 0.6
+		_music.volume_db = linear_to_db(maxf(0.0001, mv))
+		if mv <= 0.001:
+			_music.stop()
+		elif not _music.playing:
+			_music.play()
 	if _grain:
 		_grain.visible = not bool(settings.get_value("high_contrast"))
 	if _theme:
@@ -513,6 +526,10 @@ func _settings_screen() -> void:
 	_btn(v, "Volume: %d%%" % int(round(vol * 100)), func():
 		var nv: float = 0.0 if vol >= 0.99 else minf(1.0, snappedf(vol + 0.2, 0.2))
 		settings.set_value("master_volume", nv); show_screen("settings"), 20, 420)
+	var mvol: float = settings.get_value("music_volume")
+	_btn(v, "Music (Nonna's kitchen waltz): %d%%" % int(round(mvol * 100)), func():
+		var nv: float = 0.0 if mvol >= 0.99 else minf(1.0, snappedf(mvol + 0.2, 0.2))
+		settings.set_value("music_volume", nv); show_screen("settings"), 20, 420)
 	_lbl(v, "Odds are always printed in the Biscuit Tin. That one isn't a setting.", 16, font_body)
 	_lbl(v, "Keys: 1, 2, 3 preview and play your cards (press twice with hints on).", 16, font_body)
 	_btn(v, "Back", func(): show_screen("title"), 20, 160)
@@ -536,5 +553,5 @@ func _credits() -> void:
 	v.add_theme_constant_override("separation", 8)
 	p.add_child(v)
 	_lbl(v, "Credits", 40, font_title, K.BLUE)
-	_lbl(v, "Contrary Nonna: Let Her Win. A Jam Jar by Artache. With AI. For People.\nDesign, code and art: Claude for Nero (Artache), December 2026. All art is drawn in code.\nBriscola is a traditional public-domain card game.\n\nGodot Engine 4.5.1 (MIT licence).\nFonts (SIL Open Font License 1.1): Bagel Fat One by Kim Jung-Hwa and Lee Ho-Seok; Atkinson Hyperlegible by the Braille Institute; Caveat by Impallari Type.\nSounds: made in code.\n\nNo timers, no daily rewards, no money on chance. The Biscuit Tin prints its odds and every item can be taken directly.", 17, font_body)
+	_lbl(v, "Contrary Nonna: Let Her Win. A Jam Jar by Artache. With AI. For People.\nDesign, code and art: Claude for Nero (Artache), December 2026. All art is drawn in code.\nBriscola is a traditional public-domain card game.\n\nGodot Engine 4.5.1 (MIT licence).\nFonts (SIL Open Font License 1.1): Bagel Fat One by Kim Jung-Hwa and Lee Ho-Seok; Atkinson Hyperlegible by the Braille Institute; Caveat by Impallari Type.\nSounds and the kitchen waltz: made in code (original melody).\n\nNo timers, no daily rewards, no money on chance. The Biscuit Tin prints its odds and every item can be taken directly.", 17, font_body)
 	_btn(v, "Back", func(): show_screen("title"), 20, 160)
