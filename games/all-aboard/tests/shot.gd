@@ -46,7 +46,7 @@ func _run() -> void:
 	await _snap("leech")
 	g.start_map(2); main._enter_map(); g.favours = 900
 	g.place("nero", Vector2(860, 370)); g.place("laura", Vector2(580, 360)); g.place("charlotte", Vector2(860, 560))
-	g.place("lucene", Vector2(760, 360)); g.place("aria", Vector2(300, 300))
+	g.place("lucene", Vector2(760, 360)); g.place("aria", Vector2(300, 300)); g.place("mara", Vector2(600, 160))
 	main._call_wave()
 	for i in range(260): await process_frame
 	await _snap("pumphouse")

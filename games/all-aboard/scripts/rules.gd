@@ -17,6 +17,7 @@ var wave_active := false
 var favours := D.START_FAVOURS
 var aboard := 0
 var aboard_by := {}           # kind -> how many moved in (the guest list)
+var map_slow := 0.0           # Lamp Oil find: shining creatures walk slower for one map
 var only_map := -1            # Shore leave: play one map, then the run ends
 var met := 0
 var mess := 0
@@ -46,6 +47,7 @@ func _init(difficulty := "standard", seed_value := 1, single_map := -1) -> void:
 func start_map(i: int) -> void:
 	map_i = i
 	wave_i = -1
+	map_slow = 0.0
 	map_done = false
 	wave_active = false
 	fauna.clear()
@@ -71,6 +73,24 @@ func global_wave() -> int:
 	for k in range(map_i):
 		g += D.MAPS[k].waves.size()
 	return g + wave_i
+
+
+func take_find(id: String) -> void:
+	# a find on the road between maps (call after start_map)
+	match id:
+		"jam": favours += 60
+		"pearl": mess = max(0, mess - 5)
+		"oil": map_slow = 0.12
+	events.append({"type": "find", "id": id})
+
+
+func shown_wave() -> int:
+	# the wave number the player sees: within the map on Shore leave, across the run otherwise (1-based, 0 before the first)
+	return (wave_i if only_map >= 0 else global_wave()) + 1
+
+
+func shown_total() -> int:
+	return waves().size() if only_map >= 0 else total_waves()
 
 
 func total_waves() -> int:
@@ -256,7 +276,7 @@ func _calm(f: Dictionary, src: String) -> void:
 	events.append({"type": "calm", "uid": f.uid, "kind": f.kind, "src": src, "pos": f.pos})
 	if f.boss:
 		leech_calmed = true
-		events.append({"type": "leech_calm"})
+		events.append({"type": "leech_calm", "pos": f.pos})
 
 
 func laura_round(shine: float, cap: float) -> float:
@@ -352,6 +372,13 @@ func _crew_tick(dt: float) -> void:
 				c.cd = stats.period[L]
 				var t := _leader(list)
 				c.acts += 1
+				if id == "mara":
+					# the stomp: everyone close loses a little shine and stops, startled
+					for f in list:
+						f.stop = max(f.stop, 0.25 if f.boss else 0.5)
+						calm_hit(f, stats.calm[L], "mara")
+					events.append({"type": "act", "id": id, "uid": t.uid, "n": list.size()})
+					continue
 				match id:
 					"nero":
 						var amt: float = stats.calm[L] * (1.0 + c.idle / 4.0)
@@ -395,7 +422,7 @@ func _fauna_tick(dt: float) -> void:
 			if f.stop > 0.0:
 				f.stop -= dt
 				sp = 0.0
-			sp *= 1.0 - f.slow
+			sp *= (1.0 - f.slow) * (1.0 - map_slow)
 		f.d += sp * dt
 		f.pos = pos_at(f.d)
 		if f.d >= total_len:

@@ -21,6 +21,9 @@ var game_id := "jar"
 
 
 static func default_path() -> String:
+	# The web build keeps only user:// (IndexedDB); anything else is lost on reload and Lumens would refill.
+	if OS.has_feature("web"):
+		return "user://lumens-stub.json"
 	return OS.get_data_dir().path_join("Artache").path_join("lumens-stub.json")
 
 

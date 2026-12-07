@@ -2,7 +2,7 @@ extends RefCounted
 ## Contrary Quest: All Aboard. Every number and word the rules read lives here.
 
 const MESS_MAX := 25
-const SHORE_FAVOURS := [0, 100, 150, 550]   # Shore leave: extra start favours on later maps
+const SHORE_FAVOURS := [0, 200, 150, 550]   # Shore leave: extra start favours on later maps
 const START_FAVOURS := 150
 const WAVE_GROWTH := 0.11     # creatures shine this much more each wave
 const WAVE_BONUS := [15, 3]   # favours for settling a wave: base + per wave
@@ -12,7 +12,7 @@ const PATH_CLEAR := 40.0      # crew can't stand closer than this to the route
 const CREW_CLEAR := 50.0      # or this close to each other
 
 # Crew. Arrays are per level (1, 2, 3). Every one of them is unique, so each is hired once.
-const CREW_ORDER := ["nero", "laura", "charlotte", "zephir", "aria", "lucene"]
+const CREW_ORDER := ["nero", "laura", "charlotte", "zephir", "aria", "lucene", "mara"]
 const CREW := {
 	"nero": {"name": "Nero", "role": "Sits down with it", "cost": 60, "up": [50, 85],
 		"range": [125.0, 140.0, 155.0], "period": [2.4, 2.0, 1.7], "calm": [30.0, 44.0, 62.0], "stop": 0.9,
@@ -44,12 +44,17 @@ const CREW := {
 		"blurb": "The diligent one. Small, quick spells, and everyone standing near her works faster. Charlotte most of all.",
 		"lines": ["I wrote it down for you.", "Charlotte, your sleeve's on fire.", "Diligence is a kind of magic.", "Page forty, paragraph two."],
 		"up_lines": ["I've started a second notebook.", "Appendix added. You're welcome."]},
+	"mara": {"name": "Mara", "role": "Stomps the ground", "cost": 60, "up": [55, 80],
+		"range": [95.0, 105.0, 118.0], "period": [2.8, 2.5, 2.2], "calm": [10.0, 15.0, 22.0],
+		"blurb": "Very keen. Brings the hammer down next to the route: every creature close by loses a little shine and stops for a moment, startled. Best where the route bends.",
+		"lines": ["Me! Me! Pick me!", "Do it again!", "I hit the ground. The ground was in the way.", "Did you see that?!"],
+		"up_lines": ["Bigger stomp! Watch this!", "I'm ACTUALLY trying now!"]},
 }
 # Crew talk on the "map is quiet" card between maps (index = map just finished). {n} = guests so far.
 const MAP_TALKS := [
 	[["laura", "{n} guests so far. Logged, of course."], ["nero", "Can we nap before the next one?"], ["charlotte", "You napped the whole time."]],
 	[["aria", "The ship's getting full! I love it!"], ["zephir", "The Pumphouse next. I could rewind us past it. I won't."], ["lucene", "I've packed extra notebooks. Just in case."]],
-	[["charlotte", "Water. My least favourite element."], ["lucene", "Your flame did fine, Charlotte. Half fine."], ["nero", "The Hollow's next. Something big is sleeping down there."]],
+	[["charlotte", "Water. My least favourite element."], ["lucene", "Your flame did fine, Charlotte. Half fine."], ["nero", "The Hollow's next. Something big is sleeping down there."], ["mara", "Can I hit it? Can I? Gently?"]],
 ]
 # The last coax picks a habit (names per crew): reach = +20% range, pace = +25% speed.
 const HABIT_REACH := 1.2
@@ -61,7 +66,14 @@ const HABITS := {
 	"zephir": {"reach": "Long memory", "pace": "Quick rewind"},
 	"aria": {"reach": "Brighter lantern", "pace": "Faster pitch"},
 	"lucene": {"reach": "Louder reading", "pace": "Shorthand"},
+	"mara": {"reach": "Running jump", "pace": "Again! Again!"},
 }
+# Finds on the road between maps (canon Weary Reach items). Pick one.
+const FINDS := [
+	{"id": "jam", "name": "A Jar of Moonberry Jam", "what": "+60 Favours. Everyone is in a better mood."},
+	{"id": "pearl", "name": "A Moss Pearl", "what": "Clears 5 Mess. Laura polishes the doorframe with it."},
+	{"id": "oil", "name": "A Tin of Lamp Oil", "what": "Hedda's. Brighter lamps: shining creatures walk 12% slower on the next map."},
+]
 const LEVEL_NAMES := ["Lazy", "Mildly bothered", "Actually trying"]
 
 # Fauna of the Weary Reach under the Creep's gold shine.
@@ -80,7 +92,7 @@ const FAUNA := {
 		"trait": "Glows back: regains shine when nobody is talking to it."},
 	"drip": {"name": "Tap Drip", "shine": 30.0, "speed": 62.0, "favours": 2, "h": 46.0,
 		"trait": "Damp: Charlotte's flame only half works on it. Comes in puddles."},
-	"leech": {"name": "The Stamina Leech", "shine": 2700.0, "speed": 20.0, "favours": 0, "h": 104.0, "boss": true,
+	"leech": {"name": "The Stamina Leech", "shine": 3000.0, "speed": 20.0, "favours": 0, "h": 104.0, "boss": true,
 		"trait": "Drains every crew member near it to half speed. Except Charlotte, who has nothing to drink."},
 }
 

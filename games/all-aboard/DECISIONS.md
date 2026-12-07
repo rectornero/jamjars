@@ -60,6 +60,13 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - **Double Shift was unbeatable** (the Leech scaled with the full x1.2). Now the Leech scales by the square root of the shift, and its shine went to 2700 to match the stronger crew (habits, one more map of favours). Sim, 12 runs: Calm 100%, Standard 100%, Double 75% cleared (bot places well; people will find it harder). Shore leave extra favours 100/150/550.
 - **Juice**: wave banners, the Leech gets its own banner and a shake, small shake when a creature barges in, gold sparks when one calms, gold rings at the door when guests board. Shake is off with Reduce motion.
 
+## v0.5 calls (Claude, 7 Dec ~17:15 UTC; Nero: "Can't we improve content too?")
+
+- **Mara joins** as a 7th crew member: hammer stomp, every creature close by loses a little shine and stops, startled. Lines from her canon voice ("Me! Me! Pick me!", "Do it again!"). Habits Running jump / Again! Again!. v3 redesign sprite, Tsuyuki credit extended to her.
+- **Road finds** between maps, pick one: A Jar of Moonberry Jam (+60 Favours), A Moss Pearl (-5 Mess), A Tin of Lamp Oil (Hedda's; shining creatures 12% slower for the next map). All three are canon Weary Reach finds from Starchasers.
+- Leech shine 3000 to match the extra crew member. Sim, 8 runs: Calm 100%, Standard 100%, Double 75%. Shore leave Mossway extra favours 200 (Double was 3%).
+- Fixes from the test thread (Test and polish All Aboard): Shore leave shows all four maps; shore wave numbers count within the map; buttons never take focus, so Space only calls the wave; DejaVu Sans fallback so the stall's rarity shapes show on the web build; Lumens saved to user:// on web (kit fix, also in kit/); Give up pays no notes; Settings > Back unpauses; Leech calm burst at the Leech; wrong-spot sound. tests/qa.gd merged from that thread (146 checks pass).
+
 ## Scope (JJ rule)
 
 - **Nero, 7 Dec 12:26:** focused scope; extend only if the jar succeeds.

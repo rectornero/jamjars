@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays a whole run through main.gd (screens, map changes, ending) fast: godot --headless --path . -s tests/flow.gd
+## Plays a whole run through main.gd (screens, map changes, ending): xvfb-run godot --path . -s tests/flow.gd [-- god]
 var main
 func _init() -> void:
 	main = load("res://main.tscn").instantiate()
@@ -19,6 +19,8 @@ func _run() -> void:
 	while main.screen in ["play"] and frames < 60000:
 		frames += 1
 		var g = main.game
+		if "god" in OS.get_cmdline_user_args():
+			g.mess = 0   # smoke-test every map and the ending, whatever the bot's placing
 		var k := 0
 		for id in ["nero", "laura", "charlotte", "zephir", "aria", "lucene"]:
 			if not g.crew[id].placed and g.favours >= g.hire_cost(id):
@@ -30,7 +32,7 @@ func _run() -> void:
 			if g.upgrade_cost(id) > 0 and g.favours > g.upgrade_cost(id) + 30: g.upgrade(id)
 		if main.hud.has("overlay") and main.hud.overlay.visible:
 			print("map done ", g.map_i, " aboard ", g.aboard, " mess ", g.mess)
-			g.start_map(g.map_i + 1); main._enter_map()
+			g.start_map(g.map_i + 1); g.take_find("jam"); main._enter_map()
 		elif g.can_start_wave():
 			main._call_wave()
 		await process_frame
