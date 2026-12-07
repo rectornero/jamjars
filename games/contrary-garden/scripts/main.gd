@@ -3,6 +3,9 @@ extends Control
 
 const D := preload("res://scripts/data.gd")
 const GardenT := preload("res://scripts/garden.gd")
+const BotT := preload("res://scripts/bot.gd")
+const PL := preload("res://scripts/plant_lines.gd")
+const L := preload("res://scripts/lines.gd")
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
 const C_SKY := Color("#e9dcf2")
@@ -34,7 +37,17 @@ var hover := Vector2i(-1, -1)
 var mode_gentle := false
 var reduce_motion := false
 var history: Array = []
-var save := {"discovered": {}, "unlocked": D.STARTER_SPECIES.duplicate(), "greenhouse": false, "years": 0, "wins": 0}
+var save := {"discovered": {}, "unlocked": D.STARTER_SPECIES.duplicate(), "greenhouse": false, "years": 0, "wins": 0,
+	"best_touches": 0, "devotion": 0, "tends": 0, "rituals": [], "perfect": false, "perfect_grown": false}
+var oath := false             # Oath of Hurt (harder)
+var ghost := false            # Ghost Year: the bot plays, you watch
+var ghost_t := 0.0
+var bot
+var fast := false             # fast nights: shows run three times quicker
+var marks := {}               # Shed planning marks: cell -> 1 skull, 2 heart, 3 cross
+var listen_k := 0
+var herb_sp := "daisy"
+var sil := false              # draw plants as black silhouettes (unknown Herbarium forms)
 
 # effects
 var fx: Array = []
@@ -61,6 +74,18 @@ var pending_fights: Array = []
 # ui nodes
 var btns := {}
 var seed_btns := {}
+var seed_flow: HFlowContainer
+var seed_keys := ""
+var end_btn: Button
+var listen_btn: Button
+var herb_draw: Control
+var herb_text: RichTextLabel
+var perfect_root: Control
+var perfect_draw: Control
+var perfect_lbl: RichTextLabel
+var perfect_btns: VBoxContainer
+var tend_hold := 0.0
+var holding := false
 var abstain_btn: Button
 var undo_btn: Button
 var info: RichTextLabel
@@ -161,6 +186,11 @@ func _button(parent: Node, text: String, size: int = 22) -> Button:
 	b.add_theme_stylebox_override("hover", hv)
 	b.add_theme_stylebox_override("pressed", pr)
 	b.add_theme_stylebox_override("focus", hv)
+	var ds := sb.duplicate()
+	ds.bg_color = Color("#d9d2e3", 0.55)
+	ds.border_color = Color(C_INK, 0.4)
+	b.add_theme_stylebox_override("disabled", ds)
+	b.add_theme_color_override("font_disabled_color", Color(C_INK_SOFT, 0.8))
 	parent.add_child(b)
 	return b
 
@@ -185,7 +215,7 @@ func _build_ui() -> void:
 	add_child(ui_root)
 
 	var panel := VBoxContainer.new()
-	panel.position = Vector2(730, 86)
+	panel.position = Vector2(730, 84)
 	panel.size = Vector2(530, 620)
 	panel.add_theme_constant_override("separation", 8)
 	ui_root.add_child(panel)
@@ -197,21 +227,16 @@ func _build_ui() -> void:
 	panel.add_child(grid)
 	for k in D.GESTURE_ORDER:
 		var b := _button(grid, D.GESTURES[k].label, 22)
-		b.custom_minimum_size = Vector2(170, 44)
+		b.custom_minimum_size = Vector2(170, 38)
 		b.tooltip_text = D.GESTURES[k].help
 		b.pressed.connect(_pick_gesture.bind(k))
 		btns[k] = b
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	panel.add_child(row)
-	_label(row, "Seed:", rocker, 17, C_INK_SOFT)
-	for sp in D.SPECIES_ORDER:
-		var b := _button(row, sp.capitalize(), 15)
-		b.add_theme_font_override("font", rocker)
-		b.custom_minimum_size = Vector2(0, 34)
-		b.pressed.connect(_pick_seed.bind(sp))
-		seed_btns[sp] = b
+	seed_flow = HFlowContainer.new()
+	seed_flow.custom_minimum_size = Vector2(530, 0)
+	seed_flow.add_theme_constant_override("h_separation", 4)
+	seed_flow.add_theme_constant_override("v_separation", 4)
+	panel.add_child(seed_flow)
 
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 6)
@@ -227,26 +252,41 @@ func _build_ui() -> void:
 	fire.set_corner_radius_all(4)
 	abstain_btn.add_theme_stylebox_override("normal", fire)
 	abstain_btn.add_theme_color_override("font_color", C_EMBER)
+	end_btn = _button(row2, "End the day", 18)
+	end_btn.custom_minimum_size = Vector2(130, 50)
+	end_btn.tooltip_text = "Done for today. Nightfall: the Struggle, thirst, anthems, evolutions. (Enter)"
+	end_btn.pressed.connect(_end_day)
 	undo_btn = _button(row2, "Undo", 18)
-	undo_btn.custom_minimum_size = Vector2(90, 50)
+	undo_btn.custom_minimum_size = Vector2(70, 50)
 	undo_btn.pressed.connect(_undo)
-	var herb := _button(row2, "Herbarium", 18)
-	herb.custom_minimum_size = Vector2(140, 50)
+	var row3 := HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 6)
+	panel.add_child(row3)
+	_label(row3, "The Shed (free):", rocker, 16, C_INK_SOFT)
+	listen_btn = _button(row3, "Listen", 17)
+	listen_btn.tooltip_text = "Free and unlimited: click a plant to hear what it thinks of you. Touches nothing. (L)"
+	listen_btn.pressed.connect(_pick_gesture.bind("listen"))
+	var herb := _button(row3, "Herbarium", 17)
+	herb.tooltip_text = "Every species, its forms, trait, wild riddle and anthem. (H)"
 	herb.pressed.connect(_show_herbarium)
+	var mk := _label(row3, "right-click: mark", body, 12, C_INK_SOFT)
+	mk.tooltip_text = "Right-click a square to pin a planning mark (skull, heart, cross). Marks change nothing."
+	mk.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	info = _rich(panel, 15)
+	info = _rich(panel, 14)
 	info.custom_minimum_size = Vector2(530, 96)
 	side = _rich(panel, 14)
 	side.custom_minimum_size = Vector2(530, 60)
 	offer_box = HBoxContainer.new()
 	offer_box.add_theme_constant_override("separation", 6)
 	panel.add_child(offer_box)
-	dispatch_lbl = _rich(panel, 15)
-	dispatch_lbl.custom_minimum_size = Vector2(530, 100)
+	dispatch_lbl = _rich(panel, 14)
+	dispatch_lbl.custom_minimum_size = Vector2(530, 80)
 
 	_build_title()
 	_build_end()
 	_build_herbarium()
+	_build_perfect()
 	top = Control.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -255,7 +295,7 @@ func _build_ui() -> void:
 
 func _overlay_root() -> Control:
 	var r := ColorRect.new()
-	r.color = Color(0.11, 0.05, 0.14, 0.88)
+	r.color = Color(0.11, 0.05, 0.14, 0.95)
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(r)
@@ -282,6 +322,21 @@ func _build_title() -> void:
 	b1.pressed.connect(_start.bind(false))
 	var b2 := _button(v, "Begin the year (Gentle: undo allowed)", 22)
 	b2.pressed.connect(_start.bind(true))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	var gy := _button(row, "Watch a Ghost Year", 18)
+	gy.tooltip_text = "A careful ghost gardener plays a whole year in about a minute. Press F for faster, click to stop. Nothing it finds is saved."
+	gy.pressed.connect(_start_ghost)
+	var pp := _button(row, "The Perfect Plant", 18)
+	pp.tooltip_text = "Optional. One pot that loves being touched. It does nothing."
+	pp.pressed.connect(_show_perfect)
+	var oa := CheckButton.new()
+	oa.text = "Swear the Oath of Hurt (2 Abstains a season, crueller summer and winter)"
+	oa.add_theme_color_override("font_color", Color("#ffb38a"))
+	oa.toggled.connect(func(on): oath = on)
+	v.add_child(oa)
 	var gh := CheckButton.new()
 	gh.text = "Open the greenhouse (unlock every seed and form now)"
 	gh.button_pressed = save.greenhouse
@@ -295,7 +350,7 @@ func _build_title() -> void:
 	v.add_child(rm)
 	var how := _rich(v, 14)
 	how.add_theme_color_override("default_color", Color("#e9dcf2"))
-	how.text = "[center]Each day you must make one gesture. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season.[/center]"
+	how.text = "[center]Each day you must make one gesture, and may make two more (Encores) if you cannot help yourself. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season. Flowers never fight: left alone in bloom they play anthems for the plants beside them, and breed them into hybrids.[/center]"
 
 func _build_end() -> void:
 	end_root = _overlay_root()
@@ -304,6 +359,193 @@ func _build_end() -> void:
 func _build_herbarium() -> void:
 	herb_root = _overlay_root()
 	herb_root.visible = false
+	var v: VBoxContainer = herb_root.get_child(0).get_child(0)
+	v.custom_minimum_size = Vector2(1180, 0)
+	var t := _label(v, "The Herbarium", metal, 48, Color("#f1d6ff"))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var tabs := HFlowContainer.new()
+	tabs.alignment = FlowContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("h_separation", 4)
+	tabs.add_theme_constant_override("v_separation", 4)
+	v.add_child(tabs)
+	for sp in D.SPECIES_ORDER + ["crosses"]:
+		var b := _button(tabs, "Hybrids" if sp == "crosses" else D.SPECIES[sp].common.capitalize(), 15)
+		b.add_theme_font_override("font", rocker)
+		b.pressed.connect(func(): herb_sp = sp; _fill_herbarium())
+	herb_draw = Control.new()
+	herb_draw.custom_minimum_size = Vector2(1180, 230)
+	herb_draw.draw.connect(_draw_herb)
+	v.add_child(herb_draw)
+	herb_text = _rich(v, 15)
+	herb_text.add_theme_color_override("default_color", Color("#f3e8f7"))
+	herb_text.custom_minimum_size = Vector2(1100, 0)
+	var b := _button(v, "Close", 20)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func(): herb_root.visible = false)
+
+# ================================================================= the Perfect Plant
+# Optional meme grind (Nero 7 Dec; research page section XI). It grows only while you tend it:
+# no timers, no growth while away, no streaks, no reminders, nothing for sale, no chance,
+# no effect on runs. "Open the greenhouse" offers "Perfect it now"; only a hand-tended one gets the Grown seal.
+
+const RITUALS := [
+	["Hum at it", 30, 2], ["Compliment its thorns", 250, 3], ["Polish every leaf", 2000, 3],
+	["Sing it a power ballad", 15000, 4], ["Light forty candles", 120000, 4], ["Kneel in reverent silence", 1000000, 5],
+	["Write it a sonnet", 8000000, 5], ["Hire a choir of goats", 60000000, 6], ["Name a moon after it", 400000000, 6],
+]
+const PERFECTION := 1000000000
+
+func _build_perfect() -> void:
+	perfect_root = _overlay_root()
+	perfect_root.visible = false
+	var v: VBoxContainer = perfect_root.get_child(0).get_child(0)
+	v.custom_minimum_size = Vector2(1100, 0)
+	var t := _label(v, "The Perfect Plant", metal, 52, Color("#f1d6ff"))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	v.add_child(row)
+	perfect_draw = Control.new()
+	perfect_draw.custom_minimum_size = Vector2(600, 420)
+	perfect_draw.mouse_filter = Control.MOUSE_FILTER_STOP
+	perfect_draw.draw.connect(_draw_perfect)
+	perfect_draw.gui_input.connect(_perfect_input)
+	perfect_draw.tooltip_text = "Click, tap or hold to tend. It loves it. It is the only one that does."
+	row.add_child(perfect_draw)
+	perfect_btns = VBoxContainer.new()
+	perfect_btns.add_theme_constant_override("separation", 4)
+	row.add_child(perfect_btns)
+	perfect_lbl = _rich(v, 15)
+	perfect_lbl.add_theme_color_override("default_color", Color("#f3e8f7"))
+	perfect_lbl.custom_minimum_size = Vector2(1100, 0)
+	var b := _button(v, "Leave it be", 20)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func(): perfect_root.visible = false; holding = false; _write_save())
+
+func _show_perfect() -> void:
+	perfect_root.visible = true
+	_fill_perfect()
+
+func _perfect_mult() -> int:
+	var m := 1
+	for i in save.rituals.size():
+		m *= RITUALS[save.rituals[i]][2]
+	return m
+
+func _fill_perfect() -> void:
+	for ch in perfect_btns.get_children():
+		ch.queue_free()
+	_label(perfect_btns, "Rituals (paid in Devotion)", rocker, 18, C_EMBER)
+	for i in RITUALS.size():
+		var r: Array = RITUALS[i]
+		var owned: bool = i in save.rituals
+		var b := _button(perfect_btns, ("%s  x%d" % [r[0], r[2]]) + ("   (done)" if owned else "   %s" % _num(r[1])), 15)
+		b.add_theme_font_override("font", rocker)
+		b.disabled = owned or save.devotion < r[1] or (i > 0 and not (i - 1) in save.rituals)
+		b.pressed.connect(func():
+			if save.devotion >= r[1] and not i in save.rituals:
+				save.devotion -= r[1]
+				save.rituals.append(i)
+				_sfx("chord")
+				_fill_perfect())
+	if save.greenhouse and not save.perfect:
+		var pn := _button(perfect_btns, "Perfect it now (greenhouse)", 15)
+		pn.pressed.connect(func(): save.tends = PERFECTION; save.perfect = true; _write_save(); _fill_perfect())
+	_perfect_text()
+
+func _perfect_text() -> void:
+	var d := _digits()
+	var line := ""
+	if d >= 1:
+		line = PL.PERFECT_PLANT[mini(d, PL.PERFECT_PLANT.size()) - 1]
+	if save.perfect:
+		line = PL.PERFECT_PLAQUE + ("   [b]GROWN[/b] (tended by hand)" if save.perfect_grown else "")
+	perfect_lbl.text = "[center]Tends: [b]%s[/b]   ·   Devotion: [b]%s[/b]   ·   each tend x%d   ·   Perfection at %s\n[i]%s[/i]\nIt grows only while you tend it. No timers, nothing while you are away, nothing for sale, no effect on any garden.[/center]" % [_num(save.tends), _num(save.devotion), _perfect_mult(), _num(PERFECTION), line]
+
+func _num(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
+
+func _digits() -> int:
+	return int(floor(log(maxf(1.0, float(save.tends))) / log(10.0)))
+
+func _tend(times: int = 1) -> void:
+	if save.perfect:
+		return
+	var before := _digits()
+	var add := _perfect_mult() * times
+	save.tends = mini(PERFECTION, save.tends + add)
+	save.devotion += add
+	if save.tends >= PERFECTION:
+		save.perfect = true
+		save.perfect_grown = true
+		_sfx("riff")
+		_kick(18)
+		_flash(C_SPECTRE, 0.6)
+		_write_save()
+		_fill_perfect()
+	elif _digits() > before:
+		_sfx("slam")
+		_kick(10)
+		_burst(Vector2(640, 330), "ember", 40)
+		_fill_perfect()
+	else:
+		_perfect_text()
+	var pc := perfect_draw.global_position + Vector2(300, 220)
+	_burst(pc + Vector2(randf_range(-30, 30), randf_range(-60, 0)), "spark", 3, C_LILAC)
+
+func _perfect_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		holding = e.pressed
+		if e.pressed:
+			_tend()
+			tend_hold = 0.0
+		else:
+			_write_save()
+	elif e is InputEventScreenTouch:
+		holding = e.pressed
+		if e.pressed:
+			_tend()
+
+func _draw_perfect() -> void:
+	cv = perfect_draw
+	var d := _digits()
+	var base := Vector2(300, 380)
+	# the pot: black, riveted, with a plaque
+	var pot := PackedVector2Array([base + Vector2(-70, -40), base + Vector2(70, -40), base + Vector2(52, 30), base + Vector2(-52, 30)])
+	cv.draw_colored_polygon(pot, C_INK)
+	for i in 5:
+		cv.draw_circle(base + Vector2(-50 + i * 25, -30), 3, Color("#c8c2cf"))
+	cv.draw_rect(Rect2(base + Vector2(-34, -16), Vector2(68, 22)), Color("#c8c2cf"))
+	cv.draw_string(rocker, base + Vector2(-30, 0), "PERFECT" if save.perfect else "PLANT", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+	var c := {"species": "daisy", "graft": "", "form": "S" if d < 1 else ("B" if d < 3 else "BF"), "scars": mini(3, d / 3), "still": 0, "type": "plant"}
+	var sc := 1.6 + d * 0.22
+	var top := base + Vector2(0, -40 - (16.0 + 28.0) * sc)
+	# moons orbit from 10^6, a fire ring from 10^4, extra horns every power of ten
+	if d >= 4:
+		for i in 14:
+			var a := float(i) / 14 * TAU + t_total
+			var p := top + Vector2.from_angle(a) * (90 + d * 6)
+			cv.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 0), p + Vector2(0, -18), p + Vector2(5, 0)]), Color(C_EMBER, 0.8))
+	if d >= 6:
+		for i in d - 5:
+			var a := t_total * 0.6 + i * TAU / maxf(1, d - 5)
+			var mp := top + Vector2.from_angle(a) * Vector2(150, 60)
+			cv.draw_circle(mp, 10, Color("#f4f6fb"))
+			cv.draw_circle(mp + Vector2(4, -2), 9, Color(0.11, 0.05, 0.14))
+	for i in mini(d, 9):
+		var dir := 1.0 if i % 2 == 0 else -1.0
+		var h0 := top + Vector2(dir * (14 + i * 5), -6 - i * 3)
+		cv.draw_colored_polygon(PackedVector2Array([h0, h0 + Vector2(dir * 14, -22 - i * 2), h0 + Vector2(dir * 4, -4)]), Color("#efe6d6"))
+	var bounce := 1.0 if not holding else 1.0 - absf(sin(t_total * 18.0)) * 0.05
+	_draw_plant(base + Vector2(0, -40), c, sc * bounce, sin(t_total * 2.0) * 0.05)
+	if save.perfect:
+		var w := metal.get_string_size("PERFECT", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+		cv.draw_string(metal, Vector2(300 - w / 2, 70), "PERFECT", HORIZONTAL_ALIGNMENT_LEFT, -1, 64, C_EMBER)
 
 # ================================================================= flow
 
@@ -320,8 +562,11 @@ func _start(gentle: bool) -> void:
 	g = GardenT.new()
 	g.discovered = save.discovered.duplicate()
 	frosted = false
-	g.setup(randi() % 1000000, _unlocked())
+	ghost = false
+	marks.clear()
+	g.setup(randi() % 1000000, _unlocked(), oath)
 	history.clear()
+	gesture = "baptise"
 	seed_species = "daisy"
 	title_root.visible = false
 	ui_root.visible = true
@@ -329,6 +574,27 @@ func _start(gentle: bool) -> void:
 	_sfx("slam")
 	_burst(PLOT + Vector2(CELL * 3, CELL * 3), "lightning", 1)
 	_refresh()
+
+func _start_ghost() -> void:
+	_start(false)
+	ghost = true
+	bot = BotT.new()
+	bot.greedy = true
+	g.discovered = {}
+	_toast("A Ghost Year. A careful dead gardener plays; you watch. F: faster. Click or Esc: stop.")
+
+func _ghost_step() -> void:
+	var made: Array = bot.play_day(g)
+	if made.is_empty():
+		_abstain_fx()
+	else:
+		for m in made:
+			var center := PLOT + Vector2(m.p) * CELL + Vector2(CELL, CELL) / 2
+			_burst(center, "spark", 10, C_EMBER)
+			for q in g.ripple_squares(m.g, m.p):
+				bang[q] = 0.35
+		_stamp(D.GESTURES[made[-1].g].label)
+	_after_night()
 
 func _pick_gesture(k: String) -> void:
 	gesture = k
@@ -372,13 +638,28 @@ func _gui_input(e: InputEvent) -> void:
 		if p != hover:
 			hover = p
 			_refresh()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+		var p := _cell_at(e.position)
+		if p.x >= 0:
+			marks[p] = (marks.get(p, 0) + 1) % 4
+			if marks[p] == 0:
+				marks.erase(p)
+			queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if ghost:
+			ghost = false
+			_toast("The ghost stops. The garden is yours now, for what it's worth. Nothing it found was saved.")
+			_refresh()
+			return
 		if not anim_queue.is_empty():
 			anim_queue.pop_front()
 			anim_t = 0.0
 			return
 		var p := _cell_at(e.position)
 		if p.x < 0:
+			return
+		if gesture == "listen":
+			_listen(p)
 			return
 		var why := g.can_do(gesture, p, seed_species)
 		if why != "":
@@ -391,8 +672,13 @@ func _gui_input(e: InputEvent) -> void:
 		history.append(snap)
 		for q in g.ripple_squares(gesture, p):
 			bang[q] = 0.35
-		_stamp(D.GESTURES[gesture].label)
-		_react("raise" if gesture == "stone" else gesture)
+		if g.gestures_today >= 2:
+			_encore_fx(g.gestures_today, center)
+		else:
+			_stamp(D.GESTURES[gesture].label)
+			_react("raise" if gesture == "stone" else gesture)
+		if gesture == "sow" and g.seeds.get(seed_species, 0) <= 0:
+			gesture = "baptise"
 		if g.gestures_today >= GardenT.MAX_GESTURES:
 			_note_fights()
 			g.end_day()
@@ -403,8 +689,25 @@ func _gui_input(e: InputEvent) -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
 		return
-	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax"}
-	if keys.has(e.keycode):
+	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax", KEY_L: "listen"}
+	if e.keycode == KEY_F:
+		fast = not fast
+		_toast("Fast nights on." if fast else "Fast nights off.")
+		return
+	if e.keycode == KEY_ESCAPE and ghost:
+		ghost = false
+		_refresh()
+		return
+	if ghost:
+		return
+	if e.keycode == KEY_H:
+		if herb_root.visible:
+			herb_root.visible = false
+		else:
+			_show_herbarium()
+	elif e.keycode == KEY_ENTER or e.keycode == KEY_E:
+		_end_day()
+	elif keys.has(e.keycode):
 		_pick_gesture(keys[e.keycode])
 	elif e.keycode == KEY_A:
 		_do_abstain()
@@ -413,6 +716,28 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	elif e.keycode == KEY_SPACE and not anim_queue.is_empty():
 		anim_queue.pop_front()
 		anim_t = 0.0
+
+func _listen(p: Vector2i) -> void:
+	var c := g.at(p)
+	if c.type == "grave":
+		_toast("The grave of the %s says nothing. It has said everything it needed to.\n%s" % [c.name, c.epitaph])
+		return
+	if c.type != "plant":
+		_toast("You listen to the %s. It is %s." % ["stone" if c.type == "stone" else "soil", "smug" if c.type == "stone" else "waiting"])
+		return
+	listen_k += 1
+	_toast("%s: \"%s\"" % [GardenT.form_name(c), g.plant_talk(p, listen_k)])
+	bang[p] = 0.35
+	if listen_k % 4 == 0:
+		_react("listen")
+
+func _encore_fx(n: int, at: Vector2) -> void:
+	_stamp("ENCORE!" if n == 3 else "ENCORE")
+	_kick(8 if n == 3 else 4)
+	if n == 3:
+		_sfx("riff")
+		fx.append({"kind": "firering", "pos": at, "vel": Vector2.ZERO, "life": 0.9, "max": 0.9, "size": 50.0, "col": C_EMBER})
+	_react("encore")
 
 func _note_fights() -> void:
 	pending_fights = g.contests()
@@ -433,21 +758,44 @@ func _after_night() -> void:
 		var c := PLOT + Vector2(d.pos) * CELL + Vector2(CELL, CELL) / 2
 		_burst(c, "smoke", 14)
 		_burst(c, "shard", 10)
+	# anthems: rings from each playing flower to the plants it lifts
+	var order := 0
+	for a in g.anthems:
+		var fc := PLOT + Vector2(a.pos) * CELL + Vector2(CELL, CELL) / 2
+		var ac: Color = {"amp_lily": C_LILAC, "riot_poppy": C_EMBER, "hush_tulip": C_SPECTRE, "ballad_iris": C_VOID, "requiem_orchid": Color("#efe3d3")}.get(a.species, C_LILAC)
+		for q in g.anthem_targets(a.pos):
+			var qc := PLOT + Vector2(q) * CELL + Vector2(CELL, CELL) / 2
+			fx.append({"kind": "ring", "pos": qc, "vel": Vector2.ZERO, "life": 0.5, "max": 0.5, "size": 28.0, "col": ac, "delay": order * 0.06})
+			order += 1
+		_burst(fc, "ember" if a.species == "riot_poppy" else "spark", 6, ac)
+	# breeding: pollen arcs and a seed meteor
+	for x in g.crosses:
+		var fc := PLOT + Vector2(x.pos) * CELL + Vector2(CELL, CELL) / 2
+		_burst(fc, "spark", 18, D.SPECIES[x.flower].petal)
+		fx.append({"kind": "meteor", "pos": fc + Vector2(-30, -130), "vel": Vector2(100, 433), "life": 0.3, "max": 0.3, "size": 4.0, "col": C_EMBER, "delay": 0.3})
+		_kick(2)
+		var parts: PackedStringArray = x.key.split("+")
+		var tl: String = PL.CROSS_LINES[(g.day + parts.size()) % PL.CROSS_LINES.size()]
+		_toast(tl.format({"flower": GardenT.form_name(g.at(x.pos)), "a": D.SPECIES[parts[0]].common, "b": D.SPECIES[parts[1]].common, "hybrid": x.name}) + "\nA %s seed is in your bag." % x.name)
+		if x.first and not ghost:
+			save.discovered[x.name] = true
+		_react("pollinate")
 	for ev in g.events:
 		anim_queue.append(ev)
-		if ev.first:
+		if ev.first and not ghost:
 			save.discovered[ev.name] = true
-			# discovering a final form unlocks the next species for good
-			if ev.form.ends_with("F"):
-				for sp in D.SPECIES_ORDER:
+			# a first final or wild form unlocks the next species for good
+			if ev.form.ends_with("F") or ev.form == "W":
+				for sp in D.UNLOCK_ORDER:
 					if not sp in save.unlocked:
 						save.unlocked.append(sp)
-						_toast("New seed unlocked forever: %s." % sp)
+						_toast("New seed unlocked forever: %s." % D.SPECIES[sp].common)
 						break
 	if not g.events.is_empty():
 		anim_t = 0.0
 		_sfx("riff")
-		_react("evolve")
+		var ev0: Dictionary = g.events[0]
+		_react("wild" if ev0.get("wild", false) else ("bloom" if ev0.form == "BL" else "evolve"))
 	elif not g.deaths.is_empty():
 		_react("death")
 	if g.day_in_season() == 1 and g.day > 1:
@@ -455,10 +803,16 @@ func _after_night() -> void:
 	elif not g.over:
 		_burst(Vector2(randf_range(760, 1240), 30), "lightning", 1)
 		_kick(3)
-	if g.over:
+	if g.over and ghost:
+		_sfx("frost")
+		_frost_fx()
+		_show_end_later()
+	elif g.over:
 		save.years += 1
 		if g.won:
 			save.wins += 1
+			if save.best_touches == 0 or g.touches < save.best_touches:
+				save.best_touches = g.touches
 		_write_save()
 		_sfx("frost")
 		_frost_fx()
@@ -478,49 +832,138 @@ func _show_end() -> void:
 	for ch in end_root.get_child(0).get_child(0).get_children():
 		ch.queue_free()
 	var v: VBoxContainer = end_root.get_child(0).get_child(0)
-	var t := _label(v, "The Commission Stands" if g.won else "The Frost Has Spoken", metal, 60, C_EMBER if g.won else Color("#cfe3ff"))
+	v.custom_minimum_size = Vector2(1000, 0)
+	var head := "The Commission Stands" if g.won else "The Frost Has Spoken"
+	if ghost:
+		head = "The Ghost's Year Ends"
+	var t := _label(v, head, metal, 56, C_EMBER if g.won else Color("#cfe3ff"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var alive := 0
-	var grand := 0
-	var graves := 0
-	for c in g.cells:
-		if c.type == "plant":
-			alive += 1
-			if GardenT.stage(c) == 2:
-				grand += 1
-		elif c.type == "grave":
-			graves += 1
-	var r := _rich(v, 18)
-	r.add_theme_color_override("default_color", Color("#f3e8f7"))
-	var verdict := "Every living thing in your garden fought and lived. The Skulled Ones call you, with great disgust, a Master Caretaker." if (alive > 0 and graves == 0) else ("The Gods of Death nod, slowly." if g.won else "The Gods of Death are not angry. Only disappointed.")
-	r.text = "[center]Commission: [b]%s[/b] %s\nSurvivors: %d   Final forms: %d   Graves: %d\n\n%s\n\nYear code: %d · Years tended: %d · Commissions won: %d[/center]" % [g.commission.name, "survived the Frost." if g.won else "did not survive.", alive, grand, graves, verdict, g.seed_code, save.years, save.wins]
-	var b := _button(v, "Begin another year", 26)
+	var r: Dictionary = g.result()
+	var stamp_k := "MEDDLER"
+	if g.touches < 30:
+		stamp_k = "UNTOUCHED"
+	elif g.touches < 45:
+		stamp_k = "HANDS OF STONE"
+	elif g.touches < 60:
+		stamp_k = "ASCETIC"
+	var st := _label(v, "%d TOUCH%s · %s" % [g.touches, "" if g.touches == 1 else "ES", stamp_k], metal, 34, C_BLOOD if stamp_k == "MEDDLER" else Color("#f1d6ff"))
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rr := _rich(v, 16)
+	rr.add_theme_color_override("default_color", Color("#f3e8f7"))
+	var txt := "[center]Commission: [b]%s[/b] %s\nSurvivors %d · Final forms %d · Wild forms %d · Graves %d · Abstains %d%s\n[i]%s[/i]\n\n" % [
+		g.commission.name, "survived the Frost." if g.won else "did not survive.", r.alive, r.grand, r.wild, r.graves, g.abstained,
+		"  · Oath of Hurt" if g.oath else "", PL.TOUCH_STAMPS.get(stamp_k, "")]
+	# the three judges, each with their own taste
+	var scores := {
+		"vorga": 2 if r.scars >= 6 else (1 if r.scars >= 2 else 0),
+		"hush": 2 if r.unbeaten >= 2 else (1 if r.unbeaten == 1 else 0),
+		"seldom": 2 if (r.wild > 0 or "(" in r.rarest) else (1 if r.grand > 0 else 0),
+	}
+	for id in ["vorga", "hush", "seldom"]:
+		var j: Dictionary = L.JUDGES[id]
+		var lvl: String = ["low", "mid", "high"][scores[id]]
+		var lines: Array = j.get(lvl, [""])
+		txt += "[b]%s[/b] [color=#ffb38a](%s)[/color]\n\"%s\"\n" % [L.SPEAKERS[id].name, j.taste, lines[g.seed_code % lines.size()]]
+	var verdict := "Every living thing in your garden fought and lived. The Skulled Ones call you, with great disgust, a Master Caretaker." if (r.alive > 0 and r.graves == 0 and g.won) else ""
+	if verdict != "":
+		txt += "\n[b]%s[/b]\n" % verdict
+	txt += "\nYear code %d · Years tended %d · Commissions won %d%s[/center]" % [g.seed_code, save.years, save.wins, (" · Fewest touches in a won year: %d" % save.best_touches) if save.best_touches > 0 else ""]
+	rr.text = txt
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	var b := _button(row, "Begin another year", 24)
 	b.pressed.connect(func(): end_root.visible = false; _start(mode_gentle))
-	var b2 := _button(v, "Back to the gate", 20)
+	var cp := _button(row, "Copy result card", 18)
+	cp.pressed.connect(func(): DisplayServer.clipboard_set(_result_card()); _toast("Result card copied. Paste it anywhere; it spoils nothing."))
+	var b2 := _button(row, "Back to the gate", 18)
 	b2.pressed.connect(func(): end_root.visible = false; _show_title())
 	end_root.visible = true
 	ui_root.visible = false
 
+## Spoiler-free text card (the Fence ring, cheap part only): skull pips per day.
+func _result_card() -> String:
+	var r: Dictionary = g.result()
+	var s := "Contrary Garden · year %d%s\n" % [g.seed_code, " · Oath of Hurt" if g.oath else ""]
+	s += "%s · %d touches · %d alive · %d final · %d wild · %d graves\n" % ["Commission stands" if g.won else "Commission failed", g.touches, r.alive, r.grand, r.wild, r.graves]
+	s += "The only enemy in this garden is the gardener."
+	return s
+
 func _show_herbarium() -> void:
-	for ch in herb_root.get_child(0).get_child(0).get_children():
-		ch.queue_free()
-	var v: VBoxContainer = herb_root.get_child(0).get_child(0)
-	var t := _label(v, "The Herbarium", metal, 54, Color("#f1d6ff"))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var r := _rich(v, 15)
-	r.add_theme_color_override("default_color", Color("#f3e8f7"))
-	var txt := "[center]"
-	for sp in D.SPECIES_ORDER:
-		var line := "[b]%s[/b]   " % sp.capitalize()
-		for k in ["S", "A", "B", "AF", "BF"]:
-			var n: String = D.SPECIES[sp].forms[k]
-			line += (n if (save.discovered.has(n) or save.greenhouse) else "? ? ?") + "   ·   "
-		txt += line.trim_suffix("   ·   ") + "\n"
-	txt += "\nUnknown forms show as ? ? ?. A riddle: adults turn by what stands beside them; final forms come only to the scarred.[/center]"
-	r.text = txt
-	var b := _button(v, "Close", 22)
-	b.pressed.connect(func(): herb_root.visible = false)
 	herb_root.visible = true
+	_fill_herbarium()
+
+func _known(n: String) -> bool:
+	return save.greenhouse or save.discovered.has(n) or (g != null and g.discovered.has(n) and not ghost)
+
+func _fill_herbarium() -> void:
+	herb_draw.queue_redraw()
+	if herb_sp == "crosses":
+		var txt := "[center][b]Hybrids[/b]: bred by flowers. A blooming flower left alone with two different adult plants beside it gives you one hybrid seed, once a season. The hybrid grows as the first plant, with the other's colours, the higher power, the lower thirst and [b]both[/b] traits.\n\n"
+		var found := 0
+		for i in D.PLANTS.size():
+			for j in range(i + 1, D.PLANTS.size()):
+				var key := D.cross_key(D.PLANTS[i], D.PLANTS[j])
+				var nm := D.cross_name(key)
+				var k := _known(nm)
+				if k:
+					found += 1
+				txt += "%s x %s = [b]%s[/b]      " % [D.PLANTS[i], D.PLANTS[j], nm if k else "? ? ?"]
+				if (j - i) % 3 == 0:
+					txt += "\n"
+		txt += "\n\n%d of 15 hybrids bred.[/center]" % found
+		herb_text.text = txt
+		return
+	var sp: Dictionary = D.SPECIES[herb_sp]
+	var txt := "[center][b]%s[/b] · common %s · %s\n" % [sp.forms.S, sp.common, sp.genre.to_lower()]
+	if sp.kind == "flower":
+		txt += "A flower. It never fights. Bud to bloom after %d still nights. Thirst %d.\n[b]Anthem, %s:[/b] %s Played every night it is left untouched; a touch silences it till dawn.\nIn bloom, it breeds two different adult plants beside it into a hybrid seed, once a season." % [sp.adult, sp.thirst, sp.anthem_name, sp.anthem_help]
+	else:
+		txt += "Power %d · thirst %d · %d still nights to adult, %d more to its final form.\n[b]Trait, %s:[/b] %s\n" % [sp.base, sp.thirst, sp.adult, sp.final, sp.trait_name, sp.trait_help]
+		var wn: String = sp.forms.W
+		txt += "[b]Wild form:[/b] %s  [i]\"%s\"[/i]\n" % [wn if _known(wn) else "? ? ?", PL.WILD_RIDDLES.get(herb_sp, "")]
+		if _known(wn):
+			txt += "Condition: %s Unscarred only. On arrival: %s\n" % [sp.wild_help, sp.arrive_help]
+		txt += "Adults turn to the [b]A[/b] form beside a stone, the [b]B[/b] form otherwise; Coax flips it. Final forms come to the scarred."
+	txt += "[/center]"
+	herb_text.text = txt
+
+## The species' forms as drawings: known in colour, unknown as black silhouettes.
+func _draw_herb() -> void:
+	cv = herb_draw
+	if herb_sp == "crosses":
+		var i := 0
+		for a in D.PLANTS:
+			if i >= 6:
+				break
+			var b: String = D.PLANTS[(D.PLANTS.find(a) + 1) % D.PLANTS.size()]
+			var key := D.cross_key(a, b)
+			var parts := key.split("+")
+			var c := {"species": parts[0], "graft": parts[1], "form": "BF", "scars": 1, "still": 0, "type": "plant"}
+			sil = not _known(D.cross_name(key))
+			_draw_plant(Vector2(110 + i * 190, 190), c, 1.6, 0.0)
+			sil = false
+			var nm: String = D.cross_name(key) if _known(D.cross_name(key)) else "? ? ?"
+			var w := rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			cv.draw_string(rocker, Vector2(110 + i * 190 - w / 2, 222), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff"))
+			i += 1
+		return
+	var sp: Dictionary = D.SPECIES[herb_sp]
+	var keys: Array = sp.forms.keys()
+	var step := 1180.0 / keys.size()
+	for i in keys.size():
+		var k: String = keys[i]
+		var n: String = sp.forms[k]
+		var c := {"species": herb_sp, "graft": "", "form": k, "scars": 1 if k.ends_with("F") else 0, "still": 0, "type": "plant", "touched": false}
+		var known := k == "S" or _known(n)
+		sil = not known
+		var x := step * (i + 0.5)
+		_draw_plant(Vector2(x, 170), c, 1.7, sin(t_total * 2.0 + i) * 0.05)
+		sil = false
+		var label := n if known else "? ? ?"
+		var w := rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15).x
+		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, 214), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15, Color("#f1d6ff") if known else Color("#8a7a96"))
 
 func _react(event: String) -> void:
 	var r := g.reaction(event)
@@ -532,7 +975,10 @@ func _stamp(t: String) -> void:
 	stamp_t = 0.6
 
 func _end_day() -> void:
-	if screen == "play" and anim_queue.is_empty() and g.end_day():
+	if screen != "play" or ghost or not anim_queue.is_empty() or g.gestures_today == 0:
+		return
+	_note_fights()
+	if g.end_day():
 		_after_night()
 
 func _toast(s: String) -> void:
@@ -540,6 +986,15 @@ func _toast(s: String) -> void:
 	toast_t = clampf(1.5 + s.length() / 30.0, 2.6, 7.0)
 
 # ================================================================= refresh
+
+func _seed_tip(k: String) -> String:
+	if "+" in k:
+		var p := k.split("+")
+		return "Hybrid %s: grows as a %s with the %s's colours, the higher power, the lower thirst and both traits." % [D.cross_name(k), D.SPECIES[p[0]].common, D.SPECIES[p[1]].common]
+	var sp: Dictionary = D.SPECIES[k]
+	if sp.kind == "flower":
+		return "%s (flower, %s). Never fights. %s: %s" % [sp.common.capitalize(), sp.genre.to_lower(), sp.anthem_name, sp.anthem_help]
+	return "%s (%s). Power %d, thirst %d. %s: %s" % [sp.common.capitalize(), sp.genre.to_lower(), sp.base, sp.thirst, sp.trait_name, sp.trait_help]
 
 func _refresh() -> void:
 	if g == null:
@@ -550,45 +1005,95 @@ func _refresh() -> void:
 		b.modulate = Color(1, 1, 1) if k == gesture else Color(1, 1, 1, 0.78)
 		b.add_theme_color_override("font_color", C_BLOOD if k == gesture else C_INK)
 	var un := _unlocked()
-	for sp in seed_btns:
-		var b: Button = seed_btns[sp]
-		var n: int = g.seeds.get(sp, 0)
-		b.visible = sp in un or n > 0
-		b.text = "%s %d" % [sp.capitalize(), n]
-		b.disabled = n <= 0
-		b.add_theme_color_override("font_color", C_BLOOD if (sp == seed_species and gesture == "sow") else C_INK)
+	var keys: Array = []
+	for sp in D.SPECIES_ORDER:
+		if sp in un or g.seeds.get(sp, 0) > 0:
+			keys.append(sp)
+	for k in g.seeds.keys():
+		if "+" in k and g.seeds[k] > 0:
+			keys.append(k)
+	var ks := ",".join(keys)
+	if ks != seed_keys:
+		seed_keys = ks
+		for ch in seed_flow.get_children():
+			ch.queue_free()
+		seed_btns.clear()
+		_label(seed_flow, "Seeds:", rocker, 16, C_INK_SOFT)
+		for k in keys:
+			var b := _button(seed_flow, "", 14)
+			b.add_theme_font_override("font", rocker)
+			b.custom_minimum_size = Vector2(0, 30)
+			b.pressed.connect(_pick_seed.bind(k))
+			b.tooltip_text = _seed_tip(k)
+			seed_btns[k] = b
+	for k in seed_btns:
+		var b: Button = seed_btns[k]
+		var n: int = g.seeds.get(k, 0)
+		b.text = "%s %d" % [D.seed_label(k).capitalize(), n]
+		b.disabled = n <= 0 or ghost
+		b.add_theme_color_override("font_color", C_BLOOD if (k == seed_species and gesture == "sow") else (C_VOID if D.is_flower(k) else C_INK))
+	listen_btn.add_theme_color_override("font_color", C_BLOOD if gesture == "listen" else C_INK)
 	abstain_btn.text = "ABSTAIN x%d" % g.abstains
-	abstain_btn.disabled = g.abstains <= 0
+	abstain_btn.disabled = g.abstains <= 0 or g.gestures_today > 0 or ghost
+	end_btn.disabled = g.gestures_today == 0 or ghost
+	end_btn.text = "End the day" if g.gestures_today < GardenT.MAX_GESTURES else "Nightfall"
 	undo_btn.visible = mode_gentle
 	undo_btn.disabled = history.is_empty()
 
 	# grave forecast for the hovered gesture (same rules as the night)
-	var fk := "%s|%s|%s|%d|%d" % [gesture, hover, seed_species, g.day, history.size()]
+	var fk := "%s|%s|%s|%d|%d|%d" % [gesture, hover, seed_species, g.day, history.size(), g.touches]
 	if fk != forecast_key:
 		forecast_key = fk
 		forecast = {}
-		if hover.x >= 0 and g.can_do(gesture, hover, seed_species) == "" and GardenT.MAX_GESTURES - g.gestures_today <= 1:
+		if hover.x >= 0 and gesture != "listen" and not ghost and g.can_do(gesture, hover, seed_species) == "":
 			for d in g.forecast(gesture, hover, seed_species).deaths:
 				forecast[d.pos] = d.epitaph
 	# info about the hovered square
-	var t := "[b]%s[/b]: %s" % [D.GESTURES[gesture].label, D.GESTURES[gesture].help]
+	var t := ""
+	if gesture == "listen":
+		t = "[b]Listen[/b] (free): click a plant to hear it. Touches nothing, costs nothing."
+	else:
+		t = "[b]%s[/b]: %s" % [D.GESTURES[gesture].label, D.GESTURES[gesture].help]
 	if gesture == "sow":
-		t += " Seed: [b]%s[/b]." % seed_species
+		t += " Seed: [b]%s[/b]." % D.seed_label(seed_species)
 	if hover.x >= 0:
 		var c := g.at(hover)
 		match c.type:
+			"plant" when GardenT.is_flower(c):
+				var spd: Dictionary = D.SPECIES[c.species]
+				var state := "Bud: blooms after %d still nights (%d/%d)." % [spd.adult, c.still, spd.adult] if c.form == "S" else ("Silenced today: no anthem tonight." if c.touched else "In bloom: plays tonight.")
+				t = "[b]%s[/b] (flower · %s)\n%s  Water %d (drinks %d tonight).\n[b]%s:[/b] %s Never fights. Breeds two different adult plants beside it, once a season." % [
+					GardenT.form_name(c), spd.genre.to_lower(), state, c.water, g.thirst(c), spd.anthem_name, spd.anthem_help]
 			"plant":
 				var need := g.still_needed(c)
+				var spd: Dictionary = D.SPECIES[c.species]
 				var nxt := ""
 				if GardenT.stage(c) == 0:
-					nxt = "becomes %s" % D.SPECIES[c.species].forms[g.adult_branch(hover)]
+					nxt = "becomes %s" % spd.forms[g.adult_branch(hover)]
 				elif GardenT.stage(c) == 1:
-					nxt = "final form needs a scar" if c.scars < 1 else "becomes %s" % D.SPECIES[c.species].forms[c.form + "F"]
+					if c.scars >= 1:
+						nxt = "becomes %s" % spd.forms[c.form + "F"]
+					elif g.wild_ready(hover, c) and _known(spd.forms.W):
+						nxt = "unscarred and strange: will turn WILD"
+					elif g.wild_ready(hover, c):
+						nxt = "unscarred... something stirs in it"
+					else:
+						nxt = "final form needs a scar"
 				else:
 					nxt = "final form"
-				t = "[b]%s[/b] (%s)\nStillness %d/%d, %s.  Water %d (drinks %d tonight).  Scars %d.  Fury %d.  Power %d.%s%s" % [
-					GardenT.form_name(c), D.SPECIES[c.species].common, c.still, need, nxt, c.water, g.thirst(c), c.scars, c.get("fury", 0), g.power(c),
-					"  Sheltered by stones." if g.sheltered(hover) else "", "  Severed: not fighting." if c.trim > 0 else ""]
+				var tr := ""
+				for k in GardenT.traits(c):
+					for sx in D.PLANTS:
+						if D.SPECIES[sx].trait == k:
+							tr += "%s: %s " % [D.SPECIES[sx].trait_name, D.SPECIES[sx].trait_help]
+				var buffs := ""
+				if c.get("amp", 0) > 0: buffs += " +1 power (Wall of Sound)."
+				if c.get("riot", 0) > 0: buffs += " +1 Fury (Riot)."
+				if c.get("veil", 0) > 0: buffs += " drinks 1 less (Black Veil)."
+				if c.get("ballad", 0) > 0: buffs += " +1 stillness (Slow Ballad)."
+				t = "[b]%s[/b] (%s · %s)\nStillness %d/%d, %s.  Water %d (drinks %d tonight).  Scars %d.  Fury %d.  Power %d.  Wins %d.%s%s%s\n[i]%s[/i]" % [
+					GardenT.form_name(c), spd.common, spd.genre.to_lower(), c.still, need, nxt, c.water, g.thirst(c), c.scars, c.get("fury", 0), g.power(c), c.get("wins", 0),
+					"  Sheltered by stones." if g.sheltered(hover) else "", "  Severed: not fighting." if c.trim > 0 else "", buffs, tr]
 			"grave":
 				t = "[b]Here lies the %s.[/b]\n%s" % [c.name, c.epitaph]
 			"stone":
@@ -597,7 +1102,7 @@ func _refresh() -> void:
 		t += "\n[color=#c2243b][b]Grave forecast:[/b] this ends with %d death%s tonight.[/color]" % [forecast.size(), "" if forecast.size() == 1 else "s"]
 	info.text = t
 
-	var s := "[b]Day %d of %d[/b] · %s, day %d · Commission: [b]%s[/b] alive after the Long Frost." % [g.day, D.YEAR_DAYS, g.season_name(), g.day_in_season(), g.commission.name]
+	var s := "[b]Day %d of %d[/b] · %s, day %d · Commission: [b]%s[/b] alive after the Long Frost.%s%s" % [g.day, D.YEAR_DAYS, g.season_name(), g.day_in_season(), g.commission.name, "  [color=#c2243b]Oath of Hurt.[/color]" if g.oath else "", "  [color=#7b3fe4]GHOST YEAR[/color]" if ghost else ""]
 	for n in g.neighbours:
 		s += "\n" + g.plan_text(n)
 	side.text = s
@@ -607,6 +1112,7 @@ func _refresh() -> void:
 	if not g.offer.is_empty():
 		_label(offer_box, "Sister Vex offers 2 %s seeds for one Abstain." % g.offer.species, body, 14, C_INK)
 		var y := _button(offer_box, "Take", 16)
+		y.disabled = ghost
 		y.pressed.connect(func(): if g.take_offer(): _refresh())
 		var no := _button(offer_box, "Decline", 16)
 		no.pressed.connect(func(): g.decline_offer(); _refresh())
@@ -619,6 +1125,15 @@ func _refresh() -> void:
 
 func _process(dt: float) -> void:
 	t_total += dt
+	if holding and perfect_root and perfect_root.visible:
+		tend_hold += dt
+		while tend_hold >= 0.1:
+			tend_hold -= 0.1
+			_tend()
+	if perfect_root and perfect_root.visible:
+		perfect_draw.queue_redraw()
+	if herb_root and herb_root.visible:
+		herb_draw.queue_redraw()
 	if hitstop > 0:
 		hitstop -= dt
 		queue_redraw()
@@ -653,9 +1168,14 @@ func _process(dt: float) -> void:
 		bang[k] -= dt
 		if bang[k] <= 0:
 			bang.erase(k)
+	if ghost and screen == "play" and not g.over and anim_queue.is_empty():
+		ghost_t += dt
+		if ghost_t >= (0.22 if fast else 0.8):
+			ghost_t = 0.0
+			_ghost_step()
 	if not anim_queue.is_empty():
 		var before := anim_t
-		anim_t += dt
+		anim_t += dt * (3.0 if fast else (1.6 if ghost else 1.0))
 		if before < 0.55 and anim_t >= 0.55:
 			var ev: Dictionary = anim_queue[0]
 			_evolve_fx(ev)
@@ -784,6 +1304,28 @@ func _evolve_fx(ev: Dictionary) -> void:
 	_burst(Vector2(640, 330), "shard", 30, D.SPECIES[ev.species].petal)
 	fx.append({"kind": "ring", "pos": Vector2(640, 330), "vel": Vector2.ZERO, "life": 0.8, "max": 0.8, "size": 260.0, "col": C_EMBER})
 	_burst(at, "ember", 20)
+	# each sub-genre evolves in its own way (sub-genre thread, metal-genres.json)
+	match ev.species:
+		"daisy":
+			for i in 24:
+				fx.append({"kind": "spark", "pos": Vector2(440 + i * 17, 600), "vel": Vector2(0, -randf_range(500, 800)), "life": 0.9, "max": 0.9, "size": 3.0, "col": Color("#f2c14e"), "grav": Vector2(0, 300)})
+		"thistle":
+			_burst(Vector2(640, 430), "shard", 40, D.SPECIES.thistle.petal)
+			_kick(22)
+		"rose":
+			for i in 3:
+				fx.append({"kind": "ring", "pos": Vector2(640, 380), "vel": Vector2.ZERO, "life": 1.0, "max": 1.0, "size": 120.0 + i * 70, "col": C_BLOOD, "delay": i * 0.15})
+		"moss":
+			_burst(Vector2(640, 430), "smoke", 30)
+		"nightshade":
+			_flash(Color("#dff3ff"), 0.5)
+			for i in 60:
+				fx.append({"kind": "snow", "pos": Vector2(randf_range(300, 980), randf_range(-100, 200)), "vel": Vector2(randf_range(-20, 20), randf_range(80, 160)), "life": 2.5, "max": 2.5, "size": randf_range(2, 4), "col": Color.WHITE})
+		"riot_poppy":
+			_burst(Vector2(640, 430), "ember", 50)
+		"ballad_iris":
+			for i in 16:
+				fx.append({"kind": "ember", "pos": Vector2(randf_range(380, 900), 640), "vel": Vector2(randf_range(-6, 6), randf_range(-90, -50)), "life": 2.4, "max": 2.4, "size": 3.0, "col": C_EMBER})
 	_flash(C_SPECTRE, 0.6)
 	_kick(18)
 	_hit(0.15)
@@ -882,6 +1424,15 @@ func _draw_header() -> void:
 	cv.draw_rect(bar, Color(C_INK, 0.15))
 	cv.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(g.day - 1) / D.YEAR_DAYS, 8)), Color("#9ec9ff"))
 	cv.draw_string(body, Vector2(1120, 66), "Long Frost: night %d" % D.YEAR_DAYS, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK_SOFT)
+	# today's gestures as three skull pips, and the year's touches
+	for i in GardenT.MAX_GESTURES:
+		var pc := Vector2(1008 + i * 30, 40)
+		var used := i < g.gestures_today
+		cv.draw_circle(pc, 10, C_INK if used else Color(C_INK, 0.15))
+		cv.draw_circle(pc + Vector2(-3.5, -1), 2.6, C_EMBER if used else Color(1, 1, 1, 0.5))
+		cv.draw_circle(pc + Vector2(3.5, -1), 2.6, C_EMBER if used else Color(1, 1, 1, 0.5))
+		cv.draw_rect(Rect2(pc + Vector2(-4, 6), Vector2(8, 5)), C_INK if used else Color(C_INK, 0.15))
+	cv.draw_string(body, Vector2(1100, 30), "touches %d" % g.touches, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK_SOFT)
 
 func _draw_neighbours() -> void:
 	for n in g.neighbours:
@@ -940,6 +1491,20 @@ func _draw_plot() -> void:
 						sc = 1.0 - maxf(0.0, beat) * (0.03 if GardenT.stage(c) == 1 else 0.07)
 					_draw_plant(center + Vector2(0, 16), c, sc, sway)
 					_draw_badges(r, c, p)
+			if marks.has(p):
+				var mc := r.position + Vector2(r.size.x - 12, r.size.y - 26)
+				match marks[p]:
+					1:
+						cv.draw_circle(mc, 6, Color("#f4f6fb"))
+						cv.draw_circle(mc + Vector2(-2, -1), 1.5, C_INK)
+						cv.draw_circle(mc + Vector2(2, -1), 1.5, C_INK)
+					2:
+						cv.draw_circle(mc + Vector2(-3, -2), 3.5, C_BLOOD)
+						cv.draw_circle(mc + Vector2(3, -2), 3.5, C_BLOOD)
+						cv.draw_colored_polygon(PackedVector2Array([mc + Vector2(-6.5, -1), mc + Vector2(6.5, -1), mc + Vector2(0, 7)]), C_BLOOD)
+					3:
+						cv.draw_line(mc + Vector2(-6, -6), mc + Vector2(6, 6), Color("#f4f6fb"), 3)
+						cv.draw_line(mc + Vector2(6, -6), mc + Vector2(-6, 6), Color("#f4f6fb"), 3)
 
 func _in_preview(p: Vector2i) -> bool:
 	if hover.x < 0 or g.can_do(gesture, hover, seed_species) != "":
@@ -949,6 +1514,19 @@ func _in_preview(p: Vector2i) -> bool:
 	return p in g.ripple_squares(gesture, hover) and not (p != hover and g.sheltered(p))
 
 func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
+	if GardenT.is_flower(c):
+		for i in c.water:
+			cv.draw_circle(r.position + Vector2(8 + i * 9, 9), 3.2, Color("#8fd0ff"))
+		if c.water - g.thirst(c) < 0:
+			cv.draw_circle(r.position + Vector2(8 + c.water * 9, 9), 4.0, C_BLOOD, false, 2.0)
+		var ft := "%d/%d" % [c.still, D.SPECIES[c.species].adult] if c.form == "S" else ("hush" if c.touched else "anthem")
+		cv.draw_string(body, r.position + Vector2(r.size.x - 50, r.size.y - 6), ft, HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, Color("#ffe9d6"))
+		if c.form == "BL" and not c.touched and not reduce_motion:
+			var ph := fmod(t_total * 0.8, 1.0)
+			cv.draw_arc(r.get_center(), r.size.x * (0.3 + ph * 0.25), 0, TAU, 24, Color(C_LILAC, 0.5 * (1.0 - ph)), 2.0)
+		if c.get("wilt", 0) > 0:
+			cv.draw_string(body, r.position + Vector2(4, r.size.y - 6), "wilting", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffd0d0"))
+		return
 	# Fury horns, top centre: peach, ember, blood
 	var fury: int = c.get("fury", 0)
 	for i in fury:
@@ -959,6 +1537,8 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 	var txt := "%d/%d" % [c.still, g.still_needed(c)] if GardenT.stage(c) < 2 else "MAX"
 	if GardenT.stage(c) == 1 and c.scars < 1 and c.still >= g.still_needed(c):
 		txt = "scar!"
+	if GardenT.stage(c) == 1 and c.scars < 1 and g.wild_ready(p, c):
+		cv.draw_string(metal, r.position + Vector2(4, r.size.y - 18), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, C_LILAC)
 	cv.draw_string(body, r.position + Vector2(r.size.x - 34, r.size.y - 6), txt, HORIZONTAL_ALIGNMENT_RIGHT, 32, 12, Color("#ffe9d6"))
 	# water drops, top left; red if it will go thirsty tonight
 	var danger: bool = c.water - g.thirst(c) < 0
@@ -996,25 +1576,41 @@ func _draw_grave(at: Vector2, c: Dictionary) -> void:
 	cv.draw_line(at + Vector2(8, -5), at + Vector2(12, -11), C_INK_SOFT, 2)
 
 ## The plant itself: spiky, thorned, and grander with every stage.
+func _k(col: Color) -> Color:
+	return Color(0.16, 0.1, 0.2, col.a) if sil else col
+
 func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	var sp: Dictionary = D.SPECIES[c.species]
+	if sp.kind == "flower":
+		_draw_flower(base, c, sc, sway)
+		return
 	var st := GardenT.stage(c)
 	var petal: Color = sp.petal
 	var heart: Color = sp.heart
 	var leaf: Color = sp.leaf
+	if c.get("graft", "") != "":
+		heart = D.SPECIES[c.graft].petal
+		leaf = leaf.lerp(D.SPECIES[c.graft].leaf, 0.5)
+	var wild: bool = c.form == "W"
 	var a_form: bool = c.form.begins_with("A")
 	if st >= 1 and a_form:
 		petal = petal.lerp(Color("#c9c4e8"), 0.35)
 	elif st >= 1:
 		petal = petal.lerp(Color("#ffb38a"), 0.25)
-	if st == 2:
+	if st == 2 and not wild:
 		petal = petal.lerp(Color("#2b1d40") if a_form else C_BLOOD, 0.45)
+	elif wild:
+		petal = petal.lerp(C_SPECTRE, 0.4)
+	if sil:
+		petal = _k(petal)
+		heart = Color(0.3, 0.2, 0.36)
+		leaf = _k(leaf)
 	var hgt := (16.0 + st * 14.0) * sc
 	var top := base + Vector2(sin(sway) * hgt, -hgt)
 	# grand aura: flames or void behind
-	if st == 2:
-		var aura := C_VOID if a_form else C_EMBER
-		for i in 7:
+	if st == 2 and not sil:
+		var aura := C_LILAC if wild else (C_VOID if a_form else C_EMBER)
+		for i in (11 if wild else 7):
 			var ang := -PI / 2 + (i - 3) * 0.35
 			var flick := 0.0 if reduce_motion else sin(t_total * 9.0 + i) * 3.0
 			var tip := top + Vector2.from_angle(ang) * (30.0 + flick) * sc
@@ -1037,6 +1633,8 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 		return
 	# flower: a spiky star of petals
 	var n := 9 if c.species != "thistle" else 14
+	if wild:
+		n += 4
 	var r_out := (12.0 + st * 6.0) * sc
 	var r_in := r_out * 0.45
 	var pts := PackedVector2Array()
@@ -1050,23 +1648,138 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	cv.draw_circle(top, r_in * 0.8, heart)
 	if st == 2:
 		# a void or a sun in the heart, and goat horns
-		cv.draw_circle(top, r_in * 0.45, Color("#120a1c") if a_form else Color("#fff0a8"))
+		if wild:
+			# a single open eye: the wild ones are watching
+			cv.draw_circle(top, r_in * 0.55, _k(Color("#f4f6fb")))
+			cv.draw_circle(top, r_in * 0.28, _k(C_VOID))
+			cv.draw_circle(top, r_in * 0.12, C_INK)
+		else:
+			cv.draw_circle(top, r_in * 0.45, _k(Color("#120a1c") if a_form else Color("#fff0a8")))
 		for dir in [-1.0, 1.0]:
 			var h0 := top + Vector2(dir * r_in * 0.7, -r_in * 0.5)
-			cv.draw_colored_polygon(PackedVector2Array([h0, h0 + Vector2(dir * 10, -14) * sc, h0 + Vector2(dir * 3, -4) * sc]), Color("#efe6d6"))
+			var hl := 1.6 if wild else 1.0
+			cv.draw_colored_polygon(PackedVector2Array([h0, h0 + Vector2(dir * 10, -14) * sc * hl, h0 + Vector2(dir * 3, -4) * sc]), _k(Color("#efe6d6")))
 		# chain of three links under the flower
 		for i in 3:
-			cv.draw_arc(top + Vector2(0, r_out + 4 + i * 6) * Vector2(1, 1), 3.0 * sc, 0, TAU, 8, Color("#c8c2cf"), 1.5)
+			cv.draw_arc(top + Vector2(0, r_out + 4 + i * 6) * Vector2(1, 1), 3.0 * sc, 0, TAU, 8, _k(Color("#c8c2cf")), 1.5)
 	# scars become rivets: armour on the stem
 	for i in mini(c.get("scars", 0), 3):
 		var rp := base.lerp(top, 0.25 + i * 0.18) + Vector2(4 * sc, 0)
-		cv.draw_circle(rp, 2.6 * sc, Color("#c8c2cf"))
+		cv.draw_circle(rp, 2.6 * sc, _k(Color("#c8c2cf")))
 		cv.draw_circle(rp, 1.2 * sc, C_INK)
-	if frosted:
+	if frosted and not sil:
 		# corpse paint: white face, black eye marks
 		cv.draw_circle(top, r_in * 0.8, Color("#f4f6fb"))
 		for dir in [-1.0, 1.0]:
 			cv.draw_line(top + Vector2(dir * r_in * 0.35, -r_in * 0.3), top + Vector2(dir * r_in * 0.35, r_in * 0.35), C_INK, 2.0 * sc)
+
+## Flowers are stage gear disguised as flowers (look thread, flower-look.md).
+func _draw_flower(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
+	var sp: Dictionary = D.SPECIES[c.species]
+	var petal: Color = _k(sp.petal)
+	var heart: Color = _k(sp.heart)
+	var stem := _k(Color("#5d8c4f"))
+	var bloom: bool = c.form == "BL"
+	var silenced: bool = bloom and c.get("touched", false)
+	if silenced:
+		petal = petal.lerp(C_INK_SOFT, 0.4)
+		heart = heart.lerp(C_INK_SOFT, 0.4)
+	var hgt := (18.0 if not bloom else 30.0) * sc
+	var top := base + Vector2(sin(sway) * hgt, -hgt)
+	cv.draw_line(base, top, stem, 3.0 * sc)
+	for dir in [-1.0, 1.0]:
+		var lp := base.lerp(top, 0.3)
+		cv.draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(dir * 12, -10) * sc, lp + Vector2(dir * 4, 2) * sc]), stem)
+	if not bloom:
+		var dk := petal.lerp(C_INK, 0.3)
+		cv.draw_circle(top, 5.5 * sc, dk)
+		cv.draw_colored_polygon(PackedVector2Array([top + Vector2(-5, -1) * sc, top + Vector2(0, -13) * sc, top + Vector2(5, -1) * sc]), dk)
+		cv.draw_polyline(PackedVector2Array([top + Vector2(-5, 0) * sc, top + Vector2(0, -13) * sc, top + Vector2(5, 0) * sc]), C_INK, 1.5)
+		return
+	var fold := 0.6 if silenced else 1.0
+	var pulse := 1.0 if (silenced or reduce_motion or sil) else 1.0 + 0.04 * maxf(0.0, sin(t_total * 4.2))
+	var R := 15.0 * sc * fold * pulse
+	match c.species:
+		"amp_lily":
+			for i in 6:
+				var a := float(i) / 6.0 * TAU + (0.3 if silenced else 0.0)
+				var tip := top + Vector2.from_angle(a) * R * 1.3
+				var l := top + Vector2.from_angle(a - 0.35) * R * 0.5
+				var r := top + Vector2.from_angle(a + 0.35) * R * 0.5
+				cv.draw_colored_polygon(PackedVector2Array([l, tip, r]), petal)
+				cv.draw_polyline(PackedVector2Array([l, tip, r]), C_INK, 1.5)
+				cv.draw_line(top, tip, _k(C_LILAC), 1.0)
+			cv.draw_circle(top, R * 0.55, C_INK)
+			cv.draw_arc(top, R * 0.42, 0, TAU, 16, _k(Color("#3a2a4a")), 1.5)
+			cv.draw_circle(top, R * 0.16 * (1.08 if pulse > 1.0 else 1.0), _k(Color("#f1d6ff")))
+		"riot_poppy":
+			for i in 4:
+				var a := float(i) / 4.0 * TAU + PI / 4
+				var pts := PackedVector2Array([top])
+				for k in 7:
+					var aa := a - 0.7 + k * 0.233
+					var rr := R * (1.25 if k % 2 == 0 else 1.0)
+					pts.append(top + Vector2.from_angle(aa) * rr)
+				cv.draw_colored_polygon(pts, petal if i % 2 == 0 else petal.lerp(_k(C_EMBER), 0.45))
+				cv.draw_polyline(pts, C_INK, 1.2)
+			cv.draw_circle(top, R * 0.38, C_INK)
+			for k in 8:
+				cv.draw_circle(top + Vector2.from_angle(k * TAU / 8) * R * 0.38, 1.8 * sc, _k(Color("#c9c4e8")))
+		"hush_tulip":
+			var cup := PackedVector2Array([top + Vector2(-R * 0.8, -R * 0.2), top + Vector2(-R * 0.55, -R * 1.1), top + Vector2(-R * 0.15, -R * 0.6), top + Vector2(0, -R * 1.2), top + Vector2(R * 0.15, -R * 0.6), top + Vector2(R * 0.55, -R * 1.1), top + Vector2(R * 0.8, -R * 0.2), top + Vector2(0, R * 0.5)])
+			cv.draw_colored_polygon(cup, petal)
+			cv.draw_polyline(cup + PackedVector2Array([cup[0]]), _k(Color("#c9c4e8")), 1.5)
+			var vs := 0.0 if (reduce_motion or sil) else sin(t_total * 2.1) * 3.0
+			var side := 1.0 if silenced else 0.0
+			var veil := PackedVector2Array([top + Vector2(-R * 0.85, -R * 0.3), top + Vector2(R * 0.85, -R * 0.3), top + Vector2(R * 1.0 + vs + side * 12, R * 1.6), top + Vector2(-R * 1.0 + vs + side * 12, R * 1.6)])
+			cv.draw_colored_polygon(veil, Color(_k(Color("#f1d6ff")), 0.45))
+			for k in 6:
+				cv.draw_circle(veil[3].lerp(veil[2], k / 5.0), 1.3 * sc, C_INK)
+		"ballad_iris":
+			for i in 3:
+				var a := -PI / 2 + (i - 1) * 0.55
+				var bend := 0.8 if silenced else 0.0
+				var tip := top + Vector2.from_angle(a + bend) * R * 1.4
+				var l := top + Vector2.from_angle(a - 0.25) * R * 0.4
+				var r := top + Vector2.from_angle(a + 0.25) * R * 0.4
+				cv.draw_colored_polygon(PackedVector2Array([l, tip, r]), petal)
+				cv.draw_polyline(PackedVector2Array([l, tip, r]), C_INK, 1.2)
+				if not silenced:
+					var fl := 0.0 if (reduce_motion or sil) else sin(t_total * 6.0 + i) * 1.5
+					cv.draw_colored_polygon(PackedVector2Array([tip + Vector2(-2.5, 0), tip + Vector2(fl, -8 * sc), tip + Vector2(2.5, 0)]), _k(C_EMBER))
+			for i in 3:
+				var a := PI / 2 + (i - 1) * 0.9
+				var p0 := top + Vector2.from_angle(a) * R * 1.1
+				var pick := PackedVector2Array([top + Vector2.from_angle(a - 0.5) * R * 0.3, p0, top + Vector2.from_angle(a + 0.5) * R * 0.3])
+				cv.draw_colored_polygon(pick, petal.lerp(_k(Color("#e9dcf2")), 0.4))
+				cv.draw_line(top, p0, _k(Color("#ffb38a")), 2.0)
+			cv.draw_circle(top, R * 0.2, heart)
+		"requiem_orchid":
+			var arch := PackedVector2Array()
+			for k in 11:
+				var a := PI + k * PI / 10.0
+				arch.append(top + Vector2(cos(a) * R * 1.2, sin(a) * R * 1.4 - R * 0.2))
+			arch.append(top + Vector2(R * 1.2, R * 0.3))
+			arch.append(top + Vector2(-R * 1.2, R * 0.3))
+			if not sil and not silenced:
+				cv.draw_circle(top + Vector2(0, -R * 0.4), R * 1.3, Color(C_VOID, 0.18))
+			cv.draw_colored_polygon(arch, petal)
+			cv.draw_polyline(arch + PackedVector2Array([arch[0]]), C_INK, 1.5)
+			cv.draw_line(top + Vector2(0, -R * 1.5), top + Vector2(0, R * 0.2), heart, 1.2)
+			if silenced:
+				cv.draw_colored_polygon(PackedVector2Array([top + Vector2(-R, -R * 0.2), top + Vector2(0, -R * 0.9), top + Vector2(R, -R * 0.2), top + Vector2(0, R * 0.6)]), petal.lerp(C_INK_SOFT, 0.3))
+			else:
+				var nod := 0.0 if (reduce_motion or sil) else maxf(0.0, sin(t_total * 2.1)) * 2.0
+				var sk := top + Vector2(0, R * 0.35 + nod)
+				cv.draw_circle(sk, R * 0.42, _k(Color("#efe3d3")))
+				cv.draw_circle(sk + Vector2(-R * 0.16, -R * 0.05), R * 0.1, C_INK)
+				cv.draw_circle(sk + Vector2(R * 0.16, -R * 0.05), R * 0.1, C_INK)
+				for dir in [-1.0, 1.0]:
+					cv.draw_arc(sk + Vector2(dir * R * 0.45, -R * 0.3), R * 0.2, PI, TAU, 6, _k(Color("#efe3d3")), 2.0)
+	if silenced:
+		var m := base.lerp(top, 0.55)
+		cv.draw_line(m + Vector2(-6, -6), m + Vector2(6, 6), C_INK, 2.5)
+		cv.draw_line(m + Vector2(6, -6), m + Vector2(-6, 6), C_INK, 2.5)
 
 func _draw_telegraph() -> void:
 	# tonight's fights: a red bolt from winner to loser
@@ -1180,7 +1893,7 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 		var fs := 58
 		var w := metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		cv.draw_string(metal, Vector2(640 - w / 2, 150), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f1d6ff", a))
-		var sub := "common %s" % D.SPECIES[ev.species].common
+		var sub := "common %s · %s%s" % [D.SPECIES[ev.species].common, D.SPECIES[ev.species].genre.to_lower(), "   ·   WILD FORM" if ev.get("wild", false) else ""]
 		var w2 := body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		cv.draw_string(body, Vector2(640 - w2 / 2, 182), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e9dcf2", a))
 		if ev.first:
