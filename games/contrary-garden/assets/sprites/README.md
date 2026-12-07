@@ -24,4 +24,4 @@ All drawn in code by `tools/make_sprites.py` and `tools/make_cutins.py` (run fro
 ## Cut-ins (`../cutins/`)
 - `bust_<species>.webp` (11) and `bust_<plant>_fury.webp` (6): 640x360, transparent outside a 15-degree slanted band (`slant_px` in `cutins.json`). Use linear filtering; they are not pixel art.
 - Timings and bands are in the look spec, `heavy-metal-fx-spec.md`, "Painted cut-ins". A reference render is `cutin-preview.mp4` in the shared folder.
-- Only daisy and thistle busts have faces yet. The others swap in when face versions of their sheets exist (see `cutins/PROVENANCE.md`).
+- All 11 busts come from the v3 face sheets (see `cutins/PROVENANCE.md`).

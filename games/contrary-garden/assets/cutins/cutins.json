@@ -8,64 +8,64 @@
  "busts": {
   "daisy": {
    "bust": "bust_daisy.webp",
-   "source": "concept-art/plants/v2/tests/daisy-face.png",
+   "source": "concept-art/plants/v3/cg-plant-daisy-who-mourns-nothing.png",
    "face": true,
    "fury": "bust_daisy_fury.webp"
   },
   "thistle": {
    "bust": "bust_thistle.webp",
-   "source": "concept-art/plants/v2/tests/thistle-face.png",
+   "source": "concept-art/plants/v3/cg-plant-the-thistle-alone.png",
    "face": true,
    "fury": "bust_thistle_fury.webp"
   },
   "fern": {
    "bust": "bust_fern.webp",
-   "source": "concept-art/plants/v2/cg-plant-fern-of-the-screaming-spiral.png",
-   "face": false,
+   "source": "concept-art/plants/v3/cg-plant-fern-of-the-screaming-spiral.png",
+   "face": true,
    "fury": "bust_fern_fury.webp"
   },
   "rose": {
    "bust": "bust_rose.webp",
-   "source": "concept-art/plants/v2/cg-plant-rose-of-a-hundred-duels.png",
-   "face": false,
+   "source": "concept-art/plants/v3/cg-plant-rose-of-a-hundred-duels.png",
+   "face": true,
    "fury": "bust_rose_fury.webp"
   },
   "moss": {
    "bust": "bust_moss.webp",
-   "source": "concept-art/plants/v2/cg-plant-moss-that-became-the-floor.png",
-   "face": false,
+   "source": "concept-art/plants/v3/cg-plant-moss-that-became-the-floor.png",
+   "face": true,
    "fury": "bust_moss_fury.webp"
   },
   "nightshade": {
    "bust": "bust_nightshade.webp",
-   "source": "concept-art/plants/v2/cg-plant-nightshade-of-the-dry-hymn.png",
-   "face": false,
+   "source": "concept-art/plants/v3/cg-plant-nightshade-of-the-dry-hymn.png",
+   "face": true,
    "fury": "bust_nightshade_fury.webp"
   },
   "amp_lily": {
    "bust": "bust_amp_lily.webp",
-   "source": "concept-art/plants/v2/cg-flower-lily-of-the-wall-of-sound.png",
-   "face": false
+   "source": "concept-art/plants/v3/cg-flower-lily-of-the-wall-of-sound.png",
+   "face": true
   },
   "riot_poppy": {
    "bust": "bust_riot_poppy.webp",
-   "source": "concept-art/plants/v2/cg-flower-poppy-of-the-endless-riot.png",
-   "face": false
+   "source": "concept-art/plants/v3/cg-flower-poppy-of-the-endless-riot.png",
+   "face": true
   },
   "hush_tulip": {
    "bust": "bust_hush_tulip.webp",
-   "source": "concept-art/plants/v2/cg-flower-tulip-of-the-black-veil.png",
-   "face": false
+   "source": "concept-art/plants/v3/cg-flower-tulip-of-the-black-veil.png",
+   "face": true
   },
   "ballad_iris": {
    "bust": "bust_ballad_iris.webp",
-   "source": "concept-art/plants/v2/cg-flower-iris-of-the-slow-ballad.png",
-   "face": false
+   "source": "concept-art/plants/v3/cg-flower-iris-of-the-slow-ballad.png",
+   "face": true
   },
   "requiem_orchid": {
    "bust": "bust_requiem_orchid.webp",
-   "source": "concept-art/plants/v2/cg-flower-orchid-of-the-last-requiem.png",
-   "face": false
+   "source": "concept-art/plants/v3/cg-flower-orchid-of-the-last-requiem.png",
+   "face": true
   }
  },
  "note": "Bust sits inside a slanted band (Blood Oath to Ember Riff for Fury; Eternal Void or Ember for evolution A/B; Thorn Black with a Spectre edge for wild forms). Not on the pixel grid: draw with linear filtering."

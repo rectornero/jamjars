@@ -1,6 +1,6 @@
 """Painted cut-in busts for Contrary Garden's Fury and evolution shows.
 
-Source: the v2 concept sheets (GPT Images, text prompts only, register CG-010 / LIC-028..030).
+Source: the v3 concept sheets with faces (GPT Images, text prompts only; the art thread's PROVENANCE.md).
 Each bust is a 640x360 crop on a 15-degree slanted band mask (transparent outside).
 The Fury variant is made here in code from the same crop: a red grade, ember rim light, eye flare
 and the Fury thorn crown with grinder sparks (red, black and ember only; no flames on the body,
@@ -18,7 +18,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-V = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/jamjars/contrary-garden/concept-art/plants/v2/"
+V = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/jamjars/contrary-garden/concept-art/plants/v3/"
 OUT = os.path.join(os.path.dirname(__file__), "..", "games", "contrary-garden", "assets", "cutins")
 os.makedirs(OUT, exist_ok=True)
 BW, BH = 640, 360
@@ -26,17 +26,17 @@ SLANT = int(BH * math.tan(math.radians(15)))
 
 # file, centre x, centre y (fractions), crop width fraction, eyes in bust pixels (faces only), has_face
 CROPS = {
-    "daisy": ("tests/daisy-face.png", .245, .29, .46, [(352, 120), (412, 140)], True),
-    "thistle": ("tests/thistle-face.png", .20, .30, .42, [(322, 76), (376, 88)], True),
-    "fern": ("cg-plant-fern-of-the-screaming-spiral.png", .18, .45, .40, [], False),
-    "rose": ("cg-plant-rose-of-a-hundred-duels.png", .25, .42, .50, [], False),
-    "moss": ("cg-plant-moss-that-became-the-floor.png", .35, .45, .55, [], False),
-    "nightshade": ("cg-plant-nightshade-of-the-dry-hymn.png", .25, .45, .50, [], False),
-    "amp_lily": ("cg-flower-lily-of-the-wall-of-sound.png", .30, .40, .50, [], False),
-    "riot_poppy": ("cg-flower-poppy-of-the-endless-riot.png", .33, .35, .50, [], False),
-    "hush_tulip": ("cg-flower-tulip-of-the-black-veil.png", .28, .34, .45, [], False),
-    "ballad_iris": ("cg-flower-iris-of-the-slow-ballad.png", .28, .38, .50, [], False),
-    "requiem_orchid": ("cg-flower-orchid-of-the-last-requiem.png", .30, .38, .50, [], False),
+    "daisy": ("cg-plant-daisy-who-mourns-nothing.png", .22, .26, .42, [], True),
+    "thistle": ("cg-plant-the-thistle-alone.png", .22, .14, .42, [], True),
+    "fern": ("cg-plant-fern-of-the-screaming-spiral.png", .28, .51, .42, [], True),
+    "rose": ("cg-plant-rose-of-a-hundred-duels.png", .2, .2, .42, [], True),
+    "moss": ("cg-plant-moss-that-became-the-floor.png", .34, .40, .44, [], True),
+    "nightshade": ("cg-plant-nightshade-of-the-dry-hymn.png", .36, .40, .42, [], True),
+    "amp_lily": ("cg-flower-lily-of-the-wall-of-sound.png", .33, .35, .45, [], True),
+    "riot_poppy": ("cg-flower-poppy-of-the-endless-riot.png", .33, .46, .45, [], True),
+    "hush_tulip": ("cg-flower-tulip-of-the-black-veil.png", .35, .34, .42, [], True),
+    "ballad_iris": ("cg-flower-iris-of-the-slow-ballad.png", .28, .45, .42, [], True),
+    "requiem_orchid": ("cg-flower-orchid-of-the-last-requiem.png", .30, .43, .45, [], True),
 }
 PLANTS = {"daisy", "thistle", "fern", "rose", "moss", "nightshade"}
 BLOOD, EMBER, INK, MOLTEN = (194, 36, 59), (255, 154, 60), (29, 16, 36), (255, 179, 138)
@@ -82,11 +82,11 @@ def thorn_crown(seed=3):
     # grinder sparks: ember arcs thrown sideways, falling with gravity, with a soft glow
     sp = Image.new("RGBA", lay.size, (0, 0, 0, 0))
     ds = ImageDraw.Draw(sp)
-    for bx, by in ((0.22, 0.78), (0.55, 0.7), (0.86, 0.62)):
+    for bx, by in ((0.2, 0.93), (0.52, 0.9), (0.84, 0.86)):
         ox, oy = bx * BW * S, by * BH * S
         for _ in range(12):
             d_ = rng.choice([-1, 1])
-            ang = rng.uniform(-1.0, 0.35)
+            ang = rng.uniform(-0.6, 0.1)
             L = rng.uniform(40, 120) * S
             r0 = rng.uniform(4, 25) * S
             x0, y0 = ox + d_ * math.cos(ang) * r0, oy + math.sin(ang) * r0
@@ -138,7 +138,7 @@ def main():
         b = img.convert("RGBA")
         b.putalpha(mask)
         b.save(os.path.join(OUT, f"bust_{k}.webp"), quality=88, method=6)
-        entry = {"bust": f"bust_{k}.webp", "source": f"concept-art/plants/v2/{f}", "face": has_face}
+        entry = {"bust": f"bust_{k}.webp", "source": f"concept-art/plants/v3/{f}", "face": has_face}
         if k in PLANTS:
             fu = fury(img, eyes)
             al = np.minimum(np.asarray(fu)[..., 3], np.asarray(mask))
