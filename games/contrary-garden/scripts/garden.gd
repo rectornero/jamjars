@@ -563,6 +563,16 @@ func risk_forecast() -> Dictionary:
 				out[p] = {"wilt": n.wilt - c.wilt, "dies": false}
 	return out
 
+## The Struggle as the night will really play it: the Neighbours make their announced moves
+## first (sow, feed, border growth), so their new or fed border plants are counted. Runs on a copy.
+func tonight_contests() -> Array:
+	var copy = get_script().new()
+	copy.restore(snapshot())
+	copy.seed_code = seed_code
+	for n in copy.neighbours:
+		copy._neighbour_turn(n)
+	return copy.contests()
+
 func _fights(c: Dictionary) -> bool:
 	return c.type == "plant" and c.trim <= 0 and not is_flower(c)
 
@@ -868,6 +878,7 @@ func _frost() -> void:
 					say("The %s was warded. It survives the Frost, shivering." % form_name(c))
 					continue
 				_bury(p, "frost")
+	_anthems()  # recount bands and anthems without the frozen dead (the Shout-Off reads power())
 	over = true
 	won = false
 	for c in cells:
@@ -1098,7 +1109,7 @@ func restore(s: Dictionary) -> void:
 ## as {pos, cause}; anthems: flower cells that will play.
 func night_preview() -> Dictionary:
 	var fights: Array = []
-	for e in contests():
+	for e in tonight_contests():
 		var fav := Vector2i(-1, -1)
 		if e.winner == 0:
 			fav = e.a

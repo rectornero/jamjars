@@ -212,6 +212,8 @@ func _launch(c: Dictionary) -> void:
 	m._sfx("riff")
 
 func _on_finished(res: Dictionary) -> void:
+	if game_node == null:
+		return    # already paid for this game
 	var pay: int = int(res.get("mulch", 0))
 	if pay > 0 and m.gacha != null:
 		m.gacha.add_resource("mulch", pay)

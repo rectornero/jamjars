@@ -110,6 +110,7 @@ func begin(p: Dictionary) -> void:
 	t = 0.0
 	res = {}
 	left = false
+	held = false
 	fx.clear()
 	words.clear()
 	_start()
@@ -348,22 +349,28 @@ func outlined(pos: Vector2, s: String, font: Font, fs: int, col: Color, edge := 
 	draw_string_outline(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, edge)
 	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
+var _chip_sb: StyleBoxFlat     # built once, not on every draw
+var _panel_sb: StyleBoxFlat
+
 func chip(r: Rect2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = CHIP
-	sb.border_color = CHIP_EDGE
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	draw_style_box(sb, r)
+	if _chip_sb == null:
+		_chip_sb = StyleBoxFlat.new()
+		_chip_sb.bg_color = CHIP
+		_chip_sb.border_color = CHIP_EDGE
+		_chip_sb.set_border_width_all(2)
+		_chip_sb.set_corner_radius_all(10)
+	draw_style_box(_chip_sb, r)
 
 func panel(r: Rect2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(VELVET, 0.96)
-	sb.border_color = LILAC
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 12
+	if _panel_sb == null:
+		_panel_sb = StyleBoxFlat.new()
+		_panel_sb.bg_color = Color(VELVET, 0.96)
+		_panel_sb.border_color = LILAC
+		_panel_sb.set_border_width_all(3)
+		_panel_sb.set_corner_radius_all(14)
+		_panel_sb.shadow_color = Color(0, 0, 0, 0.5)
+		_panel_sb.shadow_size = 12
+	var sb := _panel_sb
 	draw_style_box(sb, r)
 	# thorns along the top and bottom edges
 	var n := int(r.size.x / 34.0)

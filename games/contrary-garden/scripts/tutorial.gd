@@ -190,8 +190,10 @@ func _process(dt: float) -> void:
 	if panel.visible != vis:
 		panel.visible = vis
 		m.card.visible = not vis
-	if vis:
-		queue_redraw()
+		if m.hud_fx != null:
+			m.hud_fx.queue_redraw()  # show or clear the marks
+	elif vis and m.hud_fx != null and not m.reduce_motion:
+		m.hud_fx.queue_redraw()  # the marks are drawn on main's HUD layer, not here: keep them pulsing
 
 func _note(k: String) -> void:
 	if notes.get(k, false):
@@ -246,7 +248,7 @@ func _fill() -> void:
 func draw_marks(c: Control) -> void:
 	if not (active and showing) or step < 0 or m.screen != "play" or not m.anim_queue.is_empty():
 		return
-	var a := 0.55 + 0.45 * sin(m.t_total * 4.0)
+	var a := 0.55 + 0.45 * sin(m.t_total * 4.0) if not m.reduce_motion else 1.0
 	var col := Color("#ff9a3c", a)
 	for mk in STEPS[step].mark:
 		var r := Rect2()

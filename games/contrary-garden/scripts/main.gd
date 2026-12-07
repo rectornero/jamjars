@@ -140,18 +140,40 @@ func _ready() -> void:
 
 # ================================================================= save
 
+const SAVE_PATH := "user://contrary_garden.cfg"
+
 func _load_save() -> void:
 	var cf := ConfigFile.new()
-	if cf.load("user://contrary_garden.cfg") == OK:
+	var ok := cf.load(SAVE_PATH) == OK
+	if not ok:
+		ok = cf.load(SAVE_PATH + ".tmp") == OK  # a write cut short before its rename
+	if ok and cf.has_section("save"):
 		# v0.9: read every saved key, not only the defaults (tips, settings, trade codes were lost)
 		for k in cf.get_section_keys("save"):
-			save[k] = cf.get_value("save", k)
+			var v = cf.get_value("save", k)
+			if save.has(k):
+				var dv = save[k]
+				if (dv is int or dv is float) and (v is int or v is float):
+					v = int(v) if dv is int else float(v)
+				elif typeof(v) != typeof(dv):
+					continue  # a damaged or hand-edited value: keep the default
+			save[k] = v
+	# older saves: starters added later (Amp Lily) were never unlocked; drop names no longer known
+	var un: Array = []
+	for sp in save.unlocked + D.STARTER_SPECIES:
+		if sp is String and D.SPECIES.has(sp) and not sp in un:
+			un.append(sp)
+	save.unlocked = un
+	save.rituals = save.rituals.filter(func(i): return i is int and i >= 0 and i < RITUALS.size())
 
+## Written to a side file and renamed over the save, so a crash mid-write can't wipe it.
 func _write_save() -> void:
 	var cf := ConfigFile.new()
 	for k in save.keys():
 		cf.set_value("save", k, save[k])
-	cf.save("user://contrary_garden.cfg")
+	var tmp := SAVE_PATH + ".tmp"
+	if cf.save(tmp) != OK or DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
+		cf.save(SAVE_PATH)
 
 func _setup_gacha() -> void:
 	gacha = load("res://addons/jj_kit/jj_gacha.gd").new()
@@ -298,6 +320,7 @@ var commission_lbl: RichTextLabel
 var pips: Control
 var hud_fx: Control
 var night_prev := {}
+var tonight_fights: Array = []   # the Struggle as tonight will really play it (cached with night_prev)
 var night_key := ""
 var inspect_root: Control
 var inspect_tex: TextureRect
@@ -608,11 +631,12 @@ func _is_dusk() -> bool:
 func _update_night_preview() -> void:
 	if g == null or not g.has_method("night_preview"):
 		return
-	var k := "%d|%d|%d|%d|%d|%d" % [g.day, g.gestures_today, g.touches, history.size(), g.abstains, g.plant_count()]
+	var k := "%d|%d|%d|%d|%d|%d|%d" % [g.day, g.gestures_today, g.touches, history.size(), g.abstains, g.plant_count(), hash(g.snapshot())]
 	if k == night_key:
 		return
 	night_key = k
 	night_prev = g.night_preview()
+	tonight_fights = g.tonight_contests() if g.has_method("tonight_contests") else g.contests()
 
 func _tonight_text(p: Vector2i) -> String:
 	if night_prev.is_empty():
@@ -764,6 +788,7 @@ func _begin_from_title() -> void:
 	if not save.get("week_done", false) and save.years == 0:
 		tut.begin()
 
+var title_panel: StyleBox
 func _draw_title_bg() -> void:
 	var c := title_root
 	var w := c.size.x
@@ -790,8 +815,9 @@ func _draw_title_bg() -> void:
 	var sheet := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[idx])
 	if sheet != null:
 		var r := Rect2(660, 36, 570, 380)
-		var pn := SkinT.panel("dark", 0)
-		pn.draw(c.get_canvas_item(), r.grow(14))
+		if title_panel == null:
+			title_panel = SkinT.panel("dark", 0)  # made once, not a new StyleBox every frame
+		title_panel.draw(c.get_canvas_item(), r.grow(14))
 		c.draw_texture_rect(sheet, r, false)
 		if fade > 0.0:
 			var nxt := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[(idx + 1) % D.SPECIES_ORDER.size()])
@@ -1071,6 +1097,7 @@ func _fill_perfect() -> void:
 			if save.devotion >= r[1] and not i in save.rituals:
 				save.devotion -= r[1]
 				save.rituals.append(i)
+				_write_save()
 				_sfx("chord")
 				_fill_perfect())
 	if save.greenhouse and not save.perfect:
@@ -1192,6 +1219,8 @@ func _start(gentle: bool) -> void:
 	ghost = false
 	ghost_tainted = false
 	marks.clear()
+	dig_mode = false      # dig mode no longer carries into the next year
+	forecast_key = ""
 	g.setup(randi() % 1000000, _unlocked(), oath)
 	history.clear()
 	gesture = "baptise"
@@ -1480,7 +1509,7 @@ func _encore_fx(n: int, at: Vector2) -> void:
 	_react("encore")
 
 func _note_fights() -> void:
-	pending_fights = g.contests()
+	pending_fights = g.tonight_contests() if g.has_method("tonight_contests") else g.contests()
 
 func _after_night() -> void:
 	history.clear()  # v0.9: undo never reaches back across a night
@@ -3354,8 +3383,8 @@ func _draw_flower(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 		cv.draw_line(m + Vector2(6, -6), m + Vector2(-6, 6), C_INK, 2.5)
 
 func _draw_telegraph() -> void:
-	# tonight's fights: a red bolt from winner to loser
-	for e in g.contests():
+	# tonight's fights: a red bolt from winner to loser (cached: the Neighbours move first at night)
+	for e in tonight_fights:
 		var a := PLOT + Vector2(e.a) * CELL + Vector2(CELL, CELL) / 2
 		var b: Vector2
 		if e.has("border"):

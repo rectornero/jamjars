@@ -26,6 +26,7 @@ var t0_us := 0
 var shake := 0.0
 var player: AudioStreamPlayer
 var result := {}
+var sent := false             # finished already emitted (guards double Mulch on repeated input)
 
 func setup(main, p: Dictionary) -> void:
 	m = main
@@ -123,8 +124,11 @@ func draw_done() -> void:
 
 func _base_input(e: InputEvent) -> bool:
 	## Handles start, leave and the end card. Returns true when it used the event.
+	if sent:
+		return true
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		player.stop()
+		sent = true
 		if state == "done":
 			emit_signal("finished", result)  # v0.9: Esc on the end card keeps the Mulch you earned
 		else:
@@ -135,6 +139,7 @@ func _base_input(e: InputEvent) -> bool:
 		start()
 		return true
 	if go and state == "done":
+		sent = true
 		emit_signal("finished", result)
 		return true
 	return false
