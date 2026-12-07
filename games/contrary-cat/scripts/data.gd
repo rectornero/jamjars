@@ -117,7 +117,8 @@ const TWIST_TEXT := {
 	"tap_off": "She tightened the tap. Swat it on first (loud).",
 }
 
-const INES_PACE := 3            # tiles a turn on her rounds; when she comes for you she tiptoes, 1 a turn
+const STOP_TIMES := [0, 3, 9, 17, 24, 31, 37, 44]   # when Ines moves on to each stop (turn); interruptions eat into her stops, never shift the day
+const INES_PACE := 4            # tiles a turn on her rounds (brisk); when she comes for you she tiptoes, 1 a turn
 const CHECK_TILES := {"kitchen": Vector2i(5, 3), "living": Vector2i(12, 5)}
 const SUN := Vector2i(4, 21)       # turns with the good sunbeam; blinds end it at 12
 const BLINDS_END := 12

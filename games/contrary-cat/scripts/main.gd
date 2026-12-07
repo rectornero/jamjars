@@ -73,7 +73,7 @@ func _ready() -> void:
 	for n in ["meow", "mrrp", "no", "purr", "step", "crack", "slam", "chord", "riff", "crowd"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/audio/%s.wav" % n)
-		p.volume_db = -4.0
+		p.volume_db = -10.0 if n == "purr" else -4.0
 		add_child(p)
 		audio[n] = p
 	_apply_volume()
@@ -243,7 +243,12 @@ func _handle_events() -> void:
 				_play("chord")
 				_burst(e.at, C_MINT)
 				_float(e.at, "WANT: done", C_VOID, 1.8, 22)
+				if e.get("defiant", false):
+					fx.append({"kind": "text", "pos": _center(e.at) + Vector2(0, 30), "text": "(slow blink)", "life": 2.2, "max": 2.2, "col": C_EMBER, "size": 15})
 				walk_queue.clear()
+			"progress":
+				_play("purr")
+				_float(e.at, "purr", C_SOFT, 0.9, 13)
 			"door":
 				_play("mrrp")
 
@@ -423,6 +428,7 @@ func _draw() -> void:
 	_draw_top()
 	_draw_panel()
 	_draw_log()
+	_draw_tip()
 
 
 func _r(p: Vector2i) -> Rect2:
@@ -668,6 +674,36 @@ func _draw_marks() -> void:
 		draw_rect(_r(hover), Color(C_INK, 0.35), false, 2)
 
 
+const TIPS := {
+	"C": "Counter. House Rules: no cats.", "k": "The tap. Better than the bowl. Not allowed.", "F": "Fridge. The House Rules live here.",
+	"T": "Table. Not allowed.", "u": "Shadow. A black cat here is invisible unless she's right next to you.",
+	"S": "Sofa. Allowed, sadly.", "W": "Window sill. The good sunbeam lands here.", "L": "Laptop. Warm. Not allowed.",
+	"c": "Her chair.", "P": "Her pillow. Not allowed.", "B": "Her bed. Allowed, for some reason.",
+	"X": "Laundry corner. Not allowed once there's a basket.", "b": "The box. Better than any bed.",
+	"K": "The nice bed she bought. Price tag still on. Where scoops end.", "E": "Your bowl. Boring.",
+	"o": "Lamp. Swat it over and the room stays dark tonight (loud).", "H": "Bookshelf.", "R": "Rug.",
+	"Z": "Front door. Meow here, then walk away when she comes.", "p": "The spiky houseplant from the neighbour with horns. Swattable.",
+	"d": "Bedroom door.", "=": "Doorway.",
+}
+
+
+func _draw_tip() -> void:
+	if hover.x < 0 or overlay.get_child_count() > 0:
+		return
+	var c := House.ch(hover)
+	var tip: String = TIPS.get(c, "")
+	if hover == D.CUP_TILE and house.s.cup and not house.s.cup_down:
+		tip = "Her coffee cup. Swat it off (from next to it)."
+	if tip == "":
+		return
+	var fs := settings.font_size(12)
+	var w := body_font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
+	var p := get_local_mouse_position() + Vector2(16, 18)
+	p.x = minf(p.x, 1270 - w)
+	draw_rect(Rect2(p, Vector2(w, fs + 12)), C_INK)
+	draw_string(body_font, p + Vector2(8, fs + 3), tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_PAPER)
+
+
 func _want_tiles(w: String) -> Array:
 	var d: Dictionary = D.WANTS[w]
 	match d.kind:
@@ -896,15 +932,23 @@ func _draw_log() -> void:
 
 
 func _draw_title_bg() -> void:
-	# a big sleepy cat in a box on the title
-	var c := Vector2(940, 420)
-	draw_rect(Rect2(c + Vector2(-150, -20), Vector2(300, 190)), Color("#d6ac78"))
-	draw_rect(Rect2(c + Vector2(-150, -20), Vector2(300, 190)), C_INK, false, 4)
-	draw_set_transform(c + Vector2(0, -40), 0.0, Vector2(5.0, 5.0))
+	# a big cat in a box, sitting on the House Rules
+	var c := Vector2(940, 430)
+	for i in 6:
+		draw_circle(Vector2(940, 300), 330 - i * 40, Color(1, 1, 1, 0.05))
+	draw_set_transform(c + Vector2(0, -30), 0.0, Vector2(5.0, 5.0))
+	var sw := sin(t * 2.0) * 0.5
+	var pts := PackedVector2Array()
+	for i in 9:
+		var k := i / 8.0
+		pts.append(Vector2(14 + k * 12, 4 - k * 20 + sin(k * 3.0 + sw) * 4))
+	draw_polyline(pts, C_INK, 4.0, true)
 	draw_circle(Vector2(0, 6), 14, C_INK)
 	draw_circle(Vector2(0, -8), 11, C_INK)
 	draw_colored_polygon(PackedVector2Array([Vector2(-9, -12), Vector2(-8, -26), Vector2(-1, -16)]), C_INK)
 	draw_colored_polygon(PackedVector2Array([Vector2(1, -16), Vector2(8, -26), Vector2(10, -10)]), C_INK)
+	draw_colored_polygon(PackedVector2Array([Vector2(-7, -15), Vector2(-7, -22), Vector2(-3, -16)]), Color("#6b3d6b"))
+	draw_colored_polygon(PackedVector2Array([Vector2(3, -16), Vector2(7, -22), Vector2(8, -14)]), Color("#6b3d6b"))
 	var blink := fmod(t, 5.0) < 0.15
 	if blink:
 		draw_line(Vector2(-6, -9), Vector2(-2, -9), C_EYE, 1.2)
@@ -914,14 +958,25 @@ func _draw_title_bg() -> void:
 		draw_circle(Vector2(4, -9), 2.6, C_EYE)
 		draw_line(Vector2(-4, -11), Vector2(-4, -7), C_INK, 0.8)
 		draw_line(Vector2(4, -11), Vector2(4, -7), C_INK, 0.8)
+	var col_it := Parcel.item(save.equip.get("collar", ""))
+	if not col_it.is_empty():
+		draw_line(Vector2(-7, 2), Vector2(7, 2), Color(col_it.color), 2)
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(c + Vector2(-150, -20), Vector2(300, 26)), Color("#c4955f"))
-	draw_rect(Rect2(c + Vector2(-150, -20), Vector2(300, 26)), C_INK, false, 3)
-	draw_rect(Rect2(c + Vector2(-60, 40), Vector2(160, 60)), C_PAPER)
-	draw_rect(Rect2(c + Vector2(-60, 40), Vector2(160, 60)), C_INK, false, 2)
-	draw_string(body_font, c + Vector2(-50, 66), "HOUSE RULES", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_BLOOD)
-	draw_line(c + Vector2(-54, 60), c + Vector2(94, 82), C_BLOOD, 3)
-	draw_string(body_font, c + Vector2(-50, 90), "(she sat on them)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_SOFT)
+	# box front over the cat
+	var bx := Rect2(c + Vector2(-150, 0), Vector2(300, 170))
+	draw_rect(bx, Color("#d6ac78"))
+	draw_rect(bx, C_INK, false, 4)
+	draw_colored_polygon(PackedVector2Array([bx.position, bx.position + Vector2(-40, -36), bx.position + Vector2(30, -36), bx.position + Vector2(60, 0)]), Color("#c4955f"))
+	draw_colored_polygon(PackedVector2Array([bx.position + Vector2(300, 0), bx.position + Vector2(340, -36), bx.position + Vector2(270, -36), bx.position + Vector2(240, 0)]), Color("#c4955f"))
+	draw_rect(Rect2(bx.position + Vector2(130, 0), Vector2(40, 170)), Color("#efe0be"))
+	var note := Rect2(c + Vector2(-110, 60), Vector2(180, 74))
+	draw_rect(note, Color("#fff8c9"))
+	draw_rect(note, C_INK, false, 2)
+	draw_string(body_font, note.position + Vector2(10, 24), "HOUSE RULES", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, C_BLOOD)
+	draw_line(note.position + Vector2(6, 18), note.position + Vector2(170, 30), C_BLOOD, 3)
+	draw_string(body_font, note.position + Vector2(10, 50), "1. No cats on the table.", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_SOFT)
+	draw_string(body_font, note.position + Vector2(10, 66), "(she sat on them)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_VOID)
+	draw_string(title_font, Vector2(820, 690), "Do whatever you want.", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_SOFT)
 
 
 # ================================================================= screens

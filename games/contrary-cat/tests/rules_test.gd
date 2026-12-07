@@ -54,6 +54,31 @@ func _init() -> void:
 			break
 	ok(days == D.DAYS, "seven days")
 	ok(h.week.level.size() > 0, "the house learned something")
+	# chase, then hop down: she lets it go
+	h = House.new()
+	h.s.ines = Vector2i(1, 2); h.s.cat = Vector2i(5, 2); h.s.stop = 1; h.s.arrived = true
+	h.act("move", Vector2i.UP)
+	ok(h.s.mode == "chase", "seen on the counter: chase")
+	h.act("move", Vector2i.DOWN)
+	ok(h.s.mode == "routine" and h.s.scoops == 0, "hop down: she lets it go")
+	# meow brings her; then she ignores meows
+	h = House.new()
+	h.s.ines = Vector2i(14, 2); h.s.cat = Vector2i(14, 5); h.s.stop = 6; h.s.arrived = true
+	h.act("meow")
+	ok(h.s.mode == "answer" or h.s.mode == "routine", "meow answered")
+	for i in 4:
+		h.act("loaf")
+	ok(h.s.meow_ignore_until > h.s.turn, "she ignores meows after answering")
+	# door: meow by the front door, walk off, she opens for nobody
+	h = House.new(); h.week.day = 2; h.start_day()
+	h.s.cat = Vector2i(20, 9); h.s.ines = Vector2i(11, 8); h.s.stop = 2; h.s.arrived = true
+	h.act("meow")
+	ok(h.s.door_call, "door meow")
+	h.act("move", Vector2i.LEFT); h.act("move", Vector2i.LEFT); h.act("move", Vector2i.UP)
+	for i in 6:
+		if not h.s.done.get("door", false):
+			h.act("loaf")
+	ok(h.s.done.get("door", false), "ask to go out, then don't")
 	# no real clock: the rules never read the system time
 	var src := FileAccess.get_file_as_string("res://scripts/house.gd")
 	ok(not src.contains("Time.get"), "no real clock in the rules")

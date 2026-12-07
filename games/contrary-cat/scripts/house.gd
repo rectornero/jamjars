@@ -361,6 +361,7 @@ func _progress() -> void:
 			continue
 		if d.tiles.has(s.cat) and cond_ok(w) and not needs_open(w):
 			s.progress[w] = int(s.progress.get(w, 0)) + 1
+			events.append({"type": "progress", "at": s.cat, "want": w})
 			if s.progress[w] >= need(w):
 				_complete(w)
 		else:
@@ -375,7 +376,7 @@ func _complete(w: String) -> void:
 	if defiant and rude(w):
 		s.defiant[w] = true
 	_log("WANT: %s. Done.%s" % [D.WANTS[w].name, "  She saw. You held eye contact." if s.defiant.get(w, false) else ""])
-	events.append({"type": "done", "want": w, "at": s.cat})
+	events.append({"type": "done", "want": w, "at": s.cat, "defiant": s.defiant.get(w, false)})
 
 
 # ------------------------------------------------------------------ Ines
@@ -426,11 +427,12 @@ func _ines_turn() -> void:
 				s.wait = 1
 		"answer":
 			if s.door_call:
-				if s.ines == s.target or _near(D.DOOR_TILE):
+				if man(s.ines, s.target) <= 1:
 					_door_open()
 					return
-				if not _step_toward(s.target, D.INES_PACE, true):
-					s.mode = "routine"
+				_step_toward(s.target, D.INES_PACE)
+				if man(s.ines, s.target) <= 1:
+					_door_open()
 				return
 			if man(s.ines, s.cat) <= 1:
 				_say(_pick(["Who's a good— oh. You walked off.", "Yes? Yes? What do you want?", "I'm here. Now what?"]))
@@ -498,7 +500,13 @@ func _routine() -> void:
 	var nxt: int = s.stop + 1
 	if s.arrived and s.ines == stop_at():
 		s.stay += 1
-	if nxt < s.stops.size() and s.arrived and s.stay > int(D.STOPS[stop_id()].turns):
+	# She moves on when the next stop's time comes, but only after at least one turn at this one
+	# (an interrupted morning still gets its coffee), unless the stop after that is due too.
+	var due: bool = nxt < s.stops.size() and s.turn >= D.STOP_TIMES[nxt]
+	var skip_ok: bool = nxt + 1 < s.stops.size() and s.turn >= D.STOP_TIMES[nxt + 1]
+	if due and not (s.arrived and s.stay >= 1) and not skip_ok and stop_id() != "wake":
+		due = false
+	if due:
 		_leave_stop()
 		s.stop = nxt
 		s.arrived = false
@@ -619,7 +627,7 @@ func ines_goal() -> Vector2i:
 	if s.waypoint.x >= 0:
 		return s.waypoint
 	var nxt: int = s.stop + 1
-	if nxt < s.stops.size() and s.arrived and s.stay >= int(D.STOPS[stop_id()].turns):
+	if nxt < s.stops.size() and s.turn + 1 >= D.STOP_TIMES[nxt]:
 		return D.STOPS[s.stops[nxt]].at
 	return stop_at()
 
@@ -649,8 +657,7 @@ func next_stop_text() -> String:
 	var nxt: int = s.stop + 1
 	if nxt >= s.stops.size():
 		return ""
-	var left: int = maxi(0, int(D.STOPS[stop_id()].turns) - s.stay) if s.arrived else -1
-	return "Then: %s%s" % [D.STOPS[s.stops[nxt]].say.to_lower(), (" (in %d)" % (left + 1)) if left >= 0 else ""]
+	return "Then at %s: %s" % [clock(D.STOP_TIMES[nxt]), D.STOPS[s.stops[nxt]].say.to_lower()]
 
 
 # ------------------------------------------------------------------ end of turn / day
