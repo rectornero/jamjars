@@ -34,6 +34,7 @@ var _hold := 0.0          # live warmth from a hold or a drag, 0..1
 var _close := 0.0         # 0..1, how close they stand (grows with touch choices)
 var _beat_until := 0      # msec: the heartbeat can be heard until then
 var _caught := 0
+var _heart_named := false
 
 
 func _ready() -> void:
@@ -87,6 +88,25 @@ func build_date(root: Control, id: String, bond: float) -> Control:
 	heart.setup(reduced())
 	heart.beat.connect(_on_beat)
 	root.add_child(heart)
+	if not _heart_named and main != null:
+		# say once whose heart it is, then let it speak for itself
+		_heart_named = true
+		var cap := Label.new()
+		cap.text = "your heart"
+		cap.add_theme_font_override("font", main.f_hand)
+		cap.add_theme_font_size_override("font_size", main._fs(22))
+		cap.add_theme_color_override("font_color", Color("#f5e9d4"))
+		cap.add_theme_color_override("font_outline_color", Color("#22152f"))
+		cap.add_theme_constant_override("outline_size", 6)
+		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap.position = Vector2(1136, 428)
+		cap.rotation_degrees = 0.0 if reduced() else -5.0
+		cap.z_index = 5
+		root.add_child(cap)
+		var tw := cap.create_tween()
+		tw.tween_interval(6.0)
+		tw.tween_property(cap, "modulate:a", 0.0, 1.2)
+		tw.tween_callback(cap.queue_free)
 	_refresh()
 	return portrait
 

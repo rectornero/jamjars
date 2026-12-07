@@ -58,7 +58,7 @@ const ALIAS := {"timeoff": "time_off", "hands": "useful_hands", "gentle": "small
 ## An unknown personal need borrows this character's spare in-world drawing (if no other need uses it).
 const SPARE := {"wilhelm": "small_things", "martin": "doubt", "matilda": "off_duty", "aria": "seen"}
 const KNOWN := ["rest", "closeness", "useful_hands", "small_things", "quiet", "doubt", "orders",
-	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit"]
+	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit", "intimacy"]
 var kinds := {}            # need key -> which drawing it uses
 var big := false           # tall layout: scene card on top, gate card below
 var _s := 1.0              # scale of the 520-wide design in the tall layout
@@ -609,6 +609,7 @@ func _object(k: String, i: int, cx: float, v: float) -> void:
 	match String(kinds.get(k, ALIAS.get(k, k))):
 		"rest": _o_rest(cx, v)
 		"closeness": _o_close(cx, v)
+		"intimacy": _o_hearts_jar(cx, v)
 		"useful_hands": _o_tools(cx, v, k)
 		"small_things": _o_flower(cx, v)
 		"quiet": _o_candles(cx, v)
@@ -1055,6 +1056,27 @@ func _o_jar(cx: float, v: float) -> void:
 	draw_rect(Rect2(r.position.x, r.end.y - r.size.y * v * 0.9, r.size.x, r.size.y * v * 0.9), ROSE.darkened(0.1))
 	_rect(r, Color(PAPER, 0.25), 6, 2, Color(PAPER, 0.9))
 	draw_rect(Rect2(r.position + Vector2(-3, -8), Vector2(46, 9)), col.darkened(0.2))
+
+
+# ---- shared: intimacy = a jar of kept hearts with a ribbon, the same on every shelf
+func _o_hearts_jar(cx: float, v: float) -> void:
+	var r := Rect2(cx - 19, BASE - 52, 38, 50)
+	if v > 0.05:
+		_fill_ell(r.get_center() + Vector2(0, 4), 30.0, 32.0, Color(BLUSH, 0.10 + 0.16 * v))
+	_rect(r, Color(PAPER, 0.22), 7, 2, Color(PAPER, 0.9))
+	# hearts settle in from the bottom, two to a row
+	var n := int(round(v * 8.0))
+	for j in n:
+		var row := j / 2
+		var side := -1.0 if j % 2 == 0 else 1.0
+		var hp := Vector2(cx + side * 8.0 + sin(j * 1.7) * 1.5, r.end.y - 8.0 - row * 10.5)
+		var bob := 0.0 if reduced else sin(t * 1.6 + j) * 0.6
+		_heart(hp + Vector2(0, bob), 6.0, ROSE if j % 3 != 0 else BLUSH)
+	# lid and ribbon
+	draw_rect(Rect2(r.position + Vector2(-3, -8), Vector2(44, 9)), col.darkened(0.2))
+	draw_line(r.position + Vector2(-2, 3), r.position + Vector2(40, 3), ROSE, 2.0)
+	_heart(Vector2(cx, r.position.y + 4), 5.0, ROSE.darkened(0.1))
+	draw_arc(Vector2(r.position.x + 9, r.position.y + 18), 10.0, PI * 1.05, PI * 1.45, 6, Color(PAPER, 0.7), 2.0)
 
 
 # ---------------------------------------------------------------- labels, gate, floats

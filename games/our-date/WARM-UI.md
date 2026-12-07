@@ -29,6 +29,23 @@ Reduce motion (Settings) turns off lean, breathing, hops, tilt, flicker and writ
 | `life_panel.gd` + `life_{wilhelm,martin,matilda,aria}.gd` | life and needs panel | `setup(id, needs, defs, gate)`, `set_values(needs)`, `gate_met()` |
 | `two_hearts.gd` | two heartbeats falling into step | `setup(their_color, reduced)`, `start(seconds)`, signals `beat(which)`, `in_step` |
 
+### Needs the life panels know (build thread's keys, v1.1)
+
+| person | need key | drawn as |
+|---|---|---|
+| everyone | `rest` | a small lamp under a porthole moon |
+| everyone | `closeness` | two cups that slide together |
+| Wilhelm | `hands` | tools on the pegboard, outlines where one is missing |
+| Wilhelm | `gentle` | the small brass flower, finished petal by petal |
+| Martin | `quiet` | candles: height and flame |
+| Martin | `flock` | the sermon book, gathering small gold hearts |
+| Matilda | `orders` | ledger lines stamped DONE |
+| Matilda | `kit` | picks sliding home into their roll, boots upright by the door |
+| Aria | `timeoff` | the OPEN / CLOSED sign and a bell nobody rings |
+| Aria | `notes` | the pile of treaty notes, shrinking as she catches up |
+
+Any other key still gets an in-world object (or a jar) and the label from `defs`. The gate from `scripts/needs.gd` (`{"open", "lines": [[text, met]]}`) is drawn as "What tonight needs".
+
 ### Choice options
 
 `opts = [[text, hearts, steps], ...]` as before. An optional fourth element is read: `{"feel": "tap"|"hold"|"drag"}` sets the gesture by hand, and `{"gate": "when he's rested", "met": false}` shows the card sealed with its condition in handwriting (`"met": true` shows an "unlocked" ribbon). Without `feel`, the gesture is guessed from what the player does (words inside '...' are speech and are ignored): touching words give a hold, moving-nearer words give a drag.
@@ -41,6 +58,8 @@ Cards also answer `emit_signal("pressed")` like a Button, so the existing tests 
 
 ## Tests
 
+- `tests/warm_place_shot.gd` (run with `-- --shot`): the "who and where" page for all four people, with the life panels in place, `/tmp/warm_place_<id>.png`.
+- `tests/warm_trailer.gd`: the 50-second preview, recorded with Godot's movie maker (command in the file header).
 - `tests/warm_date_shot.gd` (run with `-- --shot`): plays to a hold choice on the real date screen, holds it, checks it picks, writes `/tmp/warm_date_*.png`.
 - `tests/warm_choices_test.gd`, `warm_portrait_test.gd`, `warm_fx_test.gd`, `warm_life_test.gd`, `warm_two_hearts_test.gd`: each piece alone, with a screenshot in `/tmp`.
 - `route_test`, `play_test` and `last_night_test` pass unchanged.
@@ -68,7 +87,7 @@ Game ideas and mechanics are not protected by copyright; specific art, text, sou
 
 Fonts are the game's existing Caveat, Nunito and Cinzel (SIL OFL 1.1, OD-015). No new fonts, images or recordings were added.
 
-### Register rows (continue `LICENSES.md`)
+### Register rows (continue `LICENSES.md`; studio register row LIC-040)
 
 | id | asset | kind | source | license | status | into AI | notes |
 |---|---|---|---|---|---|---|---|
