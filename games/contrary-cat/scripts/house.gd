@@ -30,7 +30,7 @@ func start_day() -> void:
 		"basket": false, "warm_until": -1, "lamps_broken": {}, "door_open_until": -1,
 		"meow_ignore_until": -1, "psst_seen": false, "psst_started": false, "door_call": false,
 		"scoops": 0, "seen": false, "last_seen": Vector2i(-1, -1), "bubble": "", "log": [], "over": false,
-		"meow_at": Vector2i(-1, -1), "goal": Vector2i(-1, -1), "chair_warm_until": -1, "vac_i": 0,
+		"meow_at": Vector2i(-1, -1), "goal": Vector2i(-1, -1), "chair_warm_until": -1, "vac_i": 0, "blocked": 0,
 	}
 	for w in s.wants:
 		s.progress[w] = 0
@@ -263,6 +263,8 @@ func swat_targets() -> Array:
 	for r in D.LAMPS:
 		if not s.lamps_broken.get(r, false) and man(s.cat, D.LAMPS[r]) <= 1:
 			out.append("lamp:" + r)
+	if door_closed() and man(s.cat, D.BEDROOM_DOOR) == 1:
+		out.append("scratch")
 	return out
 
 
@@ -297,6 +299,10 @@ func _swat() -> bool:
 			"tap": "You swat the tap on. It gurgles like a drain.", }.get(w, "You open it."))
 		events.append({"type": "crash", "at": tile})
 		_noise(tile)
+	elif what == "scratch":
+		_log("You scratch the bedroom door. Scritch. Scritch. SCRITCH.")
+		events.append({"type": "nudge", "at": D.BEDROOM_DOOR})
+		_noise(D.BEDROOM_DOOR)
 	elif what.begins_with("lamp:"):
 		var r := what.substr(5)
 		s.lamps_broken[r] = true
@@ -338,6 +344,11 @@ func _noise(at: Vector2i) -> void:
 	s.mode = "investigate"
 	s.target = at
 	s.goal = _floor_near(at)
+	if at == D.BEDROOM_DOOR:
+		for g in [Vector2i(1, 5), Vector2i(2, 4), Vector2i(1, 4), Vector2i(2, 7)]:
+			if ines_can(g):
+				s.goal = g
+				break
 	_say("What was THAT?")
 
 
@@ -368,8 +379,10 @@ func _progress() -> void:
 			match d.kind:
 				"shadow":
 					ok = shadow(s.cat) and room_of(s.cat) != "" and room_of(s.cat) == room_of(s.ines) and s.arrived and s.mode == "routine"
-				"lap", "vacuum":
+				"lap":
 					ok = cond_ok(w) and man(s.cat, s.ines) <= 1
+				"vacuum":
+					ok = cond_ok(w) and man(s.cat, s.ines) <= 2
 			if ok:
 				s.progress[w] = int(s.progress.get(w, 0)) + 1
 				events.append({"type": "progress", "at": s.cat, "want": w})
@@ -495,6 +508,11 @@ func _try_scoop() -> bool:
 
 
 func _tidy(at: Vector2i) -> void:
+	if at == D.BEDROOM_DOOR:
+		s.door_open_until = s.turn + 6
+		_say("In or out? ...In. Of course. Fine.")
+		_log("Ines opens the bedroom door for you. It stays open a little while.")
+		return
 	if at == D.CUP_TILE and s.cup_down:
 		_say("My cup. My favourite cup.")
 		s.cup = false
@@ -559,7 +577,7 @@ func _routine() -> void:
 	if stop_id() == "vacuum" and s.arrived:
 		var loop: Array = D.STOPS.vacuum.loop
 		var tgt: Vector2i = loop[s.vac_i % loop.size()]
-		_step_toward(tgt, 2, true)
+		_step_toward(tgt, 1, true)
 		if s.ines == tgt:
 			s.vac_i += 1
 		if not s.seen:
@@ -590,7 +608,7 @@ func _leave_stop() -> void:
 	match stop_id():
 		"work", "call":
 			s.warm_until = s.turn + D.WARM_AFTER
-			s.chair_warm_until = s.turn + 5
+			s.chair_warm_until = s.turn + 8
 		"dinner":
 			if s.wants.has("psst") and s.psst_started and not s.psst_seen:
 				_complete("psst")
@@ -610,6 +628,28 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 	for i in steps:
 		var path := ines_path(goal, exact)
 		if path.is_empty():
+			# Only the cat is in the way (a doorway sit-in): after a moment she steps over you.
+			var over := ines_path_ignoring_cat(goal) if exact else []
+			if not exact:
+				var keep: Vector2i = s.cat
+				s.cat = Vector2i(-9, -9)
+				over = ines_path(goal, false)
+				s.cat = keep
+			if over.size() >= 2 and over[0] == s.cat and s.blocked >= 1:
+				s.ines = over[1]
+				s.blocked = 0
+				_say("Excuse me. Stepping over you. Like a normal person.")
+				moved = true
+				break
+			elif over.size() >= 1 and over[0] == s.cat:
+				s.blocked += 1
+				break
+			elif over.size() >= 1:
+				if ch(over[0]) == "d":
+					s.door_open_until = s.turn + 3
+				s.ines = over[0]
+				moved = true
+				continue
 			break
 		var nx: Vector2i = path[0]
 		if ch(nx) == "d":

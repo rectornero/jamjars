@@ -8,7 +8,9 @@ const DIRS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 static var noise := 0.0   # chance of a random dawdle each turn (sim varies play with it)
 static var rng := RandomNumberGenerator.new()
-static var last_want := ""   # sticks with its current target (no dithering)
+static var last_want := ""
+const PREP := {"keyboard": ["call"], "laptop": ["work", "call"], "laundry": ["laundry"], "lap": ["read", "tv"],
+	"vacuum": ["vacuum"], "chair": ["work", "call"], "psst": ["dinner"], "sun": [], "stare": []}   # sticks with its current target (no dithering)
 
 
 static func choose(h) -> Array:
@@ -29,12 +31,35 @@ static func choose(h) -> Array:
 		return _walk(h, func(p): return h.man(p, D.DOOR_TILE) >= 4, false)
 	var best := []
 	var best_len := 999
+	var cand := {}
 	for w in s.wants:
 		if s.done.get(w, false):
 			continue
 		var st: String = h.want_state(w)
 		var d: Dictionary = D.WANTS[w]
 		if st == "wait":
+			# Planning: if the stop that opens this Want is now or next, wait close by (off forbidden tiles).
+			var opener: Array = PREP.get(w, [])
+			var nxt: int = s.stop + 1
+			var soon: bool = opener.has(h.stop_id()) or (nxt < s.stops.size() and opener.has(s.stops[nxt]) and s.turn + 8 >= D.STOP_TIMES[nxt])
+			if soon:
+				var spots: Array = []
+				for t in _prep_tiles(h, w):
+					for dd in DIRS:
+						var q: Vector2i = t + dd
+						if h.cat_can(q) and not h.forbidden(q) and h.man(q, D.STOPS[opener[0]].at) >= 2:
+							spots.append(q)
+				if spots.has(s.cat):
+					if best.is_empty():
+						best = ["loaf", Vector2i.ZERO, w]
+						best_len = 50
+					continue
+				var pp := _path(h, s.cat, spots, false)
+				if not pp.is_empty():
+					cand[w] = ["move", pp[0] - s.cat, w]
+				if not pp.is_empty() and pp.size() + 10 < best_len:
+					best_len = pp.size() + 10
+					best = ["move", pp[0] - s.cat, w]
 			continue
 		var act := []
 		match d.kind:
@@ -50,6 +75,7 @@ static func choose(h) -> Array:
 				var p := _path(h, s.cat, d.tiles, true)
 				if p.is_empty():
 					continue
+				cand[w] = ["move", p[0] - s.cat, w]
 				var score: int = p.size() - (12 if d.has("cond") else 0) - (6 if w == last_want else 0)
 				if score < best_len:
 					best_len = score
@@ -63,6 +89,8 @@ static func choose(h) -> Array:
 					if h.cat_can(t + dd) and not h.forbidden(t + dd):
 						goals.append(t + dd)
 				var p := _path(h, s.cat, goals, false)
+				if not p.is_empty():
+					cand[w] = ["move", p[0] - s.cat, w]
 				var sc: int = p.size() - (6 if w == last_want else 0)
 				if not p.is_empty() and sc < best_len:
 					best_len = sc
@@ -73,6 +101,8 @@ static func choose(h) -> Array:
 				if s.cat == D.DOOR_TILE + Vector2i.LEFT:
 					return ["meow"]
 				var p := _path(h, s.cat, [D.DOOR_TILE + Vector2i.LEFT], false)
+				if not p.is_empty():
+					cand[w] = ["move", p[0] - s.cat, w]
 				var sc: int = p.size() - (6 if w == last_want else 0)
 				if not p.is_empty() and sc < best_len:
 					best_len = sc
@@ -98,6 +128,8 @@ static func choose(h) -> Array:
 				if goals.has(s.cat):
 					return ["loaf"]
 				var p := _path(h, s.cat, goals, false)
+				if not p.is_empty():
+					cand[w] = ["move", p[0] - s.cat, w]
 				var sc: int = p.size() - 12 - (6 if w == last_want else 0)
 				if not p.is_empty() and sc < best_len:
 					best_len = sc
@@ -106,7 +138,22 @@ static func choose(h) -> Array:
 				# stay far from her and out of her room
 				if h.man(s.cat, s.ines) <= 5 or h.room_of(s.cat) == h.room_of(s.ines):
 					return _walk(h, func(p): return h.man(p, s.ines) >= 7 and h.room_of(p) != h.room_of(s.ines), false)
+	# Commit: keep going for the Want it was already after, while it's still reachable.
+	if cand.has(last_want):
+		best = cand[last_want]
 	if best.is_empty():
+		# The bedroom door is shut and a Want is behind it: go scratch it.
+		if h.door_closed() and h.room_of(s.cat) != "bedroom" and s.mode == "routine":
+			for w in s.wants:
+				if s.done.get(w, false) or h.want_state(w) == "wait":
+					continue
+				var tl: Array = D.WANTS[w].get("tiles", [])
+				if not tl.is_empty() and h.room_of(tl[0]) == "bedroom" and h.room_of(s.ines) != "bedroom":
+					if h.man(s.cat, D.BEDROOM_DOOR) == 1:
+						return ["swat"]
+					var pd := _path(h, s.cat, [D.BEDROOM_DOOR + Vector2i.UP], false)
+					if not pd.is_empty():
+						return ["move", pd[0] - s.cat]
 		# A rude Want is blocked by Ines camping in its room: pull her out with a meow from far away.
 		if s.mode == "routine" and s.turn >= s.meow_ignore_until and not (h.stop_id() in ["call", "bed"]):
 			for w in s.wants:
@@ -117,6 +164,8 @@ static func choose(h) -> Array:
 						return ["meow"]
 		return ["loaf"]
 	last_want = best[2]
+	if best[0] == "loaf":
+		return ["loaf"]
 	return [best[0], best[1]]
 
 
@@ -138,6 +187,14 @@ static func _risky(h, t: Vector2i, need: int) -> bool:
 	if h.man(s.ines, t) <= 1:
 		dist = 0
 	return dist < need
+
+
+static func _prep_tiles(h, w: String) -> Array:
+	var d: Dictionary = D.WANTS[w]
+	if d.has("tiles"):
+		return d.tiles
+	var opener: Array = PREP.get(w, [])
+	return [D.STOPS[opener[0]].at] if not opener.is_empty() else []
 
 
 static func _safe_to_be_loud(h) -> bool:

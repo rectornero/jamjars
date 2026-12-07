@@ -24,6 +24,10 @@ Every call, newest at the bottom of its section. **Nero** = Nero's call (final).
 9. Owner name **Ines**, cat called **"Pumpkin"** by her ("You disagree"). Ines's fridge notes carry the warmth: she disagrees, she adores you.
 10. **Cross-jar nods:** the spiky houseplant is a painted Contrary Garden thistle ("from the neighbour with horns"); the epic box is "Grimgor's merch crate".
 
+11. **Week 2, "She's onto you"** (*provisional*, after the coordinator relayed "more days"): days 8-14 add the vacuum (Ines vacuums the living room in a loop), her warm chair, her lap, doorways and watching her from the shadows. What the house learned in week 1 stays. A verdict after each week.
+12. **Balance from the sim:** see `BALANCE.md` (timetable, 15-minute turns, step-over, door scratching, windows).
+13. **Feel:** day and night music loops (synthesised), hops, paw trail, the scoop carry, Ines's faces, loaf pose, one-time tips, an end-of-week picture.
+
 ## Free gacha (from the kit)
 
 - **The Mystery Parcel** (*provisional*): Ines ordered you something; you want the box. Pull resource **Smug**, earned per finished day from that day's Wants (2 per Want, 3 if rude, +1 if she watched, +1 never scooped; minimum 2). Never per real day, streak or login.

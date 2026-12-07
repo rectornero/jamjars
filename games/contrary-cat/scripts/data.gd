@@ -113,10 +113,10 @@ const WANTS := {
 		"twists": ["need"], "blurb": "Sit in a shadow in the room she's in. Unblinking."},
 	"doorway": {"name": "Stand in the doorway she needs", "kind": "doorway",
 		"twists": [], "blurb": "Sit in a doorway right as she walks to it. Don't move."},
-	"lap": {"name": "Sit on her lap while she relaxes", "kind": "lap", "need": 3, "cond": "lap",
+	"lap": {"name": "Sit on her lap while she relaxes", "kind": "lap", "need": 2, "cond": "lap",
 		"twists": ["need"], "blurb": "Stay next to her while she reads or watches TV. She will not dare move."},
 	"vacuum": {"name": "Stare down the vacuum", "kind": "vacuum", "need": 2, "cond": "vacuum",
-		"twists": ["need"], "blurb": "Stay right next to the roaring thing for two turns. It must learn."},
+		"twists": ["need"], "blurb": "Stay within two steps of the roaring thing for two turns. It must learn."},
 }
 
 # What Ines says when she sees you finish a Want (and the narration when she doesn't).
@@ -157,7 +157,7 @@ const TWIST_TEXT := {
 	"slide": "She moved it back from the edge: two swats now.",
 	"watch_kitchen": "She checks the kitchen more often.",
 	"watch_living": "She checks the living room more often.",
-	"door": "She shuts the bedroom door now. It opens only when she walks through.",
+	"door": "She shuts the bedroom door now. It opens when she walks through, or if you scratch it (loud).",
 	"lid": "She closes it now. Swat it open first (loud).",
 	"tap_off": "She tightened the tap. Swat it on first (loud).",
 }

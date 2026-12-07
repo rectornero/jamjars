@@ -806,7 +806,7 @@ const TIPS := {
 	"K": "The nice bed she bought. Price tag still on. Where scoops end.", "E": "Your bowl. Boring.",
 	"o": "Lamp. Swat it over and the room stays dark tonight (loud).", "H": "Bookshelf.", "R": "Rug.",
 	"Z": "Front door. Meow here, then walk away when she comes.", "p": "The spiky houseplant from the neighbour with horns. Swattable.",
-	"d": "Bedroom door.", "=": "Doorway.",
+	"d": "Bedroom door. Shut? Swat to scratch it: she comes to open it.", "=": "Doorway.",
 }
 
 
@@ -1492,7 +1492,7 @@ func show_help() -> void:
 	_label(v, "How to be a contrary cat", 28, C_INK, title_font, true)
 	for line in [
 		"Every day you have four Wants. Do them, whatever Ines thinks. A day is %d turns, 08:00 to midnight; nothing happens unless you act." % D.DAY_TURNS,
-		"Move with arrows/WASD or click a tile. Space loafs a turn. X swats something next to you (cups, the plant, lamps, lids). M meows.",
+		"Move with arrows/WASD or click a tile. Space loafs a turn. X swats something next to you (cups, the plant, lamps, lids, a shut door). M meows.",
 		"Ines walks her rounds (footprints show her next steps). She sees the whole room she's in, unless you're in a hatched shadow. Next to her, she always sees you.",
 		"If she sees you on something forbidden (red dot), she says NO and tiptoes over. Get down and she lets it go. If she reaches you, you're scooped into the bed she bought.",
 		"Swatting is loud: she comes to look. Meowing makes her come to you (then she ignores meows for a while). Use both to move her around the house.",
