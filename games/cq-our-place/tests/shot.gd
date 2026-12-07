@@ -1,0 +1,68 @@
+extends SceneTree
+## Renders screens to PNG for review: godot --path . -s tests/shot.gd -- <outdir>
+
+var out := "/tmp/op_shots"
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out = args[0]
+	DirAccess.make_dir_recursive_absolute(out)
+	_run.call_deferred()
+
+
+func _snap(name: String) -> void:
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var img := root.get_viewport().get_texture().get_image()
+	img.save_png(out.path_join(name + ".png"))
+	print("shot ", name)
+
+
+func _run() -> void:
+	var scene: PackedScene = load("res://main.tscn")
+	var m = scene.instantiate()
+	m.shot_mode = true
+	root.add_child(m)
+	m.st.wipe()
+	m.st = preload("res://scripts/state.gd").new()
+	m.st.player_name = "Nero"
+	m.st.intro_seen = true
+	await _snap("01_title")
+	m.show_name()
+	await _snap("02_name")
+	m.room = "bridge"
+	m.show_ship()
+	await _snap("03_bridge")
+	m.start_talk("nero")
+	for i in 3:
+		m._next_step()
+	await _snap("04_talk_line")
+	while not m._steps.is_empty() and m._steps[0][0] != "listen":
+		m._next_step()
+	m._next_step()
+	await _snap("05_listen")
+	m.st.listen("nero", "tease")
+	m._next_step()
+	await _snap("06_question")
+	m.st.answer("nero", "drink", 0)
+	m._steps = [["end_story"]]
+	m._next_step()
+	await _snap("07_end")
+	# give the room some decor and keepsakes
+	m.gacha.add_resource("barley", 300)
+	m.gacha.pull("little_contract", "barley", 10)
+	m.gacha.pull("sonnet_post", "barley", 10)
+	m.st.keepsakes = ["ks_aria", "ks_zephir", "ks_laura"]
+	m.room = "ourplace"
+	m.show_ship()
+	await _snap("08_ourplace")
+	m.show_bonds()
+	await _snap("09_bonds")
+	m.show_evening_end()
+	await _snap("10_evening")
+	m.show_gacha(func(): pass)
+	await _snap("11_gacha")
+	m.st.wipe()
+	quit()

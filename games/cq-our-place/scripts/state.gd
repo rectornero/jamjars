@@ -1,0 +1,219 @@
+extends RefCounted
+## Rules and save for Our Place. No real clock anywhere: an evening is a turn the player ends.
+
+const Data := preload("res://scripts/data.gd")
+
+const SAVE_PATH := "user://our_place.json"
+const SITS_PER_EVENING := 3
+const BARLEY_PER_EVENING := 4
+const BARLEY_PER_SIT := 2
+const BARLEY_NEW_ANSWER := 1
+
+var player_name := "Passenger"
+var evening := 1
+var sits_left := SITS_PER_EVENING
+var sat_with: Array = []            # crew ids already visited this evening
+var warmth := {}                    # id -> int, only ever goes up
+var talks_done := {}                # id -> number of story talks finished (0..4), 5 = finale done
+var answers := {}                   # qid -> {tag, text, echo, to}
+var asked := {}                     # id -> [qid] they've already asked
+var heard := {}                     # id -> [gossip line ids] so the same gossip is told once
+var keepsakes: Array = []           # earned keepsake ids, in order
+var placed := {}                    # gacha item id -> true when shown in Our Place
+var barley_total := 0
+var evening_log: Array = []         # this evening: [{id, kind, warmth}]
+var gacha_state := {}
+var intro_seen := false
+
+
+func _init() -> void:
+	for id in Data.CREW_ORDER:
+		warmth[id] = 0
+		talks_done[id] = 0
+		asked[id] = []
+		heard[id] = []
+
+
+# --- Where people are ---------------------------------------------------------
+
+func room_of(id: String) -> String:
+	var s: Array = Data.SCHEDULE[id]
+	return s[(evening - 1) % s.size()]
+
+
+func people_in(room: String) -> Array:
+	var out := []
+	for id in Data.CREW_ORDER:
+		if room_of(id) == room:
+			out.append(id)
+	return out
+
+
+# --- Bonds -----------------------------------------------------------------------
+
+func lanterns(id: String) -> int:
+	## Lanterns lit = story talks finished, plus one for the last visit. Never goes down.
+	return mini(talks_done[id], Data.LANTERNS)
+
+
+func next_kind(id: String) -> String:
+	## "story", "finale", "small" (no talk open yet) or "done" (finale seen; small talk forever).
+	var n: int = talks_done[id]
+	if n < 4:
+		return "story" if warmth[id] >= Data.THRESHOLDS[n] else "small"
+	if n == 4:
+		return "finale" if warmth[id] >= Data.THRESHOLDS[4] else "small"
+	return "small"
+
+
+func warmth_to_next(id: String) -> int:
+	var n: int = talks_done[id]
+	if n > 4:
+		return 0
+	return maxi(0, Data.THRESHOLDS[n] - warmth[id])
+
+
+func pick_question(id: String) -> String:
+	## Prefer a question nobody's answered yet, then one this person hasn't asked.
+	for q in Data.QUESTION_ORDER:
+		if not answers.has(q) and not asked[id].has(q):
+			return q
+	for q in Data.QUESTION_ORDER:
+		if not asked[id].has(q):
+			return q
+	return Data.QUESTION_ORDER[(evening + Data.CREW_ORDER.find(id)) % Data.QUESTION_ORDER.size()]
+
+
+func answer(id: String, qid: String, idx: int) -> Dictionary:
+	var a: Array = Data.QUESTIONS[qid].a[idx]
+	var tag: String = a[0]
+	var is_new := not answers.has(qid)
+	answers[qid] = {"tag": tag, "text": a[1], "echo": a[2], "to": id}
+	if not asked[id].has(qid):
+		asked[id].append(qid)
+	var w: int = Data.CREW[id].taste[tag]
+	add_warmth(id, w)
+	return {"warmth": w, "line": Data.CREW[id].react[tag], "new": is_new, "mood": _mood(w)}
+
+
+func listen(id: String, style: String) -> int:
+	var w: int = Data.CREW[id].listen[style]
+	add_warmth(id, w)
+	return w
+
+
+func add_warmth(id: String, w: int) -> void:
+	warmth[id] += maxi(0, w)
+
+
+func _mood(w: int) -> String:
+	return "happy" if w >= 3 else ("neutral" if w == 2 else "shy")
+
+
+func recall_line(id: String) -> String:
+	## Something you told THIS person before, or "" if nothing.
+	var mine := []
+	for q in answers:
+		if answers[q].to == id:
+			mine.append(q)
+	if mine.is_empty():
+		return ""
+	var q: String = mine[(evening + talks_done[id]) % mine.size()]
+	return Data.CREW[id].recall % answers[q].echo
+
+
+func gossip_line(id: String) -> String:
+	## Something you told SOMEONE ELSE, passed along once per pair of (listener, answer).
+	for q in Data.QUESTION_ORDER:
+		if answers.has(q) and answers[q].to != id and not heard[id].has(q):
+			heard[id].append(q)
+			var teller: String = answers[q].to
+			return Data.CREW[teller].gossip % answers[q].echo
+	return ""
+
+
+func finish_story(id: String) -> void:
+	talks_done[id] += 1
+
+
+func finish_finale(id: String) -> void:
+	talks_done[id] = 5
+	var k: String = Data.CREW[id].keepsake.id
+	if not keepsakes.has(k):
+		keepsakes.append(k)
+
+
+func sit(id: String) -> void:
+	sat_with.append(id)
+	sits_left -= 1
+
+
+func end_evening() -> int:
+	## Barley for a finished evening: per play, never per day or streak.
+	var b := BARLEY_PER_EVENING + BARLEY_PER_SIT * sat_with.size()
+	for e in evening_log:
+		if e.get("new_answer", false):
+			b += BARLEY_NEW_ANSWER
+	barley_total += b
+	evening += 1
+	sits_left = SITS_PER_EVENING
+	sat_with = []
+	evening_log = []
+	return b
+
+
+func all_finales() -> bool:
+	for id in Data.CREW_ORDER:
+		if talks_done[id] < 5:
+			return false
+	return true
+
+
+# --- Save ------------------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	return {"v": 1, "player_name": player_name, "evening": evening, "sits_left": sits_left, "sat_with": sat_with,
+		"warmth": warmth, "talks_done": talks_done, "answers": answers, "asked": asked, "heard": heard,
+		"keepsakes": keepsakes, "placed": placed, "barley_total": barley_total, "evening_log": evening_log,
+		"gacha": gacha_state, "intro_seen": intro_seen}
+
+
+func from_dict(d: Dictionary) -> void:
+	player_name = d.get("player_name", player_name)
+	evening = int(d.get("evening", 1))
+	sits_left = int(d.get("sits_left", SITS_PER_EVENING))
+	sat_with = d.get("sat_with", [])
+	for id in Data.CREW_ORDER:
+		warmth[id] = int(d.get("warmth", {}).get(id, 0))
+		talks_done[id] = int(d.get("talks_done", {}).get(id, 0))
+		asked[id] = d.get("asked", {}).get(id, [])
+		heard[id] = d.get("heard", {}).get(id, [])
+	answers = d.get("answers", {})
+	keepsakes = d.get("keepsakes", [])
+	placed = d.get("placed", {})
+	barley_total = int(d.get("barley_total", 0))
+	evening_log = d.get("evening_log", [])
+	gacha_state = d.get("gacha", {})
+	intro_seen = d.get("intro_seen", false)
+
+
+func save() -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(to_dict(), "\t"))
+
+
+func load_save() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return false
+	from_dict(d)
+	return true
+
+
+func wipe() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
