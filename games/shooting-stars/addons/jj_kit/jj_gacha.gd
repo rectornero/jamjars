@@ -183,6 +183,8 @@ func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 
 ## Take one item directly, no chance involved.
 func take(item_id: String, currency: String) -> bool:
+	if greenhouse or owned.has(item_id):
+		return false  # already yours: never charge for it again
 	if not _pay(currency, take_price(item_id, currency)):
 		return false
 	_grant(item_id, "taken", item(item_id).banner)
