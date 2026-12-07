@@ -154,9 +154,27 @@ func _save() -> void:
 
 # ---------------- UI helpers ----------------
 
+var fade_enabled := true
+var _fade: ColorRect
+var _fade_tw: Tween
+
 func _clear() -> void:
 	for c in root.get_children():
 		c.queue_free()
+	# a short dip to dark between screens (off with Reduce motion)
+	if fade_enabled and not settings.get_value("reduce_motion"):
+		if _fade == null:
+			_fade = ColorRect.new()
+			_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_fade.z_index = 100
+			add_child(_fade)
+		move_child(_fade, get_child_count() - 1)
+		_fade.color = Color(0.07, 0.03, 0.1, 0.6)
+		if _fade_tw:
+			_fade_tw.kill()
+		_fade_tw = create_tween()
+		_fade_tw.tween_property(_fade, "color:a", 0.0, 0.22)
 	view = null
 	bark = null
 	hud = null

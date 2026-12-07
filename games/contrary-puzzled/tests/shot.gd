@@ -12,6 +12,7 @@ func _init() -> void:
 			out = a.substr(4)
 	DirAccess.make_dir_recursive_absolute(out)
 	main = load("res://main.tscn").instantiate()
+	main.fade_enabled = false
 	root.add_child(main)
 	_run()
 
