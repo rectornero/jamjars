@@ -78,3 +78,10 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* Who's Who gives each regular a gold star per errand they did right (up to three drawn, then "N×"), counted once per finished day like the notes. Looks only.
 - *provisional:* on Day 3, Mustard the cat (from Laura's day 3 note) sits in the corner of the board, drawn in code. Hover: "Mustard. Logged, of course."
 - *provisional:* days 8-14 pin a small doodle from Laura's morning note in the board's free corner (the ship's lamps, four pencils, Old Gus's dragon in both sizes, the kept thank-you note, the 'people who smiled' column, the crowded stars, the ship). Hover shows the note.
+
+## Content (v0.9, Nero 18:07 Rome: "Can't we improve content too?")
+
+- *provisional:* four more regulars (22): Captain Wenna (retired pirate, knits; fears noise), Rina Ironfoot (the smallest blacksmith; fears the dark), Baron Ugo (a nobleman who would rather cook; fears critters), Old Mags (retired hedge witch who reads everything; fears water). Who's Who now has two pages.
+- *provisional:* twelve more requests (58), including two more crossed-out ones (NOT clever for the vicar's fence, NOT a cook at the cheese stall).
+- *provisional:* every fear and missing-talent mishap now has two versions, four more crossed-out mishaps, and three more letter endings. The version is picked from the adventurer and the request, so a replay reads the same.
+- *provisional:* **the second ledger**: the ship is delayed a week (a rudder and a goat), so Laura keeps the Desk open for days 15-21: five requests, two "?" facts per card, seven new morning notes, doodles on days 18, 20 and 21. Laura's last page and her Gold Star move to the end of day 21. The ledger has two tabs and opens on the second once the first is done.

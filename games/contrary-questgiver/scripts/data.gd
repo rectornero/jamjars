@@ -428,9 +428,18 @@ const DAY_NOTES := [
 	"The busiest day yet. I made a column for 'people who smiled'. It's the longest column.",
 	"I drew a little star in the margin for every good match this week. The margin is crowded.",
 	"Last page of this ledger. The ship sails soon. Dimwick will manage. I've left very clear notes.",
+	"The ship didn't sail. Something about a rudder and a goat. New ledger, page one. Logged, of course.",
+	"The Captain says one more week. I said the Desk can do a week. The Desk agreed. I asked it.",
+	"Two question marks on every card today. I bought a second pencil. Just for questions.",
+	"Charlotte stopped by and asked to stamp something. I let her stamp a napkin. She was very proud.",
+	"Dimwick has started saying 'ask Laura'. I've started saying 'ask the bench'.",
+	"Somebody left a pie on the counter with a note: 'for the Desk'. The Desk can't eat. I logged it, then I ate it.",
+	"Rudder fixed. Goat forgiven. The ship really sails tomorrow. Last page. This time I mean it.",
 ]
 # Days in the ledger: [pairs, hidden facts per adventurer]
-const DAYS := [[3, 0], [3, 1], [3, 1], [4, 0], [4, 1], [4, 1], [4, 1], [5, 0], [5, 1], [5, 1], [5, 1], [5, 1], [5, 1], [5, 1]]
+const DAYS := [[3, 0], [3, 1], [3, 1], [4, 0], [4, 1], [4, 1], [4, 1], [5, 0], [5, 1], [5, 1], [5, 1], [5, 1], [5, 1], [5, 1],
+	# the second ledger (the ship is delayed a week): five requests, two '?' facts per card
+	[5, 1], [5, 2], [5, 2], [5, 2], [5, 2], [5, 2], [5, 2]]
 
 const LAURA_IDLE := [
 	"Read the request, then the bench. Something always fits.",

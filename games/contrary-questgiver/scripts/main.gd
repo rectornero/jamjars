@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.8"
+const VERSION := "0.9"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -46,6 +46,8 @@ var _send_btn
 var _taught := false
 var _lost_panel: Node
 var _book_page := 0
+var _ledger_page := 0
+var _ledger_picked := false
 var _just := {}          # the pair matched a moment ago, for its little animation
 
 
@@ -317,14 +319,24 @@ func _build_ledger() -> void:
 				Dd.trinket(ci, it.id, Vector2(76 if k % 2 == 0 else 1210, 130 + (k / 2) * 120 + (k % 2) * 50), 1.2, 700 + k)
 				k += 1)
 	_label(root, "Laura's Ledger", Rect2(120, 22, 600, 70), 52, true)
-	_label(root, "Thank-you notes: %d" % gacha.balance("thanks"), Rect2(640, 40, 300, 30), 20, false, I.INK_SOFT)
+	_label(root, "Thank-you notes: %d" % gacha.balance("thanks"), Rect2(470, 40, 280, 30), 20, false, I.INK_SOFT)
 	_btn(root, "Back", Vector2(1120, 34), func(): _show("title"), "quiet", 20)
 	var best: Dictionary = save.days
 	var next := 0
 	while next < D.DAYS.size() and best.has(str(next)):
 		next += 1
-	for i in D.DAYS.size():
-		var y := 96.0 + i * 38.0
+	var pages := ceili(D.DAYS.size() / 14.0)
+	if next >= 14 and not _ledger_picked:
+		_ledger_page = 1
+	_ledger_page = clampi(_ledger_page, 0, pages - 1)
+	if pages > 1:
+		var tx := 760.0
+		for pg in pages:
+			var pp: int = pg
+			var tb = _btn(root, ["First ledger", "Second ledger"][pg] if pg < 2 else "Ledger %d" % (pg + 1), Vector2(tx, 34), func(): _ledger_page = pp; _ledger_picked = true; _show("ledger"), "primary" if pg == _ledger_page else "chip", 18)
+			tx += tb.size.x + 10
+	for i in range(_ledger_page * 14, mini(_ledger_page * 14 + 14, D.DAYS.size())):
+		var y := 96.0 + (i - _ledger_page * 14) * 38.0
 		var n: int = D.DAYS[i][0]
 		var kind := "primary" if i == next else "quiet"
 		var idx := i
@@ -1082,11 +1094,11 @@ func _build_farewell() -> void:
 
 The ship sails at first light. I've left very clear notes.
 
-In fourteen days at this Desk we sent %d people to the right place, and %d days ended with every match kind. I counted. Of course I counted. But the column I liked best was the one I didn't plan: the people who came back to say thank you.
+In %s days at this Desk we sent %d people to the right place, and %d days ended with every match kind. I counted. Of course I counted. But the column I liked best was the one I didn't plan: the people who came back to say thank you.
 
 We got to know %d of Dimwick's regulars. Sir Bram still bakes for the queue. Ulla sings the Corri baby to sleep on Tuesdays. Old Gus's dragon is now, apparently, the size of a barn.
 
-Here's my gold star. I've never given it to anyone. Logged, of course.""" % [right, kindly, (save.get("book", {}) as Dictionary).size()]
+Here's my gold star. I've never given it to anyone. Logged, of course.""" % ["twenty-one" if D.DAYS.size() == 21 else str(D.DAYS.size()), right, kindly, (save.get("book", {}) as Dictionary).size()]
 	_rich(root, t, Rect2(272, 140, 690, 430), 21)
 	var sig := _label(root, "Laura", Rect2(272, 520, 300, 60), 40, true, I.ROSE.darkened(0.35))
 	sig.rotation = deg_to_rad(-4)

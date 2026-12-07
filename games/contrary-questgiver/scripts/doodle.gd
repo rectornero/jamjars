@@ -617,7 +617,21 @@ static func board_prop(ci: CanvasItem, day_i: int, c: Vector2, sd: int, font: Fo
 			for k in 9:
 				var p := c + Vector2(-50 + (k % 3) * 46 + (k / 3) * 8, -40 + (k / 3) * 38)
 				_star(ci, p, 11, I.GOLD if k % 4 != 0 else I.BUTTER, sd + k)
-		13:  # the ship, ready to sail
+		17:  # the napkin Charlotte stamped
+			var r := Rect2(c - Vector2(50, 40), Vector2(100, 80))
+			I.wash_rect(ci, r, Color("#fffdf6"), sd, 2.0)
+			I.rect(ci, r, ink, 1.2, sd + 1, 2)
+			I.circle(ci, c + Vector2(0, 2), 33, I.CRIMSON, 2.4, sd + 2)
+			ci.draw_string(font, c + Vector2(-24, 7), "LOGGED", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, I.CRIMSON)
+		19:  # the pie 'for the Desk' (one slice missing)
+			I.wash_circle(ci, c + Vector2(0, 10), 46, Color("#d9a46a"), sd, 22, 1.8)
+			I.circle(ci, c + Vector2(0, 10), 46, ink, 1.8, sd + 1, 22)
+			I.wash_circle(ci, c + Vector2(0, 4), 40, Color("#b8524a"), sd + 2, 17, 1.2)
+			for k in 4:
+				I.line(ci, c + Vector2(-30 + k * 18, -6), c + Vector2(-22 + k * 18, 14), Color("#e8c08a"), 3.0, sd + 3 + k)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, 8), c + Vector2(40, -2), c + Vector2(44, 14)]), Color("#fbf7ee"))
+			ci.draw_string(font, c + Vector2(-40, 58), "for the Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, I.INK_SOFT)
+		13, 20:  # the ship, ready to sail
 			var hull := PackedVector2Array([c + Vector2(-56, 10), c + Vector2(56, 10), c + Vector2(40, 34), c + Vector2(-42, 34), c + Vector2(-56, 10)])
 			I.wash(ci, hull, I.TERRA, sd, 1.6)
 			ci.draw_polyline(I.wobble(hull, sd + 1, 0.6), ink, 1.8, true)

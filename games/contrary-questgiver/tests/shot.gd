@@ -55,7 +55,7 @@ func _run() -> void:
 	await _snap("10_lost_found")
 	main._show("settings")
 	await _snap("11_settings")
-	main._start_day(13)
+	main._start_day(20)
 	main._show("desk")
 	var d3 = main.day
 	for i in d3.reqs.size():
