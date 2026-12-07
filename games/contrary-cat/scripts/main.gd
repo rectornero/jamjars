@@ -52,6 +52,7 @@ var ines_draw := Vector2.ZERO
 var ines_queue: Array = []
 var vacuum_hum: AudioStreamPlayer
 var closet_preview: Control
+var ghost_stash := {}
 var cat_face := 1.0
 var t := 0.0
 var fx: Array = []   # {kind, pos, text, life, max, col}
@@ -267,6 +268,8 @@ func _do(action: String, dir := Vector2i.ZERO) -> bool:
 		_float(house.s.cat, why, C_SOFT, 0.9, 13)
 		return false
 	undo_stack.append(snap)
+	if house.s.turn % 4 == 0:
+		_write_save()   # mid-day progress survives a crash or a closed window
 	if undo_stack.size() > 60:
 		undo_stack.pop_front()
 	if dir.x != 0:
@@ -369,6 +372,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		if overlay.get_child_count() > 0:
 			if e.keycode == KEY_ESCAPE and in_game:
 				_close_overlay()
+			elif e.keycode == KEY_ESCAPE and not in_game and not ghost:
+				show_title()
+			elif e.keycode == KEY_F1 and not in_game and not ghost:
+				show_help()
 			elif (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER) and not e.echo:
 				var b := _first_primary(overlay)
 				if b:
@@ -1492,6 +1499,12 @@ func _btn(parent: Control, text: String, cb: Callable, primary := false, w := 20
 
 
 func show_title() -> void:
+	if ghost and not ghost_stash.is_empty():
+		house.week = ghost_stash.week
+		house.s = ghost_stash.s
+		ghost_stash = {}
+	elif in_game:
+		_write_save()   # leaving mid-day keeps the day (Continue picks up on this turn)
 	in_game = false
 	ghost = false
 	walk_queue.clear()
@@ -1554,6 +1567,7 @@ func _continue() -> void:
 
 
 func _start_ghost() -> void:
+	ghost_stash = house.to_dict()   # the Lazy Day plays on a copy; your own week comes back after
 	house.new_week()
 	ghost = true
 	in_game = true
@@ -1759,6 +1773,15 @@ func show_help() -> void:
 	var p := _card(820, 600)
 	var v := _vbox(p, 8)
 	_label(v, "How to be a contrary cat", 28, C_INK, title_font, true)
+	# the rules scroll when the text is large (150% text no longer pushes the card off the screen)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(760, 450)
+	v.add_child(sc)
+	var lines_box := VBoxContainer.new()
+	lines_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines_box.add_theme_constant_override("separation", 6)
+	sc.add_child(lines_box)
 	for line in [
 		"Every day you have four Wants. Do them, whatever Ines thinks. A day is %d turns, 08:00 to midnight; nothing happens unless you act." % D.DAY_TURNS,
 		"Move with arrows/WASD or click a tile. Space loafs a turn. X swats something next to you (cups, the plant, lamps, lids, a shut door). M meows.",
@@ -1771,7 +1794,7 @@ func show_help() -> void:
 		"Week 2 adds the vacuum, her warm chair, her lap, doorways and watching her from the shadows. What the house learned in week 1 stays.",
 		"Smug comes from finished days. Spend it in the Mystery Parcel for collars and boxes. Looks only, odds printed, no money, ever.",
 	]:
-		_label(v, "· " + line, 14, C_INK)
+		_label(lines_box, "· " + line, 14, C_INK)
 	_btn(v, "Got it", back, true, 200)
 
 
@@ -1904,3 +1927,8 @@ func _toggle_equip(slot: String, id: String) -> void:
 	save.equip[slot] = "" if save.equip.get(slot, "") == id else id
 	_write_save()
 	show_closet()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and in_game and not ghost:
+		_write_save()

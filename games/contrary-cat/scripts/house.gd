@@ -653,6 +653,18 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 				_say("Excuse me. Stepping over you. Like a normal person.")
 				moved = true
 				break
+			elif over.size() == 1 and over[0] == s.cat and s.blocked >= 1:
+				# you're sitting on the very spot she needs: she swaps places with you
+				var spot: Vector2i = s.ines
+				s.ines = s.cat
+				s.cat = spot
+				ines_steps.append(s.ines)
+				s.blocked = 0
+				for w in s.progress:
+					s.progress[w] = 0
+				_say(_pick(["Shoo. My spot.", "Up you get. Down you go. There.", "That's where I stand. You know that's where I stand."]))
+				moved = true
+				break
 			elif over.size() >= 1 and over[0] == s.cat:
 				s.blocked += 1
 				break
@@ -665,6 +677,7 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 				continue
 			break
 		var nx: Vector2i = path[0]
+		s.blocked = 0
 		if ch(nx) == "d":
 			s.door_open_until = s.turn + D.DOOR_LINGER
 		s.ines = nx
