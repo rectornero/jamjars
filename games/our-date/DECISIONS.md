@@ -142,4 +142,4 @@ The player character is written as an adult crewmate ("signed on just in time fo
   - A crewmate walks past, freezes and backs away. Who it is rotates each night.
   - Then a Ship's Log morning card.
 - **Passer-by safety (Claude's call):** passers-by are ONLY the verified adults other than your date (Wilhelm, Martin, Matilda, Aria). Friendship-only characters never appear in this scene.
-- Licence row OD-023 / studio LIC-040.
+- Licence row OD-023 / studio LIC-041.
