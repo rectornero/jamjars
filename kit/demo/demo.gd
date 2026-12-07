@@ -19,8 +19,14 @@ func _ready() -> void:
 	for b in Demo.banners():
 		gacha.add_banner(b)
 	gacha.add_resource("mulch", 200)
+	var theme = preload("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://demo/theme", {
+		"banner": "merch_banner_grimgor",
+		"fonts": {"title": load("res://demo/fonts/MetalMania-Regular.ttf"), "accent": load("res://demo/fonts/NewRocker-Regular.ttf")},
+		"colors": {"rarity": {"common": Color("#bfe3c8"), "rare": Color("#c9a6dc"), "epic": Color("#7b3fe4"), "legend": Color("#ff9a3c")}},
+		"lines": {"rummage": ["Mine. Mine. ...Fine.", "Don't touch the good ones. Those are all the good ones."], "legend": "I didn't hoard it. It hoarded me."},
+	})
 	var panel = preload("res://addons/jj_kit/jj_gacha_panel.gd").new()
-	panel.setup(gacha, settings, {}, {"mulch": "Mulch", "lumens": "Lumens"})
+	panel.setup(gacha, settings, {}, {"mulch": "Mulch", "lumens": "Lumens"}, theme)
 	add_child(panel)
 	panel.closed.connect(func(): get_tree().quit())
 

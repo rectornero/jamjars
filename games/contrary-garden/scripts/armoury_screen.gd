@@ -72,7 +72,7 @@ func _layout() -> void:
 				if price <= 0:
 					continue
 				any = true
-				var b = m._button(sell_list, "%s   row %d, col %d   +%d Mulch" % [GardenT.form_name(c), y + 1, x + 1, price], 15)
+				var b = m._button(sell_list, "%s   row %d, col %d   +%d notes" % [GardenT.form_name(c), y + 1, x + 1, price], 15)
 				b.add_theme_font_override("font", m.rocker)
 				b.disabled = m.g.gestures_today >= GardenT.MAX_GESTURES
 				b.tooltip_text = "Uses one of today's gestures. The collector digs it out like Uproot: the diagonals lose their stillness."
@@ -116,11 +116,10 @@ func _gui_input(e: InputEvent) -> void:
 func _buy(sp: String) -> void:
 	var price := ArmT.seed_price(sp, m.g.unlocked)
 	var contraband: bool = not sp in m.g.unlocked
-	if not m._spend_mulch(price):
+	if not m.g.buy_seed(sp, price):
 		line = AL.BROKE[(m.g.day + k) % AL.BROKE.size()]
 	else:
 		m.history.clear()
-		m.g.buy_seed(sp)
 		var pool: Array = AL.CONTRABAND if contraband else AL.BUY
 		line = pool[(m.g.day + k) % pool.size()]
 		m._sfx("chord")
@@ -137,7 +136,6 @@ func _sell(p: Vector2i) -> void:
 	if price <= 0:
 		return
 	m.history.clear()  # a deal is a deal: no undo across a sale
-	m.gacha.add_resource("mulch", price)
 	line = lines[(m.g.day + k) % lines.size()]
 	k += 1
 	stamp_t = 0.9
@@ -147,12 +145,6 @@ func _sell(p: Vector2i) -> void:
 	m._burst(center, "spark", 16, m.C_EMBER)
 	for q in m.g.ripple_squares("uproot", p):
 		m.bang[q] = 0.35
-	if m.g.gestures_today >= GardenT.MAX_GESTURES:
-		visible = false
-		m._note_fights()
-		m.g.end_day()
-		m._after_night()
-		return
 	_layout()
 	m._refresh()
 
@@ -182,7 +174,7 @@ func _draw() -> void:
 	# name plaque and purse
 	draw_rect(Rect2(40, 26, 520, 66), Color(INK, 0.86))
 	_text(Vector2(56, 70), "THE ARMOURY", m.metal, 40, Color("#f1d6ff"))
-	_text(Vector2(330, 54), "Mulch: %d" % m._mulch(), m.rocker, 18, MINT)
+	_text(Vector2(330, 54), "Requisition notes: %d" % m.g.notes, m.rocker, 18, MINT)
 	_text(Vector2(330, 78), "gestures left today: %d" % (GardenT.MAX_GESTURES - m.g.gestures_today), m.body, 13, BONE)
 	# her line, in a speech box beside her
 	var box := Rect2(Vector2(640, 196), Vector2(330, 120))
@@ -217,7 +209,7 @@ func _draw() -> void:
 			if contraband:
 				_text(r.position + Vector2(r.size.x / 2, r.size.y + 18), "contraband", m.body, 12, BLOOD, true)
 			_text(r.position + Vector2(r.size.x / 2, r.size.y + (32 if contraband else 18)), "in bag: %d" % m.g.seeds.get(sp, 0), m.body, 11, Color(INK, 0.8), true)
-		_text(Vector2(60, 156), "Click a crate: one seed. Buying is free of gestures.", m.body, 14, INK)
+		_text(Vector2(60, 156), "Sell hardware for requisition notes, then click a crate: one seed. Buying uses no gesture.", m.body, 14, INK)
 	if stamp_t > 0:
 		var a := minf(1.0, stamp_t * 3.0)
 		var word := "REQUISITIONED" if mode == "sell" else "AMMUNITION"

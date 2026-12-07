@@ -10,7 +10,8 @@ const SEED_PLANT := 6
 const SEED_FLOWER := 8
 const CONTRABAND := 6        # extra for a species you haven't unlocked yet (this year only)
 
-## What a collector pays: adults 4, final forms 10, wild forms 14, hybrids +3. Seedlings and flowers aren't weapons.
+## What a collector pays, in requisition notes (this year only; never Mulch, so nothing
+## from the Merch Stand or the minigames can buy power in a run): adults 4, final forms 10, wild forms 14, hybrids +3. Seedlings and flowers aren't weapons.
 static func sale_price(c: Dictionary) -> int:
 	if c.get("type", "") != "plant" or GardenT.is_flower(c) or GardenT.stage(c) == 0:
 		return 0
