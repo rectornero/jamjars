@@ -30,3 +30,4 @@
 ## v0.9 (7 Dec 2026, ~17:00 UTC)
 - Result screen counts this run's tactical retreats and undos ("No retreats, no undos. Unsettlingly calm." when both are 0); the ending adds the lifetime retreat count. Ghost walks don't count.
 - Wardrobe cards are capes on hangers.
+- License audit (16:56 UTC, end of session): every file under assets/ has a LICENSES.md row (CP-001..013); no AI images, no third-party art, no GPT Images lock taken.
