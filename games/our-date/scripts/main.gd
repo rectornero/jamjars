@@ -15,6 +15,7 @@ const Warm := preload("res://scripts/warm/warm.gd")  # warm UI facade (scripts/w
 const N := preload("res://scripts/needs.gd")
 const WarmNight := preload("res://scripts/warm_night.gd")
 const DoorNight := preload("res://scripts/door_night.gd")
+const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -516,7 +517,7 @@ func _date_card(id: String) -> Control:
 	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
 	var fig := TextureRect.new()
-	fig.texture = load("res://assets/figures/%s_%s.png" % [id, "bright" if hearts(id) >= 6 else "neutral"])
+	fig.texture = load(O.path(id, "bright" if hearts(id) >= 6 else "neutral", _outfit_of(id)))
 	fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	fig.custom_minimum_size = Vector2(250, 236)
@@ -599,6 +600,17 @@ func _pick_place(id: String) -> void:
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.position = Vector2(40, 22)
 	root.add_child(head)
+	var outfits: Array = O.list(id)
+	if not outfits.is_empty():
+		var row := HBoxContainer.new()
+		row.position = Vector2(650, 26)
+		row.add_theme_constant_override("separation", 6)
+		root.add_child(row)
+		row.add_child(_label("Wearing:", 15, f_body, C_PAPER))
+		for o in [""] + outfits:
+			var on: bool = _outfit_of(id) == o
+			var ob := _button(("Usual" if o == "" else O.label(o)) + (" ✓" if on else ""), func(): _set_outfit(id, o), on, 14)
+			row.add_child(ob)
 	var scr := ScrollContainer.new()
 	scr.position = Vector2(40, 72)
 	scr.size = Vector2(590, 600)
@@ -844,10 +856,30 @@ func _build_date_screen() -> void:
 	root.add_child(skip)
 
 
+func _outfit_of(id: String) -> String:
+	var o := String((save.get("outfits", {}) as Dictionary).get(id, ""))
+	return o if O.has(id, o) else ""
+
+
+## What they wear right now: a pajama set around a night together, else the chosen outfit.
+func _wearing(id: String) -> String:
+	if _kind == "night":
+		var pj := O.pajama(id, false, N.nights(save, id))
+		if pj != "":
+			return pj
+	return _outfit_of(id)
+
+
+func _set_outfit(id: String, o: String) -> void:
+	if not save.has("outfits"):
+		save["outfits"] = {}
+	save.outfits[id] = o
+	_save()
+	_pick_place(id)
+
+
 func _set_mood(m: String) -> void:
-	var p := "res://assets/figures/%s_%s.png" % [_date_id, m]
-	if not ResourceLoader.exists(p):
-		p = "res://assets/figures/%s_neutral.png" % _date_id
+	var p := O.path(_date_id, m, _wearing(_date_id))
 	warm.set_mood(p, m)
 	if not _reduced():
 		_figure.modulate = Color(1, 1, 1, 0.75)
