@@ -263,8 +263,8 @@ func _title() -> void:
 	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	root.add_child(big)
-	var tw := big.create_tween().set_loops()
 	if not settings.get_value("reduce_motion"):
+		var tw := big.create_tween().set_loops()
 		tw.tween_property(big, "position:y", 236.0, 2.0).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(big, "position:y", 250.0, 2.0).set_trans(Tween.TRANS_SINE)
 	var v := VBoxContainer.new()
@@ -645,7 +645,8 @@ func _rescue() -> void:
 	var panel = Panel_.new()
 	panel.setup(gacha, settings, {}, {D.SPARK: "Terasparks", "lumens": "Lumens"}, theme_d)
 	panel.closed.connect(func(): _write_save(); _hangar())
-	gacha.changed.connect(_write_save)
+	if not gacha.changed.is_connected(_write_save):
+		gacha.changed.connect(_write_save)
 	root.add_child(panel)
 
 
