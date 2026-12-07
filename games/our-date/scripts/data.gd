@@ -1,0 +1,411 @@
+extends RefCounted
+## Contrary Quest: Our Date. All words and numbers live here.
+## Step shapes inside a scene:
+##   ["n", "text"]                 narration
+##   ["s", "mood", "text"]         the date speaks (mood: neutral, bright, dozing, flustered)
+##   ["y", "text"]                 you speak
+##   ["c", [[label, hearts, [steps...]], ...]]   a choice; hearts 0..2, then its own reaction steps
+## {name} is replaced by the player's chosen name.
+
+const WEEK_NIGHTS := 7
+const FINALE_HEARTS := 8          # hearts needed before the fourth evening is "Stay a while?"
+const FAV_BONUS := 1              # a date at their favourite place
+const POSTCARDS_BASE := 2         # gacha resource per finished date (play only, never per day)
+const PULL_COST := 5
+
+## Only characters with canon evidence of adulthood are here. Evidence: DECISIONS.md, "Who can be dated".
+const CAST := {
+	"aria": {"name": "Aria", "title": "Hostess of the Hall", "fav": "shore", "color": "#c9a0dc",
+		"pitch": "Runs the Summoning Hall and writes the ship's treaty notes. Has never once taken a day off properly.",
+		"banner": "res://assets/art/banner_aria.jpg"},
+	"matilda": {"name": "Matilda", "title": "Off Duty", "fav": "shore", "color": "#7fb49a",
+		"pitch": "Seven years in the Empire's colours, then she walked out. Always sits facing the door.",
+		"banner": "res://assets/art/banner_matilda.jpg"},
+	"wilhelm": {"name": "Wilhelm", "title": "Gentle Steel", "fav": "dock", "color": "#d98a5f",
+		"pitch": "Twenty years a mercenary. Makes chamomile for everyone. Afraid of his own strength.",
+		"banner": "res://assets/art/banner_wilhelm.jpg"},
+	"martin": {"name": "Martin", "title": "Sure Thing", "fav": "shore", "color": "#a98bd6",
+		"pitch": "A priest who grew up behind a card table. Only ever bets on sure things.",
+		"banner": "res://assets/art/banner_martin.jpg"},
+}
+const ORDER := ["aria", "matilda", "wilhelm", "martin"]
+
+const PLACES := {
+	"bridge": {"name": "The Bridge", "bg": "res://assets/bg/bridge.jpg", "line": "Night shift on autopilot. The stars do all the work."},
+	"dock": {"name": "The Dock", "bg": "res://assets/bg/dock.jpg", "line": "Cargo lights on their night setting. Somebody left barley on a crate."},
+	"shore": {"name": "Halcyon Shore", "bg": "res://assets/bg/beach_night.jpg", "line": "Two moons, warm sand, no shifts."},
+	"hall": {"name": "The Summoning Hall", "bg": "res://assets/bg/hall.jpg", "line": "After hours. The banners hum low."},
+	"galley": {"name": "The Galley", "bg": "res://assets/bg/galley.jpg", "line": "One lamp on. The kettle is still warm."},
+}
+const PLACE_ORDER := ["galley", "bridge", "dock", "hall", "shore"]
+
+## What each date says when you bring them to a place (first line of the evening).
+const PLACE_LINES := {
+	"aria": {"bridge": "Nobody asks me for anything up here. I don't know what to do with my face.",
+		"dock": "The dock smells like the planet. I keep forgetting there's a planet.",
+		"shore": "Sand! Real sand. I'm taking my shoes off. Don't look. ...You can look a bit.",
+		"hall": "The Hall? On a date? You know I'll start straightening banners.",
+		"galley": "If anyone comes in for a snack, I'm going to greet them. I can't help it."},
+	"matilda": {"bridge": "Two doors, one hatch, a window with no way out. Fine. I can work with this.",
+		"dock": "Loading doors are open. Good. I like knowing where the outside is.",
+		"shore": "Open sky. Nobody behind me but the sea. ...This is the best seat on the planet.",
+		"hall": "Too many banners. Something could hide behind every one. Stay close.",
+		"galley": "Back to the wall, eye on the door. Don't take it personally. Take the other chair."},
+	"wilhelm": {"bridge": "I brought two cups. Chamomile tastes better with a view.",
+		"dock": "Something in here always needs fixing. Want to fix something with me? It's my idea of romance.",
+		"shore": "I carried the blanket. And the basket. And, ah, a small table. Was the table too much?",
+		"hall": "I'm too big for the Hall. I keep worrying I'll knock a banner down. Hold my arm so I behave.",
+		"galley": "Sit. I'll make chamomile. It's what my hands do when they're nervous."},
+	"martin": {"bridge": "No odds up here. Just the sky, being sure of itself. I envy it a little.",
+		"dock": "Crates, nets, a forklift. Nothing here wants my blessing. Relaxing.",
+		"shore": "The tide comes in, the tide goes out. Finally, a sure thing that isn't me.",
+		"hall": "I preach in rooms like this. Tonight I'd like to just sit in one. With you.",
+		"galley": "Card night. Just us. I'll deal. I promise I'll only cheat a little."},
+}
+
+## Four evenings per route: three dates, then the finale (needs FINALE_HEARTS).
+const ROUTES := {
+	"aria": [
+		{"title": "Off the clock", "steps": [
+			["n", "Aria arrives exactly on time, in her Hall uniform, with a clipboard."],
+			["s", "bright", "Welcome! Welcome to your date. I have prepared a short schedule of—"],
+			["s", "flustered", "Oh no. I said welcome. I said it to you. On a date."],
+			["c", [
+				["Take the clipboard. Gently. Hide it behind your back", 2, [
+					["s", "flustered", "Hey! That has... nothing on it. It just says 'be normal' twelve times."],
+					["s", "bright", "...Fine. Keep it. I feel lighter already. It's a very heavy clipboard."]]],
+				["Say welcome back. Make it a game", 1, [
+					["s", "bright", "Welcome! — Welcome. — Welcome! ...We could do this all night. I'd win."]]],
+				["Ask what's first on the schedule", 0, [
+					["s", "neutral", "Item one: small talk, four minutes. Item two... oh. I really did schedule this."]]]]],
+			["n", "She sits. She doesn't straighten anything. It visibly costs her."],
+			["s", "neutral", "Twelve hours of smiling at people who come in for pulls, then four hours of treaty notes. Nobody comes in for me."],
+			["c", [
+				["Tonight somebody did", 2, [
+					["s", "flustered", "That's... a very efficient sentence. You can't just say efficient sentences at me."]]],
+				["You must be tired", 1, [
+					["s", "dozing", "I'm always tired. I'm very good at it. Look at this smile. Not tired at all. Totally tired."]]],
+				["The Hall's lucky to have you", 0, [
+					["s", "neutral", "The Hall has me. That's sort of the problem."]]]]],
+			["s", "bright", "Same time next week? No, wait. Same time... whenever you want. Look at me, being spontaneous."]]},
+		{"title": "The practice smile", "steps": [
+			["n", "Aria is waiting with two cups of barley and a determined expression."],
+			["s", "bright", "I want to know something. Do you like my work smile, or my real one?"],
+			["y", "There's a difference?"],
+			["s", "neutral", "The work smile is this one. It goes all the way to the back row. The real one is smaller. It doesn't come out on command."],
+			["c", [
+				["Then I'll wait for it. No rush", 2, [
+					["n", "You drink your barley. She watches you not watching her. Then, very small, there it is."],
+					["s", "flustered", "That's not fair. You did that on purpose. By doing nothing."]]],
+				["Make a terrible face to set it off", 1, [
+					["s", "bright", "Pff! Stop! That's not the real one, that's the laughing one, it's a third one!"]]],
+				["The work smile is lovely too", 0, [
+					["s", "neutral", "Thank you. Everyone says that. It's sort of why I keep it on."]]]]],
+			["s", "neutral", "Can I tell you a secret? I practised this date. In the mirror. Both sides."],
+			["s", "flustered", "I was you, too. You were very charming. You kept saying I had nice hands."],
+			["c", [
+				["Hold out your hand. 'Show me'", 2, [
+					["n", "She puts her hand in yours like she's signing something important."],
+					["s", "flustered", "...Mirror you was right. Mirror you is never wrong."]]],
+				["How did mirror-me do?", 1, [
+					["s", "bright", "Better than mirror-me. I tripped over the rug twice."]]],
+				["That's a little intense", 0, [
+					["s", "neutral", "It is. I know. I'm a little intense. It comes in the uniform."]]]]],
+			["s", "bright", "Goodnight! ...That was my real voice. Did you hear the difference?"]]},
+		{"title": "Two moons", "steps": [
+			["n", "Halcyon at night. Aria walks barefoot along the waterline, shoes hooked on two fingers."],
+			["s", "bright", "Two moons. Somebody up there over-ordered."],
+			["s", "neutral", "When I'm with people I think about what they need. Welcome, water, a seat, the good banner. With you I keep forgetting to think."],
+			["c", [
+				["Good. Stop thinking. Walk with me", 2, [
+					["n", "She takes your arm. For a while neither of you says anything. The sea says plenty."],
+					["s", "dozing", "This is the longest I've ever gone without saying welcome. Write it down."]]],
+				["What do you need, then?", 1, [
+					["s", "flustered", "Me? Nobody's asked me that since hostess school. ...A day off. With somebody in it."]]],
+				["I need a seat, actually", 0, [
+					["s", "bright", "Ha! See? I've got you. There's a rock. It's a good rock."]]]]],
+			["s", "flustered", "Can I hold your hand? Properly, this time. Not like a contract."],
+			["c", [
+				["Lace your fingers with hers", 2, [
+					["s", "flustered", "Oh. Oh, that's... different. That's a very different kind of contract."]]],
+				["Kiss her knuckles instead", 2, [
+					["s", "flustered", "You can't— that's— the moons are WATCHING."]]],
+				["Shake it, very formally", 0, [
+					["s", "bright", "Pleasure doing business. ...You're terrible. Do it properly next time."]]]]],
+			["s", "neutral", "I'm closing the Hall early next time. Don't tell the Captain. Actually, tell him. Let him complain."]]},
+		{"title": "Closed for a private event", "finale": true, "steps": [
+			["n", "The Summoning Hall, after hours. On the door, in Aria's neatest handwriting: CLOSED FOR A PRIVATE EVENT."],
+			["s", "flustered", "I've never closed it. Not once. The banners are very confused."],
+			["s", "neutral", "I keep a little cabin behind the Hall. It used to hold banner poles. It's got a rug now. And two cups that don't match."],
+			["s", "flustered", "I'm not good at asking for things for me. So I'm asking very fast. Will you stay tonight?"],
+			["stay", "Stay", "Kiss her goodnight at the door"],
+		], "after": [
+			["n", "Morning. The cabin smells like barley and the rug is in completely the wrong place."],
+			["s", "dozing", "I didn't straighten anything. Not one thing. Look at me. Look at this rug."],
+			["s", "bright", "Good morning. ...That's my real voice. You've heard it all night, so you'd know."]],
+		"door": [
+			["n", "You kiss her at the door of the Hall, under the CLOSED sign. Slowly. She forgets to say goodnight."],
+			["s", "flustered", "...That counts as a private event. I'm writing it in the log. Just the date. And a heart. A small one."]]},
+	],
+	"matilda": [
+		{"title": "Exits", "steps": [
+			["n", "Matilda arrives early. She's already counted the exits. Twice."],
+			["s", "neutral", "Three ways out. One window that'd hurt. I've picked your escape route too. You're welcome."],
+			["c", [
+				["I'll watch the door tonight. You watch me", 2, [
+					["s", "flustered", "That's... a stupid amount of trust for one door."],
+					["n", "She sits with her back to the room for the first time. It lasts four whole minutes."]]],
+				["Which exit is mine?", 1, [
+					["s", "bright", "Left. It's the slow one. If you're running, I want to catch you."]]],
+				["You don't have to do that here", 0, [
+					["s", "neutral", "I know. That's never stopped me."]]]]],
+			["s", "neutral", "Seven years in the Empire's colours. I still stand at attention when someone says my name nicely."],
+			["y", "Matilda."],
+			["n", "Her spine snaps straight. Then she realises, and glares at you."],
+			["c", [
+				["Say it again, softer", 2, [
+					["s", "flustered", "Stop it. ...Don't stop it. Just warn me."]]],
+				["At ease, soldier", 1, [
+					["s", "bright", "Ha! Insubordinate. I like it."]]],
+				["Sorry, I didn't mean to", 0, [
+					["s", "neutral", "It's fine. It's my spine's problem, not yours."]]]]],
+			["s", "neutral", "I didn't leave early. Mark it down. Nobody's going to believe you."]]},
+		{"title": "Hold still", "steps": [
+			["n", "Matilda has a ring of keys on her belt and a lock on the table between you."],
+			["s", "bright", "Lesson one. Every lock's just a door that hasn't been asked nicely."],
+			["s", "neutral", "Give me your hands. Pick goes here. Tension wrench here. Hold still."],
+			["n", "She's very close. She smells like gun oil and sea salt. You do not hold still."],
+			["c", [
+				["'I'm holding still. You're the one shaking'", 2, [
+					["s", "flustered", "I'm not— that's the lock. The lock is shaking. Old Empire lock. Very nervous lock."]]],
+				["Focus very hard on the lock", 1, [
+					["n", "Click. It opens. She whistles low."],
+					["s", "bright", "Natural thief. I've stolen worse crewmates."]]],
+				["Ask why she knows this", 0, [
+					["s", "neutral", "Seven years. You learn which doors the Empire doesn't want opened. Then you open them."]]]]],
+			["s", "neutral", "I keep a pack ready. Always. Food, rope, picks, a coat. Habit."],
+			["c", [
+				["If you ever go, take me with you", 2, [
+					["s", "flustered", "You'd hate it. It's all walking. ...You'd really come?"],
+					["y", "I'd complain the whole way."],
+					["s", "bright", "Perfect. I'd always know where you were."]]],
+				["Maybe unpack one thing?", 1, [
+					["s", "neutral", "One thing. Let's not go crazy. ...Maybe the coat."]]],
+				["Smart. I'd do the same", 0, [
+					["s", "neutral", "Would you? Huh. Most people say I don't need to."]]]]],
+			["s", "bright", "Keep the pick. You'll need it to get into my good books."]]},
+		{"title": "Nobody behind me", "steps": [
+			["n", "The shore at night. Matilda sits on the sand with her back to the sea, which is the most open thing you've seen her do."],
+			["s", "neutral", "I've never stayed for the end of a date. I always go before they can decide I should."],
+			["s", "dozing", "This one's going long. I'm counting. We're past the bit where I usually leave."],
+			["c", [
+				["Then let's see what comes after", 2, [
+					["s", "flustered", "That's terrifying. Say it again."]]],
+				["I'd have followed you anyway", 1, [
+					["s", "bright", "I know. I saw you clock the exits too. You're learning."]]],
+				["Do you want to go?", 0, [
+					["s", "neutral", "No. That's the problem. I'm out of practice at wanting to stay."]]]]],
+			["s", "flustered", "Can I... lean on you? It's tactical. Shared warmth. Field manual says so."],
+			["c", [
+				["Open your arm for her", 2, [
+					["n", "She leans in, stiff as a sentry, then all at once she isn't."],
+					["s", "dozing", "...Field manual never said it'd feel like this. Bad manual."]]],
+				["Which field manual?", 1, [
+					["s", "bright", "Mine. I'm writing it now. Chapter one: you."]]],
+				["Isn't it a bit cold for tactics?", 0, [
+					["s", "neutral", "That's... why it's tactical. Never mind."]]]]],
+			["s", "neutral", "Same beach. Next time. I'll even bring a blanket. Don't make it weird. It's tactical."]]},
+		{"title": "The pack", "finale": true, "steps": [
+			["n", "Your cabin, late. Matilda comes in with her pack on her shoulder, and for a second you think she's saying goodbye."],
+			["n", "She puts it down. She unpacks it. Food, rope, picks. The coat, on your hook."],
+			["s", "flustered", "I'm not checking the exits tonight. I counted them on the way in and then I stopped. That's a first."],
+			["s", "neutral", "Empire rules: never stay where you're wanted. I've decided I'm breaking that one. With you. If you'll have me."],
+			["stay", "Ask her to stay", "Walk her to her cabin instead"],
+		], "after": [
+			["n", "Morning. Matilda is asleep with her back to the door. She has never done that in her life."],
+			["s", "dozing", "Don't say anything. I know where I'm lying. I'm aware. It's fine. It's great."],
+			["s", "bright", "Breakfast. I'll make it. Empire rations, but with love. Mostly with love."]],
+		"door": [
+			["n", "You walk her to her cabin. At the door she kisses you like it's a raid: fast, certain, gone."],
+			["s", "flustered", "...Tactical withdrawal. I'll be back. Leave the coat on the hook."]]},
+	],
+	"wilhelm": [
+		{"title": "Too much table", "steps": [
+			["n", "Wilhelm has brought a picnic. And a blanket. And a full-sized table, which he is holding with one hand."],
+			["s", "flustered", "Was the table too much? It's too much. I'll take it back. It's fine. It's light."],
+			["c", [
+				["The table's perfect. Leave it", 2, [
+					["s", "bright", "Really? Ha! I told Charlotte it was romantic. She set the tablecloth on fire."]]],
+				["Can you carry me back like that too?", 2, [
+					["s", "flustered", "I— yes. Probably. Easily. That isn't the point. Is it the point?"]]],
+				["Maybe just the blanket next time", 0, [
+					["s", "neutral", "Right. Smaller gestures. I'm learning. Twenty years of big ones."]]]]],
+			["s", "neutral", "Twenty years of mercenary work. I'm good at lifting things. Less good at putting them down gently."],
+			["n", "He pours you chamomile. His hands are huge around the little cup."],
+			["c", [
+				["Wrap your hands around his on the cup", 2, [
+					["s", "flustered", "Oh. Warm. That's... the cup. The cup is warm. You're also warm."]]],
+				["You're gentle with the cup", 1, [
+					["s", "bright", "I practise on cups. Cups are very forgiving."]]],
+				["Do you have any coffee?", 0, [
+					["s", "neutral", "...I'll make a note. Coffee. For you. I'll learn."]]]]],
+			["s", "bright", "Next time I'll bring a smaller table. A medium table. A brave medium table."]]},
+		{"title": "Fix something together", "steps": [
+			["n", "A cargo valve on the dock has been groaning for days. Wilhelm hands you his wrench. It's heavier than it looks."],
+			["s", "neutral", "Here. Both hands. I'll guide. Don't force it. Most things open if you're patient."],
+			["n", "He stands behind you, hands over yours on the handle. The valve turns. So does your stomach."],
+			["c", [
+				["'Are we still talking about the valve?'", 2, [
+					["s", "flustered", "I— yes! Mostly. Seventy percent valve."]]],
+				["Lean back against him, just a little", 2, [
+					["n", "He goes very still, the way big animals do when something small trusts them."],
+					["s", "flustered", "...Don't move. I mean move. If you want. I'm not going anywhere."]]],
+				["Turn it yourself, show off a bit", 1, [
+					["s", "bright", "Ha! Strong. I'm useless now. Retired. You can carry the table."]]]]],
+			["s", "neutral", "I'd like the other half of what I'm good at to be fixing things. Not breaking them."],
+			["c", [
+				["You fixed my week, if that counts", 2, [
+					["s", "flustered", "That counts. That's going on the list. I have a list now."]]],
+				["Then fix the galley door next", 1, [
+					["s", "bright", "That door is beyond saving. Like my dancing."]]],
+				["Breaking things pays better", 0, [
+					["s", "neutral", "It does. That's why I stopped doing it."]]]]],
+			["s", "neutral", "Thank you for the valve. I'll name it after you. Quietly. Valve {name}."]]},
+		{"title": "One dance, badly", "steps": [
+			["n", "Music drifts down from somewhere. Wilhelm offers his hand like a man asking a horse to trust him."],
+			["s", "flustered", "I dance like a cupboard falling down stairs. I'll try not to step on you. I can't promise."],
+			["c", [
+				["Stand on his boots. Let him lead", 2, [
+					["s", "bright", "Oh, that's clever! Now I can't step on you! You're very clever."],
+					["n", "You sway. He laughs into your hair."]]],
+				["I'll lead, then", 1, [
+					["s", "bright", "Yes. Please. Steer the cupboard."]]],
+				["Let's just watch the sea", 0, [
+					["s", "neutral", "That's... fine. I'm relieved. Slightly sad. Relieved."]]]]],
+			["s", "neutral", "I'm afraid of my hands. Of being too big, too much. Twenty years of breaking things."],
+			["c", [
+				["Put his hand on your waist. 'This is fine'", 2, [
+					["s", "flustered", "...This is fine. This is very fine. I'm going to need chamomile."]]],
+				["You've never been too much for me", 2, [
+					["s", "flustered", "You can't say that. I'll believe it. I'm very gullible about you."]]],
+				["Just be careful", 0, [
+					["s", "neutral", "I'm always careful. That's the tired part."]]]]],
+			["s", "bright", "Same time next week? I'll practise on a broom. Gently. The broom deserves it."]]},
+		{"title": "Two cups", "finale": true, "steps": [
+			["n", "Late. Wilhelm knocks on your door with two cups of chamomile and no table at all."],
+			["s", "flustered", "No table. I'm learning. Just two cups. That's a small gesture. Is it small enough?"],
+			["s", "neutral", "I want to stay tonight. And I'm afraid of my own hands."],
+			["s", "flustered", "Tell me if I'm too much. Tell me and I'll stop. You'd have to tell me, though. I'm not good at guessing."],
+			["stay", "Take his hands. 'Stay'", "Kiss him goodnight, cups and all"],
+		], "after": [
+			["n", "Morning. Wilhelm is awake, very still, so you don't wake. He has been very still for some time."],
+			["s", "flustered", "My arm fell asleep around an hour ago. I didn't move it. Worth it. Deeply worth it."],
+			["s", "bright", "I'll make chamomile. Just two. Just us."]],
+		"door": [
+			["n", "You kiss him in the doorway. He holds both cups out to the sides so he doesn't spill on you, and it's the sweetest thing you've ever seen."],
+			["s", "flustered", "...I'll be thinking about that for a week. I'll make eleven cups. Goodnight."]]},
+	],
+	"martin": [
+		{"title": "Sure things", "steps": [
+			["n", "The galley. Martin is shuffling a deck with frightening calm, watching every card fall."],
+			["s", "bright", "I don't believe in luck. I believe in counting. And in sure things. The sun comes up. Barley goes cold."],
+			["s", "neutral", "So: one hand. If I win, you come back next week. If you win, you come back next week."],
+			["c", [
+				["Those are the same bet", 2, [
+					["s", "bright", "I know. That's why I made it. I only bet on sure things."]]],
+				["Deal me in", 1, [
+					["n", "He wins. Of course he wins. He looks a little sorry about it."]]],
+				["I don't gamble", 0, [
+					["s", "neutral", "Very wise. My father ran the tables. I'd rather you were wise than my father."]]]]],
+			["s", "neutral", "I grew up in a gambling house. I learned that the house always wins and people come anyway."],
+			["c", [
+				["What did you want, back then?", 2, [
+					["s", "flustered", "For someone to tell them to go home. ...For someone to tell me, too. Nobody did."]]],
+				["Is that why you became a priest?", 1, [
+					["s", "bright", "Priests are welcome everywhere. Safest bet I could find."]]],
+				["The house always wins. Good to know", 0, [
+					["s", "neutral", "Mm. It's not a comforting fact. It's just a true one."]]]]],
+			["s", "bright", "See you next week. Told you. Sure thing."]]},
+		{"title": "The Open Ear", "steps": [
+			["n", "Martin's in the Hall, off duty, without the hat. He looks younger without it and much more nervous."],
+			["s", "flustered", "People tell priests things. Real things. Twenty years of hearing everyone, and nobody's ever asked to hear me."],
+			["c", [
+				["Then confess something. I'm listening", 2, [
+					["s", "flustered", "Bless me, for I have... cheated at cards. Tonight. To keep you here. For an extra hand."]]],
+				["Do you want to?", 1, [
+					["s", "neutral", "I don't know. Nobody's ever asked. That's my answer, I think."]]],
+				["You don't have to tell me anything", 0, [
+					["s", "neutral", "Mm. That's kind. It's also how I got so good at not telling anyone."]]]]],
+			["s", "neutral", "The charming priest. The one with the jokes. That's the face. Underneath there's a boy behind a card table, counting."],
+			["c", [
+				["I like the boy. Tell him I said so", 2, [
+					["s", "flustered", "...He heard you. He's very embarrassed. He's hiding behind the face."]]],
+				["Both are nice", 1, [
+					["s", "bright", "Two for the price of one. Excellent odds."]]],
+				["Keep the face, it's a good one", 0, [
+					["s", "neutral", "It is a good one. I paid a lot for it."]]]]],
+			["s", "bright", "The Order of the Open Ear. Membership: you and me. Excellent snacks."]]},
+		{"title": "Can't count you", "steps": [
+			["n", "Halcyon shore. Martin watches the tide like it might cheat."],
+			["s", "neutral", "The tide comes in. The tide goes out. I could set my bell by it."],
+			["s", "flustered", "You, though. I can't count you. I tried. You do the opposite of what I expect about forty percent of the time."],
+			["c", [
+				["Kiss his cheek. Sixty percent he didn't see it coming", 2, [
+					["s", "flustered", "...Fifty-eight. I'd have said fifty-eight. I'm revising everything."]]],
+				["Is that bad?", 1, [
+					["s", "bright", "Terrible! I love it. It's the first thing in years I didn't see coming."]]],
+				["I'm very predictable, honestly", 0, [
+					["s", "neutral", "You say that. Then you laugh at the wrong joke. The right wrong joke."]]]]],
+			["s", "neutral", "I only bet on sure things. I'm starting to think you're one. Which is unfair. You weren't on the table."],
+			["c", [
+				["Put your hand in his. 'Bet on me'", 2, [
+					["s", "flustered", "All in. ...Don't tell anyone I said that. I have a reputation for odds."]]],
+				["What would you bet?", 1, [
+					["s", "bright", "Everything. And then I'd count it twice."]]],
+				["Don't bet on anyone", 0, [
+					["s", "neutral", "Wise. Annoying. Wise."]]]]],
+			["s", "bright", "Next week. I'll bring the deck. You bring the forty percent."]]},
+		{"title": "The sure thing", "finale": true, "steps": [
+			["n", "Martin's cabin. One lamp, a deck of cards, and no hat. He's been rehearsing; you can tell."],
+			["s", "flustered", "I worked out the odds of asking you this. They were very good. I still nearly didn't."],
+			["s", "neutral", "Faith? I prefer odds I can see. And I can see you. Right here. That's the surest thing I know."],
+			["s", "flustered", "Would you stay with me tonight? You can say no. I'll still deal you in next week."],
+			["stay", "Stay", "Kiss him goodnight. 'Next week, sure thing'"],
+		], "after": [
+			["n", "Morning. The deck of cards is all over the floor. Nobody remembers how."],
+			["s", "dozing", "I counted something last night. I lost count. First time in my life. Don't tell my father."],
+			["s", "bright", "Breakfast? I'll bless it. Briefly. I'm hungry."]],
+		"door": [
+			["n", "You kiss him goodnight at his door. He doesn't count anything. You can tell, because he's smiling like a man who's lost track."],
+			["s", "flustered", "Next week. Sure thing. ...Very sure. Goodnight."]]},
+	],
+}
+
+## A filler evening, when the finale needs more hearts.
+const QUIET_EVENING := {"title": "A quiet evening", "steps": [
+	["n", "Nothing big tonight. Just company, and the kind of quiet that is easy to share."],
+	["s", "neutral", "I like this. Not doing anything, with you. Is that strange?"],
+	["c", [
+		["Not strange. Nice", 1, [["s", "bright", "Nice. I'll take nice."]]],
+		["Tell me about your day", 1, [["s", "neutral", "It was long. It's better now."]]]]],
+]}
+
+## The parody gacha (cosmetic keepsakes for your cabin shelf). Odds printed by the kit.
+static func banners() -> Array:
+	return [{
+		"id": "keepsakes", "title": "The Keepsake Capsule",
+		"tagline": "Little things from little moments. Shelf decoration only: nothing in here changes a date.",
+		"cost": {"postcards": PULL_COST, "lumens": 1},
+		"pool": [
+			{"id": "k_clip", "name": "Aria's blank clipboard", "rarity": "common", "blurb": "Says 'be normal' twelve times."},
+			{"id": "k_tin", "name": "Chamomile tin", "rarity": "common", "blurb": "Always half full. Wilhelm refills it in his sleep."},
+			{"id": "k_pick", "name": "Spare lock pick", "rarity": "common", "blurb": "Bent at the tip. 'Character,' Matilda says."},
+			{"id": "k_card", "name": "Creased playing card", "rarity": "common", "blurb": "The four of hearts. Martin swears it isn't marked."},
+			{"id": "k_shell", "name": "Halcyon seashell", "rarity": "common", "blurb": "Holds the sound of two moons."},
+			{"id": "k_banner", "name": "Upside-down banner", "rarity": "rare", "blurb": "A limited-time orientation."},
+			{"id": "k_button", "name": "Empire coat button", "rarity": "rare", "blurb": "Cut off a uniform, the day she left."},
+			{"id": "k_cup", "name": "Lopsided cup", "rarity": "rare", "blurb": "Leaks a little. Neither of you says so."},
+			{"id": "k_bell", "name": "Tiny brass bell", "rarity": "epic", "blurb": "Rings once for sure things."},
+			{"id": "k_valve", "name": "Valve {name}", "rarity": "epic", "blurb": "Named after you. Quietly."},
+			{"id": "k_feather", "name": "A feather from the Interstellar Pigeon", "rarity": "legend", "blurb": "Majestic. Smug. Useless. Yours."},
+		]}]

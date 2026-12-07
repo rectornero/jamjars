@@ -1,0 +1,66 @@
+# Contrary Quest: Our Date: decision log
+
+Every call, newest at the bottom of its section. **Nero** = final; *provisional* = Claude's call, open to veto. Claude's mistakes are recorded as Claude's.
+
+## Brief
+
+- **Nero, 2026-12-07 15:21 UTC:** "Contrary Quest: Our Date": a proper dating sim. You date characters and build an intimate relationship with them. All of them must be checked to be grown up. 18+. Follows the JJ template (free parody gacha). Reuse artwork, license-check thoroughly. Contrary Quest titles are the priority.
+- **Nero, 15:22 / 15:24 UTC (intimacy line):** first asked about intimacy "on the lines of Needy Streamer Overload", then: "We don't need those hard themes. Intimacy can be done with something similar to the off screen bouncy screen and hearts, but our own, and properly License-checked." So: flirting, innuendo, romance and closeness are in; no dependency, mental-health or self-harm material; nothing explicit; intimate nights happen off screen with our own device.
+- **Nero, 15:26 UTC:** hard stop at 19:00 Rome. Playable on the PC by 18:30 Rome.
+
+## Who can be dated (adult check)
+
+Rule (coordinator brief, from Nero's "checked to be grown up"): only characters whose adulthood is evidenced in canon; anyone unclear is left out. Canon source: `rectornero/starchasers` main at commit 525410b (read-only), story files quoted below. No crew file states a numeric age, so evidence is what canon says they have lived through.
+
+| Character | Verdict | Evidence in canon |
+|---|---|---|
+| **Wilhelm** | Adult, dateable | "Twenty years of mercenary work." (`story/bond/wilhelm_romance_1..8.txt`, also "I've been a mercenary twenty years") → at least mid-thirties. |
+| **Martin** | Adult, dateable | "Twenty years of hearing everyone" as a priest (`story/bond/martin_romance_*.txt`); grew up in his father's gambling house, then joined the priesthood. |
+| **Matilda** | Adult, dateable | "Seven years in the Empire's colours" before deserting (`story/bond/matilda_romance_*.txt`, "Seven years of it. I left the uniform"), then left two towns and an inn. |
+| **Aria** | Adult, dateable | Holds two adult posts aboard: Hostess of the Summoning Hall and the ship's treaty notes for the Bridge ("Twelve hours of welcome and then four hours of treaty notes"), trained at "hostess school" (`story/bond/aria_*`). Her romance routes already include Starchasers' PC-only 18+ DLC "Unfade From Black" (`scripts/bonds.gd`). No number is stated: **Nero, please confirm** (provisional). |
+| Nero | Left out | The only number on record is "about 18" (ContraryQuest handoff 2026-10-21, pre-redesign). Too close to the line. He stays the Captain, mentioned, never dated. |
+| Charlotte, Zephir | Left out | Speak of "the academy" and first-years; no evidence of age after it. |
+| Laura, Mara | Left out | No age evidence found (Mara talks about "after school" with her brother). |
+| Alfred, Friedrich, Elisebeth, Wilfred, Nadir, Asha, John, Lucene | Left out | Not romance routes in canon, and no evidence checked in the time. |
+| Dimwick folk with stated ages (Tally 31, Lark 26, Brann 22, Clem 23+) | Left out for now | Adults, but Dimwick art is "not reusable" in the studio art inventory, so no figures. Candidates for later. |
+
+The player character is written as an adult crewmate ("signed on just in time for shore leave"), and the age gate says so.
+
+## Content line
+
+- **Nero (15:24):** no heavy themes. *Provisional (Claude):* the writing is warm, flirty and teasing (innuendo, kisses, hand-holding, lingering), every date is consenting and sober, and the morning-after scenes are sweet and funny. Nothing explicit, no nudity, no sexual descriptions.
+- Age gate at every launch (no "remember me"), with an "under 18: leave" button that quits. *provisional*
+- "Off the record" framing: like Starchasers' own Unfade From Black, nothing here changes the main game; the routes are written for "you", not for Captain Nero or Aria as avatar. *provisional*
+
+## The off-screen device: "Lights Out on the Contrary"
+
+- **Nero (15:24):** in the spirit of an off-screen bouncy screen with hearts, but our own, license-checked.
+- *Provisional (Claude):* when you choose "Stay", the camera leaves the room. We see the Contrary from outside at anchor, rocking gently; one porthole glows rose; the stars join into a heart constellation; little star-hearts drift out of the porthole; "Somewhere aft, the Interstellar Pigeon turns, very politely, to face the wall."; then a Ship's Log stamp: "Cabin lights out at 23:52. Nothing to report. (Everything to report.)". Then the morning after. About 9 s, click to hurry, reduced motion removes the rocking and particles. All drawn in code over our own ship art.
+- Licence check: see LICENSES.md, row OD-020. Summary: the idea "imply intimacy off screen with a playful cutaway" is an old film and game convention (fade to black, the camera panning away, fireworks, a rocking vehicle) and not protectable. What we avoid copying from Needy Streamer Overload is its expression: its desktop-OS window frame, its pink pixel UI, its characters, its sound and its exact on-screen treatment. Ours uses a different camera (exterior of a ship in space), different symbols (a constellation, a porthole, a log stamp, the Pigeon gag from our own canon), our own art and words. Also compared: Persona-series "spent the night" cuts, Monster Prom's fades, Coffee Talk (none), Boyfriend Dungeon's fades; ours matches none of their specific presentations.
+
+## Core loop
+
+- *provisional:* an evening is a turn: pick who to ask out, then where (Galley, Bridge, Dock, Summoning Hall, Halcyon Shore). Favourite places come from Starchasers' `FAV_PLACE` (Aria, Matilda, Martin: the shore; Wilhelm: the dock) and add 1 heart.
+- *provisional:* each route has 4 evenings: 3 dates with 2 choices each (0, 1 or 2 hearts), then the finale "Stay a while?" which needs 8 hearts. Below 8 you get a quiet evening (+1) instead, so nobody gets locked out. Choices are shuffled so the warmest answer isn't always first.
+- *provisional:* the finale offers "Stay" (Lights Out, then the morning after) or a goodnight kiss at the door. Both clear the route and are remembered on the shelf.
+- No real clock anywhere: no days, no timers, no decay. Hearts never go down.
+
+## Free gacha (from the kit)
+
+- *provisional:* pull resource **Postcards**: 2 per finished date plus 1 per heart earned that evening (play only, never per day). Pull = 5 Postcards or 1 Lumen.
+- Banner "The Keepsake Capsule": 11 keepsakes for your cabin shelf, cosmetic only. Odds printed by the kit (70/22/7/1 by rarity). Take directly, Open the greenhouse, never closes, no pity or spark (kit rules).
+- Banner art: Starchasers' Halcyon beach backdrop.
+
+## Scope (JJ rule)
+
+- **Nero, 2026-12-07:** every Jam Jar keeps a focused, manageable scope.
+- Cut for now: more dateable characters, gifts, painted date CGs, a phone or letter system, voice, the pajama outfits.
+
+## Conduct gate
+
+- [x] No timers, countdowns, energy, daily rewards, streaks or growth while away
+- [x] No money on chance; Lumens never sold or granted by the game
+- [x] Odds printed; Take and Open the greenhouse work (kit); pulled items untradeable (kit)
+- [x] Settings: text size, reduce motion, high contrast, music volume
+- [x] Age gate, adult-only cast with evidence above
+- [ ] Hosting/price: not decided (prototype)

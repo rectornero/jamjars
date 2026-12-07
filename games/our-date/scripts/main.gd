@@ -1,0 +1,783 @@
+extends Control
+## Contrary Quest: Our Date. One script, screens built in code.
+## Flow: age gate -> title -> (name) -> pick a date -> pick a place -> the date -> (Lights Out) -> result card.
+## Nothing runs on the real clock: an evening is a turn, and nothing decays while you're away.
+
+const D := preload("res://scripts/data.gd")
+const G := preload("res://addons/jj_kit/jj_gacha.gd")
+const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
+const S := preload("res://addons/jj_kit/jj_settings.gd")
+const LightsOut := preload("res://scripts/lights_out.gd")
+
+const SAVE := "user://our_date.json"
+const VERSION := "0.1"
+
+const C_NIGHT := Color("#22152f")
+const C_PLUM := Color("#3a2450")
+const C_PAPER := Color("#f5e9d4")
+const C_INK := Color("#2b1d2e")
+const C_ROSE := Color("#e46b8a")
+const C_GOLD := Color("#e8b45a")
+const C_SOFT := Color("#cdb8de")
+
+var f_title: Font = preload("res://assets/fonts/Cinzel.ttf")
+var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
+var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
+
+var settings
+var gacha
+var save := {}
+var root: Control
+var music: AudioStreamPlayer
+var _music_key := ""
+
+# date state
+var _date_id := ""
+var _place := ""
+var _scene: Dictionary = {}
+var _queue: Array = []
+var _gained := 0
+var _finale_choice := ""
+var _box: Control
+var _name_lbl: Label
+var _text_lbl: RichTextLabel
+var _figure: TextureRect
+var _choices: VBoxContainer
+var _waiting_choice := false
+
+
+func _ready() -> void:
+	settings = S.new()
+	settings.path = "user://our_date_settings.cfg"
+	settings.load_settings()
+	settings.changed.connect(_apply_volume)
+	_load()
+	gacha = G.new(int(save.get("seed", 1)))
+	gacha.wallet = W.open("our-date")
+	for b in D.banners():
+		for it in b.pool:
+			it.name = it.name.replace("{name}", _pname())
+		gacha.add_banner(b)
+	gacha.from_dict(save.get("gacha", {}))
+	music = AudioStreamPlayer.new()
+	add_child(music)
+	_apply_volume()
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	var args := OS.get_cmdline_user_args()
+	if args.has("--shot"):
+		return  # tests/shots.gd drives the screens
+	_age_gate()
+
+
+# --- Save -------------------------------------------------------------------
+
+func _load() -> void:
+	save = {"name": "", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "seed": randi() % 100000 + 1}
+	if FileAccess.file_exists(SAVE):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+		if d is Dictionary:
+			save.merge(d, true)
+
+
+func _save() -> void:
+	if gacha != null:
+		save["gacha"] = gacha.to_dict()
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(save, "\t"))
+
+
+func _pname() -> String:
+	var n: String = save.get("name", "")
+	return n if n != "" else "Stargazer"
+
+
+func hearts(id: String) -> int:
+	return int(save.hearts.get(id, 0))
+
+
+func step(id: String) -> int:
+	return int(save.step.get(id, 0))
+
+
+# --- Builders ---------------------------------------------------------------
+
+func _fs(n: int) -> int:
+	return settings.font_size(n)
+
+
+func _reduced() -> bool:
+	return settings.get_value("reduce_motion")
+
+
+func _clear() -> void:
+	for c in root.get_children():
+		c.queue_free()
+
+
+func _bg(path: String, dim := 0.0) -> void:
+	var t := TextureRect.new()
+	t.texture = load(path)
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	root.add_child(t)
+	if dim > 0.0:
+		var r := ColorRect.new()
+		r.color = Color(C_NIGHT, dim)
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(r)
+
+
+func _fill(col: Color) -> void:
+	var r := ColorRect.new()
+	r.color = col
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(r)
+
+
+func _label(t: String, size := 18, font: Font = null, col := C_PAPER) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", font if font else f_body)
+	l.add_theme_font_size_override("font_size", _fs(size))
+	l.add_theme_color_override("font_color", col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _panel_box(col := C_PAPER, radius := 14, border := C_ROSE) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(radius)
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.content_margin_left = 18; sb.content_margin_right = 18
+	sb.content_margin_top = 10; sb.content_margin_bottom = 10
+	if settings.get_value("high_contrast"):
+		sb.bg_color = col.darkened(0.15) if col.get_luminance() > 0.5 else col
+		sb.border_color = C_INK
+		sb.set_border_width_all(3)
+	return sb
+
+
+func _button(t: String, cb: Callable, primary := false, size := 20) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.add_theme_font_override("font", f_title if primary else f_body)
+	b.add_theme_font_size_override("font_size", _fs(size))
+	var base := C_ROSE if primary else C_PAPER
+	var n := _panel_box(base, 22, C_ROSE.darkened(0.25) if primary else C_ROSE)
+	var h := _panel_box(base.lightened(0.12), 22, C_GOLD)
+	var p := _panel_box(base.darkened(0.12), 22, C_GOLD)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", h)
+	b.add_theme_stylebox_override("pressed", p)
+	b.add_theme_stylebox_override("focus", h)
+	var fc := C_PAPER if primary else C_INK
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, fc)
+	b.pressed.connect(cb)
+	return b
+
+
+func _center_column(width := 520, y := 0.5) -> VBoxContainer:
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.offset_top = (y - 0.5) * 720.0 * 2.0 if y > 0.5 else 0.0
+	root.add_child(cc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.custom_minimum_size = Vector2(width, 0)
+	cc.add_child(v)
+	return v
+
+
+func _music(key: String) -> void:
+	if key == _music_key:
+		return
+	_music_key = key
+	var path: String = {"home": "res://assets/music/music_home.ogg", "date": "res://assets/music/music_tender.ogg",
+		"night": "res://assets/music/music_lantern.ogg"}.get(key, "")
+	if path == "":
+		music.stop()
+		return
+	var st = load(path)
+	if st is AudioStreamOggVorbis:
+		st.loop = true
+	music.stream = st
+	music.play()
+
+
+func _apply_volume() -> void:
+	if music == null:
+		return
+	var v: float = float(settings.get_value("master_volume")) * float(settings.get_value("music_volume"))
+	music.volume_db = linear_to_db(max(v, 0.0001))
+
+
+# --- Age gate ---------------------------------------------------------------
+
+func _age_gate() -> void:
+	_clear()
+	_music("")
+	_fill(C_NIGHT)
+	var v := _center_column(720)
+	var t := _label("Contrary Quest: Our Date", 40, f_title, C_GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var r := _label("FOR ADULTS ONLY (18+)", 26, f_title, C_ROSE)
+	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(r)
+	var body := _label("A dating game with flirting, innuendo and romance. Intimate moments happen off screen, and nothing explicit is shown.\n\nEveryone you can date is a grown adult in Contrary Quest canon, and so are you.\n\nThis story is off the record: nothing here changes Contrary Quest: Starchasers.", 19)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(body)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 18)
+	h.add_child(_button("I'm 18 or older: come aboard", _title, true, 20))
+	h.add_child(_button("I'm under 18: leave", func(): get_tree().quit(), false, 18))
+	v.add_child(h)
+
+
+# --- Title ------------------------------------------------------------------
+
+func _title() -> void:
+	_clear()
+	_music("home")
+	_bg("res://assets/bg/beach_night.jpg", 0.55)
+	var v := _center_column(560, 0.55)
+	var t := _label("Contrary Quest", 30, f_title, C_SOFT)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var t2 := _label("Our Date", 64, f_title, C_PAPER)
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t2.add_theme_color_override("font_outline_color", C_ROSE)
+	t2.add_theme_constant_override("outline_size", 6)
+	v.add_child(t2)
+	var sub := _label("Shore leave on the Contrary. Somebody might say yes.", 22, f_hand, C_PAPER)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	var started: bool = int(save.get("evenings", 0)) > 0
+	v.add_child(_button("Continue" if started else "Begin", _begin, true, 24))
+	v.add_child(_button("Keepsake Capsule (free parody gacha)", _open_gacha))
+	v.add_child(_button("Your shelf and memories", _shelf))
+	v.add_child(_button("Settings", _settings))
+	v.add_child(_button("Credits and licences", _credits))
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(_button("Quit", func(): get_tree().quit(), false, 16))
+	v.add_child(hb)
+	var ver := _label("v%s · a Jam Jar by Artache · With AI. For People." % VERSION, 13, f_body, C_SOFT)
+	ver.autowrap_mode = TextServer.AUTOWRAP_OFF
+	ver.position = Vector2(16, 690)
+	root.add_child(ver)
+
+
+func _begin() -> void:
+	if save.get("name", "") == "":
+		_name_entry()
+	else:
+		_pick_date()
+
+
+func _name_entry() -> void:
+	_clear()
+	_bg("res://assets/bg/galley.jpg", 0.55)
+	var v := _center_column(560)
+	v.add_child(_label("You're the newest crewmate aboard the Contrary, signed on just in time for shore leave.\nWhat does the crew call you?", 22))
+	var le := LineEdit.new()
+	le.placeholder_text = "Stargazer"
+	le.max_length = 16
+	le.add_theme_font_size_override("font_size", _fs(24))
+	v.add_child(le)
+	var go := func():
+		save.name = le.text.strip_edges() if le.text.strip_edges() != "" else "Stargazer"
+		for b in gacha.banners.values():
+			for it in b.pool:
+				it.name = it.name.replace("Stargazer", save.name)
+		_save()
+		_pick_date()
+	le.text_submitted.connect(func(_t): go.call())
+	v.add_child(_button("Sign the crew roster", go, true))
+	le.grab_focus.call_deferred()
+
+
+# --- Pick a date ------------------------------------------------------------
+
+func _pick_date() -> void:
+	_clear()
+	_music("home")
+	_bg("res://assets/bg/bridge.jpg", 0.6)
+	var head := _label("Evening %d of shore leave. Who will you ask out?" % (int(save.evenings) + 1), 28, f_title, C_PAPER)
+	head.position = Vector2(40, 24)
+	head.size = Vector2(1200, 40)
+	root.add_child(head)
+	var row := HBoxContainer.new()
+	row.position = Vector2(40, 84)
+	row.size = Vector2(1200, 560)
+	row.add_theme_constant_override("separation", 20)
+	root.add_child(row)
+	for id in D.ORDER:
+		row.add_child(_date_card(id))
+	var back := _button("Back to title", _title, false, 16)
+	back.position = Vector2(40, 660)
+	root.add_child(back)
+	var postc := _label("Postcards: %d   ·   Lumens: %d" % [gacha.balance("postcards"), gacha.balance("lumens")], 16, f_body, C_SOFT)
+	postc.position = Vector2(820, 668)
+	postc.size = Vector2(420, 30)
+	postc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(postc)
+
+
+func _date_card(id: String) -> Control:
+	var c: Dictionary = D.CAST[id]
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(285, 560)
+	p.add_theme_stylebox_override("panel", _panel_box(Color(C_PAPER, 0.94), 16, Color(c.color)))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
+	var fig := TextureRect.new()
+	fig.texture = load("res://assets/figures/%s_%s.png" % [id, "bright" if hearts(id) >= 6 else "neutral"])
+	fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fig.custom_minimum_size = Vector2(250, 290)
+	v.add_child(fig)
+	v.add_child(_label(c.name, 26, f_title, C_INK))
+	v.add_child(_label(c.title, 15, f_body, Color(c.color).darkened(0.35)))
+	var pitch := _label(c.pitch, 14, f_body, C_INK)
+	pitch.custom_minimum_size = Vector2(250, 0)
+	v.add_child(pitch)
+	v.add_child(_hearts_row(id))
+	var st := step(id)
+	var ended: String = save.ended.get(id, "")
+	var note := "Route cleared: %s" % ("stayed the night" if ended == "stay" else "a goodnight kiss") if ended != "" else \
+		("Next: %s" % _next_title(id))
+	v.add_child(_label(note, 14, f_hand, C_INK))
+	var b := _button("Ask %s out" % c.name, func(): _pick_place(id), true, 17)
+	v.add_child(b)
+	return p
+
+
+func _next_title(id: String) -> String:
+	var r: Array = D.ROUTES[id]
+	var st := step(id)
+	if st >= r.size():
+		return "another evening"
+	if r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS:
+		return "a quiet evening (%d of %d hearts for the next step)" % [hearts(id), D.FINALE_HEARTS]
+	return r[st].title
+
+
+func _hearts_row(id: String) -> Label:
+	var h := hearts(id)
+	var shown: int = min(h, 12)
+	var s := ""
+	for i in 12:
+		s += "♥" if i < shown else "♡"
+	var l := _label(s + ("  +%d" % (h - 12) if h > 12 else ""), 18, f_body, C_ROSE)
+	l.tooltip_text = "%d hearts" % h
+	return l
+
+
+func _pick_place(id: String) -> void:
+	_date_id = id
+	_clear()
+	var c: Dictionary = D.CAST[id]
+	_bg(c.banner, 0.55)
+	var head := _label("Where will you take %s tonight?" % c.name, 28, f_title, C_PAPER)
+	head.position = Vector2(40, 30)
+	head.size = Vector2(1200, 40)
+	root.add_child(head)
+	var v := VBoxContainer.new()
+	v.position = Vector2(40, 100)
+	v.size = Vector2(560, 500)
+	v.add_theme_constant_override("separation", 10)
+	root.add_child(v)
+	for pid in D.PLACE_ORDER:
+		var pl: Dictionary = D.PLACES[pid]
+		var fav: bool = c.fav == pid
+		var t: String = pl.name + ("   ♥ favourite" if fav else "")
+		var b := _button(t, func(): _start_date(id, pid), fav, 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = pl.line
+		v.add_child(b)
+		var l := _label(pl.line, 14, f_hand, C_PAPER)
+		v.add_child(l)
+	var back := _button("Ask someone else", _pick_date, false, 16)
+	back.position = Vector2(40, 660)
+	root.add_child(back)
+
+
+# --- The date ---------------------------------------------------------------
+
+func _start_date(id: String, place: String) -> void:
+	_date_id = id
+	_place = place
+	_gained = 0
+	_finale_choice = ""
+	var r: Array = D.ROUTES[id]
+	var st := step(id)
+	if st < r.size() and not (r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS):
+		_scene = r[st]
+	else:
+		_scene = D.QUIET_EVENING
+	_queue = []
+	_queue.append(["n", D.PLACES[place].line])
+	_queue.append(["s", "neutral", D.PLACE_LINES[id][place]])
+	if D.CAST[id].fav == place:
+		_queue.append(["heart", D.FAV_BONUS])
+	_queue.append_array(_scene.steps)
+	_build_date_screen()
+	_advance()
+
+
+func _build_date_screen() -> void:
+	_clear()
+	_music("date")
+	_bg(D.PLACES[_place].bg, 0.1)
+	_figure = TextureRect.new()
+	_figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_figure.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_figure.position = Vector2(700, 40)
+	_figure.size = Vector2(420, 720)
+	root.add_child(_figure)
+	_set_mood("neutral")
+	var title := _label("%s  ·  %s" % [D.CAST[_date_id].name, _scene.title], 20, f_title, C_PAPER)
+	title.position = Vector2(30, 20)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.add_theme_color_override("font_outline_color", C_NIGHT)
+	title.add_theme_constant_override("outline_size", 5)
+	root.add_child(title)
+	_box = PanelContainer.new()
+	_box.add_theme_stylebox_override("panel", _panel_box(Color(C_PAPER, 0.96), 16, C_ROSE))
+	_box.position = Vector2(60, 500)
+	_box.size = Vector2(1160, 196)
+	_box.custom_minimum_size = Vector2(1160, 196)
+	root.add_child(_box)
+	var v := VBoxContainer.new()
+	_box.add_child(v)
+	_name_lbl = _label("", 22, f_title, C_ROSE.darkened(0.2))
+	v.add_child(_name_lbl)
+	_text_lbl = RichTextLabel.new()
+	_text_lbl.bbcode_enabled = true
+	_text_lbl.fit_content = true
+	_text_lbl.custom_minimum_size = Vector2(1120, 110)
+	_text_lbl.add_theme_font_override("normal_font", f_body)
+	_text_lbl.add_theme_font_override("italics_font", f_body)
+	_text_lbl.add_theme_font_size_override("normal_font_size", _fs(22))
+	_text_lbl.add_theme_font_size_override("italics_font_size", _fs(21))
+	_text_lbl.add_theme_color_override("default_color", C_INK)
+	_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_text_lbl)
+	var hint := _label("click, Space or Enter", 12, f_body, Color(C_INK, 0.5))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(hint)
+	_choices = VBoxContainer.new()
+	_choices.add_theme_constant_override("separation", 10)
+	_choices.position = Vector2(80, 150)
+	_choices.size = Vector2(620, 300)
+	root.add_child(_choices)
+	var skip := _button("Leave the date", _leave_date, false, 14)
+	skip.position = Vector2(1100, 16)
+	root.add_child(skip)
+
+
+func _set_mood(m: String) -> void:
+	var p := "res://assets/figures/%s_%s.png" % [_date_id, m]
+	if not ResourceLoader.exists(p):
+		p = "res://assets/figures/%s_neutral.png" % _date_id
+	_figure.texture = load(p)
+	if not _reduced():
+		_figure.modulate = Color(1, 1, 1, 0.75)
+		create_tween().tween_property(_figure, "modulate", Color.WHITE, 0.18)
+
+
+func _gui_input(e: InputEvent) -> void:
+	pass
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _box == null or not is_instance_valid(_box) or _waiting_choice:
+		return
+	var go := false
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		go = true
+	elif e is InputEventKey and e.pressed and not e.echo and (e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
+		go = true
+	if go:
+		get_viewport().set_input_as_handled()
+		_advance()
+
+
+func _txt(s: String) -> String:
+	return s.replace("{name}", _pname())
+
+
+func _advance() -> void:
+	if _queue.is_empty():
+		_end_date()
+		return
+	var st: Array = _queue.pop_front()
+	match st[0]:
+		"n":
+			_name_lbl.text = ""
+			_text_lbl.text = "[i]%s[/i]" % _txt(st[1])
+			_figure.modulate = Color(1, 1, 1, 0.85)
+		"s":
+			_name_lbl.text = D.CAST[_date_id].name
+			_set_mood(st[1])
+			_text_lbl.text = _txt(st[2])
+		"y":
+			_name_lbl.text = _pname()
+			_text_lbl.text = _txt(st[1])
+			_figure.modulate = Color(1, 1, 1, 0.8)
+		"heart":
+			_add_hearts(int(st[1]), "Favourite place")
+			_advance()
+		"c":
+			_show_choices(st[1])
+		"stay":
+			_show_finale_choice(st[1], st[2])
+
+
+func _add_hearts(n: int, why := "") -> void:
+	if n <= 0:
+		return
+	_gained += n
+	save.hearts[_date_id] = hearts(_date_id) + n
+	var pop := _label(("+%d ♥" % n) + (("  " + why) if why != "" else ""), 26, f_title, C_ROSE)
+	pop.add_theme_color_override("font_outline_color", C_PAPER)
+	pop.add_theme_constant_override("outline_size", 6)
+	pop.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pop.position = Vector2(760, 440)
+	root.add_child(pop)
+	var tw := create_tween()
+	if _reduced():
+		tw.tween_interval(1.0)
+	else:
+		tw.tween_property(pop, "position:y", 360.0, 1.0)
+		tw.parallel().tween_property(pop, "modulate:a", 0.0, 1.0).set_delay(0.4)
+	tw.tween_callback(pop.queue_free)
+
+
+func _show_choices(opts: Array) -> void:
+	_waiting_choice = true
+	_name_lbl.text = _pname()
+	_text_lbl.text = "[i]What do you do?[/i]"
+	for c in _choices.get_children():
+		c.queue_free()
+	var order := opts.duplicate()
+	order.shuffle()  # the warmest answer isn't always first
+	for o in order:
+		var b := _button(_txt(o[0]), func(): _choose(o), false, 19)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(600, 0)
+		_choices.add_child(b)
+
+
+func _choose(o: Array) -> void:
+	for c in _choices.get_children():
+		c.queue_free()
+	_waiting_choice = false
+	_add_hearts(int(o[1]))
+	var steps: Array = o[2]
+	_queue = steps + _queue
+	_queue.push_front(["y", o[0]])
+	_advance()
+
+
+func _show_finale_choice(yes: String, no: String) -> void:
+	_waiting_choice = true
+	_name_lbl.text = _pname()
+	_text_lbl.text = "[i]Your answer.[/i]"
+	for c in _choices.get_children():
+		c.queue_free()
+	var by := _button(yes, func(): _finale("stay"), true, 22)
+	var bn := _button(no, func(): _finale("door"), false, 20)
+	_choices.add_child(by)
+	_choices.add_child(bn)
+
+
+func _finale(which: String) -> void:
+	for c in _choices.get_children():
+		c.queue_free()
+	_waiting_choice = false
+	_finale_choice = which
+	_add_hearts(2)
+	if which == "stay":
+		_queue = []
+		_lights_out()
+	else:
+		_queue = _scene.door.duplicate()
+		_advance()
+
+
+func _lights_out() -> void:
+	_clear()
+	_box = null
+	_music("night")
+	var lo := LightsOut.new()
+	lo.reduced = _reduced()
+	lo.who = D.CAST[_date_id].name
+	lo.font_title = f_title
+	lo.font_body = f_body
+	lo.font_hand = f_hand
+	lo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(lo)
+	lo.finished.connect(func():
+		_build_date_screen()
+		_queue = _scene.after.duplicate()
+		_advance())
+
+
+func _leave_date() -> void:
+	_box = null
+	_waiting_choice = false
+	_pick_date()
+
+
+func _end_date() -> void:
+	_box = null
+	var id := _date_id
+	var r: Array = D.ROUTES[id]
+	var st := step(id)
+	var was_route := _scene != D.QUIET_EVENING
+	if was_route:
+		save.step[id] = st + 1
+	if _finale_choice != "":
+		save.ended[id] = _finale_choice
+	save.evenings = int(save.evenings) + 1
+	save.dates = int(save.dates) + 1
+	var pc := D.POSTCARDS_BASE + _gained
+	gacha.add_resource("postcards", pc)
+	_save()
+	_result_card(id, pc)
+
+
+func _result_card(id: String, pc: int) -> void:
+	_clear()
+	_music("home")
+	_bg(D.PLACES[_place].bg, 0.65)
+	var c: Dictionary = D.CAST[id]
+	var v := _center_column(640)
+	var stamp := "STAYED THE NIGHT" if _finale_choice == "stay" else ("GOODNIGHT KISS" if _finale_choice == "door" else ("A LOVELY EVENING" if _gained >= 4 else ("A NICE EVENING" if _gained >= 2 else "A QUIET EVENING")))
+	var st := _label(stamp, 40, f_title, C_ROSE)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.add_theme_color_override("font_outline_color", C_PAPER)
+	st.add_theme_constant_override("outline_size", 5)
+	v.add_child(st)
+	if not _reduced():
+		st.rotation_degrees = -3
+	var line := _label("Ship's log, evening %d: %s and %s, %s." % [int(save.evenings), _pname(), c.name, D.PLACES[_place].name], 20, f_hand, C_PAPER)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(line)
+	var hl := _label("+%d hearts tonight (%d in all)" % [_gained, hearts(id)], 22, f_body, C_PAPER)
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hl)
+	var pl := _label("+%d Postcards: %d for the date, %d for the hearts. Spend them on the Keepsake Capsule." % [pc, D.POSTCARDS_BASE, _gained], 16, f_body, C_SOFT)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(pl)
+	var card := "Contrary Quest: Our Date · evening %d · %s · +%d hearts · %s" % [int(save.evenings), c.name, _gained, stamp.capitalize()]
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	h.add_child(_button("Another evening", _pick_date, true))
+	h.add_child(_button("Copy log card", func(): DisplayServer.clipboard_set(card), false, 16))
+	h.add_child(_button("Title", _title, false, 16))
+	v.add_child(h)
+
+
+# --- Gacha, shelf, settings, credits -----------------------------------------
+
+func _open_gacha() -> void:
+	_clear()
+	_music("home")
+	var panel = preload("res://addons/jj_kit/jj_gacha_panel.gd").new()
+	for b in gacha.banners.values():
+		b["art"] = load("res://assets/bg/beach.jpg")
+	panel.setup(gacha, settings, {"font": f_body, "title_font": f_title, "accent_font": f_title}, {"postcards": "Postcards", "lumens": "Lumens"})
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(panel)
+	panel.closed.connect(func():
+		_save()
+		_title())
+
+
+func _shelf() -> void:
+	_clear()
+	_bg("res://assets/bg/galley.jpg", 0.7)
+	var head := _label("Your cabin shelf", 32, f_title, C_PAPER)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.position = Vector2(40, 24)
+	root.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.position = Vector2(40, 80)
+	grid.size = Vector2(760, 560)
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 8)
+	root.add_child(grid)
+	for b in gacha.banners.values():
+		for it in b.pool:
+			var own: bool = gacha.owns(it.id)
+			var t := ("%s  ·  %s" % [it.name, G.RARITIES[it.rarity].shape + " " + G.RARITIES[it.rarity].word]) if own else "??? (%s)" % (G.RARITIES[it.rarity].shape + " " + G.RARITIES[it.rarity].word)
+			var l := _label(t, 17, f_body, C_PAPER if own else Color(C_SOFT, 0.6))
+			l.custom_minimum_size = Vector2(360, 0)
+			if own:
+				l.tooltip_text = it.get("blurb", "")
+			grid.add_child(l)
+	var mem := VBoxContainer.new()
+	mem.position = Vector2(840, 80)
+	mem.custom_minimum_size = Vector2(400, 0)
+	root.add_child(mem)
+	mem.add_child(_label("Memories", 26, f_title, C_GOLD))
+	for id in D.ORDER:
+		var e: String = save.ended.get(id, "")
+		var t := "%s: %d hearts, %d of 4 evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), 4), ("  ·  " + ("stayed the night" if e == "stay" else "goodnight kiss")) if e != "" else ""]
+		mem.add_child(_label(t, 16, f_body, C_PAPER))
+	mem.add_child(_label("\nEvenings together: %d" % int(save.evenings), 16, f_hand, C_PAPER))
+	var back := _button("Back", _title, false, 16)
+	back.position = Vector2(40, 660)
+	root.add_child(back)
+
+
+func _settings() -> void:
+	_clear()
+	_fill(C_NIGHT)
+	var v := _center_column(560)
+	v.add_child(_label("Settings", 32, f_title, C_GOLD))
+	var ts := float(settings.get_value("text_scale"))
+	v.add_child(_button("Text size: %d%%" % int(ts * 100), func():
+		var n: float = {1.0: 1.25, 1.25: 1.5}.get(ts, 1.0)
+		settings.set_value("text_scale", n)
+		_settings()))
+	v.add_child(_button("Reduce motion: %s" % ("on" if _reduced() else "off"), func():
+		settings.set_value("reduce_motion", not _reduced())
+		_settings()))
+	v.add_child(_button("High contrast: %s" % ("on" if settings.get_value("high_contrast") else "off"), func():
+		settings.set_value("high_contrast", not settings.get_value("high_contrast"))
+		_settings()))
+	var mv := float(settings.get_value("music_volume"))
+	v.add_child(_button("Music: %d%%" % int(round(mv * 100)), func():
+		settings.set_value("music_volume", 0.0 if mv >= 0.95 else snappedf(mv + 0.25, 0.05))
+		_settings()))
+	v.add_child(_label("Odds are always shown in the Keepsake Capsule. That one isn't a setting.", 14, f_body, C_SOFT))
+	v.add_child(_button("Change your name", func():
+		save.name = ""
+		_name_entry()))
+	v.add_child(_button("Back", _title, true))
+
+
+func _credits() -> void:
+	_clear()
+	_fill(C_NIGHT)
+	var v := _center_column(900)
+	v.add_child(_label("Credits and licences", 30, f_title, C_GOLD))
+	v.add_child(_label("Contrary Quest: Our Date, a Jam Jar by Artache Creative Studio. Directed by Nero; built by Claude.\n\nCharacters, figures, banners and backdrops: Contrary Quest: Starchasers art team (AI-generated under Nero's art direction, the redesigned crew). Music: the Starchasers in-house soundtrack. Off-screen night scene: drawn in code.\n\nFonts: Cinzel, Nunito and Caveat, SIL Open Font License 1.1. Engine: Godot Engine (MIT licence, (c) Godot Engine contributors).\n\nOriginal crew designs grew from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki; the crew shown here are the studio's own redesigns (Starchasers v3).\n\nMade with AI-generated art. No real money, ever. Odds always shown.", 17))
+	v.add_child(_button("Back", _title, true))
