@@ -915,7 +915,7 @@ func _build_help() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -1781,7 +1781,7 @@ func _beaten_by(t: String) -> String:
 func _fill_herbarium() -> void:
 	herb_draw.queue_redraw()
 	if herb_sp == "crosses":
-		var txt := "[center][b]Hybrids[/b]: bred by flowers. A blooming flower left alone with two different adult plants beside it gives you one hybrid seed, once a season. The hybrid grows as the first plant, with the other's colours, the higher power, the lower thirst and [b]both[/b] traits.\n\n"
+		var txt := "[center][b]Hybrids[/b]: bred by flowers. A blooming flower left alone with two different adult plants within 2 steps of it (diagonals count) gives you one hybrid seed, once a year. The hybrid grows as the first plant, with the other's colours, the higher power, the lower thirst and [b]both[/b] traits.\n\n"
 		var found := 0
 		for i in D.PLANTS.size():
 			for j in range(i + 1, D.PLANTS.size()):
@@ -1800,7 +1800,7 @@ func _fill_herbarium() -> void:
 	var tp: Dictionary = D.TYPES[sp.type]
 	var txt := "[center][b]%s[/b] · common %s · [b]Type: %s[/b] (%s) · beats %s, falls to %s\n" % [sp.forms.S, sp.common, tp.name, sp.genre.to_lower(), D.TYPES[D.BEATS[sp.type]].name, _beaten_by(sp.type)]
 	if sp.kind == "flower":
-		txt += "A flower. It never fights. Bud to bloom after %d still nights. Thirst %d.\n[b]Anthem, %s:[/b] %s Played every night it is left untouched; a touch silences it till dawn.\nIn bloom, it breeds two different adult plants beside it into a hybrid seed, once a season." % [sp.adult, sp.thirst, sp.anthem_name, sp.anthem_help]
+		txt += "A flower. It never fights. Bud to bloom after %d still nights. Thirst %d.\n[b]Anthem, %s:[/b] %s Played every night it is left untouched; a touch silences it till dawn.\nIn bloom, it breeds two different adult plants within 2 steps of it into a hybrid seed, once a year." % [sp.adult, sp.thirst, sp.anthem_name, sp.anthem_help]
 	else:
 		txt += "Power %d · thirst %d · %d still nights to adult, %d more to its final form.\n[b]Trait, %s:[/b] %s\n" % [sp.base, sp.thirst, sp.adult, sp.final, sp.trait_name, sp.trait_help]
 		var wn: String = sp.forms.W
@@ -2619,7 +2619,7 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		if c.water - g.thirst(c) < 0:
 			cv.draw_circle(r.position + Vector2(8 + c.water * 9, 9), 4.0, C_BLOOD, false, 2.0)
 		var ft := "%d/%d" % [c.still, D.SPECIES[c.species].adult] if c.form == "S" else ("hush" if c.touched else "anthem")
-		var crossing: bool = c.form == "BL" and g.cross_preview(p) != ""  # v0.9.5: two different adults beside a singing flower
+		var crossing: bool = c.form == "BL" and g.cross_preview(p) != ""  # v0.9.5: two different adults within reach of a singing flower
 		if crossing:
 			ft = "CROSS"
 		cv.draw_string(body, r.position + Vector2(r.size.x - 50, r.size.y - 6), ft, HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, C_MINT if crossing else Color("#ffe9d6"))

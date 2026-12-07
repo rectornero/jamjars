@@ -109,7 +109,7 @@ const SPECIES := {
 	},
 	# Flowers (Nero, 7 Dec 12:27: "include flowers... maybe they do something different").
 	# They never fight. Bud -> bloom; a blooming flower left untouched plays its anthem on
-	# the 4 squares around it, and pollinates two different adult plants beside it.
+	# the 4 squares around it, and pollinates two different adult plants within 2 steps, once a year.
 	"amp_lily": {
 		"kind": "flower", "common": "amp lily", "type": "doom", "genre": "Drone and post-metal", "base": 0, "thirst": 1, "adult": 3, "final": 99,
 		"petal": Color("#e9dcf2"), "heart": Color("#1d1024"), "leaf": Color("#5d8c4f"),

@@ -25,9 +25,9 @@ var crosses: Array = []                # pollinations from the last night
 var cross_diagonals := false           # tuning switch (tests/sim.gd diag=1): crosses also count diagonal partners
 var cross_buds := false                # tuning switch (tests/sim.gd buds=1): an untouched bud flower can cross too (option B)
 var cross_cap := 1                     # tuning switch (tests/sim.gd cap=N): crosses per flower per season (option E)
-var cross_reach := 1                   # tuning switch (tests/sim.gd reach=2): partners up to 2 cells away, diagonals too (option F)
-var cross_diamond := false             # tuning switch (tests/sim.gd diamond=1): with reach 2, only cells 2 steps away (12 cells, option H)
-var cross_yearly := false              # tuning switch (tests/sim.gd yearly=1): a flower seeds one cross a year, not one a season (option G)
+var cross_reach := 2                   # Nero 7 Dec 18:47 ("Reach 2 steps, once a year"): partners up to 2 steps away. Sim: reach=1 is the old rule
+var cross_diamond := true              # Nero 7 Dec: 2 steps counted along rows and columns (12 cells), not the full 5x5 square (sim diamond=0)
+var cross_yearly := true               # Nero 7 Dec: a flower seeds one cross a year, not one a season (sim yearly=0 is the old rule)
 var pit_truce := false                 # tuning switch (tests/sim.gd truce=1): Pit band mates do not Struggle each other (option D)
 var anthems: Array = []                # flowers that played last night: {pos, species}
 var synergies: Array = []              # v0.9: what helped or hurt whom last night: {pos, text, good}
@@ -797,8 +797,9 @@ func _night() -> void:
 			say("Winter. The Long Frost comes on the last night: every seedling and bud still unevolved will die.")
 	emit_signal("changed")
 
-## Untouched blooming flowers breed two different adult plants beside them,
-## once per flower per season. The hybrid seed goes to your bag.
+## Untouched blooming flowers breed two different adult plants within 2 steps of them
+## (the 12 squares a 2-step walk reaches, diagonals included), once per flower per year
+## (Nero 7 Dec 18:47; before, the 4 squares beside it, once a season). The hybrid seed goes to your bag.
 ## v0.9.5: the hybrid this flower would seed tonight ("" if none): the test _pollinate runs, shown on the field.
 func cross_preview(p: Vector2i) -> String:
 	var f := at(p)
@@ -832,8 +833,8 @@ func _can_cross(f: Dictionary) -> bool:
 		return false
 	return f.get("pollen", -1) != season() or f.get("pollen_n", 1) < cross_cap
 
-## The cells a flower can breed from: the four beside it, plus the four diagonals
-## when cross_diagonals is on (tuning option A, off by default).
+## The cells a flower can breed from: every square within cross_reach steps (the diamond),
+## or with cross_reach 1 the four beside it, plus the diagonals when cross_diagonals is on.
 func _cross_cells(p: Vector2i) -> Array:
 	if cross_reach >= 2:
 		var far: Array = []

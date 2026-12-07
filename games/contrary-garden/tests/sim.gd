@@ -8,7 +8,7 @@ const D := preload("res://scripts/data.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 
 func _init() -> void:
-	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0", "diag": "0", "buds": "0", "cap": "1", "truce": "0", "reach": "1", "yearly": "0", "diamond": "0"}
+	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0", "diag": "0", "buds": "0", "cap": "1", "truce": "0", "reach": "2", "yearly": "1", "diamond": "1"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		if kv.size() == 2:
@@ -127,7 +127,7 @@ func _init() -> void:
 	print("win rate %.0f%%" % (100.0 * st.wins / years))
 	for k in ["alive", "grand", "wild", "graves", "touches", "abstained", "evolutions", "crosses", "blooms", "deaths_thirst", "deaths_struggle", "deaths_frost"]:
 		print("  %-16s %.2f per year" % [k, float(st[k]) / years])
-	print("  crosses %s: %d in %d years = one every %.1f years; %d years had a cross" % ["with diagonals" if args.diag == "1" else "4 cells", st.crosses, years, float(years) / maxf(1.0, st.crosses), st.get("cross_years", 0)])
+	print("  crosses %s: %d in %d years = one every %.1f years; %d years had a cross" % ["reach %s%s%s" % [args.reach, " diamond" if args.diamond == "1" else "", ", once a year" if args.yearly == "1" else ", once a season"] + (" + diagonals" if args.diag == "1" else ""), st.crosses, years, float(years) / maxf(1.0, st.crosses), st.get("cross_years", 0)])
 	print("CROSSDATA reach=%s yearly=%s diamond=%s rule=diag%s,buds%s,cap%s,truce%s crosses=%d bud_crosses=%d cross_years=%d years=%d bloom_days=%d bloom_days_2sp=%d bud_days=%d bud_days_2sp=%d pit_pair_days=%d pit_band_years=%d wins=%d graves=%d deaths_struggle=%d blooms=%d" % [args.reach, args.yearly, args.diamond, args.diag, args.buds, args.cap, args.truce, st.crosses, st.get("bud_crosses", 0), st.get("cross_years", 0), years, st.get("bloom_days", 0), st.get("bloom_days_2sp", 0), st.get("bud_days", 0), st.get("bud_days_2sp", 0), st.get("pit_pair_days", 0), st.get("band_years_pit", 0), st.wins, st.graves, st.deaths_struggle, st.blooms])
 	for b in ["pit", "doom", "grim", "epic"]:
 		print("  band %-5s %.2f banded plant-days per year, seen in %d of %d years" % [b, float(st.get("band_days_" + b, 0)) / years, st.get("band_years_" + b, 0), years])
