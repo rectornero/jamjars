@@ -63,10 +63,38 @@ const PASS_LINES := {
 	],
 }
 const MORNING_LINES := {
-	"aria": "Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew.",
-	"matilda": "Ship's log, 06:15. Lieutenant Matilda reported for duty smiling. The crew is advised not to comment.",
-	"wilhelm": "Ship's log, 06:15. Breakfast came with two cups and a flower on the tray. The galley says: about time.",
-	"martin": "Ship's log, 06:15. Morning bell rung twice, warmly. The chaplain declines to explain the second one.",
+	"aria": [
+		"Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew.",
+		"Ship's log, 06:15. Aria poured two cups of barley tea without thinking. She has decided it is a habit worth keeping.",
+		"Ship's log, 06:15. The Summoning Hall banners went up upside down. The hostess calls it a new style. The crew calls it a good night.",
+		"Ship's log, 06:15. Aria's treaty notes now carry a small doodled heart in the margin. The other signatories have been told not to look.",
+		"Ship's log, 06:15. The hostess greeted the same summoner twice, beamed both times, and forgot his name. He did not mind at all.",
+		"Ship's log, 06:15. Aria hung the welcome banner, stepped back, and sighed happily at it for a full minute. It is a fairly ordinary banner.",
+	],
+	"matilda": [
+		"Ship's log, 06:15. Lieutenant Matilda reported for duty smiling. The crew is advised not to comment.",
+		"Ship's log, 06:15. Matilda's kit was packed in regulation order, save one item she declined to name. It was a scarf. Not hers.",
+		"Ship's log, 06:15. The lieutenant picked the galley lock in four seconds, a personal best, while whistling. Nobody saw anything.",
+		"Ship's log, 06:15. Matilda said 'good morning' to the quartermaster, unprompted. He has requested a day off to recover.",
+		"Ship's log, 06:15. The former Empire lieutenant filed a report reading, in full: 'Fine.' Underlined twice. A rave review, by her standards.",
+		"Ship's log, 06:15. Matilda's boots were found outside the wrong cabin, neatly paired. She maintains it was a tactical decision.",
+	],
+	"wilhelm": [
+		"Ship's log, 06:15. Breakfast came with two cups and a flower on the tray. The galley says: about time.",
+		"Ship's log, 06:15. Wilhelm had the kettle on before dawn and stood guard over it, beaming. The kettle has never been so safe.",
+		"Ship's log, 06:15. At the workbench: a half-carved wooden heart and a very large, very bashful ex-mercenary. Both are coming along nicely.",
+		"Ship's log, 06:15. Wilhelm walked into the doorway beam and apologised to it. He is in a very forgiving mood today.",
+		"Ship's log, 06:15. Chamomile stocks are down by half. Wilhelm brewed for the whole crew 'because it's a lovely day.' It is raining.",
+		"Ship's log, 06:15. The former mercenary hummed at his workbench all morning. Three hardened sailors have asked him for the tune.",
+	],
+	"martin": [
+		"Ship's log, 06:15. Morning bell rung twice, warmly. The chaplain declines to explain the second one.",
+		"Ship's log, 06:15. Martin answered everything at breakfast with 'sure thing,' including 'are you all right?' He very much is.",
+		"Ship's log, 06:15. Martin lost three hands of cards before breakfast and paid up grinning. Says his luck went somewhere better.",
+		"Ship's log, 06:15. The former priest blessed the porridge, the kettle and the mast. Asked why, he said 'sure thing.' That is not an answer.",
+		"Ship's log, 06:15. Martin polished the old bell and rang it once, softly. 'For no one in particular,' he says. The log has doubts.",
+		"Ship's log, 06:15. Martin won at solitaire for once and looked faintly scandalised. He blames the good mood. The cards blame him.",
+	],
 }
 
 var t := 0.0
@@ -104,6 +132,13 @@ func _ready() -> void:
 		add_child(_chime)
 	if reduced:
 		t = 2.0
+
+
+func _morning_line() -> String:
+	var m = MORNING_LINES.get(who_id, "Ship's log, 06:15. Nothing to report. Everything to report.")
+	if m is Array:
+		return String((m as Array)[night_no % (m as Array).size()])
+	return String(m)
 
 
 func _load_fig(id: String, mood: String) -> Texture2D:
@@ -282,7 +317,7 @@ func _draw() -> void:
 		var card := Rect2(240, 560, 800, 120)
 		draw_rect(card, Color(0.96, 0.91, 0.83, 0.95 * morning))
 		draw_rect(card, Color(0.89, 0.42, 0.54, morning), false, 3.0)
-		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), MORNING_LINES.get(who_id, "Ship's log, 06:15. Nothing to report. Everything to report."), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, morning))
+		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), _morning_line(), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, morning))
 	elif t < 1.6:
 		var bf2 := _f(font_hand)
 		draw_string(bf2, Vector2(0, 680), "The cabin door closes. The corridor is very quiet. For a moment.", HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 1.2) / 0.4, 0.0, 1.0)))

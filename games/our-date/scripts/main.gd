@@ -32,7 +32,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.2"
+const VERSION := "1.2.1"
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
