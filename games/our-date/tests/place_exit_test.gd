@@ -29,9 +29,9 @@ func _run() -> void:
 	assert(m.has_signal("exit"))
 	assert(m.st.SAVE_PATH == "user://our_place.json")
 	m.exit.connect(func(): fired = true; m.queue_free())
-	var b := _find(m, "Back to Our Date")
+	var b := _find(m, "Back to the title")
 	if b == null:
-		push_error("no Back to Our Date button")
+		push_error("no Back to the title button")
 		quit(1); return
 	b.emit_signal("pressed")
 	await process_frame

@@ -338,15 +338,15 @@ func show_title() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer_ui.add_child(shade)
 	var v := VBoxContainer.new()
-	v.position = Vector2(80, 120)
+	v.position = Vector2(80, 64)
 	v.custom_minimum_size = Vector2(620, 0)
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", 8)
 	layer_ui.add_child(v)
 	var small := _label("CONTRARY QUEST", 26, f_title, GOLD)
 	small.add_theme_color_override("font_outline_color", NIGHT)
 	small.add_theme_constant_override("outline_size", 6)
 	v.add_child(small)
-	var big := _label("Our Place", 92, f_title, CREAM)
+	var big := _label("Our Place", 80, f_title, CREAM)
 	big.add_theme_color_override("font_outline_color", NIGHT)
 	big.add_theme_constant_override("outline_size", 10)
 	v.add_child(big)
@@ -359,10 +359,10 @@ func show_title() -> void:
 	tag.add_theme_color_override("font_outline_color", NIGHT)
 	tag.add_theme_constant_override("outline_size", 6)
 	v.add_child(tag)
-	var gap := Control.new(); gap.custom_minimum_size.y = 18; v.add_child(gap)
+	var gap := Control.new(); gap.custom_minimum_size.y = 6; v.add_child(gap)
 	var has_save: bool = st.intro_seen
 	var bw := VBoxContainer.new()
-	bw.add_theme_constant_override("separation", 10)
+	bw.add_theme_constant_override("separation", 8)
 	bw.custom_minimum_size.x = 340
 	bw.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(bw)
@@ -388,7 +388,7 @@ func show_title() -> void:
 		layer_ui.add_child(t)
 		x += 175
 	var foot := _label("A Jam Jar from Artache · prototype · Starchasers characters, JJ-only stories", 14, f_body, Color(CREAM, 0.8))
-	foot.position = Vector2(80, 680)
+	foot.position = Vector2(80, 692)
 	layer_ui.add_child(foot)
 
 
