@@ -8,4 +8,5 @@ A Jam Jar in the Starchasers world: a one-screen management puzzle aboard the Co
 - Flow: `xvfb-run godot --path . -s tests/flow_test.gd` (plays a full week through the real screens).
 - Screens: `xvfb-run godot --path . -s tests/shot.gd -- out=/tmp/cs`.
 - Builds: `tools/package.sh v0.1 /mnt/project-files/jamjars/crew-shift/builds`.
-- Keys: 1-8 pick crew, Enter rings the bell, Esc drops the pick, right-click sends to the Bunks.
+- Keys: 1-8 (or numpad) pick crew, Enter rings the bell and turns Laura's page, Esc drops the pick or closes a panel, right-click sends to the Bunks.
+- QA: `godot --headless --path . -s tests/qa_rules.gd`; `xvfb-run godot --path . -s tests/qa_screens.gd`.

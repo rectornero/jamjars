@@ -8,8 +8,8 @@ B=../../build
 rm -rf $B/crew-shift $B/crew-shift-web; mkdir -p $B/crew-shift $B/crew-shift-web $DEST
 godot --headless --path . --export-release "Windows Desktop" $B/crew-shift/CrewShift.exe >/dev/null 2>&1
 godot --headless --path . --export-release "Web" $B/crew-shift-web/index.html >/dev/null 2>&1
-cp assets/fonts/OFL*.txt $B/crew-shift/
-(cd $B/crew-shift && rm -f ../CrewShift-windows.zip && zip -q -9 ../CrewShift-windows.zip CrewShift.exe OFL*.txt)
+cp assets/fonts/OFL*.txt assets/fonts/LICENSE-DejaVu.txt $B/crew-shift/
+(cd $B/crew-shift && rm -f ../CrewShift-windows.zip && zip -q -9 ../CrewShift-windows.zip CrewShift.exe OFL*.txt LICENSE-DejaVu.txt)
 (cd $B/crew-shift-web && rm -f ../CrewShift-web.zip && zip -q -9 ../CrewShift-web.zip *)
 rm -f $DEST/CrewShift-windows.zip.part*
 split -b 18M -d -a 1 $B/CrewShift-windows.zip $DEST/CrewShift-windows.zip.part

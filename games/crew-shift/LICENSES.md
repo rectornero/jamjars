@@ -14,6 +14,7 @@ Rows point at the Starchasers register (`rectornero/starchasers` LICENSES.md, re
 | CS-020 | Music: home, halcyon, lantern, tender (`assets/audio/music_*.ogg`) | music | Starchasers `assets/music/`, SC-201 | in-house code, Nero's | clear | allowlist | REUSABLE-ART row 12. |
 | CS-021 | Sounds and the Dawn horizon jingle (`assets/audio/*.wav`, `artache_jingle.ogg`) | sfx | Starchasers `assets/sfx/`, SC-202, SC-010 | in-house code, Nero's | clear | allowlist | Credit "Dawn horizon motif: Artache". |
 | CS-030 | Fonts: Oxanium, Nunito, Caveat (`assets/fonts/`) | fonts | Starchasers SC-009, SC-003, SC-004 | SIL OFL 1.1 | clear | n/a | OFL files shipped next to the exe. |
+| CS-031 | Symbol fallback `assets/fonts/SymbolsDejaVu.ttf` (DejaVu Sans cut to ★ ☆ ✓ ☺ ⚠ × · •) | font | DejaVu Sans 2.37 (Debian fonts-dejavu-core) | Bitstream Vera licence + public-domain changes (free, redistributable; renamed file as the licence asks) | clear | n/a | `LICENSE-DejaVu.txt` shipped next to the exe. Added by the QA thread, 7 Dec. |
 | CS-040 | Bunks room, hull, tokens, cards | code-drawn | this jar (`scripts/main.gd`) | studio-owned | clear | n/a | No AI. |
 
 Not used: Dimwick art, old MV / Storybook-ink busts, any pack art (REUSABLE-ART rows 16-18). No new AI images were made, so no GPT Images lock was taken and no provenance lines were needed.

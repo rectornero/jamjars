@@ -60,6 +60,8 @@ var _detail_box: VBoxContainer
 var _ring_btn: Button
 var _room_nodes := {}
 var _ringing := false
+var _log_next: Button
+var _overlay_closable := false
 
 
 func _ready() -> void:
@@ -161,8 +163,13 @@ func _sfx(name: String) -> void:
 
 func _font(path: String, w: int) -> Font:
 	var base: FontFile = load(path)
+	# None of the three fonts has ★ ☆ ✓ ☺ ⚠; the web build has no system fallback, so carry our own.
+	var sym: FontFile = load("res://assets/fonts/SymbolsDejaVu.ttf")
+	if not sym in base.fallbacks:
+		base.fallbacks = base.fallbacks + [sym]
 	var fv := FontVariation.new()
 	fv.base_font = base
+	fv.fallbacks = [sym]
 	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}
 	return fv
 
@@ -306,6 +313,7 @@ func _toast(text: String, secs := 2.6) -> void:
 	p.add_child(l)
 	p.position = Vector2(200, 60)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_meta("toast", true)
 	layer_over.add_child(p)
 	var tw := create_tween()
 	tw.tween_interval(secs)
@@ -406,7 +414,7 @@ func start_week(fresh: bool) -> void:
 		placement = {}
 	else:
 		placement = st.get("placement", {}).duplicate()
-	_begin_night()
+	_begin_night(not fresh)
 
 
 func start_free(fresh: bool) -> void:
@@ -421,7 +429,7 @@ func start_free(fresh: bool) -> void:
 		placement = {}
 	else:
 		placement = st.get("placement", {}).duplicate()
-	_begin_night()
+	_begin_night(not fresh)
 
 
 func _night_for(index: int) -> Dictionary:
@@ -440,8 +448,9 @@ func _night_for(index: int) -> Dictionary:
 	return n
 
 
-func _begin_night() -> void:
-	st.order = ""
+func _begin_night(keep_order := false) -> void:
+	if not keep_order:
+		st.order = ""
 	night = _night_for(int(st.index))
 	snapshot = {"index": st.index, "tired": st.tired.duplicate(), "carry": st.carry.duplicate(),
 		"stars": st.stars.duplicate(), "laughs": st.laughs, "chits": gacha.balance("chits")}
@@ -975,18 +984,46 @@ func _ask_laura() -> void:
 	_toast("Laura: I pencilled in a plan. It's only pencil; move anyone you like.")
 
 
-func _unhandled_input(e: InputEvent) -> void:
+## True when a screen covers the ship (a toast doesn't count: it used to swallow keys for 3 s after Ask Laura).
+func _overlay_up() -> bool:
+	for c in layer_over.get_children():
+		if not c.has_meta("toast") and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+func _input(e: InputEvent) -> void:
+	# _input, not _unhandled_input: a focused button would otherwise eat Enter.
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
-	if layer_over.get_child_count() > 0 or _ring_btn == null or not is_instance_valid(_ring_btn):
-		return
 	var k: int = e.keycode
+	if k >= KEY_KP_1 and k <= KEY_KP_8:
+		k = KEY_1 + (k - KEY_KP_1)
+	var enter := k == KEY_ENTER or k == KEY_KP_ENTER
+	if _overlay_up():
+		# An overlay is up: Esc closes it (not the stalls, which have their own Back), Enter turns the log's page.
+		if _log_next != null and is_instance_valid(_log_next) and _log_next.is_inside_tree():
+			if enter:
+				get_viewport().set_input_as_handled()
+				_log_next.pressed.emit()
+			return
+		if k == KEY_ESCAPE and _overlay_closable:
+			get_viewport().set_input_as_handled()
+			_overlay_close()
+			if _ring_btn != null and is_instance_valid(_ring_btn):
+				_refresh()
+		return
+	if _ringing or _ring_btn == null or not is_instance_valid(_ring_btn) or not _ring_btn.is_inside_tree():
+		return
 	if k >= KEY_1 and k <= KEY_8:
+		get_viewport().set_input_as_handled()
 		_click_crew(D.CREW_ORDER[k - KEY_1])
 	elif k == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
 		selected = ""
 		_refresh()
-	elif k == KEY_ENTER or k == KEY_KP_ENTER:
+	elif enter:
+		get_viewport().set_input_as_handled()
 		ring()
 
 
@@ -1029,6 +1066,7 @@ func ring() -> void:
 
 func _open_log(res: Dictionary) -> void:
 	_clear(layer_over)
+	_overlay_closable = false
 	layer_over.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer_over.add_child(_dim(0.78))
 	var cc := CenterContainer.new()
@@ -1104,6 +1142,7 @@ func _open_log(res: Dictionary) -> void:
 	var last: bool = st.mode == "week" and int(st.index) == D.NIGHTS.size() - 1
 	var next := _button("Arrive in Sonnet" if last else "Next night", func(): _finish(res), "primary", 18)
 	btns.add_child(next)
+	_log_next = next
 	btns.add_child(_button("Redo this night", func():
 		_clear(layer_over)
 		layer_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1212,12 +1251,14 @@ func show_end(total: int) -> void:
 
 func _overlay_open() -> Control:
 	_clear(layer_over)
+	_overlay_closable = true
 	layer_over.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer_over.add_child(_dim(0.8))
 	return layer_over
 
 
 func _overlay_close() -> void:
+	_overlay_closable = false
 	_clear(layer_over)
 	layer_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -1227,7 +1268,7 @@ func show_help() -> void:
 	v.add_child(_label("How a night works", 26, f_title, GOLD))
 	for t in [
 		"1. Each room shows what it needs tonight: Watch on the Bridge, Cook in the Galley, Stow in the Hold, Hush in the Engine room (keep the Leech asleep), Pump in the Pumphouse.",
-		"2. Click a crew member, then a room (two per room). Click someone in another room to swap. Right-click sends them to the Bunks. Keys 1-8 pick crew, Enter rings the bell.",
+		"2. Click a crew member, then a room (two per room). Click someone in another room to swap. Right-click sends them to the Bunks. Keys 1-8 pick crew, Enter rings the bell (and turns the log page), Esc drops a pick or closes a panel.",
 		"3. Everyone has quirks that clash or click. Nero naps unless woken, Mara kicks the leak (loudly), Charlotte sleeps through anything, Laura rounds things up. Read their cards.",
 		"4. Noise travels one room. It wakes Nero (good), wakes the Leech (bad) and spoils rest in the Bunks.",
 		"5. Whoever works tonight is tired tomorrow (-1). Rest them in a quiet Bunks.",
@@ -1338,6 +1379,7 @@ func show_credits() -> void:
 func show_gacha(back: Callable) -> void:
 	_clear(layer_ui)
 	_clear(layer_over)
+	_overlay_closable = false
 	layer_bg.texture = _tex("res://assets/rooms/hold.jpg")
 	layer_bg.modulate = Color(0.55, 0.52, 0.62)
 	var theme: Dictionary = GachaTheme.from_folder("res://assets/ui", {
