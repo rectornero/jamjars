@@ -125,7 +125,10 @@ func _base_input(e: InputEvent) -> bool:
 	## Handles start, leave and the end card. Returns true when it used the event.
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		player.stop()
-		emit_signal("finished", {"game": game_id, "grade": -1, "grade_name": "LEFT", "mulch": 0, "score": 0})
+		if state == "done":
+			emit_signal("finished", result)  # v0.9: Esc on the end card keeps the Mulch you earned
+		else:
+			emit_signal("finished", {"game": game_id, "grade": -1, "grade_name": "LEFT", "mulch": 0, "score": 0})
 		return true
 	var go: bool = (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER]) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT)
 	if go and state == "ready":

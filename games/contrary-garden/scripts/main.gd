@@ -53,6 +53,7 @@ var mulch_got := 0            # Mulch earned by the year just finished
 var arm_root: Control         # the Armoury overlay
 var shed_root: Control        # the Shed: six minigames with plants from the plot
 var ghost := false            # Ghost Year: the bot plays, you watch
+var ghost_tainted := false    # v0.9: a Ghost Year you took over pays nothing at the end
 var ghost_t := 0.0
 var bot
 var fast := false             # fast nights: shows run three times quicker
@@ -133,8 +134,9 @@ func _ready() -> void:
 func _load_save() -> void:
 	var cf := ConfigFile.new()
 	if cf.load("user://contrary_garden.cfg") == OK:
-		for k in save.keys():
-			save[k] = cf.get_value("save", k, save[k])
+		# v0.9: read every saved key, not only the defaults (tips, settings, trade codes were lost)
+		for k in cf.get_section_keys("save"):
+			save[k] = cf.get_value("save", k)
 
 func _write_save() -> void:
 	var cf := ConfigFile.new()
@@ -223,7 +225,7 @@ func _label(parent: Node, text: String, font: Font, size: int, col: Color) -> La
 func _button(parent: Node, text: String, size: int = 22, kind: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.focus_mode = Control.FOCUS_ALL
+	b.focus_mode = Control.FOCUS_NONE  # v0.9: Enter/Space must not re-press the last button
 	b.add_theme_font_override("font", metal if kind == "primary" else rocker)
 	b.add_theme_font_size_override("font_size", size)
 	SkinT.style_button(b, kind)
@@ -707,9 +709,22 @@ func _build_title() -> void:
 	gentle_check.toggled.connect(func(on): save["gentle"] = on; _write_save())
 	title_root.add_child(gentle_check)
 
+## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
+## (inspect, help, settings) don't count, so their own keys still close them.
+func _overlay_open(ui_only := false) -> bool:
+	var roots := [shed_root, arm_root, herb_root, end_root, perfect_root]
+	if not ui_only:
+		roots += [inspect_root, help_root, settings_root]
+	for r in roots:
+		if r != null and is_instance_valid(r) and r.visible:
+			return true
+	return false
+
 ## UI keys (I: full model of the plant under the cursor or on the card; F1: field manual).
 func _shortcut_input(e: InputEvent) -> void:
 	if screen != "play" or not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if _overlay_open(true):
 		return
 	if e.keycode == KEY_I:
 		if inspect_root.visible:
@@ -1158,6 +1173,7 @@ func _start(gentle: bool) -> void:
 	g.discovered = save.discovered.duplicate()
 	frosted = false
 	ghost = false
+	ghost_tainted = false
 	marks.clear()
 	g.setup(randi() % 1000000, _unlocked(), oath)
 	history.clear()
@@ -1173,6 +1189,7 @@ func _start(gentle: bool) -> void:
 func _start_ghost() -> void:
 	_start(false)
 	ghost = true
+	ghost_tainted = true
 	bot = BotT.new()
 	bot.greedy = true
 	g.discovered = {}
@@ -1214,7 +1231,7 @@ func _do_abstain() -> void:
 		_after_night()
 
 func _undo() -> void:
-	if not mode_gentle or history.is_empty():
+	if not mode_gentle or history.is_empty() or g == null or g.over:
 		return
 	g.restore(history.pop_back())
 	_toast("Undone. The Gods of Death look away, politely.")
@@ -1286,6 +1303,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
 		return
+	if herb_root.visible and e.keycode in [KEY_H, KEY_ESCAPE]:
+		herb_root.visible = false
+		return
+	if _overlay_open():
+		return  # v0.9: keys no longer leak through the Shed, Armoury, Herbarium and the rest
 	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax", KEY_L: "listen"}
 	if e.keycode == KEY_T and not ghost:
 		show_shed()
@@ -1346,6 +1368,7 @@ func _note_fights() -> void:
 	pending_fights = g.contests()
 
 func _after_night() -> void:
+	history.clear()  # v0.9: undo never reaches back across a night
 	for e in pending_fights:
 		if e.winner == -1 or e.has("border"):
 			continue
@@ -1382,12 +1405,12 @@ func _after_night() -> void:
 		var parts: PackedStringArray = x.key.split("+")
 		var tl: String = PL.CROSS_LINES[(g.day + parts.size()) % PL.CROSS_LINES.size()]
 		_toast(tl.format({"flower": GardenT.form_name(g.at(x.pos)), "a": D.SPECIES[parts[0]].common, "b": D.SPECIES[parts[1]].common, "hybrid": x.name}) + "\nA %s seed is in your bag." % x.name)
-		if x.first and not ghost:
+		if x.first and not ghost and not ghost_tainted:
 			save.discovered[x.name] = true
 		_react("pollinate")
 	for ev in g.events:
 		anim_queue.append(ev)
-		if ev.first and not ghost:
+		if ev.first and not ghost and not ghost_tainted:
 			save.discovered[ev.name] = true
 			# a first final or wild form unlocks the next species for good
 			if ev.form.ends_with("F") or ev.form == "W":
@@ -1408,7 +1431,7 @@ func _after_night() -> void:
 	elif not g.over:
 		_burst(Vector2(randf_range(760, 1240), 30), "lightning", 1)
 		_kick(3)
-	if g.over and ghost:
+	if g.over and (ghost or ghost_tainted):
 		_sfx("frost")
 		_frost_fx()
 		_show_shout_later()
@@ -1440,12 +1463,15 @@ func _start_shout() -> void:
 	shout.setup(g, 1 if g.oath else 0)
 	screen = "shout"
 	ui_root.visible = false
+	for r in [shed_root, arm_root, herb_root, inspect_root, help_root, settings_root]:
+		if r != null and is_instance_valid(r):
+			r.visible = false
 	var stg = StageT.new()
 	add_child(stg)
 	stg.setup(self, shout, ghost)
 	stg.finished.connect(func():
 		stg.queue_free()
-		if shout.won() and not ghost:
+		if shout.won() and not ghost and not ghost_tainted:
 			save.shouts_won += 1
 			_write_save()
 		_show_end())
@@ -1534,6 +1560,8 @@ func _spend_mulch(n: int) -> bool:
 ## The Shed (minigames-spec v3): six quick games played with a plant from the plot. Pays Mulch,
 ## never touches the run. Callable from the play screen and the title screen.
 func show_shed() -> void:
+	if ghost and screen == "play":
+		return  # v0.9: a Ghost Year is watched, not played with
 	if shed_root == null:
 		shed_root = load("res://scripts/minigames/shed_hub.gd").new()
 		add_child(shed_root)
@@ -2366,6 +2394,8 @@ func _draw_plot() -> void:
 						cv.draw_line(mc + Vector2(6, -6), mc + Vector2(-6, 6), Color("#f4f6fb"), 3)
 
 func _in_preview(p: Vector2i) -> bool:
+	if not D.GESTURES.has(gesture):
+		return false
 	if hover.x < 0 or g.can_do(gesture, hover, seed_species) != "":
 		return false
 	if gesture == "baptise" and p == hover:
@@ -3035,6 +3065,8 @@ func _draw_telegraph() -> void:
 			cv.draw_colored_polygon(PackedVector2Array([tip, tip - dirv * 9 + dirv.orthogonal() * 6, tip - dirv * 9 - dirv.orthogonal() * 6]), col)
 
 func _draw_hover() -> void:
+	if not D.GESTURES.has(gesture):
+		return
 	if hover.x < 0 or not anim_queue.is_empty():
 		return
 	var ok := g.can_do(gesture, hover, seed_species) == ""
@@ -3085,6 +3117,8 @@ func _draw_fx() -> void:
 					var a := float(i) / 12 * TAU
 					var rr: float = p.size * (1.3 - k * 0.5)
 					var base: Vector2 = p.pos + Vector2.from_angle(a) * rr
+					if k < 0.05:
+						continue
 					cv.draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0), base + Vector2(0, -14 * k), base + Vector2(4, 0)]), Color(C_EMBER, k))
 			"meteor":
 				for i in 6:

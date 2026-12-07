@@ -80,11 +80,13 @@ func _plants_for(g_: Dictionary) -> Array:
 		for c in m.g.cells:
 			if c.type == "plant":
 				out.append(c.duplicate(true))
-	if out.is_empty():
-		for sp in m._unlocked():
-			out.append({"type": "plant", "species": sp, "form": "S", "graft": "", "scars": 0, "water": 1, "still": 0, "calm": 0})
+	# v0.9: filter flowers first, so a plot of only flowers still falls back to seedlings
 	if not g_.flowers:
 		out = out.filter(func(c): return D.SPECIES[c.species].kind != "flower")
+	if out.is_empty():
+		for sp in m._unlocked():
+			if g_.flowers or D.SPECIES[sp].kind != "flower":
+				out.append({"type": "plant", "species": sp, "form": "S", "graft": "", "scars": 0, "water": 1, "still": 0, "calm": 0})
 	out.sort_custom(func(a, b): return GardenT.stage(a) * 10 + a.get("scars", 0) > GardenT.stage(b) * 10 + b.get("scars", 0))
 	return out.slice(0, 24)
 
@@ -272,6 +274,7 @@ func _take() -> void:
 		trade_msg = "You've already taken the seed from that code."
 	else:
 		m.g.take_seed(r.seed)
+		m.history.clear()  # v0.9: an undo must not eat a traded seed
 		var used: Array = m.save.get("trade_used", [])
 		used.append(r.key)
 		m.save["trade_used"] = used.slice(maxi(0, used.size() - 500))
