@@ -4,7 +4,7 @@ extends SceneTree
 ## shots: xvfb-run godot --fixed-fps 60 --path . -s tests/qa/qa_intimacy.gd -- --shots
 const Closer = preload("res://scripts/closer.gd")
 const LightsOut = preload("res://scripts/lights_out.gd")
-const IDS := ["aria", "matilda", "wilhelm", "martin", "clem"]
+const IDS := ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]
 var cases: Array = []
 var cur = null
 var cur_case: Dictionary

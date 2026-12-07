@@ -9,7 +9,7 @@ signal finished
 signal declined   # "Not tonight after all": always available, no cost
 
 var reduced := false
-var who_id := ""        # aria/matilda/wilhelm/martin/clem
+var who_id := ""        # aria/matilda/wilhelm/martin/clem/delia/charlotte/mara
 var who_name := ""
 var player_name := ""
 var bg_path := ""       # background texture path of the current place
@@ -82,6 +82,36 @@ const BEATS := {
 			["Lean in", "You lean in. She takes hold of your collar like she's about to throw you out of the bar, and doesn't.", "flustered",
 				"No joke. No board. Just me. ...Come here and say something where I can see your face."]],
 		"end": "The lamp is across the bunk. Clem reaches it, and the little board on the wall stays blank till morning. One mark. Nobody adds another."},
+	"delia": {
+		"intro": "Her bunk under the galley. A shelf of recipe tins in Rosa's order, one lamp she has moved three times, and Delia, who has run out of things to tidy.",
+		"g": [
+			["Take {who}'s hand", "You take her hand. There's flour in the creases and a little oven-door burn on the thumb, which she is very proud of.", "flustered",
+				"That's my plaiting hand. Nobody holds the plaiting hand. ...Keep holding it."],
+			["Take the wheat pin out of her hair", "You slide the wheat pin out and set it on the shelf by the tins, as if it might mind. Her hair comes down past her shoulders.", "bright",
+				"It's long. It's always been long. It's just usually being sensible."],
+			["Lean in", "You lean in. She takes hold of your collar the way she'd straighten it, and doesn't straighten it.", "flustered",
+				"Over. Under. ...Breathe. I always forget that bit when it matters."]],
+		"end": "The lamp is across the bunk. Delia leaves it lit, and it burns down on its own a little after midnight. Nobody gets up to trim it."},
+	"charlotte": {
+		"intro": "Her cabin. The beret on its hook, the giant match leaning in the corner, a bucket with a red ribbon by the bunk, and Charlotte, who has stopped yelling.",
+		"g": [
+			["Take {who}'s hand", "You take her hand. It's warm, warmer than hands should be, and she starts to apologise for it.", "flustered",
+				"It's not that I wanted you to hold it. I just... Keep holding it."],
+			["Take the beret off her head", "You lift the beret off and hang it on the hook. Her hair comes down, everywhere, with opinions.", "bright",
+				"Without it I'm just a witch near a lot of open flames. ...Good. Stay near."],
+			["Lean in", "You lean in. She takes hold of your collar like she's about to argue, and doesn't.", "flustered",
+				"No yelling. No pages. Just me. ...Small. On purpose. Come here."]],
+		"end": "The little flame on the shelf burns low and steady. Charlotte doesn't check it once. Nobody needs the bucket."},
+	"mara": {
+		"intro": "Her cabin. Medals on the wall, a pie-eating ribbon pinned up as proudly as the rest, the wraps laid on the shelf, and Mara, who for once is perfectly still.",
+		"g": [
+			["Take {who}'s hand", "You take her hand. The knuckles are scarred and warm, and her grip is careful, like she's holding something that matters.", "flustered",
+				"That's my punching hand. It's never held anything this gently. ...Keep holding it."],
+			["Untie the ribbon from her hair", "You tug the ribbon loose. Her hair comes down, a cheerful disaster, and she lets it.", "bright",
+				"Nadir would say I look like I've lost a fight. I haven't. I've won one. Shh."],
+			["Lean in", "You lean in. She stops you with one hand flat on your chest, very gently.", "flustered",
+				"Wait. Can I? I'm asking. ...Yes. Okay. Come here."]],
+		"end": "The lamp is across the cabin. Mara reaches it in one stride, and the last thing you hear is Gerald the Third falling off the shelf, face down, as tactful as a bear can be."},
 	"_": {
 		"intro": "One lamp, a quiet cabin, and {who}, sitting very close.",
 		"g": [

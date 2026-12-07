@@ -23,6 +23,9 @@ const MINI := {
 	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm", preload("res://scripts/minigames/wilhelm.gd")],
 	"martin": ["Sure Things", "Play Martin at higher-or-lower (loser makes breakfast)", preload("res://scripts/minigames/martin.gd")],
 	"clem": ["Last Orders", "Pour the crew's drinks with Clem at the galley counter", preload("res://scripts/minigames/clem.gd")],
+	"delia": ["Over, Under, Breathe", "Plait the festival loaf with Delia before the ship wakes", preload("res://scripts/minigames/delia.gd")],
+	"charlotte": ["Small On Purpose", "Keep a small flame steady with Charlotte in the spell room", preload("res://scripts/minigames/charlotte.gd")],
+	"mara": ["Gerald's Rhythm", "Find the sandbag's swing with Mara on the training deck", preload("res://scripts/minigames/mara.gd")],
 }
 const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy"]
 ## A small keepsake from each night together; it stays in your pocket until the next evening (and on the shelf for good).
@@ -32,10 +35,14 @@ const KEEPS := {
 	"wilhelm": ["a chamomile flower behind your ear", "a carved wooden bird", "a mended sleeve", "a tea tin with your name scratched on", "a smooth whetstone", "his spare gloves, far too big", "a third cup", "a pressed sprig from the galley pot", "a brass ring he made at the bench", "a note: 'Same time. Same kettle.'"],
 	"martin": ["the ribbon from his bell", "a playing card: the queen of hearts", "a candle stub, still warm", "a pocket psalter with a pressed flower", "a lucky coin he won't bet with", "his scarf, smelling of incense", "a bet slip that just says 'you'", "a cufflink he swears he'll come back for", "a chess piece: the king", "a note: 'Sure thing. Always.'"],
 	"clem": ["a stub of chalk, worn to a nub", "a chalk mark on the back of your hand", "a coaster from The Long Sit", "her ponytail ribbon", "one of her mum's knitted socks (she wants it back)", "a bar towel with a red stripe", "a little paper fox from Lantern Night", "a slate square with one mark on it", "a joke on a napkin, scored 'three'", "a note: 'Tab's open. Never settle it.'"],
+	"delia": ["the end crust, wrapped in a cloth", "a little wooden dough scraper with a backwards D", "a lamp bun with a sugar flame", "her wheat pin (she'll want it back by four)", "a recipe card: LESS SUGAR, crossed out: MORE", "a floury handprint on your sleeve", "a morning roll with a star pressed in", "a paper bag of Rosa's famous burnt ends", "a knot of plait dough, baked lopsided and loved", "a note: 'Over, under, breathe. Back by five.'"],
+	"charlotte": ["a scorched page from the spell room", "a slip from her jar that just says 'you'", "a straw beret, slightly singed", "a normal-sized match in a paper sleeve", "her lemon soap (she doesn't use it)", "a pebble she skipped seven times", "a paper boat with a burnt corner", "a red ribbon from the bucket", "a glass lantern with a tiny flame inside", "a note: 'Small. On purpose. Stay.'"],
+	"mara": ["a hand-wrap with your name inside, in pen", "a tin ring from the ring toss", "half a lemon sweet, saved for you", "her hair ribbon", "a dented medal for 'most enthusiastic'", "a button off Gerald's old cover", "a paper boat from Lantern Night", "an orange from the dock, slightly bruised", "a napkin with a gym drawn on it", "a note: 'Loud for everyone. Still for you.'"],
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.2.1"
+const VERSION := "1.3"
+const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
@@ -422,13 +429,15 @@ func _pick_date() -> void:
 		ub.tooltip_text = "Removes the %d-evening limit. You choose when the last night happens." % LN.LEAVE_NIGHTS
 		ub.position = Vector2(1080, 24)
 		root.add_child(ub)
-	var row := HBoxContainer.new()
-	row.position = Vector2(48, 74)
-	row.size = Vector2(1184, 560)
-	row.add_theme_constant_override("separation", 14)
-	root.add_child(row)
+	# eight dates: two rows of four compact cards between the heading and the bottom bar (64..676)
+	var grid := GridContainer.new()
+	grid.columns = CARD_COLS
+	grid.position = Vector2(48, 64)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	root.add_child(grid)
 	for id in D.ORDER:
-		row.add_child(_date_card(id))
+		grid.add_child(_date_card(id))
 	var back := _button("Back to title", _title, false, 14)
 	back.position = Vector2(30, 682)
 	root.add_child(back)
@@ -511,47 +520,84 @@ func _leave_end() -> void:
 
 
 func _date_card(id: String) -> Control:
+	## A compact card: the figure on the left, name, title, pitch, hearts, next evening and buttons on the right.
 	var c: Dictionary = D.CAST[id]
+	var rows: int = ceili(float(D.ORDER.size()) / CARD_COLS)
+	var cw: float = floorf((1184.0 - 14.0 * (CARD_COLS - 1)) / CARD_COLS)   # 285
+	var chh: float = floorf((612.0 - 12.0 * (rows - 1)) / rows)              # 300 for two rows
 	var p := PanelContainer.new()
-	# the cards share the 1184 px row (285 px each for four, narrower for five)
-	var cw: float = floorf((1184.0 - 14.0 * (D.ORDER.size() - 1)) / D.ORDER.size())
-	var iw: float = cw - 35.0
-	p.custom_minimum_size = Vector2(cw, 560)
-	p.add_theme_stylebox_override("panel", _panel_box(Color(1, 1, 1, 0.28), 10, Color(c.color)))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	p.add_child(v)
+	p.custom_minimum_size = Vector2(cw, chh)
+	p.size = p.custom_minimum_size
+	p.clip_contents = true
+	var sb := _panel_box(Color(1, 1, 1, 0.28), 10, Color(c.color))
+	sb.content_margin_left = 10; sb.content_margin_right = 12
+	sb.content_margin_top = 6; sb.content_margin_bottom = 8
+	p.add_theme_stylebox_override("panel", sb)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	p.add_child(hb)
 	var fig := TextureRect.new()
 	fig.texture = load(O.path(id, "bright" if hearts(id) >= 6 else "neutral", _outfit_of(id)))
 	fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	fig.custom_minimum_size = Vector2(iw, 236)
-	v.add_child(fig)
-	v.add_child(_label(c.name, 26, f_title, C_INK))
-	v.add_child(_label(c.title, 15, f_body, Color(c.color).darkened(0.35)))
+	fig.custom_minimum_size = Vector2(92, 0)
+	fig.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 4)
+	left.custom_minimum_size = Vector2(92, 0)
+	left.add_child(fig)
+	hb.add_child(left)
+	var nk := _unread_note(id)
+	if nk >= 0:   # under the figure, so the right-hand column keeps its height
+		var nb := _card_button("♥ A note", func(): _show_note(id, nk), false, 13)
+		nb.tooltip_text = "A note under your door"
+		left.add_child(nb)
+	var iw: float = cw - 22.0 - 6.0 - 92.0
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.custom_minimum_size = Vector2(iw, 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(v)
+	var nsz := 24
+	while nsz > 14 and f_title.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(nsz)).x > iw:
+		nsz -= 1   # long names at large text step down instead of being cut
+	var nm := _label(c.name, nsz, f_title, C_INK)
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.clip_text = true
+	v.add_child(nm)
+	v.add_child(_label(c.title, 14, f_body, Color(c.color).darkened(0.35)))
 	var big: bool = float(settings.get_value("text_scale")) > 1.01
-	if not big:   # QA: at larger text the pitch pushes the buttons off screen; it stays as a tooltip
-		var pitch := _label(c.pitch, 14, f_body, C_INK)
+	if not big:   # QA: at larger text the pitch pushes the buttons off the card; it stays as a tooltip
+		var pitch := _label(c.pitch, 12, f_body, C_INK)
 		pitch.custom_minimum_size = Vector2(iw, 0)
 		v.add_child(pitch)
 	else:
 		p.tooltip_text = c.pitch
-		fig.custom_minimum_size = Vector2(iw, 150 if float(settings.get_value("text_scale")) < 1.3 else 96)
-	p.clip_contents = true
-	v.add_child(_hearts_row(id))
-	var st := step(id)
+	var hr := _hearts_row(id)
+	hr.add_theme_font_size_override("font_size", _fs(13))
+	if big:   # twelve hearts wrap at larger text: say the number instead
+		hr.text = "♥ %d" % hearts(id)
+	v.add_child(hr)
 	var ended: String = save.ended.get(id, "")
 	var note := ("Ending: %s" % ending_name(id, save.ending.get(id, ""))) if ended != "" else ("Next: %s" % _next_title(id))
-	v.add_child(_label(note, 14, f_hand, C_INK))
-	var nk := _unread_note(id)
-	if nk >= 0:
-		var nb := _button("♥ A note under your door", func(): _show_note(id, nk), false, 15)
-		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # five cards share the row: wrap instead of widening it
-		v.add_child(nb)
-	var b := _button("Ask %s out" % c.name, func(): _pick_place(id), true, 17)
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(b)
+	v.add_child(_label(note, 13, f_hand, C_INK))
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sp)
+	v.add_child(_card_button("Ask %s out" % c.name, func(): _pick_place(id), true, 15))
 	return p
+
+
+func _card_button(t: String, cb: Callable, primary: bool, size: int) -> Button:
+	## A picker-card button: slimmer padding than _button, and it wraps instead of widening the card.
+	var b := _button(t, cb, primary, size)
+	for k in ["normal", "hover", "pressed", "focus"]:
+		var sb: StyleBoxFlat = b.get_theme_stylebox(k).duplicate()
+		sb.content_margin_left = 6; sb.content_margin_right = 6
+		sb.content_margin_top = 5; sb.content_margin_bottom = 5
+		b.add_theme_stylebox_override(k, sb)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return b
 
 
 func _unread_note(id: String) -> int:

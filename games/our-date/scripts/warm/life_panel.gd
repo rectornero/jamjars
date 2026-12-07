@@ -30,10 +30,13 @@ const STEEL := Color("#a9a6a8")
 const WAX := Color("#9c2f4d")
 
 const CHAR_COL := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb49a"),
-	"wilhelm": Color("#d98a5f"), "martin": Color("#a98bd6"), "clem": Color("#c0584a")}
-const NAMES := {"aria": "Aria", "matilda": "Matilda", "wilhelm": "Wilhelm", "martin": "Martin", "clem": "Clem"}
+	"wilhelm": Color("#d98a5f"), "martin": Color("#a98bd6"), "clem": Color("#c0584a"),
+	"delia": Color("#b5803e"), "charlotte": Color("#ec5d1c"), "mara": Color("#6f9a5c")}
+const NAMES := {"aria": "Aria", "matilda": "Matilda", "wilhelm": "Wilhelm", "martin": "Martin", "clem": "Clem",
+	"delia": "Delia", "charlotte": "Charlotte", "mara": "Mara"}
 const PLACES := {"wilhelm": "the workbench, after hours", "martin": "the little chapel shelf",
-	"matilda": "the duty desk", "aria": "the Summoning Hall counter", "clem": "the galley counter"}
+	"matilda": "the duty desk", "aria": "the Summoning Hall counter", "clem": "the galley counter",
+	"delia": "the Half-Batch, before dawn", "charlotte": "the spell room", "mara": "the training deck, after lights-out"}
 
 const SCENE := Rect2(20, 58, 480, 200)
 const BASE := 214.0        # top of the bench / shelf / desk / counter
@@ -56,9 +59,10 @@ var col := ROSE
 const TOP_H := 318.0       # design height of the scene card when the gate has its own card below
 const ALIAS := {"timeoff": "time_off", "hands": "useful_hands", "gentle": "small_things", "notes": "treaty_notes"}
 ## An unknown personal need borrows this character's spare in-world drawing (if no other need uses it).
-const SPARE := {"wilhelm": "small_things", "martin": "doubt", "matilda": "off_duty", "aria": "seen", "clem": "places"}
+const SPARE := {"wilhelm": "small_things", "martin": "doubt", "matilda": "off_duty", "aria": "seen", "clem": "places",
+	"delia": "table"}
 const KNOWN := ["rest", "closeness", "useful_hands", "small_things", "quiet", "doubt", "orders",
-	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit", "intimacy", "board", "places"]
+	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit", "intimacy", "board", "places", "batch", "table"]
 var kinds := {}            # need key -> which drawing it uses
 var big := false           # tall layout: scene card on top, gate card below
 var _s := 1.0              # scale of the 520-wide design in the tall layout
@@ -236,6 +240,12 @@ static func default_needs(p_id: String) -> Array:
 			{"key": "seen", "label": "Being seen, not just useful", "shared": false}],
 		"clem": [{"key": "board", "label": "The board", "shared": false},
 			{"key": "places", "label": "New places", "shared": false}],
+		"delia": [{"key": "batch", "label": "The batch", "shared": false},
+			{"key": "table", "label": "Rosa's table", "shared": false}],
+		"charlotte": [{"key": "mana", "label": "A bit of mana", "shared": false},
+			{"key": "flame", "label": "The small flame", "shared": false}],
+		"mara": [{"key": "still", "label": "Still minutes", "shared": false},
+			{"key": "letters", "label": "Letters to Nadir", "shared": false}],
 	}
 	var out: Array = personal.get(p_id, []).duplicate(true)
 	out.append({"key": "rest", "label": "Rest", "shared": true})
@@ -255,6 +265,12 @@ static func default_gate(p_id: String) -> Dictionary:
 			return {"label": "When she's truly taken the evening off", "needs": {"time_off": 60, "closeness": 65}}
 		"clem":
 			return {"label": "When the room's laughing and she's been somewhere new", "needs": {"board": 55, "places": 45, "closeness": 65}}
+		"delia":
+			return {"label": "When the batch is whole and the table's full", "needs": {"batch": 55, "table": 45, "closeness": 65}}
+		"charlotte":
+			return {"label": "When she's eaten something and the flame stays small", "needs": {"mana": 50, "flame": 45, "closeness": 65}}
+		"mara":
+			return {"label": "When she's sat still with you and written home", "needs": {"still": 55, "letters": 45, "closeness": 65}}
 	return {"label": "When you're both rested and close", "needs": {"rest": 60, "closeness": 70}}
 
 

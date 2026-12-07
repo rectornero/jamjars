@@ -1,5 +1,7 @@
 extends SceneTree
-## QA fork B: 18+ gate on launch, under-18 quits, keys can't skip the gate; injected non-dateable ids never reach dates.
+## QA fork B: 18+ gate on launch, under-18 quits, keys can't skip the gate; injected friendship-only ids never reach dates.
+## v1.3: Charlotte (25), Mara (26) and Delia (24) are dateable now (canon ages from Nero, 7 Dec 18:49 UTC); the friendship-only
+## crew are the four below (scripts/place/data.gd CREW minus the dates).
 ## godot --headless --path . -s tests/qa/qa_gate_friends.gd
 const D = preload("res://scripts/data.gd")
 const LN = preload("res://scripts/last_night.gd")
@@ -7,7 +9,8 @@ var main
 var step := 0
 var out: Array = []
 var fails := 0
-const SIX := ["nero", "charlotte", "laura", "mara", "zephir", "lucene"]
+const FRIENDS_ONLY := ["nero", "laura", "zephir", "lucene"]
+const DATES := ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]
 
 func _ok(c: bool, s: String) -> void:
 	out.append(("PASS " if c else "FAIL ") + s)
@@ -20,9 +23,9 @@ func _texts(n: Node, acc: Array) -> Array:
 	return acc
 
 func _initialize() -> void:
-	# injected save: the six with hearts/steps/stays
+	# injected save: the friendship-only crew with hearts/steps/stays
 	var sv := {"name": "Robin", "evenings": 3, "hearts": {}, "step": {}, "ended": {}, "ending": {}, "found": {}, "tones": {}}
-	for id in SIX:
+	for id in FRIENDS_ONLY:
 		sv.hearts[id] = 99; sv.step[id] = 5; sv.ended[id] = "stay"; sv.ending[id] = "stay_tender"; sv.found[id] = ["stay_tender"]
 	var f := FileAccess.open("user://our_date.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(sv)); f.close()
@@ -52,20 +55,24 @@ func _process(_d: float) -> bool:
 		10:
 			var t := " | ".join(_texts(main.root, []))
 			var bad := []
-			for id in SIX:
+			for id in FRIENDS_ONLY:
 				if t.to_lower().contains(id): bad.append(id)
-			_ok(bad.is_empty(), "date picker with injected save shows none of the six (found: %s)" % [bad])
-			_ok(D.ORDER == ["aria", "matilda", "wilhelm", "martin", "clem"], "D.ORDER is only the 5 verified adults")
-			for id in SIX: _ok(not D.CAST.has(id), "D.CAST has no %s" % id)
+			_ok(bad.is_empty(), "date picker with injected save shows none of the friendship-only crew (found: %s)" % [bad])
+			_ok(D.ORDER == DATES, "D.ORDER is exactly the 8 verified adults")
+			for id in D.ORDER: _ok(not D.CAST[id].has("age") or int(D.CAST[id].age) >= 18, "%s is an adult on their card" % id)
+			for id in ["delia", "charlotte", "mara"]: _ok(int(D.CAST[id].get("age", 0)) >= 18, "%s shows a canon adult age" % id)
+			var PD = load("res://scripts/place/data.gd")
+			for id in PD.CREW_ORDER: _ok(id in DATES or id in FRIENDS_ONLY, "crew member %s is either a date or friendship-only" % id)
+			for id in FRIENDS_ONLY: _ok(not D.CAST.has(id), "D.CAST has no %s" % id)
 			var pk = LN.pick(main.save.ended, main.save.hearts, D.ORDER)
-			_ok(pk[1] in D.ORDER and pk[0] == "pigeon", "last night with injected six stays: %s" % [pk])
+			_ok(pk[1] in D.ORDER and pk[0] == "pigeon", "last night with injected friendship-only stays: %s" % [pk])
 			main._shelf()
 		12:
 			var t := " | ".join(_texts(main.root, []))
 			var bad := []
-			for id in SIX:
+			for id in FRIENDS_ONLY:
 				if t.to_lower().contains(id): bad.append(id)
-			_ok(bad.is_empty(), "shelf/endings list with injected save shows none of the six (found: %s)" % [bad])
+			_ok(bad.is_empty(), "shelf/endings list with injected save shows none of the friendship-only crew (found: %s)" % [bad])
 			main._last_night()
 		14:
 			_ok(main._date_id in D.ORDER, "last night picks a dateable (%s)" % main._date_id)

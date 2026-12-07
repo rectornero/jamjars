@@ -107,7 +107,7 @@ func _process(_d: float) -> bool:
 	if f != 3:
 		return false
 	var allfound := {}
-	for id in ["aria", "matilda", "wilhelm", "martin", "clem"]:
+	for id in ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]:
 		var got := []
 		var pols := [
 			{"want": "min", "tone": "", "finale": "stay"},

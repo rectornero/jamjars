@@ -18,8 +18,9 @@ var font_hand: Font
 const DUR := 11.0
 const MORNING := 8.4
 const DOOR := Rect2(500, 150, 280, 450)
-const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem"]
-const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a")}
+const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem", "delia", "charlotte", "mara"]
+const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a"),
+	"delia": Color("#c9944f"), "charlotte": Color("#f2743a"), "mara": Color("#7fae6a")}
 const PASS_LINES := {
 	"wilhelm": [
 		"...I'll make tea. For later. Much later.",
@@ -71,14 +72,75 @@ const PASS_LINES := {
 		"Nope. Not heckling. Not tonight. Professional courtesy.",
 		"That's not a joke. That one doesn't go on the board.",
 	],
+	"delia": [
+		"Oh! Sorry. Just... rolls. Going. With the rolls.",
+		"I'll leave two on the step. For the morning. For both of you.",
+		"Four o'clock's very early. Or very late. For you, it's late. Goodnight!",
+		"Shh. Quiet corridor. The dough's proving next door. Nobody tell the dough.",
+		"Rosa would have put this in the window. I'm not Rosa. I'm walking.",
+		"End crusts on the step in the morning. They're for people you like.",
+		"Hedda would say nothing, loudly. I'm saying nothing. Quietly. Gone.",
+		"Over, under, breathe. ...Not you two. I meant the bread. Goodnight!",
+	],
+	"charlotte": [
+		"Oh! Sorry. Wrong corridor. Right corridor. Going. Very fast.",
+		"I didn't see anything. I didn't hear anything. I'm warm for other reasons.",
+		"That door's warmer than mine. That's... no. Not my business. Goodnight!",
+		"Do Not Disturb. Good. Sensible. I'll leave a bucket. Joke! Not a joke.",
+		"I'm going to practise. Far away. Very loudly. Somewhere else.",
+		"Hmph. Good for them. I mean it. Don't tell them I meant it.",
+		"Nope. Turning round. My beret's on fire. It isn't. I'm leaving.",
+		"Ugh. Sweet. That's sweet. I hate that it's sweet. Goodnight, door.",
+	],
+	"mara": [
+		"Oh! Sorry! I wasn't listening! I was walking! Loudly! Going!",
+		"Do Not Disturb. Got it. I'm the least disturbing person on this deck. Shh, feet.",
+		"I'll go and punch Gerald. Quietly. Very far away.",
+		"Good for you two! ...Too loud. Good for you two. Quieter.",
+		"Nope. Not knocking. I'm learning not to knock. It's very hard.",
+		"I'm putting this in the letter to Nadir. No I'm not! ...A little bit.",
+		"Hi, door! Bye, door! Tell them I said nothing!",
+		"I was going to ask if anyone wanted to spar. Never mind! Tomorrow!",
+	],
 }
-## When the door is Clem's: each passer-by first notices the chalk on it (every other round of passers).
+## When the door is a v1.3 date's, each passer-by first notices something on it (every other round of passers):
+## Clem's chalk, Delia's floury handprint, Charlotte's warm scorched handle, Mara's hand-wraps on the handle.
 const DOOR_REACT := {
 	"clem": {
 		"wilhelm": "Chalk on the door handle. ...I'll make tea. Later.",
 		"martin": "Two chalk marks on the frame. Not counting. Sure thing.",
 		"matilda": "Chalk mark on the frame. Occupied. Rerouting.",
 		"aria": "A chalk heart on the door! Not welcoming anyone! Bye!",
+		"delia": "Chalk on the door frame. Two rolls on the step for the morning. Not counting them.",
+		"charlotte": "Chalk on the door. One mark. ...I'm not counting. I'm not!",
+		"mara": "Chalk marks on the frame! Is that a score? Don't tell me! Going!",
+	},
+	"delia": {
+		"aria": "A floury handprint on the door! Right at hand height! Not reading into it! Bye!",
+		"matilda": "Flour on the handle. Fresh. Occupied. Rerouting.",
+		"wilhelm": "Smells of fresh bread out here. ...I'll make tea. For the morning. Much later.",
+		"martin": "Flour on the door frame. Odds of a good breakfast: excellent. Not stopping.",
+		"clem": "Floury handprint on the door. That's two marks. I'm not writing it down.",
+		"charlotte": "Flour. On the door. Hmph. Not that I noticed. I didn't notice.",
+		"mara": "Ooh, flour on the door! Not knocking. I'm NOT knocking. Look at me walk past.",
+	},
+	"charlotte": {
+		"aria": "Charlotte's door is warm to touch! ...I didn't touch it! Bye!",
+		"matilda": "Heat signature behind that door. Friendly. Rerouting.",
+		"wilhelm": "The door's warm. ...I'll make chamomile. For later. Much later.",
+		"martin": "Smells of struck matches. Odds of anyone coming out: none.",
+		"clem": "Scorch mark round the handle. That's going on the board. Quietly.",
+		"delia": "Warm door, warm buns. I'll leave the basket on the step.",
+		"mara": "CHARLOTTE'S DOOR IS WARM! ...that was my whisper. Going!",
+	},
+	"mara": {
+		"aria": "Hand-wraps tied round the handle! That's a sign! I know signs! Bye!",
+		"matilda": "Wraps on the handle. Understood. Rerouting via the long corridor.",
+		"wilhelm": "Her wraps, on the handle. ...I'll make tea. Later. Much later.",
+		"martin": "Wraps tied in a bow on the handle. Odds of a spar tonight: none.",
+		"clem": "Wraps on the door. That's a mark. I'm not writing it down. I'm writing it down.",
+		"delia": "Wraps on the handle. I'll leave buns outside in the morning. Warm ones.",
+		"charlotte": "Wraps on the handle. ...Good. Quietly, Mara. Quietly.",
 	},
 }
 const MORNING_LINES := {
@@ -121,6 +183,30 @@ const MORNING_LINES := {
 		"Ship's log, 06:15. Clem told the goose joke at breakfast and got the ending right for the first time in weeks. The crew is concerned. She is delighted.",
 		"Ship's log, 06:15. The innkeeper was seen in the corridor at dawn in thick knitted socks. They were her mum's, she says. She says nothing else.",
 		"Ship's log, 06:15. Clem gave the Interstellar Pigeon three marks for 'general attitude'. The Pigeon accepted them without comment.",
+	],
+	"delia": [
+		"Ship's log, 06:15. Forty lamp buns on the galley table, still warm. Nobody saw who baked them. Everybody knows.",
+		"Ship's log, 06:15. Delia was seen at the galley oven at four, and again at five, humming. The oven has run exactly right ever since.",
+		"Ship's log, 06:15. A festival plait on the counter with a star pressed in the middle. A note beside it: NOT FOR THE CREW.",
+		"Ship's log, 06:15. Flour found on the corridor ceiling. Nobody can explain the ceiling.",
+		"Ship's log, 06:15. Zephir asked why the galley oven now runs four degrees warmer. Delia said it had been asked nicely. He is still calculating.",
+		"Ship's log, 06:15. Delia slept past four for the first time in twelve years. She came into the galley at seven, pink, and gave everyone an end crust.",
+	],
+	"charlotte": [
+		"Ship's log, 06:15. The spell room lit every candle at once and none of them were bigger than a teacup. Charlotte declines to explain the good mood.",
+		"Ship's log, 06:15. Charlotte warmed the whole galley's barley with both hands, humming. Mara asked if she was ill. She said 'insufferable' and beamed.",
+		"Ship's log, 06:15. A new slip went into the jar on Charlotte's shelf. It was not a mistake, she says. She says nothing else.",
+		"Ship's log, 06:15. The witch was seen in the corridor at dawn in an old academy jumper and no beret. The beret was seen elsewhere.",
+		"Ship's log, 06:15. The toaster was used without incident. The crew is concerned. Charlotte is delighted.",
+		"Ship's log, 06:15. Charlotte gave the Interstellar Pigeon a very small candle 'for general attitude'. The Pigeon accepted it without comment.",
+	],
+	"mara": [
+		"Ship's log, 06:15. Gerald the sandbag found with a towel over his head. Nobody has moved it. Nobody is going to.",
+		"Ship's log, 06:15. Mara ate breakfast sitting down. The crew is concerned. She is delighted.",
+		"Ship's log, 06:15. The training deck mats are square for the second day running. No investigation is planned.",
+		"Ship's log, 06:15. Mara did forty push-ups in the corridor, very quietly, then said good morning to every door on the deck.",
+		"Ship's log, 06:15. A letter left in the post bag for a brother in the hero's party. Five pages. One of them is folded over twice.",
+		"Ship's log, 06:15. Mara named the galley kettle Small Doris. The kettle has not objected.",
 	],
 }
 

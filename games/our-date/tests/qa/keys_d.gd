@@ -79,7 +79,7 @@ func _run() -> void:
 	await _try("lights out", KEY_ESCAPE)
 	await _try("lights out", KEY_ESCAPE)
 	# games
-	for id in ["aria", "matilda", "wilhelm", "martin", "clem"]:
+	for id in ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]:
 		m._minigame(id); await process_frame
 		await _try("game " + id, KEY_ESCAPE)
 		await _try("game " + id, KEY_ENTER)
