@@ -48,14 +48,19 @@ static func needs_for(night: Dictionary) -> Dictionary:
 			needs["hold"] += 1
 		"inspection":
 			needs["hold"] += 1
+		"double_watch":
+			needs["engine"] += 1
+	match night.get("twist", ""):
+		"souvenirs":
+			needs["hold"] += 2
 	return needs
 
 
 ## Two orders on offer for a night, the same every time for that night.
 static func orders_for(n: int) -> Array:
 	var ids: Array = D.ORDER_IDS
-	var a: int = (n * 2) % ids.size()
-	var b: int = (n * 2 + 3) % ids.size()
+	var a: int = (n * 3 + 1) % ids.size()
+	var b: int = (n * 3 + 4) % ids.size()
 	return [ids[a], ids[b]]
 
 
@@ -71,6 +76,9 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 	var per := {}
 	var reason := {}  # crew -> short list of why their number moved, for the preview
 
+	if night.get("order", "") == "story_hour" and room_of(placement, "nadir") != "bunks":
+		placement = placement.duplicate()
+		placement["nadir"] = "bunks"
 	# 1. Base output from each person's skill in the room's job.
 	for c in D.CREW_ORDER:
 		var r := room_of(placement, c)
@@ -97,9 +105,14 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 		sources.erase("bridge")
 	if order == "sing_along" and not in_room(placement, "galley").is_empty():
 		sources["galley"] = "the sing-along"
+	if twist == "band":
+		sources["galley"] = "the drum"
+	var martin_r := room_of(placement, "martin")
 	var noise := {}
 	for s in sources:
 		noise[s] = true
+		if s == martin_r and martin_r != "bunks":
+			continue
 		if order != "lights_out":
 			for a in D.ADJ[s]:
 				noise[a] = true
@@ -121,7 +134,12 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 	if per.has("nero"):
 		var nr := room_of(placement, "nero")
 		var mates := in_room(placement, nr)
-		if order == "inspection":
+		if "martin" in mates and order != "inspection":
+			per["nero"] = 0
+			reason["nero"].append("Martin's humming: 0")
+			_say(lines, night, "martin_hum", "martin", "Martin hums while he works. Nero is asleep before the second verse.", "joke")
+			laughs += 1
+		elif order == "inspection":
 			per["nero"] = 3 - (1 if (tired.get("nero", false) and not "matilda" in mates and order != "hot_barley") else 0)
 			reason["nero"].append("inspection: 3")
 			_say(lines, night, "inspection", "nero", "Nero inspects the %s so hard he forgets to nap. He even helps." % D.ROOM[nr].name, "good")
@@ -133,6 +151,8 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 				woken = "Laura reads his nap count aloud every ten minutes"
 			elif noise.has("bridge"):
 				woken = "the noise next door won't let him nap"
+			elif twist == "meteor":
+				woken = "the meteors are too pretty to sleep through"
 			if woken != "":
 				per["nero"] = 3 - (1 if (tired.get("nero", false) and not "matilda" in mates and order != "hot_barley") else 0)
 				reason["nero"].append("awake: 3")
@@ -207,6 +227,29 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 		elif need["engine"] > 0 or not eng.is_empty():
 			need["engine"] += 2
 			_say(lines, night, "leech_wakes", "nadir", "The noise wakes the Leech. Keeping it asleep now takes 2 more.", "bad")
+	if per.has("wilhelm") and noise.has(room_of(placement, "wilhelm")):
+		per["wilhelm"] -= 1
+		reason["wilhelm"].append("grumbling at the noise -1")
+		_say(lines, night, "wilhelm_grumble", "wilhelm", "Wilhelm grumbles about the noise. In his day, ships were silent. (They weren't.)", "joke")
+		laughs += 1
+	if per.has("martin") and sources.has(martin_r):
+		_say(lines, night, "martin_calm", "martin", "Martin asks for indoor voices. The noise stays in the %s." % D.ROOM[martin_r].name, "good")
+	if twist == "meteor":
+		for c in in_room(placement, "bridge"):
+			if c != "nero":
+				per[c] += 1
+				reason[c].append("meteors +1")
+		if not in_room(placement, "bridge").is_empty():
+			_say(lines, night, "meteor_bridge", "aria", "Meteors streak past the Bridge windows. Nobody on watch blinks all night.", "good")
+	if twist == "souvenirs" and room_of(placement, "laura") == "hold":
+		per["laura"] += 1
+		reason["laura"].append("souvenirs +1")
+		_say(lines, night, "souvenir_laura", "laura", "Laura counts the souvenirs. Forty-one. She buys nothing so it can be forty.", "joke")
+		laughs += 1
+	if order == "double_watch" and in_room(placement, "bridge").size() == 2:
+		for c in in_room(placement, "bridge"):
+			per[c] += 1
+			reason[c].append("double watch +1")
 	# Aria's lantern.
 	if per.has("aria"):
 		var ar := room_of(placement, "aria")
@@ -284,7 +327,7 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 	for c in D.CREW_ORDER:
 		var r := room_of(placement, c)
 		var t := r != "bunks"
-		if r == "bunks" and noise.has("bunks") and c != "charlotte":
+		if r == "bunks" and noise.has("bunks") and c != "charlotte" and c != "wilhelm" and night.get("order", "") != "story_hour":
 			t = true
 		if c == "aria":
 			t = false
@@ -292,7 +335,7 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 	if noise.has("bunks"):
 		var restless: Array = []
 		for c in in_room(placement, "bunks"):
-			if c != "charlotte" and c != "aria":
+			if c != "charlotte" and c != "aria" and c != "wilhelm" and night.get("order", "") != "story_hour":
 				restless.append(D.CREW[c].name)
 		if not restless.is_empty():
 			_say(lines, night, "bunks_noise", "", "Noise in the Bunks: %s sleep badly and wake up tired." % ", ".join(restless), "bad")
@@ -300,6 +343,8 @@ static func resolve(placement: Dictionary, night: Dictionary) -> Dictionary:
 			_say(lines, night, "charlotte_sleeps", "charlotte", "Charlotte sleeps through all of it.", "joke")
 			laughs += 1
 
+	if night.get("order", "") == "story_hour":
+		_say(lines, night, "story_hour", "nadir", "Nadir reads to the Bunks. Everyone there sleeps like a book left open.", "good")
 	return {"out": out, "need": need, "met": met, "per": per, "reason": reason, "noise": noise, "sources": sources,
 		"lines": lines, "laughs": laughs, "unmet": unmet, "stars": stars, "tired_next": tired_next, "wish_met": wish_met}
 
@@ -338,7 +383,7 @@ static func free_night(seed_v: int, index: int) -> Dictionary:
 		var r: String = D.WORK_ROOMS[rng.randi() % D.WORK_ROOMS.size()]
 		if needs[r] < 4:
 			needs[r] += 1
-	var twists := ["", "", "", "thunder", "cat", "fog", "calm_sea"]
+	var twists := ["", "", "", "thunder", "cat", "fog", "calm_sea", "band", "meteor", "souvenirs"]
 	var tw: String = twists[rng.randi() % twists.size()]
 	var titles := ["Open water", "Night shift", "Long haul", "Quiet stretch", "Busy evening", "Wind from the east", "Moonless", "Star-bright"]
 	var wish: Dictionary = D.FREE_WISHES[rng.randi() % D.FREE_WISHES.size()]

@@ -27,7 +27,7 @@ const ADJ := {
 const JOB_WORD := {"watch": "keep watch", "cook": "cook breakfast", "stow": "stow cargo", "hush": "keep the Leech asleep", "pump": "pump the leak"}
 
 ## Base output per job; anything not listed is 1 ("everyone can lend a hand").
-const CREW_ORDER := ["nero", "laura", "mara", "charlotte", "aria", "zephir", "matilda", "nadir"]
+const CREW_ORDER := ["nero", "laura", "mara", "charlotte", "aria", "zephir", "matilda", "nadir", "wilhelm", "martin"]
 const CREW := {
 	"nero": {"name": "Nero", "role": "Captain, lazy lookout", "skills": {"watch": 1},
 		"quirks": ["Naps on watch (0) unless someone wakes him: Matilda or Laura beside him, or noise next door. Awake, he's the best lookout aboard (3)."]},
@@ -45,6 +45,10 @@ const CREW := {
 		"quirks": ["Empire discipline: nobody in her room works tired.", "Keeps Nero awake on the Bridge."]},
 	"nadir": {"name": "Nadir", "role": "Mara's family, quiet reader", "skills": {"hush": 2, "watch": 2},
 		"quirks": ["Reads to the Leech (Hush 2).", "Squabbles with Mara in the same room; cheers her from next door."]},
+	"wilhelm": {"name": "Wilhelm", "role": "Old mercenary, twenty years of night watches", "skills": {"watch": 3, "stow": 2},
+		"quirks": ["Sleeps with one eye open: noise in the Bunks never makes him tired.", "Can't stand a fuss: if noise reaches the room he works in, he grumbles (-1)."]},
+	"martin": {"name": "Martin", "role": "Ship's priest, very calm voice", "skills": {"hush": 2, "cook": 2},
+		"quirks": ["Calm voice: noise that starts in his room stays there.", "Hums Nero to sleep: beside Martin, Nero naps whatever happens (0)."]},
 }
 
 ## The Week to Sonnet: seven nights. needs per work room, plus an optional twist.
@@ -57,11 +61,11 @@ const NIGHTS := [
 		"intro": "Nadir: The thing in the engine room is snoring unevenly. That's never good."},
 	{"title": "Squall", "needs": {"bridge": 3, "galley": 1, "hold": 3, "engine": 2, "pumphouse": 3}, "twist": "thunder",
 		"intro": "Matilda: Weather. The thunder will rattle the Bridge and everything next to it."},
-	{"title": "Barley run", "needs": {"bridge": 2, "galley": 4, "hold": 2, "engine": 1, "pumphouse": 3}, "twist": "",
+	{"title": "Barley run", "needs": {"bridge": 3, "galley": 4, "hold": 2, "engine": 1, "pumphouse": 3}, "twist": "",
 		"intro": "Mara: We're out of barley bread. Someone bakes tonight or I start eating the ropes."},
-	{"title": "A stowaway", "needs": {"bridge": 2, "galley": 2, "hold": 3, "engine": 2, "pumphouse": 3}, "twist": "cat",
+	{"title": "A stowaway", "needs": {"bridge": 3, "galley": 2, "hold": 3, "engine": 2, "pumphouse": 3}, "twist": "cat",
 		"intro": "Aria: There's a black cat in the Hold. It looks like it owns the ship."},
-	{"title": "Sonnet in sight", "needs": {"bridge": 3, "galley": 3, "hold": 3, "engine": 3, "pumphouse": 3}, "twist": "",
+	{"title": "Sonnet in sight", "needs": {"bridge": 4, "galley": 3, "hold": 3, "engine": 3, "pumphouse": 3}, "twist": "",
 		"intro": "Nero: Wake me when we're there. ...Fine. Wake me now."},
 ]
 
@@ -70,7 +74,38 @@ const TWISTS := {
 	"cat": {"name": "Stowaway cat", "text": "The cat sits in the Hold: whoever is there gets +1, and Laura counts it twice."},
 	"fog": {"name": "Fog", "text": "Nobody can see a thing: the Bridge needs 1 more, but nothing is heard either (no noise on the Bridge)."},
 	"calm_sea": {"name": "Calm sea", "text": "The leak sulks: Pumphouse needs 1 less."},
+	"souvenirs": {"name": "Souvenirs", "text": "Everyone bought things in Sonnet. The Hold needs 2 more, but Laura there counts double fun (+1)."},
+	"band": {"name": "Band practice", "text": "Someone brought a drum from Sonnet. The Galley is noisy all night."},
+	"meteor": {"name": "Meteor shower", "text": "Too pretty to miss: everyone on the Bridge does 1 more, and nobody naps there."},
 }
+
+## The Week Home: back from Sonnet with ten crew and new trouble.
+const NIGHTS_HOME := [
+	{"title": "Leaving Sonnet", "needs": {"bridge": 2, "galley": 2, "hold": 2, "engine": 1, "pumphouse": 2}, "twist": "souvenirs",
+		"intro": "Laura: Wilhelm and Martin are coming home with us. Ten crew. I've redrawn the whole ledger."},
+	{"title": "Band practice", "needs": {"bridge": 2, "galley": 2, "hold": 2, "engine": 2, "pumphouse": 3}, "twist": "band",
+		"intro": "Mara: Who bought a drum. WHO bought a drum."},
+	{"title": "Fog bank", "needs": {"bridge": 3, "galley": 2, "hold": 2, "engine": 2, "pumphouse": 3}, "twist": "fog",
+		"intro": "Wilhelm: Fog. Can't see, can't hear. My favourite kind of watch."},
+	{"title": "The Leech is hungry", "needs": {"bridge": 2, "galley": 3, "hold": 2, "engine": 4, "pumphouse": 2}, "twist": "",
+		"intro": "Nadir: The Leech ate a whole crate of Sonnet sweets. It's very awake and very sticky."},
+	{"title": "Meteor shower", "needs": {"bridge": 4, "galley": 2, "hold": 3, "engine": 2, "pumphouse": 3}, "twist": "meteor",
+		"intro": "Aria: Everyone come and see! ...But also someone has to steer."},
+	{"title": "Calm sea", "needs": {"bridge": 3, "galley": 3, "hold": 3, "engine": 3, "pumphouse": 3}, "twist": "calm_sea",
+		"intro": "Martin: A calm night. Let's not waste it on arguing. (He looks at Mara and Nadir.)"},
+	{"title": "Home port", "needs": {"bridge": 4, "galley": 3, "hold": 3, "engine": 3, "pumphouse": 4}, "twist": "",
+		"intro": "Nero: Last night out. Make it a good one, I want to sleep in tomorrow."},
+]
+
+const WISHES_HOME := [
+	{"crew": "martin", "room": "galley", "ask": "Martin: May I cook tonight? A quiet soup, for a loud crew.", "thanks": "Martin's soup is so calm that two people fall asleep in it. Metaphorically."},
+	{"crew": "mara", "room": "bunks", "ask": "Mara: If someone's drumming tonight, it isn't me. Put me in the Bunks.", "thanks": "Mara slept. Mara is never letting anyone forget she slept."},
+	{"crew": "wilhelm", "room": "bridge", "ask": "Wilhelm: Fog watch is mine. Twenty years, never missed one.", "thanks": "Wilhelm watched the fog all night. He says it watched back. He won."},
+	{"crew": "charlotte", "room": "engine", "ask": "Charlotte: The Leech and I have an understanding. Engine room, please.", "thanks": "Charlotte and the Leech nap side by side. The engine purrs."},
+	{"crew": "aria", "room": "bridge", "ask": "Aria: I want to see the meteors! Bridge, please, please.", "thanks": "Aria counted forty-one meteors. Laura insists it was forty."},
+	{"crew": "nadir", "room": "galley", "ask": "Nadir: I'd like to cook beside someone who doesn't argue. Galley.", "thanks": "Nadir cooked in peace. He wrote a whole chapter about it."},
+	{"crew": "nero", "room": "bunks", "ask": "Nero: Last night of the trip. Captain's privilege: the comfiest bunk.", "thanks": "Nero claims the comfiest bunk. He arrives home rested, for once."},
+]
 
 const VERDICTS := [
 	[20, "SMOOTH SAILING", "Laura: Every job done, nearly every night. I'm framing this page."],
@@ -134,6 +169,12 @@ const NOTEBOOK := [
 	["matilda_yawn", "The look", "Someone tired works in Matilda's room"],
 	["bunks_noise", "Bad night", "Noise reaches the Bunks"],
 	["inspection", "Inspected", "Order a Captain's inspection"],
+	["wilhelm_grumble", "Back in my day", "Noise reaches Wilhelm's room"],
+	["martin_hum", "A lullaby", "Nero beside Martin"],
+	["martin_calm", "Indoor voices", "Noise starts in Martin's room"],
+	["story_hour", "Story hour", "Order story hour with Nadir in the Bunks"],
+	["meteor_bridge", "Look up", "Crew on the Bridge on the meteor night"],
+	["souvenir_laura", "Forty-one souvenirs", "Laura in the Hold on the souvenir night"],
 	["sing_along", "Badly, loudly, happily", "Order a Galley sing-along with someone in the Galley"],
 	["wish", "Asked nicely", "Grant a crew member's wish"],
 ]
@@ -168,6 +209,8 @@ const ORDERS := {
 	"batten": {"name": "Batten the hatches", "text": "The Pumphouse needs 1 less. The Hold needs 1 more (everything gets tied down)."},
 	"pillow_fort": {"name": "Pillow fort", "text": "The Bunks stay quiet, whatever happens. The Bridge needs 1 more (fewer people on watch)."},
 	"sing_along": {"name": "Galley sing-along", "text": "Everyone in the Galley does 1 more. The Galley is loud."},
-	"inspection": {"name": "Captain's inspection", "text": "Nero is wide awake wherever he works (3 at anything). The Hold needs 1 more (tidy it for him)."},
+	"inspection": {"name": "Captain's inspection", "text": "Nero is wide awake wherever he works (3 at anything, before the Leech's drain). The Hold needs 1 more (tidy it for him)."},
+	"story_hour": {"name": "Story hour", "text": "Nadir reads in the Bunks: everyone resting there wakes fresh, noise or not. Nadir can't work tonight."},
+	"double_watch": {"name": "Double watch", "text": "Two on the Bridge each do 1 more. The Engine room needs 1 more (nobody checks on the Leech)."},
 }
-const ORDER_IDS := ["lights_out", "hot_barley", "batten", "pillow_fort", "sing_along", "inspection"]
+const ORDER_IDS := ["lights_out", "hot_barley", "batten", "pillow_fort", "sing_along", "inspection", "story_hour", "double_watch"]

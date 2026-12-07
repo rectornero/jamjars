@@ -38,6 +38,16 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 - Missed-job mark is "×" (Oxanium has no ✗ glyph; the web build showed a box). Claude's miss, fixed.
 - `tests/flow_test.gd` drives the real screens through a whole week, three Free Shift nights and a pull. The web build was opened in headless Chromium with no console errors.
 
+## v0.4 content (provisional, 7 Dec ~17:25 UTC; Nero 17:07: "Can't we improve content too?")
+
+- QA thread's fixes merged (commit 074ea9e): symbol font fallback for the web build, keys handled before buttons, Esc closes overlays, Enter turns Laura's log, order kept on Continue.
+- **Two new crew, all modes:** Wilhelm (old mercenary: Watch 3, Stow 2; noise in the Bunks never tires him; grumbles -1 if noise reaches his work room) and Martin (ship's priest: Hush 2, Cook 2; noise that starts in his room stays there; hums Nero to sleep, 0). v3 heads from Starchasers. Canon used: Wilhelm's twenty years as a mercenary, Martin as a priest; the quirks are JJ-only. Roster cards shrank to fit ten; keys 1-9 and 0.
+- **The Week Home:** seven new nights back from Sonnet, with new twists Souvenirs (Hold +2, Laura enjoys it), Band practice (the Galley is noisy all night) and Meteor shower (Bridge crew +1, nobody naps), plus Fog and Calm sea. Seven new wishes. Open from the start (everything easy to unlock); harder than the way out. Free Shift also draws the new twists.
+- **Two more orders:** Story hour (Nadir reads in the Bunks, everyone there wakes fresh; Nadir can't work) and Double watch (two on the Bridge each +1; Engine room +1). Eight orders now; the pairs rotate by a stride of 3, so all eight show up across a week (QA flagged that only 3 pairs repeated).
+- Inspection card now says "before the Leech's drain" (QA flag: Nero gives 2 in the Engine room).
+- Notebook grows to 27 (Back in my day, A lullaby, Indoor voices, Story hour, Look up, Forty-one souvenirs).
+- Balance with ten crew: the Week to Sonnet got easier, so nights 5-7 need 1 more on the Bridge. Sim: Week to Sonnet strong 21, weak 16-19; Week Home strong 18-20, weak 15-19.
+
 ## Crew quirks (provisional, JJ-only, built on Starchasers canon)
 
 - Nero: naps on watch (0) unless Matilda or Laura is beside him or noise comes through the wall; awake he's the best lookout (3). Canon: lazy lookout, naps.

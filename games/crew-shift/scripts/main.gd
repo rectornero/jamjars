@@ -97,7 +97,7 @@ func _ready() -> void:
 
 func _new_save() -> Dictionary:
 	return {"mode": "", "index": 0, "tired": {}, "carry": {}, "stars": [], "laughs": 0, "free_seed": 0,
-		"best_week": 0, "weeks_done": 0, "free_best": 0, "gacha": {}, "placement": {}, "seen_help": false, "notebook": {}}
+		"week": 1, "best_week": 0, "weeks_done": 0, "free_best": 0, "gacha": {}, "placement": {}, "seen_help": false, "notebook": {}}
 
 
 func _load() -> void:
@@ -364,18 +364,26 @@ func show_title() -> void:
 	var t := _outlined(_label("Crew Shift", 76, f_title, CREAM), 12)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var sub := _outlined(_label("Eight crew. Five jobs. One ship that won't run itself.", 18, f_body, CREAM), 5)
+	var sub := _outlined(_label("Ten crew. Five jobs. One ship that won't run itself.", 18, f_body, CREAM), 5)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 14
 	v.add_child(sp)
-	var week_txt := "The Week to Sonnet"
-	if st.mode == "week" and st.index > 0 and st.index < D.NIGHTS.size():
-		week_txt = "Continue: night %d of 7" % (st.index + 1)
-	v.add_child(_button(week_txt, func(): start_week(not (st.mode == "week" and st.index > 0 and st.index < D.NIGHTS.size())), "primary", 22))
-	if st.mode == "week" and st.index > 0 and st.index < D.NIGHTS.size():
-		v.add_child(_button("Start the week over", func(): start_week(true), "", 16))
+	var mid: bool = st.mode == "week" and st.index > 0 and st.index < 7
+	if mid:
+		v.add_child(_button("Continue %s: night %d of 7" % [_week_name(), st.index + 1], func(): start_week(false), "primary", 20))
+	var wrow := HBoxContainer.new()
+	wrow.add_theme_constant_override("separation", 8)
+	wrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(wrow)
+	var w1 := _button("The Week to Sonnet", func(): start_week(true, 1), "" if mid else "primary", 18)
+	w1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrow.add_child(w1)
+	var w2 := _button("The Week Home", func(): start_week(true, 2), "" if mid else "primary", 18)
+	w2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	w2.tooltip_text = "Seven new nights back from Sonnet. Open from the start; harder than the way out."
+	wrow.add_child(w2)
 	var free_txt := "Free Shift (endless)"
 	if st.mode == "free":
 		free_txt = "Continue Free Shift: night %d" % (st.index + 1)
@@ -403,7 +411,19 @@ func show_title() -> void:
 
 # --- Runs -----------------------------------------------------------------------------
 
-func start_week(fresh: bool) -> void:
+func _week_nights() -> Array:
+	return D.NIGHTS_HOME if int(st.get("week", 1)) == 2 else D.NIGHTS
+
+
+func _week_name() -> String:
+	return "The Week Home" if int(st.get("week", 1)) == 2 else "The Week to Sonnet"
+
+
+func start_week(fresh: bool, week := 0) -> void:
+	if week != 0 and week != int(st.get("week", 1)):
+		fresh = true
+	if week != 0:
+		st.week = week
 	if fresh or st.mode != "week":
 		st.mode = "week"
 		st.index = 0
@@ -435,8 +455,8 @@ func start_free(fresh: bool) -> void:
 func _night_for(index: int) -> Dictionary:
 	var n: Dictionary
 	if st.mode == "week":
-		n = D.NIGHTS[index].duplicate(true)
-		n["wish"] = D.WISHES[index]
+		n = _week_nights()[index].duplicate(true)
+		n["wish"] = (D.WISHES_HOME if int(st.get("week", 1)) == 2 else D.WISHES)[index]
 		n["n"] = index
 	else:
 		n = R.free_night(int(st.free_seed), index)
@@ -500,7 +520,7 @@ func _build_top() -> void:
 	layer_ui.add_child(bar)
 	var title := ""
 	if st.mode == "week":
-		title = "Night %d of 7 · %s" % [st.index + 1, night.title]
+		title = "%s · night %d of 7 · %s" % [_week_name().trim_prefix("The "), st.index + 1, night.title]
 	else:
 		title = "Free Shift · night %d · %s · code %d" % [st.index + 1, night.title, int(st.free_seed)]
 	bar.add_child(_label(title, 22, f_title, CREAM))
@@ -741,8 +761,8 @@ func _build_roster() -> void:
 		var c: String = D.CREW_ORDER[i]
 		var info: Dictionary = D.CREW[c]
 		var card := Button.new()
-		card.position = Vector2(x0 + (i % 2) * 210, 82 + int(i / 2) * 74)
-		card.size = Vector2(204, 68)
+		card.position = Vector2(x0 + (i % 2) * 210, 80 + int(i / 2) * 60)
+		card.size = Vector2(204, 56)
 		card.focus_mode = Control.FOCUS_NONE
 		var tired_now: bool = night.tired.get(c, false) and c != "aria"
 		var br := GOLD if c == selected else (CORAL if tired_now else Color(CREAM, 0.25))
@@ -755,11 +775,11 @@ func _build_roster() -> void:
 		card.mouse_entered.connect(func(): _hover(c))
 		card.tooltip_text = _crew_tip(c)
 		layer_ui.add_child(card)
-		var h := _head(c, 56)
-		h.position = Vector2(6, 6)
+		var h := _head(c, 46)
+		h.position = Vector2(5, 5)
 		card.add_child(h)
-		var nm := _label("%d  %s" % [i + 1, info.name], 16, f_title, CREAM)
-		nm.position = Vector2(68, 4)
+		var nm := _label("%d  %s" % [(i + 1) % 10, info.name], 15, f_title, CREAM)
+		nm.position = Vector2(58, 1)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(nm)
 		var r := R.room_of(placement, c)
@@ -767,19 +787,19 @@ func _build_roster() -> void:
 		if r != "bunks" and preview.per.has(c):
 			where += ": %d" % preview.per[c]
 		var wl := _label(where, 14, f_body, MINT if r != "bunks" else Color(CREAM, 0.7))
-		wl.position = Vector2(68, 24)
+		wl.position = Vector2(58, 18)
 		wl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(wl)
 		var state := "tired" if tired_now else ("never tires" if c == "aria" else "fresh")
-		var sl := _label(state, 13, f_body, CORAL if tired_now else Color(CREAM, 0.55))
-		sl.position = Vector2(68, 43)
+		var sl := _label(state, 12, f_body, CORAL if tired_now else Color(CREAM, 0.55))
+		sl.position = Vector2(58, 36)
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(sl)
 	# Detail panel.
 	var p := _panel(Color(NIGHT2, 0.95), Color(CREAM, 0.25))
-	p.position = Vector2(x0, 382)
-	p.size = Vector2(414, 168)
-	p.custom_minimum_size = Vector2(414, 168)
+	p.position = Vector2(x0, 384)
+	p.size = Vector2(414, 166)
+	p.custom_minimum_size = Vector2(414, 166)
 	layer_ui.add_child(p)
 	_detail_box = VBoxContainer.new()
 	_detail_box.add_theme_constant_override("separation", 2)
@@ -997,8 +1017,8 @@ func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	var k: int = e.keycode
-	if k >= KEY_KP_1 and k <= KEY_KP_8:
-		k = KEY_1 + (k - KEY_KP_1)
+	if k >= KEY_KP_0 and k <= KEY_KP_9:
+		k = KEY_0 + (k - KEY_KP_0)
 	var enter := k == KEY_ENTER or k == KEY_KP_ENTER
 	if _overlay_up():
 		# An overlay is up: Esc closes it (not the stalls, which have their own Back), Enter turns the log's page.
@@ -1015,9 +1035,11 @@ func _input(e: InputEvent) -> void:
 		return
 	if _ringing or _ring_btn == null or not is_instance_valid(_ring_btn) or not _ring_btn.is_inside_tree():
 		return
-	if k >= KEY_1 and k <= KEY_8:
+	if k >= KEY_0 and k <= KEY_9:
 		get_viewport().set_input_as_handled()
-		_click_crew(D.CREW_ORDER[k - KEY_1])
+		var ci := 9 if k == KEY_0 else k - KEY_1
+		if ci < D.CREW_ORDER.size():
+			_click_crew(D.CREW_ORDER[ci])
 	elif k == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		selected = ""
@@ -1139,8 +1161,8 @@ func _open_log(res: Dictionary) -> void:
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 10)
 	v.add_child(btns)
-	var last: bool = st.mode == "week" and int(st.index) == D.NIGHTS.size() - 1
-	var next := _button("Arrive in Sonnet" if last else "Next night", func(): _finish(res), "primary", 18)
+	var last: bool = st.mode == "week" and int(st.index) == _week_nights().size() - 1
+	var next := _button(("Arrive home" if int(st.get("week", 1)) == 2 else "Arrive in Sonnet") if last else "Next night", func(): _finish(res), "primary", 18)
 	btns.add_child(next)
 	_log_next = next
 	btns.add_child(_button("Redo this night", func():
@@ -1181,7 +1203,7 @@ func _finish(res: Dictionary) -> void:
 			st.notebook[ln[3]] = true
 	st.index = int(st.index) + 1
 	_sfx("claim.wav")
-	if st.mode == "week" and st.index >= D.NIGHTS.size():
+	if st.mode == "week" and st.index >= _week_nights().size():
 		var total := 0
 		for s in st.stars:
 			total += int(s)
@@ -1210,7 +1232,7 @@ func show_end(total: int) -> void:
 			verdict = vd
 			break
 	var v := _center_box(layer_ui, 700)
-	var k := _label("THE WEEK TO SONNET · LOGGED", 18, f_title, GOLD)
+	var k := _label(_week_name().to_upper() + " · LOGGED", 18, f_title, GOLD)
 	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(k)
 	var stamp := _label(verdict[1], 54, f_title, CORAL)
@@ -1231,7 +1253,7 @@ func show_end(total: int) -> void:
 	ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(ql)
-	var card := "Contrary Quest: Crew Shift · The Week to Sonnet · %s · %d/21 ★ · %d laughs. Logged, of course." % [verdict[1], total, int(st.laughs)]
+	var card := "Contrary Quest: Crew Shift · " + _week_name() + " · %s · %d/21 ★ · %d laughs. Logged, of course." % [verdict[1], total, int(st.laughs)]
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
@@ -1268,7 +1290,7 @@ func show_help() -> void:
 	v.add_child(_label("How a night works", 26, f_title, GOLD))
 	for t in [
 		"1. Each room shows what it needs tonight: Watch on the Bridge, Cook in the Galley, Stow in the Hold, Hush in the Engine room (keep the Leech asleep), Pump in the Pumphouse.",
-		"2. Click a crew member, then a room (two per room). Click someone in another room to swap. Right-click sends them to the Bunks. Keys 1-8 pick crew, Enter rings the bell (and turns the log page), Esc drops a pick or closes a panel.",
+		"2. Click a crew member, then a room (two per room). Click someone in another room to swap. Right-click sends them to the Bunks. Keys 1-9 and 0 pick crew, Enter rings the bell (and turns the log page), Esc drops a pick or closes a panel.",
 		"3. Everyone has quirks that clash or click. Nero naps unless woken, Mara kicks the leak (loudly), Charlotte sleeps through anything, Laura rounds things up. Read their cards.",
 		"4. Noise travels one room. It wakes Nero (good), wakes the Leech (bad) and spoils rest in the Bunks.",
 		"5. Whoever works tonight is tired tomorrow (-1). Rest them in a quiet Bunks.",

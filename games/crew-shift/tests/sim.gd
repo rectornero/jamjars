@@ -13,8 +13,14 @@ func _init() -> void:
 			runs = int(a.substr(5))
 	var t0 := Time.get_ticks_msec()
 	# Campaign: each night alone with no tiredness (is every night solvable?), then the full week.
-	for i in D.NIGHTS.size():
-		var n: Dictionary = D.NIGHTS[i].duplicate(true)
+	var weeks := [D.NIGHTS, D.NIGHTS_HOME]
+	var wishes := [D.WISHES, D.WISHES_HOME]
+	var wk := 0
+	for a in OS.get_cmdline_user_args():
+		if a == "home":
+			wk = 1
+	for i in weeks[wk].size():
+		var n: Dictionary = weeks[wk][i].duplicate(true)
 		n["tired"] = {}
 		var p := R.best_placement(n, 200, i + 1)
 		var res := R.resolve(p, n)
@@ -28,9 +34,9 @@ func _init() -> void:
 		var stars := 0
 		var chits := 0
 		var night_stars: Array = []
-		for i in D.NIGHTS.size():
-			var n: Dictionary = D.NIGHTS[i].duplicate(true)
-			n["wish"] = D.WISHES[i]
+		for i in weeks[wk].size():
+			var n: Dictionary = weeks[wk][i].duplicate(true)
+			n["wish"] = wishes[wk][i]
 			n["n"] = i
 			for r in carry:
 				n.needs[r] = int(n.needs.get(r, 0)) + carry[r]

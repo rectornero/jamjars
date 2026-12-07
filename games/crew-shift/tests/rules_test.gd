@@ -61,5 +61,18 @@ func _init() -> void:
 		night["tired"] = {}
 		var res := R.resolve(R.best_placement(night, 120, i + 1), night)
 		check(res.stars == 3, "Night %d can be done in full when everyone is fresh" % (i + 1))
+	for i in D.NIGHTS_HOME.size():
+		var night2: Dictionary = D.NIGHTS_HOME[i].duplicate(true)
+		night2["tired"] = {}
+		var res2 := R.resolve(R.best_placement(night2, 120, i + 1), night2)
+		check(res2.stars == 3, "Week Home night %d can be done in full when everyone is fresh" % (i + 1))
+	r = R.resolve({"nero": "bridge", "martin": "bridge", "matilda": "galley"}, n({"bridge": 1}))
+	check(r.per.nero == 0, "Martin hums Nero to sleep")
+	r = R.resolve({"mara": "pumphouse", "martin": "pumphouse", "nadir": "engine"}, n({"engine": 1}))
+	check(not r.noise.has("engine"), "Martin keeps Mara's kick in the Pumphouse")
+	r = R.resolve({"mara": "galley", "wilhelm": "bunks", "laura": "bunks"}, n({}))
+	check(not r.tired_next.wilhelm and r.tired_next.laura, "Wilhelm sleeps through Bunks noise, Laura doesn't")
+	r = R.resolve({"mara": "galley", "laura": "bunks"}, {"needs": {}, "twist": "", "tired": {}, "order": "story_hour"})
+	check(not r.tired_next.laura, "Story hour keeps the Bunks restful")
 	print("%d failures" % fails)
 	quit(1 if fails > 0 else 0)
