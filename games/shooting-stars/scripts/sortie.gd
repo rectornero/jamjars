@@ -84,6 +84,8 @@ var volley := 0
 var glow_t := 0.0
 var wrench_uses := 0
 var card_rects: Array = []
+var rerolls := 1
+var reroll_rect := Rect2()
 
 
 func _pw(id: String) -> int:
@@ -124,6 +126,7 @@ func setup(p: Dictionary) -> void:
 func _ready() -> void:
 	stage = D.STAGES[stage_idx]
 	endless = stage.get("endless", false)
+	rerolls = 2 if pilot_id == "laura" else 1   # Laura always has a plan B
 	next_boss_t = float(stage.len)
 	ship = D.SHIPS[ship_id]
 	wpn = ship.weapon
@@ -1008,7 +1011,25 @@ func _take(id: String) -> void:
 	queue_redraw()
 
 
+func _reroll() -> void:
+	if rerolls <= 0:
+		return
+	rerolls -= 1
+	var old := offer.duplicate()
+	var fresh: Array = C.offer(pw, String(wpn.kind), String(ship.faction), pilot_id, gear, rng)
+	# Prefer cards that weren't just shown.
+	fresh.sort_custom(func(a, b): return int(old.has(a)) < int(old.has(b)))
+	offer = fresh
+	pick_sel = 0
+	_sfx("spark")
+	queue_redraw()
+
+
 func _pick_input(e: InputEvent) -> void:
+	if (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y):
+		_reroll(); return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and reroll_rect.has_point(e.position):
+		_reroll(); return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode in [KEY_1, KEY_KP_1]: pick_sel = 0; _take(offer[0]); return
 		if e.keycode in [KEY_2, KEY_KP_2] and offer.size() > 1: pick_sel = 1; _take(offer[1]); return
@@ -1283,6 +1304,12 @@ func _draw_cards() -> void:
 			draw_string(font, r.position + Vector2(0, ch - 46), "You have %d. This makes %d of %d." % [lvl, lvl + 1, int(c.max)], HORIZONTAL_ALIGNMENT_CENTER, cw, 13, Color("#bfe8ff"))
 		draw_string(font, r.position + Vector2(0, ch - 18), "%d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, cw, 18, Color(accent, 0.9))
 	draw_string(font, Vector2(0, 600), "1, 2, 3 · arrows and Enter · click · pad A", HORIZONTAL_ALIGNMENT_CENTER, W, 15, Color(1, 1, 1, 0.6))
+	reroll_rect = Rect2(W / 2.0 - 150, 618, 300, 36)
+	var can := rerolls > 0
+	draw_rect(reroll_rect, Color("#2a1f4a") if can else Color(0.1, 0.1, 0.12))
+	draw_rect(reroll_rect, Color("#e7b45a") if can else Color(1, 1, 1, 0.2), false, 2.0)
+	var rt := ("Draw three new cards (R)  ·  %d left" % rerolls) if can else "No redraws left this sortie"
+	draw_string(font, reroll_rect.position + Vector2(0, 24), rt, HORIZONTAL_ALIGNMENT_CENTER, reroll_rect.size.x, 15, Color("#f4ead8") if can else Color(1, 1, 1, 0.4))
 
 
 func _boss_bar(f: Dictionary) -> void:

@@ -103,3 +103,7 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - **New enemies**: 8 Sonnet and Starchasers creatures (slime splits into slimelets, seal lobs big slow balls, hermit crab walks the floor and shoots up, crystal goat charges, nest hatches drips, ferret thief steals Terasparks, Megistus hound dives, Megistus dogs run in packs). Plus the art desk's 5 (gilded skate glides, lantern angler shoots, bell beetle is armoured and rings, swarmlings come in schools, and the Harbour Leviathan boss sweeps fans of spit). Every stage now mixes 6-9 kinds; Starfall has all of them, with the Leviathan first in its boss rotation.
 - GPT Images: the account was out of image credits today (the art desk checked), so the 5 new sprites are code-drawn. Painted versions can replace them later.
 - Left out of the enemy list: the people-like sprites (aurora_module, megi_soldier, delia_champion, john_spar), to keep the shooting at creatures and machines.
+
+## v0.15-v0.16 (2026-12-07 17:11 UTC)
+- The hangar lists the cards your current ship, pilot and gear favour, so you can see how the build shapes the offers before you launch.
+- **Redraw**: once per sortie (twice when Laura flies: she always has a plan B) you can swap the three cards for three new ones (R, pad Y, or the button). It's the usual roguelite safety valve, so a bad hand never ruins a run.
