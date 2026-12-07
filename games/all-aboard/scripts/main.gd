@@ -8,7 +8,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE := "user://all_aboard_save.json"
-const VERSION := "0.5"
+const VERSION := "0.5.1"
 
 const INK := Color("#231e33")
 const NIGHT := Color("#0d0b1e")

@@ -2,7 +2,7 @@ extends RefCounted
 ## Contrary Quest: All Aboard. Every number and word the rules read lives here.
 
 const MESS_MAX := 25
-const SHORE_FAVOURS := [0, 200, 150, 550]   # Shore leave: extra start favours on later maps
+const SHORE_FAVOURS := [0, 200, 150, 1000]   # Shore leave: extra start favours on later maps
 const START_FAVOURS := 150
 const WAVE_GROWTH := 0.11     # creatures shine this much more each wave
 const WAVE_BONUS := [15, 3]   # favours for settling a wave: base + per wave
@@ -92,7 +92,7 @@ const FAUNA := {
 		"trait": "Glows back: regains shine when nobody is talking to it."},
 	"drip": {"name": "Tap Drip", "shine": 30.0, "speed": 62.0, "favours": 2, "h": 46.0,
 		"trait": "Damp: Charlotte's flame only half works on it. Comes in puddles."},
-	"leech": {"name": "The Stamina Leech", "shine": 3000.0, "speed": 20.0, "favours": 0, "h": 104.0, "boss": true,
+	"leech": {"name": "The Stamina Leech", "shine": 2800.0, "speed": 20.0, "favours": 0, "h": 104.0, "boss": true,
 		"trait": "Drains every crew member near it to half speed. Except Charlotte, who has nothing to drink."},
 }
 
@@ -115,9 +115,9 @@ const MAPS := [
 		"end": "edge",
 		"waves": [
 			[["jelly", 6, 1.6, 0.0], ["eel", 6, 1.0, 4.0]],
-			[["goat", 3, 3.2, 0.0], ["slime", 8, 1.1, 2.0]],
+			[["goat", 2, 3.6, 0.0], ["slime", 8, 1.1, 2.0]],
 			[["armadillo", 6, 1.8, 0.0], ["jelly", 5, 1.6, 4.0], ["moth", 10, 0.7, 8.0]],
-			[["goat", 5, 2.6, 0.0], ["eel", 10, 0.7, 3.0], ["armadillo", 4, 2.0, 10.0]],
+			[["goat", 4, 2.8, 0.0], ["eel", 8, 0.8, 3.0], ["armadillo", 4, 2.0, 10.0]],
 		]},
 	{"name": "The Pumphouse", "bg": "res://assets/maps/pumphouse_s1.jpg", "music": "res://assets/music/music_explore.ogg",
 		"path": [Vector2(1310, 270), Vector2(1020, 270), Vector2(1020, 470), Vector2(680, 470), Vector2(680, 250),
@@ -139,7 +139,7 @@ const MAPS := [
 		]},
 ]
 
-const DIFFICULTY := {"calm": {"name": "Calm Seas", "shine": 0.75}, "standard": {"name": "Standard Shift", "shine": 1.0},
+const DIFFICULTY := {"calm": {"name": "Calm Seas", "shine": 0.6}, "standard": {"name": "Standard Shift", "shine": 1.0},
 	"double": {"name": "Double Shift", "shine": 1.2}}
 
 const VERDICTS := [
