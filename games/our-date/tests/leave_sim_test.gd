@@ -1,0 +1,182 @@
+extends SceneTree
+## A whole shore leave through main.gd with the v1.4 features on: breakfast every morning, dates, help, rest,
+## nights, games, gifts given and kept, calendar beats, clues, callbacks, milestones, then the last night, the shelf's
+## log pages and a new shore leave. The save goes through JSON every evening, like the real save file.
+## Run: XDG_DATA_HOME=/tmp/xdg godot --headless --path . -s tests/leave_sim_test.gd   (exit 0 = PASS)
+const D := preload("res://scripts/data.gd")
+const N := preload("res://scripts/needs.gd")
+const LN := preload("res://scripts/last_night.gd")
+const BF := preload("res://scripts/features/breakfast.gd")
+const Gifts := preload("res://scripts/features/gifts.gd")
+const Mysteries := preload("res://scripts/features/mysteries.gd")
+const Calendar := preload("res://scripts/features/calendar.gd")
+const Album := preload("res://scripts/features/album.gd")
+const Diary := preload("res://scripts/warm/diary.gd")
+
+var main
+var f := 0
+var fails := 0
+var pick := 0
+var gifts_given := 0
+var breakfasts := 0
+var kinds := {}
+
+
+func ok(c: bool, what: String) -> void:
+	if not c:
+		fails += 1
+		print("FAIL ", what)
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+
+
+func live(pred: Callable):
+	for c in main.root.get_children():
+		if not c.is_queued_for_deletion() and pred.call(c):
+			return c
+	return null
+
+
+func _is_picker(c) -> bool:
+	return c.get("keep") is Button and c.has_signal("picked")
+
+
+## Plays whatever is on screen until nothing waits for input. Returns the number of steps taken.
+func drive(limit := 600) -> int:
+	var g := 0
+	while g < limit:
+		g += 1
+		var pk = live(_is_picker)
+		if pk != null:
+			if pick % 2 == 0 and not pk.buttons.is_empty():
+				pk.buttons[0].emit_signal("pressed")
+				gifts_given += 1
+			else:
+				pk.keep.emit_signal("pressed")
+			pick += 1
+			continue
+		var dy = live(func(c): return c.get_script() == Diary and not c._done)
+		if dy != null:
+			dy._close()
+			continue
+		var fin = live(func(c): return c.has_method("_finish") and c.get("_done") == false and c.get_script() != BF)
+		if fin != null:
+			fin._finish()
+			continue
+		if main._waiting_choice:
+			var bs: Array = main._choices.get_children().filter(func(b): return not b.is_queued_for_deletion())
+			if bs.is_empty():
+				ok(false, "waiting for a choice with no choices (evening %d)" % int(main.save.evenings))
+				return g
+			pick += 1
+			bs[pick % bs.size()].emit_signal("pressed")
+			continue
+		if main._box == null:
+			return g
+		main._advance()
+	ok(false, "drive hit its limit (evening %d)" % int(main.save.evenings))
+	return g
+
+
+func breakfast() -> void:
+	var bf = live(func(c): return c.get_script() == BF)
+	if bf == null:
+		return
+	breakfasts += 1
+	while not bf._queue.is_empty():
+		bf._show_next()
+	if not (bf.plan_d.farce as Dictionary).is_empty():
+		bf._choose(bf.plan_d.farce.a)
+		while not bf._queue.is_empty():
+			bf._show_next()
+	bf._finish()
+
+
+func roundtrip() -> void:
+	main.save = JSON.parse_string(JSON.stringify(main.save))
+
+
+func _process(_d: float) -> bool:
+	f += 1
+	if f != 3:
+		return false
+	main.save = {"name": "Tester", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "leaves": 1, "unchained": false, "leave_found": [], "seed": 7}
+	var order: Array = D.ORDER
+	for ev in LN.LEAVE_NIGHTS:
+		roundtrip()
+		main._pick_date()
+		ok(BF.due(main.save) == (live(func(c): return c.get_script() == BF) != null), "breakfast shows when due")
+		breakfast()
+		ok(not BF.due(main.save), "breakfast done for the day %d" % ev)
+		var id: String = order[ev % order.size()]
+		var kind := "date"
+		if ev in [9, 17, 25]:   # look after them well enough that a night opens up (as tests/night_test.gd does)
+			main.save.hearts[id] = maxi(main.hearts(id), 9)
+			var nd: Dictionary = N.get_needs(main.save, id)
+			for k in nd:
+				nd[k] = 80
+			N.evening(main.save, id, "rest")
+		if N.gate(id, main.save).open and N.nights(main.save, id) < N.STORY_NIGHTS:
+			kind = "night"
+		elif ev % 7 == 5 and main.MINI.has(id) and int(main.save.mg.get(id, -1)) != main.step(id):
+			kind = "game"
+		elif ev % 4 == 1:
+			kind = "help"
+		elif ev % 4 == 3:
+			kind = "rest"
+		kinds[kind] = int(kinds.get(kind, 0)) + 1
+		var before := int(main.save.evenings)
+		match kind:
+			"date": main._start_date(id, D.CAST[id].fav)
+			"night": main._start_night(id)
+			"help", "rest": main._start_care(id, kind)
+			"game":
+				main._minigame(id)
+				var g = live(func(c): return c.has_signal("finished") and c.get("who_name") != null)
+				ok(g != null, "minigame on screen")
+				if g:
+					g.finished.emit(2)
+		drive()
+		ok(int(main.save.evenings) == before + 1, "evening %d counted (%s with %s)" % [ev + 1, kind, id])
+	roundtrip()
+	main._pick_date()
+	main._last_night()
+	drive()
+	ok((main.save.get("leave_found", []) as Array).size() == 1, "last night found a shore leave ending")
+	# the shelf and its log pages
+	main._shelf()
+	var names: Array = []
+	for b in main.root.find_children("*", "Button", true, false):
+		names.append(b.text)
+	for want in ["Clues", "What they like", "Calendar"]:
+		ok(names.has(want), "shelf has " + want)
+	ok(names.any(func(t): return String(t).begins_with("Moments album (")), "shelf has the album")
+	main._clues()
+	main._shelf()
+	main._gift_page()
+	main._shelf()
+	main._album()
+	main._shelf()
+	main.root.add_child(Calendar.make_page(main.save))
+	var cal_seen: int = (main.save.get("cal_seen", []) as Array).size()
+	var clues := 0
+	for k in order:
+		clues += Mysteries.clues_found(main.save, k)
+	print("leave_sim: %d evenings %s, %d breakfasts, %d gifts given, %d calendar beats, %d clues, %d album moments, %d log lines" % [int(main.save.evenings), str(kinds), breakfasts, gifts_given, cal_seen, clues, Album.moments(main.save).size(), (main.save.get("log", []) as Array).size()])
+	ok(breakfasts >= LN.LEAVE_NIGHTS, "a breakfast every day")
+	ok(cal_seen >= 5, "calendar beats played")
+	ok(clues >= 1, "clues found")
+	ok(Album.moments(main.save).size() >= 5, "album moments")
+	ok(int(kinds.get("night", 0)) >= 2, "nights together played")
+	# a new shore leave starts with a welcome breakfast
+	main._new_leave_armed = true
+	main._new_leave()
+	ok(int(main.save.leaves) == 2 and int(main.save.evenings) == 0, "new shore leave")
+	ok(live(func(c): return c.get_script() == BF) != null, "new leave opens with breakfast")
+	breakfast()
+	print("leave_sim_test: ", "PASS" if fails == 0 else "FAIL %d" % fails)
+	quit(fails)
+	return true

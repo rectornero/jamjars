@@ -210,3 +210,45 @@ The player character is written as an adult crewmate ("signed on just in time fo
 | Fray | save.fray[id][need] = consecutive evenings at 15 or less; save.fray_runs counts streaks that reached 3. No penalty. |
 | nudge() | Public wrapper of _apply for the warm UI diary. |
 | Tests | tests/contrary_test.gd (all 8 people). |
+
+## v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album
+
+Seven modules in `scripts/features/` (Nero approved, 7 Dec), wired into `scripts/main.gd` (VERSION 1.4). The hook notes that came with them (`hooks/*.md`, written against 500c140) are folded in here and in main.gd, so the `hooks/` notes for these five are gone. Nothing runs on the real clock: every module counts `save.leaves` and `save.evenings`. Words live in each `*_data.gd`; tests are `tests/<module>_test.gd` (mysteries: `mystery_test.gd`), plus `tests/leave_sim_test.gd` (a whole shore leave with all of them on).
+
+### Where they hook in main.gd
+
+| Place | Calls (in this order) |
+|---|---|
+| Preloads | `Breakfast`, `Mysteries`, `Gifts`, `Calendar`, `Milestones`, `Callbacks`, `Album`, after `const O`. |
+| `ENDING_KEYS` / `ending_name` | `"mystery"` added at the end (15 endings a date, 120 in all); `ending_name(id, "mystery")` = `Mysteries.ending_name(id)`. |
+| `_pick_date` | After the leave-over check: `Breakfast.due(save)` -> full-screen `Breakfast.make(save, {text_scale, reduced})`; on `finished` save and `_pick_date()` again. Next to Unchain / last night: the `Calendar.button_label` button opening `Calendar.make_page`. |
+| `_start_date` | Calendar beat, arrival lines, fav heart, `Mysteries.extra_steps(save, id, "date", nights)`, `Callbacks.extra_steps(save, id, "date:<step>")` (route and epilogue only), the scene, then `Milestones.check(save, id, "date").steps`. The beat goes in front through `Calendar.wrap(save, id, queue)`. |
+| `_start_care` | `Calendar.wrap(Mysteries.extra_steps(save, id, which, nights) + scene)` + `Milestones.check(save, id, which).steps`. |
+| `_start_night` | `_scene.steps` = mystery steps + `Callbacks.extra_steps(save, id, "night:<n>")` + the ask + night; then `Calendar.wrap(save, id, queue, false)` (no hearts from the beat on a night, like the ask). |
+| `_choose` | `Callbacks.record(save, id, Callbacks.scene_key(_kind, step, nights), label)` unless replaying. |
+| `_lights_out` | Story ending + `Callbacks.extra_steps(save, id, "ending")` + `Mysteries.ending_beat(save, id)`, then the contrary coda. After a finale Stay: the morning + an ending callback (not on replays) + the tone coda. |
+| `_leave_date` | `Calendar.rollback(save)` and `Milestones.rollback(save)`: the beat and the milestone come back next evening. A left date never commits its clue, so it comes back too. |
+| `_end_date` | First line `if _gift_offer(): return`. After the replay / last-night returns: `Mysteries.commit` (a log line when a clue is kept or a mystery solved). After `N.evening`: `_gift_found = Gifts.find_after(save, act)`. After the evening is counted: `Milestones.settle`, then `Album.add` for `first_date`, `first_night`, `story_end`. All of it before the warm UI `warm.diary_beat` / `_result_card`. |
+| `_mini_done` | Unchanged except that `_mini_title` is now also cleared after the warm diary path (it stuck before, so later evenings counted as games for the breakfast gossip). |
+| `_result_card` | `Breakfast.note_evening(save, id, "game" or _kind, _finale_choice)`; the gift found tonight (`Gifts.found_text`). |
+| `_shelf` | `Milestones.list(save, id)` under each person in Memories. One "Log pages:" row beside Back: Clues (`_clues`, `Mysteries.make_page`), What they like (`_gift_page`, `Gifts.make_page`), Calendar (`Calendar.make_page`), Moments album (n) (`_album`, `Album.make_page`). |
+| `_new_leave` | `Callbacks.reset(save)`. Breakfast, calendar and milestones start over by themselves (they read `save.leaves`); clues, tastes and the album stay. |
+
+### The modules
+
+- **Breakfast** (`breakfast.gd`): once a day (`breakfast_day` = "leaves:evenings") the whole crew at one table, 4-8 lines, always skippable. 47 beats, none repeats until all have played. The crew notices one thing: a new ending, last evening, a ready opportunity (odd days), running nights, or kind teasing. Double-booking farce (two ready opportunities, or both closeness 80+), at most every 3 days: the seat you take gives +2 closeness, the other loses nothing. Keys `breakfast_*`. API `due`, `make`, `note_evening`, `plan`, `apply`.
+- **Mysteries** (`mysteries.gd`): one small mystery per date, 4 clues in order. A clue turns up at the start of an evening of its kind (date, help, rest, night) once you've shared its `from` nights; one a night at most; the reveal plays the evening after the last clue. Solved = gallery key `mystery`, a log line, and a beat after their story ending. Keys `mystery_clues`, `mystery_solved`, `mystery_pending`. Mysteries and solved names: Aria Who Booked the Hostess? (Welcome Back, Hostess), Matilda The Letter in the Lining (Leave Approved), Wilhelm The Thank-You Notes (The Stitchers' Big Chair), Martin Heads, Every Time, Clem The Door Behind the Ice Chest (A Door That Stops), Delia The Card Between Rye and Twist (On Loan to the Sea), Charlotte Pool Three Runs Warm (Warm When She's Happy), Mara Who Keeps Moving Gerald? (Sit Where the Bear Sits). Canon darkness: only Clem's existing light stair line.
+- **Gifts** (`gifts.gd`): 24 things found (dates always, help/rest every other time, games and nights never) go in your pocket; at the end of an evening with someone the pocket opens once (`_gift_offer`): give one or keep it. Love +1 heart (through `_add_hearts`, so it pops, counts for Postcards and leaving a date takes it back) and closeness +8, like closeness +4, shrug a kind line. Tastes are learned by giving and kept across shore leaves. Keys `gift_*`. For the warm rooms (`scripts/warm/`, the other thread): `Gifts.favourites(save, id)`, `Gifts.given`, `Gifts.known`, `Gifts.item(it).name`, `Gifts.draw_item(canvas, it, centre, radius)`.
+- **Calendar** (`calendar.gd`): beats on evenings 3-27 of 30: birthdays (Aria 3, Matilda 6, Wilhelm 8, Martin 12, Clem 14, Delia 19, Charlotte 22, Mara 27) and crew nights (Lantern Festival 10, Storm Night 17, Hot-Springs Night 25). That evening a crew or birthday scene plays first, then your date's line with a +1 heart choice. A beat on a game evening or a left date moves to the next evening. Past 30 (time unchained) it comes round again as half-birthdays and crew nights "again". Keys `cal_seen`, `cal_live`.
+- **Milestones** (`milestones.gd`): at the end of an evening, at most one, never on a beat evening, a finale, a night or after a friends ending: first kiss (a date at 6+ hearts), a small tiff made up in the same scene (3+ evenings later), ten evenings (10+ after your first date, after the kiss). Each goes to the album. Keys `ms_done`, `ms_first`, `ms_live`, `ms_leave`, `ms_ever`. Tunables `KISS_HEARTS`, `TIFF_AFTER`, `ANNIV_EVENINGS`.
+- **Callbacks** (`callbacks.gd`): records every choice label per scene and quotes it back later in the person's own voice: 63 lines, 7-8 a person, at most one an evening, each once per shore leave. Contexts `date:<step>`, `night:<n>`, `ending`. Keys `cb_picks`, `cb_used`. Lines name exact choice labels, so `callbacks_test` fails if a label is renamed.
+- **Album** (`album.gd`): moments `first_date`, `first_night`, `story_end`, `first_kiss`, `anniversary`, once per person per shore leave, kept across leaves. 8 to a spread with its own Earlier / Later. A picture at `res://assets/album/<id>_<key>.png` (about 460x280) replaces the code-drawn card with no code change; add a LICENSES row for it. Key `album`.
+
+### Calls made while wiring (provisional, Claude)
+
+| Call | Choice |
+|---|---|
+| Order of extra steps | Calendar beat first (the whole evening is wrapped), then the arrival, mystery clue, callback, the evening itself, and a milestone last. |
+| Shelf | The four new pages share one "Log pages:" row at the bottom instead of four loose buttons on the same spot. The calendar also stays on the date picker. |
+| Tests | `gifts_test` now checks the gift lines in main.gd itself (it used to patch them in from the hook note) and closes the warm diary before reading the result card. `calendar_test`, `milestones_test`, `night_test` and `play_test` keep the gift when the pocket opens, since it now opens at the end of evenings. |
+| Not wired | The warm UI's rooms showing favourite gifts belong to the warm thread (`scripts/warm/`). |

@@ -28,6 +28,8 @@ func _process(_d: float) -> bool:
 					if found:
 						continue
 					break
+				if _keep_gift():
+					continue
 				if main._waiting_choice:
 					var bs = main._choices.get_children().filter(func(b): return not b.is_queued_for_deletion())
 					# pick the warmest option by label lookup is not needed: press the first button
@@ -39,3 +41,12 @@ func _process(_d: float) -> bool:
 		print("%s: %d hearts, step %d, ended %s, ending %s (%s), tone %s" % [id, main.hearts(id), main.step(id), main.save.ended.get(id, "-"), main.save.ending.get(id, "-"), main.ending_name(id, main.save.ending.get(id, "")), main.tone(id)])
 	print("play_test done")
 	return true
+
+
+## v1.4: the gift picker (scripts/features/gifts.gd Picker) can open at the end of an evening; keep the gift.
+func _keep_gift() -> bool:
+	for c in main.root.get_children():
+		if c.get("keep") is Button and c.has_signal("picked") and not c.is_queued_for_deletion():
+			c.keep.emit_signal("pressed")
+			return true
+	return false

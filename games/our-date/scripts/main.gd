@@ -16,6 +16,14 @@ const N := preload("res://scripts/needs.gd")
 const WarmNight := preload("res://scripts/warm_night.gd")
 const DoorNight := preload("res://scripts/door_night.gd")
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
+## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
+const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
+const Mysteries := preload("res://scripts/features/mysteries.gd")    # one small mystery per date (Clues page)
+const Gifts := preload("res://scripts/features/gifts.gd")            # found gifts, tastes you discover
+const Calendar := preload("res://scripts/features/calendar.gd")      # resort calendar: birthdays and crew nights
+const Milestones := preload("res://scripts/features/milestones.gd")  # first kiss, small tiff, ten evenings
+const Callbacks := preload("res://scripts/features/callbacks.gd")    # quotes your earlier choices back
+const Album := preload("res://scripts/features/album.gd")            # moments album page on the shelf
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -27,7 +35,7 @@ const MINI := {
 	"charlotte": ["Small On Purpose", "Keep a small flame steady with Charlotte in the spell room", preload("res://scripts/minigames/charlotte.gd")],
 	"mara": ["Gerald's Rhythm", "Find the sandbag's swing with Mara on the training deck", preload("res://scripts/minigames/mara.gd")],
 }
-const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy", "story_plain", "coda_rest", "coda_closeness", "coda_own", "coda_intimacy"]
+const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy", "story_plain", "coda_rest", "coda_closeness", "coda_own", "coda_intimacy", "mystery"]
 ## A small keepsake from each night together; it stays in your pocket until the next evening (and on the shelf for good).
 const KEEPS := {
 	"aria": ["a lilac hair ribbon", "a barley-tea leaf pressed in a treaty note", "her spare Hall key", "a banner tassel", "a doodled heart on a form", "her warm shawl", "a cup that doesn't match yours", "a dried shore flower", "a 'CLOSED' sign in her writing", "her handwriting on your palm"],
@@ -41,7 +49,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.3.4"
+const VERSION := "1.4"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
@@ -85,6 +93,7 @@ var _story_end := ""
 var _story_coda := ""
 var _earned: Array = []
 var _new_leave_armed := false
+var _gift_found := ""   # found on tonight's way back, shown on the result card
 
 
 func _ready() -> void:
@@ -173,6 +182,8 @@ func ending_name(id: String, key: String) -> String:
 		return E.FOCUS_ENDINGS[key.substr(6)].name
 	if key.begins_with("coda_"):
 		return E.CONTRARY_CODAS[key.substr(5)].name
+	if key == "mystery":
+		return Mysteries.ending_name(id)
 	return ""
 
 
@@ -412,6 +423,13 @@ func _pick_date() -> void:
 	if ev > LN.LEAVE_NIGHTS and not unch:
 		_leave_over()
 		return
+	if Breakfast.due(save):   # once a day, before the evening is picked (skippable)
+		var bf: Control = Breakfast.make(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+		root.add_child(bf)
+		bf.finished.connect(func():
+			_save()
+			_pick_date())
+		return
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = ev
@@ -434,6 +452,10 @@ func _pick_date() -> void:
 		ub.tooltip_text = "Removes the %d-evening limit. You choose when the last night happens." % LN.LEAVE_NIGHTS
 		ub.position = Vector2(1080, 24)
 		root.add_child(ub)
+	var cal_b := _button(Calendar.button_label(save), func(): root.add_child(Calendar.make_page(save)), false, 14)
+	cal_b.tooltip_text = Calendar.button_tooltip(save)
+	root.add_child(cal_b)
+	cal_b.position = Vector2((1000.0 if unch else 1070.0) - cal_b.get_combined_minimum_size().x, 24)
 	# eight dates: two rows of four compact cards between the heading and the bottom bar (64..676)
 	var grid := GridContainer.new()
 	grid.columns = CARD_COLS
@@ -772,7 +794,10 @@ func _start_care(id: String, which: String) -> void:
 	_finale_choice = ""
 	_kind = which
 	_scene = D.EXTRA[id].CARE[which]
-	_queue = _scene.steps.duplicate()
+	# extra steps, in order: calendar beat, mystery clue, the evening, milestone
+	_queue = Mysteries.extra_steps(save, id, which, N.nights(save, id)) + _scene.steps.duplicate()
+	var ms_steps: Array = Milestones.check(save, id, which).get("steps", [])
+	_queue = Calendar.wrap(save, id, _queue) + ms_steps
 	_build_date_screen()
 	_advance()
 
@@ -793,8 +818,10 @@ func _start_night(id: String) -> void:
 		if st[0] == "c":
 			for o in st[1]:
 				o[1] = 0   # the night itself is the bond; asking can't be farmed for hearts
-	_scene = {"title": "Opportunity %d of %d" % [n + 1, N.STORY_NIGHTS], "steps": ask + [["night"]]}
+	# extra steps, in order: calendar beat (no hearts on a night), mystery clue, callback, the ask
+	_scene = {"title": "Opportunity %d of %d" % [n + 1, N.STORY_NIGHTS], "steps": Mysteries.extra_steps(save, id, "night", n) + Callbacks.extra_steps(save, id, "night:%d" % n) + ask + [["night"]]}
 	_queue = _scene.steps.duplicate()
+	_queue = Calendar.wrap(save, id, _queue, false)
 	_build_date_screen()
 	_advance()
 
@@ -830,7 +857,9 @@ func _mini_done(id: String, score: int) -> void:
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
 	_save()
-	if warm.diary_beat(id, "game", func(): _result_card(id, pc)): return  # warm UI: they write in their diary first
+	if warm.diary_beat(id, "game", func():
+		_result_card(id, pc)
+		_mini_title = ""): return  # warm UI: they write in their diary first
 	_result_card(id, pc)
 	_mini_title = ""
 
@@ -864,7 +893,13 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append(["s", "neutral", warm.place_line(id, place)])
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
+	# extra steps, in order: calendar beat, (arrival), mystery clue, callback, the evening, milestone
+	_queue.append_array(Mysteries.extra_steps(save, id, "date", N.nights(save, id)))
+	if _kind in ["route", "epilogue"]:
+		_queue.append_array(Callbacks.extra_steps(save, id, "date:%d" % step(id)))
 	_queue.append_array(_scene.steps)
+	var ms_steps: Array = Milestones.check(save, id, "date").get("steps", [])
+	_queue = Calendar.wrap(save, id, _queue) + ms_steps
 	_build_date_screen()
 	_advance()
 
@@ -1044,6 +1079,8 @@ func _choose(o: Array) -> void:
 	for c in _choices.get_children():
 		c.queue_free()
 	_waiting_choice = false
+	if not _replay:
+		Callbacks.record(save, _date_id, Callbacks.scene_key(_kind, step(_date_id), N.nights(save, _date_id)), o[0])
 	_add_hearts(int(o[1]))
 	if int(o[1]) > 0 and not _replay:
 		var tn: String = D.EXTRA[_date_id].TONES.get(o[0], "")
@@ -1141,7 +1178,8 @@ func _lights_out() -> void:
 				_story_coda = se.coda
 				var E2 = D.EXTRA[_date_id]
 				var fe: Dictionary = E2.PLAIN_ENDING if _story_end == "plain" else E2.FOCUS_ENDINGS[_story_end]
-				_queue += [["n", "— %s —" % fe.name]] + (fe.steps as Array).duplicate()
+				_queue += [["n", "— %s —" % fe.name]] + (fe.steps as Array).duplicate() + Callbacks.extra_steps(save, _date_id, "ending")
+				_queue += Mysteries.ending_beat(save, _date_id)
 				if _story_coda != "":
 					var cd: Dictionary = E2.CONTRARY_CODAS[_story_coda]
 					_queue += [["n", "— %s —" % cd.name]] + (cd.steps as Array).duplicate()
@@ -1152,7 +1190,7 @@ func _lights_out() -> void:
 			var ek: String = save.ending.get(_date_id, "stay_tender")
 			tn = ek.substr(5) if ek.begins_with("stay_") else "tender"
 		var coda: Dictionary = D.EXTRA[_date_id].CODAS[tn]
-		_queue = _scene.after.duplicate() + [["n", "— %s —" % coda.name]] + coda.steps.duplicate()
+		_queue = _scene.after.duplicate() + ([] if _replay else Callbacks.extra_steps(save, _date_id, "ending")) + [["n", "— %s —" % coda.name]] + coda.steps.duplicate()
 		_advance())
 
 
@@ -1163,6 +1201,8 @@ func _leave_date() -> void:
 		save.hearts[_date_id] = max(0, hearts(_date_id) - _gained)   # QA: leaving a date keeps no hearts
 		_gained = 0
 	_waiting_choice = false
+	Calendar.rollback(save)     # the beat and the milestone come back next evening
+	Milestones.rollback(save)
 	if _replay:
 		_replay = false
 		_shelf()
@@ -1171,6 +1211,7 @@ func _leave_date() -> void:
 
 
 func _end_date() -> void:
+	if _gift_offer(): return   # a gift from your pocket first, once per evening
 	_box = null
 	if _last_key != "":
 		_leave_end()
@@ -1180,6 +1221,9 @@ func _end_date() -> void:
 		_shelf()
 		return
 	var id := _date_id
+	var mq := Mysteries.commit(save, id)
+	if mq != "":
+		_log_add(mq)
 	var r: Array = D.route(id)
 	var st := step(id)
 	var was_route := _kind in ["route", "friends", "epilogue"]
@@ -1210,6 +1254,7 @@ func _end_date() -> void:
 				sfl.append("coda_" + _story_coda)
 			save.found[id] = sfl
 	_earned = N.evening(save, id, act)
+	_gift_found = Gifts.find_after(save, act)
 	if was_route:
 		save.step[id] = st + 1
 	if _finale_choice != "":
@@ -1225,6 +1270,13 @@ func _end_date() -> void:
 			fl.append(key)
 		save.found[id] = fl
 	save.evenings = int(save.evenings) + 1
+	Milestones.settle(save)   # a milestone played tonight goes to the album with this evening's number
+	if act == "date":
+		Album.add(save, id, "first_date")
+	if _kind == "night" or _finale_choice == "stay":
+		Album.add(save, id, "first_night")
+	if _story_end != "":
+		Album.add(save, id, "story_end", "%s: %s" % [D.CAST[id].name, ending_name(id, "story_" + _story_end)])
 	save.dates = int(save.dates) + 1
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
@@ -1270,6 +1322,7 @@ func _result_card(id: String, pc: int) -> void:
 	_clear()
 	_music("home")
 	var c: Dictionary = D.CAST[id]
+	Breakfast.note_evening(save, id, "game" if _mini_title != "" else _kind, _finale_choice)
 	var en := ending_name(id, save.ending.get(id, "")) if _finale_choice != "" else ""
 	var stamp := (_mini_title.to_upper() + ": %d of 3" % _gained) if _mini_title != "" else (en.to_upper() if en != "" else "")
 	if stamp == "" and _kind in ["night", "declined", "help", "rest"]:
@@ -1314,6 +1367,9 @@ func _result_card(id: String, pc: int) -> void:
 			en_names.append(D.CAST[e].name)
 		rp.add_child(_ink("♥ A new opportunity for a night together: %s." % ", ".join(en_names), 19, f_hand, C_ROSE.darkened(0.25)))
 		_earned = []
+	if _gift_found != "":
+		rp.add_child(_ink(Gifts.found_text(_gift_found), 17, f_hand, C_PLUM))
+		_gift_found = ""
 	if _kind == "night":
 		rp.add_child(_ink("Opportunity %d of %d spent. Look after their rest and their life to earn the next." % [N.nights(save, id), N.STORY_NIGHTS], 16, f_body, Color(C_INK, 0.75)))
 	if was_note_for(id):
@@ -1328,6 +1384,28 @@ func _result_card(id: String, pc: int) -> void:
 	h.add_child(_button("Copy log card", func(): DisplayServer.clipboard_set(card), false, 16))
 	h.add_child(_button("Title", _title, false, 16))
 	rp.add_child(h)
+
+
+## Gifts (scripts/features/gifts.gd): at the end of an evening, offer something from your pocket. Once per evening per person.
+## give(..., false) leaves the heart to _add_hearts, so it pops, counts toward Postcards, and leaving a date keeps no hearts.
+func _gift_offer() -> bool:
+	if _replay or _last_key != "" or _box == null or not is_instance_valid(_box) or not Gifts.should_offer(save, _date_id, _kind):
+		return false
+	_waiting_choice = true
+	var pk: Control = Gifts.make_picker(save, _date_id, _fs(100) / 100.0)
+	root.add_child(pk)
+	pk.picked.connect(func(item: String):
+		pk.queue_free()
+		_waiting_choice = false
+		if item == "":
+			Gifts.pass_tonight(save, _date_id)
+			_end_date()
+			return
+		var r: Dictionary = Gifts.give(save, _date_id, item, false)
+		_add_hearts(int(r.hearts), "A gift they love")
+		_queue = (r.steps as Array).duplicate()
+		_advance())
+	return true
 
 
 func was_note_for(id: String) -> bool:
@@ -1403,6 +1481,9 @@ func _shelf() -> void:
 		var rl: int = D.route(id).size()
 		var t := "%s: %d hearts, %d of %d evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), rl), rl, ("  ·  " + ending_name(id, save.ending.get(id, ""))) if e != "" else ""]
 		mem.add_child(_label(t, 16, f_body, C_INK))
+		var ml := Milestones.list(save, id)
+		if ml != "":
+			mem.add_child(_label(ml, 14, f_hand, C_ROSE.darkened(0.3)))
 		for k in min(step(id), rl + (0 if e == "friends" else 1)):
 			var sc: Dictionary = D.route(id)[k] if k < rl else D.epilogue(id)
 			var rb := _button("Replay: %s" % sc.title, func(): _replay_scene(id, k), false, 13)
@@ -1434,6 +1515,48 @@ func _shelf() -> void:
 		_title(), false, 16)
 	back.position = Vector2(30, 682)
 	root.add_child(back)
+	# Log pages (v1.4 features), one tidy row beside Back
+	var pages := HBoxContainer.new()
+	pages.add_theme_constant_override("separation", 10)
+	pages.position = Vector2(130, 682)
+	root.add_child(pages)
+	var pl := _label("Log pages:", 16, f_hand, C_PAPER)
+	pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pages.add_child(pl)
+	pages.add_child(_button("Clues", _clues, false, 16))
+	pages.add_child(_button("What they like", _gift_page, false, 16))
+	var cal_b := _button("Calendar", func(): root.add_child(Calendar.make_page(save)), false, 16)
+	cal_b.tooltip_text = Calendar.button_tooltip(save)
+	pages.add_child(cal_b)
+	pages.add_child(_button("Moments album (%d)" % Album.moments(save).size(), _album, false, 16))
+
+
+## Clues page (scripts/features/mysteries.gd): it draws its own log book.
+func _clues() -> void:
+	_clear()
+	_bg("res://assets/bg/galley.jpg", 0.65)
+	root.add_child(Mysteries.make_page(save, {"title": f_title, "body": f_body, "hand": f_hand, "fs": _fs}))
+	var back := _button("Back", _shelf, false, 16)
+	back.position = Vector2(30, 682)
+	root.add_child(back)
+
+
+## "What they like" (scripts/features/gifts.gd): the code-drawn tastes spread; it closes itself.
+func _gift_page() -> void:
+	_clear()
+	var pg: Control = Gifts.make_page(save, _fs(100) / 100.0)
+	root.add_child(pg)
+	pg.closed.connect(_shelf)
+
+
+## Moments album (scripts/features/album.gd): 8 moments a spread, its own Earlier/Later buttons.
+func _album() -> void:
+	_clear()
+	_bg("res://assets/bg/galley.jpg", 0.65)
+	root.add_child(Album.make_page(save, 0, _fs(100) / 100.0))
+	var back := _button("Back", _shelf, false, 16)
+	back.position = Vector2(30, 682)
+	root.add_child(back)
 
 
 func _new_leave() -> void:
@@ -1448,6 +1571,7 @@ func _new_leave() -> void:
 	save["unchained"] = false
 	save["notes_read"] = []
 	save["leaves"] = int(save.get("leaves", 1)) + 1
+	Callbacks.reset(save)   # picks and callbacks start over with the routes; the album, clues and tastes stay
 	_save()
 	_pick_date()
 

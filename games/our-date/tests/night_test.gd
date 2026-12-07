@@ -15,6 +15,8 @@ func _play_out() -> void:
 			for c in main.root.get_children():
 				if c.has_method("_finish") and not c._done: c._finish()
 			continue
+		if _keep_gift():
+			continue
 		if main._waiting_choice:
 			for b in main._choices.get_children():
 				if not b.is_queued_for_deletion(): b.emit_signal("pressed"); break
@@ -77,3 +79,12 @@ func _process(_d: float) -> bool:
 			_play_out()
 	print("night_test: %s" % ("PASS" if bad == 0 else "FAIL %d" % bad))
 	return true
+
+
+## v1.4: the gift picker (scripts/features/gifts.gd Picker) can open at the end of an evening; keep the gift.
+func _keep_gift() -> bool:
+	for c in main.root.get_children():
+		if c.get("keep") is Button and c.has_signal("picked") and not c.is_queued_for_deletion():
+			c.keep.emit_signal("pressed")
+			return true
+	return false
