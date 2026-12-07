@@ -219,3 +219,18 @@ const END_NOTES := {
 }
 
 const STAMPS := ["AGREEABLE (UGH)", "AGREEABLE (UGH)", "MOSTLY CONTRARY", "MOSTLY CONTRARY", "CONTRARY CAT"]
+
+# What Ines mutters while she's busy (every few turns at a stop). Week 2 adds a few that know you better.
+const STOP_LINES := {
+	"coffee": ["Where did I put the good mug.", "Don't look at me like that. It's MY coffee.", "Two sugars. No cats.", "Pumpkin, the counter is not a stage."],
+	"work": ["Per my last email...", "Why is this cell orange.", "Muting. Unmuting. Muting.", "Who made this spreadsheet. Oh. Me."],
+	"call": ["Sorry, you're breaking up.", "Can you see my screen?", "No, that's the cat. Yes, she does that.", "Let's take this offline."],
+	"lunch": ["This sandwich is spoken for.", "One bite. You get nothing. Fine, one crumb.", "Eating in peace. Imagine."],
+	"tv": ["Just one more episode.", "Don't tell me who did it.", "Pumpkin, you're in front of the screen. You know you are."],
+	"laundry": ["Fold, fold, fold.", "Why is there fur in the clean pile.", "Warm socks. Best part of the day."],
+	"dinner": ["Pumpkin? Dinner! The expensive kind!", "Psst-psst. Psst. Please.", "I can hear you not coming."],
+	"read": ["Chapter twelve. Again.", "Shh. The detective is about to explain.", "If you sit on the book, I can't read the book."],
+	"tidy": ["Shoes. Shoes everywhere.", "Who moved this. Who.", "A place for everything, and a cat in every place."],
+	"vacuum": ["VRRRRRRR.", "It's not a monster, it's a vacuum. Okay, it's a monster.", "Lift your paws, please. No? Fine."],
+}
+const STOP_LINES_2 := ["I know you're planning something.", "Don't even think about it.", "I'm watching you. Mostly.", "The house is mine. The cat disagrees."]

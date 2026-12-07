@@ -549,6 +549,12 @@ func _routine() -> void:
 	var nxt: int = s.stop + 1
 	if s.arrived and (s.ines == stop_at() or stop_id() == "vacuum"):
 		s.stay += 1
+		# she mutters while busy (every third turn at a stop)
+		if s.stay % 3 == 2 and not s.seen and D.STOP_LINES.has(stop_id()) and stop_id() != "vacuum":
+			var pool: Array = D.STOP_LINES[stop_id()].duplicate()
+			if week.day >= D.WEEK_LEN:
+				pool.append_array(D.STOP_LINES_2)
+			_say(_pick(pool))
 	# She moves on when the next stop's time comes, but only after a few turns at this one
 	# (an interrupted morning still gets its coffee and her call), unless the stop after that is due too.
 	var due: bool = nxt < s.stops.size() and s.turn >= D.STOP_TIMES[nxt]
