@@ -10,3 +10,10 @@
 - 2026-12-07 v1.0 (Claude): test thread's fixes merged (Smug paid once per day, no undo after the day ends, Ines gives up a chase); Ines mutters while busy (34 lines across her stops, 4 more in week 2); Closet shows Pumpkin wearing the kit; Enter presses a card's main button.
 - 2026-12-07 v1.0.1 (Claude, from the test thread's QA list): sitting on the spot Ines needs no longer freezes her (after a turn she swaps places with you: "Shoo. My spot."), her blocked count resets once she can move; leaving mid-day keeps the day (saved on the way to the title, every 4 turns and on closing the window); the Lazy Day no longer overwrites your own week; the help card scrolls at 150% text; Esc and F1 work on the title screens.
 - 2026-12-07 v1.0.2 (Claude): New game / Start over ask first when two weeks are in progress (Smug and the Closet stay); the top bar lays itself out by text width, so 150% text no longer overlaps.
+
+## v1.0.3 (17:53 UTC): save version + rules notes from the QA list
+- Save carries `version` (SAVE_VERSION 2). An old, partial or wrong-shaped save keeps cosmetics and settings and starts the week fresh instead of erroring every frame (QA 8).
+- Both "checks more often" twists now count: she alternates the watched rooms stop by stop (QA 3).
+- Meow is ignored for the full 8 turns after she comes (was 7) (QA 6).
+- Call and vacuum Wants need her at the stop in routine, not away investigating (QA 6). First swat already makes a nudge sound.
+- Not done (design call, left for later): scratching the bedroom door at night still does nothing (QA 5); door/psst/doorway still have no counter.

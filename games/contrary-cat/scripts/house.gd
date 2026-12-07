@@ -176,7 +176,7 @@ func cond_ok(want_id: String) -> bool:
 		"basket":
 			return s.basket
 		"call":
-			return stop_id() == "call" and s.arrived
+			return stop_id() == "call" and s.arrived and s.mode == "routine"
 		"psst":
 			return stop_id() == "dinner"
 		"chair":
@@ -184,7 +184,7 @@ func cond_ok(want_id: String) -> bool:
 		"lap":
 			return (stop_id() == "read" or stop_id() == "tv") and s.arrived and s.mode == "routine"
 		"vacuum":
-			return stop_id() == "vacuum" and s.arrived
+			return stop_id() == "vacuum" and s.arrived and s.mode == "routine"
 		"dark":
 			return evening() and not lit(room_of(D.STARE_TILE))
 	return true
@@ -322,7 +322,7 @@ func _meow() -> void:
 	if stop_id() == "call" and s.arrived and s.mode == "routine":
 		_log("Meow. Ines waves you off: she's on a call.")
 		return
-	if s.turn < s.meow_ignore_until:
+	if s.turn <= s.meow_ignore_until:   # ignored for the 8 turns after she came
 		_log("Meow. Ines: \"I just came. Not again.\"")
 		return
 	if s.mode == "chase":
@@ -567,15 +567,19 @@ func _routine() -> void:
 		s.stop = nxt
 		s.arrived = false
 		s.stay = 0
-		var watch := ""
+		# every "checks more often" twist counts: she checks the first room not on her way,
+		# but only when she's on time (a late Ines skips the check)
+		var watches: Array = []
 		for w in ["cup", "plant"]:
 			for t in twists(w):
-				if t.begins_with("watch_"):
-					watch = t.substr(6)
-		# she checks that room on the way, but only when she's on time (a late Ines skips the check)
+				if t.begins_with("watch_") and not watches.has(t.substr(6)):
+					watches.append(t.substr(6))
 		var on_time: bool = s.turn <= D.STOP_TIMES[s.stop] + 1
-		if watch != "" and room_of(stop_at()) != watch and on_time:
-			s.waypoint = D.CHECK_TILES[watch]
+		var check_n: int = s.get("checks", 0)
+		var rooms: Array = watches.filter(func(r): return room_of(stop_at()) != r)
+		if not rooms.is_empty() and on_time:
+			s.waypoint = D.CHECK_TILES[rooms[check_n % rooms.size()]]
+			s.checks = check_n + 1   # two watch twists: she alternates rooms stop by stop
 		_say(D.STOPS[stop_id()].bubble)
 	if s.waypoint.x >= 0:
 		if s.ines == s.waypoint:

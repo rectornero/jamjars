@@ -13,6 +13,7 @@ const TILE := 42
 const ORIGIN := Vector2(16, 70)
 const PANEL_X := 952.0
 const SAVE_PATH := "user://contrary_cat.save"
+const SAVE_VERSION := 2   # bump when the save's shape changes; older saves keep cosmetics and settings, start the week fresh
 
 const C_INK := Color("#1d1024")
 const C_SOFT := Color("#5a4466")
@@ -173,14 +174,17 @@ func _load() -> void:
 		save[k] = d.save[k]
 	if d.has("gacha"):
 		gacha.from_dict(d.gacha)
-	if d.has("house"):
-		house.week = d.house.week
-		house.s = d.house.s
+	# the house is only restored from a save of this shape; an old or partial one starts the week fresh
+	var h = d.get("house")
+	if int(d.get("version", 0)) == SAVE_VERSION and typeof(h) == TYPE_DICTIONARY and typeof(h.get("week")) == TYPE_DICTIONARY \
+			and typeof(h.get("s")) == TYPE_DICTIONARY and h.s.has("turn") and h.s.has("cat") and h.s.has("ines") and h.week.has("day"):
+		house.week = h.week
+		house.s = h.s
 
 
 func _write_save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	f.store_string(var_to_str({"save": save, "gacha": gacha.to_dict(), "house": house.to_dict()}))
+	f.store_string(var_to_str({"version": SAVE_VERSION, "save": save, "gacha": gacha.to_dict(), "house": house.to_dict()}))
 
 
 # ================================================================= HUD
