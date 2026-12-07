@@ -71,6 +71,10 @@ func _press(side: String) -> void:
 			bd = d
 			best = i
 	if best < 0:
+		# v0.9.3: pressing in time with an attack your wild form already staggered is no whiff
+		for i in at.size():
+			if marks[i] == "stagger" and absf(t - at[i].t) <= win:
+				return
 		stray += 1
 		pops.append(["WHIFF", t, LILAC])
 		return

@@ -26,8 +26,8 @@ const GRADES := {-1: "CRACKED", 0: "SOLID", 1: "LOUD", 2: "PERFECT"}
 
 ## Each Neighbour brings three species (three of the four types) and a voice for the stage.
 const RIVALS := {
-	"grimgor": {"name": "Grimgor the Hoarder", "species": ["moss", "fern", "daisy"], "bonus": "hoard", "lift": [2, 1, 1]},
-	"vex": {"name": "Sister Vex", "species": ["rose", "nightshade", "thistle"], "bonus": "pruning", "lift": [2, 1, 2]},
+	"grimgor": {"name": "Grimgor the Hoarder", "species": ["moss", "fern", "daisy"], "bonus": "hoard", "lift": [2, 1, 1], "lift_thin": [1, -1, 0]},
+	"vex": {"name": "Sister Vex", "species": ["rose", "nightshade", "thistle"], "bonus": "pruning", "lift": [2, 1, 2], "lift_thin": [0, 0, 0]},
 }
 
 var g                       # the Garden, after the Frost
@@ -66,7 +66,10 @@ func _build_rival(alive: Array, hard: int) -> void:
 		sps.push_back(sps.pop_front())
 	theirs = []
 	for i in vols.size():
-		var target: int = vols[i] + offs[i] + RIVALS[rival_id].lift[i] + hard
+		# v0.9.3: the Neighbour only brings the heavier set against a full line-up of three; a
+		# thin garden (one or two singers) faces lighter lifts, so a hard year is not hopeless
+		var lifts: Array = RIVALS[rival_id].lift if vols.size() >= 3 else RIVALS[rival_id].lift_thin
+		var target: int = vols[i] + offs[i] + lifts[i] + hard
 		var c: Dictionary = g._new_plant(sps[i])
 		c.water = 2
 		# the grandest form that fits the target; the rest is the Neighbour's hoard or pruning

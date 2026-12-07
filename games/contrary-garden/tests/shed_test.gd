@@ -24,7 +24,7 @@ func _init() -> void:
 	ok(HB.make_beats("pit", false).filter(func(x): return x.off).size() == 0, "pit stays on the beat")
 	ok(HB.grade_marks(["perfect", "perfect", "free", "perfect"], 0).grade == 2, "free beats don't count against you")
 	ok(HB.grade_marks(["miss", "miss", "hit", "miss"], 0).grade == -1, "mostly misses crack")
-	ok(DuelT.grade_marks(["counter", "counter", "stagger", "counter", "counter", "counter", "counter", "counter"], 0).grade == 2, "a stagger counts as a block")
+	ok(DuelT.grade_marks(["counter", "counter", "stagger", "counter", "counter", "counter", "counter", "counter"], 0).grade == 2, "a stagger counts as a counter")
 	ok(DuelT.grade_marks(["counter", "counter", "counter", "counter", "counter", "counter", "counter", "counter"], 8).grade == 0, "whiffs cost points")
 	ok(Hub.available("thorn_duel") and Hub.available("rehearsal") and Hub.available("headbang"), "the build thread's three games exist")
 	ok(Hub.lives_of({"form": "S"}) == 1 and Hub.lives_of({"form": "A"}) == 2 and Hub.lives_of({"form": "BF"}) == 3 and Hub.lives_of({"form": "W"}) == 3, "stage sets lives")

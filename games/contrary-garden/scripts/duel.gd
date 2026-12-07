@@ -89,11 +89,11 @@ static func grade(ty: String, presses: Array, win: float) -> Dictionary:
 	return {"grade": gr, "score": score, "counters": counters, "blocks": blocks, "stray": stray, "results": res}
 
 ## Grade from live marks (the Shed version, with lives and the wild stagger): counter 2,
-## block or stagger 1, hit 0; each whiff costs 1. Unplayed attacks (lives ran out) count as hits.
+## block 1, stagger 2 (the wild form's free counter), hit 0; each whiff costs 1. Unplayed attacks (lives ran out) count as hits.
 static func grade_marks(marks: Array, stray: int) -> Dictionary:
 	var pts := 0
 	for k in marks:
-		pts += {"counter": 2, "block": 1, "stagger": 1}.get(k, 0)
+		pts += {"counter": 2, "block": 1, "stagger": 2}.get(k, 0)  # v0.9.3: a stagger is the wild form's free counter
 	var score := float(maxi(0, pts - stray)) / float(2 * marks.size())
 	var gr := -1
 	if score >= 0.85:

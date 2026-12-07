@@ -121,10 +121,15 @@ func draw_done() -> void:
 	text(Vector2(640, 436), "+%d Mulch for the Merch Stand" % result.mulch, m.rocker, 24, MINT, true)
 	text(Vector2(640, 484), "Space or click to go on", m.body, 14, Color(BONE, 0.6), true)
 
+var left := false  # v0.9.3: the result goes out once, even if two inputs land in one frame
+
 func _base_input(e: InputEvent) -> bool:
 	## Handles start, leave and the end card. Returns true when it used the event.
+	if left:
+		return true
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		player.stop()
+		left = true
 		if state == "done":
 			emit_signal("finished", result)  # v0.9: Esc on the end card keeps the Mulch you earned
 		else:
@@ -135,6 +140,7 @@ func _base_input(e: InputEvent) -> bool:
 		start()
 		return true
 	if go and state == "done":
+		left = true
 		emit_signal("finished", result)
 		return true
 	return false
