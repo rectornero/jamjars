@@ -54,6 +54,9 @@ const LOG_LINES := {
 	"wilhelm": "Chamomile: two cups, gone cold. Nobody minded.",
 	"martin": "Bell rung: once. Odds: not calculated.",
 	"clem": "Galley board: CLOSED FOR A LONG SIT. Marks: one.",
+	"delia": "Galley oven: on at four. Baker: back by five. Star rolls: one.",
+	"charlotte": "Spell room lamp: small. Checked: never. Bucket: not needed.",
+	"mara": "Gerald: towel on. Minutes still: not counted.",
 }
 
 

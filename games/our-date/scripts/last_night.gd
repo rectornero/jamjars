@@ -33,6 +33,9 @@ const TOGETHER_LINE := {
 	"wilhelm": "I bought a third cup. In case. ...No. Not in case. For the morning. For all the mornings, if you want them.",
 	"martin": "Twenty years of everyone else's secrets. Here's mine: I'd have bet everything on you. I did, actually. Sure thing.",
 	"clem": "Your tab's open. I'm not closing it. I'm never closing it. Come home with me, {name}. The ship, the inn, wherever there's a stool with your name on it. You know what I mean.",
+	"delia": "Thirty-nine for the crew, and one extra. The extra one was always you. Come home with me, {name}. The ship, the bakery, wherever there's an oven and a table with room at it. You know what I mean.",
+	"charlotte": "It's still lit. I didn't check it once. Come with me, {name}, the ship, the hill, a classroom with a bucket in it. Wherever I'm exactly the right size. You know what I mean.",
+	"mara": "I asked first. I always ask first. So, {name}: come home with me? The ship, Dimwick, a gym with a leaky roof, wherever there's a mat next to mine. You know what I mean.",
 }
 
 const STEPS := {

@@ -19,10 +19,16 @@ Rule (coordinator brief, from Nero's "checked to be grown up"): only characters 
 | **Matilda** | Adult, dateable | "Seven years in the Empire's colours" before deserting (`story/bond/matilda_romance_*.txt`, "Seven years of it. I left the uniform"), then left two towns and an inn. |
 | **Aria** | Adult, dateable, **24** | **Nero, 2026-12-07 16:12 UTC (JJ canon call): "Aria should be 24, considering she is a new worker for the Constellation."** Also holds two adult posts aboard (Hostess of the Summoning Hall, treaty notes for the Bridge) and already has romance routes in Starchasers' PC-only 18+ DLC "Unfade From Black". Her age is shown on her card in game. |
 | Nero | Left out | The only number on record is "about 18" (ContraryQuest handoff 2026-10-21, pre-redesign). Too close to the line. He stays the Captain, mentioned, never dated. |
-| Charlotte, Zephir | Left out | Speak of "the academy" and first-years; no evidence of age after it. |
-| Laura, Mara | Left out | No age evidence found (Mara talks about "after school" with her brother). |
+| **Charlotte** | Adult, dateable, **25** (v1.3) | **Nero, 2026-12-07 18:49 UTC: canon adult ages, Charlotte 25.** Was left out at first (academy, first-years, no age on record). Shown on her card. |
+| Zephir | Left out | Speaks of "the academy" and first-years; no evidence of age after it. |
+| **Mara** | Adult, dateable, **26** (v1.3) | **Nero, 18:49 UTC: Mara 26.** Was left out at first (no age on record, "after school" with her brother). Shown on her card. |
+| Laura | Left out | No age evidence found. |
 | Alfred, Friedrich, Elisebeth, Wilfred, Nadir, Asha, John, Lucene | Left out | Not romance routes in canon, and no evidence checked in the time. |
 | Dimwick folk with stated ages (Tally 31, Lark 26, Brann 22, Clem 23+) | Left out for now | Adults, but Dimwick art is "not reusable" in the studio art inventory, so no figures. Candidates for later. |
+| **Clem** | Adult, dateable, **23** (v1.3) | Canon "twenty-three years in one building"; art from the original cast (REUSABLE-ART row 10). See "v1.3 Clem". |
+| **Delia** | Adult, dateable, **24** (v1.3) | **Nero, 18:49 UTC: Delia 24** (canon: twelve years at Rosa's table since she was twelve). Nero's original cast, art reusable (row 10). |
+
+**Since v1.3 (7 Dec, after Nero 18:49 UTC):** dates are Aria, Matilda, Wilhelm, Martin, Clem, Delia, Charlotte and Mara (`D.ORDER`, checked by `tests/qa/qa_gate_friends.gd`). Friendship only, in "Evenings with the crew": Nero, Laura, Zephir and Lucene. Charlotte and Mara are friends there too; that mode is unchanged.
 
 The player character is written as an adult crewmate ("signed on just in time for shore leave"), and the age gate says so.
 
@@ -68,7 +74,7 @@ The player character is written as an adult crewmate ("signed on just in time fo
 
 ## v0.4 (7 Dec, 16:45 UTC): merged with Our Place, endings, closer intimacy, games together
 - **Name (Nero, card 16:42):** the merged game is **Contrary Quest: Our Place**. The folder stays games/our-date for now so the merge doesn't break paths.
-- **Merge (Nero 16:26):** Our Place is ported whole as "Evenings with the crew" (scripts/place/, assets/place/, own save user://our_place.json). It is friendship-only for everyone. Romance stays only on the four verified adults (Wilhelm, Martin, Matilda, Aria at 24). Nero, Charlotte, Laura, Mara, Zephir and Lucene are never dateable.
+- **Merge (Nero 16:26):** Our Place is ported whole as "Evenings with the crew" (scripts/place/, assets/place/, own save user://our_place.json). It is friendship-only for everyone. Romance stays only on the four verified adults (Wilhelm, Martin, Matilda, Aria at 24). Nero, Charlotte, Laura, Mara, Zephir and Lucene are never dateable. *(Superseded in v1.3 for Charlotte and Mara once Nero confirmed their adult ages: see "Who can be dated".)*
 - **Endings (Nero 16:18, "different options lead to different results"), Claude's design:** every choice worth hearts also carries a tone (tender, bold or playful; extra/<id>.gd TONES). Each route has 5 endings:
   - **Friends:** reach the last evening under FINALE_HEARTS (now 18).
   - **Not yet:** the goodnight-kiss answer.
@@ -155,7 +161,7 @@ The player character is written as an adult crewmate ("signed on just in time fo
 | Where outfit art lives | `assets/figures/outfits/<id>/<id>_<outfit>_<mood>.png`, 458x998 like the base figures; the art desk drops them in `/mnt/project-files/jamjars/cq-our-place/outfits/<id>/` | One folder per person; the game lists whatever is there, so new outfits need no code. |
 | Picking | "Wearing:" chips on the evening screen (Usual + each outfit), saved per person in `save.outfits` | One click, no menus; shows only when art exists. |
 | Pajamas | One set per date with variants (neat, robe, cardigan before; rumpled after), worn during the night conversation | Nero's idea. Only for verified adult dates (`O.ROMANCE`), never Charlotte, Mara or anyone friendship-only. |
-| Charlotte, Mara, Delia | Friendship outfits only until Nero confirms canon adult ages (card asked) | Romance and pajama scenes are for verified adults only. |
+| Charlotte, Mara, Delia | Friendship outfits only until Nero confirms canon adult ages (card asked) | Romance and pajama scenes are for verified adults only. *(Confirmed 18:49 UTC: all three are in `O.ROMANCE` since v1.3.)* |
 | Night scenes + Martin's lines | Merged from claude/project-thread-omwka0 (f43ec51) and 5kqlwl (22d2582) | Other threads' polish; night, story, route tests pass. |
 
 ## v1.3 Clem (7 Dec, Claude for Nero via the coordinator): a fifth dateable character
@@ -175,3 +181,20 @@ The player character is written as an adult crewmate ("signed on just in time fo
 | Five cards | The evening picker sizes cards from D.ORDER (285 px for four, 225 for five) and wraps the card buttons | Five cards at 285 px ran off the page. |
 | Art | Placeholder figures copied from Starchasers `story/figures_px/clem_*` (already 458x998, same foot line as Aria's, so no rescale; dozing = neutral) and the Halcyon CG as banner. LICENSES row OD-024 | Inventory row 10 (original cast). Not `clem_changing`. Replace when the art desk's figures arrive. |
 | Small fix | `_next_title` no longer indexes past the route when a route ended at the door | Pre-existing out-of-bounds error that tests/qa/a_edges.gd hit once per character. |
+
+## v1.3 Delia, Charlotte, Mara (7 Dec, Claude for Nero via the coordinator): three more dates, eight in all
+
+| Call | Choice | Why |
+|---|---|---|
+| Adult check | **Nero, 7 Dec 18:49 UTC: canon adult ages Charlotte 25, Mara 26, Delia 24.** Each age leads the pitch on their card | The rule stays "only canon-evidenced adults"; Nero's call is the evidence. Friendship-only now: Nero, Laura, Zephir, Lucene. `qa_gate_friends` checks D.ORDER is exactly the eight, every card age is 18+, and every crew member is either a date or friendship-only. |
+| Crew evenings | Charlotte and Mara stay friends in "Evenings with the crew" (`scripts/place/`), untouched, including Charlotte's amber there | Two modes, two promises: dates mode is romance, crew mode is friendship for everyone. |
+| Routes | Same shape as the other five (3 dates + 2 extra + finale + epilogue, 7 notes, friends and not-yet endings, codas, needs, care, 3+7 nights, 4 focus endings), content from `scripts/extra/<id>.gd` | route_test: best 20 each; middling 10/10/11. story_test reaches all four focus endings for each. |
+| Favourite places | Delia the Galley (like Clem), Charlotte the Bridge, Mara the Dock | From the content; two galley regulars is fine, the place lines differ. |
+| Games together | Delia **Over, Under, Breathe** (plait on the beat), Charlotte **Small On Purpose** (hold the flame to the soot line), Mara **Gerald's Rhythm** (hit on the swing, keep still between) | Same contract as the others (0-3 hearts, once per route step). minigames_qa: best 3, worst 0 for each. |
+| Life panels | `life_<id>.gd` extend `life_panel.gd` and draw their own room and two needs (Delia: the batch, Rosa's table; Charlotte: a bit of mana, the small flame; Mara: still minutes, letters to Nadir). life_panel.gd only gets the table values (colour, name, place, needs, gate) | main.gd already loads `life_<id>.gd` when it exists; keeps the shared file from growing three more match arms. |
+| Door night | All eight are dates and passers-by. Every date has 8 pass lines; each new door has a reaction from each of the 7 others (flour handprint, warm scorched handle, wraps on the handle), and Clem's door gained Delia's, Charlotte's and Mara's | Brief: every passer has lines at every door. |
+| Colours | Charlotte moved from amber `#e0a03a` to flame orange-red `#ec5d1c` (door and warm night `#f2743a`) in dates mode | Amber sat next to Delia's `#b5803e` on the picker (CIE76 distance 21); the new one is 35+ from every other date. Mara keeps her canon green `#6f9a5c` (23 from Matilda, but they are not neighbours). |
+| Picker | Eight cards in two rows of four (285 x 300), figure on the left, text on the right; the note button sits under the figure; long names step down a size at large text | Eight cards in one row were 136 px wide and ran off the screen at every text size. Checked at 1280x720 at text 1.0, 1.25 and 1.5: nothing past the bottom bar. |
+| Shared tables | Every per-character table Clem's commit touched now has all eight; the content files' "shared table entries" were copied in and removed from `extra/<id>.gd` so there is one copy | data.gd keeps its per-table shape. |
+| Art | Delia: canon figures (`story/figures_px/delia_*`, dozing = neutral) and the hot-springs full-body CG as banner (OD-025). Charlotte and Mara: **code-drawn placeholder silhouettes and banners** (OD-026) until the art desk's adult repaint from the v3 sheet | Delia is Nero's original cast (row 10). Charlotte's and Mara's existing art is the crew-mode look; the art desk queue already has "new adult base figures" for both. Delia's banner is swimwear at the springs: non-explicit canon art, but Nero may prefer a cosier CG. |
+| Version | 1.3 | |

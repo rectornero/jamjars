@@ -1,5 +1,5 @@
 extends SceneTree
-## QA: the five games together, driven through main.gd. timeout 90 godot --headless --path . -s tests/qa/minigames_qa.gd -- --shot
+## QA: the eight games together, driven through main.gd. timeout 90 godot --headless --path . -s tests/qa/minigames_qa.gd -- --shot
 var main
 var frames := 0
 var fails := 0
@@ -96,13 +96,36 @@ func _play(id: String, best: bool) -> int:
 				g._serve()
 			g._show_results()
 			g._finish(g._score())
+		"delia":
+			g._start()
+			for i in g.folds.size():
+				g.beat = float(g.folds[i][1]) if best else 0.0
+				g._fold()
+			g._show_results()
+			g._finish(g._score())
+		"charlotte":
+			g._start()
+			for i in g.wicks.size():
+				g.level = float(g.wicks[i][2]) if best else 0.0
+				g._light()
+			g._show_results()
+			g._finish(g._score())
+		"mara":
+			g._start()
+			for i in g.beats.size():
+				if String(g.beats[i][0]) == "hit":
+					g._strike_at(0.0 if best else 9.0)
+				else:
+					g._keep_still(0 if best else 3)
+			g._show_results()
+			g._finish(g._score())
 	return got[0]
 
 func _process(_d: float) -> bool:
 	frames += 1
 	if frames != 3:
 		return false
-	for id in ["aria", "matilda", "wilhelm", "martin", "clem"]:
+	for id in ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]:
 		for best in [true, false]:
 			_fresh()
 			var pc0: int = main.gacha.balance("postcards")

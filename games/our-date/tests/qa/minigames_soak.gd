@@ -3,7 +3,7 @@ extends SceneTree
 ## timeout 120 godot --headless --path . -s tests/qa/minigames_soak.gd -- --shot
 var main
 var frame := 0
-var ids := ["aria", "matilda", "wilhelm", "martin", "clem"]
+var ids := ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]
 var gi := -1
 var g: Control
 var f_in := 0
