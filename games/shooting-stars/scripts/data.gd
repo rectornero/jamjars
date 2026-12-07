@@ -194,6 +194,20 @@ const BOSSES := {
 	"meter": {"tex": "meter", "hp": 380.0, "scale": 1.4, "pattern": "tally"},
 }
 
+# In-flight banter (JJ-only lines): stage start, boss arrival, last hull, first card.
+const PILOT_BANTER := {
+	"nero": {"start": "Everyone strapped in? Good. Nobody shoot anything that waves.", "boss": "That's a big one. Maybe it's lonely?", "low": "We're fine! Mostly fine. Laura, don't write that down.", "card": "Oh, a shooting star! Quick, somebody pick."},
+	"laura": {"start": "Course logged. Fuel logged. Snacks: unlogged, somehow.", "boss": "Target noted. Invoice to follow.", "low": "One hull left. Plan B starts now.", "card": "Three options. I'll take the sensible one. Probably."},
+	"charlotte": {"start": "I'll keep it small. Small fires only.", "boss": "Finally, something worth lighting.", "low": "I'm not scared. I'm warm. Different thing.", "card": "Fine, I'll take one. Not because I need it."},
+	"zephir": {"start": "Wake me if anything explodes. Nicely.", "boss": "Big. Slow. I can work with slow.", "low": "I could rewind this. Ask nicely.", "card": "A star. Neat. Which one's nap-shaped?"},
+	"aria": {"start": "Seatbelts, everyone! And tea's in the flask.", "boss": "Oh no, it's huge. Hello, huge!", "low": "Hold on, I've got you. I've got everyone.", "card": "Ooh, presents! Let's share."},
+	"mara": {"start": "Let's go fast! Faster! Is this fast?", "boss": "I'm going to bonk it.", "low": "That's fine, I'm basically a wall now.", "card": "I want the shiny one. All the shiny ones."},
+	"matilda": {"start": "Patrol route's clear. Mostly clear.", "boss": "Big target. Small gaps. I'll find one.", "low": "Stay calm. I know the way out.", "card": "One card. Make it count."},
+	"lucene": {"start": "I wrote the whole flight down. Now we just play it.", "boss": "That's the loud part of the song.", "low": "Breathe. Hold the note.", "card": "A new verse. Let me read it first."},
+	"wilhelm": {"start": "Sorry in advance for anything I bump into.", "boss": "Right. I'll stand in front of that.", "low": "Still standing. Sorry it's close.", "card": "I'll take whatever keeps everyone in one piece."},
+	"martin": {"start": "A small blessing on the hull, and on the biscuits.", "boss": "Be calm, friend. Or don't. We'll pray either way.", "low": "Spiritually we're at full hull.", "card": "A gift from above. Literally."},
+}
+
 # The pilot's own word on the result screen (JJ-only lines).
 const PILOT_RESULT := {
 	"nero": {"clear": "Nero: Good flying, everyone. Even the ones we shot at.", "lost": "Nero: We'll go back. Nobody's mad. Well, Laura is a bit."},

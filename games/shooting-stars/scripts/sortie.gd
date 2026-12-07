@@ -86,6 +86,17 @@ var wrench_uses := 0
 var card_rects: Array = []
 var rerolls := 1
 var reroll_rect := Rect2()
+var banter_txt := ""
+var banter_t := 0.0
+var banter_said := {}
+
+
+func _banter(kind: String) -> void:
+	if banter_said.has(kind) or not D.PILOT_BANTER.has(pilot_id):
+		return
+	banter_said[kind] = true
+	banter_txt = String(D.PILOT_BANTER[pilot_id][kind])
+	banter_t = 3.5
 
 
 func _pw(id: String) -> int:
@@ -224,6 +235,9 @@ func _process(dt: float) -> void:
 	_update_naps(dt)
 	_timers(dt)
 	_card_timers(dt)
+	banter_t = maxf(0.0, banter_t - dt)
+	if t > 5.5:
+		_banter("start")
 	if not picking and kills >= next_pick and boss_dead_t < 0.0 and hull > 0:
 		_offer_cards()
 	if boss_dead_t >= 0.0 and t - boss_dead_t > 2.2:
@@ -310,7 +324,7 @@ func BOSS_PATTERN(f: Dictionary) -> String:
 # ---------------------------------------------------------------- player weapons
 
 func _rate_mult() -> float:
-	return (1.15 if gear.has("spare_match") else 1.0) * (1.0 + 0.15 * _pw("hot_barrels")) * (1.1 if _pw("matchbook") > 0 else 1.0)
+	return (1.15 if gear.has("spare_match") else 1.0) * (1.0 + 0.15 * _pw("hot_barrels")) * (1.1 if _pw("matchbook") > 0 else 1.0) * (1.25 if _pw("overdrive") > 0 else 1.0)
 
 
 func _fire(dt: float) -> void:
@@ -322,9 +336,9 @@ func _fire(dt: float) -> void:
 	if fire_cd > 0.0:
 		return
 	fire_cd = 1.0 / rate
-	var dmg: float = wpn.dmg * (1.0 + 0.2 * _pw("heavy_rounds"))
+	var dmg: float = wpn.dmg * (1.0 + 0.2 * _pw("heavy_rounds")) * (1.15 if _pw("full_house") > 0 else 1.0)
 	var spd: float = wpn.spd
-	var pierce := (1 if gear.has("form_7b") else 0) + _pw("tips") + _pw("form_7c")
+	var pierce := (1 if gear.has("form_7b") else 0) + _pw("tips") + _pw("form_7c") + _pw("full_house")
 	volley += 1
 	var nose := pos + Vector2(46, 0)
 	match wpn.kind:
@@ -361,6 +375,8 @@ func _fire(dt: float) -> void:
 			b3["fuse"] = 0.45
 		"jackpot":
 			var roll := rng.randi_range(1, 100)
+			if _pw("jackpot_night") > 0 and roll > 80:
+				roll = 100
 			var mult := 0.0
 			var acc := 0
 			for row in D.JACKPOT_TABLE:
@@ -383,9 +399,14 @@ func _fire(dt: float) -> void:
 					eb["home"] = true
 	# Card guns.
 	for i in _pw("side_gun"):
-		_shot(pos + Vector2(24, -26 if i == 0 else 26), Vector2(900, 0), wpn.dmg * 0.5 * (1.0 + 0.2 * _pw("heavy_rounds")), pierce, Color("#a6ff7a"), 3.0)
+		var sg := _shot(pos + Vector2(24, -26 if i == 0 else 26), Vector2(900, 0), wpn.dmg * 0.5 * (1.0 + 0.2 * _pw("heavy_rounds")), pierce, Color("#a6ff7a"), 3.0)
+		if _pw("broadside") > 0: sg["home"] = true
 	if _pw("rear_gun") > 0:
-		_shot(pos + Vector2(-40, 0), Vector2(-800, 0), wpn.dmg * 0.6, pierce, Color("#a6ff7a"), 3.5)
+		var rg := _shot(pos + Vector2(-40, 0), Vector2(-800, 0), wpn.dmg * 0.6, pierce, Color("#a6ff7a"), 3.5)
+		if _pw("broadside") > 0: rg["home"] = true
+	# Muzzle flash.
+	if not reduce_motion and volley % 2 == 0:
+		_part(nose + Vector2(6, rng.randf_range(-6, 6)), Vector2(rng.randf_range(120, 260), rng.randf_range(-40, 40)), Color("#fff2c8"), 0.12, 4.0)
 	if _pw("triplicate") > 0 and volley % 3 == 0:
 		var hs := _shot(nose, Vector2(spd * 0.7, -60), 1.5 * _pw("triplicate"), 0, Color("#8fd3ff"), 6.0)
 		hs["home"] = true
@@ -410,6 +431,9 @@ func _special() -> void:
 	cutin_t = 0.0 if reduce_motion else 1.3
 	_sfx("special")
 	flash = 0.5 if not reduce_motion else 0.0
+	if _pw("starlit") > 0:
+		for b in bullets:
+			if b.enemy: b.life = 0.0
 	match pilot_id:
 		"nero":
 			var best = null
@@ -564,6 +588,8 @@ func _spawn_boss() -> void:
 	banner_t = 2.5
 	shake = maxf(shake, 6.0)
 	flash = 0.0 if reduce_motion else 0.5
+	banter_said.erase("boss")
+	_banter("boss")
 	if _pw("deflector") > 0:
 		shield = maxi(shield, _pw("deflector"))
 	if _pw("fine_print") > 0 and gear.has("gold_contract"):
@@ -680,6 +706,10 @@ func _update_foes(dt: float) -> void:
 			if charge_t > 0.0 or wall_t > 0.0:
 				_damage(f, 15.0)
 				f.p.x += 60
+			elif _pw("comet_tail") > 0:
+				_damage(f, 10.0)
+				f.p.x += 50
+				rings.append({"p": f.p, "t": 0.0, "max": 60.0, "life": 0.3, "col": Color("#ffb38a")})
 			else:
 				_hurt()
 				_damage(f, 3.0)
@@ -831,6 +861,8 @@ func _hurt() -> void:
 	no_hit_t = 0.0
 	ramp = 0.0
 	invuln = 1.4 + (0.5 if _pw("slipstream") > 0 else 0.0)
+	if hull == 1:
+		_banter("low")
 	shake = 8.0
 	if _pw("good_bones") > 0:
 		for b in bullets:
@@ -889,6 +921,8 @@ func _update_bullets(dt: float) -> void:
 					_damage(f, b.dmg)
 					b.hit.append(f)
 					_part(b.p, Vector2(rng.randf_range(-80, 40), rng.randf_range(-80, 80)), b.col, 0.25, 3.0)
+					if f.boss and not reduce_motion and rng.randf() < 0.5:
+						_part(b.p, Vector2(rng.randf_range(-220, 40), rng.randf_range(-160, 160)), Color("#ffd36b"), 0.35, 5.0)
 					if b.pierce <= 0:
 						b.life = 0.0
 						break
@@ -924,6 +958,8 @@ func _update_pickups(dt: float) -> void:
 		if d < 26.0:
 			k["got"] = true
 			sparks += 1
+			if _pw("gold_rush") > 0:
+				charge = minf(100.0, charge + 1.5)
 			if rng.randf() < 0.5: _sfx("spark")
 	pickups = pickups.filter(func(x): return not x.get("got", false) and x.p.x > -30)
 
@@ -978,6 +1014,7 @@ func _offer_cards() -> void:
 	picking = true
 	pick_sel = 0
 	_sfx("rare")
+	_banter("card")
 
 
 func _take(id: String) -> void:
@@ -992,6 +1029,8 @@ func _take(id: String) -> void:
 			hull = mini(max_hull, hull + 1)
 		"deflector":
 			shield += 1
+		"iron_lung":
+			max_hull += 2; hull = mini(max_hull, hull + 2); shield += 1
 		"gold_plating":
 			gold_shield += 1
 		"knock_off":
@@ -1284,6 +1323,7 @@ func _draw_cards() -> void:
 		elif tag.begins_with("fac:"): accent = D.FACTIONS[tag.substr(4)].glow
 		elif tag.begins_with("pilot:"): accent = Color("#ffd36b")
 		elif tag.begins_with("gear:"): accent = Color("#a6ff7a")
+		elif tag == "combo": accent = Color("#ff7ad9")
 		var sel := i == pick_sel
 		var r := Rect2(x0 + i * (cw + gap), 190 - (14 if sel else 0), cw, ch)
 		card_rects.append(r)
@@ -1379,6 +1419,15 @@ func _draw_hud() -> void:
 		var pl2: Dictionary = D.PILOTS[pilot_id]
 		draw_string(title_font, Vector2(260 - slide * 0.5, y0 + 62), String(pl2.special).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 0.93, 0.8, a))
 		draw_string(font, Vector2(262 - slide * 0.5, y0 + 100), "%s: \"%s\"" % [pl2.name, pl2.line], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, a))
+	if banter_t > 0.0 and not banter_txt.is_empty():
+		var ba := minf(1.0, banter_t * 2.0)
+		var br := Rect2(360, TOP + 8, 560, 76)
+		draw_rect(br, Color(0.06, 0.04, 0.12, 0.7 * ba))
+		draw_rect(br, Color(0.91, 0.71, 0.35, 0.8 * ba), false, 2.0)
+		if tex.has("pilot"):
+			draw_texture_rect(tex.pilot, Rect2(br.position + Vector2(6, 6), Vector2(64, 64)), false, Color(1, 1, 1, ba))
+		draw_string(font, br.position + Vector2(82, 24), String(D.PILOTS[pilot_id].name).split(",")[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.91, 0.71, 0.35, ba))
+		draw_multiline_string(font, br.position + Vector2(82, 46), banter_txt, HORIZONTAL_ALIGNMENT_LEFT, 466, 16, 2, Color(1, 1, 1, ba))
 	if paused:
 		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.6))
 		draw_string(title_font, Vector2(0, 320), "Paused", HORIZONTAL_ALIGNMENT_CENTER, W, 48, Color.WHITE)

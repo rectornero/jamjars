@@ -107,3 +107,9 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 ## v0.15-v0.16 (2026-12-07 17:11 UTC)
 - The hangar lists the cards your current ship, pilot and gear favour, so you can see how the build shapes the offers before you launch.
 - **Redraw**: once per sortie (twice when Laura flies: she always has a plan B) you can swap the three cards for three new ones (R, pad Y, or the button). It's the usual roguelite safety valve, so a bad hand never ruins a run.
+
+## v0.18 (2026-12-07 17:21 UTC), last push
+- **Combo cards** (8): offered only once you hold their parts, with weight 5 and a pink frame naming the recipe. Overdrive (Hot Barrels x2), Comet Tail (Thrusters + Hull Patch), Broadside (Side + Rear Gun), Gold Rush (Lucky Star + Magnet Sails), Full House (Heavy Rounds x2 + Sharp Tips), Starlit (Spark Plugs x2), Iron Lung (Hull Patch x2 + Deflector), Jackpot Night (Loaded Dice + Lucky Star). 55 cards in all.
+- **Pilot banter**: each pilot says one line at the start, when a boss arrives, at their last hull, and at the first falling star (40 JJ-only lines). They show in a small box under the HUD, so the ship stays visible.
+- Juice: muzzle flashes, and gold sparks when you hit a boss (off with Reduce motion).
+- Bot sim on 4 ships x 2 pilots: stages 1-5 cleared 69-94% (Starfall is endless).

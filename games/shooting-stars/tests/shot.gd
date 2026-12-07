@@ -60,7 +60,7 @@ func _run() -> void:
 	await _wait(6.0)
 	await _snap("sortie_a")
 	main.sortie.bot = false
-	main.sortie.pw = {"hot_barrels": 1}
+	main.sortie.pw = {"hot_barrels": 2, "thrusters": 1, "patch": 1}
 	main.sortie._offer_cards()
 	await _wait(0.4)
 	await _snap("cards")

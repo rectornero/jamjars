@@ -56,6 +56,15 @@ const CARDS := {
 	"matchbook": {"name": "Matchbook", "text": "Guns fire 10% faster.", "tag": "gear:spare_match", "max": 1},
 	"fine_print": {"name": "Fine Print", "text": "Your gold shield refills when a boss arrives.", "tag": "gear:gold_contract", "max": 1},
 	"biscuit_tin": {"name": "Biscuit Tin", "text": "When a boss arrives, your special fills by half.", "tag": "gear:spare_biscuit", "max": 1},
+	# Combos: only offered once you hold their parts.
+	"overdrive": {"name": "Overdrive", "text": "Combo: guns fire another 25% faster.", "tag": "combo", "max": 1, "req": {"hot_barrels": 2}},
+	"comet_tail": {"name": "Comet Tail", "text": "Combo: ramming small foes hurts them, not you.", "tag": "combo", "max": 1, "req": {"thrusters": 1, "patch": 1}},
+	"broadside": {"name": "Broadside", "text": "Combo: side and rear guns fire homing shots.", "tag": "combo", "max": 1, "req": {"side_gun": 1, "rear_gun": 1}},
+	"gold_rush": {"name": "Gold Rush", "text": "Combo: every Teraspark you catch charges your special a little.", "tag": "combo", "max": 1, "req": {"lucky": 1, "magnet": 1}},
+	"full_house": {"name": "Full House", "text": "Combo: shots hit 15% harder and go through one more foe.", "tag": "combo", "max": 1, "req": {"heavy_rounds": 2, "tips": 1}},
+	"starlit": {"name": "Starlit", "text": "Combo: your special also wipes every enemy bullet on screen.", "tag": "combo", "max": 1, "req": {"spark_plugs": 2}},
+	"iron_lung": {"name": "Iron Lung", "text": "Combo: +2 max hull and a shield now.", "tag": "combo", "max": 1, "req": {"patch": 2, "deflector": 1}},
+	"jackpot_night": {"name": "Jackpot Night", "text": "Combo: x5 rolls come twice as often.", "tag": "combo", "max": 1, "req": {"dice": 1, "lucky": 1}},
 }
 
 const WPN_WORDS := {"straight": "forward guns", "spread": "spread guns", "wave": "wave guns", "homing": "homing guns",
@@ -72,9 +81,16 @@ static func offer(have: Dictionary, wpn_kind: String, faction: String, pilot: St
 			continue
 		if id == "knock_off" and have.is_empty():
 			continue
+		if c.has("req"):
+			var ok := true
+			for rk in c.req:
+				if int(have.get(rk, 0)) < int(c.req[rk]): ok = false
+			if not ok:
+				continue
 		var tag: String = c.tag
 		var w := 0.0
 		if tag == "any": w = 1.0
+		elif tag == "combo": w = 5.0
 		elif tag == "wpn:" + wpn_kind: w = 3.5
 		elif tag == "fac:" + faction: w = 3.0
 		elif tag == "pilot:" + pilot: w = 3.0
@@ -97,6 +113,10 @@ static func offer(have: Dictionary, wpn_kind: String, faction: String, pilot: St
 static func why(id: String, pilot_names: Dictionary, gear_names: Dictionary, faction_names: Dictionary) -> String:
 	var tag: String = CARDS[id].tag
 	if tag == "any": return "Any ship"
+	if tag == "combo":
+		var parts := []
+		for rk in CARDS[id].req: parts.append(String(CARDS[rk].name))
+		return "Combo of " + " + ".join(parts)
 	var k := tag.substr(tag.find(":") + 1)
 	if tag.begins_with("wpn:"): return "For your " + String(WPN_WORDS.get(k, k))
 	if tag.begins_with("fac:"): return String(faction_names.get(k, k)) + " hull"
