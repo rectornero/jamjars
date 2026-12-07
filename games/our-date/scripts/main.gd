@@ -11,6 +11,7 @@ const LightsOut := preload("res://scripts/lights_out.gd")
 const Closer := preload("res://scripts/closer.gd")
 const LN := preload("res://scripts/last_night.gd")
 const LogBook := preload("res://scripts/log_book.gd")
+const Warm := preload("res://scripts/warm/warm.gd")  # warm UI facade (scripts/warm/, see WARM-UI.md)
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -52,7 +53,8 @@ var _finale_choice := ""
 var _box: Control
 var _name_lbl: Label
 var _text_lbl: RichTextLabel
-var _figure: TextureRect
+var _figure: Control
+var warm
 var _choices: VBoxContainer
 var _waiting_choice := false
 var _replay := false
@@ -76,6 +78,9 @@ func _ready() -> void:
 	gacha.from_dict(save.get("gacha", {}))
 	music = AudioStreamPlayer.new()
 	add_child(music)
+	warm = Warm.new()
+	warm.main = self
+	add_child(warm)
 	_apply_volume()
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -526,28 +531,8 @@ func _show_note(id: String, k: int) -> void:
 	read.append("%s_%d" % [id, k])
 	save["notes_read"] = read
 	_save()
-	var shade := ColorRect.new()
-	shade.color = Color(C_NIGHT, 0.8)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(shade)
-	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(cc)
-	var p := PanelContainer.new()
-	var sb := _panel_box(C_PAPER, 6, Color(D.CAST[id].color))
-	sb.content_margin_left = 40; sb.content_margin_right = 40; sb.content_margin_top = 30; sb.content_margin_bottom = 24
-	p.add_theme_stylebox_override("panel", sb)
-	p.rotation_degrees = 0.0 if _reduced() else -1.5
-	cc.add_child(p)
-	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(560, 0)
-	v.add_theme_constant_override("separation", 14)
-	p.add_child(v)
-	v.add_child(_label("For %s" % _pname(), 26, f_hand, C_ROSE.darkened(0.2)))
-	v.add_child(_label(_txt(D.notes(id)[k]), 30, f_hand, C_INK))
-	var close := func():
-		_pick_date()
-	v.add_child(_button("Keep it", close, true, 18))
+	# a sealed, handwritten note: break the wax heart, it writes itself
+	warm.note(root, "For %s" % _pname(), _txt(D.notes(id)[k]), Color(D.CAST[id].color), _pick_date)
 
 
 func _next_title(id: String) -> String:
@@ -680,12 +665,7 @@ func _build_date_screen() -> void:
 	_clear()
 	_music("date")
 	_bg(D.PLACES[_place].bg, 0.1)
-	_figure = TextureRect.new()
-	_figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_figure.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_figure.position = Vector2(700, 40)
-	_figure.size = Vector2(420, 720)
-	root.add_child(_figure)
+	_figure = warm.build_date(root, _date_id, float(hearts(_date_id)) / float(D.FINALE_HEARTS))
 	_set_mood("neutral")
 	var title := _label("%s  ·  %s" % [D.CAST[_date_id].name, _scene.title], 20, f_title, C_PAPER)
 	title.position = Vector2(30, 20)
@@ -724,11 +704,7 @@ func _build_date_screen() -> void:
 	var hint := _label("click, Space or Enter", 12, f_body, Color(C_INK, 0.5))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(hint)
-	_choices = VBoxContainer.new()
-	_choices.add_theme_constant_override("separation", 10)
-	_choices.position = Vector2(80, 150)
-	_choices.size = Vector2(620, 300)
-	root.add_child(_choices)
+	_choices = warm.make_choices(root)
 	var skip := _button("Leave the date", _leave_date, false, 14)
 	skip.position = Vector2(1100, 16)
 	root.add_child(skip)
@@ -738,7 +714,7 @@ func _set_mood(m: String) -> void:
 	var p := "res://assets/figures/%s_%s.png" % [_date_id, m]
 	if not ResourceLoader.exists(p):
 		p = "res://assets/figures/%s_neutral.png" % _date_id
-	_figure.texture = load(p)
+	warm.set_mood(p, m)
 	if not _reduced():
 		_figure.modulate = Color(1, 1, 1, 0.75)
 		create_tween().tween_property(_figure, "modulate", Color.WHITE, 0.18)
@@ -805,6 +781,7 @@ func _add_hearts(n: int, why := "") -> void:
 	if n <= 0 or _replay:
 		return
 	_gained += n
+	warm.hearts(n)
 	save.hearts[_date_id] = hearts(_date_id) + n
 	var hr = root.get_node_or_null("HeartsRow")
 	if hr:
@@ -828,16 +805,9 @@ func _show_choices(opts: Array) -> void:
 	_waiting_choice = true
 	_name_lbl.text = _pname()
 	_text_lbl.text = "[i]What do you do?[/i]"
-	for c in _choices.get_children():
-		c.queue_free()
 	var order := opts.duplicate()
 	order.shuffle()  # the warmest answer isn't always first
-	for o in order:
-		var b := _button(_txt(o[0]), func(): _choose(o), false, 19)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(600, 0)
-		_choices.add_child(b)
+	warm.show_choices(order, _choose)  # paper cards: tap, hold or drag closer
 
 
 func _choose(o: Array) -> void:
