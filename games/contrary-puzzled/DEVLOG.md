@@ -40,3 +40,6 @@
 ## v1.1 (7 Dec 2026, ~17:10 UTC)
 - Wellbreaker's Night: a 3-room chapter after the homecoming (Lights Out 17, The Moth Problem 25, Bugs After Dark 25). Second hero, flipped fear: Wellbreaker ignores small things but won't stand anywhere without a lit lamp within 2 squares; a moth sitting beside a lamp smothers it, so moths become the enemy and jars the cure. Rules flag `dark` set by the W legend; the solver, hint, ghost and generator work unchanged. Darkness drawn over unlit squares; rule card, Field Notes entry, own refusal lines, Dawn scene.
 - 29 rooms. Road map fits 29.
+
+## v1.2 (7 Dec 2026, ~17:15 UTC)
+- Accessibility: "Story scenes: skipped" (rule cards still show) and "Fear zones at start" in Settings; settings page laid out wide so Back is never pushed off screen.

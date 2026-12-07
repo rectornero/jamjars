@@ -66,6 +66,8 @@ func _run() -> void:
 			await _shot("room%02d" % (i + 1))
 	main.show_ending()
 	await _shot("ending")
+	main.show_settings()
+	await _shot("settings")
 	main.show_dreams("TITHE")
 	await _shot("dreams")
 	main._start_dream("TITHE")

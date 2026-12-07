@@ -394,6 +394,12 @@ func show_road() -> void:
 # ---------------- dialogue ----------------
 
 func _talk(lines: Array, done: Callable) -> void:
+	if save.get("skip_story", false):
+		# rule cards still show: they are how the game teaches
+		lines = lines.filter(func(ln): return ln[0] == "rule")
+		if lines.is_empty():
+			done.call()
+			return
 	screen = "talk"
 	_dialog = lines.duplicate()
 	_dialog_done = done
@@ -482,6 +488,7 @@ func start_room(i: int, with_intro := false) -> void:
 	view.position = Vector2(16, 72)
 	view.size = Vector2(1248, 560)
 	view.look = save.look
+	view.show_fear = save.get("fear_default", true)
 	view.reduce_motion = settings.get_value("reduce_motion")
 	view.high_contrast = settings.get_value("high_contrast")
 	root.add_child(view)
@@ -1009,8 +1016,9 @@ func show_settings() -> void:
 	_bg(Color("#e9dcf2"))
 	_label(root, "Settings", 48, INK, true).position = Vector2(60, 24)
 	var col := VBoxContainer.new()
-	col.position = Vector2(60, 120)
-	col.add_theme_constant_override("separation", 10)
+	col.position = Vector2(60, 100)
+	col.custom_minimum_size = Vector2(760, 0)
+	col.add_theme_constant_override("separation", 7)
 	root.add_child(col)
 	var ts: float = settings.get_value("text_scale")
 	_button(col, "Text size: %d%%" % int(ts * 100), func(): settings.set_value("text_scale", {1.0: 1.25, 1.25: 1.5}.get(ts, 1.0)); show_settings())
@@ -1020,6 +1028,8 @@ func show_settings() -> void:
 	_button(col, "Volume: %d%%" % int(round(mv * 100)), func(): settings.set_value("master_volume", fmod(snappedf(mv + 0.2, 0.2), 1.2)); show_settings())
 	var muv: float = settings.get_value("music_volume")
 	_button(col, "Music: %d%%" % int(round(muv * 100)), func(): settings.set_value("music_volume", fmod(snappedf(muv + 0.2, 0.2), 1.2)); show_settings())
+	_button(col, "Story scenes: " + ("skipped (rule cards stay)" if save.get("skip_story", false) else "on"), func(): save["skip_story"] = not save.get("skip_story", false); _save(); show_settings())
+	_button(col, "Fear zones at start: " + ("on" if save.get("fear_default", true) else "off"), func(): save["fear_default"] = not save.get("fear_default", true); _save(); show_settings())
 	_label(col, "Odds are always shown on every banner. That one isn't a setting.", 18, Color("#5a4466"))
 	_label(col, "No timers anywhere. Undo is free. Hint (H) shows the next step of a real solution.", 18, Color("#5a4466"))
 	_button(col, "Back", show_title)
