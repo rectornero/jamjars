@@ -360,7 +360,7 @@ func _next_line() -> void:
 	if CAST.has(ln[0]):
 		var c: Array = CAST[ln[0]]
 		var t := TextureRect.new()
-		t.texture = PX.hero(ln[0] == "hornwall", c[0], c[1], c[2]) if ln[0] != "hornwall" else PX.hero(true, save.look.plate, save.look.cape, save.look.horns)
+		t.texture = PX.cast(ln[0], c[0], c[1], c[2]) if ln[0] != "hornwall" else PX.hero(true, save.look.plate, save.look.cape, save.look.horns)
 		t.custom_minimum_size = Vector2(16, 16) * 20
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

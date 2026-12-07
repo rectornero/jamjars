@@ -239,6 +239,30 @@ const HORNS := {
 	"ladybug": ["c2243b", "1d1024"],
 }
 
+# Overlays that turn Hornwall's sprite into the other Skulled Ones (drawn on top; '.' keeps what is under).
+const CAST_OVERLAY := {
+	"vex": [  # Sister Vex: a mint veil over the horns
+		"................", "....MMMMMMMM....", "...MmmmmmmmmM...", "..MmmkkkkkkmmM..",
+		"..Mm.kwwwwk.mM..", "..Mm........mM..", "..M..........M..", "................",
+		"................", "................", "................", "................",
+		"................", "................", "................", "................"],
+	"grimgor": [  # Grimgor the Hoarder: one broken horn, a sack on his back
+		"..........kkkk..", "..........k..k..", "..............k.", "................",
+		"................", "................", "................", "................",
+		"................", "................", "bBb.............", "bbbB............",
+		"bbbB............", "bbBB............", "................", "................"],
+	"vorga": [  # Mother Vorga: a bone crown and a dark hood
+		"....y.y..y.y....", "....yyyyyyyy....", "..ss.......ss...", ".ss..........ss.",
+		".s............s.", ".s............s.", ".s............s.", "................",
+		"................", "................", "................", "................",
+		"................", "................", "................", "................"],
+	"wellbreaker": [  # Wellbreaker: a scar across one eye and a notched horn
+		"................", "................", "................", "................",
+		"..........r.....", ".........r......", "........r.......", "................",
+		"................", "................", "................", "................",
+		"................", "................", "................", "................"],
+}
+
 static var _cache := {}
 
 
@@ -265,6 +289,28 @@ static func hero_swaps(plate: String, cape: String, horns: String) -> Dictionary
 	var c: Array = CAPES.get(cape, CAPES.default)
 	var h: Array = HORNS.get(horns, HORNS.default)
 	return {"a": p[0], "A": p[1], "q": p[2], "c": c[0], "C": c[1], "h": h[0], "H": h[1]}
+
+
+static func cast(who: String, plate: String, cape: String, horns: String) -> ImageTexture:
+	var key := "cast:" + who + plate + cape + horns
+	if _cache.has(key):
+		return _cache[key]
+	var img: Image = hero(false, plate, cape, horns).get_image()
+	img = img.duplicate()
+	var ov: Array = CAST_OVERLAY.get(who, [])
+	for y in ov.size():
+		var row: String = ov[y]
+		for x in mini(16, row.length()):
+			var ch := row[x]
+			if ch == ".":
+				continue
+			if ch == "k" and who == "grimgor":
+				img.set_pixel(x, y, Color(0, 0, 0, 0))  # the broken horn tip is gone
+				continue
+			img.set_pixel(x, y, Color(PAL.get(ch, "ff00ff")))
+	var t := ImageTexture.create_from_image(img)
+	_cache[key] = t
+	return t
 
 
 static func hero(scared: bool, plate := "default", cape := "default", horns := "default") -> ImageTexture:
