@@ -11,6 +11,8 @@ const LightsOut := preload("res://scripts/lights_out.gd")
 const Closer := preload("res://scripts/closer.gd")
 const LN := preload("res://scripts/last_night.gd")
 const LogBook := preload("res://scripts/log_book.gd")
+const N := preload("res://scripts/needs.gd")
+const WarmNight := preload("res://scripts/warm_night.gd")
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -58,6 +60,7 @@ var _waiting_choice := false
 var _replay := false
 var _mini_title := ""
 var _last_key := ""
+var _kind := ""   # route, quiet, epilogue, friends, help, rest, night
 var _new_leave_armed := false
 
 
@@ -497,9 +500,15 @@ func _date_card(id: String) -> Control:
 	v.add_child(fig)
 	v.add_child(_label(c.name, 26, f_title, C_INK))
 	v.add_child(_label(c.title, 15, f_body, Color(c.color).darkened(0.35)))
-	var pitch := _label(c.pitch, 14, f_body, C_INK)
-	pitch.custom_minimum_size = Vector2(250, 0)
-	v.add_child(pitch)
+	var big: bool = float(settings.get_value("text_scale")) > 1.01
+	if not big:   # QA: at larger text the pitch pushes the buttons off screen; it stays as a tooltip
+		var pitch := _label(c.pitch, 14, f_body, C_INK)
+		pitch.custom_minimum_size = Vector2(250, 0)
+		v.add_child(pitch)
+	else:
+		p.tooltip_text = c.pitch
+		fig.custom_minimum_size = Vector2(250, 150 if float(settings.get_value("text_scale")) < 1.3 else 96)
+	p.clip_contents = true
 	v.add_child(_hearts_row(id))
 	var st := step(id)
 	var ended: String = save.ended.get(id, "")
@@ -553,7 +562,7 @@ func _show_note(id: String, k: int) -> void:
 func _next_title(id: String) -> String:
 	var r: Array = D.route(id)
 	var st := step(id)
-	if st == r.size() and save.ended.get(id, "") != "friends":
+	if st == r.size() and save.ended.get(id, "") == "stay":
 		return D.epilogue(id).title + " (together)"
 	if st > r.size():
 		return "another evening"
@@ -581,36 +590,133 @@ func _pick_place(id: String) -> void:
 	_date_id = id
 	_clear()
 	var c: Dictionary = D.CAST[id]
-	_bg(c.banner, 0.55)
-	var head := _label("Where will you take %s tonight?" % c.name, 28, f_title, C_PAPER)
-	head.position = Vector2(40, 30)
-	head.size = Vector2(1200, 40)
+	var E = D.EXTRA[id]
+	_bg(c.banner, 0.6)
+	var head := _label("An evening with %s. What will you do?" % c.name, 28, f_title, C_PAPER)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.position = Vector2(40, 22)
 	root.add_child(head)
+	var scr := ScrollContainer.new()
+	scr.position = Vector2(40, 72)
+	scr.size = Vector2(590, 600)
+	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scr)
 	var v := VBoxContainer.new()
-	v.position = Vector2(40, 100)
-	v.size = Vector2(560, 500)
-	v.add_theme_constant_override("separation", 10)
-	root.add_child(v)
+	v.custom_minimum_size = Vector2(570, 0)
+	v.add_theme_constant_override("separation", 7)
+	scr.add_child(v)
+	v.add_child(_label("Take %s out (a date)" % c.name, 18, f_title, C_GOLD))
+	var places := HFlowContainer.new()
+	places.add_theme_constant_override("h_separation", 8)
+	places.add_theme_constant_override("v_separation", 8)
+	places.custom_minimum_size = Vector2(570, 0)
+	v.add_child(places)
 	for pid in D.PLACE_ORDER:
 		var pl: Dictionary = D.PLACES[pid]
 		var fav: bool = c.fav == pid
-		var t: String = pl.name + ("   ♥ favourite" if fav else "")
-		var b := _button(t, func(): _start_date(id, pid), fav, 20)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.tooltip_text = pl.line
-		v.add_child(b)
-		var l := _label(pl.line, 14, f_hand, C_PAPER)
-		v.add_child(l)
+		var b := _button(pl.name + (" ♥" if fav else ""), func(): _start_date(id, pid), fav, 17)
+		b.tooltip_text = pl.line + ("  (their favourite: +1 heart)" if fav else "")
+		places.add_child(b)
+	v.add_child(_label("Look after them", 18, f_title, C_GOLD))
+	var hb := _button("Help: %s" % E.CARE.help.title, func(): _start_care(id, "help"), false, 17)
+	hb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hb.tooltip_text = "Raises their own needs a lot. Closeness a little."
+	v.add_child(hb)
+	var rb := _button("Let them rest: %s" % E.CARE.rest.title, func(): _start_care(id, "rest"), false, 17)
+	rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rb.tooltip_text = "Raises their rest a lot. Closeness a little."
+	v.add_child(rb)
 	var mi: Array = MINI[id]
-	var used: bool = int(save.mg.get(id, -1)) == step(id)
-	var mb := _button(("Or do something together: %s" % mi[1]) if not used else "You've already done %s this week. Ask again after your next date." % mi[0], func(): _minigame(id), false, 18)
+	var used: bool = int(save.mg.get(id, -1)) == step(id) and step(id) < D.route(id).size()
+	var mb := _button(("Do something together: %s" % mi[1]) if not used else "Already played %s this week. Ask again after your next date." % mi[0], func(): _minigame(id), false, 17)
 	mb.disabled = used
 	mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(_label(" ", 6))
 	v.add_child(mb)
+	v.add_child(_label("Together", 18, f_title, C_GOLD))
+	var g: Dictionary = N.gate(id, save)
+	var nb := _button("Spend the night together (%d so far)" % int(save.get("nights", {}).get(id, 0)) if g.open else "Spend the night together: not tonight", func(): _start_night(id), g.open, 18)
+	nb.disabled = not g.open
+	nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	v.add_child(nb)
+	for l in g.lines:
+		var ll := _label(("✓ " if l[1] else "○ ") + String(l[0]), 14, f_hand, Color(C_PAPER, 0.95) if l[1] else C_SOFT)
+		ll.custom_minimum_size = Vector2(560, 0)
+		v.add_child(ll)
+	# their life, on the right
+	var lp := "res://scripts/warm/life_%s.gd" % id
+	if ResourceLoader.exists(lp):
+		var panel = load(lp).new()
+		panel.position = Vector2(650, 70)
+		panel.size = Vector2(590, 590)
+		panel.setup(id, N.get_needs(save, id), N.defs(id), g)
+		root.add_child(panel)
+	else:
+		_needs_panel(id, Vector2(660, 80))
 	var back := _button("Ask someone else", _pick_date, false, 16)
-	back.position = Vector2(40, 660)
+	back.position = Vector2(40, 680)
 	root.add_child(back)
+
+
+func _needs_panel(id: String, at: Vector2) -> void:
+	## Fallback life panel: their needs as warm bars, with what each means in their life.
+	var pc := PanelContainer.new()
+	pc.position = at
+	pc.custom_minimum_size = Vector2(570, 0)
+	pc.add_theme_stylebox_override("panel", _panel_box(Color(C_PAPER, 0.92), 14, Color(D.CAST[id].color)))
+	root.add_child(pc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	pc.add_child(v)
+	v.add_child(_label("%s's life this week" % D.CAST[id].name, 22, f_title, C_INK))
+	var nd: Dictionary = N.get_needs(save, id)
+	for n in N.defs(id):
+		var val := int(nd.get(n.key, N.START))
+		v.add_child(_label("%s%s" % [n.label, "  (everyone)" if n.shared else ""], 17, f_body, C_INK))
+		var bar := ProgressBar.new()
+		bar.max_value = 100
+		bar.value = val
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(530, 14)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color(D.CAST[id].color)
+		fill.set_corner_radius_all(7)
+		var bgs := StyleBoxFlat.new()
+		bgs.bg_color = Color(C_INK, 0.12)
+		bgs.set_corner_radius_all(7)
+		bar.add_theme_stylebox_override("fill", fill)
+		bar.add_theme_stylebox_override("background", bgs)
+		v.add_child(bar)
+		v.add_child(_label(String(n.get("blurb", "")), 14, f_hand, Color(C_INK, 0.7)))
+	v.add_child(_label("One evening, one person. Whoever you don't see tonight gets a little more tired and a little lonelier.", 14, f_hand, C_ROSE.darkened(0.3)))
+
+
+func _start_care(id: String, which: String) -> void:
+	_date_id = id
+	_place = D.CAST[id].fav
+	_gained = 0
+	_finale_choice = ""
+	_kind = which
+	_scene = D.EXTRA[id].CARE[which]
+	_queue = _scene.steps.duplicate()
+	_build_date_screen()
+	_advance()
+
+
+func _start_night(id: String) -> void:
+	_date_id = id
+	_place = "hall" if id == "aria" else D.CAST[id].fav
+	_gained = 0
+	_finale_choice = ""
+	_kind = "night"
+	var ask: Array = D.EXTRA[id].ASK_NIGHT.duplicate(true)
+	for st in ask:
+		if st[0] == "c":
+			for o in st[1]:
+				o[1] = 0   # the night itself is the bond; asking can't be farmed for hearts
+	_scene = {"title": "A night together", "steps": ask + [["night"]]}
+	_queue = _scene.steps.duplicate()
+	_build_date_screen()
+	_advance()
 
 
 # --- Together (minigames) ---------------------------------------------------
@@ -639,6 +745,7 @@ func _mini_done(id: String, score: int) -> void:
 	save.mg[id] = step(id)
 	_gained = clampi(score, 0, 3)
 	save.hearts[id] = hearts(id) + _gained
+	N.evening(save, id, "game")
 	save.evenings = int(save.evenings) + 1
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
@@ -657,15 +764,20 @@ func _start_date(id: String, place: String) -> void:
 	var r: Array = D.route(id)
 	var st := step(id)
 	var ended: String = save.ended.get(id, "")
-	if st < r.size() and r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS:
+	var fav_bonus: int = D.FAV_BONUS if D.CAST[id].fav == place else 0
+	if st < r.size() and r[st].get("finale", false) and hearts(id) + fav_bonus < D.FINALE_HEARTS:
 		_scene = D.EXTRA[id].FRIENDS
 		_finale_choice = "friends"
+		_kind = "friends"
 	elif st < r.size():
 		_scene = r[st]
-	elif st == r.size() and ended != "friends":
+		_kind = "route"
+	elif st == r.size() and ended == "stay":
 		_scene = D.epilogue(id)
+		_kind = "epilogue"
 	else:
 		_scene = D.QUIET_EVENING
+		_kind = "quiet"
 	_queue = []
 	_queue.append(["n", D.PLACES[place].line])
 	_queue.append(["s", "neutral", D.PLACE_LINES[id][place]])
@@ -786,6 +898,8 @@ func _advance() -> void:
 		"heart":
 			_add_hearts(int(st[1]), "Favourite place")
 			_advance()
+		"night":
+			_closer()
 		"c":
 			_show_choices(st[1])
 		"stay":
@@ -899,13 +1013,26 @@ func _closer() -> void:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(c)
 	c.finished.connect(_lights_out)
+	c.declined.connect(_declined)
+
+
+## "Not tonight after all": always allowed, never costs a heart.
+func _declined() -> void:
+	_build_date_screen()
+	if _kind == "night":
+		_kind = "declined"
+		_queue = [["s", "neutral", "Another night, then. I'd like that. ...Stay for one more cup? Just the cup."], ["n", "You stay for the cup. It's a very good cup."]]
+	else:
+		_finale_choice = "door"
+		_queue = _scene.door.duplicate()
+	_advance()
 
 
 func _lights_out() -> void:
 	_clear()
 	_box = null
 	_music("night")
-	var lo := LightsOut.new()
+	var lo := WarmNight.new()
 	lo.reduced = _reduced()
 	lo.who = D.CAST[_date_id].name
 	lo.who_id = _date_id
@@ -916,6 +1043,12 @@ func _lights_out() -> void:
 	root.add_child(lo)
 	lo.finished.connect(func():
 		_build_date_screen()
+		if _kind == "night":
+			var ns: Array = D.EXTRA[_date_id].NIGHTS
+			var cnt := int(save.get("nights", {}).get(_date_id, 0))
+			_queue = (ns[cnt % ns.size()] as Array).duplicate()
+			_advance()
+			return
 		var tn := tone(_date_id)
 		if _replay:
 			var ek: String = save.ending.get(_date_id, "stay_tender")
@@ -928,6 +1061,9 @@ func _lights_out() -> void:
 func _leave_date() -> void:
 	_box = null
 	_last_key = ""
+	if not _replay and _gained > 0:
+		save.hearts[_date_id] = max(0, hearts(_date_id) - _gained)   # QA: leaving a date keeps no hearts
+		_gained = 0
 	_waiting_choice = false
 	if _replay:
 		_replay = false
@@ -948,7 +1084,15 @@ func _end_date() -> void:
 	var id := _date_id
 	var r: Array = D.route(id)
 	var st := step(id)
-	var was_route := _scene != D.QUIET_EVENING
+	var was_route := _kind in ["route", "friends", "epilogue"]
+	var act: String = {"help": "help", "rest": "rest", "night": "night", "declined": "declined"}.get(_kind, "date")
+	if _kind == "night":
+		var nn: Dictionary = save.get("nights", {})
+		nn[id] = int(nn.get(id, 0)) + 1
+		save["nights"] = nn
+		save.hearts[id] = hearts(id) + N.NIGHT_HEARTS_GAIN
+		_gained += N.NIGHT_HEARTS_GAIN
+	N.evening(save, id, act)
 	if was_route:
 		save.step[id] = st + 1
 	if _finale_choice != "":
@@ -1010,6 +1154,8 @@ func _result_card(id: String, pc: int) -> void:
 	var c: Dictionary = D.CAST[id]
 	var en := ending_name(id, save.ending.get(id, "")) if _finale_choice != "" else ""
 	var stamp := (_mini_title.to_upper() + ": %d of 3" % _gained) if _mini_title != "" else (en.to_upper() if en != "" else "")
+	if stamp == "" and _kind in ["night", "declined", "help", "rest"]:
+		stamp = {"night": "A NIGHT TOGETHER", "declined": "ANOTHER NIGHT, THEN", "help": "A HELPING HAND", "rest": "TUCKED IN EARLY"}[_kind]
 	if stamp == "":
 		stamp = "STAYED THE NIGHT" if _finale_choice == "stay" else ("GOODNIGHT KISS" if _finale_choice == "door" else ("A LOVELY EVENING" if _gained >= 4 else ("A NICE EVENING" if _gained >= 2 else "A QUIET EVENING")))
 	var what := _mini_title if _mini_title != "" else String(_scene.get("title", "an evening"))

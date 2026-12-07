@@ -168,3 +168,90 @@ const CODAS := {
 
 const NOT_YET := "A Small Heart"
 const FRIENDS_NAME := "The Best Kind"
+
+## Needs shown on her card. "shared" needs drop for both of you.
+const NEEDS := [
+	{"key": "rest", "label": "Rest", "shared": true, "blurb": "Actual sleep. Not 'resting her eyes' over treaty notes."},
+	{"key": "closeness", "label": "Closeness", "shared": true, "blurb": "Somebody who came in for her, not for a pull."},
+	{"key": "timeoff", "label": "Time off", "shared": false, "blurb": "An evening the Hall doesn't get. She is still learning the word no."},
+	{"key": "notes", "label": "Treaty notes", "shared": false, "blurb": "Four hours of Constellation paperwork a night. Caught up means she can sleep."},
+]
+
+## Two evening scenes when you look after her instead of taking her out.
+const CARE := {
+	"help": {"title": "Two pens, one pile", "steps": [
+		["n", "The Summoning Hall, after closing. Aria sits at the front desk behind a stack of treaty notes taller than the stapler."],
+		["s", "bright", "Welcome! ...Sorry. Habit. I'd hug you, but if I move, the pile moves, and if the pile moves, there's a diplomatic incident."],
+		["s", "neutral", "Clause forty. 'The party of the second part shall'... shall what? I've read it six times. It doesn't want to tell me."],
+		["c", [
+			["Take half the pile. 'Show me how you do it'", 1, [
+				["s", "flustered", "You want to do treaty notes. Voluntarily. On purpose. ...Sit here. No, closer. The lamp only reaches this far. That's the only reason."],
+				["n", "She shows you her system. It has colours. The colours have sub-colours. You get the hang of green."]]],
+			["Read clause forty out loud, very dramatically", 1, [
+				["y", "\"The party of the second part shall, upon the third moon, PROVIDE ONE (1) GOAT.\""],
+				["s", "bright", "It does not say goat! ...Oh no. It says goat. It really says goat. Why does it say goat?"]]],
+			["Just bring her a cup of barley", 0, [
+				["s", "neutral", "Thank you. That's very kind. I'll drink it in an hour when it's cold. That's how I like it. That's a lie."]]]]],
+		["n", "An hour later the pile is two piles, and the small one is done. Aria has ink on her cheek. You decide not to mention it yet."],
+		["s", "neutral", "Tomorrow I'm off at six. I asked. Out loud. Martin said 'finally' and put it in the rota before I could take it back."],
+		["s", "flustered", "Is there ink on my face? There's ink on my face. You've been looking at my face for ten minutes."],
+		["n", "You wipe it off with your thumb. She holds very still, like a person who has been told not to scare off a bird."],
+		["s", "dozing", "...Same time tomorrow? Not for the notes. The notes are done. I just want the part where you sit too close."]]},
+	"rest": {"title": "Sit. Stay.", "steps": [
+		["n", "The Galley, late. Aria is wiping a table that is already clean. It is the third time. You count."],
+		["s", "bright", "Welcome! I'm almost done. I just have to wipe this, then restock the barley, then check the banners, then—"],
+		["n", "You take the cloth out of her hand. She looks at her empty hand as if it has betrayed her."],
+		["c", [
+			["Pull out a chair. Point at it. 'Sit'", 1, [
+				["s", "flustered", "You can't just... use the hostess voice on the hostess. That's my voice. ...I'm sitting. Look. I'm sitting so well."]]],
+			["Put a cup of chamomile in front of her. Wilhelm's recipe", 1, [
+				["s", "dozing", "He told you about the honey. Nobody's allowed to know about the honey. ...Oh. Oh, that's good. I'm not getting up now. That's your fault."]]],
+			["Offer to do the banners for her", 0, [
+				["s", "neutral", "That's sweet. You'll hang them wrong, and I'll lie awake. ...Leave them. Just for tonight. They're only banners."]]]]],
+		["s", "neutral", "Nobody makes me sit. Every chair in the Hall, I've pulled out for somebody else. Never once for me."],
+		["n", "Halfway through the cup she leans her head on your shoulder. Two minutes later the cup is tilting. You take it before it spills."],
+		["s", "dozing", "I'm not asleep. I'm reviewing your shoulder. Five stars. Very professional shoulder."],
+		["y", "Bed. Now. I'll see myself out."],
+		["s", "flustered", "You're leaving early? On purpose? So I can sleep? ...That's the most romantic thing anyone's ever done to me, and you're not even kissing me."],
+		["n", "So you kiss her forehead, once, and go. Behind you, for the first time in living memory, the Galley lights go out before midnight."]]},
+}
+
+## The lead-in when you both decide to spend the night (any night, not just the first).
+const ASK_NIGHT := [
+	["n", "The Hall is closed. The little room behind it has its sign up already. She hung it before she asked. She noticed you noticing."],
+	["s", "flustered", "I'm going to ask the way I practise. Fast, before I schedule it. ...Stay tonight?"],
+	["y", "I was hoping you'd ask."],
+	["s", "bright", "You were hoping! You could have said! I wrote three versions of that sentence and used the shortest one!"],
+	["n", "She takes your hand and walks you in backwards, so she can watch your face the whole way, and kicks the door shut with one bare heel."],
+]
+
+## Mornings after, for nights together after the first.
+const NIGHTS := [
+	[
+		["n", "Morning. Six fifteen by her body clock, which is never wrong. She doesn't get up. She lies there, very visibly not getting up."],
+		["s", "dozing", "I'm practising. Lying here. Doing nothing. I'm on minute twelve. It's going terribly. Hold me down."],
+		["n", "You do. She makes a satisfied little noise and plants her cold feet on your shins like she's signing a treaty."],
+		["s", "flustered", "Clause one. The party of the second part shall stay exactly there. ...No goat required."],
+	],
+	[
+		["n", "You wake to the smell of barley. Two mismatched cups on the shelf. Aria is back in bed in your shirt, writing on the clipboard."],
+		["s", "bright", "Don't look. It's a list. It's private. ...Fine. It's called 'Things {name} does in their sleep'. It's up to nine."],
+		["y", "Nine?"],
+		["s", "flustered", "Number four is 'says my name'. Number nine is 'steals the good pillow and then apologises to it'. I'm keeping both. Forever."],
+	],
+	[
+		["n", "Someone knocks on the Hall door. Then knocks again. Aria pulls the blanket over both your heads like it's soundproof."],
+		["s", "neutral", "That's Zephir. He wants a pull. The sign says closed. He can read. I taught him to read the sign."],
+		["n", "The knocking stops. Something taps on the little window instead. The Pigeon. Of course it's the Pigeon."],
+		["s", "dozing", "Nobody gets a welcome this morning. Not Zephir. Not the Pigeon. ...You can have one. Quietly. Welcome. Stay till nine."],
+	],
+]
+
+## Why tonight isn't the night, when a need is low (or the hearts aren't there yet).
+const NOT_TONIGHT := {
+	"rest": "Aria yawns so hard mid-sentence she has to start the sentence over. \"I want to. I'd fall asleep on you halfway through the asking. Tuck me in instead?\"",
+	"closeness": "\"I've smiled at four hundred people today and I haven't really seen you once. Sit with me first. Tonight I just want to hold your hand like a person, not a contract.\"",
+	"timeoff": "\"I'm on the early shift. If you stay, I'll lie awake doing the arithmetic. Ask me again on a night I said no to somebody else.\"",
+	"notes": "She glances at the stack of treaty notes on her desk, then at you, with real regret. \"If I close that door with these out here, I'll be thinking about clause forty. You deserve all of me. Not most of me.\"",
+	"hearts": "\"I like you. I like you a lot. But I want to know how you take your barley before I know how you take up a pillow. Next time. Ask again next time.\"",
+}
