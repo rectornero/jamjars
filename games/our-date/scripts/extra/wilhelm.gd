@@ -334,6 +334,7 @@ const ASKS_MORE := [
 				["s", "flustered", "Crooked. Perfect. That's my favourite one now. Don't tell the others."]]],
 			["Hum the kettle song at him", 0, [
 				["s", "bright", "That's not how it goes! It goes— no, that is how it goes. Oh no. We have a song. We have a kettle song."]]]]],
+		["s", "neutral", "I always thought people only left marks. Scars, dents, a bad knee. You're the first person who's changed me and it hasn't hurt once."],
 		["y", "Tonight's small good thing: I'm staying."],
 		["n", "He taps the door frame twice, one for each of you, and the lamp goes out on a door full of small good things."],
 	],
@@ -347,6 +348,7 @@ const ASKS_MORE := [
 			["Ask her for embarrassing stories", 0, [
 				["n", "Bettina cackles. She has three ready. The best involves a goose, a moat and a nineteen-year-old Wilhelm in a felt dragon suit."],
 				["s", "flustered", "The goose started it. I want that on record. ...She likes you. She only tells the goose one to people she likes."]]]]],
+		["s", "neutral", "Nobody from before has ever met anybody from after. I kept the two halves of my life in separate crates. You're the first thing that's in both."],
 		["y", "Your turn next. You have to meet my people."],
 		["s", "bright", "Yes. Please. All of them. Tell me their names tonight and I'll know them by morning. I'll bring chamomile when I meet them. And a small, very respectful table."],
 		["n", "You walk back to his cabin together, naming them one by one, and he's still murmuring them under his breath when he falls asleep beside you, learning them by heart."],
@@ -365,6 +367,20 @@ const ASKS_MORE := [
 		["n", "He leaves the wrench on the crate, for once, and walks you back with both hands free. One of them is holding yours."],
 	],
 	[
+		["n", "The Galley. Two cups, as always. Between them sits a lumpy parcel wrapped in clean cargo cloth and tied, unmistakably, with fuse wire."],
+		["s", "flustered", "For you. Open it before I lose my nerve. I broke four needles. I've only ever given people big things. This is the first thing I've ever made just to be kept."],
+		["n", "Inside is a small felt dragon, sewn with huge, careful stitches, its two button eyes not quite matching. A twin for the one in his pocket."],
+		["c", [
+			["Introduce it to his dragon", 0, [
+				["n", "His own dragon is out of his breast pocket at once. The two of them touch noses on the galley table."],
+				["s", "bright", "Look. They get on. I was worried. Mine's been on its own since the puppet show. It's very shy. It gets that from me."]]],
+			["Ask what its first line is", 0, [
+				["s", "flustered", "Its first line. Ahem. 'WHO DARES WAKE ME. Oh. It's you. Come in, I made tea.' ...It's a softer dragon than mine. It knows who it's for."]]]]],
+		["s", "neutral", "You asked where I'd put the happy. I think I sewed some of it in. Every stitch, I was thinking: this one stays. This one doesn't get left behind."],
+		["y", "Stay tonight. They shouldn't have to sleep apart. Neither should we."],
+		["n", "He sets the two dragons on the shelf by his bed and turns the lamp down. The last thing you see is two felt noses, touching, keeping watch."],
+	],
+	[
 		["n", "Wilhelm's cabin. The bed is covered in graph paper, and every sheet is the same little house, drawn over and over in carpenter's pencil with enormous care."],
 		["s", "flustered", "Don't look yet! ...Alright, look. It's a plan. For after the voyage. A place. Our place, if you'd like one. It's only pencil. Pencil rubs out."],
 		["s", "bright", "Door frames tall enough that I don't apologise to them. A shelf low enough for you to reach the cups. A workbench. A perch for the Pigeon, far from the bed. Two hooks. I measured your coat."],
@@ -376,19 +392,6 @@ const ASKS_MORE := [
 				["s", "bright", "Ha! I knew you'd ask. There. Right in the middle. Every room leads to the table. The table started all this. It gets the best spot."]]]]],
 		["y", "Don't rub out a single line. Now clear the bed. I'm staying."],
 		["n", "He moves the plans to the shelf one careful sheet at a time, grinning the whole while, and the little house keeps watch over you both all night."],
-	],
-	[
-		["n", "The Galley. Two cups, as always. Between them sits a lumpy parcel wrapped in clean cargo cloth and tied, unmistakably, with fuse wire."],
-		["s", "flustered", "For you. Open it before I lose my nerve. I broke four needles. I've only ever given people big things. This is the first thing I've ever made just to be kept."],
-		["n", "Inside is a small felt dragon, sewn with huge, careful stitches, its two button eyes not quite matching. A twin for the one in his pocket."],
-		["c", [
-			["Introduce it to his dragon", 0, [
-				["n", "His own dragon is out of his breast pocket at once. The two of them touch noses on the galley table."],
-				["s", "bright", "Look. They get on. I was worried. Mine's been on its own since the puppet show. It's very shy. It gets that from me."]]],
-			["Ask what its first line is", 0, [
-				["s", "flustered", "Its first line. Ahem. 'WHO DARES WAKE ME. Oh. It's you. Come in, I made tea.' ...It's a softer dragon than mine. It knows who it's for."]]]]],
-		["y", "Stay tonight. They shouldn't have to sleep apart. Neither should we."],
-		["n", "He sets the two dragons on the shelf by his bed and turns the lamp down. The last thing you see is two felt noses, touching, keeping watch."],
 	],
 	[
 		["n", "The Galley, late. Wilhelm has his back to you, warming the pot and humming the kettle song."],
