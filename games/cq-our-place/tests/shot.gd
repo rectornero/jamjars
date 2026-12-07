@@ -58,7 +58,7 @@ func _run() -> void:
 	m.room = "ourplace"
 	m.show_ship()
 	await _snap("08_ourplace")
-	m.show_bonds()
+	m.st.talks_done["laura"] = 2; m.st.talks_done["mara"] = 5; m.st.warmth["mara"] = 30; m.show_bonds()
 	await _snap("09_bonds")
 	m.show_evening_end()
 	await _snap("10_evening")

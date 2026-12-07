@@ -9,8 +9,8 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 ## Scope (JJ rule)
 
 - **Nero, 2026-12-07:** focused scope; grow only if it succeeds.
-- *Provisional:* six crew (Nero, Laura, Charlotte, Aria, Zephir, Lucene: the first team plus the Charlotte/Lucene pair). Mara and Matilda are cut out and ready in `assets/crew` but have no talks yet. Rivals (Alfred's party) parked.
-- *Provisional:* 4 story talks + 1 last visit per crew member (24 talks + 6 visits), 10 questions about the player, small talk between stories.
+- *Provisional:* eight crew: Nero, Laura, Charlotte, Aria (the first team), Zephir, Lucene, Mara, Matilda. Rivals (Alfred's party) and Wilhelm/Martin parked.
+- *Provisional:* 4 story talks + 1 last visit per crew member (32 talks + 8 visits), 10 questions about the player, small talk between stories.
 - Cut for now: voice, music per room, choosing where decor sits, photo mode, more crew, romance (that's "Our Date", a separate jar).
 
 ## Core loop (provisional)
@@ -18,13 +18,13 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 - An **evening** is a turn the player ends ("Turn in for the night"). Three seats per evening. No real clock anywhere.
 - Crew move between six rooms by evening number (`SCHEDULE` in data.gd), so each evening has a different mix.
 - A **story talk**: hello, maybe a memory, the story, then *How do you listen?* (Ask more / Share something of yours / Tease them a little / Just stay with them), then they ask *you* a question with four answers.
-- **Warmth** only goes up. Every way of listening and every answer gives 1-3; each person has their own taste (Nero loves teasing and lazy answers, Laura loves questions and plans, Charlotte wants quiet and bold answers, Aria wants you to share, Zephir wants quiet, Lucene wants questions). A "wrong" choice is never a loss, just a smaller warmth and a shy face.
+- **Warmth** only goes up. Every way of listening and every answer gives 1-3; each person has their own taste (Nero loves teasing and lazy answers, Laura loves questions and plans, Charlotte wants quiet and bold answers, Aria wants you to share, Zephir wants quiet, Lucene wants questions, Mara wants you to share, Matilda wants quiet). A "wrong" choice is never a loss, just a smaller warmth and a shy face.
 - **Lanterns** (five per person) light per story finished, plus one for the last visit. Next story opens at warmth 5/11/18, last visit at 26. Small talk (one question, +1) fills the gaps.
 - **Memory:** the crew quote your earlier answers back ("You told me you…"), and **gossip**: others repeat what you told someone else ("Laura mentioned you…"), once each.
 - **Last visit:** each person brings a keepsake to Our Place (earned, shown on a shelf). Keepsakes are earned items, so tradeable under the kit rule.
 - **Our Place** is the old cargo hold (Starchasers `hold` backdrop). Owned decor shows up in it automatically.
 - Leaving a talk early keeps the warmth already shared and still uses the seat. Nothing is lost.
-- Sim (`tests/sim.gd`, 200 runs each): attentive bot finishes all six in 12 evenings, random bot in 18-24 (median 20). About 10 Barley per evening, one pull per evening.
+- Sim (`tests/sim.gd`, 200 runs each): attentive bot finishes all eight in 17 evenings, random bot in 23-29 (median 26). About 10 Barley per evening, one pull per evening.
 
 ## Free gacha (from the kit)
 
@@ -35,7 +35,7 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 ## Lore (JJ-only, marks)
 
 - *Provisional, JJ-only:* the player is a passenger who came aboard at Sonnet; the crew cleared the cargo hold for them ("Ours," Laura corrected). Not Starchasers canon.
-- Built on Starchasers canon, not contradicting it: barley over coffee, chamomile in the city, Laura's log and Round Numbers (160 to 150), Charlotte's match and empty mana, Lucene as her implement and secret serial writer, Zephir's rewinds and the ancients, Aria's Hall and double shift, Nero's two coats and the first pull, the Leech asleep in the engine room, the black guide cat. The finale of Starchasers is not touched.
+- Built on Starchasers canon, not contradicting it: barley over coffee, chamomile in the city, Laura's log and Round Numbers (160 to 150), Charlotte's match and empty mana, Lucene as her implement and secret serial writer, Zephir's rewinds and the ancients, Aria's Hall and double shift, Nero's two coats and the first pull, the Leech asleep in the engine room, the black guide cat, Mara and Nadir being family, Matilda's keys and the staff door. The finale of Starchasers is not touched.
 - The talks' details (Nero's "best 'oh'", Laura's "Ours" section, Zephir's crossed-out list, Aria's leaf, Lucene's passenger character) are new and JJ-only.
 
 ## Art and licences (provisional)

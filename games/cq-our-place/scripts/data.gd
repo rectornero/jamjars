@@ -28,9 +28,11 @@ const SCHEDULE := {
 	"aria": ["ourplace", "galley", "beach", "gardens", "bridge"],
 	"zephir": ["bridge", "engine", "engine", "ourplace", "beach"],
 	"lucene": ["engine", "ourplace", "gardens", "bridge", "galley"],
+	"mara": ["galley", "engine", "beach", "gardens", "ourplace"],
+	"matilda": ["beach", "ourplace", "bridge", "galley", "engine"],
 }
 
-const CREW_ORDER := ["nero", "laura", "charlotte", "aria", "zephir", "lucene"]
+const CREW_ORDER := ["nero", "laura", "charlotte", "aria", "zephir", "lucene", "mara", "matilda"]
 
 ## listen: how much each way of listening warms them (3 = loves it, 1 = fine, never a loss).
 ## taste: how much each kind of answer warms them.
@@ -130,6 +132,38 @@ const CREW := {
 		"hello": ["Oh! Hi! I wasn't writing. I was... studying. Romantically. No. Studying.", "Come in, the lantern's bright enough for two.", "You came at the perfect moment. I'm stuck on a sentence."],
 		"keepsake": {"id": "ks_lucene", "name": "A signed first chapter", "tex": "res://assets/decor/keepsake_letter.png",
 			"blurb": "Signed with a pen name. You know whose. You won't tell."},
+	},
+	"mara": {
+		"name": "Mara", "role": "The bruiser", "color": "#6f9a5c",
+		"listen": {"ask": 2, "share": 3, "tease": 2, "quiet": 1},
+		"taste": {"lazy": 1, "plan": 1, "kind": 3, "bold": 3},
+		"react": {
+			"lazy": "Naps are good! I can't do them. I tried once. I fixed the bed instead.",
+			"plan": "Ooh, organised. You and Laura should start a club. I'll bring snacks.",
+			"kind": "C'mere. No, really, come here, I'm hugging you. Too late, I'm hugging you.",
+			"bold": "YES. That's the spirit! Let's go right now! ...Or after dinner.",
+		},
+		"recall": "You told me you %s! I told the hammer. The hammer approves.",
+		"gossip": "Mara told the whole galley you %s. Loudly. With hand gestures.",
+		"hello": ["There you are! Sit! Mind the hammer, it's napping.", "Hi hi hi! I saved you the good stool. I fixed it this morning.", "You came! Okay, I'm calm. I'm very calm. Sit!"],
+		"keepsake": {"id": "ks_mara", "name": "Mara's patched gloves", "tex": "res://assets/decor/keepsake_mara_gloves.png",
+			"blurb": "Her first pair. Mended so many times there's hardly any of the first pair left."},
+	},
+	"matilda": {
+		"name": "Matilda", "role": "The ex-guard", "color": "#b0412e",
+		"listen": {"ask": 2, "share": 2, "tease": 1, "quiet": 3},
+		"taste": {"lazy": 1, "plan": 2, "kind": 3, "bold": 2},
+		"react": {
+			"lazy": "Ha. Guards dream about that answer, you know.",
+			"plan": "Good. Someone who plans is someone who comes home.",
+			"kind": "That's the right answer. The one nobody trains you for.",
+			"bold": "Brave. Just tell someone where you're going first. Me, ideally.",
+		},
+		"recall": "You said you %s. I keep it on the ring with the keys. Figuratively.",
+		"gossip": "Matilda mentioned you %s. She says it like a report, but she smiled.",
+		"hello": ["Evening. I checked the locks. We're safe. Sit.", "There you are. I'd saved a spot facing the door. For me. Yours is the comfy side.", "Sit, sit. My shift's over. I keep forgetting that I don't have shifts anymore."],
+		"keepsake": {"id": "ks_matilda", "name": "Matilda's old guard badge", "tex": "res://assets/decor/wish_old_guard_badge.png",
+			"blurb": "From the empire she left. She doesn't need it to know who she guards now."},
 	},
 }
 
@@ -431,6 +465,82 @@ const TALKS := {
 			"quiet": ["happy", "You're smiling. I'm going to write that down. The smile, I mean."]},
 		 "ask": "proud"},
 	],
+	"mara": [
+		{"title": "The hammer", "lines": [
+			["happy", "This is my hammer! I didn't name it. Everyone thinks I named it. I didn't."],
+			["neutral", "I fix things with it. Doors, pipes, Wilhelm's wrench once. Mostly I fix things."],
+			["shy", "Sometimes I hit things that weren't broken. Because I got excited. That's a separate list."]],
+		 "listen": {"ask": ["happy", "What's the best thing I ever fixed? The galley stove. Barley for everyone. A hero's work."],
+			"share": ["happy", "You fix things too? Oh, we have to fix something together. Anything. Is anything broken?"],
+			"tease": ["shy", "I don't hit things THAT often. Okay. Medium often."],
+			"quiet": ["neutral", "...Oh, this is nice. I don't usually sit still. You make it easy."]},
+		 "ask": "drink"},
+		{"title": "Too much", "lines": [
+			["neutral", "People say I'm too much. Too loud, too fast, too many hugs."],
+			["shy", "I try to turn it down. I count to three before I hug. I get to two."],
+			["happy", "But on this ship nobody's asked me to turn it down. Not once. Not even Zephir."]],
+		 "listen": {"ask": ["neutral", "Does it hurt when they say it? A bit. Then I go fix a pipe and feel better."],
+			"share": ["happy", "Someone said that to you too? Then you're just the right amount. Officially."],
+			"tease": ["happy", "One, two... I'm hugging you. I said I'd get to two."],
+			"quiet": ["shy", "You let me be loud and you're still here. Thanks. That's big."]},
+		 "ask": "friend"},
+		{"title": "Family", "lines": [
+			["neutral", "Nadir is family. Very precise. Every move exact. Our family dinners are very... calm. On one side of the table."],
+			["shy", "I used to think I should be more like that. I practised being precise for a whole week."],
+			["happy", "I broke three spoons. Precise spoons. It was a very precise week."]],
+		 "listen": {"ask": ["neutral", "Do we get along? We do! We just get along at different speeds."],
+			"share": ["happy", "You've got a family like that too? Then we can sit on the loud side of the table together."],
+			"tease": ["happy", "Yes, I'm the fun one. Don't tell Nadir I said that. Nadir knows."],
+			"quiet": ["neutral", "Mm. Families are big. It's nice to just think about it with someone."]},
+		 "ask": "home"},
+		{"title": "Quiet hugs", "lines": [
+			["neutral", "I've been practising something. A quiet hug. For people who don't like big ones."],
+			["shy", "You just sit next to someone. Close. Shoulders touching a little. That's the whole hug."],
+			["happy", "Can I try it on you? I'm doing it. I'm sitting closer. This is the hug. Is it working?"]],
+		 "listen": {"ask": ["shy", "How do I know if it worked? You're still here. That means it worked."],
+			"share": ["happy", "You do quiet hugs too? We've been hugging this whole time! Ha!"],
+			"tease": ["happy", "That's not a quiet laugh. That's a loud laugh. I'm proud of you."],
+			"quiet": ["happy", "...Yep. It's working. It's definitely working."]},
+		 "ask": "keep"},
+	],
+	"matilda": [
+		{"title": "The keys", "lines": [
+			["neutral", "People ask about the keys. There are thirty-one. They open almost everything."],
+			["happy", "I collected them on duty. Doors that were locked on people who needed to get out."],
+			["neutral", "I don't use them to get in. Only out. That's the rule I made for myself."]],
+		 "listen": {"ask": ["neutral", "Which one's my favourite? The small one. It opened a nursery door in a flood."],
+			"share": ["happy", "You have a rule like that? Good. Rules you make yourself are the ones you keep."],
+			"tease": ["neutral", "No, none of them opens Laura's ledger drawer. I checked. For science."],
+			"quiet": ["happy", "Mm. They're quieter when someone's listening. Strange, that."]},
+		 "ask": "proud"},
+		{"title": "Leaving the empire", "lines": [
+			["neutral", "I guarded the empire for years. Good pay. Shiny boots. A very loud anthem."],
+			["shy", "One day I realised I was guarding the doors, not the people. So I walked out. Through the staff door."],
+			["happy", "Best door I ever used. Didn't even need a key."]],
+		 "listen": {"ask": ["neutral", "Do I miss it? The boots. Only the boots."],
+			"share": ["happy", "You walked out of something too? Then we're both good at doors."],
+			"tease": ["happy", "Yes, the anthem was very loud. I can still hum it. I won't."],
+			"quiet": ["neutral", "...Thanks for not asking if I regret it. I don't. But people ask."]},
+		 "ask": "fear"},
+		{"title": "Night watch", "lines": [
+			["neutral", "I still do a night walk around the Contrary. Nobody asked me to."],
+			["happy", "Nero snores at the helm. Lucene's lantern is always on. The Leech mumbles."],
+			["shy", "And lately there's a light on in Our Place. Yours. I check that one twice."]],
+		 "listen": {"ask": ["neutral", "Why twice? Once to see you're safe. Once because I like that the light's there."],
+			"share": ["happy", "You're up at night too? Then next walk, come with me. It's better with two."],
+			"tease": ["shy", "I am NOT checking on you specifically. I'm checking on the room. The room is you. Fine."],
+			"quiet": ["happy", "Mm. This is what the night walk is for, really. This."]},
+		 "ask": "sleep"},
+		{"title": "Who I guard", "lines": [
+			["neutral", "Here's what I've worked out. I don't guard doors any more. I guard evenings."],
+			["neutral", "Evenings like this one. Barley on the stove, somebody laughing in the galley, nobody hurrying."],
+			["happy", "You're part of the evening now. So I guard you too. You don't get a say in that, sorry."]],
+		 "listen": {"ask": ["neutral", "What does that mean in practice? Mostly I make sure there's a blanket where you sit."],
+			"share": ["happy", "You'd guard my evenings too? Hm. Then we're on watch together. Good."],
+			"tease": ["happy", "Yes, it's a very soft job for an ex-guard. I've earned soft."],
+			"quiet": ["happy", "...There. That's a good evening. Noted, guarded."]},
+		 "ask": "keep"},
+	],
 }
 
 ## The last visit: each crew member brings something to Our Place.
@@ -441,6 +551,8 @@ const FINALE := {
 	"aria": [["happy", "Our place needed one more flower, so I pressed one. It'll last forever this way."], ["shy", "Off duty, on purpose. With you. That's who I am, I think."]],
 	"zephir": [["neutral", "Here. My pocket hourglass. I don't need it."], ["happy", "I won't rewind anything here. So you keep the time. Carefully."]],
 	"lucene": [["shy", "This is the first chapter. Signed. With the pen name."], ["happy", "You're the only one who knows both names. That makes you part of the story now."]],
+	"mara": [["happy", "I brought my first gloves! They're more patch than glove now."], ["shy", "Every patch is something I fixed. This one's for you. I haven't sewn it yet. You choose where."]],
+	"matilda": [["neutral", "My old badge. From the empire. I kept it in a drawer for years."], ["happy", "It belongs here now. In our place. I've got a new post, and it's this room."]],
 }
 
 ## Small talk when no story talk is open yet: one hello, then a question.
@@ -448,7 +560,7 @@ const SMALL_TALK_WARMTH := 1
 
 ## The guide cat (Starchasers' black cat) on every room: tips, never pressure.
 const CAT_TIPS := [
-	"The cat blinks slowly. You can sit with up to three people each evening, and stay as long as you like.",
+	"The cat blinks slowly. You can sit with up to three people each evening, and take as long as you like.",
 	"The cat stretches. Nothing here fades while you're gone. Bonds only grow.",
 	"The cat sits on your answer. The crew remember what you tell them, and they talk to each other.",
 	"The cat yawns at the Little Contract stall. Everything there is decoration. The odds are on the sign.",

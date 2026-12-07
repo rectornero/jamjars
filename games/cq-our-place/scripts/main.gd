@@ -225,7 +225,7 @@ func _bg(path: String, dim := 0.0) -> void:
 		layer_room.add_child(_full(c))
 
 
-func _lantern_row(id: String, px := 14) -> HBoxContainer:
+func _lantern_row(id: String, px := 14, on_light := false) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 3)
 	var lit: int = st.lanterns(id)
@@ -233,9 +233,12 @@ func _lantern_row(id: String, px := 14) -> HBoxContainer:
 		var l := Label.new()
 		l.text = "◆" if i < lit else "◇"
 		l.add_theme_font_size_override("font_size", _fs(px))
-		l.add_theme_color_override("font_color", GOLD if i < lit else Color(CREAM, 0.7))
-		l.add_theme_color_override("font_outline_color", NIGHT)
-		l.add_theme_constant_override("outline_size", 4)
+		if on_light:
+			l.add_theme_color_override("font_color", GOLD_DEEP if i < lit else INK_SOFT)
+		else:
+			l.add_theme_color_override("font_color", GOLD if i < lit else Color(CREAM, 0.7))
+			l.add_theme_color_override("font_outline_color", NIGHT)
+			l.add_theme_constant_override("outline_size", 4)
 		h.add_child(l)
 	return h
 
@@ -645,7 +648,7 @@ func _build_talk_ui(id: String) -> void:
 	_talk_name = _label(Data.CREW[id].name, 20, f_title, Color(Data.CREW[id].color).darkened(0.25))
 	_talk_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(_talk_name)
-	left.add_child(_lantern_row(id, 12))
+	left.add_child(_lantern_row(id, 14, true))
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
 	h.add_child(right)
@@ -875,28 +878,31 @@ func show_bonds() -> void:
 	layer_over.add_child(_full(dim))
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	var p := _panel()
-	p.position = Vector2(60, 40); p.size = Vector2(1160, 640); p.custom_minimum_size = Vector2(1160, 640)
+	p.position = Vector2(40, 20); p.size = Vector2(1200, 680); p.custom_minimum_size = Vector2(1200, 680)
 	layer_over.add_child(p)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); p.add_child(v)
 	var top := HBoxContainer.new(); v.add_child(top)
 	top.add_child(_label("Bonds", 30, f_title, INK))
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
 	top.add_child(_button("Close", func(): _clear(layer_over)))
-	var grid := GridContainer.new(); grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14)
+	var grid := GridContainer.new(); grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 8)
 	v.add_child(grid)
 	for id in Data.CREW_ORDER:
 		var c: Dictionary = Data.CREW[id]
 		var card := _panel(Color("#fffdf7"), Color(c.color))
-		card.custom_minimum_size = Vector2(360, 170)
+		card.custom_minimum_size = Vector2(278, 200)
 		grid.add_child(card)
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); card.add_child(h)
 		var f := TextureRect.new(); f.texture = _tex("res://assets/faces/%s.png" % id)
-		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; f.custom_minimum_size = Vector2(86, 86)
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; f.custom_minimum_size = Vector2(72, 72)
 		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		h.add_child(f)
-		var cv := VBoxContainer.new(); cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(cv)
-		cv.add_child(_label("%s · %s" % [c.name, c.role], 17, f_title, INK))
+		var cv := VBoxContainer.new(); cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cv.custom_minimum_size.x = 170
+		cv.add_theme_constant_override("separation", 2); h.add_child(cv)
+		var nm := _label(c.name, 19, f_title, INK)
+		cv.add_child(nm)
+		cv.add_child(_label(c.role, 13, f_body, INK_SOFT))
 		var lr := _lantern_row(id, 16)
 		for l in lr.get_children():
 			l.add_theme_color_override("font_color", GOLD_DEEP if l.text == "◆" else INK_SOFT)
@@ -911,10 +917,14 @@ func show_bonds() -> void:
 		for q in st.answers:
 			if st.answers[q].to == id:
 				told += 1
-		cv.add_child(_label("Things you told %s: %d · Seen in: %s" % [c.name, told, Data.ROOMS[st.room_of(id)].name], 13, f_body, INK_SOFT))
+		var l2 := _label("You told %s %d %s. Tonight: %s" % [c.name, told, "thing" if told == 1 else "things", Data.ROOMS[st.room_of(id)].name], 13, f_body, INK_SOFT)
+		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(l2)
 		if st.talks_done[id] >= 5:
-			cv.add_child(_label("Keepsake: " + c.keepsake.name, 14, f_hand, CORAL))
-	var you := _label("What the crew know about %s: %d answers. They pass them around." % [st.player_name, st.answers.size()], 16, f_body, INK)
+			var l3 := _label("Keepsake: " + c.keepsake.name, 15, f_hand, CORAL)
+			l3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cv.add_child(l3)
+	var you := _label("The crew know %d %s about %s, and they pass them around." % [st.answers.size(), "thing" if st.answers.size() == 1 else "things", st.player_name], 16, f_body, INK)
 	v.add_child(you)
 
 

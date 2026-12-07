@@ -38,7 +38,7 @@ func _initialize() -> void:
 			evs.append(st.evening - 1)
 			barley.append(float(b_total) / maxf(1, st.evening - 1))
 		evs.sort()
-		print("%s: evenings to finish all six  median %d  min %d  max %d ; Barley per evening %.1f ; pulls per evening %.2f" % [
+		print("%s: evenings to finish all eight  median %d  min %d  max %d ; Barley per evening %.1f ; pulls per evening %.2f" % [
 			mode, evs[evs.size() / 2], evs[0], evs[-1], _avg(barley), _avg(barley) / 10.0])
 	quit()
 
