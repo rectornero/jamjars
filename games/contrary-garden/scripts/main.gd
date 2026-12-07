@@ -8,6 +8,7 @@ const PL := preload("res://scripts/plant_lines.gd")
 const L := preload("res://scripts/lines.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
+const MerchT := preload("res://scripts/merch.gd")
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
 const C_SKY := Color("#e9dcf2")
@@ -41,9 +42,11 @@ var reduce_motion := false
 var history: Array = []
 var save := {"discovered": {}, "unlocked": D.STARTER_SPECIES.duplicate(), "greenhouse": false, "years": 0, "wins": 0,
 	"best_touches": 0, "devotion": 0, "tends": 0, "rituals": [], "perfect": false, "perfect_grown": false,
-	"latency": 0.0, "assist": false, "shouts_won": 0, "pixel": true}
+	"latency": 0.0, "assist": false, "shouts_won": 0, "pixel": true, "gacha": {}}
 var oath := false             # Oath of Hurt (harder)
 var shout                     # the Shout-Off after the Frost (showdown.gd)
+var gacha                     # Jam Jar kit parody gacha (cosmetic pennants)
+var mulch_got := 0            # Mulch earned by the year just finished
 var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_t := 0.0
 var bot
@@ -116,6 +119,7 @@ func _ready() -> void:
 	_load_save()
 	_load_audio()
 	_load_sprites()
+	_setup_gacha()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_build_ui()
 	_show_title()
@@ -133,6 +137,28 @@ func _write_save() -> void:
 	for k in save.keys():
 		cf.set_value("save", k, save[k])
 	cf.save("user://contrary_garden.cfg")
+
+func _setup_gacha() -> void:
+	gacha = load("res://addons/jj_kit/jj_gacha.gd").new()
+	gacha.wallet = load("res://addons/jj_kit/jj_lumens_stub.gd").open("contrary-garden")
+	gacha.add_banner(MerchT.BANNER.duplicate(true))
+	gacha.from_dict(save.get("gacha", {}))
+	gacha.greenhouse = save.greenhouse
+	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
+
+func _show_merch() -> void:
+	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
+	p.setup(gacha, null, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"})
+	add_child(p)
+	p.closed.connect(p.queue_free)
+
+## Owned pennants (or all, with the greenhouse open), for the Shout-Off fence.
+func pennants() -> Array:
+	var out: Array = []
+	for it in MerchT.BANNER.pool:
+		if gacha != null and gacha.owns(it.id):
+			out.append(it)
+	return out
 
 func _unlocked() -> Array:
 	return D.SPECIES_ORDER.duplicate() if save.greenhouse else save.unlocked
@@ -342,6 +368,9 @@ func _build_title() -> void:
 	var pp := _button(row, "The Perfect Plant", 18)
 	pp.tooltip_text = "Optional. One pot that loves being touched. It does nothing."
 	pp.pressed.connect(_show_perfect)
+	var ms := _button(row, "Merch Stand", 18)
+	ms.tooltip_text = "A free parody gacha: fence pennants for the Shout-Off. Odds printed, everything also takeable directly. Pay with Mulch from finished years."
+	ms.pressed.connect(_show_merch)
 	var oa := CheckButton.new()
 	oa.text = "Swear the Oath of Hurt (2 Abstains a season, crueller summer and winter)"
 	oa.add_theme_color_override("font_color", Color("#ffb38a"))
@@ -351,7 +380,7 @@ func _build_title() -> void:
 	gh.text = "Open the greenhouse (unlock every seed and form now)"
 	gh.button_pressed = save.greenhouse
 	gh.add_theme_color_override("font_color", Color("#e9dcf2"))
-	gh.toggled.connect(func(on): save.greenhouse = on; _write_save())
+	gh.toggled.connect(func(on): save.greenhouse = on; gacha.unlock_all(on); _write_save())
 	v.add_child(gh)
 	var rm := CheckButton.new()
 	rm.text = "Reduce motion (no shaking or flashing)"
@@ -576,6 +605,7 @@ func _show_title() -> void:
 func _start(gentle: bool) -> void:
 	mode_gentle = gentle
 	shout = null
+	mulch_got = 0
 	g = GardenT.new()
 	g.discovered = save.discovered.duplicate()
 	frosted = false
@@ -831,6 +861,8 @@ func _after_night() -> void:
 		_show_shout_later()
 	elif g.over:
 		save.years += 1
+		mulch_got = MerchT.mulch_for_year(g.touches, g.won)
+		gacha.add_resource("mulch", mulch_got)
 		if g.won:
 			save.wins += 1
 			if save.best_touches == 0 or g.touches < save.best_touches:
@@ -907,6 +939,8 @@ func _show_end() -> void:
 		txt += "\n[font_size=30][b][color=%s]%s[/color][/b][/font_size]\nCommission %s · Shout-Off vs %s %s %d - %d%s\n" % [
 			"#ff9a3c" if sv == "MASTER CARETAKER" else "#f1d6ff", sv, "met" if g.won else "failed", ShowT.RIVALS[shout.rival_id].name,
 			"won" if shout.won() else "lost", shout.wins(), shout.losses(), " (Let them sing)" if shout.assist else ""]
+	if mulch_got > 0:
+		txt += "\n[color=#bfe3c8]+%d Mulch: %d touches%s. Spend it at the Merch Stand on the title.[/color]\n" % [mulch_got, g.touches, ", commission met" if g.won else ""]
 	txt += "\nYear code %d · Years tended %d · Commissions won %d%s[/center]" % [g.seed_code, save.years, save.wins, (" · Fewest touches in a won year: %d" % save.best_touches) if save.best_touches > 0 else ""]
 	rr.text = txt
 	var row := HBoxContainer.new()

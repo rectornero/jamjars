@@ -455,6 +455,15 @@ func _draw_stage() -> void:
 	for i in 40:
 		var x: float = i * 33.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x, 216), Vector2(x + 6, 200), Vector2(x + 12, 216)]), Color("#2b1d33"))
+	# pennants from the Merch Stand hang on your half of the fence
+	var pens: Array = m.pennants() if not state in ["lineup", "calibrate"] else []
+	for i in mini(pens.size(), 11):
+		var px := 24.0 + i * 56.0
+		var pc: Color = load("res://scripts/merch.gd").pennant_color(pens[i].rarity)
+		var sw := sin(m.t_total * 1.7 + i) * 3.0
+		draw_colored_polygon(PackedVector2Array([Vector2(px, 224), Vector2(px + 40, 224), Vector2(px + 20 + sw, 262)]), pc)
+		draw_polyline(PackedVector2Array([Vector2(px, 224), Vector2(px + 20 + sw, 262), Vector2(px + 40, 224)]), INK, 2.0)
+		draw_circle(Vector2(px + 20 + sw * 0.5, 236), 4, INK)
 	# header
 	_text(Vector2(28, 62), "THE SHOUT-OFF", m.metal, 52, Color("#f1d6ff"))
 	var rv: Dictionary = ShowT.RIVALS[sh.rival_id]

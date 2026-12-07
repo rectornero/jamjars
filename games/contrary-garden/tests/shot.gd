@@ -11,6 +11,7 @@ func _process(_d: float) -> bool:
 	if step == 10:
 		_save("/tmp/cg_title.png")
 		main.save.greenhouse = true
+		main.gacha.unlock_all(true)
 		main._start(false)
 	if step == 14:
 		var g = main.g
@@ -115,6 +116,11 @@ func _process(_d: float) -> bool:
 		stg._enter("verdict")
 	if step == 250:
 		_save("/tmp/cg_shout_verdict.png")
+		main.gacha.unlock_all(false)
+		main.gacha.add_resource("mulch", 30)
+		main._show_merch()
+	if step == 270:
+		_save("/tmp/cg_merch.png")
 		quit()
 		return true
 	return false
