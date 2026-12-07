@@ -18,7 +18,7 @@ const SEASON_THIRST := [-1, 1, 0, 0]
 # AF / BF final forms (need a scar).
 const SPECIES := {
 	"daisy": {
-		"kind": "plant", "common": "daisy", "genre": "Power metal", "base": 1, "thirst": 1, "adult": 3, "final": 7,
+		"kind": "plant", "common": "daisy", "type": "epic", "genre": "Power metal", "base": 1, "thirst": 1, "adult": 3, "final": 7,
 		"petal": Color("#f6f1e7"), "heart": Color("#f2c14e"), "leaf": Color("#7fb069"),
 		"trait": "martyr", "trait_name": "Martyr", "trait_help": "When a daisy dies, the plants beside it each gain a scar.",
 		"wild": "grave", "wild_help": "Beside a grave.", "arrive": "graves_to_stones", "arrive_help": "Graves beside it become stones.",
@@ -33,7 +33,7 @@ const SPECIES := {
 		},
 	},
 	"fern": {
-		"kind": "plant", "common": "fern", "genre": "Doom metal", "base": 1, "thirst": 1, "adult": 4, "final": 7,
+		"kind": "plant", "common": "fern", "type": "doom", "genre": "Doom metal", "base": 1, "thirst": 1, "adult": 4, "final": 7,
 		"petal": Color("#9ccf8a"), "heart": Color("#4f9a68"), "leaf": Color("#4f9a68"),
 		"trait": "shade", "trait_name": "Shade-born", "trait_help": "Drinks nothing while a stone stands beside it.",
 		"wild": "fury3", "wild_help": "Holding 3 Fury at nightfall.", "arrive": "scar_around", "arrive_help": "The plants beside it each gain a scar.",
@@ -48,7 +48,7 @@ const SPECIES := {
 		},
 	},
 	"thistle": {
-		"kind": "plant", "common": "thistle", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"kind": "plant", "common": "thistle", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
 		"petal": Color("#b48ad6"), "heart": Color("#6d4b8f"), "leaf": Color("#6f8f5a"),
 		"trait": "spite", "trait_name": "Spite", "trait_help": "When it loses a Struggle, the winner loses 1 water too.",
 		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
@@ -63,7 +63,7 @@ const SPECIES := {
 		},
 	},
 	"rose": {
-		"kind": "plant", "common": "rose", "genre": "Symphonic metal", "base": 2, "thirst": 2, "adult": 4, "final": 8,
+		"kind": "plant", "common": "rose", "type": "epic", "genre": "Symphonic metal", "base": 2, "thirst": 2, "adult": 4, "final": 8,
 		"petal": Color("#e8798c"), "heart": Color("#b23a48"), "leaf": Color("#5d8c4f"),
 		"trait": "bloodthirst", "trait_name": "Bloodthirst", "trait_help": "Each Struggle it wins gives it 1 water.",
 		"wild": "wins3", "wild_help": "Three Struggles won.", "arrive": "drink_around", "arrive_help": "Drinks 1 water from each plant beside it.",
@@ -78,7 +78,7 @@ const SPECIES := {
 		},
 	},
 	"moss": {
-		"kind": "plant", "common": "moss", "genre": "Death metal", "base": 0, "thirst": 0, "adult": 3, "final": 6,
+		"kind": "plant", "common": "moss", "type": "grim", "genre": "Death metal", "base": 0, "thirst": 0, "adult": 3, "final": 6,
 		"petal": Color("#a6c48a"), "heart": Color("#6b8f4e"), "leaf": Color("#6b8f4e"),
 		"trait": "soft", "trait_name": "Soft", "trait_help": "Losing badly never makes it wilt. It still takes the scar.",
 		"wild": "hemmed", "wild_help": "All four sides filled.", "arrive": "calm_around", "arrive_help": "The plants beside it gain 2 stillness.",
@@ -93,7 +93,7 @@ const SPECIES := {
 		},
 	},
 	"nightshade": {
-		"kind": "plant", "common": "nightshade", "genre": "Black metal", "base": 2, "thirst": 1, "adult": 5, "final": 9,
+		"kind": "plant", "common": "nightshade", "type": "grim", "genre": "Black metal", "base": 2, "thirst": 1, "adult": 5, "final": 9,
 		"petal": Color("#7a5ea8"), "heart": Color("#2b1d40"), "leaf": Color("#3f6b4a"),
 		"trait": "venom", "trait_name": "Venom", "trait_help": "A plant that loses to it also wilts.",
 		"wild": "dry", "wild_help": "Bone dry (no water) at nightfall.", "arrive": "ward_around", "arrive_help": "Wards the seedlings beside it from the Long Frost.",
@@ -111,36 +111,60 @@ const SPECIES := {
 	# They never fight. Bud -> bloom; a blooming flower left untouched plays its anthem on
 	# the 4 squares around it, and pollinates two different adult plants beside it.
 	"amp_lily": {
-		"kind": "flower", "common": "amp lily", "genre": "Drone and post-metal", "base": 0, "thirst": 1, "adult": 3, "final": 99,
+		"kind": "flower", "common": "amp lily", "type": "doom", "genre": "Drone and post-metal", "base": 0, "thirst": 1, "adult": 3, "final": 99,
 		"petal": Color("#e9dcf2"), "heart": Color("#1d1024"), "leaf": Color("#5d8c4f"),
 		"anthem": "power", "anthem_name": "Wall of Sound", "anthem_help": "Plants beside it get +1 power.",
 		"forms": {"S": "Amp Lily Bud", "BL": "Lily of the Wall of Sound"},
 	},
 	"riot_poppy": {
-		"kind": "flower", "common": "riot poppy", "genre": "Metalcore", "base": 0, "thirst": 1, "adult": 3, "final": 99,
+		"kind": "flower", "common": "riot poppy", "type": "pit", "genre": "Metalcore", "base": 0, "thirst": 1, "adult": 3, "final": 99,
 		"petal": Color("#c2243b"), "heart": Color("#1d1024"), "leaf": Color("#5d8c4f"),
 		"anthem": "fury", "anthem_name": "Riot", "anthem_help": "Plants beside it enter the Struggle with +1 Fury (a Fury win is a scar).",
 		"forms": {"S": "Riot Poppy Bud", "BL": "Poppy of the Endless Riot"},
 	},
 	"hush_tulip": {
-		"kind": "flower", "common": "hush tulip", "genre": "Gothic metal", "base": 0, "thirst": 0, "adult": 4, "final": 99,
+		"kind": "flower", "common": "hush tulip", "type": "epic", "genre": "Gothic metal", "base": 0, "thirst": 0, "adult": 4, "final": 99,
 		"petal": Color("#2b1d40"), "heart": Color("#c9c4e8"), "leaf": Color("#5d8c4f"),
 		"anthem": "shade", "anthem_name": "Black Veil", "anthem_help": "Plants beside it drink 1 less each night.",
 		"forms": {"S": "Hush Tulip Bud", "BL": "Tulip of the Black Veil"},
 	},
 	"ballad_iris": {
-		"kind": "flower", "common": "ballad iris", "genre": "Glam metal (hair metal)", "base": 0, "thirst": 1, "adult": 4, "final": 99,
+		"kind": "flower", "common": "ballad iris", "type": "epic", "genre": "Glam metal (hair metal)", "base": 0, "thirst": 1, "adult": 4, "final": 99,
 		"petal": Color("#7b3fe4"), "heart": Color("#ffb38a"), "leaf": Color("#5d8c4f"),
 		"anthem": "still", "anthem_name": "Slow Ballad", "anthem_help": "Untouched plants beside it gain 1 extra stillness a night.",
 		"forms": {"S": "Ballad Iris Bud", "BL": "Iris of the Slow Ballad"},
 	},
 	"requiem_orchid": {
-		"kind": "flower", "common": "requiem orchid", "genre": "Funeral doom", "base": 0, "thirst": 2, "adult": 5, "final": 99,
+		"kind": "flower", "common": "requiem orchid", "type": "doom", "genre": "Funeral doom", "base": 0, "thirst": 2, "adult": 5, "final": 99,
 		"petal": Color("#efe3d3"), "heart": Color("#7b3fe4"), "leaf": Color("#5d8c4f"),
 		"anthem": "ward", "anthem_name": "Last Requiem", "anthem_help": "Seedlings beside it survive the Long Frost.",
 		"forms": {"S": "Requiem Orchid Bud", "BL": "Orchid of the Last Requiem"},
 	},
 }
+
+# Metal types (Nero 7 Dec 14:03: "the metal types can be plant / flower types"; ring from the
+# sub-genre thread, metal-genres.json v2). A plant whose type beats its foe's gets +1 power.
+const TYPES := {
+	"pit": {"name": "Pit", "tint": Color("#ff9a3c"), "sigil": "P"},
+	"doom": {"name": "Doom", "tint": Color("#8a5a44"), "sigil": "D"},
+	"grim": {"name": "Grim", "tint": Color("#9ec9ff"), "sigil": "G"},
+	"epic": {"name": "Epic", "tint": Color("#7b3fe4"), "sigil": "E"},
+}
+const BEATS := {"pit": "epic", "epic": "grim", "grim": "doom", "doom": "pit"}
+const RING_LINES := {
+	"pit": "The mosh pit tramples the orchestra pit.",
+	"epic": "A chorus the whole crowd sings beats a growl nobody can read.",
+	"grim": "The blast beat breaks the long chord.",
+	"doom": "The pit burns out. The riff is still ringing.",
+}
+const CROSSOVER := {"doom+pit": "Sludge", "epic+pit": "Speed", "grim+pit": "Deathcore", "doom+grim": "Death-doom", "doom+epic": "Epic doom", "epic+grim": "Symphonic black"}
+
+static func crossover(t1: String, t2: String) -> String:
+	if t1 == t2:
+		return ""
+	var k := [t1, t2]
+	k.sort()
+	return CROSSOVER.get(k[0] + "+" + k[1], "")
 
 const PLANTS := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
 const FLOWERS := ["amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]

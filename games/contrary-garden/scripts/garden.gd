@@ -403,15 +403,39 @@ func contests() -> Array:
 func _fights(c: Dictionary) -> bool:
 	return c.type == "plant" and c.trim <= 0 and not is_flower(c)
 
+static func types_of(c: Dictionary) -> Array:
+	var t: Array = [D.SPECIES[c.species].type]
+	if c.get("graft", "") != "" and D.SPECIES[c.graft].type != t[0]:
+		t.append(D.SPECIES[c.graft].type)
+	return t
+
+## Metal type matchup (metal-genres.json v3): +1 if a's type beats b's, -1 if it falls to it,
+## else 0. Hybrids take the best of their types. Both phases share this one rule.
+static func matchup(a: Dictionary, b: Dictionary) -> int:
+	var best := -99
+	for ta in types_of(a):
+		for tb in types_of(b):
+			var m := 0
+			if D.BEATS[ta] == tb:
+				m = 1
+			elif D.BEATS[tb] == ta:
+				m = -1
+			best = maxi(best, m)
+	return best
+
 func _contest(p: Vector2i, a: Dictionary, q: Vector2i, b: Dictionary) -> Dictionary:
 	var pa := power(a)
 	var pb := power(b)
+	var ba := matchup(a, b)
+	var bb := matchup(b, a)
+	pa += ba
+	pb += bb
 	var w := -1
 	if pa > pb:
 		w = 0
 	elif pb > pa:
 		w = 1
-	return {"a": p, "b": q, "winner": w, "diff": absi(pa - pb)}
+	return {"a": p, "b": q, "winner": w, "diff": absi(pa - pb), "ta": ba, "tb": bb}
 
 func _cell_of(e: Dictionary, side: int) -> Dictionary:
 	if side == 0:

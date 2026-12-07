@@ -902,6 +902,12 @@ func _show_herbarium() -> void:
 func _known(n: String) -> bool:
 	return save.greenhouse or save.discovered.has(n) or (g != null and g.discovered.has(n) and not ghost)
 
+func _beaten_by(t: String) -> String:
+	for k in D.BEATS:
+		if D.BEATS[k] == t:
+			return D.TYPES[k].name
+	return ""
+
 func _fill_herbarium() -> void:
 	herb_draw.queue_redraw()
 	if herb_sp == "crosses":
@@ -917,11 +923,12 @@ func _fill_herbarium() -> void:
 				txt += "%s x %s = [b]%s[/b]      " % [D.PLANTS[i], D.PLANTS[j], nm if k else "? ? ?"]
 				if (j - i) % 3 == 0:
 					txt += "\n"
-		txt += "\n\n%d of 15 hybrids bred.[/center]" % found
+		txt += "\n\n%d of 15 hybrids bred.\n\n[b]Metal types[/b]: Pit beats Epic, Epic beats Grim, Grim beats Doom, Doom beats Pit. In a Struggle, a plant gets +1 power against a type it beats and -1 against a type that beats it. A hybrid of two types takes the better one.\n[i]%s[/i][/center]" % [found, D.RING_LINES.pit]
 		herb_text.text = txt
 		return
 	var sp: Dictionary = D.SPECIES[herb_sp]
-	var txt := "[center][b]%s[/b] · common %s · %s\n" % [sp.forms.S, sp.common, sp.genre.to_lower()]
+	var tp: Dictionary = D.TYPES[sp.type]
+	var txt := "[center][b]%s[/b] · common %s · [b]Type: %s[/b] (%s) · beats %s, falls to %s\n" % [sp.forms.S, sp.common, tp.name, sp.genre.to_lower(), D.TYPES[D.BEATS[sp.type]].name, _beaten_by(sp.type)]
 	if sp.kind == "flower":
 		txt += "A flower. It never fights. Bud to bloom after %d still nights. Thirst %d.\n[b]Anthem, %s:[/b] %s Played every night it is left untouched; a touch silences it till dawn.\nIn bloom, it breeds two different adult plants beside it into a hybrid seed, once a season." % [sp.adult, sp.thirst, sp.anthem_name, sp.anthem_help]
 	else:
@@ -991,6 +998,58 @@ func _toast(s: String) -> void:
 	toast_t = clampf(1.5 + s.length() / 30.0, 2.6, 7.0)
 
 # ================================================================= refresh
+
+func _type_text(c: Dictionary) -> String:
+	var ts: Array = GardenT.types_of(c)
+	var names: Array = []
+	for t in ts:
+		names.append(D.TYPES[t].name)
+	var out := "/".join(names) + " (%s" % D.SPECIES[c.species].genre.to_lower()
+	if c.get("graft", "") != "":
+		var x := D.crossover(D.SPECIES[c.species].type, D.SPECIES[c.graft].type)
+		if x != "":
+			out += ", crossover: %s" % x.to_lower()
+	return out + ")"
+
+## Fury aura (Nero 14:05; look spec "Fury aura", licensing LIC-031): a crown of curved red
+## thorns rising from the soil, a blood glow on the ground and a faint dome. Grows with Fury.
+func _draw_fury_aura(foot: Vector2, n: int, seed_i: int) -> void:
+	var a := 1.0 if reduce_motion else 0.85 + 0.15 * sin(t_total * 4.2 + seed_i)
+	var off := Vector2.ZERO
+	cv.draw_circle(foot + Vector2(0, -26), 30.0 + n * 3.0, Color(C_BLOOD, 0.22 * a))
+	var ell := PackedVector2Array()
+	for i in 20:
+		var ang := float(i) / 20.0 * TAU
+		ell.append(foot + Vector2(cos(ang) * (24 + n * 4), sin(ang) * 6))
+	cv.draw_colored_polygon(ell, Color(C_BLOOD, 0.55 * a))
+	var spikes: int = [0, 5, 9, 13][n]
+	var h: float = [0.0, 12.0, 18.0, 28.0][n]
+	for i in spikes:
+		var t := (float(i) + 0.5) / spikes
+		var x := (t - 0.5) * (44.0 + n * 8.0)
+		var lean := (t - 0.5) * 1.2
+		var hh: float = h * (0.75 + 0.25 * sin(i * 2.3 + seed_i)) * a
+		var b0 := foot + off + Vector2(x - 3, 2)
+		var b1 := foot + off + Vector2(x + 3, 2)
+		var tip := foot + off + Vector2(x + lean * hh * 0.6, -hh)
+		var mid := foot + off + Vector2(x + lean * hh * 0.2 + 2.5, -hh * 0.5)
+		var pts := PackedVector2Array([b0, mid + Vector2(-2, 0), tip, mid + Vector2(2, 0), b1])
+		cv.draw_colored_polygon(pts, C_BLOOD)
+		pts.append(pts[0])
+		cv.draw_polyline(pts, C_INK, 1.2)
+	# grinder sparks, thrown sideways, falling under gravity (from 2 Fury)
+	if n >= 2 and not reduce_motion and randf() < (0.08 if n == 2 else 0.22):
+		var dir := -1.0 if randf() < 0.5 else 1.0
+		fx.append({"kind": "spark", "pos": foot + Vector2(dir * 10, -8), "vel": Vector2(dir * randf_range(120, 220), randf_range(-160, -60)), "life": 0.6, "max": 0.6, "size": 2.0, "col": C_EMBER, "grav": Vector2(0, 400)})
+
+func _draw_sigil(r: Rect2, c: Dictionary) -> void:
+	var i := 0
+	for t in GardenT.types_of(c):
+		var pc := r.position + Vector2(10 + i * 14, r.size.y - 24)
+		cv.draw_circle(pc, 6.5, Color(D.TYPES[t].tint, 0.85))
+		cv.draw_arc(pc, 6.5, 0, TAU, 14, C_INK, 1.2)
+		cv.draw_string(rocker, pc + Vector2(-3.5, 4.5), D.TYPES[t].sigil, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		i += 1
 
 func _seed_tip(k: String) -> String:
 	if "+" in k:
@@ -1067,8 +1126,8 @@ func _refresh() -> void:
 			"plant" when GardenT.is_flower(c):
 				var spd: Dictionary = D.SPECIES[c.species]
 				var state := "Bud: blooms after %d still nights (%d/%d)." % [spd.adult, c.still, spd.adult] if c.form == "S" else ("Silenced today: no anthem tonight." if c.touched else "In bloom: plays tonight.")
-				t = "[b]%s[/b] (flower · %s)\n%s  Water %d (drinks %d tonight).\n[b]%s:[/b] %s Never fights. Breeds two different adult plants beside it, once a season." % [
-					GardenT.form_name(c), spd.genre.to_lower(), state, c.water, g.thirst(c), spd.anthem_name, spd.anthem_help]
+				t = "[b]%s[/b] (flower · type: %s)\n%s  Water %d (drinks %d tonight).\n[b]%s:[/b] %s Never fights. Breeds two different adult plants beside it, once a season." % [
+					GardenT.form_name(c), _type_text(c), state, c.water, g.thirst(c), spd.anthem_name, spd.anthem_help]
 			"plant":
 				var need := g.still_needed(c)
 				var spd: Dictionary = D.SPECIES[c.species]
@@ -1096,8 +1155,8 @@ func _refresh() -> void:
 				if c.get("riot", 0) > 0: buffs += " +1 Fury (Riot)."
 				if c.get("veil", 0) > 0: buffs += " drinks 1 less (Black Veil)."
 				if c.get("ballad", 0) > 0: buffs += " +1 stillness (Slow Ballad)."
-				t = "[b]%s[/b] (%s · %s)\nStillness %d/%d, %s.  Water %d (drinks %d tonight).  Scars %d.  Fury %d.  Power %d.  Wins %d.%s%s%s\n[i]%s[/i]" % [
-					GardenT.form_name(c), spd.common, spd.genre.to_lower(), c.still, need, nxt, c.water, g.thirst(c), c.scars, c.get("fury", 0), g.power(c), c.get("wins", 0),
+				t = "[b]%s[/b] (%s · type: %s)\nStillness %d/%d, %s.  Water %d (drinks %d tonight).  Scars %d.  Fury %d.  Power %d.  Wins %d.%s%s%s\n[i]%s[/i]" % [
+					GardenT.form_name(c), spd.common, _type_text(c), c.still, need, nxt, c.water, g.thirst(c), c.scars, c.get("fury", 0), g.power(c), c.get("wins", 0),
 					"  Sheltered by stones." if g.sheltered(hover) else "", "  Severed: not fighting." if c.trim > 0 else "", buffs, tr]
 			"grave":
 				t = "[b]Here lies the %s.[/b]\n%s" % [c.name, c.epitaph]
@@ -1531,6 +1590,9 @@ func _draw_plot() -> void:
 					elif snarl > 0.0 and hover == p:
 						sc *= 1.0 + 0.06 * snarl
 					rage = faces.get(p, 0.0)
+					var fury_n: int = mini(3, c.get("fury", 0) + c.get("riot", 0))
+					if fury_n > 0 and not GardenT.is_flower(c):
+						_draw_fury_aura(pos, fury_n, x * 7 + y * 3)
 					_draw_plant(pos, c, sc, sway)
 					snarl = 0.0
 					rage = 0.0
@@ -1558,6 +1620,7 @@ func _in_preview(p: Vector2i) -> bool:
 	return p in g.ripple_squares(gesture, hover) and not (p != hover and g.sheltered(p))
 
 func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
+	_draw_sigil(r, c)
 	if GardenT.is_flower(c):
 		for i in c.water:
 			cv.draw_circle(r.position + Vector2(8 + i * 9, 9), 3.2, Color("#8fd0ff"))
@@ -1676,6 +1739,9 @@ func _face(cx: float, cy: float, s: float, fangs: int = 2, eye := C_EMBER) -> vo
 	if sil or face_a <= 0.01:
 		return
 	var sn := clampf(snarl + rage, 0.0, 1.0)
+	if rage > 0.01:
+		for d in [-1.0, 1.0]:
+			cv.draw_circle(_P(cx + d * 7 * s, cy - 2 * s), 7.0 * s * _kk, Color(eye, 0.35 * rage * face_a))
 	for d in [-1.0, 1.0]:
 		var e := _pts([cx + d * 12 * s, cy - 5 * s, cx + d * 3 * s, cy - 1 * s, cx + d * 11 * s, cy + 1.5 * s])
 		cv.draw_colored_polygon(e, Color(eye, face_a))
@@ -1758,8 +1824,10 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 		petal = petal.lerp(Color("#2b1d40") if a_form else C_BLOOD, 0.35)
 	var eye := C_EMBER
 	var keep_face := face_a
+	var keep_rage := rage
 	if wild:
 		face_a = 1.0
+		rage = 1.0  # wild forms roar, always
 		petal = petal.lerp(Color("#2a1a33"), 0.65)
 		heart = heart.lerp(Color("#2a1a33"), 0.5)
 		eye = C_SPECTRE
@@ -1781,6 +1849,7 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 		_circ(70, 96, 15, petal)
 		_face(70, 97, 0.85, 1, eye)
 		face_a = keep_face
+		rage = keep_rage
 		return
 	if st == 2:
 		_aura(C_LILAC if wild else (C_VOID if a_form else C_EMBER), 58 if c.species != "moss" else 100)
@@ -1920,6 +1989,7 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	if frosted and not sil:
 		_corpse_paint(70, 58 if c.species != "moss" else 100, 1.0)
 	face_a = keep_face
+	rage = keep_rage
 
 func _corpse_paint(cx: float, cy: float, s: float) -> void:
 	for d in [-1.0, 1.0]:
@@ -1958,6 +2028,12 @@ func _draw_flower(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 			for k in 2:
 				var sp0 := top + Vector2(d * 5.0, -2.0 - k * 5.0) * sc
 				cv.draw_colored_polygon(PackedVector2Array([sp0, sp0 + Vector2(d * 5.0, -1.5) * sc, sp0 + Vector2(0, -3.0) * sc]), _k(Color("#efe3d3")))
+		if not sil:
+			# and a scowl (faces on, Nero 14:03)
+			for d in [-1.0, 1.0]:
+				cv.draw_colored_polygon(PackedVector2Array([top + Vector2(d * 4.2, -2.5) * sc, top + Vector2(d * 1.0, -1.0) * sc, top + Vector2(d * 3.8, -0.2) * sc]), C_EMBER)
+				cv.draw_line(top + Vector2(d * 5, -5) * sc, top + Vector2(d * 1.2, -2.6) * sc, C_INK, maxf(1.0, 1.4 * sc))
+			cv.draw_colored_polygon(PackedVector2Array([top + Vector2(-1.2, 2) * sc, top + Vector2(1.2, 2) * sc, top + Vector2(0, 4.5) * sc]), Color("#efe3d3"))
 		return
 	var fold := 0.6 if silenced else 1.0
 	var pulse := 1.0 if (silenced or reduce_motion or sil) else 1.0 + 0.04 * maxf(0.0, sin(t_total * 4.2))
@@ -2058,6 +2134,11 @@ func _draw_telegraph() -> void:
 		var to := b if e.winner != 1 else a
 		var mid := from.lerp(to, 0.5) + (to - from).orthogonal().normalized() * 6
 		cv.draw_polyline(PackedVector2Array([from.lerp(to, 0.25), mid, from.lerp(to, 0.75)]), col, 3.0)
+		for side_k in ["ta", "tb"]:
+			var m: int = e.get(side_k, 0)
+			if m != 0:
+				var at_p: Vector2 = a if side_k == "ta" else b
+				cv.draw_string(rocker, at_p.lerp(a.lerp(b, 0.5), 0.5) + Vector2(-10, -6), "+1" if m > 0 else "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#ffd6a0") if m > 0 else Color("#cfc6d8"))
 		if e.winner != -1:
 			var dirv := (to - from).normalized()
 			var tip := from.lerp(to, 0.75)
