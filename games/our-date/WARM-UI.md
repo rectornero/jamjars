@@ -7,7 +7,7 @@ Built 2026-12-07 by the warm UI thread (branch `claude/project-thread-8vexqq`). 
 - **They stand closer.** The figure is larger than before (head to hips above the page), breathes, and leans a little toward the cursor.
 - **They notice you looking.** Rest the cursor on their face for a moment and they glance away, blush, and a small handwritten aside appears ("caught you looking").
 - **Choices are paper cards, and some are gestures.** A plain answer is a tap. A touch ("Take her hand", "Kiss his cheek") is a press-and-hold: two drawn hands slide together while a ring fills, the lamp warms and they blush while you hold. Letting go early costs nothing. Moving nearer ("Sit next to him") is a small heart you drag along a track. After a gesture they stay a step closer for the rest of the evening.
-- **Your own heart is on the page.** A heart rests on the corner of the dialogue page. It beats faster as the evening warms, thumps when hearts are gained, and can be heard for a few seconds after anything that matters.
+- **Your own heart is on the page.** A heart rests on the corner of the dialogue page (a small "your heart" caption names it the first time, then fades). It beats faster as the evening warms, thumps when hearts are gained, and can be heard for a few seconds after anything that matters.
 - **Notes arrive sealed.** A folded note with a wax heart seal: break it, it unfolds and writes itself in their hand, with an ink nib.
 - **Lamp light.** A lamp glow, a plum vignette and slow motes sit over the scene and grow rosier with the bond.
 - **Each person's life is a place.** `life_<id>.gd` draws their needs as objects in their own world: Wilhelm's workbench and pegboard, Martin's chapel shelf, Matilda's duty desk, Aria's Summoning Hall counter. The two shared needs look the same for everyone, so the player learns them once: Rest is a small lamp under a moon, Closeness is two cups that slide together. Below it, "What tonight needs" is a handwritten checklist with a wax seal that turns gold when the night is possible, and says "not tonight, and that's all right" when it is not.
@@ -35,6 +35,7 @@ Reduce motion (Settings) turns off lean, breathing, hops, tilt, flicker and writ
 |---|---|---|
 | everyone | `rest` | a small lamp under a porthole moon |
 | everyone | `closeness` | two cups that slide together |
+| everyone | `intimacy` | a jar of kept hearts with a ribbon |
 | Wilhelm | `hands` | tools on the pegboard, outlines where one is missing |
 | Wilhelm | `gentle` | the small brass flower, finished petal by petal |
 | Martin | `quiet` | candles: height and flame |
