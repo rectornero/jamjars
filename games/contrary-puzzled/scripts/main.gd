@@ -349,10 +349,11 @@ func show_road() -> void:
 		if save.cleared.has(k):
 			mark = "\nbest %d" % int(save.cleared[k]) + ("  PAR" if save.par.has(k) else "")
 		var label := "%d. %s%s" % [i + 1, room.name, mark] if _unlocked(i) else "%d. ???" % (i + 1)
-		var b := _button(root, label, start_room.bind(i, true), i == here and not save.cleared.has(k), 14)
-		b.custom_minimum_size = Vector2(150, 0)
+		var b := _button(root, label, start_room.bind(i, true), i == here and not save.cleared.has(k), 13 if n > 22 else 14)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(150, 66 if n > 22 else 0)
 		b.size = Vector2(150, 54)
-		b.position = pts[i] + Vector2(-75, -84.0 if (i % per_row) % 2 == 1 else 22.0)
+		b.position = pts[i] + Vector2(-75, (-96.0 if n > 22 else -84.0) if (i % per_row) % 2 == 1 else 22.0)
 		b.disabled = not _unlocked(i)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bot := HBoxContainer.new()
@@ -420,7 +421,7 @@ func start_room(i: int, with_intro := false) -> void:
 	room_i = i
 	_ghost = ""
 	_idle_t = 0.0
-	_set_track("music_altar" if i >= LATE_ROAD else "music_road")
+	_set_track("music_altar" if i >= LATE_ROAD and not LV.ROOMS[i].get("home", false) else "music_road")
 	var nm: String = LV.ROOMS[i].name
 	if with_intro and ST.INTROS.has(nm):
 		var lines: Array = ST.INTROS[nm].duplicate()
@@ -706,13 +707,22 @@ func _room_won(idx := -1, which = null) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
-	if room_i + 1 < LV.ROOMS.size():
+	if LV.ROOMS[room_i].name == "The Bone Altar":
+		_button(row, "The Altar", func(): _talk(ST.ENDING, show_ending), true, 24)
+	elif room_i + 1 < LV.ROOMS.size():
 		_button(row, "Next room", start_room.bind(room_i + 1, true), true, 24)
 	else:
-		_button(row, "The Altar", func(): _talk(ST.ENDING, show_ending), true, 24)
+		_button(row, "Home", func(): _talk(ST.HOMECOMING, show_ending), true, 24)
 	_button(row, "Again", start_room.bind(room_i, false))
 	_button(row, "Road", show_road)
 	_button(row, "Copy result", func(): DisplayServer.clipboard_set(card); _say(""))
+
+
+func _altar_idx() -> int:
+	for i in LV.ROOMS.size():
+		if LV.ROOMS[i].name == "The Bone Altar":
+			return i
+	return LV.ROOMS.size() - 1
 
 
 func show_ending() -> void:
@@ -732,12 +742,23 @@ func show_ending() -> void:
 	for k in save.cleared:
 		total += int(save.cleared[k])
 	var pars: int = save.par.size()
+	var altar := _altar_idx()
+	var road_pars := 0
+	for k in save.par:
+		if int(k) <= altar:
+			road_pars += 1
+	var home_left := -1
+	for i in range(altar + 1, LV.ROOMS.size()):
+		if not save.cleared.has(str(i)):
+			home_left = i
+			break
 	var lines := [
 		"Rooms walked: %d of %d" % [save.cleared.size(), LV.ROOMS.size()],
 		"Steps taken (best runs): %d" % total,
 		"Rooms at par: %d" % pars,
 		"Small things touched: 0. Not one. Ever.",
-		"Mother Vorga's verdict: BRAVEST OF THE MARROW COUNTRY" if pars == LV.ROOMS.size() else "Mother Vorga's verdict: BRAVE ENOUGH (every par earns the full title)",
+		"Mother Vorga's verdict: BRAVEST OF THE MARROW COUNTRY" if road_pars == altar + 1 else "Mother Vorga's verdict: BRAVE ENOUGH (every par on the road earns the full title)",
+		"Home safe. Wellbreaker doesn't know a thing." if home_left < 0 else "The way home is still full of small things.",
 	]
 	for ln in lines:
 		_label(v, ln, 22, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -745,7 +766,9 @@ func show_ending() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
-	_button(row, "Title", show_title, true)
+	if home_left >= 0:
+		_button(row, "The way home (%d rooms)" % (LV.ROOMS.size() - home_left), start_room.bind(home_left, true), true)
+	_button(row, "Title", show_title, home_left < 0)
 	_button(row, "Road", show_road)
 	_button(row, "Copy result", func(): DisplayServer.clipboard_set("Contrary Puzzled · Tithe given · %d rooms · %d steps · %d at par · 0 small things touched" % [save.cleared.size(), total, pars]))
 

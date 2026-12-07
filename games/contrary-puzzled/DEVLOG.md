@@ -20,3 +20,8 @@
 - Idle line after 15 s without a move (flavour only).
 - Gacha words are this jar's own now: Brave Face stall, Open the wardrobe, The Rail.
 - Top bar trimmed (Nerve lives on the road and title) so long room names fit.
+
+## v0.8 (7 Dec 2026, ~16:55 UTC)
+- The Way Home: four harder bonus rooms after the Tithe (Back Through the Market 34, The Long Way Round 36, Rush Hour 45, Wellbreaker's Doorstep 30), solver-proven, with intros, outros and a homecoming scene. The ending screen offers them; the road loop plays on the way home.
+- Mother Vorga's top verdict still counts only the road to the altar.
+- Road map fits 26 rooms (wrapped names, fixed-height labels).

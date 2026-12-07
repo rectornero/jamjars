@@ -63,6 +63,8 @@ func _run() -> void:
 		if i < main.LV.ROOMS.size():
 			main.start_room(i, false)
 			await _shot("room%02d" % (i + 1))
+	main.show_ending()
+	await _shot("ending")
 	main.start_room(19, false)
 	main.show_notes()
 	await _shot("notes")

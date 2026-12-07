@@ -36,6 +36,10 @@ const INTROS := {
 	"Under the Table": [["wellbreaker", "Dinner's over. Under the table is where the brave ones hide the evidence."], ["hornwall", "I am not hiding. I am inspecting the floor. Closely. From the far end."]],
 	"The Thimble Drawer": [["vorga", "My thimble drawer is open, child. Two thimbles, one moth, and you."], ["hornwall", "Thimbles are just very small helmets. Very small, very empty helmets."]],
 	"Night Light": [["vex", "It's dark already. Light the night light, Hornwall, the moth gets lonely."], ["hornwall", "Everybody gets lonely. Some of us get lonely from a safe distance."]],
+	"Back Through the Market": [["narrator", "The Tithe is given. Now Hornwall has to walk home, and the market has filled up behind him."], ["hornwall", "Same road. More crumbs. Somebody had a picnic in my honour."]],
+	"The Long Way Round": [["vex", "You could take the short way, Hornwall. There's only one ladybug on it."], ["hornwall", "I'll take the long way. For the view. Of no ladybugs."]],
+	"Rush Hour": [["grimgor", "Rush hour. Four ants, one road, everybody late. I'd hoard the quiet if I could find any."]],
+	"Wellbreaker's Doorstep": [["wellbreaker", "Champion! You're back! Come in, come in, mind the doorstep, it's a bit... busy."], ["hornwall", "Busy with what. Wellbreaker. Busy with WHAT."]],
 	"The Bone Altar": [["vorga", "Bring the Tithe, child. Mind the thimble on my step. I keep my needle in it."], ["hornwall", "The Gods of Death sew."]],
 }
 
@@ -61,6 +65,10 @@ const OUTROS := {
 	"Under the Table": "Inspected. Thoroughly. From the far end.",
 	"The Thimble Drawer": "Two little helmets. Nobody wore them. Nobody needed to.",
 	"Night Light": "The moth has her lamp. I have my dignity, mostly.",
+	"Back Through the Market": "Through the market. Bought nothing. Touched nothing. Perfect shopping.",
+	"The Long Way Round": "The view was lovely. It had no ladybugs in it.",
+	"Rush Hour": "Everybody got home late. Except me. I was very, very patient.",
+	"Wellbreaker's Doorstep": "Home. Door shut. Nobody saw a thing.",
 	"The Bone Altar": "The Tithe is given. The thimble is fine. I am fine.",
 }
 
@@ -77,6 +85,13 @@ const ENDING := [
 	["vorga", "Three hundred duels, and you walked round a crumb to get here."],
 	["vorga", "The Gods of Death saw everything, Hornwall. We think it was the bravest thing you've done."],
 	["hornwall", "...Please don't tell Wellbreaker."],
+]
+
+const HOMECOMING := [
+	["wellbreaker", "Three hundred duels, the Bone Altar AND rush hour. You're the bravest Skulled One I know."],
+	["hornwall", "I am. I'm going to sit in the dark for a week. Bravely."],
+	["wellbreaker", "Oh! Before you do. There's a crumb on your shoulder."],
+	["narrator", "That evening Hornwall looked for a house with no small things in it. There is no such house. He is still looking, bravely."],
 ]
 
 const REFUSE := {
