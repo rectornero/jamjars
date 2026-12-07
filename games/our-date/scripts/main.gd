@@ -14,6 +14,7 @@ const LogBook := preload("res://scripts/log_book.gd")
 const Warm := preload("res://scripts/warm/warm.gd")  # warm UI facade (scripts/warm/, see WARM-UI.md)
 const N := preload("res://scripts/needs.gd")
 const WarmNight := preload("res://scripts/warm_night.gd")
+const DoorNight := preload("res://scripts/door_night.gd")
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -1023,7 +1024,8 @@ func _lights_out() -> void:
 	_clear()
 	_box = null
 	_music("night")
-	var lo := WarmNight.new()
+	var lo := DoorNight.new()
+	lo.night_no = N.nights(save, _date_id) + int(save.get("evenings", 0))
 	lo.reduced = _reduced()
 	lo.who = D.CAST[_date_id].name
 	lo.who_id = _date_id
