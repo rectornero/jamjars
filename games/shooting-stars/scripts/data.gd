@@ -121,7 +121,7 @@ const GEAR := {
 
 const STAGES := [
 	{"id": "harbour", "name": "Harbour Lights", "where": "Sonnet's harbour, where the Great Space Ocean starts",
-		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.45), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip"], "boss": "puffer",
+		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.55), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip"], "boss": "puffer",
 		"boss_name": "The Gilded Puffer", "gear": ["spare_match", "heart_lantern"], "len": 70.0,
 		"intro": "Creep-touched fauna over the harbour. Clear the lane before the liners come in."},
 	{"id": "survey", "name": "Survey Lane", "where": "a Constellation survey lane out on the Ocean",

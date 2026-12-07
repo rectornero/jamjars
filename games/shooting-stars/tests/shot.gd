@@ -27,17 +27,39 @@ func _run() -> void:
 	main._hangar()
 	await _wait(0.4)
 	await _snap("hangar")
-	main.gacha.add_resource("terasparks", 200)
+	main.gacha.add_resource("terasparks", 400)
 	main._rescue()
 	await _wait(0.4)
 	await _snap("rescue")
+	var panel = main.root.get_child(main.root.get_child_count() - 1)
+	panel._do_pull("terasparks", 10)
+	await _wait(2.5)
+	await _snap("pull_mid")
+	panel._skip()
+	await _wait(1.5)
+	await _snap("pull_done")
+	if panel._overlay != null:
+		panel._close_overlay()
+	await _wait(0.5)
+	await _snap("rescue_after")
+	main._hangar()
+	await _wait(0.4)
+	await _snap("hangar_after")
+	if OS.get_environment("SS_ONLY_MENUS") != "":
+		quit()
+		return
 	main._clear()
 	main.sel.stage = int(OS.get_environment("SS_STAGE") if OS.get_environment("SS_STAGE") != "" else "0")
+	main.sel.pilot = OS.get_environment("SS_PILOT") if OS.get_environment("SS_PILOT") != "" else "charlotte"
 	main.sel.ship = OS.get_environment("SS_SHIP") if OS.get_environment("SS_SHIP") != "" else "contrary"
 	main._launch()
 	main.sortie.bot = true
 	await _wait(6.0)
 	await _snap("sortie_a")
+	main.sortie.charge = 100.0
+	main.sortie._special()
+	await _wait(0.35)
+	await _snap("cutin")
 	main.sortie.t = float(main.sortie.stage.len) - 0.5
 	await _wait(6.0)
 	await _snap("sortie_boss")

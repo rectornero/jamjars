@@ -390,9 +390,17 @@ func _hangar() -> void:
 		tb.custom_minimum_size = Vector2(72, 72)
 		tb.tooltip_text = D.PILOTS[pid].name
 		if pid != sel.pilot:
-			tb.modulate = Color(0.6, 0.6, 0.7)
+			tb.modulate = Color(0.55, 0.55, 0.65)
 		tb.pressed.connect(func(): sel.pilot = pid; _write_save(); _play("click"); _hangar())
-		grid.add_child(tb)
+		var frame := PanelContainer.new()
+		var fsb := StyleBoxFlat.new()
+		fsb.bg_color = Color(0, 0, 0, 0)
+		fsb.border_color = GOLD if pid == sel.pilot else Color(0, 0, 0, 0)
+		fsb.set_border_width_all(3)
+		fsb.set_content_margin_all(3)
+		frame.add_theme_stylebox_override("panel", fsb)
+		frame.add_child(tb)
+		grid.add_child(frame)
 	var pl: Dictionary = D.PILOTS[sel.pilot]
 	rv.add_child(_lbl("%s, %s" % [pl.name, pl.role], 17, PAPER, true))
 	var sd := _lbl("Special: %s. %s" % [pl.special, pl.desc], 14, SKY)
@@ -537,7 +545,8 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
-	var again := _btn("Fly again", _launch, true, 20)
+	var nxt: bool = r.cleared and sel.stage != r.stage
+	var again := _btn(("Next: %s" % D.STAGES[sel.stage].name) if nxt else "Fly again", _launch, true, 20)
 	row.add_child(again)
 	row.add_child(_btn("Hangar", _hangar, false, 20))
 	row.add_child(_btn("Rescue Call", _rescue, false, 20))

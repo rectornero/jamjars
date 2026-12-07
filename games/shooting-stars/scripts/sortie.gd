@@ -9,6 +9,7 @@ const Art := preload("res://scripts/ship_art.gd")
 const W := 1280.0
 const H := 720.0
 const TOP := 56.0   # HUD band
+const GOLD_C := Color("#e7b45a")
 
 var ship_id := "contrary"
 var pilot_id := "nero"
@@ -71,6 +72,7 @@ var shake := 0.0
 var flash := 0.0
 var banner_t := 3.0
 var banner_txt := ""
+var cutin_t := 0.0
 
 
 func setup(p: Dictionary) -> void:
@@ -108,6 +110,9 @@ func _ready() -> void:
 	for i in 5:
 		sheets.append({"x": rng.randf() * W, "w": rng.randf_range(30, 90), "a": rng.randf_range(0.04, 0.1), "s": rng.randf_range(10, 30)})
 	banner_txt = "%s\n%s" % [stage.name, stage.intro]
+	if stage_idx == 0:
+		banner_txt += "\nMove: arrows, WASD or stick. Guns fire on their own. Special: Space when the bar is full."
+		banner_t = 5.0
 	_sfx("warp")
 
 
@@ -222,6 +227,7 @@ func _timers(dt: float) -> void:
 	charge_t = maxf(0.0, charge_t - dt)
 	wall_t = maxf(0.0, wall_t - dt)
 	biscuit_t = maxf(0.0, biscuit_t - dt)
+	cutin_t = maxf(0.0, cutin_t - dt)
 	orbit_a += dt * 3.0
 	no_hit_t += dt
 	if gear.has("big_wrench") and not wrench_used and no_hit_t > 12.0 and hull < max_hull:
@@ -321,6 +327,7 @@ func _special() -> void:
 	charge = 0.0
 	var pl: Dictionary = D.PILOTS[pilot_id]
 	_float(pos + Vector2(0, -50), pl.special, Color("#ffe3a3"))
+	cutin_t = 0.0 if reduce_motion else 1.3
 	_sfx("special")
 	flash = 0.5 if not reduce_motion else 0.0
 	match pilot_id:
@@ -793,7 +800,7 @@ func _draw() -> void:
 			var sz := tx.get_size() * 0.7
 			draw_texture_rect(tx, Rect2(pos - sz / 2.0, sz), false)
 		else:
-			Art.draw(self, ship_id, pos, 0.85, t)
+			Art.draw(self, ship_id, pos, 1.0, t)
 	if ship_id == "triumvirate":
 		for i in 2:
 			var ep := pos + Vector2(cos(orbit_a + PI * i), sin(orbit_a + PI * i)) * 56.0
@@ -900,8 +907,20 @@ func _draw_hud() -> void:
 		var a := clampf(banner_t, 0.0, 1.0)
 		var lines := banner_txt.split("\n")
 		draw_string(title_font, Vector2(0, 300), lines[0], HORIZONTAL_ALIGNMENT_CENTER, W, 44, Color(1, 0.93, 0.8, a))
-		if lines.size() > 1:
-			draw_string(font, Vector2(0, 340), lines[1], HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color(1, 1, 1, a))
+		for li in range(1, lines.size()):
+			draw_string(font, Vector2(0, 312 + li * 30), lines[li], HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color(1, 1, 1, a))
+	if cutin_t > 0.0:
+		# Pilot cut-in: a band across the screen with the pilot's picture and line.
+		var a := minf(1.0, cutin_t * 3.0)
+		var slide := (1.3 - cutin_t) * 900.0 if cutin_t > 1.1 else 0.0
+		var y0 := 80.0
+		draw_rect(Rect2(0, y0, W, 150), Color(0.07, 0.05, 0.13, 0.82 * a))
+		draw_line(Vector2(0, y0), Vector2(W, y0), Color(GOLD_C, a), 2.0)
+		draw_line(Vector2(0, y0 + 150), Vector2(W, y0 + 150), Color(GOLD_C, a), 2.0)
+		draw_texture_rect(tex.pilot, Rect2(60 - slide, y0 - 20, 170, 170), false, Color(1, 1, 1, a))
+		var pl2: Dictionary = D.PILOTS[pilot_id]
+		draw_string(title_font, Vector2(260 - slide * 0.5, y0 + 62), String(pl2.special).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 0.93, 0.8, a))
+		draw_string(font, Vector2(262 - slide * 0.5, y0 + 100), "%s: \"%s\"" % [pl2.name, pl2.line], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, a))
 	if paused:
 		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.6))
 		draw_string(title_font, Vector2(0, 320), "Paused", HORIZONTAL_ALIGNMENT_CENTER, W, 48, Color.WHITE)
