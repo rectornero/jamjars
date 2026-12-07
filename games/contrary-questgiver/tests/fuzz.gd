@@ -11,7 +11,7 @@ func _init() -> void:
 func _run() -> void:
 	await process_frame
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
+	rng.seed = int(OS.get_environment("FUZZ_SEED")) if OS.get_environment("FUZZ_SEED") != "" else 7
 	for step in 400:
 		var k := rng.randi() % 12
 		match k:

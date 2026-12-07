@@ -772,7 +772,9 @@ func _send_off() -> void:
 
 func _build_road() -> void:
 	_paper_bg()
-	var n: int = day.reqs.size()
+	var reqs: Array = day.reqs.duplicate()
+	var sent: Dictionary = assign.duplicate()
+	var n: int = reqs.size()
 	var sk := _sketch(root, Rect2(0, 0, 1280, 720), Callable())
 	sk.set_meta("t", 0.0)
 	sk.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -798,8 +800,8 @@ func _build_road() -> void:
 			I.line(ci, hp + Vector2(23, -20), hp + Vector2(52, 2), I.ink(), 1.6, 986 + j)
 		var lane_h := 440.0 / n
 		for i in n:
-			var rid: String = day.reqs[i]
-			var aid: String = assign.get(rid, "")
+			var rid: String = reqs[i]
+			var aid: String = sent.get(rid, "")
 			var y := 150.0 + lane_h * (i + 0.5)
 			# the path, dashed
 			var c := I.INK_SOFT
@@ -1019,7 +1021,8 @@ func _rename_fence(n: Node) -> void:
 func _build_morning() -> void:
 	_paper_bg()
 	var page := Rect2(240, 60, 800, 560)
-	var n: int = day.reqs.size()
+	var advs: Array = day.advs.duplicate()
+	var n: int = advs.size()
 	_sketch(root, Rect2(0, 0, 1280, 720), func(ci):
 		I.wash_rect(ci, page, Color("#fbf7ee"), 851, 2.5)
 		I.ruled(ci, Rect2(page.position + Vector2(0, 90), page.size - Vector2(0, 90)), 40, 70)
@@ -1029,7 +1032,7 @@ func _build_morning() -> void:
 		Dd.laura(ci, Vector2(930, 520), 1.0, 855, "smile")
 		# today's faces, waiting on the bench
 		for k in n:
-			var aid: String = day.advs[k]
+			var aid: String = advs[k]
 			Dd.face(ci, Vector2(370 + k * 88, 384), 0.6, P.adv(aid).look, hash(aid) % 500, "smile")
 		var plank := Rect2(326, 440, n * 88 + 8, 14)
 		I.wash_rect(ci, plank, Color("#b88a5e"), 866, 1.6)
