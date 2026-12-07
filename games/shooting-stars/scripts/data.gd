@@ -121,6 +121,15 @@ const GEAR := {
 	"pocket_star": {"name": "Pocket Star", "from": "Nero", "desc": "A second sleeping star drifts by in every stage."},
 }
 
+# Wingmates (JJ-only): once a stage a friendly ship from the local yard flies beside you for a while.
+const WINGMATES := [
+	{"ship": "cutter", "line": "A Constellation survey cutter falls in beside you. \"Lane's ours. Stamp later.\""},
+	{"ship": "sloop", "line": "A Forecast Sloop joins you. \"Sixty per cent chance of help.\""},
+	{"ship": "sprinter", "line": "A Chestra canal racer cuts in. \"Not racing. Just going the same way, fast.\""},
+	{"ship": "letter", "line": "A Lantern Post courier flies with you. \"Delivering you home. Sign here.\""},
+	{"ship": "rateup", "line": "Jimmy & Jesse's Repeater shows up. \"Rate-up on friends, today only. Every day.\""},
+]
+
 const STAGES := [
 	{"id": "harbour", "name": "Harbour Lights", "where": "Sonnet's harbour, where the Great Space Ocean starts",
 		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.55), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip"], "boss": "puffer",

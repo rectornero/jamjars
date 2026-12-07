@@ -8,3 +8,4 @@
 - 2026-12-07 16:33 UTC: HOME AGAIN ending card after the fifth stage; sleeping-star screenshot hook in tests/shot.gd (SS_NAP=1).
 - 2026-12-07 16:34 UTC, v0.7: per-stage logbook of best clears; HOME AGAIN ending.
 - 2026-12-07 16:36 UTC: web build checked in headless Chromium (title, hangar, sortie run clean); gacha seed now kept in the save because OS.get_unique_id() errors on the web.
+- 2026-12-07 16:38 UTC, v0.8: wingmates, one friendly ship per stage.

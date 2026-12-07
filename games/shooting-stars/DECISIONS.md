@@ -75,3 +75,7 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 ## v0.7 (2026-12-07 16:34 UTC)
 - **HOME AGAIN**: clearing the fifth stage shows its own ending card (the crew docks at Sonnet). Every stage stays open afterwards.
 - **Logbook**: each stage keeps your best clear (fewest hits, then fastest), with ship and pilot, shown when you hover the stage in the hangar. A record to chase, with no reward attached and no time limit.
+
+## v0.8 (2026-12-07 16:38 UTC)
+- **Wingmates** (JJ-only flavour): a quarter of the way into every stage a friendly ship from the local yard flies beside you for 14 s and shoots with you (Constellation cutter, Forecast Sloop, Chestra canal racer, Lantern Post courier, Jimmy & Jesse's Repeater), each with one line. It's the same help for everyone, can't be pulled and isn't a reward, so the gacha stays out of it. It also shows off ships before you own them.
+- Web build: the gacha seed now lives in the save, because OS.get_unique_id() errors in browsers.

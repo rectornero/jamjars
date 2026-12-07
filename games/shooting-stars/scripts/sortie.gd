@@ -66,6 +66,7 @@ var rings: Array = []      # shockwaves (juice)
 var booms: Array = []      # delayed boss-death bursts
 var napstars: Array = []   # sleeping stars to wake
 var nap_due: Array = []
+var wing_due := true
 var spawn_cd := 1.2
 var sparks := 0
 var sparks_lost := 0
@@ -474,7 +475,10 @@ func _update_foes(dt: float) -> void:
 		f.hitflash = maxf(0.0, f.hitflash - dt * 6.0)
 		if f.ally:
 			f.ally_t -= dt
-			var slot: Vector2 = pos + Vector2(70, -70)
+			var off: Vector2 = f.get("slot", Vector2(70, -70))
+			if pos.y + off.y > H - 40 or pos.y + off.y < TOP + 40:
+				off.y = -off.y
+			var slot: Vector2 = pos + off
 			f.p = f.p.lerp(slot, minf(1.0, dt * 4.0))
 			f.shoot_t -= dt
 			if f.shoot_t <= 0.0:
@@ -777,6 +781,13 @@ func _update_parts(dt: float) -> void:
 
 
 func _update_naps(dt: float) -> void:
+	# Wingmate: a friendly ship from the local yard, once a stage at a quarter of the way.
+	if wing_due and not boss_on and t >= float(stage.len) * 0.25:
+		wing_due = false
+		var wm: Dictionary = D.WINGMATES[mini(stage_idx, D.WINGMATES.size() - 1)]
+		foes.append({"kind": "wing", "ship": wm.ship, "p": Vector2(-60, pos.y + 90), "y0": 0.0, "hp": 1.0, "max": 1.0, "t": 0.0, "r": 20.0,
+			"boss": false, "ally": true, "ally_t": 14.0, "shoot_t": 0.5, "sparks": 0, "hitflash": 0.0, "slot": Vector2(-20, 115)})
+		_float(Vector2(260, TOP + 60), String(wm.line), Color("#bfe8ff"), 3.5)
 	# Sleeping stars: friendly, never shot. Fly into one and it wakes up and helps.
 	if not nap_due.is_empty() and not boss_on and t >= float(stage.len) * float(nap_due[0]):
 		nap_due.pop_front()
@@ -917,6 +928,9 @@ func _draw_foe(f: Dictionary) -> void:
 		col = Color(1, 1, 1).lerp(Color(3, 3, 3), f.hitflash * 0.5)
 	if f.ally:
 		col = Color(0.7, 1.0, 0.7)
+	if f.kind == "wing":
+		Art.draw(self, String(f.ship), f.p, 0.8, f.t)
+		return
 	if f.kind == "raider":
 		Art.draw(self, "raider", f.p, 0.6, f.t, not f.ally)
 		return
