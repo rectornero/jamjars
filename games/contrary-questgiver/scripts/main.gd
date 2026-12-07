@@ -160,6 +160,8 @@ func _label(parent: Node, t: String, rc: Rect2, size := 20, title := false, col 
 	l.add_theme_color_override("font_color", I.ink() if col.r < 0 else col)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
+	l.custom_minimum_size.x = rc.size.x
+	l.size = rc.size
 	return l
 
 
@@ -232,7 +234,7 @@ func _build_title() -> void:
 	var y := 262.0
 	var rows := [["Open the ledger", func(): _show("ledger"), "primary"],
 		["Free counter", func(): _start_free(), ""],
-		["Lost & Found", func(): _show("lost"), ""],
+		["Unclaimed Drawer", func(): _show("lost"), ""],
 		["Settings", func(): _show("settings"), ""],
 		["Credits", func(): _show("credits"), ""],
 		["Close the Desk", func(): get_tree().quit(), "quiet"]]
@@ -262,7 +264,7 @@ func _shelf(rc: Rect2) -> void:
 		if owned.is_empty():
 			var c := I.INK_SOFT
 			c.a = 0.7
-			ci.draw_string(body_font, Vector2(12, rc.size.y - 40), "An empty shelf. The Lost & Found box fills it.", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(17), c))
+			ci.draw_string(body_font, Vector2(12, rc.size.y - 40), "An empty shelf. The Unclaimed Drawer fills it.", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(17), c))
 	_label(root, "Laura's shelf: %d of %d keepsakes" % [owned.size(), total], Rect2(rc.position.x, rc.position.y + rc.size.y - 4, 400, 26), 16, false, I.INK_SOFT)
 
 
@@ -670,17 +672,15 @@ func _build_evening() -> void:
 	var x := 510.0
 	if day_index >= 0 and day_index + 1 < D.DAYS.size():
 		var nx := day_index + 1
-		x = _btn(root, "Next day", Vector2(x, y), func(): _start_day(nx), "primary", 22).position.x + 150
+		x += _btn(root, "Next day", Vector2(x, y), func(): _start_day(nx), "primary", 22).size.x + 14
 	elif day_index < 0:
-		x = _btn(root, "Another", Vector2(x, y), _start_free, "primary", 22).position.x + 130
+		x += _btn(root, "Another", Vector2(x, y), _start_free, "primary", 22).size.x + 14
 	var again := day.duplicate(true)
 	again.erase("_paid")
 	var b1 = _btn(root, "Try again", Vector2(x, y), func(): day = again.duplicate(true); _reset_day(); laura_text = "Same day, fresh page."; _show("desk"), "", 20)
-	x += 130
-	_btn(root, "Ledger", Vector2(x, y), func(): _show("ledger"), "quiet", 20)
-	x += 100
-	_btn(root, "Lost & Found", Vector2(x, y), func(): _show("lost"), "", 20)
-	x += 160
+	x += b1.size.x + 14
+	x += _btn(root, "Ledger", Vector2(x, y), func(): _show("ledger"), "quiet", 20).size.x + 14
+	x += _btn(root, "Unclaimed Drawer", Vector2(x, y), func(): _show("lost"), "", 20).size.x + 14
 	var card := "Contrary Questgiver · %s · %s %d/%d · +%d thank-you notes" % [label, verdict, rights, n, notes]
 	var cb = _btn(root, "Copy card", Vector2(x, y), func(): DisplayServer.clipboard_set(card), "chip", 18)
 	cb.tooltip_text = card
@@ -724,7 +724,7 @@ func _stream(k: String):
 	return sfx[k].stream if sfx.has(k) else null
 
 
-# --- Lost & Found (the kit's free parody gacha, reskinned in ink) -------------------------------
+# --- The Unclaimed Drawer (the kit's free parody gacha, reskinned in ink) -------------------------------
 
 func _build_lost() -> void:
 	var theme = preload("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://assets/ui", {
@@ -781,7 +781,7 @@ Everything else, the interface included, is drawn in code as ink and watercolour
 [b]Fonts[/b]: Patrick Hand (Patrick Wagesreiter) and Gochi Hand (Juan Pablo del Peral, Huerta Tipográfica), both SIL Open Font License 1.1.
 [b]Engine[/b]: Godot Engine 4.5, MIT licence, (C) the Godot Engine contributors.
 
-No timers, no streaks, no money on chance. The Lost & Found box prints its odds and lets you take anything directly."""
+No timers, no streaks, no money on chance. The Unclaimed Drawer prints its odds and lets you take anything directly."""
 	_rich(root, t, Rect2(80, 100, 1000, 520), 20)
 	_btn(root, "Back", Vector2(80, 640), func(): _show("title"), "quiet", 22)
 

@@ -140,7 +140,7 @@ def cards():
     im.save(UI / "pennant_card_back.png")
 
 def banner():
-    """The Lost & Found box on Laura's desk, with a blank paper label across the top for the title."""
+    """Laura's Unclaimed Drawer (a box on the desk), with a blank paper label across the top for the title."""
     rnd = random.Random("banner"); W, H = 1280, 760
     im = Image.new("RGBA", (W, H), PAPER); d = ImageDraw.Draw(im)
     # wall and desk
@@ -168,7 +168,7 @@ def banner():
     from PIL import ImageFont
     hand = ImageFont.truetype(str(ROOT / "assets/fonts/GochiHand-Regular.ttf"), 64)
     small = ImageFont.truetype(str(ROOT / "assets/fonts/PatrickHand-Regular.ttf"), 28)
-    d.text((bx0 + 70, by0 + 80), "LOST & FOUND", fill=INK, font=hand)
+    d.text((bx0 + 100, by0 + 80), "UNCLAIMED", fill=INK, font=hand)
     d.text((bx0 + 40, by0 + 170), "please take what's yours (or ask Laura)", fill=(122, 106, 94, 255), font=small)
     # blank paper label at top for the banner title
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)

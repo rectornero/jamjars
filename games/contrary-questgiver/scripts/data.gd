@@ -252,7 +252,7 @@ const MISMATCH_END := ["{g} sent a kind note anyway.", "Nobody minded much. It's
 # Laura's notes, one per ledger day (the campaign). Starchasers canon voice: precise, warm, logs everything.
 const DAY_NOTES := [
 	"Day one at the Errand Desk while the ship is docked. Three requests, three adventurers. Logged, of course.",
-	"The ink smells like rain today. Someone left a sock on the counter. Logged under Lost & Found.",
+	"The ink smells like rain today. Someone left a sock on the counter. Logged under Unclaimed.",
 	"Mustard the cat came in and sat on the requests. I worked around him. Correctly.",
 	"Four requests now. Dimwick is busier when it trusts you. I counted the trust. Hard to count. Felt like four.",
 	"Nero dropped by to ask if any job was 'mostly sitting'. I said no. He said 'logged'. That's mine.",
@@ -277,18 +277,18 @@ const LAURA_IDLE := [
 	"Contrary rule of the Desk: the scariest-looking one is usually the gentlest.",
 ]
 
-# --- The free parody gacha: Laura's Lost & Found box and her sticker tin. Cosmetic only. --------------
+# --- The free parody gacha: Laura's Unclaimed Drawer and her sticker tin. Cosmetic only. --------------
 static func banners() -> Array:
 	return [
-		{"id": "lost_found", "title": "The Lost & Found Box",
-			"tagline": "Things adventurers forgot at the Desk. Finders keepers? No: finders display-ers.",
+		{"id": "lost_found", "title": "The Unclaimed Drawer",
+			"tagline": "Things adventurers forgot at the Desk, kept in Laura's bottom drawer. Finders keepers? No: finders display-ers.",
 			"cost": {"thanks": 5, "lumens": 1},
 			"pool": [
 				{"id": "mug_chip", "name": "Chipped Mug", "rarity": "common", "blurb": "Says WORLD'S OKAYEST KNIGHT."},
 				{"id": "mitten", "name": "One Mitten", "rarity": "common", "blurb": "The other one is somewhere brave."},
 				{"id": "pressed_flower", "name": "Pressed Flower", "rarity": "common", "blurb": "Fell out of Nell's hat."},
 				{"id": "spoon", "name": "Wooden Spoon", "rarity": "common", "blurb": "Sister Clem has eleven more."},
-				{"id": "sock", "name": "Odd Sock", "rarity": "common", "blurb": "Logged under Lost & Found, day two."},
+				{"id": "sock", "name": "Odd Sock", "rarity": "common", "blurb": "Logged under Unclaimed, day two."},
 				{"id": "snow_globe", "name": "Dimwick Snow Globe", "rarity": "rare", "blurb": "Shake it and it snows on the Desk."},
 				{"id": "plume", "name": "Spare Helmet Plume", "rarity": "rare", "blurb": "Sir Bram's. He has a drawer of them."},
 				{"id": "cactus", "name": "Tiny Cactus", "rarity": "rare", "blurb": "Fiorenza says it's harmless. Mostly."},

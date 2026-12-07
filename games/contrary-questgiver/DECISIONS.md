@@ -21,7 +21,7 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 
 - *provisional:* "drawn by hand" is done **in code**: every line wobbles and overshoots its corners like a pen, fills are two soft offset watercolour layers, and the drawing "boils" (redraws with a new wobble about 4 times a second, as in hand-drawn animation). Reduce motion stops the boil. Fonts are handwriting faces (Patrick Hand, Gochi Hand, OFL). No GPT Images were used, so the Switchboard lock was never taken.
 - *provisional:* the title picture is the one reused asset: Laura's Starchasers banner splash (SC-305, reusable per `jamjars/REUSABLE-ART.md` row 11) turned into a pencil sketch with a light wash by `tools/make_assets.py` (colour-dodge sketch, no AI, no upload). Credit line for the crew design lineage kept in Credits.
-- *provisional:* the Lost & Found panel (kit gacha) is reskinned with code-drawn index cards, sigils (circle, diamond, triangle, star, so rarity reads without colour), paper panels, ink buttons and a box-on-the-desk banner, all from `tools/make_assets.py`.
+- *provisional:* the Unclaimed Drawer panel (kit gacha) is reskinned with code-drawn index cards, sigils (circle, diamond, triangle, star, so rarity reads without colour), paper panels, ink buttons and a box-on-the-desk banner, all from `tools/make_assets.py`.
 
 ## Core loop
 
@@ -36,7 +36,7 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 ## Free gacha (from the kit)
 
 - *provisional:* pull resource = **Thank-you notes**, paid per finished day: 3 per right match, 1 per other, +3 when all are right (perfect day 12 to 18). Replays pay too; nothing per real day.
-- *provisional:* banners **The Lost & Found Box** (11 desk keepsakes, 5 notes or 1 Lumen a pull; they appear on Laura's shelf on the title) and **Laura's Sticker Tin** (8 ledger stickers, 4 notes; they decorate the ledger margins). Cosmetic only. Kit rules unchanged: odds printed, Take directly, no pity, Open the whole box (greenhouse) in Settings, pulls_enabled switch in Settings.
+- *provisional:* banners **The Unclaimed Drawer** (11 desk keepsakes, 5 notes or 1 Lumen a pull; they appear on Laura's shelf on the title) and **Laura's Sticker Tin** (8 ledger stickers, 4 notes; they decorate the ledger margins). Cosmetic only. Kit rules unchanged: odds printed, Take directly, no pity, Open the whole box (greenhouse) in Settings, pulls_enabled switch in Settings.
 - Sim pricing: a Legend Take (150 notes) is ~10 perfect days or ~14 naive ones.
 
 ## Conduct gate

@@ -5,7 +5,7 @@ A warm, hand-drawn matching puzzle. Laura, the Starchasers crew's ledger keeper,
 ## Rules
 - A match is right when the adventurer has every underlined talent and isn't scared of the request's place. Each day has exactly one way to match everyone right.
 - "?" facts: Chat reveals them (free). Ask Laura pencils in a right pair (free). Wrong matches come back as gentle mishap letters; replay any day.
-- Thank-you notes per finished day (3 per right match, 1 per other, +3 for a perfect day) pay for the Lost & Found Box and Laura's Sticker Tin (kit gacha, cosmetic only, odds printed, Take directly).
+- Thank-you notes per finished day (3 per right match, 1 per other, +3 for a perfect day) pay for the Unclaimed Drawer and Laura's Sticker Tin (kit gacha, cosmetic only, odds printed, Take directly).
 
 ## Run
 Godot 4.5.1 (GL Compatibility): `godot --path games/contrary-questgiver`.

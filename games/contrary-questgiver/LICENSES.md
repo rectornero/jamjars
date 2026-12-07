@@ -3,7 +3,7 @@
 | id | asset | kind | source | licence | status | into AI | notes |
 |---|---|---|---|---|---|---|---|
 | CQG-001 | All drawing in `scripts/ink.gd`, `doodle.gd`, `ink_button.gd`, `main.gd` (portraits, Laura, icons, trinkets, stickers, paper, boards) | code-drawn images | written by Claude for Artache, 7 Dec 2026 | Nero's | clear | n/a | No AI images, no references traced. |
-| CQG-002 | `assets/ui/*` except the title sketch (panels, buttons, cards, sigils, Lost & Found banner) | images | `tools/make_assets.py` (Pillow, code-drawn) | Nero's | clear | n/a | Lettering uses the OFL fonts below. |
+| CQG-002 | `assets/ui/*` except the title sketch (panels, buttons, cards, sigils, Unclaimed Drawer banner) | images | `tools/make_assets.py` (Pillow, code-drawn) | Nero's | clear | n/a | Lettering uses the OFL fonts below. |
 | CQG-003 | `assets/ui/title_laura_sketch.png` | image (derived) | Starchasers `assets/art/banners/laura.png` (SC-305: ChatGPT Images, v3 redesign approved by Nero) through a code sketch filter in `tools/make_assets.py` | AI output, Nero's | clear | never sent | Reusable per `jamjars/REUSABLE-ART.md` row 11. Crew design lineage credit "(C) Yutaro Tsuyuki" kept in Credits (SC-304 rule). Store pages need the AI-content note (SC-902). |
 | CQG-004 | `assets/sfx/*.wav` | sounds | synthesised by `tools/make_assets.py` | Nero's | clear | n/a | |
 | CQG-005 | Patrick Hand (`assets/fonts/PatrickHand-Regular.ttf`) | font | Patrick Wagesreiter, Google Fonts | SIL OFL 1.1 (`OFL-PatrickHand.txt`) | clear | n/a | |
