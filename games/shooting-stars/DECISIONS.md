@@ -134,3 +134,9 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - Enemy formations built from the creatures we already have: **Swarm Wall** (eight swarmlings in a column with one two-wide gap to fly through) in Harbour Lights, The Long Way Home and Starfall; **Dog Vee** (five Megistus dogs in a V) in Gold on the Water and Starfall; **Skate Ring** (six skates circling in) in The Long Way Home and Starfall.
 - Two more general cards: Big Bullets (shots 40% bigger) and Bulwark (+1 gold shield). That makes 63 cards.
 - STOPPED HERE at 18:00 UTC. Next ideas: painted versions of the 5 code-drawn enemies once image credits reset; more formations; the open minor bugs from v0.20.
+
+## After v0.21 (2026-12-07 17:57 UTC), minor bugs thread, branch claude/project-thread-4rutds (not built, not merged)
+- Fixed (log noise): with Reduce motion on, the title no longer starts a looping tween with nothing in it. The tween is only made when the logo bobs.
+- Fixed (log noise): a second Rescue Call visit no longer connects `gacha.changed` to the save again.
+- *Provisional, Claude:* both are two-line edits in `scripts/main.gd`. This thread's machine has no Godot, so the headless tests were NOT run on them. Run `tests/` before merging into the build branch.
+- Still open from v0.20: partial or mistyped saves, the kit charging Take for a ship you already own, the clipped Take label.
