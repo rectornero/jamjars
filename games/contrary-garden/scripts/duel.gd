@@ -5,13 +5,15 @@ extends RefCounted
 
 const D := preload("res://scripts/data.gd")
 
-## Six exchanges per type: [beat, side, feint]. A feint telegraphs the other side until the last half-beat.
+## Eight exchanges per type (spec v3): [beat, side, feint]. A feint telegraphs the other side until the last half-beat.
 const RHYTHMS := {
-	"pit": {"bpm": 180, "count": 4, "hits": [[0, "high", false], [2, "low", false], [4, "high", false], [5, "high", false], [7, "low", false], [8, "low", false]]},
-	"epic": {"bpm": 160, "count": 4, "hits": [[0, "high", false], [0.667, "high", false], [2, "low", false], [2.667, "low", false], [4, "high", false], [4.667, "low", false]]},
-	"grim": {"bpm": 200, "count": 4, "hits": [[0, "low", false], [2, "high", true], [4, "high", false], [6, "low", true], [8, "low", false], [10, "high", true]]},
-	"doom": {"bpm": 60, "count": 2, "hits": [[0, "low", false], [1.5, "high", false], [3, "low", false], [4.5, "high", false], [6, "high", false], [7.5, "low", false]]},
+	"pit": {"bpm": 180, "count": 4, "hits": [[0, "high", false], [2, "low", false], [4, "high", false], [5, "high", false], [7, "low", false], [8, "low", false], [10, "high", false], [11, "low", false]]},
+	"epic": {"bpm": 160, "count": 4, "hits": [[0, "high", false], [0.667, "high", false], [2, "low", false], [2.667, "low", false], [4, "high", false], [4.667, "low", false], [6, "high", false], [6.667, "high", false]]},
+	"grim": {"bpm": 200, "count": 4, "hits": [[0, "low", false], [2, "high", true], [4, "high", false], [6, "low", true], [8, "low", false], [10, "high", true], [12, "low", false], [14, "high", true]]},
+	"doom": {"bpm": 60, "count": 2, "hits": [[0, "low", false], [1.5, "high", false], [3, "low", false], [4.5, "high", false], [6, "high", false], [7.5, "low", false], [9, "low", false], [10.5, "high", false]]},
 }
+## Your counter, by your plant's type (spec v3): flavour on the counter stamp.
+const COUNTER := {"pit": "DOUBLE JAB", "epic": "CHARGED SWEEP", "grim": "DELAYED FEINT", "doom": "HUGE SLAM"}
 
 ## Mulch per grade (minigames-spec v2): no caps, streaks or daily bonuses. Never touches a run.
 const REWARD := {-1: 1, 0: 2, 1: 4, 2: 6}
@@ -85,3 +87,19 @@ static func grade(ty: String, presses: Array, win: float) -> Dictionary:
 	elif score >= 0.3:
 		gr = 0
 	return {"grade": gr, "score": score, "counters": counters, "blocks": blocks, "stray": stray, "results": res}
+
+## Grade from live marks (the Shed version, with lives and the wild stagger): counter 2,
+## block or stagger 1, hit 0; each whiff costs 1. Unplayed attacks (lives ran out) count as hits.
+static func grade_marks(marks: Array, stray: int) -> Dictionary:
+	var pts := 0
+	for k in marks:
+		pts += {"counter": 2, "block": 1, "stagger": 1}.get(k, 0)
+	var score := float(maxi(0, pts - stray)) / float(2 * marks.size())
+	var gr := -1
+	if score >= 0.85:
+		gr = 2
+	elif score >= 0.6:
+		gr = 1
+	elif score >= 0.3:
+		gr = 0
+	return {"grade": gr, "score": score}
