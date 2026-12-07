@@ -373,6 +373,30 @@ const REQUESTS := [
 		"text": "The rooster points down. Someone {strong} and {nimble} to bend it back. It's {place}.",
 		"needs": ["strong", "nimble"], "place": "heights",
 		"thanks": "The rooster points at the wind again. The wind seems pleased. So is the rooster."},
+	{"id": "swim_twins", "giver": "The Sandri twins' mother", "title": "Teach the twins to swim",
+		"text": "Someone {swimmer} and very {gentle}. They're brave until their toes get wet. It's {place}.",
+		"needs": ["swimmer", "gentle"], "place": "water",
+		"thanks": "Both twins can float. One can float and wave. They want lessons every day now. Help."},
+	{"id": "organ", "giver": "The Vicar", "title": "Tune the chapel organ",
+		"text": "One pipe sings flat. Someone {singer} and {clever} to find which. It's {place} in there.",
+		"needs": ["singer", "clever"], "place": "noise",
+		"thanks": "The flat pipe had a mouse in it. The mouse has moved out. The hymns have moved back in."},
+	{"id": "pigs", "giver": "Farmer Joss", "title": "Round up the runaway pigs",
+		"text": "Six pigs loose on market day. Someone {animals} and {nimble}. It's {place}.",
+		"needs": ["animals", "nimble"], "place": "crowds",
+		"thanks": "Six pigs home, one cabbage lost. The pigs say they know nothing about the cabbage."},
+	{"id": "harvest_dance", "giver": "The Dance Committee", "title": "Cater the harvest dance",
+		"text": "Someone {cook} who is also {charmer}, to feed and seat two hundred people. It's {place}.",
+		"needs": ["cook", "charmer"], "place": "crowds",
+		"thanks": "Two hundred fed, nobody seated next to their ex. A miracle of planning. And soup."},
+	{"id": "fair_bull", "giver": "Fair-warden Ottone", "title": "Calm the bull at the fair",
+		"text": "Big Bruno the bull (no relation) is upset. Someone {brave} and {animals}. It's {place}.",
+		"needs": ["brave", "animals"], "place": "crowds",
+		"thanks": "Bruno the bull is calm and won a rosette for 'best temperament'. Nobody tell him why."},
+	{"id": "parrot", "giver": "Granny Fosca", "title": "Sit with my parrot for a day",
+		"text": "Someone {gentle}. NOT {!singer}: he copies every song and never stops.",
+		"needs": ["gentle"], "avoid": "singer", "place": "",
+		"thanks": "A quiet day. The parrot learned one new word: 'logged'. I don't know where he got it."},
 ]
 
 # What goes wrong, gently. {a} = adventurer, {g} = giver.
@@ -448,6 +472,10 @@ const LAURA_IDLE := [
 	"If you're stuck, ask me. I'll pencil one in. Pencil, not ink.",
 	"Contrary rule of the Desk: the scariest-looking one is usually the gentlest.",
 	"Some requests cross a word out: they want someone who is NOT that. Read for the crossings-out.",
+	"Start with the request only one person can do. The rest usually fall into place.",
+	"A '?' is not a no. It's a question. Questions are free here.",
+	"Check the fear last, and check it twice. Nobody should go somewhere that frightens them.",
+	"The Who's Who on the title page remembers what you've learned. So do I. I write it down.",
 ]
 
 # --- The free parody gacha: Laura's Unclaimed Drawer and her sticker tin. Cosmetic only. --------------

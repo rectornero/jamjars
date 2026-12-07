@@ -376,6 +376,7 @@ func _start_free() -> void:
 	day = P.free_day(free_n, 50000 + sd * 31)
 	_reset_day()
 	laura_text = "Free counter. A fresh page, %d requests. Logged, of course." % free_n
+	laura_text += "\n" + D.LAURA_IDLE[randi() % D.LAURA_IDLE.size()]
 	_show("desk")
 
 
