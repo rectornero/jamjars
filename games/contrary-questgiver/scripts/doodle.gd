@@ -531,3 +531,31 @@ static func vignette(ci: CanvasItem, fr: Rect2, place: String, kind: String, loo
 				var ang := k * TAU / 6.0
 				I.line(ci, c + Vector2(cos(ang), sin(ang)) * 3, c + Vector2(cos(ang), sin(ang)) * 9, I.CRIMSON, 1.4, sd + 78 + k)
 	I.rect(ci, fr.grow(-1), ink, 1.3, sd + 90, 0)
+
+
+## Mustard, the Errand Desk cat (Laura's day 3 note). Sitting, eyes shut, tail curled.
+static func cat(ci: CanvasItem, c: Vector2, s: float, sd: int) -> void:
+	var fur := Color("#e0a948")
+	var ink := I.ink()
+	# body
+	I.wash_circle(ci, c + Vector2(0, 14) * s, 24 * s, fur, sd, 26 * s, 2.0)
+	I.circle(ci, c + Vector2(0, 14) * s, 24 * s, ink, 1.8, sd + 1, 26 * s)
+	# tail
+	I.arc(ci, c + Vector2(26, 34) * s, 14 * s, 8 * s, -PI * 0.9, PI * 1.1, ink, 2.0, sd + 2)
+	# head
+	var h := c + Vector2(0, -22) * s
+	I.wash_circle(ci, h, 16 * s, fur, sd + 3, 14 * s, 2.0)
+	I.circle(ci, h, 16 * s, ink, 1.8, sd + 4, 14 * s)
+	for sx in [-1, 1]:
+		var e := PackedVector2Array([h + Vector2(sx * 13, -6) * s, h + Vector2(sx * 11, -22) * s, h + Vector2(sx * 3, -13) * s])
+		ci.draw_colored_polygon(e, fur)
+		ci.draw_polyline(I.wobble(e, sd + 5, 0.4), ink, 1.6, true)
+		# closed, content eyes
+		I.arc(ci, h + Vector2(sx * 6, -1) * s, 3.5 * s, 2.5 * s, 0.2, PI - 0.4, ink, 1.4, sd + 6)
+		# whiskers
+		I.line(ci, h + Vector2(sx * 8, 5) * s, h + Vector2(sx * 22, 3) * s, ink, 0.9, sd + 7)
+		I.line(ci, h + Vector2(sx * 8, 7) * s, h + Vector2(sx * 21, 9) * s, ink, 0.9, sd + 8)
+	ci.draw_circle(h + Vector2(0, 4) * s, 1.8 * s, I.ROSE.darkened(0.3))
+	# a few stripes
+	for k in 3:
+		I.line(ci, c + Vector2(-12 + k * 9, -2) * s, c + Vector2(-9 + k * 9, 8) * s, fur.darkened(0.3), 1.6, sd + 10 + k)

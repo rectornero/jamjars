@@ -76,3 +76,4 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - `tests/fuzz.gd`: 400 random actions across every screen and text size; no script errors.
 - *provisional:* **Off they go**: after Send them off, a 3-second drawn interlude shows Laura at her desk while each adventurer walks a dashed path to a signpost for their errand (click skips; reduce motion goes straight to the evening). The last page is signed by Laura and counts the regulars you got to know. Free counter choice reads "a fresh page of 3 / 4 / 5 requests".
 - *provisional:* Who's Who gives each regular a gold star per errand they did right (up to three drawn, then "N×"), counted once per finished day like the notes. Looks only.
+- *provisional:* on Day 3, Mustard the cat (from Laura's day 3 note) sits in the corner of the board, drawn in code. Hover: "Mustard. Logged, of course."

@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.6"
+const VERSION := "0.7"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -398,6 +398,10 @@ func _build_desk() -> void:
 		I.hatch(ci, r.grow(-8), Color(0.45, 0.3, 0.2, 0.12), 9.0, 102)
 		I.rect(ci, r, I.ink(), 2.4, 103, 5))
 	_label(root, "The board", Rect2(30, 62, 200, 30), 20, true, I.INK_SOFT)
+	if day_index == 2 and n == 3:  # "Mustard the cat came in and sat on the requests."
+		var cat := _sketch(root, Rect2(500, 380, 130, 140), func(ci): Dd.cat(ci, Vector2(60, 74), 1.3, 777))
+		cat.mouse_filter = Control.MOUSE_FILTER_PASS
+		cat.tooltip_text = "Mustard. Logged, of course."
 	for i in n:
 		var col := i % 2
 		var row := i / 2
