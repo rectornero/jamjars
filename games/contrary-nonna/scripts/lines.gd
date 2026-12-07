@@ -130,6 +130,17 @@ const CAUGHT := [
 	"I may be old but I'm not a fool. Put the cards down. We'll play again when you mean it.",
 	"Enough! I'd rather lose to the cat than win like this.",
 ]
+## A closing line for one evening and one verdict, used instead of the general ones.
+const RESULT_EVENING := {
+	"wed2": {"perfect": "A MILE! Pia, the ironing basket is by the door. Thank you, tesoro.", "lovely": "I won, but not by a mile. Pia is smiling. I don't like it when Pia smiles."},
+	"tue2": {"perfect": "Lights back on, and I'm still the champion. Blow out the candle, tesoro.", "caught": "Even in the dark I could see that. Especially in the dark."},
+	"thu2": {"perfect": "Easy on me? Pfff. Whoever said that can come and say it to my face."},
+	"fri2": {"perfect": "Carla, read the total out loud. Slowly. Twice.", "lovely": "Carla says I won. Carla is never wrong about numbers. Only about men."},
+	"sat2": {"perfect": "Teo, the notebook. Write: Nonna won, fair and square. Underline it.", "caught": "Teo was right. Don't tell him. He'll be unbearable at Christmas."},
+	"sun2": {"perfect": "Twelve people saw it! Twelve! Somebody wake up Franco and tell him.", "lovely": "Lunch, cards and a win. Now everybody helps with the dishes. Not you, tesoro. You sit."},
+	"mon2": {"perfect": "Franco, you can tell the donkey story now. I'm in a good mood."},
+}
+
 const RESULT := {
 	"perfect": [
 		"Did you see that? By a whisker! I'm telling the whole street.",

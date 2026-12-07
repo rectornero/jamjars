@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.5.3"
+const VERSION := "0.5.4"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -468,6 +468,9 @@ func _on_finished(v: Dictionary, ev: Dictionary, ghost: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	_result_line = L.pick(L.RESULT[v.id], rng)
+	var special: Dictionary = L.RESULT_EVENING.get(String(_result_ev.get("id", "")), {})
+	if special.has(v.id):
+		_result_line = special[v.id]
 	if not ghost:
 		gacha.add_resource("biscuits", v.biscuits)
 		save.stats["evenings"] = int(save.stats.get("evenings", 0)) + 1
