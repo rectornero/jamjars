@@ -212,8 +212,21 @@ func _mk_button(parent: Control, text: String, cb: Callable, pos: Vector2, size:
 	b.add_theme_color_override("font_pressed_color", C_PAPER)
 	b.add_theme_color_override("font_disabled_color", C_SOFT)
 	b.pressed.connect(cb)
+	if primary:
+		b.set_meta("primary", true)
 	parent.add_child(b)
 	return b
+
+
+## Enter on any card presses its main (dark) button.
+func _first_primary(n: Node) -> Button:
+	for ch in n.get_children():
+		if ch is Button and ch.has_meta("primary") and ch.is_visible_in_tree() and not ch.disabled:
+			return ch
+		var f := _first_primary(ch)
+		if f:
+			return f
+	return null
 
 
 func _build_hud() -> void:
@@ -354,6 +367,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		if overlay.get_child_count() > 0:
 			if e.keycode == KEY_ESCAPE and in_game:
 				_close_overlay()
+			elif (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER) and not e.echo:
+				var b := _first_primary(overlay)
+				if b:
+					b.pressed.emit()
 			return
 		if ghost:
 			if e.keycode == KEY_ESCAPE:
@@ -1329,7 +1346,7 @@ func _draw_log() -> void:
 			line = line.substr(0, line.length() - 4) + "…"
 		_txt(Vector2(820, y), line, 12, C_INK if i == lg.size() - 1 else C_SOFT)
 		y += 20
-	_txt(Vector2(16, 700), "Move: arrows/WASD or click a tile  ·  Click a want target to walk there  ·  F1 help", 11, C_SOFT)
+	_txt(Vector2(16, 700), "Move: arrows/WASD or click a tile  ·  Click a want target to walk there  ·  Enter: next on a card  ·  F1 help", 11, C_SOFT)
 
 
 func _draw_title_bg() -> void:
