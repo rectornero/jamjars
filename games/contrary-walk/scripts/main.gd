@@ -11,7 +11,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const SET := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://contrary_walk.json"
-const VERSION := "0.6"
+const VERSION := "0.6.1"
 
 var body_font: Font = preload("res://assets/fonts/PatrickHand-Regular.ttf")
 var title_font: Font = preload("res://assets/fonts/GloriaHallelujah.ttf")

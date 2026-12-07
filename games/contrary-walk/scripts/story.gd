@@ -284,7 +284,7 @@ const EVENTS := {
 		"say": [["ned", "A white van: LINDEN ROW HOMES LTD. Two men carry the Abaras' piano out of No. 4."], ["ned", "Nobody plays it on the way out. You'd think somebody would."]]},
 	5: {"x": 1660.0, "name": "A banner on the Hall", "verb": "Read", "kind": "banner",
 		"say": [["ned", "A new banner on the Hall: LINDEN ROW, LOVELIEST ROW SEVEN YEARS RUNNING."], ["ned", "Seven years. Seven ducks. I've started counting everything."]]},
-	6: {"x": 2170.0, "name": "A skip outside No. 7", "verb": "Look", "kind": "skip",
+	6: {"x": 2310.0, "name": "A skip outside No. 7", "verb": "Look", "kind": "skip",
 		"say": [["ned", "A skip outside No. 7. Somebody's whole kitchen is in it."], ["ned", "On top, a shoebox of letters. All typed. I don't need to read them. I read one anyway."]]},
 	7: {"x": 2940.0, "name": "Smoke behind No. 9", "verb": "Look", "kind": "smoke",
 		"say": [["ned", "Smoke from behind No. 9. Someone's burning paper."], ["ned", "It smells of envelopes. Brown ones. The official kind."]]},
