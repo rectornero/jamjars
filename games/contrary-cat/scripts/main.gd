@@ -1561,6 +1561,8 @@ func show_day_intro() -> void:
 		if not tw.is_empty():
 			_label(v, "     The house learned: " + D.TWIST_TEXT[tw[-1]], 12, C_BLOOD)
 	_label(v, "✗ = against the House Rules: more Smug, but if she sees you, she comes to scoop you.", 12, C_SOFT)
+	if house.week.day >= 4:
+		_label(v, "Four Wants, one cat, one day. Not every day fits all four: pick the ones worth the trouble.", 12, C_SOFT)
 	var tt := []
 	for i in house.s.stops.size():
 		tt.append("%s %s" % [House.clock(D.STOP_TIMES[i]), D.STOPS[house.s.stops[i]].say.to_lower()])
