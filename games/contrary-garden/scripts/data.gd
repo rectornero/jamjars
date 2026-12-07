@@ -18,75 +18,154 @@ const SEASON_THIRST := [-1, 1, 0, 0]
 # AF / BF final forms (need a scar).
 const SPECIES := {
 	"daisy": {
-		"common": "daisy", "base": 1, "thirst": 1, "adult": 3, "final": 6,
+		"kind": "plant", "common": "daisy", "genre": "Power Metal", "base": 1, "thirst": 1, "adult": 3, "final": 7,
 		"petal": Color("#f6f1e7"), "heart": Color("#f2c14e"), "leaf": Color("#7fb069"),
+		"trait": "martyr", "trait_name": "Martyr", "trait_help": "When a daisy dies, the plants beside it each gain a scar.",
+		"wild": "grave", "wild_help": "Beside a grave.", "arrive": "graves_to_stones", "arrive_help": "Graves beside it become stones.",
+		"prefix": "Dawn", "suffix": "eye",
 		"forms": {
 			"S": "Daisy Sprout",
 			"A": "Daisy of the Cold Altar",
 			"B": "Daisy of Ten Thousand Suns",
 			"AF": "Daisy of the Eternal Void",
 			"BF": "Daisy Who Devoured the Dawn",
+			"W": "Daisy Who Mourns Nothing",
 		},
 	},
 	"fern": {
-		"common": "fern", "base": 1, "thirst": 1, "adult": 4, "final": 6,
+		"kind": "plant", "common": "fern", "genre": "Folk Metal", "base": 1, "thirst": 1, "adult": 4, "final": 7,
 		"petal": Color("#9ccf8a"), "heart": Color("#4f9a68"), "leaf": Color("#4f9a68"),
+		"trait": "shade", "trait_name": "Shade-born", "trait_help": "Drinks nothing while a stone stands beside it.",
+		"wild": "fury3", "wild_help": "Holding 3 Fury at nightfall.", "arrive": "scar_around", "arrive_help": "The plants beside it each gain a scar.",
+		"prefix": "Frond", "suffix": "curl",
 		"forms": {
 			"S": "Fern Curl",
 			"A": "Moon Fern",
 			"B": "Rust Fern",
 			"AF": "Fern of the Lunar Crypt",
 			"BF": "Fern of the Iron Requiem",
+			"W": "Fern of the Screaming Spiral",
 		},
 	},
 	"thistle": {
-		"common": "thistle", "base": 3, "thirst": 1, "adult": 4, "final": 7,
+		"kind": "plant", "common": "thistle", "genre": "Thrash Metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
 		"petal": Color("#b48ad6"), "heart": Color("#6d4b8f"), "leaf": Color("#6f8f5a"),
+		"trait": "spite", "trait_name": "Spite", "trait_help": "When it loses a Struggle, the winner loses 1 water too.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Thorn", "suffix": "spike",
 		"forms": {
 			"S": "Thistle Bud",
 			"A": "Thistle Rampart",
 			"B": "Wandering Thistle",
 			"AF": "Throne of a Thousand Thorns",
 			"BF": "Thistle of the Endless March",
+			"W": "The Thistle Alone",
 		},
 	},
 	"rose": {
-		"common": "rose", "base": 2, "thirst": 2, "adult": 4, "final": 7,
+		"kind": "plant", "common": "rose", "genre": "Gothic Metal", "base": 2, "thirst": 2, "adult": 4, "final": 8,
 		"petal": Color("#e8798c"), "heart": Color("#b23a48"), "leaf": Color("#5d8c4f"),
+		"trait": "bloodthirst", "trait_name": "Bloodthirst", "trait_help": "Each Struggle it wins gives it 1 water.",
+		"wild": "wins3", "wild_help": "Three Struggles won.", "arrive": "drink_around", "arrive_help": "Drinks 1 water from each plant beside it.",
+		"prefix": "Blood", "suffix": "bloom",
 		"forms": {
 			"S": "Rose Bud",
 			"A": "Glass Rose",
 			"B": "Crimson Rose",
 			"AF": "Rose of Shattered Cathedrals",
 			"BF": "Rose of the Crimson Eclipse",
+			"W": "Rose of a Hundred Duels",
 		},
 	},
 	"moss": {
-		"common": "moss", "base": 0, "thirst": 0, "adult": 3, "final": 5,
+		"kind": "plant", "common": "moss", "genre": "Doom Metal", "base": 0, "thirst": 0, "adult": 3, "final": 6,
 		"petal": Color("#a6c48a"), "heart": Color("#6b8f4e"), "leaf": Color("#6b8f4e"),
+		"trait": "soft", "trait_name": "Soft", "trait_help": "Losing badly never makes it wilt. It still takes the scar.",
+		"wild": "hemmed", "wild_help": "All four sides filled.", "arrive": "calm_around", "arrive_help": "The plants beside it gain 2 stillness.",
+		"prefix": "Grave", "suffix": "moss",
 		"forms": {
 			"S": "Moss Patch",
 			"A": "Grave Moss",
 			"B": "Velvet Moss",
 			"AF": "Moss That Swallowed Kings",
 			"BF": "Moss of the Silent Abyss",
+			"W": "Moss That Became the Floor",
 		},
 	},
 	"nightshade": {
-		"common": "nightshade", "base": 2, "thirst": 1, "adult": 5, "final": 8,
+		"kind": "plant", "common": "nightshade", "genre": "Black Metal", "base": 2, "thirst": 1, "adult": 5, "final": 9,
 		"petal": Color("#7a5ea8"), "heart": Color("#2b1d40"), "leaf": Color("#3f6b4a"),
+		"trait": "venom", "trait_name": "Venom", "trait_help": "A plant that loses to it also wilts.",
+		"wild": "dry", "wild_help": "Bone dry (no water) at nightfall.", "arrive": "ward_around", "arrive_help": "Wards the seedlings beside it from the Long Frost.",
+		"prefix": "Dusk", "suffix": "bell",
 		"forms": {
 			"S": "Nightshade Shoot",
 			"A": "Bell of Dusk",
 			"B": "Weeping Shade",
 			"AF": "Nightshade of the Final Bell",
 			"BF": "Nightshade, Mother of Storms",
+			"W": "Nightshade of the Dry Hymn",
 		},
+	},
+	# Flowers (Nero, 7 Dec 12:27: "include flowers... maybe they do something different").
+	# They never fight. Bud -> bloom; a blooming flower left untouched plays its anthem on
+	# the 4 squares around it, and pollinates two different adult plants beside it.
+	"amp_lily": {
+		"kind": "flower", "common": "amp lily", "genre": "Glam Metal", "base": 0, "thirst": 1, "adult": 3, "final": 99,
+		"petal": Color("#e9dcf2"), "heart": Color("#1d1024"), "leaf": Color("#5d8c4f"),
+		"anthem": "power", "anthem_name": "Wall of Sound", "anthem_help": "Plants beside it get +1 power.",
+		"forms": {"S": "Amp Lily Bud", "BL": "Lily of the Wall of Sound"},
+	},
+	"riot_poppy": {
+		"kind": "flower", "common": "riot poppy", "genre": "Crossover Thrash", "base": 0, "thirst": 1, "adult": 3, "final": 99,
+		"petal": Color("#c2243b"), "heart": Color("#1d1024"), "leaf": Color("#5d8c4f"),
+		"anthem": "fury", "anthem_name": "Riot", "anthem_help": "Plants beside it enter the Struggle with +1 Fury (a Fury win is a scar).",
+		"forms": {"S": "Riot Poppy Bud", "BL": "Poppy of the Endless Riot"},
+	},
+	"hush_tulip": {
+		"kind": "flower", "common": "hush tulip", "genre": "Funeral Doom", "base": 0, "thirst": 0, "adult": 4, "final": 99,
+		"petal": Color("#2b1d40"), "heart": Color("#c9c4e8"), "leaf": Color("#5d8c4f"),
+		"anthem": "shade", "anthem_name": "Black Veil", "anthem_help": "Plants beside it drink 1 less each night.",
+		"forms": {"S": "Hush Tulip Bud", "BL": "Tulip of the Black Veil"},
+	},
+	"ballad_iris": {
+		"kind": "flower", "common": "ballad iris", "genre": "Symphonic Metal", "base": 0, "thirst": 1, "adult": 4, "final": 99,
+		"petal": Color("#7b3fe4"), "heart": Color("#ffb38a"), "leaf": Color("#5d8c4f"),
+		"anthem": "still", "anthem_name": "Slow Ballad", "anthem_help": "Untouched plants beside it gain 1 extra stillness a night.",
+		"forms": {"S": "Ballad Iris Bud", "BL": "Iris of the Slow Ballad"},
+	},
+	"requiem_orchid": {
+		"kind": "flower", "common": "requiem orchid", "genre": "Death Metal", "base": 0, "thirst": 2, "adult": 5, "final": 99,
+		"petal": Color("#efe3d3"), "heart": Color("#7b3fe4"), "leaf": Color("#5d8c4f"),
+		"anthem": "ward", "anthem_name": "Last Requiem", "anthem_help": "Seedlings beside it survive the Long Frost.",
+		"forms": {"S": "Requiem Orchid Bud", "BL": "Orchid of the Last Requiem"},
 	},
 }
 
-const SPECIES_ORDER := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
-const STARTER_SPECIES := ["daisy", "fern", "thistle"]
+const PLANTS := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
+const FLOWERS := ["amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
+const SPECIES_ORDER := ["daisy", "fern", "thistle", "rose", "moss", "nightshade", "amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
+const STARTER_SPECIES := ["daisy", "fern", "thistle", "amp_lily"]
+# Each first final or wild form discovered unlocks the next of these for good.
+const UNLOCK_ORDER := ["rose", "ballad_iris", "moss", "riot_poppy", "nightshade", "hush_tulip", "requiem_orchid"]
+
+static func is_flower(sp: String) -> bool:
+	return SPECIES.has(sp) and SPECIES[sp].kind == "flower"
+
+## Hybrid seeds are keys "host+partner" (host earlier in PLANTS).
+static func cross_key(a: String, b: String) -> String:
+	if PLANTS.find(a) > PLANTS.find(b):
+		var t := a
+		a = b
+		b = t
+	return a + "+" + b
+
+static func cross_name(key: String) -> String:
+	var p := key.split("+")
+	return SPECIES[p[0]].prefix + SPECIES[p[1]].suffix
+
+static func seed_label(key: String) -> String:
+	return cross_name(key) if "+" in key else SPECIES[key].common
 
 # Gestures. Ripple shapes are offsets from the target square.
 const GESTURES := {

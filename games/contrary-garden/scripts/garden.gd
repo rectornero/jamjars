@@ -1,10 +1,11 @@
 extends RefCounted
 class_name Garden
 ## Pure game state and rules for one run of Contrary Garden. No drawing here,
-## so the rules can be tested headless.
+## so the rules can be tested and simulated headless.
 
 const D := preload("res://scripts/data.gd")
 const L := preload("res://scripts/lines.gd")
+const PL := preload("res://scripts/plant_lines.gd")
 
 signal changed
 
@@ -13,34 +14,46 @@ var seed_code: int = 0
 var day: int = 1                       # 1..40
 var abstains: int = D.ABSTAINS_PER_SEASON
 var cells: Array = []                  # SIZE*SIZE dictionaries
-var seeds: Dictionary = {}             # species -> count
+var seeds: Dictionary = {}             # species or "host+partner" -> count
 var commission: Dictionary = {}        # {species, key, name}
 var over: bool = false
 var won: bool = false
 var log_lines: Array = []
-var events: Array = []                 # evolution events from the last night
+var events: Array = []                 # evolutions from the last night
 var deaths: Array = []                 # deaths from the last night
+var crosses: Array = []                # pollinations from the last night
+var anthems: Array = []                # flowers that played last night: {pos, species}
 var neighbours: Array = []             # two neighbour dictionaries
 var offer: Dictionary = {}             # Vex's current offer, or {}
-var discovered: Dictionary = {}        # form name -> true, filled by the caller from the save
+var discovered: Dictionary = {}        # form or cross name -> true, filled by the caller from the save
 var unlocked: Array = []
-var gestures_today: int = 0           # 0..MAX_GESTURES (Encores, Nero 2026-12-07)
-const MAX_GESTURES := 1  # Encores (up to 3) are on hold pending research (Nero, 2026-12-07)
+var gestures_today: int = 0
+var touches: int = 0                   # every gesture of the year, Encores included (the brag)
+var abstained: int = 0
+var oath: bool = false                 # Oath of Hurt: 2 Abstains a season, harsher summer and winter
+const MAX_GESTURES := 3  # 1 required + 2 Encores (Nero 7 Dec; research thread 12:24)
 const MAX_FURY := 3
+const ORTHO := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
-func setup(code: int, unlocked_species: Array) -> void:
+func max_abstains() -> int:
+	return D.ABSTAINS_PER_SEASON - (1 if oath else 0)
+
+func setup(code: int, unlocked_species: Array, oath_of_hurt: bool = false) -> void:
 	seed_code = code
 	rng.seed = code
+	oath = oath_of_hurt
 	unlocked = unlocked_species.duplicate()
 	day = 1
-	abstains = D.ABSTAINS_PER_SEASON
+	abstains = max_abstains()
 	over = false
 	won = false
+	touches = 0
+	abstained = 0
+	gestures_today = 0
 	log_lines.clear()
 	cells.clear()
 	for i in D.SIZE * D.SIZE:
 		cells.append(_empty())
-	# a few stones and starting seedlings
 	for i in 3:
 		var p := _random_empty()
 		cells[_idx(p)] = {"type": "stone"}
@@ -49,7 +62,7 @@ func setup(code: int, unlocked_species: Array) -> void:
 		cells[_idx(p)] = _new_plant(sp)
 	seeds.clear()
 	for sp in unlocked:
-		seeds[sp] = 2
+		seeds[sp] = 1 if D.is_flower(sp) else 2
 	seeds["daisy"] = seeds.get("daisy", 0) + 1
 	_pick_commission()
 	_setup_neighbours()
@@ -62,9 +75,17 @@ func setup(code: int, unlocked_species: Array) -> void:
 func _empty() -> Dictionary:
 	return {"type": "empty"}
 
-func _new_plant(sp: String) -> Dictionary:
-	return {"type": "plant", "species": sp, "form": "S", "still": 0, "water": 2,
-		"wilt": 0, "scars": 0, "trim": 0, "coax": false, "touched": false, "lost": false, "fury": 0}
+## seed is a species id or a hybrid key "host+partner".
+func _new_plant(seed: String) -> Dictionary:
+	var sp := seed
+	var graft := ""
+	if "+" in seed:
+		var p := seed.split("+")
+		sp = p[0]
+		graft = p[1]
+	return {"type": "plant", "species": sp, "graft": graft, "form": "S", "still": 0, "water": 2,
+		"wilt": 0, "scars": 0, "trim": 0, "coax": false, "touched": false, "lost": false, "fury": 0,
+		"wins": 0, "warded": false, "pollen": -1}
 
 func _idx(p: Vector2i) -> int:
 	return p.y * D.SIZE + p.x
@@ -93,35 +114,65 @@ func day_in_season() -> int:
 
 func say(t: String) -> void:
 	log_lines.append(t)
-	if log_lines.size() > 60:
+	if log_lines.size() > 80:
 		log_lines.pop_front()
 
+static func is_flower(c: Dictionary) -> bool:
+	return c.type == "plant" and D.SPECIES[c.species].kind == "flower"
+
 static func form_name(c: Dictionary) -> String:
-	return D.SPECIES[c.species].forms[c.form]
+	var n: String = D.SPECIES[c.species].forms[c.form]
+	if c.get("graft", "") != "":
+		n += " (%s)" % D.cross_name(c.species + "+" + c.graft)
+	return n
 
 static func stage(c: Dictionary) -> int:
 	match c.form:
 		"S": return 0
-		"A", "B": return 1
+		"A", "B", "BL": return 1
 	return 2
 
+static func traits(c: Dictionary) -> Array:
+	var t: Array = []
+	if D.SPECIES[c.species].has("trait"):
+		t.append(D.SPECIES[c.species].trait)
+	if c.get("graft", "") != "":
+		t.append(D.SPECIES[c.graft].trait)
+	return t
+
+func _base(c: Dictionary) -> int:
+	var b: int = D.SPECIES[c.species].base
+	if c.get("graft", "") != "":
+		b = maxi(b, D.SPECIES[c.graft].base)
+	return b
+
 func power(c: Dictionary) -> int:
-	if c.get("passive", false):
+	if c.get("passive", false) or is_flower(c):
 		return 0
-	var sp: Dictionary = D.SPECIES[c.species]
-	var p: int = sp.base + stage(c) * 2 + mini(c.scars, 2) + c.get("fury", 0)
+	var p: int = _base(c) + stage(c) * 2 + mini(c.scars, 2) + c.get("fury", 0) + c.get("riot", 0) + c.get("amp", 0)
 	if c.water >= 2:
 		p += 1
 	return p
 
 func thirst(c: Dictionary) -> int:
-	return maxi(0, D.SPECIES[c.species].thirst + D.SEASON_THIRST[season()])
+	var t: int = D.SPECIES[c.species].thirst
+	if c.get("graft", "") != "":
+		t = mini(t, D.SPECIES[c.graft].thirst)
+	t += D.SEASON_THIRST[season()] - c.get("veil", 0)
+	if oath and season() in [1, 3]:
+		t += 1
+	if "shade" in traits(c) and c.get("by_stone", false):
+		t = 0
+	return maxi(0, t)
+
+func _is_stoneish(c: Dictionary) -> bool:
+	return c.type == "stone" or (c.type == "plant" and c.species == "thistle" and c.form == "W")
 
 func stones_beside(p: Vector2i) -> int:
 	var n := 0
-	for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+	for o in ORTHO:
 		var q: Vector2i = p + o
-		if inside(q) and at(q).type == "stone":
+		if inside(q) and _is_stoneish(at(q)):
 			n += 1
 	return n
 
@@ -134,10 +185,38 @@ func still_needed(c: Dictionary) -> int:
 
 func adult_branch(p: Vector2i) -> String:
 	var c := at(p)
+	if is_flower(c):
+		return "BL"
 	var b := "A" if stones_beside(p) >= 1 else "B"
 	if c.coax:
 		b = "B" if b == "A" else "A"
 	return b
+
+## Text for the wild condition, used by the Herbarium and hover info.
+func wild_ready(p: Vector2i, c: Dictionary) -> bool:
+	match D.SPECIES[c.species].get("wild", ""):
+		"grave":
+			for o in ORTHO:
+				if inside(p + o) and at(p + o).type == "grave":
+					return true
+			return false
+		"fury3":
+			return c.get("fury_night", c.get("fury", 0) + c.get("riot", 0)) >= 3
+		"alone":
+			for o in ORTHO:
+				if inside(p + o) and at(p + o).type == "plant":
+					return false
+			return true
+		"wins3":
+			return c.get("wins", 0) >= 3
+		"hemmed":
+			for o in ORTHO:
+				if inside(p + o) and at(p + o).type == "empty":
+					return false
+			return true
+		"dry":
+			return c.water <= 0
+	return false
 
 # ---------------------------------------------------------------- the day
 
@@ -154,7 +233,7 @@ func can_do(g: String, p: Vector2i, sp: String = "") -> String:
 	if over:
 		return "The year is over."
 	if gestures_today >= MAX_GESTURES:
-		return "No gestures left today. End the day."
+		return "Three gestures today. The garden has had enough of you. End the day."
 	if not inside(p):
 		return "Outside the garden."
 	var c := at(p)
@@ -163,13 +242,13 @@ func can_do(g: String, p: Vector2i, sp: String = "") -> String:
 			if c.type != "plant":
 				return "Choose a plant."
 		"coax":
-			if c.type != "plant" or stage(c) != 0:
-				return "Only seedlings can be coaxed."
+			if c.type != "plant" or stage(c) != 0 or is_flower(c):
+				return "Only plant seedlings can be coaxed."
 		"sow":
 			if c.type != "empty":
 				return "Choose an empty square."
 			if seeds.get(sp, 0) <= 0:
-				return "No %s seeds left." % sp
+				return "No %s seeds left." % D.seed_label(sp)
 		"stone":
 			if c.type != "empty":
 				return "Choose an empty square."
@@ -185,7 +264,7 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 	match g:
 		"baptise":
 			c.water = mini(D.MAX_WATER, c.water + 3)
-			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			for o in ORTHO:
 				var q: Vector2i = p + o
 				if inside(q) and at(q).type == "plant":
 					at(q).water = mini(D.MAX_WATER, at(q).water + 1)
@@ -197,7 +276,7 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 		"sow":
 			seeds[sp] -= 1
 			cells[_idx(p)] = _new_plant(sp)
-			say("You sowed a %s." % D.SPECIES[sp].common)
+			say("You sowed a %s." % D.seed_label(sp))
 		"stone":
 			cells[_idx(p)] = {"type": "stone"}
 			say("You raised a stone.")
@@ -211,6 +290,7 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 			say("You coaxed the %s. It will take the %s form." % [form_name(c), D.SPECIES[c.species].forms[adult_branch(p)]])
 	_ripple(g, p)
 	gestures_today += 1
+	touches += 1
 	emit_signal("changed")
 	return true
 
@@ -225,6 +305,7 @@ func abstain() -> bool:
 	if over or abstains <= 0 or gestures_today > 0:
 		return false
 	abstains -= 1
+	abstained += 1
 	say("You abstained. The garden held its breath. (%d left this season)" % abstains)
 	_night()
 	return true
@@ -242,13 +323,59 @@ func _ripple(g: String, target: Vector2i) -> void:
 			continue
 		c.still = 0
 		c.touched = true
-		c.fury = mini(MAX_FURY, c.get("fury", 0) + 1)
+		if not is_flower(c):
+			c.fury = mini(MAX_FURY, c.get("fury", 0) + 1)
+
+# ---------------------------------------------------------------- flowers
+
+## A blooming flower that was not touched today plays its anthem tonight.
+func playing(c: Dictionary) -> bool:
+	return is_flower(c) and c.form == "BL" and not c.touched
+
+## Sets the anthem buffs (amp, riot, veil, ballad) and stone contact on every plant.
+## Called before anything reads power or thirst, so forecasts and telegraphs agree.
+func _anthems() -> void:
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var c := at(Vector2i(x, y))
+			if c.type == "plant":
+				c["amp"] = 0
+				c["riot"] = 0
+				c["veil"] = 0
+				c["ballad"] = 0
+				c["requiem"] = false
+				c["by_stone"] = stones_beside(Vector2i(x, y)) >= 1
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var p := Vector2i(x, y)
+			var f := at(p)
+			if not playing(f):
+				continue
+			for o in ORTHO:
+				var q: Vector2i = p + o
+				if not inside(q) or at(q).type != "plant":
+					continue
+				var c := at(q)
+				match D.SPECIES[f.species].anthem:
+					"power": c.amp = 1
+					"fury": c.riot = 1
+					"shade": c.veil = 1
+					"still": c.ballad = 1
+					"ward": c.requiem = true
+
+func anthem_targets(p: Vector2i) -> Array:
+	var out: Array = []
+	for o in ORTHO:
+		if inside(p + o) and at(p + o).type == "plant" and not is_flower(at(p + o)):
+			out.append(p + o)
+	return out
 
 # ---------------------------------------------------------------- the night
 
 ## Pairs of touching plants that will contest tonight, for the telegraph.
 ## Each entry: {a: Vector2i, b: Vector2i or border key, winner: 0 a, 1 b, -1 tie}
 func contests() -> Array:
+	_anthems()
 	var out: Array = []
 	for y in D.SIZE:
 		for x in D.SIZE:
@@ -260,7 +387,6 @@ func contests() -> Array:
 				var q: Vector2i = p + o
 				if inside(q) and _fights(at(q)):
 					out.append(_contest(p, c, q, at(q)))
-	# border with neighbours: east neighbour touches column SIZE-1, north touches row 0
 	for n in neighbours:
 		for i in D.SIZE:
 			var nc: Dictionary = n.border[i]
@@ -275,7 +401,7 @@ func contests() -> Array:
 	return out
 
 func _fights(c: Dictionary) -> bool:
-	return c.type == "plant" and c.trim <= 0
+	return c.type == "plant" and c.trim <= 0 and not is_flower(c)
 
 func _contest(p: Vector2i, a: Dictionary, q: Vector2i, b: Dictionary) -> Dictionary:
 	var pa := power(a)
@@ -287,37 +413,51 @@ func _contest(p: Vector2i, a: Dictionary, q: Vector2i, b: Dictionary) -> Diction
 		w = 1
 	return {"a": p, "b": q, "winner": w, "diff": absi(pa - pb)}
 
+func _cell_of(e: Dictionary, side: int) -> Dictionary:
+	if side == 0:
+		return at(e.a)
+	if e.has("border"):
+		return _neighbour(e.border).border[e.bi]
+	return at(e.b)
+
 func _night() -> void:
 	events.clear()
 	deaths.clear()
-	# neighbours act first, as announced yesterday
+	crosses.clear()
+	anthems.clear()
 	for n in neighbours:
 		_neighbour_turn(n)
+	_anthems()
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var c := at(Vector2i(x, y))
+			if playing(c):
+				anthems.append({"pos": Vector2i(x, y), "species": c.species})
+			if c.type == "plant":
+				c["fury_night"] = c.get("fury", 0) + c.get("riot", 0)
 	# the Struggle
 	for e in contests():
 		if e.winner == -1:
 			continue
-		var winner_c: Dictionary
-		if e.winner == 0:
-			winner_c = at(e.a)
-		elif e.has("border"):
-			winner_c = _neighbour(e.border).border[e.bi]
-		else:
-			winner_c = at(e.b)
-		if winner_c.get("fury", 0) > 0 and winner_c.type == "plant":
+		var winner_c := _cell_of(e, e.winner)
+		var loser := _cell_of(e, 1 - e.winner)
+		if winner_c.type == "plant" and winner_c.get("fury", 0) + winner_c.get("riot", 0) > 0:
 			winner_c["fury_win"] = true
-		var loser: Dictionary
-		if e.winner == 1:
-			loser = at(e.a)
-		elif e.has("border"):
-			loser = _neighbour(e.border).border[e.bi]
-		else:
-			loser = at(e.b)
+		winner_c["wins"] = winner_c.get("wins", 0) + 1
 		loser.water = maxi(0, loser.water - 1)
 		loser.lost = true
-		if e.diff >= 3:
+		var lt := traits(loser)
+		var wt := traits(winner_c)
+		if e.diff >= 3 and not "soft" in lt:
 			loser.wilt += 1
+		if "venom" in wt:
+			loser.wilt += 1
+		if "spite" in lt:
+			winner_c.water = maxi(0, winner_c.water - 1)
+		if "bloodthirst" in wt:
+			winner_c.water = mini(D.MAX_WATER, winner_c.water + 1)
 	# thirst, wilting, scars, stillness, evolution
+	var martyrs: Array = []
 	for y in D.SIZE:
 		for x in D.SIZE:
 			var p := Vector2i(x, y)
@@ -334,20 +474,30 @@ func _night() -> void:
 			if c.lost and not c.has("cause"):
 				c["cause"] = "struggle"
 			if c.wilt >= 2:
+				if "martyr" in traits(c):
+					martyrs.append(p)
 				_bury(p, c.get("cause", "thirst"))
 				continue
 			c.erase("cause")
 			if c.lost or c.get("fury_win", false):
 				c.scars = mini(D.MAX_SCARS, c.scars + 1)
 			c.erase("fury_win")
-			c.fury = 0  # Fury is spent in tonight's Struggle
 			if not c.touched:
-				c.still += 1
-			c.touched = false
+				c.still += 1 + c.get("ballad", 0)
+			_try_evolve(p, c)
+			c.fury = 0  # Fury is spent in tonight's Struggle
 			c.lost = false
 			if c.trim > 0:
 				c.trim -= 1
-			_try_evolve(p, c)
+	for p in martyrs:
+		for o in ORTHO:
+			if inside(p + o) and at(p + o).type == "plant" and not is_flower(at(p + o)):
+				at(p + o).scars = mini(D.MAX_SCARS, at(p + o).scars + 1)
+		say("A daisy died a martyr. Everything beside it is scarred with grief.")
+	_pollinate()
+	for c in cells:
+		if c.type == "plant":
+			c.touched = false
 	for n in neighbours:
 		for nc in n.border:
 			if nc.type == "plant":
@@ -367,70 +517,153 @@ func _night() -> void:
 		_frost()
 		return
 	if day_in_season() == 1:
-		abstains = D.ABSTAINS_PER_SEASON
+		abstains = max_abstains()
 		say("%s begins. Your Abstains are restored." % season_name())
 		say(season_line())
 		if season() == 3:
-			say("Winter. The Long Frost comes on the last night: every seedling still unevolved will die.")
+			say("Winter. The Long Frost comes on the last night: every seedling and bud still unevolved will die.")
 	emit_signal("changed")
+
+## Untouched blooming flowers breed two different adult plants beside them,
+## once per flower per season. The hybrid seed goes to your bag.
+func _pollinate() -> void:
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var p := Vector2i(x, y)
+			var f := at(p)
+			if not playing(f) or f.get("pollen", -1) == season():
+				continue
+			var adults: Array = []
+			for q in anthem_targets(p):
+				if stage(at(q)) >= 1 and not at(q).species in adults:
+					adults.append(at(q).species)
+			if adults.size() < 2:
+				continue
+			adults.sort_custom(func(a, b): return D.PLANTS.find(a) < D.PLANTS.find(b))
+			var key := D.cross_key(adults[0], adults[1])
+			seeds[key] = seeds.get(key, 0) + 1
+			f.pollen = season()
+			var name := D.cross_name(key)
+			var first := not discovered.has(name)
+			discovered[name] = true
+			crosses.append({"pos": p, "flower": f.species, "key": key, "name": name, "first": first})
+			say("The %s sang the %s and the %s together: one %s seed." % [form_name(f), D.SPECIES[adults[0]].common, D.SPECIES[adults[1]].common, name])
 
 func _try_evolve(p: Vector2i, c: Dictionary) -> void:
 	var st := stage(c)
-	if st == 2:
+	if st == 2 or (is_flower(c) and st == 1):
 		return
 	if c.still < still_needed(c):
 		return
 	var before := form_name(c)
+	var wild := false
 	if st == 0:
 		c.form = adult_branch(p)
+	elif c.scars >= 1:
+		c.form = c.form + "F"  # the grand forms come to those who struggled
+	elif wild_ready(p, c):
+		c.form = "W"  # the wild ones come to the unscarred who find something strange
+		wild = true
 	else:
-		if c.scars < 1:
-			return  # the grand forms only come to those who struggled
-		c.form = c.form + "F"
+		return
 	c.still = 0
 	var name := form_name(c)
 	var first := not discovered.has(name)
 	discovered[name] = true
-	events.append({"pos": p, "species": c.species, "form": c.form, "name": name, "before": before, "first": first})
+	events.append({"pos": p, "species": c.species, "graft": c.get("graft", ""), "form": c.form, "name": name, "before": before, "first": first, "wild": wild})
 	say("%s became %s!" % [before, name])
+	if wild:
+		_arrive(p, c)
+
+## Wild forms change the garden when they arrive.
+func _arrive(p: Vector2i, c: Dictionary) -> void:
+	var a: String = D.SPECIES[c.species].get("arrive", "")
+	for o in ORTHO:
+		var q: Vector2i = p + o
+		if not inside(q):
+			continue
+		var n := at(q)
+		match a:
+			"graves_to_stones":
+				if n.type == "grave":
+					cells[_idx(q)] = {"type": "stone"}
+			"scar_around":
+				if n.type == "plant" and not is_flower(n):
+					n.scars = mini(D.MAX_SCARS, n.scars + 1)
+			"drink_around":
+				if n.type == "plant" and n.water > 0:
+					n.water -= 1
+					c.water = mini(D.MAX_WATER, c.water + 1)
+			"calm_around":
+				if n.type == "plant":
+					n.still += 2
+			"ward_around":
+				if n.type == "plant":
+					n.warded = true
+	say(D.SPECIES[c.species].get("arrive_help", ""))
 
 func _bury(p: Vector2i, cause: String) -> void:
 	var c := at(p)
 	var lines: Array = D.EPITAPHS[cause] + L.EPITAPHS_EXTRA.get(cause, [])
 	var ep: String = lines[rng.randi_range(0, lines.size() - 1)]
 	cells[_idx(p)] = {"type": "grave", "name": form_name(c), "epitaph": ep, "species": c.species}
-	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep})
+	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep, "species": c.species})
 	say("Here lies the %s. %s" % [form_name(c), ep])
 
 func _frost() -> void:
 	var fl: Array = L.SEASON_LINES.get("frost_night", ["The Long Frost falls."])
 	say(fl[seed_code % fl.size()])
+	_anthems()
 	for y in D.SIZE:
 		for x in D.SIZE:
 			var p := Vector2i(x, y)
 			var c := at(p)
 			if c.type == "plant" and stage(c) == 0:
+				if c.get("warded", false) or c.get("requiem", false):
+					say("The %s was warded. It survives the Frost, shivering." % form_name(c))
+					continue
 				_bury(p, "frost")
 	over = true
 	won = false
-	var alive := 0
-	var grand := 0
 	for c in cells:
-		if c.type == "plant":
-			alive += 1
-			if stage(c) == 2:
-				grand += 1
-			if c.species == commission.species and c.form == commission.key:
-				won = true
+		if c.type == "plant" and c.species == commission.species and c.form == commission.key:
+			won = true
+	var r := result()
 	if won:
 		say("The commission stands: %s survived the Frost. The Gods of Death nod, slowly." % commission.name)
 	else:
 		say("The commission failed. The Gods of Death are not angry. Only disappointed.")
-	say("Survivors: %d. Grand forms: %d." % [alive, grand])
+	say("Survivors: %d. Grand forms: %d. Touches: %d." % [r.alive, r.grand, touches])
 	emit_signal("changed")
 
+## End-of-year numbers, for the result card and the judges.
+func result() -> Dictionary:
+	var r := {"alive": 0, "grand": 0, "wild": 0, "graves": 0, "scars": 0, "unbeaten": 0, "rarest": "", "touches": touches}
+	var best := -1
+	for c in cells:
+		if c.type == "grave":
+			r.graves += 1
+		elif c.type == "plant":
+			r.alive += 1
+			r.scars += c.scars
+			if stage(c) == 2:
+				r.grand += 1
+			if c.form == "W":
+				r.wild += 1
+			if not is_flower(c) and c.get("wins", 0) >= 3 and c.scars == 0:
+				r.unbeaten += 1
+			var rar: int = {"S": 0, "BL": 1, "A": 1, "B": 1, "AF": 3, "BF": 3, "W": 5}.get(c.form, 0) + (2 if c.get("graft", "") != "" else 0)
+			if rar > best:
+				best = rar
+				r.rarest = form_name(c)
+	return r
+
 func _pick_commission() -> void:
-	var sp: String = unlocked[rng.randi_range(0, unlocked.size() - 1)]
+	var pool: Array = []
+	for sp in unlocked:
+		if not D.is_flower(sp):
+			pool.append(sp)
+	var sp: String = pool[rng.randi_range(0, pool.size() - 1)]
 	var key: String = ["AF", "BF"][rng.randi_range(0, 1)]
 	commission = {"species": sp, "key": key, "name": D.SPECIES[sp].forms[key]}
 
@@ -505,7 +738,6 @@ func _neighbour_turn(n: Dictionary) -> void:
 			if c.type == "plant":
 				c.water = D.MAX_WATER
 				c.still += 3
-	# neighbour plants grow on their own, every few days
 	for c in n.border:
 		if c.type == "plant":
 			c.still += 1
@@ -539,13 +771,41 @@ func neighbour_name(id: String) -> String:
 func reaction(event: String) -> Array:
 	var who: Array = []
 	for id in ["grimgor", "vex"]:
-		if L.NEIGHBOUR_EVENT_LINES.get(id, {}).has(event):
+		if _event_lines(id, event).size() > 0:
 			who.append(id)
 	if who.is_empty():
 		return []
-	var id: String = who[(day + event.length()) % who.size()]
-	var lines: Array = L.NEIGHBOUR_EVENT_LINES[id][event]
-	return [id, lines[(day * 7 + event.length()) % lines.size()]]
+	var id: String = who[(day + touches + event.length()) % who.size()]
+	var lines: Array = _event_lines(id, event)
+	return [id, lines[(day * 7 + touches + event.length()) % lines.size()]]
+
+func _event_lines(id: String, event: String) -> Array:
+	var a: Array = L.NEIGHBOUR_EVENT_LINES.get(id, {}).get(event, [])
+	return a + PL.NEIGHBOUR_EVENT_LINES_EXTRA.get(id, {}).get(event, [])
+
+## What a plant says when you Listen to it (free, unlimited). Varies with its state and the day.
+func plant_talk(p: Vector2i, k: int) -> String:
+	var c := at(p)
+	if c.type != "plant":
+		return ""
+	var talk: Dictionary = PL.PLANT_TALK.get(c.species, {})
+	var st := "seedling"
+	if is_flower(c):
+		st = "bud" if c.form == "S" else ("silenced" if c.touched else "bloom")
+	elif c.water - thirst(c) < 0:
+		st = "thirsty"
+	elif c.get("fury", 0) >= 2:
+		st = "furious"
+	elif c.form == "W":
+		st = "wild"
+	elif stage(c) == 2:
+		st = "final"
+	elif c.scars > 0 and k % 2 == 1:
+		st = "scarred"
+	elif stage(c) == 1:
+		st = "adult"
+	var lines: Array = talk.get(st, talk.get("seedling", [""]))
+	return lines[(k + day) % lines.size()]
 
 func season_line() -> String:
 	var key: String = season_name().to_lower()
@@ -559,6 +819,7 @@ func snapshot() -> Dictionary:
 		"day": day, "abstains": abstains, "cells": cells.duplicate(true), "seeds": seeds.duplicate(true),
 		"neighbours": neighbours.duplicate(true), "offer": offer.duplicate(true), "over": over, "won": won,
 		"rng": rng.state, "gestures": gestures_today, "log": log_lines.duplicate(), "unlocked": unlocked.duplicate(),
+		"touches": touches, "abstained": abstained, "oath": oath,
 	}
 
 func restore(s: Dictionary) -> void:
@@ -574,8 +835,12 @@ func restore(s: Dictionary) -> void:
 	gestures_today = s.gestures
 	log_lines = s.log.duplicate()
 	unlocked = s.unlocked.duplicate()
+	touches = s.get("touches", 0)
+	abstained = s.get("abstained", 0)
+	oath = s.get("oath", false)
 	events.clear()
 	deaths.clear()
+	crosses.clear()
 	emit_signal("changed")
 
 ## What tonight would bring if the day ended after this gesture: used for the
@@ -583,6 +848,7 @@ func restore(s: Dictionary) -> void:
 func forecast(g: String, p: Vector2i, sp: String = "") -> Dictionary:
 	var copy = get_script().new()
 	copy.restore(snapshot())
+	copy.seed_code = seed_code
 	copy.commission = commission
 	copy.discovered = discovered.duplicate()
 	if g != "" and copy.can_do(g, p, sp) == "":
