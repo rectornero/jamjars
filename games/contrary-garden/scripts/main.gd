@@ -27,7 +27,6 @@ const C_BLOOD := Color("#c2243b")
 const C_EMBER := Color("#ff9a3c")
 const C_VOID := Color("#7b3fe4")
 const C_MINT := Color("#bfe3c8")
-const C_PANEL := Color(1, 1, 1, 0.72)
 const C_LILAC := Color("#c9a6dc")   # Thorn Lilac, Pastel Metal sheet addition
 const C_SPECTRE := Color("#e6dcff")
 
@@ -145,7 +144,8 @@ func _ready() -> void:
 
 # ================================================================= save
 
-const SAVE_PATH := "user://contrary_garden.cfg"
+## Tests run as a SceneTree script (godot -s); they get their own save so they never touch the player's.
+static var SAVE_PATH: String = "user://contrary_garden.test.cfg" if (Engine.get_main_loop() != null and Engine.get_main_loop().get_script() != null) else "user://contrary_garden.cfg"
 
 func _load_save() -> void:
 	var cf := ConfigFile.new()
@@ -1731,13 +1731,6 @@ func _result_card() -> String:
 func _mulch() -> int:
 	return int(gacha.resources.get("mulch", 0)) if gacha != null else 0
 
-func _spend_mulch(n: int) -> bool:
-	if _mulch() < n:
-		return false
-	gacha.resources["mulch"] = _mulch() - n
-	gacha.changed.emit()
-	return true
-
 ## The Shed (minigames-spec v3): six quick games played with a plant from the plot. Pays Mulch,
 ## never touches the run. Callable from the play screen and the title screen.
 func show_shed() -> void:
@@ -1888,18 +1881,6 @@ func _toast(s: String) -> void:
 	toast_t = clampf(1.5 + s.length() / 30.0, 2.6, 7.0)
 
 # ================================================================= refresh
-
-func _type_text(c: Dictionary) -> String:
-	var ts: Array = GardenT.types_of(c)
-	var names: Array = []
-	for t in ts:
-		names.append(D.TYPES[t].name)
-	var out := "/".join(names) + " (%s" % D.SPECIES[c.species].genre.to_lower()
-	if c.get("graft", "") != "":
-		var x := D.crossover(D.SPECIES[c.species].type, D.SPECIES[c.graft].type)
-		if x != "":
-			out += ", crossover: %s" % x.to_lower()
-	return out + ")"
 
 ## Fury aura (Nero 14:05; look spec "Fury aura", licensing LIC-031): a crown of curved red
 ## thorns rising from the soil, a blood glow on the ground and a faint dome. Grows with Fury.

@@ -16,7 +16,6 @@ const RHYTHMS := {
 const COUNTER := {"pit": "DOUBLE JAB", "epic": "CHARGED SWEEP", "grim": "DELAYED FEINT", "doom": "HUGE SLAM"}
 
 ## Mulch per grade (minigames-spec v2): no caps, streaks or daily bonuses. Never touches a run.
-const REWARD := {-1: 1, 0: 2, 1: 4, 2: 6}
 
 static func beat_len(ty: String) -> float:
 	return 60.0 / float(RHYTHMS[ty].bpm)

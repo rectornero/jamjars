@@ -953,6 +953,10 @@ func _pick_commission() -> void:
 	for sp in unlocked:
 		if not D.is_flower(sp):
 			pool.append(sp)
+	if pool.is_empty():  # nothing non-flower unlocked: draw from every species rather than crash
+		for k in D.SPECIES:
+			if not D.is_flower(k):
+				pool.append(k)
 	var sp: String = pool[rng.randi_range(0, pool.size() - 1)]
 	var key: String = ["AF", "BF"][rng.randi_range(0, 1)]
 	commission = {"species": sp, "key": key, "name": D.SPECIES[sp].forms[key]}
@@ -1038,10 +1042,6 @@ func _neighbour_turn(n: Dictionary) -> void:
 				c.form = "BF"
 				c.still = 0
 	_plan(n)
-
-func neighbour_line(n: Dictionary) -> String:
-	var lines: Array = L.NEIGHBOUR_LINES[n.id]
-	return lines[(day + (3 if n.id == "vex" else 0)) % lines.size()]
 
 func plant_count() -> int:
 	var k := 0

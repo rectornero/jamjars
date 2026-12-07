@@ -59,7 +59,7 @@ func _process(_d: float) -> bool:
 	ws._wear("skin_spot")
 	_ok(main.save.skins.get("rose", "") == "skin_spot", "wears an owned, fitting skin")
 	var cf := ConfigFile.new()
-	cf.load("user://contrary_garden.cfg")
+	cf.load("user://contrary_garden.test.cfg")
 	_ok(cf.get_value("save", "skins", {}).get("rose", "") == "skin_spot", "choice saved")
 	# hover try-on works for unowned skins, only inside the wardrobe
 	gch.owned.erase("skin_halo")

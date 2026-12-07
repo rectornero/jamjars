@@ -6,7 +6,7 @@ extends Control
 ## A minigame never touches the garden or the plot: it only reads the plant Dictionary.
 ##
 ## Each game overrides: game_id(), title(), how_to(), _start(), _step(dt), _ratio(),
-## _draw_game(), and the input hooks _on_press(down) / _on_mouse(pos, button, down) / _on_aim(pos).
+## _draw_game(), and the input hooks _on_press(down) / _on_aim(pos).
 ## The rules run without main (headless tests call begin(plant) and step(dt)); m is only
 ## used for fonts, sounds, buttons and plant drawing.
 
@@ -84,9 +84,6 @@ func _draw_game() -> void:
 	pass
 
 func _on_press(_down: bool) -> void:
-	pass
-
-func _on_mouse(_pos: Vector2, _button: int, _down: bool) -> void:
 	pass
 
 func _on_aim(_pos: Vector2) -> void:
@@ -292,7 +289,6 @@ func _gui_input(e: InputEvent) -> void:
 				if e.button_index == MOUSE_BUTTON_LEFT:
 					held = e.pressed
 					_on_press(e.pressed)
-				_on_mouse(e.position, e.button_index, e.pressed)
 			"end":
 				if e.pressed and st > 0.25:
 					_leave(false)
