@@ -1,0 +1,85 @@
+{
+ "tile": [
+  41,
+  41
+ ],
+ "draw_scale": 2,
+ "filter": "nearest",
+ "tiles": {
+  "soil_a": {
+   "col": 0,
+   "row": 0
+  },
+  "soil_b": {
+   "col": 1,
+   "row": 0
+  },
+  "soil_a2": {
+   "col": 2,
+   "row": 0
+  },
+  "soil_b2": {
+   "col": 3,
+   "row": 0
+  },
+  "soil_cracked": {
+   "col": 4,
+   "row": 0
+  },
+  "path": {
+   "col": 5,
+   "row": 0
+  },
+  "stone": {
+   "col": 0,
+   "row": 1
+  },
+  "grave": {
+   "col": 1,
+   "row": 1
+  },
+  "frost": {
+   "col": 2,
+   "row": 1
+  },
+  "hover": {
+   "col": 3,
+   "row": 1
+  },
+  "preview_ripple": {
+   "col": 4,
+   "row": 1
+  },
+  "ripple_0": {
+   "col": 5,
+   "row": 1
+  },
+  "ripple_1": {
+   "col": 0,
+   "row": 2
+  },
+  "ripple_2": {
+   "col": 1,
+   "row": 2
+  },
+  "ripple_3": {
+   "col": 2,
+   "row": 2
+  }
+ },
+ "strips": {
+  "hedge_h": "hedge_h.png (41x12, repeats along the plot frame)",
+  "hedge_v": "hedge_v.png (12x41)",
+  "fence_h": "fence_h.png (41x26, Sister Vex's north border)",
+  "fence_v": "fence_v.png (26x41, Grimgor's east border)"
+ },
+ "notes": {
+  "soil": "Checker soil_a/soil_b like the current (x+y)%2; *2 variants break repetition.",
+  "soil_cracked": "Evolution beat 1 (tremble).",
+  "stone/grave": "Objects on transparent, drawn over soil.",
+  "frost": "Overlay for the Long Frost.",
+  "hover": "Thorn Lilac hover frame.",
+  "preview_ripple": "Thin pulse on ripple tiles while hovering a gesture.",
+  "ripple_0..3": "Ripple ring, 60 ms per frame, played on each tile in turn (drum fill)."
+ }
+}
