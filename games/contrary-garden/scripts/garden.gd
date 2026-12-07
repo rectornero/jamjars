@@ -508,6 +508,7 @@ func _night() -> void:
 			c.erase("fury_win")
 			if not c.touched:
 				c.still += 1 + c.get("ballad", 0)
+				c["calm"] = c.get("calm", 0) + 1  # untouched nights, ever (the Shout-Off timing window)
 			_try_evolve(p, c)
 			c.fury = 0  # Fury is spent in tonight's Struggle
 			c.lost = false

@@ -2,6 +2,7 @@ extends SceneTree
 ## Renders scripted screens to PNG for checking: godot --path . -s tests/shot.gd
 var main
 var step := 0
+var stg
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -78,6 +79,43 @@ func _process(_d: float) -> bool:
 		main._show_end()
 	if step == 165:
 		_save("/tmp/cg_end.png")
+		main.end_root.visible = false
+		for c in main.g.cells:
+			if c.type == "plant":
+				c["calm"] = 7
+		main._start_shout()
+		stg = main.get_child(main.get_child_count() - 1)
+	if step == 180:
+		stg.sel = 1
+		stg.hover_slot = 1
+		_save("/tmp/cg_shout_lineup.png")
+		stg._begin()
+		stg._enter("call")
+	if step > 180 and step < 200:
+		stg.t0_us = Time.get_ticks_usec() - 1700000
+	if step == 200:
+		_save("/tmp/cg_shout_call.png")
+		stg._enter("response")
+		stg.presses = [[1.33, 1.4], [1.66, 1.7]]
+		stg.words = [["ROOTS", 0.2, 0]]
+		stg.bang = 1.0
+	if step > 200 and step < 220:
+		stg.t0_us = Time.get_ticks_usec() - 1800000
+	if step == 220:
+		_save("/tmp/cg_shout_response.png")
+		stg.presses = []
+		for n in stg.ShowT.note_times(stg.ShowT.song_type(stg.sh.mine[0])):
+			stg.presses.append([n[0] + 0.02, n[1] + 0.02])
+		stg._enter("result")
+	if step == 235:
+		_save("/tmp/cg_shout_result.png")
+		stg.sh.verses.clear()
+		stg.sh.resolve(0, 2)
+		stg.sh.resolve(1, 2)
+		stg._enter("verdict")
+	if step == 250:
+		_save("/tmp/cg_shout_verdict.png")
+		quit()
 		return true
 	return false
 func _save(p: String) -> void:

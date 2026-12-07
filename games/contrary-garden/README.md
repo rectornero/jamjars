@@ -11,13 +11,13 @@ Concept page (private): https://claude.ai/artifact/6UmbzVi23fimBWpGwbWW9d
 - Each night, touching plants fight (the Struggle). Power = base + 2 per stage + scars (max 2) + 1 if watered (2+). The loser drinks less and, if it lives, earns a scar. A big gap (3+) makes it wilt. Two wilts and it dies.
 - Two stones beside a plant shelter it from ripples.
 - Neighbours over the fence (Grimgor east, Sister Vex north) announce tomorrow's move; their border plants join the Struggle. Vex offers seeds for an Abstain.
-- On night 40 the Long Frost kills every seedling. Win: the commissioned final form is alive.
+- On night 40 the Long Frost kills every seedling. Then the **Shout-Off**: up to 3 of your plants out-shout a Neighbour's, one verse each (call and response, Space or click, or "Let them sing"). Volume = power + rarity + type edge + timing. Verdict: MASTER CARETAKER (commission and Shout-Off), CARETAKER (one), GREENHORN (neither).
 - Hardcore (no undo) or Gentle (undo). "Open the greenhouse" unlocks everything.
 
 ## Run
 Godot 4.5.1 (GL Compatibility). Open `project.godot`, or: `godot --path games/contrary-garden`.
 
-Tests (headless): `godot --headless --path games/contrary-garden -s tests/rules_test.gd` and `tests/bot_test.gd`.
+Tests (headless): `godot --headless --path games/contrary-garden -s tests/rules_test.gd`, `tests/feature_test.gd`, `tests/shout_test.gd`, `tests/bot_test.gd`. Sim: `tests/sim.gd -- years=300 greedy=0 oath=0`.
 Screens to PNG: `xvfb-run godot --path games/contrary-garden -s tests/shot.gd`.
 
 Keys: 1-6 gestures, A abstain, Ctrl+Z undo (Gentle), Space or click to skip an evolution.

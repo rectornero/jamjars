@@ -6,6 +6,8 @@ const GardenT := preload("res://scripts/garden.gd")
 const BotT := preload("res://scripts/bot.gd")
 const PL := preload("res://scripts/plant_lines.gd")
 const L := preload("res://scripts/lines.gd")
+const ShowT := preload("res://scripts/showdown.gd")
+const StageT := preload("res://scripts/stage.gd")
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
 const C_SKY := Color("#e9dcf2")
@@ -38,8 +40,10 @@ var mode_gentle := false
 var reduce_motion := false
 var history: Array = []
 var save := {"discovered": {}, "unlocked": D.STARTER_SPECIES.duplicate(), "greenhouse": false, "years": 0, "wins": 0,
-	"best_touches": 0, "devotion": 0, "tends": 0, "rituals": [], "perfect": false, "perfect_grown": false}
+	"best_touches": 0, "devotion": 0, "tends": 0, "rituals": [], "perfect": false, "perfect_grown": false,
+	"latency": 0.0, "assist": false, "shouts_won": 0}
 var oath := false             # Oath of Hurt (harder)
+var shout                     # the Shout-Off after the Frost (showdown.gd)
 var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_t := 0.0
 var bot
@@ -350,7 +354,7 @@ func _build_title() -> void:
 	v.add_child(rm)
 	var how := _rich(v, 14)
 	how.add_theme_color_override("default_color", Color("#e9dcf2"))
-	how.text = "[center]Each day you must make one gesture, and may make two more (Encores) if you cannot help yourself. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season. Flowers never fight: left alone in bloom they play anthems for the plants beside them, and breed them into hybrids.\n[color=#c9a6dc]Keys: 1-6 gestures · Enter end the day · A abstain · L listen · H herbarium · F fast nights · right-click a planning mark[/color][/center]"
+	how.text = "[center]Each day you must make one gesture, and may make two more (Encores) if you cannot help yourself. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season. Flowers never fight: left alone in bloom they play anthems for the plants beside them, and breed them into hybrids. After the Frost, the Gods of Death stage a [b]Shout-Off[/b]: your plants out-shout a Neighbour's, verse by verse.\n[color=#c9a6dc]Keys: 1-6 gestures · Enter end the day · A abstain · L listen · H herbarium · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color][/center]"
 
 func _build_end() -> void:
 	end_root = _overlay_root()
@@ -559,6 +563,7 @@ func _show_title() -> void:
 
 func _start(gentle: bool) -> void:
 	mode_gentle = gentle
+	shout = null
 	g = GardenT.new()
 	g.discovered = save.discovered.duplicate()
 	frosted = false
@@ -811,7 +816,7 @@ func _after_night() -> void:
 	if g.over and ghost:
 		_sfx("frost")
 		_frost_fx()
-		_show_end_later()
+		_show_shout_later()
 	elif g.over:
 		save.years += 1
 		if g.won:
@@ -821,16 +826,32 @@ func _after_night() -> void:
 		_write_save()
 		_sfx("frost")
 		_frost_fx()
-		_show_end_later()
+		_show_shout_later()
 	elif not g.events.is_empty():
 		_write_save()
 	_refresh()
 
-func _show_end_later() -> void:
+func _show_shout_later() -> void:
 	await get_tree().create_timer(2.2 if anim_queue.is_empty() else 5.0).timeout
 	while not anim_queue.is_empty():
 		await get_tree().create_timer(0.3).timeout
-	_show_end()
+	_start_shout()
+
+## The dawn after the Frost: the Gods of Death summon you to the fence (showdown-spec.md v2).
+func _start_shout() -> void:
+	shout = ShowT.new()
+	shout.setup(g, 1 if g.oath else 0)
+	screen = "shout"
+	ui_root.visible = false
+	var stg = StageT.new()
+	add_child(stg)
+	stg.setup(self, shout, ghost)
+	stg.finished.connect(func():
+		stg.queue_free()
+		if shout.won() and not ghost:
+			save.shouts_won += 1
+			_write_save()
+		_show_end())
 
 func _show_end() -> void:
 	screen = "end"
@@ -869,9 +890,11 @@ func _show_end() -> void:
 		var lvl: String = ["low", "mid", "high"][scores[id]]
 		var lines: Array = j.get(lvl, [""])
 		txt += "[b]%s[/b] [color=#ffb38a](%s)[/color]\n\"%s\"\n" % [L.SPEAKERS[id].name, j.taste, lines[g.seed_code % lines.size()]]
-	var verdict := "Every living thing in your garden fought and lived. The Skulled Ones call you, with great disgust, a Master Caretaker." if (r.alive > 0 and r.graves == 0 and g.won) else ""
-	if verdict != "":
-		txt += "\n[b]%s[/b]\n" % verdict
+	if shout != null:
+		var sv: String = shout.verdict()
+		txt += "\n[font_size=30][b][color=%s]%s[/color][/b][/font_size]\nCommission %s · Shout-Off vs %s %s %d - %d%s\n" % [
+			"#ff9a3c" if sv == "MASTER CARETAKER" else "#f1d6ff", sv, "met" if g.won else "failed", ShowT.RIVALS[shout.rival_id].name,
+			"won" if shout.won() else "lost", shout.wins(), shout.losses(), " (Let them sing)" if shout.assist else ""]
 	txt += "\nYear code %d · Years tended %d · Commissions won %d%s[/center]" % [g.seed_code, save.years, save.wins, (" · Fewest touches in a won year: %d" % save.best_touches) if save.best_touches > 0 else ""]
 	rr.text = txt
 	var row := HBoxContainer.new()
@@ -892,6 +915,8 @@ func _result_card() -> String:
 	var r: Dictionary = g.result()
 	var s := "Contrary Garden · year %d%s\n" % [g.seed_code, " · Oath of Hurt" if g.oath else ""]
 	s += "%s · %d touches · %d alive · %d final · %d wild · %d graves\n" % ["Commission stands" if g.won else "Commission failed", g.touches, r.alive, r.grand, r.wild, r.graves]
+	if shout != null:
+		s += "%s · Shout-Off %d - %d\n" % [shout.verdict(), shout.wins(), shout.losses()]
 	s += "The only enemy in this garden is the gardener."
 	return s
 

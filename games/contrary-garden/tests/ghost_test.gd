@@ -12,7 +12,7 @@ func _process(_d: float) -> bool:
 		main._start_ghost()
 		main.fast = true
 	if frames > 3 and main.screen == "end":
-		print("ghost year ended on day %d, touches %d, won %s, frames %d" % [main.g.day, main.g.touches, main.g.won, frames])
+		print("ghost year ended on day %d, touches %d, won %s, frames %d, shout %s" % [main.g.day, main.g.touches, main.g.won, frames, main.shout.verdict() if main.shout != null else "none"])
 		return true
 	if frames > 20000:
 		print("FAIL ghost year stuck on day %d" % main.g.day)
