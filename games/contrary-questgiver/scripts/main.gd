@@ -997,14 +997,14 @@ The ship sails at first light. I've left very clear notes.
 
 In fourteen days at this Desk we sent %d people to the right place, and %d days ended with every match kind. I counted. Of course I counted. But the column I liked best was the one I didn't plan: the people who came back to say thank you.
 
-Sir Bram still bakes for the queue. Ulla sings the Corri baby to sleep on Tuesdays. Old Gus's dragon is now, apparently, the size of a barn.
+We got to know %d of Dimwick's regulars. Sir Bram still bakes for the queue. Ulla sings the Corri baby to sleep on Tuesdays. Old Gus's dragon is now, apparently, the size of a barn.
 
-Here's my gold star. I've never given it to anyone. Logged, of course.
-
-Laura""" % [right, kindly]
-	_rich(root, t, Rect2(252, 140, 700, 480), 21)
-	_btn(root, "Back to the ledger", Vector2(252, 630), func(): _show("ledger"), "", 22)
-	_btn(root, "Title", Vector2(500, 630), func(): _show("title"), "quiet", 22)
+Here's my gold star. I've never given it to anyone. Logged, of course.""" % [right, kindly, (save.get("book", {}) as Dictionary).size()]
+	_rich(root, t, Rect2(272, 140, 690, 430), 21)
+	var sig := _label(root, "Laura", Rect2(272, 520, 300, 60), 40, true, I.ROSE.darkened(0.35))
+	sig.rotation = deg_to_rad(-4)
+	_btn(root, "Back to the ledger", Vector2(272, 630), func(): _show("ledger"), "", 22)
+	_btn(root, "Title", Vector2(520, 630), func(): _show("title"), "quiet", 22)
 
 
 # --- Settings and credits -------------------------------------------------------------------
