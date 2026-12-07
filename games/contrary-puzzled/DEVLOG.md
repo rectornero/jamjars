@@ -31,3 +31,8 @@
 - Result screen counts this run's tactical retreats and undos ("No retreats, no undos. Unsettlingly calm." when both are 0); the ending adds the lifetime retreat count. Ghost walks don't count.
 - Wardrobe cards are capes on hangers.
 - License audit (16:56 UTC, end of session): every file under assets/ has a LICENSES.md row (CP-001..013); no AI images, no third-party art, no GPT Images lock taken.
+
+## v1.0 (7 Dec 2026, ~17:15 UTC)
+- Bad Dreams (title): endless rooms from a five-letter code (scripts/roomgen.gd). Same code, same room on any computer, so codes can be shared. Each dream is built one candidate per frame (keeps the web build drawing) and solved before it is offered; par = the solver's shortest. Hint and Ghost work in dreams. Waking pays 1 Nerve; best moves per code kept; no clock, no streaks, no daily code.
+- tests/dream_test.gd: 8 codes all produce solvable rooms, codes are deterministic.
+- Title hero moved right so the wider button row fits.

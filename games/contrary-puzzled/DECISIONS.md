@@ -65,3 +65,4 @@ See `TEMPLATE.md` section 9. No timers, energy, streaks or daily anything; no mo
 - Idle line: after 15 s without a move Hornwall says one flavour line. It changes nothing and repeats only after the next move, so it is not a timed mechanic.
 - Garden words cleaned out: "Merch Toss" -> "Brave Face" stall, "Open the greenhouse" -> "Open the wardrobe" (same kit unlock_all), kit panel's "The Fence" collection -> "The Rail" (swapped in main.gd, kit untouched because the template thread owns it).
 - The Way Home is optional and comes after the ending, so the story still ends at the altar; the verdict ignores it.
+- Bad Dreams instead of a "daily puzzle": a daily seed is a clock mechanic (studio rule: none). Any code, any time, shared by hand. Reward stays tiny (1 Nerve) so dreams never beat the road for Nerve.

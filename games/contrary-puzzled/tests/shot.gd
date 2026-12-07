@@ -65,6 +65,13 @@ func _run() -> void:
 			await _shot("room%02d" % (i + 1))
 	main.show_ending()
 	await _shot("ending")
+	main.show_dreams("TITHE")
+	await _shot("dreams")
+	main._start_dream("TITHE")
+	for k in 200:
+		await process_frame
+		if main.screen == "play": break
+	await _shot("dream-room")
 	main.start_room(19, false)
 	main.show_notes()
 	await _shot("notes")

@@ -266,6 +266,7 @@ func show_title() -> void:
 	col.add_child(row)
 	_button(row, "Wardrobe", show_wardrobe)
 	_button(row, "Brave Face (gacha)", show_gacha)
+	_button(row, "Bad Dreams", show_dreams)
 	_button(row, "Settings", show_settings)
 	_button(row, "Credits", show_credits)
 	var row2 := HBoxContainer.new()
@@ -276,7 +277,7 @@ func show_title() -> void:
 	_label(col, "Nerve: %d   (earned by finishing rooms; spend it at the Brave Face stall or in the Wardrobe)" % _nerve(), 16, Color("#5a4466"))
 	_label(col, "Arrows or WASD move · Space waits · Z undo · R restart · H hint · G ghost · Esc back", 16, Color("#5a4466"))
 	var hero := _hero_pic(root, 22, false)
-	hero.position = Vector2(780, 150)
+	hero.position = Vector2(880, 150)
 	_title_hero = hero
 
 
@@ -425,8 +426,8 @@ func start_room(i: int, with_intro := false) -> void:
 	_idle_t = 0.0
 	_run_panics = 0
 	_run_undos = 0
-	_set_track("music_altar" if i >= LATE_ROAD and not LV.ROOMS[i].get("home", false) else "music_road")
-	var nm: String = LV.ROOMS[i].name
+	_set_track("music_altar" if i >= LATE_ROAD and i != DREAM and not _rd(i).get("home", false) else "music_road")
+	var nm: String = _rd(i).name
 	if with_intro and ST.INTROS.has(nm):
 		var lines: Array = ST.INTROS[nm].duplicate()
 		if ST.RULES.has(nm):
@@ -436,13 +437,13 @@ func start_room(i: int, with_intro := false) -> void:
 	screen = "play"
 	_clear()
 	_bg(Color("#3b2a48"))
-	board = R.from_rows(LV.ROOMS[i].rows)
+	board = R.from_rows(_rd(i).rows)
 	undo.clear()
 	var top := _panel(root, Rect2(0, 0, 1280, 64), Color("#1c0d24"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	top.add_child(row)
-	_label(row, "%d. %s" % [i + 1, LV.ROOMS[i].name], 24, Color("#ffd86b"), true)
+	_label(row, _room_title(i), 24, Color("#ffd86b"), true)
 	hud = _label(row, "", 17, BONE)
 	hud.clip_text = true
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -454,7 +455,7 @@ func start_room(i: int, with_intro := false) -> void:
 	_button(row, "Ghost (G)", ghost_walk, false, 13)
 	_button(row, "Zones", func(): view.show_fear = not view.show_fear, false, 13)
 	_button(row, "Notes (N)", show_notes, false, 13)
-	_button(row, "Road (Esc)", show_road, false, 13)
+	_button(row, "Road (Esc)" if i != DREAM else "Dreams (Esc)", show_road if i != DREAM else func(): show_dreams(_dream.code), false, 13)
 	view = BoardView.new()
 	view.position = Vector2(16, 72)
 	view.size = Vector2(1248, 560)
@@ -479,7 +480,7 @@ func _say(t: String) -> void:
 func _update_hud() -> void:
 	if hud == null:
 		return
-	var par: int = LV.ROOMS[room_i].get("par", 0)
+	var par: int = _rd(room_i).get("par", 0)
 	var best := ""
 	if save.cleared.has(str(room_i)):
 		best = "   Best %d" % int(save.cleared[str(room_i)])
@@ -590,7 +591,7 @@ func restart() -> void:
 	if screen != "play":
 		return
 	_ghost = ""
-	board = R.from_rows(LV.ROOMS[room_i].rows)
+	board = R.from_rows(_rd(room_i).rows)
 	undo.clear()
 	view.set_board(board)
 	_say("From the top. Deep breaths. Big ones.")
@@ -620,7 +621,7 @@ func ghost_walk() -> void:
 		_ghost = ""
 		_say("Ghost stopped. Your turn.")
 		return
-	board = R.from_rows(LV.ROOMS[room_i].rows)
+	board = R.from_rows(_rd(room_i).rows)
 	undo.clear()
 	view.set_board(board)
 	var s: Dictionary = SV.solve(board)
@@ -633,6 +634,8 @@ func ghost_walk() -> void:
 
 
 func _process(delta: float) -> void:
+	if screen == "dreaming" and not _dreaming.is_empty():
+		_dream_tick()
 	if screen == "gacha" and is_instance_valid(_gacha_panel):
 		_reword_t -= delta
 		if _reword_t <= 0.0:
@@ -643,7 +646,7 @@ func _process(delta: float) -> void:
 		var near := get_global_mouse_position().distance_to(Vector2(1194, 588)) < 170
 		_title_hero.texture = PX.hero(near, save.look.plate, save.look.cape, save.look.horns)
 		var jit: float = 0.0 if not near or settings.get_value("reduce_motion") else round(sin(Time.get_ticks_msec() * 0.04)) * 6.0
-		_title_hero.position = Vector2(780 + jit + (40.0 if near else 0.0), 150)
+		_title_hero.position = Vector2(880 + jit + (30.0 if near else 0.0), 150)
 	if screen == "play" and _ghost == "" and board != null and board.state == "play":
 		# flavour only: one line after a long think, never a timer that changes anything
 		_idle_t += delta
@@ -678,21 +681,30 @@ func _room_won(idx := -1, which = null) -> void:
 	if board.state != "won":
 		return
 	var k := str(room_i)
-	var par: int = LV.ROOMS[room_i].get("par", 0)
+	var par: int = _rd(room_i).get("par", 0)
 	var gain := 0
 	var why: Array = []
-	if not save.cleared.has(k):
+	if room_i == DREAM:
+		gain += 1
+		why.append("woke up +1")
+		var dk: String = _dream.code
+		var dbest: int = int(save.get("dreams", {}).get(dk, 9999))
+		if not save.has("dreams"):
+			save["dreams"] = {}
+		save.dreams[dk] = mini(dbest, board.moves)
+	elif not save.cleared.has(k):
 		gain += 4
 		why.append("first time through +4")
 	else:
 		gain += 1
 		why.append("walked it again +1")
-	if board.moves <= par and not save.par.has(k):
+	if room_i != DREAM and board.moves <= par and not save.par.has(k):
 		gain += 3
 		save.par[k] = true
 		why.append("at par +3")
-	var best: int = int(save.cleared.get(k, 9999))
-	save.cleared[k] = mini(best, board.moves)
+	if room_i != DREAM:
+		var best: int = int(save.cleared.get(k, 9999))
+		save.cleared[k] = mini(best, board.moves)
 	gacha.add_resource("nerve", gain)
 	_save()
 	screen = "result"
@@ -705,29 +717,128 @@ func _room_won(idx := -1, which = null) -> void:
 	var stamp := "BRAVE ENOUGH" if board.moves > par else "FEARLESSLY CAREFUL"
 	var st := _label(v, stamp, 54, Color("#ffd86b"), true)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label(v, "%d. %s   ·   %d moves (par %d)" % [room_i + 1, LV.ROOMS[room_i].name, board.moves, par], 24, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(v, "%s   ·   %d moves (par %d)" % [_room_title(room_i), board.moves, par], 24, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var calm := "Tactical retreats: %d   ·   Undos: %d" % [_run_panics, _run_undos]
 	if _run_panics == 0 and _run_undos == 0:
 		calm = "No retreats, no undos. Unsettlingly calm."
 	_label(v, calm, 18, Color("#c9a6dc")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var h := _hero_pic(v, 8)
 	h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_label(v, "Hornwall: \"%s\"" % ST.OUTROS.get(LV.ROOMS[room_i].name, "Brave enough."), 22, PEACH).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(v, "Hornwall: \"%s\"" % ST.OUTROS.get(_rd(room_i).name, "Brave enough."), 22, PEACH).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label(v, "+%d Nerve: %s" % [gain, ", ".join(why)], 22, Color("#bfe3c8")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var card := "Contrary Puzzled · room %d %s · %d moves (par %d) · %s" % [room_i + 1, LV.ROOMS[room_i].name, board.moves, par, stamp]
+	var card := "Contrary Puzzled · %s · %d moves (par %d) · %s" % [_room_title(room_i), board.moves, par, stamp]
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
-	if LV.ROOMS[room_i].name == "The Bone Altar":
+	if room_i == DREAM:
+		_button(row, "Another dream", show_dreams, true, 24)
+	elif _rd(room_i).name == "The Bone Altar":
 		_button(row, "The Altar", func(): _talk(ST.ENDING, show_ending), true, 24)
 	elif room_i + 1 < LV.ROOMS.size():
 		_button(row, "Next room", start_room.bind(room_i + 1, true), true, 24)
 	else:
 		_button(row, "Home", func(): _talk(ST.HOMECOMING, show_ending), true, 24)
 	_button(row, "Again", start_room.bind(room_i, false))
-	_button(row, "Road", show_road)
+	_button(row, "Road" if room_i != DREAM else "Title", show_road if room_i != DREAM else show_title)
 	_button(row, "Copy result", func(): DisplayServer.clipboard_set(card); _say(""))
+
+
+## Bad Dreams: endless rooms from a seed code (scripts/roomgen.gd). Same code, same room, anywhere.
+const DREAM := 999
+const RG := preload("res://scripts/roomgen.gd")
+var _dream := {}
+var _dreaming := {}
+
+func _rd(i: int) -> Dictionary:
+	return _dream if i == DREAM else LV.ROOMS[i]
+
+
+func _room_title(i: int) -> String:
+	if i == DREAM:
+		return "Bad Dream %s" % _dream.code
+	return "%d. %s" % [i + 1, LV.ROOMS[i].name]
+
+
+func show_dreams(code := "") -> void:
+	screen = "dreams"
+	_clear()
+	_bg(Color("#2a1836"))
+	_label(root, "Bad Dreams", 48, Color("#ffd86b"), true).position = Vector2(60, 30)
+	var v := VBoxContainer.new()
+	v.position = Vector2(60, 120)
+	v.custom_minimum_size = Vector2(760, 0)
+	v.add_theme_constant_override("separation", 12)
+	root.add_child(v)
+	_label(v, "Hornwall dreams of rooms that don't exist, full of things that do. Every dream comes from a five-letter code: the same code makes the same room on any computer, so you can send one to a friend. Each dream is solved before he has it, so it can always be done.", 20, BONE)
+	_label(v, "No records to keep, no streaks, no clock. Waking up pays 1 Nerve.", 16, Color("#c9a6dc"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	var ed := LineEdit.new()
+	ed.max_length = 8
+	ed.placeholder_text = "CODE"
+	ed.custom_minimum_size = Vector2(200, 50)
+	ed.add_theme_font_size_override("font_size", settings.font_size(26))
+	ed.add_theme_font_override("font", font_px)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	ed.text = code if code != "" else RG.random_code(rng)
+	row.add_child(ed)
+	_button(row, "Dream it", func(): _start_dream(ed.text), true, 22)
+	_button(row, "New code", func(): ed.text = RG.random_code(rng), false, 22)
+	ed.text_submitted.connect(func(t): _start_dream(t))
+	if save.has("dreams") and not save.dreams.is_empty():
+		var keys: Array = save.dreams.keys()
+		keys.sort()
+		var past := []
+		for k2 in keys.slice(maxi(0, keys.size() - 8)):
+			past.append("%s (%d)" % [k2, int(save.dreams[k2])])
+		_label(v, "Dreams you woke from: " + ", ".join(past), 16, BONE)
+	var bot := HBoxContainer.new()
+	bot.position = Vector2(60, 640)
+	root.add_child(bot)
+	_button(bot, "Back", show_title)
+
+
+func _start_dream(code: String) -> void:
+	code = code.strip_edges().to_upper()
+	if code == "":
+		return
+	_play("click")
+	screen = "dreaming"
+	_clear()
+	_bg(Color("#1c0d24"))
+	var l := _label(root, "Hornwall is dreaming of %s..." % code, 30, Color("#c9a6dc"), true)
+	l.position = Vector2(60, 300)
+	_dreaming = {"code": code, "seed": RG.code_to_seed(code), "t": 0, "best": {}, "label": l}
+
+
+func _dream_tick() -> void:
+	# one candidate room per frame, so the window keeps drawing on the web build
+	var d := _dreaming
+	var c: Dictionary = RG.candidate(d.seed, d.t)
+	d.t += 1
+	if not c.is_empty() and (d.best.is_empty() or c.score > d.best.score):
+		d.best = c
+	if is_instance_valid(d.label):
+		d.label.text = "Hornwall is dreaming of %s%s" % [d.code, ".".repeat(1 + d.t % 3)]
+	var enough: bool = d.t >= 40 or (not d.best.is_empty() and d.best.score >= 40 and d.t >= 12)
+	if not enough:
+		return
+	_dreaming = {}
+	if d.best.is_empty():
+		show_dreams()
+		_say_dream_fail(d.code)
+		return
+	_dream = d.best.duplicate()
+	_dream["code"] = d.code
+	start_room(DREAM, false)
+	_say("A dream. %s. It's only a dream. The crumbs are still real." % _dream.name)
+
+
+func _say_dream_fail(code: String) -> void:
+	_label(root, "%s was a dreamless sleep. Try another code." % code, 20, PEACH).position = Vector2(60, 560)
 
 
 func _altar_idx() -> int:
@@ -1000,11 +1111,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_H: hint()
 			KEY_G: ghost_walk()
 			KEY_N: show_notes()
-			KEY_ESCAPE: show_road()
+			KEY_ESCAPE: show_dreams(_dream.code) if room_i == DREAM else show_road()
 		if d.x != -99:
 			if e.echo and not settings.get_value("hold_to_repeat"):
 				return
 			act(d)
 		get_viewport().set_input_as_handled()
-	elif k == KEY_ESCAPE and screen in ["road", "wardrobe", "settings", "credits", "ending"]:
+	elif k == KEY_ESCAPE and screen in ["road", "wardrobe", "settings", "credits", "ending", "dreams"]:
 		show_title()

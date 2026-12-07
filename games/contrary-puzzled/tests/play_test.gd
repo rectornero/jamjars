@@ -55,5 +55,22 @@ func _run() -> void:
 	print("ghost: state=%s moves=%d nerve %d->%d screen=%s" % [main.board.state, main.board.moves, before, main._nerve(), main.screen])
 	if main.board.state != "won" or main._nerve() != before or main.screen != "play":
 		print("FAIL ghost"); fails += 1
+	# Bad Dreams: a code becomes a room, the solver wins it, waking pays 1 Nerve
+	main.show_dreams("NERO1")
+	main._start_dream("NERO1")
+	for k in 200:
+		await process_frame
+		if main.screen == "play": break
+	if main.screen != "play" or main.room_i != main.DREAM:
+		print("FAIL dream did not start"); fails += 1
+	else:
+		var n0: int = main._nerve()
+		var ds: Dictionary = SV.solve(main.board)
+		for ch in ds.path:
+			main.act(SV.ACTS[ch])
+		main._room_won()
+		print("dream %s par %d won=%s nerve %d->%d" % [main._dream.code, main._dream.par, main.board.state, n0, main._nerve()])
+		if main._nerve() != n0 + 1 or main.screen != "result":
+			print("FAIL dream reward"); fails += 1
 	print("FAILS: %d" % fails if fails else "PLAY TEST OK")
 	quit(fails)
