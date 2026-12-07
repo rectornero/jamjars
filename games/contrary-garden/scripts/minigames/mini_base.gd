@@ -52,6 +52,7 @@ var hurt := 0.0                # lilac smoke tint after a lost life
 var held := false              # the one button (Space / left mouse) is down
 var mouse := Vector2(640, 400)
 var sounds := {}               # this screen's own sound players
+var left := false              # finished already emitted
 
 # ------------------------------------------------------------------ to override
 
@@ -108,6 +109,7 @@ func begin(p: Dictionary) -> void:
 	score = 0
 	t = 0.0
 	res = {}
+	left = false
 	fx.clear()
 	words.clear()
 	_start()
@@ -142,6 +144,9 @@ func end_round() -> void:
 		_burst(Vector2(640, 380), 30, D.SPECIES[plant.species].petal)
 
 func _leave(quit: bool) -> void:
+	if left:
+		return
+	left = true
 	if quit or res.is_empty():
 		res = K.result(game_id(), -1, score, true)
 	emit_signal("finished", res)
@@ -183,6 +188,22 @@ func hit_fx(at: Vector2, perfect := false) -> void:
 
 func pop(text: String, at: Vector2, col := BONE) -> void:
 	words.append([text, at, 0.0, col])
+
+## Same verbs as the build thread's mg_base.gd, so the Shed hub and its tests drive both alike.
+func start() -> void:
+	play_now()
+
+func _end() -> void:
+	if state == "intro":
+		play_now()
+	end_round()
+
+func _base_input(e: InputEvent) -> bool:
+	if e is InputEventKey:
+		_unhandled_key_input(e)
+	else:
+		_gui_input(e)
+	return true
 
 # ------------------------------------------------------------------ engine glue
 
@@ -268,7 +289,7 @@ func _gui_input(e: InputEvent) -> void:
 					_on_press(e.pressed)
 				_on_mouse(e.position, e.button_index, e.pressed)
 			"end":
-				if e.pressed and st > 0.8:
+				if e.pressed and st > 0.25:
 					_leave(false)
 		accept_event()
 
@@ -286,7 +307,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				held = e.pressed
 				_on_press(e.pressed)
 			"end":
-				if e.pressed and st > 0.8:
+				if e.pressed and st > 0.25:
 					_leave(false)
 	else:
 		return
@@ -445,7 +466,7 @@ func _draw_end() -> void:
 	text(Vector2(640, 350), _end_line(), m.body, 20, BONE, true)
 	outlined(Vector2(640, 420), "+%d Mulch" % res.mulch, m.metal, 34, MINT)
 	text(Vector2(640, 456), "for Grimgor's Back-Room Wardrobe at the Merch Stand", m.body, 16, LILAC, true)
-	if st > 0.8:
+	if st > 0.25:
 		text(Vector2(640, 500), "Click or Space: back to the Shed", m.rocker, 18, EMBER, true)
 
 func _end_line() -> String:

@@ -6,7 +6,7 @@ var hub
 var before := ""
 var mulch0 := 0
 var gi := 0
-const GAMES := ["thorn_duel", "rehearsal", "headbang"]
+const GAMES := ["thorn_duel", "rehearsal", "headbang", "thorn_toss", "crowd_surf", "glass_scream"]
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
