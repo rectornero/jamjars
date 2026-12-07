@@ -17,12 +17,20 @@ const SHE_TAKES_BIG := [
 	"Did you see that, eh? Did you see?",
 	"Eleven points. I'm counting, don't think I'm not counting.",
 	"That's how we played in the old days. Hard.",
+	"Into my apron. Thank you, tesoro.",
+	"The Ace comes home to Nonna. As it should.",
+	"Write that down, somebody. No, I'll remember it.",
+	"Sixty years of practice, tesoro. Sixty.",
 ]
 const SHE_TAKES_SMALL := [
 	"Mine.",
 	"I'll take it. Crumbs are still biscuits.",
 	"Little by little, tesoro.",
 	"Every point counts in this house.",
+	"Small fish make a good soup.",
+	"I'll put it with the others.",
+	"Thank you, I collect those.",
+	"A crumb for the old lady.",
 ]
 const YOU_TAKE := [
 	"Oh, you sly thing.",
@@ -30,22 +38,38 @@ const YOU_TAKE := [
 	"Lucky. Pure luck.",
 	"Hm. Your mother taught you that one.",
 	"Take it, take it. I'm being generous today.",
+	"Hm! Don't get used to it.",
+	"Well played. I hate it. Well played.",
+	"You've been practising. With whom?",
+	"Fine, fine. The night is long.",
+	"Your grandfather took tricks like that. Then he lost anyway.",
 ]
 const EYEBROW_1 := [
 	"...Hm.",
 	"Interesting card.",
 	"Are you tired, tesoro?",
+	"You're very quiet tonight.",
+	"Mm-hm.",
+	"Funny card to play, that.",
+	"Is your hand sweaty? Your hand looks sweaty.",
 ]
 const EYEBROW_2 := [
 	"You had something better than that. I know you did.",
 	"Look at me. Look at me. ...Play.",
 	"Teo, did you see that? No? Hm.",
 	"Your grandfather did that once. He was sleeping on the sofa for a week.",
+	"I've seen better play from the cat next door.",
+	"You're up to something. I can smell it, like burnt garlic.",
+	"Tesoro. Tesoro. What was that?",
+	"Your mother did that once, in 1994. We don't talk about 1994.",
 ]
 const EYEBROW_3 := [
 	"If I find out you're being nice to me...",
 	"One more card like that and the biscuits go back in the cupboard.",
 	"My eyebrow is up, tesoro. You know what my eyebrow means.",
+	"I am counting. I am always counting.",
+	"Don't you dare feel sorry for an old woman.",
+	"If this is charity, I'll throw the deck at you.",
 ]
 const STORIES := [
 	"When I was your age we played for chestnuts. I won a whole sack once. Ate them all. Sick for two days.",
@@ -60,23 +84,55 @@ const STORIES := [
 	"Your cousin Teo wants to be an influencer. I told him: influence the dishes.",
 	"Never lend money to a man with clean shoes. That's all the advice you need in life.",
 	"Every Sunday for sixty years, cards after lunch. You don't stop a good thing.",
+	"In 1962 I beat the mayor at Briscola. He gave me a parking permit. I don't drive.",
+	"My sister Rosa used to hide Aces in her sleeves. She wore short sleeves in the end. Different woman.",
+	"The secret to a good ragù is time. The secret to a good game is also time. And cheating, but don't tell anyone.",
+	"Your grandfather couldn't cook, couldn't sing, couldn't dance. But he could shuffle. Look how I shuffle. He taught me.",
+	"When the lights went out in the storm of '78, we played by candlelight. I won that too.",
+	"Signora Pia thinks she's a better cook. Her gnocchi bounce. Gnocchi should not bounce.",
+	"I had a suitor before your grandfather. He let me win. I married your grandfather.",
+	"Television now is all cooking shows. People watch food instead of eating it. Madness.",
+	"The priest plays Scopa on Thursdays. He says God doesn't mind. God has never played him.",
+	"My first job was in a button factory. I still can't throw a button away. Look in the tin. Buttons.",
+	"Your cousin Teo phoned me with the camera on. I saw his ceiling for twenty minutes. Lovely ceiling.",
+	"I keep the good biscuits in the bread bin. Nobody looks in the bread bin.",
+]
+const LAST_CARDS := [
+	"No more cards to draw. Now we find out who's clever.",
+	"Last cards, tesoro. Eyes on the table.",
+	"The deck is done. Count with me. ...No, count on your own.",
+]
+const TRUMP_WIN := [
+	"Trump! Never forget the trump.",
+	"That's what the trump is for, tesoro.",
+	"A little trump, a big smile.",
+]
+const CALMER := [
+	"Ah, that's more like it.",
+	"There's my grandchild.",
+	"Good. Now you're playing.",
 ]
 const CAUGHT := [
 	"Are you letting me win? ARE YOU LETTING ME WIN? In my own kitchen?",
 	"I may be old but I'm not a fool. Put the cards down. We'll play again when you mean it.",
+	"Enough! I'd rather lose to the cat than win like this.",
 ]
 const RESULT := {
 	"perfect": [
 		"Did you see that? By a whisker! I'm telling the whole street.",
 		"A real game! You almost had me. Almost. Have a biscuit. Have two.",
+		"That's how you play cards. That's how your grandfather played. Close, and in the end, I win.",
+		"My heart is pounding. Is that good? It's good. Again on Sunday.",
 	],
 	"lovely": [
 		"Good game, tesoro. You're getting better. Not better than me, but better.",
 		"I won! Of course I won. Same time tomorrow?",
+		"A proper evening. Take the leftover minestrone, it's in the yellow pot.",
 	],
 	"easy": [
 		"I won, but... you were somewhere else tonight. Are you in love?",
 		"Too easy. You play like your uncle Franco, and he plays like a tram.",
+		"I won by a mile. Next time bring your brain, not just your face.",
 	],
 	"draw": [
 		"Sixty each. Nobody wins, nobody sleeps. Again tomorrow.",
@@ -84,6 +140,7 @@ const RESULT := {
 	"won": [
 		"Well. Well, well. Congratulations. ...The biscuits are on the top shelf now.",
 		"You won. I'm very happy for you. Very. Go home.",
+		"Congratulations. I'll tell Pia it was your birthday. It wasn't. I'll tell her anyway.",
 	],
 	"caught": [
 		"Pity points! In this house! Shame on you, and take a biscuit for the road.",

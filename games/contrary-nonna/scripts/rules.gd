@@ -205,9 +205,64 @@ func nonna_choice() -> int:
 	var hand: Array = hands[NONNA]
 	if rng.randf() < mistake:
 		return hand[rng.randi_range(0, hand.size() - 1)]
+	if cards_left() == 0 and hand.size() > 1:
+		# The deck is out: she has counted every card, so she knows your hand. She plays the
+		# last tricks perfectly for herself (a tiny exhaustive search, at most 3 cards each).
+		return _endgame_best()
 	if table.is_empty():
 		return best_lead(hand)
 	return best_follow(hand, table[0].card)
+
+
+func _endgame_best() -> int:
+	var mine: Array = hands[ME].duplicate()
+	var hers: Array = hands[NONNA].duplicate()
+	var best: int = hers[0]
+	var bv := -INF
+	for c in hers:
+		var v: float
+		if table.is_empty():
+			v = _her_gain_after_lead(NONNA, c, mine, _without(hers, c))
+		else:
+			v = _resolve(table[0].card, c, ME, mine, _without(hers, c))
+		if v > bv:
+			bv = v; best = c
+	return best
+
+
+static func _without(a: Array, c: int) -> Array:
+	var b := a.duplicate()
+	b.erase(c)
+	return b
+
+
+## Her points from a trick where `who_led` led `lead`, the other answers optimally for themselves.
+func _her_gain_after_lead(who_led: int, lead: int, mine: Array, hers: Array) -> float:
+	var answers: Array = hers if who_led == ME else mine
+	var best: float = -INF if who_led == ME else INF
+	for f in answers:
+		var v: float = _resolve(lead, f, who_led, _without(mine, f) if who_led == NONNA else mine, _without(hers, f) if who_led == ME else hers)
+		if who_led == ME:
+			best = maxf(best, v)
+		else:
+			best = minf(best, v)   # assume you play your best against her
+	return best
+
+
+func _resolve(lead: int, follow: int, who_led: int, mine: Array, hers: Array) -> float:
+	var winner := (1 - who_led) if beats(lead, follow, trump_suit) else who_led
+	var gain := float(points(lead) + points(follow)) if winner == NONNA else 0.0
+	if mine.is_empty() and hers.is_empty():
+		return gain
+	var holder: Array = hers if winner == NONNA else mine
+	var best: float = -INF if winner == NONNA else INF
+	for c in holder:
+		var v: float = _her_gain_after_lead(winner, c, _without(mine, c) if winner == ME else mine, _without(hers, c) if winner == NONNA else hers)
+		if winner == NONNA:
+			best = maxf(best, v)
+		else:
+			best = minf(best, v)
+	return gain + best
 
 
 ## Plays card c for whoever is to play. Returns {} or, when the trick ends, the trick record.

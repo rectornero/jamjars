@@ -27,6 +27,9 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 - *provisional, v0.3:* a play that still takes the trick counts only 40% of its gap (seen in a test: winning with a Seven instead of banking a Three cost +15; nobody calls taking a trick a throw).
 - *provisional, v0.3:* her brow twitches a little (up to 12%) while you hover a card that would raise it: a readable tell, on top of the hint text. Guests get their own lines on their evenings (Teo, Pia), shown in purple with their name.
 
+- *provisional, v0.4:* **smarter Nonna**: once the deck is out she has counted every card, so she plays the last tricks perfectly for herself (exhaustive search over at most 3 cards each). Sim: the good-grandchild bot's Perfect rose to 10-19%, still wins fell to 23-34%. Honest play still beats her most evenings.
+- *provisional, v0.4:* more evenings and twists were suggested; **not added** because of the JJ scope rule (Nero, 12:26: extend only if the jar succeeds). Instead: ~40 new lines (stories, trump wins, last cards, calming down, more results), juice (her card flips as it lands, the eyebrow meter pulses when it rises, the result stamp slams with a small jolt, biscuits count up, biscuit confetti on Perfect and Lovely). All motion is off with Reduce motion.
+
 ## Free gacha (from the kit)
 
 - *provisional:* pull resource **Biscuits**, per finished evening only: Perfect 10, Lovely 7, Draw 5, Too easy 3, You won 2, Caught 1. Ghost evenings give none. Never per day, streak or login.

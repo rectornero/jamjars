@@ -28,6 +28,7 @@ var line_who := "nonna"
 var mood := "smile"
 var brow := 0.0                 # drawn eyebrow, eases toward the real suspicion
 var tier := 0
+var _said_last := false
 var trick_flash := ""           # "+13 to you" etc.
 var flash_t := 0.0
 var _gen := 0
@@ -166,10 +167,23 @@ func _play(c: int, gen: int) -> void:
 		trick_flash = "+%d to her" % pts if pts > 0 else "her trick"
 		if g.suspicion < 30.0:
 			mood = "proud" if pts >= 10 else "smile"
-			if pts >= 10:
+			var her_card: int = rec.follow if rec.leader == R.ME else rec.lead
+			var trumped: bool = R.suit_of(her_card) == g.trump_suit and R.suit_of(rec.lead) != g.trump_suit
+			if trumped and line_rng.randf() < 0.6:
+				_say(L.pick(L.TRUMP_WIN, line_rng))
+			elif pts >= 10:
 				_say(L.pick(L.SHE_TAKES_BIG, line_rng))
 			elif line_rng.randf() < 0.35:
 				_say(L.pick(L.SHE_TAKES_SMALL, line_rng))
+	# her mood settles when the eyebrow comes down a tier
+	var now_tier := _tier_of(g.suspicion)
+	if now_tier < tier and tier >= 2:
+		_say(L.pick(L.CALMER, line_rng))
+		mood = "smile"
+	tier = now_tier
+	if g.cards_left() == 0 and not _said_last and not g.is_over():
+		_said_last = true
+		_say(L.pick(L.LAST_CARDS, line_rng))
 	flash_t = 1.4
 	main.sfx("sweep")
 	last_rec = rec
@@ -203,15 +217,19 @@ func _play(c: int, gen: int) -> void:
 		return
 
 
+func _tier_of(s: float) -> int:
+	if s >= 75.0:
+		return 3
+	if s >= 45.0:
+		return 2
+	if s >= 20.0:
+		return 1
+	return 0
+
+
 func _react_to_play(before: float) -> void:
 	var s: float = g.suspicion
-	var new_tier := 0
-	if s >= 75.0:
-		new_tier = 3
-	elif s >= 45.0:
-		new_tier = 2
-	elif s >= 20.0:
-		new_tier = 1
+	var new_tier := _tier_of(s)
 	if s - before >= 1.0:
 		float_txt = "+%d eyebrow" % int(round(s - before))
 		float_t0 = Time.get_ticks_msec()
@@ -343,7 +361,20 @@ func _draw() -> void:
 			if sweep_t0 >= 0:
 				var k2 := clampf((now - sweep_t0) / 300.0, 0.0, 1.0)
 				p = p.lerp(sweep_to, k2 * k2)
-		A.card_face(self, bold, Rect2(p, CARD * 0.9), it.card, g.trump_suit)
+		var cs := CARD * 0.9
+		var flip := 1.0
+		if it.who == R.NONNA and not main.reduced():
+			flip = clampf((now - int(it.get("t0", 0))) / 220.0, 0.0, 1.0) * 2.0 - 1.0   # -1 back .. +1 face
+		if flip >= 1.0:
+			A.card_face(self, bold, Rect2(p, cs), it.card, g.trump_suit)
+		else:
+			var ctr := p + cs * 0.5
+			draw_set_transform(ctr, 0.0, Vector2(maxf(0.04, absf(flip)), 1.0))
+			if flip < 0.0:
+				A.card_back(self, body, Rect2(-cs * 0.5, cs), main.equipped("back"))
+			else:
+				A.card_face(self, bold, Rect2(-cs * 0.5, cs), it.card, g.trump_suit)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if flash_t > 0.0 and trick_flash != "":
 		var a: float = clampf(flash_t, 0.0, 1.0)
 		K.headline(self, title, Vector2(440, 236), trick_flash, main.fs(30), Color(K.BLUE, a), Color(K.PINK, a), HORIZONTAL_ALIGNMENT_CENTER, 320)
@@ -409,6 +440,11 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 	var fill := Rect2(bar.position, Vector2(bar.size.x * clampf(g.suspicion / R.CAUGHT_AT, 0.0, 1.0), bar.size.y))
 	K.halftone_rect(self, fill, K.PINK, 1.0, 5)
 	draw_rect(bar, K.BLUE, false, 2.0)
+	# pulse when it just rose
+	if float_t0 >= 0 and not main.reduced():
+		var age2 := (Time.get_ticks_msec() - float_t0) / 1000.0
+		if age2 < 0.6:
+			draw_rect(bar.grow(2.0 + age2 * 10.0), Color(K.PINK, 1.0 - age2 / 0.6), false, 3.0)
 	for k in [0.2, 0.45, 0.75]:
 		draw_line(bar.position + Vector2(bar.size.x * k, 0), bar.position + Vector2(bar.size.x * k, bar.size.y), K.BLUE, 1.5)
 	if float_t0 >= 0:

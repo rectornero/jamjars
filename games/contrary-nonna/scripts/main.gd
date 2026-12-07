@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.3.1"
+const VERSION := "0.4"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -35,6 +35,7 @@ var _sfx := {}
 var _players: Array = []
 var _theme: Theme
 var _music: AudioStreamPlayer
+var _result_t0 := 0
 
 
 func _ready() -> void:
@@ -411,8 +412,11 @@ func _on_finished(v: Dictionary, ev: Dictionary, ghost: bool) -> void:
 		if prev == "" or order.find(v.id) > order.find(prev):
 			save.week[ev.id] = v.id
 		_save()
-	sfx("stamp")
+	_result_t0 = Time.get_ticks_msec()
 	show_screen("result")
+	if not reduced():
+		await get_tree().create_timer(0.22).timeout
+	sfx("stamp")
 
 
 func _result_screen() -> void:
@@ -443,7 +447,12 @@ func _draw_result() -> void:
 	draw_multiline_string(font_hand, inner.position + Vector2(0, fs(28)), _result_line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, fs(28), 4, K.INK)
 	# the stamp
 	var c := Vector2(860, 300)
-	draw_set_transform(c, -0.12, Vector2.ONE)
+	var age := (Time.get_ticks_msec() - _result_t0) / 1000.0
+	var slam := 1.0 if reduced() else lerpf(2.2, 1.0, clampf(age / 0.22, 0.0, 1.0))
+	var jolt := Vector2.ZERO
+	if not reduced() and age > 0.22 and age < 0.42:
+		jolt = Vector2(sin(age * 90.0), cos(age * 70.0)) * 4.0 * (0.42 - age) / 0.2
+	draw_set_transform(c + jolt, -0.12, Vector2(slam, slam))
 	var col: Color = K.PINK if _result.get("id", "") in ["perfect", "lovely", "draw"] else K.BLUE
 	var sr := Rect2(-260, -60, 520, 110)
 	draw_rect(sr, Color(col, 0.12))
@@ -451,6 +460,21 @@ func _draw_result() -> void:
 	draw_rect(sr.grow(-10), col, false, 2.0)
 	draw_string(font_title, Vector2(-260, 18), _result.get("stamp", ""), HORIZONTAL_ALIGNMENT_CENTER, 520, fs(52), col)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if _result.get("id", "") in ["perfect", "lovely"] and not reduced() and age < 4.0:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		var n := 40 if _result.get("id", "") == "perfect" else 18
+		for i in n:
+			var x0 := rng.randf_range(0, size.x)
+			var sp := rng.randf_range(160, 320)
+			var yy := -40.0 + (age - rng.randf_range(0.2, 1.2)) * sp
+			if yy < -30.0 or yy > size.y + 30.0:
+				continue
+			var bp := Vector2(x0 + sin(age * 3.0 + i) * 20.0, yy)
+			draw_circle(bp + Vector2(2, 2), 11, Color(K.PINK, 0.8))
+			draw_circle(bp, 11, Color("#e9b872"))
+			for k2 in 4:
+				draw_circle(bp + Vector2(cos(k2 * 1.6 + i), sin(k2 * 1.6 + i)) * 5.0, 1.6, Color("#8a5a2b"))
 	var y := 400.0
 	var x := 560.0
 	var back := Rect2(540, 368, 700, 112)
@@ -462,7 +486,10 @@ func _draw_result() -> void:
 	if _result.get("ghost", false):
 		draw_string(font_body, Vector2(x, y), "A ghost evening: no biscuits for watching.", HORIZONTAL_ALIGNMENT_LEFT, 680, fs(18), K.INK)
 	else:
-		draw_string(font_body, Vector2(x, y), "+%d Biscuits: %s." % [_result.get("biscuits", 0), _result.get("why", "")], HORIZONTAL_ALIGNMENT_LEFT, 680, fs(18), K.INK)
+		var shown_b := int(_result.get("biscuits", 0))
+		if not reduced():
+			shown_b = int(round(lerpf(0.0, float(shown_b), clampf((age - 0.4) / 0.8, 0.0, 1.0))))
+		draw_string(font_body, Vector2(x, y), "+%d Biscuits: %s." % [shown_b, _result.get("why", "")], HORIZONTAL_ALIGNMENT_LEFT, 680, fs(18), K.INK)
 	y += 30
 	draw_string(font_bold, Vector2(x, y), _result.get("loudest", ""), HORIZONTAL_ALIGNMENT_LEFT, 670, mini(fs(15), 18), K.PINK)
 
