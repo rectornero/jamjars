@@ -10,7 +10,7 @@ const S := preload("res://addons/jj_kit/jj_settings.gd")
 const LightsOut := preload("res://scripts/lights_out.gd")
 
 const SAVE := "user://our_date.json"
-const VERSION := "0.1"
+const VERSION := "0.2"
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
@@ -44,6 +44,7 @@ var _text_lbl: RichTextLabel
 var _figure: TextureRect
 var _choices: VBoxContainer
 var _waiting_choice := false
+var _replay := false
 
 
 func _ready() -> void:
@@ -345,7 +346,7 @@ func _date_card(id: String) -> Control:
 	fig.texture = load("res://assets/figures/%s_%s.png" % [id, "bright" if hearts(id) >= 6 else "neutral"])
 	fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	fig.custom_minimum_size = Vector2(250, 290)
+	fig.custom_minimum_size = Vector2(250, 236)
 	v.add_child(fig)
 	v.add_child(_label(c.name, 26, f_title, C_INK))
 	v.add_child(_label(c.title, 15, f_body, Color(c.color).darkened(0.35)))
@@ -358,9 +359,49 @@ func _date_card(id: String) -> Control:
 	var note := "Route cleared: %s" % ("stayed the night" if ended == "stay" else "a goodnight kiss") if ended != "" else \
 		("Next: %s" % _next_title(id))
 	v.add_child(_label(note, 14, f_hand, C_INK))
+	var nk := _unread_note(id)
+	if nk >= 0:
+		v.add_child(_button("♥ A note under your door", func(): _show_note(id, nk), false, 15))
 	var b := _button("Ask %s out" % c.name, func(): _pick_place(id), true, 17)
 	v.add_child(b)
 	return p
+
+
+func _unread_note(id: String) -> int:
+	var k := step(id) - 1
+	if k < 0 or k >= D.NOTES[id].size():
+		return -1
+	var read: Array = save.get("notes_read", [])
+	return -1 if read.has("%s_%d" % [id, k]) else k
+
+
+func _show_note(id: String, k: int) -> void:
+	var read: Array = save.get("notes_read", [])
+	read.append("%s_%d" % [id, k])
+	save["notes_read"] = read
+	_save()
+	var shade := ColorRect.new()
+	shade.color = Color(C_NIGHT, 0.8)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(shade)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+	var p := PanelContainer.new()
+	var sb := _panel_box(C_PAPER, 6, Color(D.CAST[id].color))
+	sb.content_margin_left = 40; sb.content_margin_right = 40; sb.content_margin_top = 30; sb.content_margin_bottom = 24
+	p.add_theme_stylebox_override("panel", sb)
+	p.rotation_degrees = 0.0 if _reduced() else -1.5
+	cc.add_child(p)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(560, 0)
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+	v.add_child(_label("For %s" % _pname(), 26, f_hand, C_ROSE.darkened(0.2)))
+	v.add_child(_label(_txt(D.NOTES[id][k]), 30, f_hand, C_INK))
+	var close := func():
+		_pick_date()
+	v.add_child(_button("Keep it", close, true, 18))
 
 
 func _next_title(id: String) -> String:
@@ -374,14 +415,18 @@ func _next_title(id: String) -> String:
 
 
 func _hearts_row(id: String) -> Label:
+	var l := _label(_hearts_text(id), 18, f_body, C_ROSE)
+	l.tooltip_text = "%d hearts" % hearts(id)
+	return l
+
+
+func _hearts_text(id: String) -> String:
 	var h := hearts(id)
 	var shown: int = min(h, 12)
 	var s := ""
 	for i in 12:
 		s += "♥" if i < shown else "♡"
-	var l := _label(s + ("  +%d" % (h - 12) if h > 12 else ""), 18, f_body, C_ROSE)
-	l.tooltip_text = "%d hearts" % h
-	return l
+	return s + ("  +%d" % (h - 12) if h > 12 else "")
 
 
 func _pick_place(id: String) -> void:
@@ -453,6 +498,13 @@ func _build_date_screen() -> void:
 	title.add_theme_color_override("font_outline_color", C_NIGHT)
 	title.add_theme_constant_override("outline_size", 5)
 	root.add_child(title)
+	var hr := _hearts_row(_date_id)
+	hr.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hr.position = Vector2(30, 52)
+	hr.add_theme_color_override("font_outline_color", C_PAPER)
+	hr.add_theme_constant_override("outline_size", 4)
+	hr.name = "HeartsRow"
+	root.add_child(hr)
 	_box = PanelContainer.new()
 	_box.add_theme_stylebox_override("panel", _panel_box(Color(C_PAPER, 0.96), 16, C_ROSE))
 	_box.position = Vector2(60, 500)
@@ -542,14 +594,26 @@ func _advance() -> void:
 		"c":
 			_show_choices(st[1])
 		"stay":
-			_show_finale_choice(st[1], st[2])
+			if _replay:
+				var e: String = save.ended.get(_date_id, "door")
+				_finale_choice = e
+				if e == "stay":
+					_lights_out()
+				else:
+					_queue = _scene.door.duplicate()
+					_advance()
+			else:
+				_show_finale_choice(st[1], st[2])
 
 
 func _add_hearts(n: int, why := "") -> void:
-	if n <= 0:
+	if n <= 0 or _replay:
 		return
 	_gained += n
 	save.hearts[_date_id] = hearts(_date_id) + n
+	var hr = root.get_node_or_null("HeartsRow")
+	if hr:
+		hr.text = _hearts_text(_date_id)
 	var pop := _label(("+%d ♥" % n) + (("  " + why) if why != "" else ""), 26, f_title, C_ROSE)
 	pop.add_theme_color_override("font_outline_color", C_PAPER)
 	pop.add_theme_constant_override("outline_size", 6)
@@ -639,11 +703,19 @@ func _lights_out() -> void:
 func _leave_date() -> void:
 	_box = null
 	_waiting_choice = false
+	if _replay:
+		_replay = false
+		_shelf()
+		return
 	_pick_date()
 
 
 func _end_date() -> void:
 	_box = null
+	if _replay:
+		_replay = false
+		_shelf()
+		return
 	var id := _date_id
 	var r: Array = D.ROUTES[id]
 	var st := step(id)
@@ -683,6 +755,10 @@ func _result_card(id: String, pc: int) -> void:
 	var pl := _label("+%d Postcards: %d for the date, %d for the hearts. Spend them on the Keepsake Capsule." % [pc, D.POSTCARDS_BASE, _gained], 16, f_body, C_SOFT)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(pl)
+	if was_note_for(id):
+		var nl := _label("A note will be under your door.", 18, f_hand, C_GOLD)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nl)
 	var card := "Contrary Quest: Our Date · evening %d · %s · +%d hearts · %s" % [int(save.evenings), c.name, _gained, stamp.capitalize()]
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -691,6 +767,22 @@ func _result_card(id: String, pc: int) -> void:
 	h.add_child(_button("Copy log card", func(): DisplayServer.clipboard_set(card), false, 16))
 	h.add_child(_button("Title", _title, false, 16))
 	v.add_child(h)
+
+
+func was_note_for(id: String) -> bool:
+	return _unread_note(id) >= 0
+
+
+func _replay_scene(id: String, k: int) -> void:
+	_replay = true
+	_date_id = id
+	_place = D.CAST[id].fav
+	_gained = 0
+	_finale_choice = ""
+	_scene = D.ROUTES[id][k]
+	_queue = _scene.steps.duplicate()
+	_build_date_screen()
+	_advance()
 
 
 # --- Gacha, shelf, settings, credits -----------------------------------------
@@ -732,15 +824,25 @@ func _shelf() -> void:
 			if own:
 				l.tooltip_text = it.get("blurb", "")
 			grid.add_child(l)
+	var scr := ScrollContainer.new()
+	scr.position = Vector2(830, 70)
+	scr.size = Vector2(430, 580)
+	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scr)
 	var mem := VBoxContainer.new()
-	mem.position = Vector2(840, 80)
 	mem.custom_minimum_size = Vector2(400, 0)
-	root.add_child(mem)
+	mem.add_theme_constant_override("separation", 4)
+	scr.add_child(mem)
 	mem.add_child(_label("Memories", 26, f_title, C_GOLD))
 	for id in D.ORDER:
 		var e: String = save.ended.get(id, "")
 		var t := "%s: %d hearts, %d of 4 evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), 4), ("  ·  " + ("stayed the night" if e == "stay" else "goodnight kiss")) if e != "" else ""]
 		mem.add_child(_label(t, 16, f_body, C_PAPER))
+		for k in min(step(id), 4):
+			var sc: Dictionary = D.ROUTES[id][k]
+			var rb := _button("Replay: %s" % sc.title, func(): _replay_scene(id, k), false, 13)
+			rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			mem.add_child(rb)
 	mem.add_child(_label("\nEvenings together: %d" % int(save.evenings), 16, f_hand, C_PAPER))
 	var back := _button("Back", _title, false, 16)
 	back.position = Vector2(40, 660)

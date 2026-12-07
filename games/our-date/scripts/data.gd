@@ -409,3 +409,31 @@ static func banners() -> Array:
 			{"id": "k_valve", "name": "Valve {name}", "rarity": "epic", "blurb": "Named after you. Quietly."},
 			{"id": "k_feather", "name": "A feather from the Interstellar Pigeon", "rarity": "legend", "blurb": "Majestic. Smug. Useless. Yours."},
 		]}]
+
+## A note under your door after each evening of a route (index = evenings finished - 1). Handwritten on screen.
+const NOTES := {
+	"aria": [
+		"I wrote 'be normal' on a new clipboard and then I crossed it out. Thank you for tonight. I didn't say welcome once after the first time. Well. Twice. — A.",
+		"Mirror-you was right about my hands. Real-you was better about everything else. Same time? Not a schedule. A wish. — A.",
+		"The moons are still up. I'm sitting on my bed with sand in my shoes, smiling the small one. You can't see it. It's there. — A.",
+		"The rug is still in the wrong place. I'm leaving it there forever. Come and see it. — A.",
+	],
+	"matilda": [
+		"Four minutes with my back to the room. A personal record. Don't make it a big deal. (It's a big deal.) — M.",
+		"You held still about as well as a cat in a bath. Keep the pick. Practise on my door. ...That came out wrong. Or right. — M.",
+		"Field manual, chapter two: you. Chapter three: also you. It's a short manual. I'm fine with that. — M.",
+		"The coat's still on your hook. So am I, apparently. — M.",
+	],
+	"wilhelm": [
+		"I took the table back. Charlotte asked how it went. I said 'perfect' and walked into the door frame. Thank you. — W.",
+		"Valve {name} has not groaned once since. It's very happy. So am I. That's the note. — W.",
+		"I practised with a broom. The broom says I'm improving. The broom is very kind. You were kinder. — W.",
+		"Two cups this morning. Just two. I keep looking at them. — W.",
+	],
+	"martin": [
+		"I said 'sure thing' and you came back. I've never been so pleased to be right. — M.",
+		"The Order of the Open Ear met tonight. Attendance: two. Snacks: excellent. Minutes: I said things. You listened. Motion carried. — M.",
+		"Revised odds of you surprising me: forty-two percent and rising. Revised odds of me minding: zero. — M.",
+		"Still picking cards up off the floor. Found the four of hearts under your side. Keeping it. — M.",
+	],
+}

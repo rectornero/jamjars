@@ -42,6 +42,8 @@ func _process(_d: float) -> bool:
 			main._advance()
 		570: _save("/tmp/od_12_result.png"); main._open_gacha()
 		580: _save("/tmp/od_13_gacha.png"); main._shelf()
-		588: _save("/tmp/od_14_shelf.png"); main._credits()
-		594: _save("/tmp/od_15_credits.png"); return true
+		588: _save("/tmp/od_14_shelf.png"); main.save.step["matilda"] = 2; main._pick_date()
+		590: main._show_note("matilda", 1)
+		596: _save("/tmp/od_16_note.png"); main._credits()
+		602: _save("/tmp/od_15_credits.png"); return true
 	return false
