@@ -4,6 +4,7 @@ class_name Garden
 ## so the rules can be tested headless.
 
 const D := preload("res://scripts/data.gd")
+const L := preload("res://scripts/lines.gd")
 
 signal changed
 
@@ -368,6 +369,7 @@ func _night() -> void:
 	if day_in_season() == 1:
 		abstains = D.ABSTAINS_PER_SEASON
 		say("%s begins. Your Abstains are restored." % season_name())
+		say(season_line())
 		if season() == 3:
 			say("Winter. The Long Frost comes on the last night: every seedling still unevolved will die.")
 	emit_signal("changed")
@@ -394,14 +396,15 @@ func _try_evolve(p: Vector2i, c: Dictionary) -> void:
 
 func _bury(p: Vector2i, cause: String) -> void:
 	var c := at(p)
-	var lines: Array = D.EPITAPHS[cause]
+	var lines: Array = D.EPITAPHS[cause] + L.EPITAPHS_EXTRA.get(cause, [])
 	var ep: String = lines[rng.randi_range(0, lines.size() - 1)]
 	cells[_idx(p)] = {"type": "grave", "name": form_name(c), "epitaph": ep, "species": c.species}
 	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep})
 	say("Here lies the %s. %s" % [form_name(c), ep])
 
 func _frost() -> void:
-	say("The Long Frost falls.")
+	var fl: Array = L.SEASON_LINES.get("frost_night", ["The Long Frost falls."])
+	say(fl[seed_code % fl.size()])
 	for y in D.SIZE:
 		for x in D.SIZE:
 			var p := Vector2i(x, y)
@@ -515,7 +518,7 @@ func _neighbour_turn(n: Dictionary) -> void:
 	_plan(n)
 
 func neighbour_line(n: Dictionary) -> String:
-	var lines: Array = D.NEIGHBOUR_LINES[n.id]
+	var lines: Array = L.NEIGHBOUR_LINES[n.id]
 	return lines[(day + (3 if n.id == "vex" else 0)) % lines.size()]
 
 func plant_count() -> int:
@@ -527,11 +530,27 @@ func plant_count() -> int:
 
 ## Today's dispatch from over the fence: [speaker id, line].
 func dispatch() -> Array:
-	return D.DISPATCHES[clampi(day - 1, 0, D.DISPATCHES.size() - 1)]
+	return L.DISPATCHES[clampi(day - 1, 0, L.DISPATCHES.size() - 1)]
 
 func neighbour_name(id: String) -> String:
-	var n := _neighbour(id)
-	return n.get("name", id)
+	return L.SPEAKERS.get(id, {}).get("name", id)
+
+## A neighbour's reaction to what just happened: [speaker id, line] or [].
+func reaction(event: String) -> Array:
+	var who: Array = []
+	for id in ["grimgor", "vex"]:
+		if L.NEIGHBOUR_EVENT_LINES.get(id, {}).has(event):
+			who.append(id)
+	if who.is_empty():
+		return []
+	var id: String = who[(day + event.length()) % who.size()]
+	var lines: Array = L.NEIGHBOUR_EVENT_LINES[id][event]
+	return [id, lines[(day * 7 + event.length()) % lines.size()]]
+
+func season_line() -> String:
+	var key: String = season_name().to_lower()
+	var lines: Array = L.SEASON_LINES.get(key, [""])
+	return lines[seed_code % lines.size()]
 
 # ---------------------------------------------------------------- undo (Gentle mode)
 

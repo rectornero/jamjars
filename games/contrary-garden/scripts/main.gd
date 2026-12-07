@@ -17,6 +17,8 @@ const C_EMBER := Color("#ff9a3c")
 const C_VOID := Color("#7b3fe4")
 const C_MINT := Color("#bfe3c8")
 const C_PANEL := Color(1, 1, 1, 0.72)
+const C_LILAC := Color("#c9a6dc")   # Thorn Lilac, Pastel Metal sheet addition
+const C_SPECTRE := Color("#e6dcff")
 
 const CELL := 82.0
 const PLOT := Vector2(112, 196)
@@ -51,6 +53,10 @@ var abstain_t := 0.0
 var forecast := {}            # cell -> epitaph, for the grave forecast
 var forecast_key := ""
 var bang := {}                # cell -> time left of the headbang
+var hitstop := 0.0
+var flying: Array = []        # uprooted plants spinning off screen
+var frosted := false          # corpse paint after the Long Frost
+var pending_fights: Array = []
 
 # ui nodes
 var btns := {}
@@ -313,6 +319,7 @@ func _start(gentle: bool) -> void:
 	mode_gentle = gentle
 	g = GardenT.new()
 	g.discovered = save.discovered.duplicate()
+	frosted = false
 	g.setup(randi() % 1000000, _unlocked())
 	history.clear()
 	seed_species = "daisy"
@@ -337,10 +344,12 @@ func _do_abstain() -> void:
 	if screen != "play" or not anim_queue.is_empty():
 		return
 	var snap := g.snapshot()
+	_note_fights()
 	if g.abstain():
 		history.append(snap)
 		_sfx("riff")
 		_abstain_fx()
+		_react("abstain")
 		_after_night()
 
 func _undo() -> void:
@@ -383,7 +392,9 @@ func _gui_input(e: InputEvent) -> void:
 		for q in g.ripple_squares(gesture, p):
 			bang[q] = 0.35
 		_stamp(D.GESTURES[gesture].label)
+		_react("raise" if gesture == "stone" else gesture)
 		if g.gestures_today >= GardenT.MAX_GESTURES:
+			_note_fights()
 			g.end_day()
 			_after_night()
 		else:
@@ -403,7 +414,21 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		anim_queue.pop_front()
 		anim_t = 0.0
 
+func _note_fights() -> void:
+	pending_fights = g.contests()
+
 func _after_night() -> void:
+	for e in pending_fights:
+		if e.winner == -1 or e.has("border"):
+			continue
+		var a := PLOT + Vector2(e.a) * CELL + Vector2(CELL, CELL) / 2
+		var b := PLOT + Vector2(e.b) * CELL + Vector2(CELL, CELL) / 2
+		_burst(a.lerp(b, 0.5), "spark", 10, C_EMBER)
+		var loser: Vector2i = e.b if e.winner == 0 else e.a
+		fx.append({"kind": "slash", "pos": PLOT + Vector2(loser) * CELL + Vector2(CELL, CELL) / 2, "vel": Vector2.ZERO, "life": 0.25, "max": 0.25, "size": 22.0, "col": C_BLOOD})
+	if not pending_fights.is_empty():
+		_kick(6)
+	pending_fights = []
 	for d in g.deaths:
 		var c := PLOT + Vector2(d.pos) * CELL + Vector2(CELL, CELL) / 2
 		_burst(c, "smoke", 14)
@@ -422,8 +447,14 @@ func _after_night() -> void:
 	if not g.events.is_empty():
 		anim_t = 0.0
 		_sfx("riff")
+		_react("evolve")
+	elif not g.deaths.is_empty():
+		_react("death")
 	if g.day_in_season() == 1 and g.day > 1:
 		_burst(Vector2(640, 360), "lightning", 2)
+	elif not g.over:
+		_burst(Vector2(randf_range(760, 1240), 30), "lightning", 1)
+		_kick(3)
 	if g.over:
 		save.years += 1
 		if g.won:
@@ -491,6 +522,11 @@ func _show_herbarium() -> void:
 	b.pressed.connect(func(): herb_root.visible = false)
 	herb_root.visible = true
 
+func _react(event: String) -> void:
+	var r := g.reaction(event)
+	if not r.is_empty():
+		_toast("%s: %s" % [g.neighbour_name(r[0]), r[1]])
+
 func _stamp(t: String) -> void:
 	stamp = t.to_upper()
 	stamp_t = 0.6
@@ -501,7 +537,7 @@ func _end_day() -> void:
 
 func _toast(s: String) -> void:
 	toast = s
-	toast_t = 2.6
+	toast_t = clampf(1.5 + s.length() / 30.0, 2.6, 7.0)
 
 # ================================================================= refresh
 
@@ -583,8 +619,23 @@ func _refresh() -> void:
 
 func _process(dt: float) -> void:
 	t_total += dt
+	if hitstop > 0:
+		hitstop -= dt
+		queue_redraw()
+		if top:
+			top.queue_redraw()
+		return
+	for f in flying:
+		f.t += dt
+		f.pos += f.vel * dt
+		f.vel.y += 900 * dt
+	flying = flying.filter(func(f): return f.t < 1.4)
 	var alive: Array = []
 	for p in fx:
+		if p.get("delay", 0.0) > 0:
+			p.delay -= dt
+			alive.append(p)
+			continue
 		p.life -= dt
 		if p.life > 0:
 			p.pos += p.vel * dt
@@ -617,6 +668,9 @@ func _process(dt: float) -> void:
 	queue_redraw()
 	if top:
 		top.queue_redraw()
+
+func _hit(sec: float) -> void:
+	hitstop = minf(sec, 0.06) if reduce_motion else sec
 
 func _kick(amount: float) -> void:
 	if not reduce_motion:
@@ -660,28 +714,44 @@ func _burst(at: Vector2, kind: String, n: int, col: Color = C_EMBER) -> void:
 
 func _gesture_fx(k: String, at: Vector2, cell: Vector2i) -> void:
 	_sfx("chord")
+	var order := 0
 	for q in g.ripple_squares(k, cell):
 		var cc := PLOT + Vector2(q) * CELL + Vector2(CELL, CELL) / 2
-		fx.append({"kind": "ring", "pos": cc, "vel": Vector2.ZERO, "life": 0.45, "max": 0.45, "size": 30.0, "col": C_BLOOD})
+		var ringc := Color("#bfe3c8") if k == "baptise" else C_BLOOD
+		fx.append({"kind": "ring", "pos": cc, "vel": Vector2.ZERO, "life": 0.45, "max": 0.45, "size": 30.0, "col": ringc, "delay": order * 0.06})
+		order += 1
 	match k:
 		"baptise":
 			_burst(at, "spark", 24, Color("#9fd8ff"))
-			_burst(at, "smoke", 6)
+			_burst(at, "smoke", 6, Color("#f7c9b0"))
+			_kick(4)
+			_hit(0.05)
 			_toast("Baptised in holy water. It hisses.")
 		"sever":
-			fx.append({"kind": "slash", "pos": at, "vel": Vector2.ZERO, "life": 0.3, "max": 0.3, "size": 50.0, "col": Color.WHITE})
-			_burst(at, "spark", 30, Color("#fff2c0"))
-			_kick(6)
+			fx.append({"kind": "slash", "pos": at, "vel": Vector2.ZERO, "life": 0.3, "max": 0.3, "size": 50.0, "col": C_BLOOD})
+			_burst(at, "shard", 10, Color("#7fb069"))
+			_burst(at, "spark", 12, C_EMBER)
+			_kick(8)
+			_hit(0.09)
 		"sow":
+			fx.append({"kind": "meteor", "pos": at + Vector2(-60, -260), "vel": Vector2(200, 866), "life": 0.3, "max": 0.3, "size": 6.0, "col": C_EMBER})
 			_burst(at, "ember", 26)
+			_burst(at, "smoke", 6, Color("#7b4e3b"))
+			_kick(6)
+			_hit(0.06)
 			fx.append({"kind": "firering", "pos": at, "vel": Vector2.ZERO, "life": 0.7, "max": 0.7, "size": 36.0, "col": C_EMBER})
 		"stone":
 			_burst(at, "smoke", 14)
 			_burst(at, "shard", 12, Color("#8d8296"))
 			_kick(12)
+			_hit(0.1)
 			_sfx("slam")
 		"uproot":
+			var uc := g.at(cell)
+			if uc.type == "plant":
+				flying.append({"c": uc.duplicate(true), "pos": at + Vector2(0, 16), "vel": Vector2(randf_range(-260, 260), -620), "t": 0.0})
 			_burst(at, "shard", 18, C_SOIL)
+			_hit(0.09)
 			_burst(at, "smoke", 8)
 			_kick(8)
 		"coax":
@@ -697,9 +767,14 @@ func _abstain_fx() -> void:
 				var c := PLOT + Vector2(x, y) * CELL + Vector2(CELL, CELL) / 2
 				for i in 4:
 					fx.append({"kind": "ember", "pos": c + Vector2(randf_range(-14, 14), 0), "vel": Vector2(randf_range(-8, 8), randf_range(-50, -25)), "life": 2.0, "max": 2.0, "size": 2.5, "col": C_EMBER})
-	_flash(Color("#2a0f1c"), 0.55)
-	_burst(Vector2(640, 40), "lightning", 1)
-	_kick(10)
+	_flash(C_EMBER, 0.4)
+	_burst(Vector2(PLOT.x + CELL * 3, PLOT.y + CELL * 3), "lightning", 1)
+	fx.append({"kind": "firering", "pos": PLOT + Vector2(CELL * 3, CELL * 3), "vel": Vector2.ZERO, "life": 1.6, "max": 1.6, "size": CELL * 3.3, "col": C_EMBER})
+	for y in D.SIZE:
+		for x in D.SIZE:
+			bang[Vector2i(x, y)] = 2.0
+	_kick(14)
+	_hit(0.15)
 	_toast("ABSTAINED. The garden holds its breath.")
 
 func _evolve_fx(ev: Dictionary) -> void:
@@ -709,12 +784,14 @@ func _evolve_fx(ev: Dictionary) -> void:
 	_burst(Vector2(640, 330), "shard", 30, D.SPECIES[ev.species].petal)
 	fx.append({"kind": "ring", "pos": Vector2(640, 330), "vel": Vector2.ZERO, "life": 0.8, "max": 0.8, "size": 260.0, "col": C_EMBER})
 	_burst(at, "ember", 20)
-	_flash(Color.WHITE, 0.7)
+	_flash(C_SPECTRE, 0.6)
 	_kick(18)
+	_hit(0.15)
 	_sfx("slam")
 
 func _frost_fx() -> void:
-	_flash(Color("#dff3ff"), 0.9)
+	frosted = true
+	_flash(Color("#dff3ff"), 0.6)
 	for i in 90:
 		fx.append({"kind": "snow", "pos": Vector2(randf_range(0, 1280), randf_range(-200, 0)), "vel": Vector2(randf_range(-20, 20), randf_range(60, 140)), "life": 6.0, "max": 6.0, "size": randf_range(2, 4), "col": Color.WHITE})
 	_kick(14)
@@ -742,6 +819,9 @@ func _draw_top() -> void:
 	_draw_fx()
 	if not anim_queue.is_empty():
 		_draw_evolution(anim_queue[0], anim_t)
+	for f in flying:
+		cv.draw_set_transform(f.pos + off, f.t * 9.0, Vector2.ONE)
+		_draw_plant(Vector2.ZERO, f.c, 1.0, 0.0)
 	cv.draw_set_transform(Vector2.ZERO)
 	if screen == "play" and anim_queue.is_empty():
 		for q in forecast.keys():
@@ -766,10 +846,13 @@ func _draw_top() -> void:
 	if flash > 0:
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(flash_col, flash * 0.6))
 	if toast_t > 0 and toast != "":
-		var w := body.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var r := Rect2(Vector2(PLOT.x + CELL * 3 - w / 2 - 14, 30), Vector2(w + 28, 34))
-		cv.draw_rect(r, Color(C_INK, 0.88))
-		cv.draw_string(body, r.position + Vector2(14, 23), toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#f3e8f7"))
+		var maxw := 560.0
+		var sz := body.get_multiline_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16)
+		var r := Rect2(Vector2(PLOT.x + CELL * 3 - minf(sz.x, maxw) / 2 - 14, 14), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
+		var ta := minf(1.0, toast_t * 2.0)
+		cv.draw_rect(r, Color(C_INK, 0.9 * ta))
+		cv.draw_rect(r, Color(C_LILAC, ta), false, 2.0)
+		cv.draw_multiline_string(body, r.position + Vector2(14, 24), toast, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16, -1, Color(0.95, 0.91, 0.97, ta))
 
 func _draw_backdrop() -> void:
 	var h := size.y
@@ -850,7 +933,11 @@ func _draw_plot() -> void:
 						sway += 0.1 * (1.0 if p.x >= hover.x else -1.0)
 					var sc := 1.0
 					if bang.has(p) and not reduce_motion:
-						sc = 1.0 - sin(bang[p] / 0.35 * PI) * 0.15
+						sc = 1.0 - absf(sin(bang[p] / 0.35 * PI)) * 0.15
+					elif GardenT.stage(c) >= 1 and not reduce_motion:
+						# adults nod on the beat, finals headbang lightly, each with its own offset
+						var beat := sin(t_total * 4.2 + float(x * 7 + y * 3))
+						sc = 1.0 - maxf(0.0, beat) * (0.03 if GardenT.stage(c) == 1 else 0.07)
 					_draw_plant(center + Vector2(0, 16), c, sc, sway)
 					_draw_badges(r, c, p)
 
@@ -970,8 +1057,16 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 		# chain of three links under the flower
 		for i in 3:
 			cv.draw_arc(top + Vector2(0, r_out + 4 + i * 6) * Vector2(1, 1), 3.0 * sc, 0, TAU, 8, Color("#c8c2cf"), 1.5)
-	elif st == 1 and c.scars > 0:
-		cv.draw_line(top + Vector2(-r_in, -r_in), top + Vector2(r_in, r_in), C_BLOOD, 2)
+	# scars become rivets: armour on the stem
+	for i in mini(c.get("scars", 0), 3):
+		var rp := base.lerp(top, 0.25 + i * 0.18) + Vector2(4 * sc, 0)
+		cv.draw_circle(rp, 2.6 * sc, Color("#c8c2cf"))
+		cv.draw_circle(rp, 1.2 * sc, C_INK)
+	if frosted:
+		# corpse paint: white face, black eye marks
+		cv.draw_circle(top, r_in * 0.8, Color("#f4f6fb"))
+		for dir in [-1.0, 1.0]:
+			cv.draw_line(top + Vector2(dir * r_in * 0.35, -r_in * 0.3), top + Vector2(dir * r_in * 0.35, r_in * 0.35), C_INK, 2.0 * sc)
 
 func _draw_telegraph() -> void:
 	# tonight's fights: a red bolt from winner to loser
@@ -1001,6 +1096,9 @@ func _draw_hover() -> void:
 		var c := g.at(q)
 		var shielded: bool = q != hover and g.sheltered(q)
 		var col := Color("#cfc6d8") if shielded else C_BLOOD
+		if not shielded:
+			var pulse := 0.5 + 0.5 * sin(t_total * TAU / 0.6)
+			cv.draw_rect(r, Color(C_LILAC, 0.18 + 0.17 * pulse))
 		var dash := 8.0
 		for side_i in 4:
 			var p0: Vector2 = [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)][side_i]
@@ -1041,6 +1139,9 @@ func _draw_fx() -> void:
 					var rr: float = p.size * (1.3 - k * 0.5)
 					var base: Vector2 = p.pos + Vector2.from_angle(a) * rr
 					cv.draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0), base + Vector2(0, -14 * k), base + Vector2(4, 0)]), Color(C_EMBER, k))
+			"meteor":
+				for i in 6:
+					cv.draw_circle(p.pos - p.vel.normalized() * i * 10, p.size * (1.0 - i * 0.14), Color(C_EMBER, 0.9 - i * 0.14))
 			"slash":
 				cv.draw_line(p.pos + Vector2(-p.size, p.size * 0.6), p.pos + Vector2(p.size, -p.size * 0.6), Color(col, k), 6.0 * k + 1)
 			"rune":
