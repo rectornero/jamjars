@@ -271,6 +271,7 @@ func _title() -> void:
 	var b1 := _btn("Hangar and sortie", _hangar, true, 24)
 	v.add_child(b1)
 	v.add_child(_btn("Rescue Call (ships)", _rescue, false, 20))
+	v.add_child(_btn("The Yards (who builds what)", _yards, false, 18))
 	v.add_child(_btn("Settings", _settings_screen, false, 18))
 	v.add_child(_btn("Credits and licences", _credits, false, 18))
 	var row := HBoxContainer.new()
@@ -638,6 +639,69 @@ func _settings_screen() -> void:
 	var b := _btn("Back", _title, true, 18)
 	v.add_child(b)
 	b.grab_focus()
+
+
+func _yards() -> void:
+	# Faction codex: the six yards, their colours and their ships (unowned ones shown dark).
+	_clear()
+	_music("music_bridge")
+	_bg("res://assets/dock.jpg", 0.8)
+	root.add_child(_lbl_at("THE YARDS", Vector2(40, 18), 40, GOLD))
+	root.add_child(_lbl_at("Who builds the ships you can call. Rarer is stranger, never stronger.", Vector2(44, 72), 17, SKY))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.position = Vector2(30, 110)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	root.add_child(grid)
+	for fid in D.FACTIONS:
+		var fc: Dictionary = D.FACTIONS[fid]
+		var p := _panel()
+		p.custom_minimum_size = Vector2(394, 262)
+		grid.add_child(p)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		p.add_child(v)
+		v.add_child(_lbl(fc.name, 22, GOLD, true))
+		var hr := HBoxContainer.new()
+		for c in [fc.hull, fc.trim, fc.glow]:
+			var sw := ColorRect.new()
+			sw.color = c
+			sw.custom_minimum_size = Vector2(36, 10)
+			hr.add_child(sw)
+		var tag := _lbl("   Starchasers canon" if fc.canon else "   Jam Jar only", 13, SKY if fc.canon else Color("#ffb38a"))
+		hr.add_child(tag)
+		v.add_child(hr)
+		var bl := _lbl(String(fc.blurb), 14, PAPER)
+		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bl.custom_minimum_size = Vector2(364, 0)
+		v.add_child(bl)
+		var ships := HFlowContainer.new()
+		ships.custom_minimum_size = Vector2(364, 0)
+		v.add_child(ships)
+		for sid in D.SHIPS:
+			if D.SHIPS[sid].faction != fid:
+				continue
+			var tr := TextureRect.new()
+			tr.texture = icons[sid]
+			tr.custom_minimum_size = Vector2(110, 66)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var own := _owns_ship(sid)
+			tr.modulate = Color(1, 1, 1) if own else Color(0.15, 0.12, 0.22)
+			tr.tooltip_text = D.SHIPS[sid].name + ("" if own else " (not yours yet)")
+			tr.mouse_filter = Control.MOUSE_FILTER_PASS
+			ships.add_child(tr)
+	var b := _btn("Back", _title, true, 18)
+	b.position = Vector2(1120, 24)
+	root.add_child(b)
+	b.grab_focus()
+
+
+func _lbl_at(t: String, at: Vector2, size: int, col: Color) -> Label:
+	var l := _lbl(t, size, col, true)
+	l.position = at
+	return l
 
 
 func _credits() -> void:

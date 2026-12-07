@@ -79,3 +79,7 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 ## v0.8 (2026-12-07 16:38 UTC)
 - **Wingmates** (JJ-only flavour): a quarter of the way into every stage a friendly ship from the local yard flies beside you for 14 s and shoots with you (Constellation cutter, Forecast Sloop, Chestra canal racer, Lantern Post courier, Jimmy & Jesse's Repeater), each with one line. It's the same help for everyone, can't be pulled and isn't a reward, so the gacha stays out of it. It also shows off ships before you own them.
 - Web build: the gacha seed now lives in the save, because OS.get_unique_id() errors in browsers.
+
+## v0.9 (2026-12-07 16:40 UTC)
+- **The Yards**: a codex screen from the title with the six factions, their colours, canon or Jam-Jar-only tag, and their ships (dark until you own them). It makes the canon/invented split visible to players, as the JJ rules ask.
+- Juice: engine trails in each faction's glow colour, a jolt and flash when a boss arrives (flash and shake off with Reduce motion).

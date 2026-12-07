@@ -67,6 +67,7 @@ var booms: Array = []      # delayed boss-death bursts
 var napstars: Array = []   # sleeping stars to wake
 var nap_due: Array = []
 var wing_due := true
+var trail_t := 0.0
 var spawn_cd := 1.2
 var sparks := 0
 var sparks_lost := 0
@@ -171,6 +172,12 @@ func _process(dt: float) -> void:
 	flash = maxf(0.0, flash - dt * 3.0)
 	hurt_flash = maxf(0.0, hurt_flash - dt * 2.0)
 	_move_player(dt)
+	trail_t -= dt
+	if trail_t <= 0.0:
+		trail_t = 0.04
+		var gl: Color = D.FACTIONS[ship.faction].glow
+		var back := -85.0 if ship_id == "contrary" else -38.0
+		_part(pos + Vector2(back, rng.randf_range(-4, 4)), Vector2(rng.randf_range(-260, -180), rng.randf_range(-15, 15)), Color(gl, 0.8), 0.32, 3.0)
 	_fire(dt)
 	_spawn(dt)
 	_update_foes(dt)
@@ -460,6 +467,8 @@ func _spawn_boss() -> void:
 	foes.append(f)
 	banner_txt = String(stage.boss_name)
 	banner_t = 2.5
+	shake = maxf(shake, 6.0)
+	flash = 0.0 if reduce_motion else 0.5
 	_sfx("boss")
 	if stage.boss == "flagship":
 		_sfx("megimander")

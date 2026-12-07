@@ -24,6 +24,9 @@ func _wait(s: float) -> void:
 func _run() -> void:
 	await _wait(0.5)
 	await _snap("title")
+	main._yards()
+	await _wait(0.4)
+	await _snap("yards")
 	main._hangar()
 	await _wait(0.4)
 	await _snap("hangar")
