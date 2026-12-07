@@ -214,6 +214,7 @@ func _show(s: String) -> void:
 		"settings": _build_settings()
 		"credits": _build_credits()
 		"farewell": _build_farewell()
+		"morning": _build_morning()
 
 
 func _paper_bg() -> void:
@@ -330,8 +331,8 @@ func _start_day(i: int) -> void:
 	_reset_day()
 	laura_text = D.DAY_NOTES[i]
 	if i == 0 and not _taught:
-		laura_text += "\n[b]How it works:[/b] pick someone from the bench, then click the request they should take."
-	_show("desk")
+		laura_text += "\n[b]How it works:[/b] pick someone from the bench, then click the request they should take (or drag them onto it)."
+	_show("morning")
 
 
 func _start_free() -> void:
@@ -814,6 +815,29 @@ func _build_lost() -> void:
 	root.add_child(panel)
 	panel.closed.connect(func(): _write_save(); _show("title"))
 	gacha.changed.connect(_write_save)
+
+
+# --- Morning page (before each ledger day) -----------------------------------------------------
+
+func _build_morning() -> void:
+	_paper_bg()
+	var page := Rect2(240, 60, 800, 560)
+	var n: int = day.reqs.size()
+	_sketch(root, Rect2(0, 0, 1280, 720), func(ci):
+		I.wash_rect(ci, page, Color("#fbf7ee"), 851, 2.5)
+		I.ruled(ci, Rect2(page.position + Vector2(0, 90), page.size - Vector2(0, 90)), 40, 70)
+		I.rect(ci, page, I.ink(), 2.0, 852, 5)
+		I.tape(ci, page.position + Vector2(60, 0), 100, -0.3, 853)
+		I.tape(ci, page.position + Vector2(page.size.x - 60, 0), 100, 0.3, 854)
+		Dd.laura(ci, Vector2(930, 520), 1.0, 855, "smile")
+		for k in n:
+			I.pin(ci, Vector2(330 + k * 34, 470), [I.ROSE, I.SKY, I.BUTTER, I.PLUM, I.SAGE][k % 5], 860 + k))
+	_label(root, "Day %d" % (day_index + 1), Rect2(330, 76, 500, 80), 60, true)
+	_label(root, D.DAY_NOTES[day_index], Rect2(330, 170, 540, 260), 32, true, I.INK)
+	_label(root, "%d requests on the board, %d adventurers on the bench." % [n, n], Rect2(330, 490, 520, 30), 19, false, I.INK_SOFT)
+	var b = _btn(root, "Open the Desk", Vector2(330, 540), func(): _show("desk"), "primary", 26)
+	b.grab_focus()
+	_btn(root, "Ledger", Vector2(560, 544), func(): _show("ledger"), "quiet", 20)
 
 
 # --- Laura's last page ------------------------------------------------------------------------

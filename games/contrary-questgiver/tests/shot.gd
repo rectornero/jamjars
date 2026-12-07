@@ -25,6 +25,8 @@ func _run() -> void:
 	main._show("ledger")
 	await _snap("02_ledger")
 	main._start_day(3)
+	await _snap("03a_morning_day4")
+	main._show("desk")
 	await _snap("03_desk_day4")
 	var d = main.day
 	main._click_adv(d.advs[0])
@@ -38,6 +40,7 @@ func _run() -> void:
 	main._send_off()
 	await _snap("07_evening")
 	main._start_day(9)
+	main._show("desk")
 	await _snap("08_desk_day10")
 	var d2 = main.day
 	var advs: Array = d2.advs.duplicate()
@@ -51,6 +54,7 @@ func _run() -> void:
 	main._show("settings")
 	await _snap("11_settings")
 	main._start_day(13)
+	main._show("desk")
 	var d3 = main.day
 	for i in d3.reqs.size():
 		main._assign(d3.reqs[i], d3.solution[d3.reqs[i]])

@@ -57,3 +57,4 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* **Contrary requests**: six requests cross a word out ("NOT a cook: the cooks always start a fight"). A match is wrong if the adventurer has the crossed-out talent. Shown as struck-through text and a red-crossed icon. Their own mishap letters. Ledger days 1-2 have none (learning days).
 - *provisional:* ledger days are generated in order and avoid requests already used when a unique day still exists, so the 14 days show as many different requests as possible.
 - *provisional:* tall adventurer cards (3-4 request days) show the adventurer's own hello line.
+- *provisional:* a **morning page** opens each ledger day: Laura's note in big handwriting, the day's pins, "Open the Desk".
