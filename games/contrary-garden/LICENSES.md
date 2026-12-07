@@ -17,3 +17,7 @@
 | CG-013 | Shout-Off shouts, stage lines and judge verse lines (`scripts/shout_lines.gd`) | Text | Written by the Claude lore thread for Nero, 2026-12-07 | Studio-owned | clear | allowlist | Original, teen-rated; no real lyrics or band names. |
 | CG-014 | Shout-Off songs, hit chords, crack and crowd sounds | Audio | Synthesised in code by `tools/make_audio.py` (Claude), 2026-12-07 | Studio-owned | clear | n/a | No samples. |
 | CG-015 | Painted small models (6 plants x 6 forms, 5 flowers bud and bloom) and painted tileset (12 tiles, hedge and fence strips, stone and grave objects) | AI image | GPT Images on Nero's ChatGPT account, 2026-12-07, text prompts only, under the Switchboard lock; sheets and provenance in `/mnt/project-files/jamjars/contrary-garden/concept-art/models-v4/`. Cut in code (`tools/cut_models.py`, `tools/cut_tiles.py`); stone and grave backgrounds removed with rembg (MIT). | OpenAI terms: output belongs to the user | clear | yes | Studio register LIC-035. Replaces CG-011. |
+
+## UI overhaul (UI thread, 7 Dec 2026)
+- `assets/ui/*.png` (buttons, panels, sigils): the look thread's code-drawn kit (look/ui, LIC-032), downscaled to 1x and trimmed by Claude. No AI, no third-party art.
+- `assets/ui/icons/*.png`: gesture and Shed icons drawn by Claude as SVG in code (source: /mnt/project-files/jamjars/contrary-garden/ui-overhaul/mockups/src/index.html). No AI, no third-party art.
