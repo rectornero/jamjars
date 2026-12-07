@@ -9,6 +9,8 @@ const L := preload("res://scripts/lines.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
+const ArmT := preload("res://scripts/armoury.gd")
+const AL := preload("res://scripts/armoury_lines.gd")
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
 const C_SKY := Color("#e9dcf2")
@@ -47,6 +49,9 @@ var oath := false             # Oath of Hurt (harder)
 var shout                     # the Shout-Off after the Frost (showdown.gd)
 var gacha                     # Jam Jar kit parody gacha (cosmetic pennants)
 var mulch_got := 0            # Mulch earned by the year just finished
+var arm_root: Control         # the Armoury overlay
+var arm_line := ""
+var arm_k := 0
 var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_t := 0.0
 var bot
@@ -305,6 +310,9 @@ func _build_ui() -> void:
 	var herb := _button(row3, "Herbarium", 17)
 	herb.tooltip_text = "Every species, its forms, trait, wild riddle and anthem. (H)"
 	herb.pressed.connect(_show_herbarium)
+	var arm := _button(row3, "The Armoury", 17)
+	arm.tooltip_text = "Madam Kettlebrand's weapons stall at the fence. Sell evolved plants to collectors for Mulch (a sale uses a gesture); buy seed crates stamped AMMUNITION. (K)"
+	arm.pressed.connect(_show_armoury)
 	var mk := _label(row3, "right-click: mark", body, 12, C_INK_SOFT)
 	mk.tooltip_text = "Right-click a square to pin a planning mark (skull, heart, cross). Marks change nothing."
 	mk.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -418,7 +426,7 @@ func _build_herbarium() -> void:
 		b.add_theme_font_override("font", rocker)
 		b.pressed.connect(func(): herb_sp = sp; _fill_herbarium())
 	herb_draw = Control.new()
-	herb_draw.custom_minimum_size = Vector2(1180, 230)
+	herb_draw.custom_minimum_size = Vector2(1180, 300)
 	herb_draw.draw.connect(_draw_herb)
 	v.add_child(herb_draw)
 	herb_text = _rich(v, 15)
@@ -740,6 +748,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
 		return
 	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax", KEY_L: "listen"}
+	if e.keycode == KEY_K and not ghost:
+		_show_armoury()
+		return
 	if e.keycode == KEY_F:
 		fast = not fast
 		_toast("Fast nights on." if fast else "Fast nights off.")
@@ -966,6 +977,152 @@ func _result_card() -> String:
 	s += "The only enemy in this garden is the gardener."
 	return s
 
+# ================================================================= the Armoury
+
+func _mulch() -> int:
+	return int(gacha.resources.get("mulch", 0)) if gacha != null else 0
+
+func _spend_mulch(n: int) -> bool:
+	if _mulch() < n:
+		return false
+	gacha.resources["mulch"] = _mulch() - n
+	gacha.changed.emit()
+	return true
+
+func _show_armoury() -> void:
+	if g == null or g.over or ghost:
+		return
+	if arm_root == null:
+		arm_root = _overlay_root()
+	arm_k += 1
+	arm_line = AL.GREET[(g.day + arm_k) % AL.GREET.size()]
+	_fill_armoury()
+	arm_root.visible = true
+
+func _fill_armoury() -> void:
+	var v: VBoxContainer = arm_root.get_child(0).get_child(0)
+	for ch in v.get_children():
+		ch.queue_free()
+	v.custom_minimum_size = Vector2(1180, 0)
+	var stall := Control.new()
+	stall.custom_minimum_size = Vector2(1180, 150)
+	stall.draw.connect(_draw_stall.bind(stall))
+	v.add_child(stall)
+	var who := _rich(v, 16)
+	who.add_theme_color_override("default_color", Color("#f3e8f7"))
+	who.text = "[center][b]%s[/b], %s:\n[i]\"%s\"[/i]\n[color=#bfe3c8]Mulch: %d[/color] · gestures left today: %d[/center]" % [AL.DEALER.name, AL.DEALER.title, arm_line, _mulch(), GardenT.MAX_GESTURES - g.gestures_today]
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 30)
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(cols)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(520, 0)
+	cols.add_child(left)
+	_label(left, "Sell a weapon (uses one gesture, digs it out like Uproot)", rocker, 17, C_EMBER)
+	var scr := ScrollContainer.new()
+	scr.custom_minimum_size = Vector2(520, 330)
+	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(scr)
+	var lst := VBoxContainer.new()
+	lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scr.add_child(lst)
+	var any := false
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var p := Vector2i(x, y)
+			var c := g.at(p)
+			var price := ArmT.sale_price(c)
+			if price <= 0:
+				continue
+			any = true
+			var b := _button(lst, "%s  (row %d, col %d)  +%d Mulch" % [GardenT.form_name(c), y + 1, x + 1, price], 15)
+			b.add_theme_font_override("font", rocker)
+			b.disabled = g.gestures_today >= GardenT.MAX_GESTURES
+			b.tooltip_text = "Its neighbours on the diagonals lose their stillness, as with Uproot."
+			b.pressed.connect(_sell.bind(p))
+	if not any:
+		_label(lst, "Nothing grown enough to pass for a weapon yet.", body, 14, Color("#cbb8d6"))
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(520, 0)
+	cols.add_child(right)
+	_label(right, "Ammunition (one seed a crate, free to buy, no gesture)", rocker, 17, C_EMBER)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	right.add_child(flow)
+	for sp in D.SPECIES_ORDER:
+		var price := ArmT.seed_price(sp, g.unlocked)
+		var contraband: bool = not sp in g.unlocked
+		var b := _button(flow, "%s%s  %d" % [D.SPECIES[sp].common.capitalize(), " (contraband)" if contraband else "", price], 14)
+		b.add_theme_font_override("font", rocker)
+		b.tooltip_text = "A crate stamped AMMUNITION with one %s seed. %s" % [D.SPECIES[sp].common, "Not unlocked yet: it's yours for this year only." if contraband else ""]
+		b.pressed.connect(_buy_seed.bind(sp))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(row)
+	var close := _button(row, "Back to the garden", 20)
+	close.pressed.connect(func(): arm_root.visible = false; _refresh())
+
+func _sell(p: Vector2i) -> void:
+	var c := g.at(p)
+	var lines: Array = AL.SELL.get(c.species, AL.GREET)
+	var price := g.sell(p, ArmT.sale_price(c))
+	if price <= 0:
+		return
+	history.clear()  # a deal is a deal: no undo across a sale
+	gacha.add_resource("mulch", price)
+	arm_line = lines[(g.day + arm_k) % lines.size()]
+	arm_k += 1
+	_sfx("slam")
+	var center := PLOT + Vector2(p) * CELL + Vector2(CELL, CELL) / 2
+	_burst(center, "spark", 16, C_EMBER)
+	for q in g.ripple_squares("uproot", p):
+		bang[q] = 0.35
+	if g.gestures_today >= GardenT.MAX_GESTURES:
+		arm_root.visible = false
+		_note_fights()
+		g.end_day()
+		_after_night()
+		return
+	_fill_armoury()
+	_refresh()
+
+func _buy_seed(sp: String) -> void:
+	var price := ArmT.seed_price(sp, g.unlocked)
+	var contraband: bool = not sp in g.unlocked
+	if not _spend_mulch(price):
+		arm_line = AL.BROKE[(g.day + arm_k) % AL.BROKE.size()]
+	else:
+		history.clear()
+		g.buy_seed(sp)
+		var pool: Array = AL.CONTRABAND if contraband else AL.BUY
+		arm_line = pool[(g.day + arm_k) % pool.size()]
+		_sfx("chord")
+	arm_k += 1
+	_fill_armoury()
+	_refresh()
+
+## The stall: a plank counter under a thorny awning, crates stamped AMMUNITION.
+func _draw_stall(c: Control) -> void:
+	var w := c.size.x
+	c.draw_rect(Rect2(0, 0, w, 150), Color("#2b1d33"))
+	for i in 14:
+		var x := i * w / 14.0
+		c.draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + w / 14.0, 0), Vector2(x + w / 28.0, 26)]), Color("#c9a6dc") if i % 2 == 0 else Color("#5a4466"))
+	c.draw_rect(Rect2(0, 112, w, 38), Color("#7b4e3b"))
+	for i in 9:
+		c.draw_line(Vector2(0, 116 + i * 4), Vector2(w, 116 + i * 4), Color("#5a3a2b", 0.5), 1.0)
+	for k in 6:
+		var x := 60.0 + k * 190.0
+		var r := Rect2(x, 52 + (k % 2) * 8, 130, 60 - (k % 2) * 8)
+		c.draw_rect(r, Color("#a87a56"))
+		c.draw_rect(r, Color("#3a2418"), false, 3.0)
+		c.draw_line(r.position, r.end, Color("#3a2418"), 2.0)
+		c.draw_string(metal, r.position + Vector2(10, r.size.y / 2 + 8), "AMMUNITION", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_INK, 0.85))
+	var t := "THE ARMOURY"
+	var tw := metal.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+	c.draw_string(metal, Vector2(w / 2 - tw / 2, 50), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#f1d6ff"))
+
 func _show_herbarium() -> void:
 	herb_root.visible = true
 	_fill_herbarium()
@@ -1034,19 +1191,31 @@ func _draw_herb() -> void:
 		return
 	var sp: Dictionary = D.SPECIES[herb_sp]
 	var keys: Array = sp.forms.keys()
-	var step := 1180.0 / keys.size()
+	# the full painted model (concept sheet v3) on the left, the forms on the right
+	var sheet := _paint("res://assets/concept/sheet_%s.webp" % herb_sp)
+	var left := 0.0
+	if sheet != null:
+		var any_known := false
+		for k in keys:
+			if k == "S" or _known(sp.forms[k]):
+				any_known = true
+		var sr := Rect2(0, 4, 438, 292)
+		cv.draw_texture_rect(sheet, sr, false, Color.WHITE if any_known else Color(0.12, 0.08, 0.16))
+		cv.draw_rect(sr, Color("#c9a6dc"), false, 2.0)
+		left = 452.0
+	var step := (1180.0 - left) / keys.size()
 	for i in keys.size():
 		var k: String = keys[i]
 		var n: String = sp.forms[k]
 		var c := {"species": herb_sp, "graft": "", "form": k, "scars": 1 if k.ends_with("F") else 0, "still": 0, "type": "plant", "touched": false}
 		var known := k == "S" or _known(n)
 		sil = not known
-		var x := step * (i + 0.5)
-		_draw_plant(Vector2(x, 170), c, 1.7, sin(t_total * 2.0 + i) * 0.05)
+		var x := left + step * (i + 0.5)
+		_draw_plant(Vector2(x, 220), c, 1.5 if left > 0 else 1.7, sin(t_total * 2.0 + i) * 0.05)
 		sil = false
 		var label := n if known else "? ? ?"
 		var w := rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15).x
-		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, 214), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15, Color("#f1d6ff") if known else Color("#8a7a96"))
+		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, 262), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15, Color("#f1d6ff") if known else Color("#8a7a96"))
 
 func _react(event: String) -> void:
 	var r := g.reaction(event)
@@ -2359,10 +2528,71 @@ func _draw_fx() -> void:
 				cv.draw_polyline(pts, Color(C_VOID, k * 0.6), 9.0)
 				cv.draw_polyline(pts, Color(1, 1, 1, k), 3.0)
 
+var paint_tex := {}
+
+## A painted asset (cut-in bust or concept sheet) with linear filtering, whatever the node's filter.
+func _paint(path: String) -> CanvasTexture:
+	if not paint_tex.has(path):
+		var ct: CanvasTexture = null
+		if ResourceLoader.exists(path):
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = load(path)
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		paint_tex[path] = ct
+	return paint_tex[path]
+
+## The painted bust of a species (Fury variant for final and wild forms, when there is one).
+func bust_for(species: String, form: String) -> CanvasTexture:
+	if form in ["AF", "BF", "W"]:
+		var f := _paint("res://assets/cutins/bust_%s_fury.webp" % species)
+		if f != null:
+			return f
+	return _paint("res://assets/cutins/bust_%s.webp" % species)
+
+## Evolution cut-in (look spec "Painted cut-ins"): a slanted band slides in on the right two
+## thirds with the painted bust of the new form; void for A, flame for B, Spectre-edged black for wild.
+func _draw_cutin_band(ev: Dictionary, t: float, a: float) -> void:
+	var tin := clampf((t - 0.55) / 0.12, 0, 1)
+	var ease_in := 1.0 - pow(1.0 - tin, 3)
+	var dx := (1.0 - ease_in) * 900.0
+	var y0 := 205.0
+	var y1 := 585.0
+	var sl := (y1 - y0) * tan(deg_to_rad(15))
+	var x0 := 470.0 + dx
+	var form: String = ev.form
+	var c1 := Color("#7b3fe4")
+	var c2 := Color("#2b1d40")
+	if form == "W":
+		c1 = Color("#1d1024")
+		c2 = Color("#0f0814")
+	elif form.begins_with("B") and form != "BL":
+		c1 = Color("#c2243b")
+		c2 = Color("#ff9a3c")
+	elif form == "BL":
+		c1 = Color("#c9a6dc")
+		c2 = Color("#5a4466")
+	var pts := PackedVector2Array([Vector2(x0 + sl, y0), Vector2(1300 + dx, y0), Vector2(1300 + dx - sl, y1), Vector2(x0, y1)])
+	cv.draw_polygon(pts, PackedColorArray([Color(c1, a), Color(c2, a), Color(c2, a), Color(c1, a)]))
+	var edge := C_SPECTRE if form == "W" else Color("#f1d6ff")
+	cv.draw_line(pts[0], pts[3], Color(edge, a), 4.0)
+	cv.draw_line(pts[0], pts[1], Color(C_INK, a), 3.0)
+	cv.draw_line(pts[3], pts[2], Color(C_INK, a), 3.0)
+	var bust := bust_for(ev.species, form)
+	if bust != null:
+		var w := 760.0
+		var h := w * 360.0 / 640.0
+		var pos := Vector2(520.0 + dx, (y0 + y1) / 2.0 - h / 2.0 + 10.0)
+		var pulse := 1.0 + (0.0 if reduce_motion else maxf(0.0, 0.06 - (t - 0.67) * 0.2))
+		var r := Rect2(pos - Vector2(w, h) * (pulse - 1.0) / 2.0, Vector2(w, h) * pulse)
+		cv.draw_texture_rect(bust, r, false, Color(1, 1, 1, a))
+
 func _draw_evolution(ev: Dictionary, t: float) -> void:
 	var dim := clampf(t / 0.3, 0, 1) * (1.0 - clampf((t - 2.2) / 0.4, 0, 1))
 	cv.draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.03, 0.12, 0.92 * dim))
-	var center := Vector2(640, 430)
+	var painted := bust_for(ev.species, ev.form) != null
+	if t >= 0.55 and painted:
+		_draw_cutin_band(ev, t, dim)
+	var center := Vector2(300, 470) if (painted and t >= 0.55) else Vector2(640, 430)
 	var fake := {"species": ev.species, "form": ev.form, "scars": 1, "still": 0}
 	var before_form: String = "S" if ev.form.length() == 1 else ev.form.substr(0, 1)
 	var before := {"species": ev.species, "form": before_form, "scars": 0}
@@ -2384,10 +2614,10 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 		if ev.first:
 			var nf := "NEW FORM PRESSED INTO THE HERBARIUM"
 			var w3 := rocker.get_string_size(nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-			cv.draw_string(rocker, Vector2(640 - w3 / 2, 560), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
+			cv.draw_string(rocker, Vector2(640 - w3 / 2, 622), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
 		if ev.has("seed"):
 			var sd := "+1 seed in your bag: %s" % D.seed_label(ev.seed)
 			var w4 := body.get_string_size(sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(body, Vector2(640 - w4 / 2, 584), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
+			cv.draw_string(body, Vector2(640 - w4 / 2, 648), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
 		var hint := "click to continue"
-		cv.draw_string(body, Vector2(600, 612), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
+		cv.draw_string(body, Vector2(600, 672), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))

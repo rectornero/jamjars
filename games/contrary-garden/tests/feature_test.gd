@@ -2,6 +2,7 @@ extends SceneTree
 ## Checks the new mechanics one by one on hand-built gardens.
 const GardenT := preload("res://scripts/garden.gd")
 const D := preload("res://scripts/data.gd")
+const ArmT := preload("res://scripts/armoury.gd")
 
 var fails := 0
 
@@ -99,5 +100,28 @@ func _init() -> void:
 		if g8.plant_talk(Vector2i(0, 0), 1) == "":
 			all_ok = false
 	check(all_ok, "every species can talk")
+	# the Armoury: an adult sells for 4 as a gesture and a touch, ripples the diagonals; seedlings don't sell
+	var g9 = blank()
+	put(g9, Vector2i(2, 2), "rose", "B")
+	var nb = put(g9, Vector2i(3, 3), "fern", "A")
+	nb.still = 5
+	var sd = put(g9, Vector2i(0, 0), "daisy", "S")
+	check(ArmT.sale_price(sd) == 0, "a seedling is not a weapon")
+	var got: int = g9.sell(Vector2i(2, 2), ArmT.sale_price(g9.at(Vector2i(2, 2))))
+	check(got == 4 and g9.at(Vector2i(2, 2)).type == "empty", "an adult rose sells for 4 Mulch")
+	check(g9.gestures_today == 1 and g9.touches == 1, "a sale uses a gesture and counts as a touch")
+	check(nb.still == 0, "the sale ripples the diagonals like Uproot")
+	check(ArmT.sale_price({"type": "plant", "species": "rose", "form": "W", "graft": "fern"}) == 17, "a wild hybrid sells for 17")
+	g9.unlocked = ["daisy"]
+	check(ArmT.seed_price("rose", g9.unlocked) == 12 and ArmT.seed_price("daisy", g9.unlocked) == 6, "contraband seeds cost 6 more")
+	g9.buy_seed("rose")
+	check(g9.seeds.get("rose", 0) >= 1 and "rose" in g9.unlocked, "a crate gives a seed and unlocks it for the year")
+	# evolution drops a seed
+	var g10 = blank()
+	var ev = put(g10, Vector2i(2, 2), "daisy", "S")
+	ev.still = 50
+	var before: int = g10.seeds.get("daisy", 0)
+	g10.end_day() if g10.act("stone", Vector2i(5, 5)) else null
+	check(g10.seeds.get("daisy", 0) == before + 1, "an evolution shakes out a seed of its kind")
 	print("feature failures: %d" % fails)
 	quit(1 if fails > 0 else 0)

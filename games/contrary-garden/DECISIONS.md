@@ -99,3 +99,12 @@ Nero was at lunch (7 Dec 2026, 12:23 CET) and asked Claude to work alone, withou
 - Before this, a year's seeds came only from the starting bag (2 per unlocked plant, 1 per flower, plus 1 daisy), Sister Vex's offers (2 seeds for an Abstain) and flower pollination (hybrid seeds). New species only unlocked between years. So, during a year, plain seeds came only from offers. Nero was right.
 - **Added: every evolution shakes out one seed of its own kind.** That covers adult, final and wild forms and flower blooms. A hybrid drops its hybrid seed. The seed is shown on the evolution show ("+1 seed in your bag") and in the log. It rewards the stillness core (only still plants evolve) and has no chance and no timer. Sim after the change: careful bot 55% (was 43%), greedy 50%. Shout-Off with Assist: about 36% vs Grimgor, 50% vs Vex.
 - Rejected: seeds from deaths, because killing plants for seeds goes against the theme.
+
+## The Armoury: the seed shop (Nero 14:47; the design is the coordinator's, the lines are the lore thread's)
+
+- **Nero:** "We need a way to drop new seeds of different plants: maybe you can sell your plants and go to a seed shop? We need to keep the theme going with this too."
+- **Built:** Madam Kettlebrand, Quartermistress of the Armoury, runs a weapons stall at the fence that's secretly a seed shop. Open it from the Shed (it's free to open) or with the K key.
+- **Selling:** collectors buy evolved plants as weapons. Adults pay 4 Mulch, final forms 10, wild forms 14, and hybrids +3. Seedlings and flowers aren't weapons. A sale uses one gesture and counts as a touch, and the plant is dug out like an Uproot (the diagonals ripple). There's no undo across a deal.
+- **Buying:** seed crates stamped AMMUNITION cost 6 for a plant seed and 8 for a flower seed. A species you haven't unlocked yet is "contraband" for 6 more, and it's yours for this year only. Buying is free and has no gesture cost.
+- **Prices:** fixed, with no chance and no timers. Mulch is the same purse as the Merch Stand.
+- Art is placeholder (a code-drawn stall and crates) until the look thread's spec arrives.

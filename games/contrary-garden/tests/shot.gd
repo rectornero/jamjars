@@ -56,6 +56,12 @@ func _process(_d: float) -> bool:
 		_save("/tmp/cg_play.png")
 		main.anim_queue.append({"pos": Vector2i(4, 2), "species": "thistle", "form": "W", "name": "The Thistle Alone", "before": "Wandering Thistle", "first": true, "wild": true})
 		main.anim_t = 0.0
+	if step == 60:
+		main.gacha.resources["mulch"] = 23
+		main._show_armoury()
+	if step == 75:
+		_save("/tmp/cg_armoury.png")
+		main.arm_root.visible = false
 	if step == 100:
 		main.anim_t = 1.4
 	if step == 110:

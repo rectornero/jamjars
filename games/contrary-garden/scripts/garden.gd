@@ -294,6 +294,29 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 	emit_signal("changed")
 	return true
 
+## Sell an evolved plant at the Armoury: it counts as a gesture and a touch, and the collector
+## digs it out like an Uproot (ripples the four diagonals). Returns the price, or 0 if refused.
+func sell(p: Vector2i, price: int) -> int:
+	if price <= 0 or can_do("uproot", p) != "":
+		return 0
+	var c := at(p)
+	var what := form_name(c)
+	cells[_idx(p)] = _empty()
+	say("You sold the %s to a collector as a weapon." % what)
+	_ripple("uproot", p)
+	gestures_today += 1
+	touches += 1
+	emit_signal("changed")
+	return price
+
+## A crate of ammunition: one seed. A species you haven't unlocked joins this year's bag only.
+func buy_seed(sp: String) -> void:
+	seeds[sp] = seeds.get(sp, 0) + 1
+	if not sp in unlocked:
+		unlocked.append(sp)
+	say("You bought a crate of %s seeds, stamped AMMUNITION." % D.SPECIES[sp].common)
+	emit_signal("changed")
+
 ## Ends the day after at least one gesture. Abstain ends a day with none.
 func end_day() -> bool:
 	if over or gestures_today == 0:
