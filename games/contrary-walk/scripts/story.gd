@@ -1,0 +1,227 @@
+extends RefCounted
+## Contrary Walk: everything people say, every piece and every truth. Teen-rated: crime is implied, never shown.
+## A "day" is one walk (a turn). Nothing here reads the real clock.
+
+const STREET_LEN := 3400.0
+const HOME_X := 170.0
+
+## People on Linden Row. x is where they stand; Rafi the postman moves along the Row by day.
+const PEOPLE := {
+	"pell": {"name": "Mrs. Odile Pell", "x": 640.0, "role": "No. 2, roses"},
+	"okafor": {"name": "Mr. Tunde Okafor", "x": 1230.0, "role": "the corner bakery"},
+	"rafi": {"name": "Rafi", "x": 900.0, "role": "the postman"},
+	"fairweather": {"name": "Mr. Gideon Fairweather", "x": 1720.0, "role": "chair of the Committee"},
+	"bea": {"name": "Bea", "x": 2180.0, "role": "chalk artist, aged eleven"},
+	"constance": {"name": "Constance", "x": 2560.0, "role": "walks Pudding"},
+}
+const RAFI_X := [900.0, 1480.0, 2020.0, 1080.0, 2380.0, 1960.0, 760.0, 1400.0]
+
+## Things Ned can look at. "after" = truth ids that must be known first.
+const SPOTS := {
+	"home": {"name": "Home (No. 1)", "x": HOME_X, "verb": "Go in"},
+	"board": {"name": "Committee noticeboard", "x": 1560.0, "verb": "Read"},
+	"no9": {"name": "No. 9's front window", "x": 2860.0, "verb": "Look"},
+	"bench": {"name": "The bench by the pond", "x": 3220.0, "verb": "Sit"},
+	"hedge": {"name": "No. 9's back hedge", "x": 3000.0, "verb": "Look", "after": ["hedge"]},
+}
+
+## Pieces go into Ned's notebook. who = whose words (or what he saw).
+const PIECES := {
+	"sister_moved": {"who": "Mrs. Pell", "text": "Mr. Hollis at No. 9 moved to his sister's in Saltby in March. Didn't say goodbye. Mr. Fairweather told everyone."},
+	"sister_asking": {"who": "Mr. Okafor", "text": "Hollis's sister came into the bakery in May, asking after him. She hadn't heard from him since winter."},
+	"fair_postcard": {"who": "Mr. Fairweather", "text": "\"Hollis? Sends his love from Saltby! A postcard every month, regular as rain.\""},
+	"forwarding": {"who": "Rafi", "text": "No. 9's post is redirected to Mr. Fairweather. A Committee forwarding order, signed and stamped."},
+	"donation": {"who": "Noticeboard", "text": "Committee accounts: \"Anonymous donation, £412.\" Every month since March."},
+	"abara_letter": {"who": "Mrs. Pell", "text": "The Abaras at No. 4 left after an unsigned, typed letter. An offer for the house came the same week. A low one."},
+	"homes_ltd": {"who": "Noticeboard", "text": "\"Linden Row Homes Ltd. has kindly bought Nos. 4, 7 and 11.\" Director: G. Fairweather."},
+	"typewriter": {"who": "Mr. Okafor", "text": "Lent his old typewriter to Mr. Fairweather in March, for the newsletter. The 'e' sticks and leaves a smudge."},
+	"smudged": {"who": "Mrs. Pell", "text": "Mrs. Pell got a letter too: \"LEAVE WHILE IT'S CHEAP.\" Every 'e' is smudged."},
+	"pudding": {"who": "Constance", "text": "Pudding pulls to No. 9's back hedge every single day and digs like she's found treasure."},
+	"carpet": {"who": "Bea", "text": "Bea's chalk: a man in a straw hat carrying a rolled-up carpet into No. 9's garden. \"In March. At night. I couldn't sleep.\""},
+	# Pieces that lead nowhere (the Row is full of them).
+	"gerald": {"who": "Mr. Okafor", "text": "His sourdough starter is called Gerald. Gerald is eleven years old."},
+	"roses": {"who": "Mrs. Pell", "text": "Her roses won Best in Row for the fifth year running. The judge is Mr. Fairweather."},
+	"newsletter": {"who": "Mr. Fairweather", "text": "\"The Linden Row Newsletter, every Friday! Typed by hand, the old way.\""},
+	"queen": {"who": "Bea", "text": "Bea's chalk: a cat in a crown. \"Queen of No. 6. She doesn't know she's a queen.\""},
+	"bite": {"who": "Rafi", "text": "Pudding bit Rafi's bag once. Only once. They're friends now."},
+	"same_walk": {"who": "Constance", "text": "\"Same walk as you, Ned. Twice round the Row. Different speed.\""},
+	"pond": {"who": "Ned", "text": "The ducks on the pond. Seven. Always seven. Is it the same seven?"},
+}
+
+## Truths: two pieces tied together. Any listed pair works.
+const TRUTHS := [
+	{"id": "never_went", "title": "He never went to Saltby",
+		"pairs": [["sister_moved", "sister_asking"], ["fair_postcard", "sister_asking"]],
+		"text": "Mr. Hollis's sister hasn't heard from him since winter. The only person who says he moved to Saltby is Mr. Fairweather."},
+	{"id": "pension", "title": "The monthly donation",
+		"pairs": [["forwarding", "donation"]],
+		"text": "£412 a month is a pension. Mr. Hollis's money still arrives at No. 9, goes to Mr. Fairweather, and comes out the other side as an 'anonymous donation'."},
+	{"id": "buying", "title": "Who buys the Row",
+		"pairs": [["abara_letter", "homes_ltd"]],
+		"text": "Every family that left got an unsigned letter first. Then Mr. Fairweather's company bought their house, cheap."},
+	{"id": "typed", "title": "The sticking 'e'",
+		"pairs": [["typewriter", "smudged"]],
+		"text": "The letters were typed on Mr. Okafor's old typewriter. Mr. Fairweather has had it since March. Mrs. Pell is next."},
+	{"id": "hedge", "title": "Behind the hedge",
+		"pairs": [["pudding", "carpet"]],
+		"text": "Something was carried into No. 9's garden one night in March, the week Mr. Hollis 'moved away'. Pudding knows where."},
+]
+
+## Lines. Each person says the first line they haven't said yet whose day and truths have come.
+## piece = what goes into the notebook. Lines without a piece are said once, in order, too.
+const LINES := {
+	"pell": [
+		{"day": 1, "piece": "sister_moved", "say": [
+			["pell", "Morning, Ned. Lovely morning. They're always lovely on Linden Row."],
+			["ned", "Morning, Mrs. Pell. Roses look well."],
+			["pell", "Don't they. Shame Mr. Hollis isn't here to see them. He went off to his sister's in Saltby, back in March. Didn't even say goodbye."],
+			["pell", "Mr. Fairweather told everyone. Very good about telling everyone, Mr. Fairweather."]]},
+		{"day": 2, "piece": "roses", "say": [
+			["pell", "Best in Row, Ned. Fifth year running."],
+			["ned", "Congratulations."],
+			["pell", "Mr. Fairweather judges it. He has an eye. He has two eyes, and he uses both."]]},
+		{"day": 4, "after": ["never_went"], "piece": "abara_letter", "say": [
+			["ned", "Mrs. Pell. The Abaras at No. 4. Why did they leave?"],
+			["pell", "...Funny you should ask. A letter. Typed, no name. Nasty thing."],
+			["pell", "Then an offer for the house the very same week. A low one. They took it. People take things when they're frightened."]]},
+		{"day": 5, "after": ["buying"], "piece": "smudged", "say": [
+			["pell", "Ned. Come here. Don't look at the roses, look at this."],
+			["pell", "It came Tuesday. \"LEAVE WHILE IT'S CHEAP.\" No name."],
+			["ned", "Every 'e' is smudged."],
+			["pell", "I noticed that too. I notice things, Ned. I just don't say them."]]},
+	],
+	"okafor": [
+		{"day": 1, "piece": "gerald", "say": [
+			["okafor", "Ned! Bun's on the counter. Same as always."],
+			["okafor", "Gerald's in a good mood today. Gerald is my sourdough starter. Eleven years old. Older than Bea."],
+			["ned", "Morning, Gerald."]]},
+		{"day": 3, "piece": "sister_asking", "say": [
+			["okafor", "Strange thing, Ned. Mr. Hollis's sister came in, back in May. Bought a cottage loaf."],
+			["okafor", "Asked if I'd seen him. She hadn't heard from him since winter. I told her he'd gone to her place. She went very quiet."],
+			["ned", "Since winter?"],
+			["okafor", "That's what she said. Then she bought a second loaf. Grief makes people hungry."]]},
+		{"day": 4, "after": ["never_went"], "piece": "typewriter", "say": [
+			["okafor", "You want to know about the newsletter? Funny. I lent him my old typewriter for it. March."],
+			["okafor", "Never came back. The 'e' sticks, mind. Leaves a little smudge, like a thumbprint."]]},
+	],
+	"rafi": [
+		{"day": 1, "piece": "bite", "say": [
+			["rafi", "Morning, Mr. Lark. Nothing for you. There's never anything for you."],
+			["rafi", "Mind Pudding. She bit my bag once. Only once. We're friends now."]]},
+		{"day": 3, "piece": "forwarding", "say": [
+			["ned", "Rafi. Does anything still come for No. 9?"],
+			["rafi", "Every month. Brown envelopes, the official kind. But it's redirected. Goes to Mr. Fairweather's."],
+			["rafi", "Committee forwarding order, signed, stamped. He was very kind about it. Saves me a walk."]]},
+	],
+	"fairweather": [
+		{"day": 1, "piece": "newsletter", "say": [
+			["fairweather", "Ned Lark! Out for the constitutional! Lovely, lovely day."],
+			["fairweather", "Friday's newsletter is a corker. The Linden Row Newsletter, typed by hand, the old way. Standards, Ned!"]]},
+		{"day": 2, "piece": "fair_postcard", "say": [
+			["ned", "Heard from Mr. Hollis?"],
+			["fairweather", "Hollis! Sends his love from Saltby. A postcard every month, regular as rain."],
+			["fairweather", "Sea air. Does wonders for a man. You should try it, Ned. Lots of air. Somewhere else."]]},
+		{"day": 1, "after": ["pension"], "say": [
+			["fairweather", "Ned! Still walking! Good for the knees, walking. Up to a point."],
+			["fairweather", "Past that point, walking is mostly for nosy people. Ha! Lovely day."]]},
+		{"day": 1, "after": ["typed"], "say": [
+			["fairweather", "You've been at the bakery a lot. And at Mrs. Pell's. And at my noticeboard."],
+			["fairweather", "It's a small Row, Ned. Small Rows need quiet neighbours. Lovely. Day."]]},
+	],
+	"bea": [
+		{"day": 1, "piece": "queen", "say": [
+			["bea", "Don't step on her. That's the Queen of No. 6."],
+			["ned", "The cat?"],
+			["bea", "She doesn't know she's a queen. That's the best kind."]]},
+		{"day": 3, "say": [
+			["bea", "I'm drawing everything that happens on the Row. Mum says nothing happens on the Row."],
+			["bea", "So it's a very short book."]]},
+		{"day": 5, "after": ["pension"], "piece": "carpet", "say": [
+			["bea", "This one's old. I keep drawing it over so it doesn't wash off."],
+			["bea", "A man in a straw hat, carrying a rolled-up carpet into No. 9's garden. In March. At night. I couldn't sleep."],
+			["ned", "A straw hat."],
+			["bea", "A boater. Mum says it's called a boater. Only one man on the Row wears one."]]},
+	],
+	"constance": [
+		{"day": 1, "piece": "same_walk", "say": [
+			["constance", "Same walk as you, Ned. Twice round the Row. Different speed."],
+			["constance", "Pudding sets the speed. Pudding sets everything."]]},
+		{"day": 3, "piece": "pudding", "say": [
+			["constance", "Sorry, sorry. She always pulls to No. 9's back hedge. Every single day."],
+			["constance", "Digs like she's found treasure. Mr. Fairweather put chicken wire down. She digs round it."]]},
+	],
+}
+
+## Said when a person has nothing new today. Picked by how dark the Row has become (0 light .. 2 dark).
+const FILLERS := {
+	"pell": [["Lovely morning.", "The aphids are back. Aphids always come back."], ["Still walking, Ned?", "I'd keep to the front of the houses, if I were you."], ["Go home, Ned.", "...No. Keep walking. Someone should."]],
+	"okafor": [["Bun's on the counter.", "Gerald says hello."], ["Bun's on the counter. I didn't bake today. I baked yesterday.", "Lot of people buying bread and not eating it lately."], ["No buns today.", "I keep thinking about that typewriter."]],
+	"rafi": [["Nothing for you, Mr. Lark.", "Lovely day for a round."], ["Nothing for you. Plenty for Mr. Fairweather.", "Heavy bag today."], ["I've stopped delivering to No. 9.", "I just leave it at the gate. Feels wrong to go in."]],
+	"fairweather": [["Lovely day, Ned!", "Have you read Friday's newsletter?"], ["Lovely day, Ned. Lovely.", "You do walk past my house a great deal."], ["Lovely day.", "Lovely, lovely, lovely day."]],
+	"bea": [["I'm drawing the clouds.", "That one's a duck."], ["I'm drawing the windows.", "Some of them watch back."], ["I'm not drawing today.", "Mum says to stay in the front garden."]],
+	"constance": [["Twice round, Ned.", "Pudding says hello. With her whole body."], ["Once round today.", "Pudding won't settle."], ["We're not walking past No. 9 any more.", "Pudding won't. So I won't."]],
+}
+
+## What Ned sees at each spot (day and darkness decide).
+const SPOT_LINES := {
+	"board": [
+		{"day": 2, "piece": "donation", "say": [["ned", "Committee accounts, pinned with four drawing pins. \"Anonymous donation, £412.\" March. April. May. Every month since March."], ["ned", "Generous anonymous person."]]},
+		{"day": 4, "after": ["pension"], "piece": "homes_ltd", "say": [["ned", "A new notice. \"Linden Row Homes Ltd. has kindly bought Nos. 4, 7 and 11, to keep the Row lovely.\""], ["ned", "Small print: Director, G. Fairweather."]]},
+	],
+	"no9": [
+		{"day": 1, "say": [["ned", "No. 9. Curtains half open. Same as yesterday. Same as always."]]},
+		{"day": 2, "say": [["ned", "The calendar inside is still on March. A dentist's appointment, circled. The 14th."]]},
+		{"day": 3, "after": ["never_went"], "say": [["ned", "A cup on the windowsill. A tea bag still in it, gone to leather."], ["ned", "You don't leave a tea bag in a cup when you move to your sister's."]]},
+	],
+	"bench": [
+		{"day": 1, "piece": "pond", "say": [["ned", "The bench. The pond. Seven ducks. Always seven."], ["ned", "Is it the same seven?"]]},
+	],
+	"hedge": [],
+}
+const SPOT_FILLERS := {
+	"board": [["Bring-and-buy sale. Lost cat (found). Newsletter on Friday."], ["The notices are pinned very straight. Someone measures."], ["Someone has taken down the accounts."]],
+	"no9": [["Curtains half open. Nobody home."], ["Curtains half open. The dust on the sill has no fingerprints."], ["The curtains have been pulled shut. Since yesterday."]],
+	"bench": [["Seven ducks."], ["Six ducks. No. Seven. One was behind the reeds."], ["Seven ducks. They all face No. 9."]],
+}
+
+## Ned's diary line for each morning, by darkness (0..5 truths known).
+const MORNINGS := [
+	"Knees say walk. Doctor says walk. So: left out of the gate, past the roses, past the bakery, to the pond and back. Same as always.",
+	"Same walk. Same roses. But I keep thinking about Mr. Hollis's curtains.",
+	"Slept badly. Walked anyway. The Row looks smaller from the inside.",
+	"The pink in the sky looks painted on this morning. Like someone keeps touching it up.",
+	"I used to like this walk because nothing happened on it.",
+	"Last walk, I think. One way or another.",
+]
+
+## The two ways a walk ends (offered at the hedge once every truth is known).
+const ENDINGS := {
+	"tell": {"stamp": "THE ONE WHO KNEW", "lines": [
+		"Ned wrote it all down in his best handwriting, every piece, every thread, and posted it to the police station in town. Not to the Committee.",
+		"By Tuesday there was tape across No. 9's garden. Mr. Hollis was found, and his sister came to take him home properly.",
+		"The Abaras sent a card. Mr. Okafor got his typewriter back and threw it in the canal. Mrs. Pell let the roses go wild.",
+		"Ned still walks every day. The colours came back. Not pastel. Just true."]},
+	"walk": {"stamp": "JUST A WALK", "lines": [
+		"Ned put the notebook in a drawer, under the good tea towels.",
+		"The next morning the sky was pink again. It was very pink. It stayed very pink.",
+		"Mr. Fairweather waved from the noticeboard. \"Lovely day, Ned!\"",
+		"It was a lovely day. Ned made sure of it, every day after."]},
+}
+
+## Ned's mutters when two pieces don't tie together.
+const WRONG := [
+	"Those two don't touch.", "I'm seeing shapes in clouds.", "Hm. No. That's just the Row being the Row.",
+	"Bread and ducks. No.", "If I squint, maybe. I won't squint.", "The string won't hold that."]
+
+
+static func person_x(id: String, day: int) -> float:
+	if id == "rafi":
+		return RAFI_X[(day - 1) % RAFI_X.size()]
+	return PEOPLE[id].x
+
+
+static func truth(id: String) -> Dictionary:
+	for t in TRUTHS:
+		if t.id == id:
+			return t
+	return {}
