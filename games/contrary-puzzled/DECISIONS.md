@@ -10,7 +10,7 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 ## Scope (JJ rule)
 
 - **Nero, 2026-12-07:** every Jam Jar keeps a focused, manageable scope and grows only if it succeeds.
-- *provisional:* jam scope = 14 solver-checked rooms (10 in v0.1) on one road, story cards between rooms, one Wardrobe banner. Cut for now: overworld map you walk on, more small things (spiders, snails, dandelion seeds), courage meter, level editor, Ghost run (the solver could replay rooms like Contrary Garden's Ghost Year).
+- *provisional:* jam scope = 18 solver-checked rooms (10 in v0.1, 14 in v0.2) on one road, story cards between rooms, one Wardrobe banner. Cut for now: overworld map you walk on, more small things (spiders, snails, dandelion seeds), courage meter, level editor, Ghost run (the solver could replay rooms like Contrary Garden's Ghost Year).
 
 ## World and hero
 
@@ -33,6 +33,9 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 
 - *provisional (v0.2):* 14 rooms, ordered by solution length and the naive bot below. New: Button Hall, March of the Ants, Two Moths, The Chase. Story lines are keyed by room name so rooms can be reordered.
 - *provisional:* `tests/bot.gd` is a naive playtester (walks at the gate, sometimes wanders, never undoes). It wins only the first room and freezes often from room 4 on, which matches the brief ("everything becomes extremely hard"). Free undo, Restart and the solver Hint are what keep that fair. A freeze shows how to undo straight away.
+
+- *provisional (v0.3):* **Ghost walk (G)**: the solver walks the whole room from the start at about four steps a second, like Contrary Garden's Ghost Year. It never pays Nerve and any key stops it. With Hint, nobody is ever stuck.
+- *provisional (v0.3):* one generated room (Vorga's Sewing Room) starts with Hornwall already next to a thimble. Kept: he starts the room shaking, which suits Mother Vorga's house.
 
 ## Free gacha (from the kit)
 

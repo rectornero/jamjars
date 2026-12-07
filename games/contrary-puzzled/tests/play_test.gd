@@ -42,5 +42,15 @@ func _run() -> void:
 	main.start_room(1, false)
 	main.act(Vector2i(0, -1)); main.act(Vector2i(1, 0)); main.do_undo(); main.restart(); main.hint()
 	print("hint moved: ", main.board.moves)
+	var before: int = main._nerve()
+	main.start_room(0, false)
+	main.ghost_walk()
+	for k in 600:
+		await process_frame
+		if main._ghost == "": break
+	await create_timer(1.0).timeout
+	print("ghost: state=%s moves=%d nerve %d->%d screen=%s" % [main.board.state, main.board.moves, before, main._nerve(), main.screen])
+	if main.board.state != "won" or main._nerve() != before or main.screen != "play":
+		print("FAIL ghost"); fails += 1
 	print("FAILS: %d" % fails if fails else "PLAY TEST OK")
 	quit(fails)

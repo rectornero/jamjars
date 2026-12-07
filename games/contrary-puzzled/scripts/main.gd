@@ -44,6 +44,9 @@ var _bark_i := 0
 var _hint_busy := false
 var _shot_mode := false
 var _music: AudioStreamPlayer
+var _ghost := ""        # moves left for the ghost walk; empty = not walking
+var _ghost_t := 0.0
+var _title_hero: TextureRect
 
 
 func _ready() -> void:
@@ -240,9 +243,10 @@ func show_title() -> void:
 	_button(row2, "Open the road: " + ("ON" if save.open_road else "off"), func(): save.open_road = not save.open_road; _save(); show_title())
 	_button(row2, "Open the greenhouse: " + ("ON" if gacha.greenhouse else "off"), func(): gacha.unlock_all(not gacha.greenhouse); _save(); show_title())
 	_label(col, "Nerve: %d   (earned by finishing rooms; spend it in the Merch Toss or the Wardrobe)" % _nerve(), 16, Color("#5a4466"))
-	_label(col, "Arrows or WASD move · Space waits · Z undo · R restart · H hint · Esc back", 16, Color("#5a4466"))
+	_label(col, "Arrows or WASD move · Space waits · Z undo · R restart · H hint · G ghost · Esc back", 16, Color("#5a4466"))
 	var hero := _hero_pic(root, 22, false)
 	hero.position = Vector2(780, 150)
+	_title_hero = hero
 
 
 func _title_deco(c: Control) -> void:
@@ -383,6 +387,7 @@ func _next_line() -> void:
 
 func start_room(i: int, with_intro := false) -> void:
 	room_i = i
+	_ghost = ""
 	var nm: String = LV.ROOMS[i].name
 	if with_intro and ST.INTROS.has(nm):
 		var lines: Array = ST.INTROS[nm].duplicate()
@@ -399,16 +404,18 @@ func start_room(i: int, with_intro := false) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	top.add_child(row)
-	_label(row, "%d. %s" % [i + 1, LV.ROOMS[i].name], 28, Color("#ffd86b"), true)
-	hud = _label(row, "", 20, BONE)
+	_label(row, "%d. %s" % [i + 1, LV.ROOMS[i].name], 24, Color("#ffd86b"), true)
+	hud = _label(row, "", 17, BONE)
+	hud.clip_text = true
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_button(row, "Undo (Z)", do_undo, false, 16)
-	_button(row, "Restart (R)", restart, false, 16)
-	_button(row, "Wait (Space)", func(): act(Vector2i.ZERO), false, 16)
-	_button(row, "Hint (H)", hint, false, 16)
-	_button(row, "Fear zones", func(): view.show_fear = not view.show_fear, false, 16)
-	_button(row, "Road (Esc)", show_road, false, 16)
+	_button(row, "Undo (Z)", do_undo, false, 13)
+	_button(row, "Restart (R)", restart, false, 13)
+	_button(row, "Wait (Space)", func(): act(Vector2i.ZERO), false, 13)
+	_button(row, "Hint (H)", hint, false, 13)
+	_button(row, "Ghost (G)", ghost_walk, false, 13)
+	_button(row, "Fear zones", func(): view.show_fear = not view.show_fear, false, 13)
+	_button(row, "Road (Esc)", show_road, false, 13)
 	view = BoardView.new()
 	view.position = Vector2(16, 72)
 	view.size = Vector2(1248, 560)
@@ -436,11 +443,15 @@ func _update_hud() -> void:
 	var best := ""
 	if save.cleared.has(str(room_i)):
 		best = "   Best %d" % int(save.cleared[str(room_i)])
-	hud.text = "   Moves %d   Par %d%s   Nerve %d" % [board.moves, par, best, _nerve()]
+	hud.text = "  Moves %d  Par %d%s  Nerve %d" % [board.moves, par, best, _nerve()]
 
 
-func act(dir: Vector2i) -> void:
+func act(dir: Vector2i, from_ghost := false) -> void:
 	if screen != "play" or board == null:
+		return
+	if _ghost != "" and not from_ghost:
+		_ghost = ""
+		_say("Ghost stopped. Your turn.")
 		return
 	if board.state != "play":
 		return
@@ -455,6 +466,7 @@ func act(dir: Vector2i) -> void:
 					var lines: Array = ST.REFUSE.get(kind, ["Nope."])
 					_say(lines[_bark_i % lines.size()])
 					_bark_i += 1
+					_sfx.nope.pitch_scale = 0.9 + float(_bark_i % 3) * 0.08
 					_play("nope")
 				"untouchable":
 					_say(ST.UNTOUCHABLE[_bark_i % ST.UNTOUCHABLE.size()])
@@ -481,7 +493,9 @@ func act(dir: Vector2i) -> void:
 			"cover":
 				_say("Out of sight, out of mind.")
 				said = true
-			"crawl": sounds["crawl"] = true
+			"crawl":
+				sounds["crawl"] = true
+				_sfx.crawl.pitch_scale = {"ant": 1.0, "ladybug": 0.7, "moth": 1.5}.get(e.kind, 1.0)
 			"panic":
 				sounds["panic"] = true
 				_say(ST.PANIC[_bark_i % ST.PANIC.size()])
@@ -496,6 +510,9 @@ func act(dir: Vector2i) -> void:
 	if not said and r.events.size() > 0 and r.events[0].type == "wait":
 		_say("Champions wait.")
 	_update_hud()
+	if board.state == "won" and from_ghost:
+		_play("win")
+		return
 	if board.state == "won":
 		_play("win")
 		get_tree().create_timer(0.5 if not settings.get_value("reduce_motion") else 0.05).timeout.connect(_room_won.bind(room_i, board))
@@ -504,6 +521,7 @@ func act(dir: Vector2i) -> void:
 func do_undo() -> void:
 	if screen != "play" or undo.is_empty():
 		return
+	_ghost = ""
 	board.restore(undo.pop_back())
 	view.set_board(board)
 	_say("Undone. Nobody saw that.")
@@ -513,6 +531,7 @@ func do_undo() -> void:
 func restart() -> void:
 	if screen != "play":
 		return
+	_ghost = ""
 	board = R.from_rows(LV.ROOMS[room_i].rows)
 	undo.clear()
 	view.set_board(board)
@@ -533,6 +552,46 @@ func hint() -> void:
 	var names := {"U": "up", "D": "down", "L": "left", "R": "right", ".": "wait a turn"}
 	_say("Hint: %s. (%d moves from here)" % [names[first], s.path.length()])
 	act(SV.ACTS[first])
+
+
+func ghost_walk() -> void:
+	## The solver walks the whole room from the start. Never pays Nerve. Any key stops it.
+	if screen != "play":
+		return
+	if _ghost != "":
+		_ghost = ""
+		_say("Ghost stopped. Your turn.")
+		return
+	board = R.from_rows(LV.ROOMS[room_i].rows)
+	undo.clear()
+	view.set_board(board)
+	var s: Dictionary = SV.solve(board)
+	if not s.ok:
+		return
+	_ghost = s.path
+	_ghost_t = 0.0
+	_say("Hornwall's ghost walks it in %d moves. Watch the small things. Any key stops it." % s.path.length())
+	_update_hud()
+
+
+func _process(delta: float) -> void:
+	if screen == "title" and is_instance_valid(_title_hero):
+		# move the mouse near the crumb and watch the champion
+		var near := get_global_mouse_position().distance_to(Vector2(1194, 588)) < 170
+		_title_hero.texture = PX.hero(near, save.look.plate, save.look.cape, save.look.horns)
+		var jit: float = 0.0 if not near or settings.get_value("reduce_motion") else round(sin(Time.get_ticks_msec() * 0.04)) * 6.0
+		_title_hero.position = Vector2(780 + jit + (40.0 if near else 0.0), 150)
+	if _ghost == "" or screen != "play":
+		return
+	_ghost_t += delta
+	if _ghost_t < (0.28 if not settings.get_value("reduce_motion") else 0.12):
+		return
+	_ghost_t = 0.0
+	var ch := _ghost.substr(0, 1)
+	_ghost = _ghost.substr(1)
+	act(SV.ACTS[ch], true)
+	if _ghost == "" and board.state == "won":
+		_say("The ghost made it. It doesn't count, ghosts can't carry a Tithe. Your turn: R to start.")
 
 
 func _room_won(idx := -1, which = null) -> void:
@@ -732,6 +791,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_Z, KEY_BACKSPACE: do_undo()
 			KEY_R: restart()
 			KEY_H: hint()
+			KEY_G: ghost_walk()
 			KEY_ESCAPE: show_road()
 		if d.x != -99:
 			if e.echo and not settings.get_value("hold_to_repeat"):

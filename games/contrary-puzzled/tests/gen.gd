@@ -15,14 +15,18 @@ const THEMES := {
 	"moths": {"w": 14, "h": 9, "walls": 3, "items": "mmUUUJ"},
 	"chase": {"w": 13, "h": 8, "walls": 2, "items": "oCCJp"},
 	"march": {"w": 14, "h": 9, "walls": 2, "items": ">>vvJC"},
+	"thimbles": {"w": 13, "h": 8, "walls": 2, "items": "ttpCCm U"},
+	"mixed": {"w": 14, "h": 9, "walls": 3, "items": "cb>oJC"},
+	"lampjar": {"w": 13, "h": 8, "walls": 2, "items": "mULJo"},
 }
 
 func _init() -> void:
-	var theme := "onecrate"; var tries := 150; var sd := 1
+	var theme := "onecrate"; var tries := 150; var sd := 1; var maxlen := 70
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("theme="): theme = a.substr(6)
 		if a.begins_with("tries="): tries = int(a.substr(6))
 		if a.begins_with("seed="): sd = int(a.substr(5))
+		if a.begins_with("max="): maxlen = int(a.substr(4))
 	var th: Dictionary = THEMES[theme]
 	var rng := RandomNumberGenerator.new(); rng.seed = sd
 	var best := []; var best_score := -1
@@ -30,7 +34,7 @@ func _init() -> void:
 		var rows := _room(rng, th)
 		var b = R.from_rows(rows)
 		var s: Dictionary = SV.solve(b, 60000)
-		if not s.ok or s.path.length() > 70:
+		if not s.ok or s.path.length() > maxlen:
 			continue
 		var free = R.from_rows(rows); free.smalls = []
 		var f: Dictionary = SV.solve(free, 60000)

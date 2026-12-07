@@ -59,7 +59,7 @@ func _run() -> void:
 	await _wait(5)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join("juice-win.png"))
-	for i in [5, 6, 7, 8, 9]:
+	for i in [6, 8, 10, 11]:
 		if i < main.LV.ROOMS.size():
 			main.start_room(i, false)
 			await _shot("room%02d" % (i + 1))

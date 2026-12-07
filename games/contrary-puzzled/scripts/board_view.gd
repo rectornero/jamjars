@@ -224,7 +224,10 @@ func _draw() -> void:
 			gp = (_small_from[m.id] as Vector2).lerp(gp, _ease(_anim))
 		var bob: float = 0.0 if reduce_motion else round(sin(_time * 4.0 + m.id) * 0.6) * px
 		var r := Rect2(_cell(gp) + Vector2(0, bob), Vector2(tile, tile))
-		draw_texture_rect(PX.tex(PX.SMALL[m.kind]), r, false)
+		var frame: Array = PX.SMALL[m.kind]
+		if PX.SMALL_B.has(m.kind) and not reduce_motion and int(_time * (8.0 if m.kind == "moth" else 4.0) + m.id) % 2 == 1:
+			frame = PX.SMALL_B[m.kind]
+		draw_texture_rect(PX.tex(frame), r, false)
 		if m.kind in ["ant", "ladybug", "moth"]:
 			draw_arc(r.get_center() + Vector2(0, 1.5 * px), 3.5 * px, 0, TAU, 16, Color(0.76, 0.14, 0.23, 0.35), 1.0 * px)
 	# Hornwall
