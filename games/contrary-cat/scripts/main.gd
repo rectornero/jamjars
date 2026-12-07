@@ -614,6 +614,16 @@ func _draw_house() -> void:
 			else:
 				draw_rect(r, Color("#3a2a44"))
 				draw_rect(Rect2(r.position + Vector2(0, TILE - 6), Vector2(TILE, 6)), ink)
+	# the TV on the living-room wall: flickers while she watches
+	var tv := Rect2(ORIGIN + Vector2(12 * TILE + 8, 6), Vector2(TILE * 2 - 16, TILE - 18))
+	draw_rect(tv.grow(3), Color("#3a2a44"))
+	var on_tv: bool = house.stop_id() == "tv" and house.s.arrived
+	draw_rect(tv, Color(0.55 + 0.2 * sin(t * 9.0), 0.75, 1.0) if on_tv else Color("#4a4560"))
+	if on_tv:
+		for i in 3:
+			draw_line(tv.position + Vector2(4, 5 + i * 6), tv.position + Vector2(tv.size.x - 4 - fmod(t * 30.0 + i * 13.0, 30.0), 5 + i * 6), Color(1, 1, 1, 0.5), 2)
+	else:
+		draw_line(tv.position + Vector2(6, 4), tv.position + Vector2(16, 4), Color(1, 1, 1, 0.25), 2)
 	_draw_sunbeam()
 	# Ines's sight: her room, lit, in peach (shadows excluded)
 	var ir := House.room_of(s.ines)
@@ -1047,6 +1057,38 @@ func _draw_ines() -> void:
 			draw_arc(vp + Vector2(20, 5), 6.0 + i * 5 + fmod(t * 20.0, 5.0), -0.8, 0.8, 6, Color(C_INK, 0.4), 1.5)
 	if house.s.seen and house.s.mode != "chase" and not asleep:
 		_txt(p + Vector2(10, -28), "!", 18, C_EMBER, title_font)
+	elif house.s.mode == "investigate":
+		_txt(p + Vector2(10, -28), "?", 18, C_VOID, title_font)
+	# what she's busy with (props)
+	if house.s.mode == "routine" and house.s.arrived:
+		var hp := p + Vector2(13, 6 + bob)
+		match house.stop_id():
+			"coffee":
+				draw_rect(Rect2(hp - Vector2(4, 5), Vector2(9, 10)), C_PAPER)
+				draw_rect(Rect2(hp - Vector2(4, 5), Vector2(9, 10)), C_INK, false, 1.5)
+				draw_arc(hp + Vector2(6, 0), 3, -PI / 2, PI / 2, 6, C_INK, 1.5)
+				for i in 2:
+					draw_line(hp + Vector2(-1 + i * 4, -8 - fmod(t * 8.0 + i * 3.0, 6.0)), hp + Vector2(i * 4, -12 - fmod(t * 8.0 + i * 3.0, 6.0)), Color(C_SOFT, 0.5), 1.5)
+			"read":
+				var bp := p + Vector2(0, 8 + bob)
+				draw_colored_polygon(PackedVector2Array([bp + Vector2(-12, -2), bp + Vector2(0, 2), bp + Vector2(12, -2), bp + Vector2(12, 8), bp + Vector2(0, 12), bp + Vector2(-12, 8)]), C_PAPER)
+				draw_line(bp + Vector2(0, 2), bp + Vector2(0, 12), C_INK, 1.5)
+				draw_polyline(PackedVector2Array([bp + Vector2(-12, -2), bp + Vector2(0, 2), bp + Vector2(12, -2), bp + Vector2(12, 8), bp + Vector2(0, 12), bp + Vector2(-12, 8), bp + Vector2(-12, -2)]), C_INK, 1.5)
+			"tv":
+				var fl := 0.18 + 0.12 * absf(sin(t * 7.0) * sin(t * 2.3))
+				draw_circle(p + Vector2(0, -10), 20, Color(0.55, 0.75, 1.0, fl))
+			"call", "work":
+				if house.stop_id() == "call":
+					draw_arc(p + Vector2(0, -18 + bob), 13, PI + 0.3, TAU - 0.3, 10, C_INK, 2.5)
+					draw_line(p + Vector2(11, -12 + bob), p + Vector2(6, -6 + bob), C_INK, 2)
+			"lunch":
+				draw_rect(Rect2(hp - Vector2(6, 3), Vector2(12, 7)), Color("#e9c27a"))
+				draw_line(hp + Vector2(-6, 0), hp + Vector2(6, 0), Color("#8fc98a"), 2)
+				draw_rect(Rect2(hp - Vector2(6, 3), Vector2(12, 7)), C_INK, false, 1.2)
+			"laundry":
+				for i in 3:
+					draw_rect(Rect2(hp + Vector2(-6, -i * 4), Vector2(12, 4)), [C_PAPER, C_MINT, C_LILAC][i])
+					draw_rect(Rect2(hp + Vector2(-6, -i * 4), Vector2(12, 4)), C_INK, false, 1)
 
 
 func _draw_cat(p: Vector2, tile: Vector2i, scale := 1.0, face := 0.0) -> void:
