@@ -114,7 +114,10 @@ func _init() -> void:
 	check(ArmT.sale_price({"type": "plant", "species": "rose", "form": "W", "graft": "fern"}) == 17, "a wild hybrid sells for 17")
 	g9.unlocked = ["daisy"]
 	check(ArmT.seed_price("rose", g9.unlocked) == 12 and ArmT.seed_price("daisy", g9.unlocked) == 6, "contraband seeds cost 6 more")
-	g9.buy_seed("rose")
+	check(g9.notes == 4, "the sale pays 4 requisition notes")
+	check(not g9.buy_seed("rose", 12), "4 notes can't buy a 12-note crate")
+	g9.notes = 12
+	check(g9.buy_seed("rose", 12) and g9.notes == 0, "a crate spends notes")
 	check(g9.seeds.get("rose", 0) >= 1 and "rose" in g9.unlocked, "a crate gives a seed and unlocks it for the year")
 	# evolution drops a seed
 	var g10 = blank()

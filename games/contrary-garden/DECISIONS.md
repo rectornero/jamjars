@@ -108,3 +108,13 @@ Nero was at lunch (7 Dec 2026, 12:23 CET) and asked Claude to work alone, withou
 - **Buying:** seed crates stamped AMMUNITION cost 6 for a plant seed and 8 for a flower seed. A species you haven't unlocked yet is "contraband" for 6 more, and it's yours for this year only. Buying is free and has no gesture cost.
 - **Prices:** fixed, with no chance and no timers. Mulch is the same purse as the Merch Stand.
 - Art is placeholder (a code-drawn stall and crates) until the look thread's spec arrives.
+
+## Audit: no pressure to play daily (Nero 14:54: "What if you feel pressured to play daily? This is against our Studio's values.")
+
+Checked on 7 Dec at 14:56, every script plus the Jam Jar kit:
+- **In-game days are turns, not calendar days.** A day ends only when you end it. Nothing reads the date or the time of day. "Tomorrow" in the dispatches and the Neighbours' plans always means the next turn.
+- **Nothing grows or decays while the game is closed.** A year in progress isn't saved, so it can't rot. The Perfect Plant only grows while you hold the button.
+- **No daily caps, streaks, login rewards or "come back tomorrow" anywhere.** Mulch comes from finished years and minigame grades, with no limit per day. The Armoury's prices are fixed.
+- **Wall-clock uses:** the gacha's random seed on first launch, the timestamps in the Lumens stub's history log, and the minigame timing clocks (milliseconds inside a single play). None of these gates anything. The kit's banner "highlight" window isn't used by Contrary Garden, and the panel shows it only as "a shared spotlight, not a deadline".
+- **Armoury change for the same value:** sales pay **requisition notes** that last for this year only, and crates cost notes, not Mulch. So Mulch, which minigames pay without limit, can never buy power in a run. This follows Nero's 14:52 rule that the gacha and the minigames never affect how well you do.
+- **To watch:** the real Lumens bank plans an "automatic allowance that refills to the cap". If it refills on a timer, that's a time hook, so it needs the same review before it ships.

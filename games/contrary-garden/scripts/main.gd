@@ -49,6 +49,7 @@ var shout                     # the Shout-Off after the Frost (showdown.gd)
 var gacha                     # Jam Jar kit parody gacha (cosmetic pennants)
 var mulch_got := 0            # Mulch earned by the year just finished
 var arm_root: Control         # the Armoury overlay
+var duel_root: Control        # the Thorn Duel minigame
 var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_t := 0.0
 var bot
@@ -310,6 +311,9 @@ func _build_ui() -> void:
 	var arm := _button(row3, "The Armoury", 17)
 	arm.tooltip_text = "Madam Kettlebrand's weapons stall at the fence. Sell evolved plants to collectors for Mulch (a sale uses a gesture); buy seed crates stamped AMMUNITION. (K)"
 	arm.pressed.connect(_show_armoury)
+	var du := _button(row3, "Thorn Duel", 17)
+	du.tooltip_text = "A quick action minigame: block your rival's strikes. Pays Mulch for the Merch Stand. Never touches your garden. (T)"
+	du.pressed.connect(show_duel)
 	var mk := _label(row3, "right-click: mark", body, 12, C_INK_SOFT)
 	mk.tooltip_text = "Right-click a square to pin a planning mark (skull, heart, cross). Marks change nothing."
 	mk.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -745,6 +749,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
 		return
 	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax", KEY_L: "listen"}
+	if e.keycode == KEY_T and not ghost:
+		show_duel()
+		return
 	if e.keycode == KEY_K and not ghost:
 		_show_armoury()
 		return
@@ -985,6 +992,15 @@ func _spend_mulch(n: int) -> bool:
 	gacha.resources["mulch"] = _mulch() - n
 	gacha.changed.emit()
 	return true
+
+## Thorn Duel (minigames-spec v2): callable from the Shed and the title screen.
+func show_duel() -> void:
+	if duel_root == null:
+		duel_root = load("res://scripts/duel_screen.gd").new()
+		add_child(duel_root)
+		duel_root.setup(self)
+	move_child(duel_root, get_child_count() - 1)
+	duel_root.open()
 
 func _show_armoury() -> void:
 	if g == null or g.over or ghost:

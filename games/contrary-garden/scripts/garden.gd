@@ -30,6 +30,7 @@ var unlocked: Array = []
 var gestures_today: int = 0
 var touches: int = 0                   # every gesture of the year, Encores included (the brag)
 var abstained: int = 0
+var notes: int = 0                     # requisition notes from Armoury sales, this year only
 var oath: bool = false                 # Oath of Hurt: 2 Abstains a season, harsher summer and winter
 const MAX_GESTURES := 3  # 1 required + 2 Encores (Nero 7 Dec; research thread 12:24)
 const MAX_FURY := 3
@@ -48,6 +49,7 @@ func setup(code: int, unlocked_species: Array, oath_of_hurt: bool = false) -> vo
 	over = false
 	won = false
 	touches = 0
+	notes = 0
 	abstained = 0
 	gestures_today = 0
 	log_lines.clear()
@@ -302,20 +304,26 @@ func sell(p: Vector2i, price: int) -> int:
 	var c := at(p)
 	var what := form_name(c)
 	cells[_idx(p)] = _empty()
-	say("You sold the %s to a collector as a weapon." % what)
+	notes += price
+	say("You sold the %s to a collector as a weapon: %d requisition notes." % [what, price])
 	_ripple("uproot", p)
 	gestures_today += 1
 	touches += 1
 	emit_signal("changed")
 	return price
 
-## A crate of ammunition: one seed. A species you haven't unlocked joins this year's bag only.
-func buy_seed(sp: String) -> void:
+## A crate of ammunition: one seed, paid in requisition notes. A species you haven't unlocked
+## joins this year's bag only. Returns false if you can't pay.
+func buy_seed(sp: String, price: int) -> bool:
+	if price > notes:
+		return false
+	notes -= price
 	seeds[sp] = seeds.get(sp, 0) + 1
 	if not sp in unlocked:
 		unlocked.append(sp)
 	say("You bought a crate of %s seeds, stamped AMMUNITION." % D.SPECIES[sp].common)
 	emit_signal("changed")
+	return true
 
 ## Ends the day after at least one gesture. Abstain ends a day with none.
 func end_day() -> bool:
@@ -870,7 +878,7 @@ func snapshot() -> Dictionary:
 		"day": day, "abstains": abstains, "cells": cells.duplicate(true), "seeds": seeds.duplicate(true),
 		"neighbours": neighbours.duplicate(true), "offer": offer.duplicate(true), "over": over, "won": won,
 		"rng": rng.state, "gestures": gestures_today, "log": log_lines.duplicate(), "unlocked": unlocked.duplicate(),
-		"touches": touches, "abstained": abstained, "oath": oath,
+		"touches": touches, "abstained": abstained, "oath": oath, "notes": notes,
 	}
 
 func restore(s: Dictionary) -> void:
@@ -889,6 +897,7 @@ func restore(s: Dictionary) -> void:
 	touches = s.get("touches", 0)
 	abstained = s.get("abstained", 0)
 	oath = s.get("oath", false)
+	notes = s.get("notes", 0)
 	events.clear()
 	deaths.clear()
 	crosses.clear()

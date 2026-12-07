@@ -65,7 +65,7 @@ const BUY = [
 const BROKE = [
 	"Insufficient Mulch for this requisition. Bring me some hardware and we'll balance the ledger.",
 	"The ledger says no. I don't argue with the ledger. Nobody wins against the ledger.",
-	"Come back with more Mulch. The crate will wait. Crates are patient. Unlike the Inquiry."
+	"Come back with more hardware to requisition. The crate will wait. Crates are patient. Unlike the Inquiry."
 ]
 
 # Seeds of a species not yet unlocked.
