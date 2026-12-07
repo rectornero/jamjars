@@ -68,6 +68,10 @@ var napstars: Array = []   # sleeping stars to wake
 var nap_due: Array = []
 var wing_due := true
 var trail_t := 0.0
+var endless := false
+var next_boss_t := 0.0
+var bosses_down := 0
+const ENDLESS_BOSSES := ["puffer", "forge_vault", "flagship", "leech", "meter"]
 var spawn_cd := 1.2
 var sparks := 0
 var sparks_lost := 0
@@ -99,6 +103,8 @@ func setup(p: Dictionary) -> void:
 
 func _ready() -> void:
 	stage = D.STAGES[stage_idx]
+	endless = stage.get("endless", false)
+	next_boss_t = float(stage.len)
 	ship = D.SHIPS[ship_id]
 	wpn = ship.weapon
 	max_hull = int(ship.hull) + (1 if gear.has("heart_lantern") else 0) + (2 if gentle else 0)
@@ -263,7 +269,7 @@ func _timers(dt: float) -> void:
 
 
 func BOSS_PATTERN(f: Dictionary) -> String:
-	return D.BOSSES[stage.boss].pattern
+	return D.BOSSES[f.kind].pattern
 
 
 # ---------------------------------------------------------------- player weapons
@@ -417,13 +423,13 @@ func _special() -> void:
 func _spawn(dt: float) -> void:
 	if boss_on:
 		return
-	if t >= float(stage.len):
+	if t >= next_boss_t:
 		_spawn_boss()
 		return
 	spawn_cd -= dt
 	if spawn_cd > 0.0:
 		return
-	var heat := clampf(t / float(stage.len), 0.0, 1.0)
+	var heat := clampf(t / float(stage.len), 0.0, 1.0) if not endless else clampf(t / 300.0, 0.0, 1.0)
 	spawn_cd = lerpf(2.4, 1.3, heat) * (1.25 if gentle else 1.0)
 	var kinds: Array = stage.foes
 	var kind: String = kinds[rng.randi() % kinds.size()]
@@ -453,7 +459,7 @@ func _spawn(dt: float) -> void:
 
 func _foe(kind: String, p: Vector2, extra := {}) -> Dictionary:
 	var d: Dictionary = D.FOES[kind]
-	var hp: float = d.hp * (0.8 if gentle else 1.0) * (1.0 + mini(stage_idx, 3) * 0.15)
+	var hp: float = d.hp * (0.8 if gentle else 1.0) * (1.0 + mini(stage_idx, 3) * 0.15) * (1.0 + t / 400.0 if endless else 1.0)
 	var f := {"kind": kind, "p": p, "y0": p.y, "hp": hp, "max": hp, "t": 0.0, "r": d.r, "boss": false, "ally": false, "ally_t": 0.0,
 		"shoot_t": rng.randf_range(0.6, 1.6), "sparks": d.sparks, "hitflash": 0.0}
 	f.merge(extra, true)
@@ -463,17 +469,18 @@ func _foe(kind: String, p: Vector2, extra := {}) -> Dictionary:
 
 func _spawn_boss() -> void:
 	boss_on = true
-	var b: Dictionary = D.BOSSES[stage.boss]
-	var hp: float = b.hp * (0.75 if gentle else 1.0)
-	var f := {"kind": stage.boss, "p": Vector2(W + 220, H * 0.55), "y0": H * 0.55, "hp": hp, "max": hp, "t": 0.0, "r": 90.0, "boss": true,
+	var bk: String = stage.boss if not endless else ENDLESS_BOSSES[bosses_down % ENDLESS_BOSSES.size()]
+	var b: Dictionary = D.BOSSES[bk]
+	var hp: float = b.hp * (0.75 if gentle else 1.0) * (1.0 + 0.2 * bosses_down if endless else 1.0)
+	var f := {"kind": bk, "name": _boss_name(bk), "p": Vector2(W + 220, H * 0.55), "y0": H * 0.55, "hp": hp, "max": hp, "t": 0.0, "r": 90.0, "boss": true,
 		"ally": false, "ally_t": 0.0, "shoot_t": 2.0, "sparks": 30, "hitflash": 0.0, "summon_t": 6.0}
 	foes.append(f)
-	banner_txt = String(stage.boss_name)
+	banner_txt = _boss_name(bk)
 	banner_t = 2.5
 	shake = maxf(shake, 6.0)
 	flash = 0.0 if reduce_motion else 0.5
 	_sfx("boss")
-	if stage.boss == "flagship":
+	if bk == "flagship":
 		_sfx("megimander")
 		_float(Vector2(W - 380, TOP + 70), "\"Next time, Captain, I'll bring a longer list.\"", Color("#ffd36b"), 4.0)
 
@@ -567,7 +574,7 @@ func _update_foes(dt: float) -> void:
 
 
 func _boss_step(f: Dictionary, dt: float, nspd: float) -> void:
-	var b: Dictionary = D.BOSSES[stage.boss]
+	var b: Dictionary = D.BOSSES[f.kind]
 	if f.p.x > 1040.0:
 		f.p.x -= 160.0 * dt
 		return
@@ -661,8 +668,14 @@ func _damage(f: Dictionary, amt: float) -> void:
 			for i in 6:
 				booms.append({"at": t + 0.15 * (i + 1), "p": f.p + Vector2(rng.randf_range(-110, 110), rng.randf_range(-80, 80))})
 		if f.boss:
-			boss_dead_t = t
-			banner_txt = "STAR CAUGHT\n%s is down. Terasparks are flying to you." % String(stage.boss_name)
+			if endless:
+				bosses_down += 1
+				boss_on = false
+				next_boss_t = t + 60.0
+				banner_txt = "STAR CAUGHT\n%s is down. %d so far. Keep flying." % [String(f.get("name", "")), bosses_down]
+			else:
+				boss_dead_t = t
+				banner_txt = "STAR CAUGHT\n%s is down. Terasparks are flying to you." % String(stage.boss_name)
 			banner_t = 2.2
 			shake = 14.0
 			for b in bullets:
@@ -819,6 +832,13 @@ func _update_parts(dt: float) -> void:
 	floaters = floaters.filter(func(x): return x.life > 0.0)
 
 
+func _boss_name(bk: String) -> String:
+	for st in D.STAGES:
+		if st.boss == bk and not st.get("endless", false):
+			return String(st.boss_name)
+	return bk
+
+
 func _update_naps(dt: float) -> void:
 	# Wingmate: a friendly ship from the local yard, once a stage at a quarter of the way.
 	if wing_due and not boss_on and t >= float(stage.len) * 0.25:
@@ -864,7 +884,7 @@ func _end(cleared: bool, retreated := false) -> void:
 		var cut := int(ceil(kept * 0.25))
 		kept -= cut
 		sparks_lost += cut
-	finished.emit({"cleared": cleared, "retreated": retreated, "sparks": kept, "lost": sparks_lost, "kills": kills, "hits": hits_taken,
+	finished.emit({"endless": endless, "bosses": bosses_down, "cleared": cleared, "retreated": retreated, "sparks": kept, "lost": sparks_lost, "kills": kills, "hits": hits_taken,
 		"time": t, "stage": stage_idx, "ship": ship_id, "pilot": pilot_id})
 
 
@@ -1011,7 +1031,7 @@ func _boss_bar(f: Dictionary) -> void:
 	var x := (W - w) / 2.0
 	draw_rect(Rect2(x, H - 34, w, 14), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(x, H - 34, w * maxf(0.0, f.hp / f.max), 14), Color("#ff7a7a"))
-	draw_string(font, Vector2(x, H - 40), String(stage.boss_name), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	draw_string(font, Vector2(x, H - 40), String(f.get("name", stage.boss_name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 
 
 func _draw_hud() -> void:
@@ -1037,7 +1057,9 @@ func _draw_hud() -> void:
 	draw_string(font, Vector2(636, 35), "%d Terasparks" % sparks, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#bfe8ff"))
 	# Stage progress.
 	var prog := clampf(t / float(stage.len), 0.0, 1.0)
-	draw_string(font, Vector2(840, 22), String(stage.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f4ead8"))
+	if endless:
+		prog = 1.0 - clampf((next_boss_t - t) / 60.0, 0.0, 1.0) if not boss_on else 1.0
+	draw_string(font, Vector2(840, 22), String(stage.name) + ("  ·  %d bosses down  ·  %.0f s" % [bosses_down, t] if endless else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f4ead8"))
 	draw_rect(Rect2(840, 30, 260, 10), Color(1, 1, 1, 0.12))
 	draw_rect(Rect2(840, 30, 260 * prog, 10), Color("#e7b45a"))
 	if audit_t > 0.0:

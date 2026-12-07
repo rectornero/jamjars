@@ -91,3 +91,8 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - Loose Terasparks now drift toward you after 1.2 s, so fewer are lost off-screen and the drones have something to race you for. Sparks per sortie are about 115-170.
 - Every pilot gets their own result line for a clear and for a loss (JJ-only lines, gentle, in the canon voices), and the extra crew cheer never repeats the pilot.
 - The player ship can't slide half off the left edge.
+
+## v0.12 (2026-12-07 16:48 UTC)
+- **Starfall** (sixth stage, endless, opens after The Long Way Home): every foe kind, heat rising over 5 minutes, and the five bosses coming round in turn (first at 70 s, then 60 s after each falls), each lap with 20% more HP. It ends when the hull gives out, or by retreating (a retreat isn't logged). No gear. The logbook keeps your longest run and bosses downed, and the result stamp reads STARFALL: N. This gives the shooter a "progress" goal after the story stages, with no timers and nothing to lose.
+- Boss code now reads each boss's own data (it used to read the stage's), so any boss can appear anywhere. tests/endless_test.gd checks the rotation.
+- Hangar fits 1280 px again: pilot tiles 66 px, a six-stage route bar.

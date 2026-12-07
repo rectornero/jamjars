@@ -12,3 +12,4 @@
 - 2026-12-07 16:40 UTC, v0.9: The Yards faction codex, engine trails, boss arrival jolt.
 - 2026-12-07 16:42 UTC, v0.10: Megistus tithe drones steal loose Terasparks and refund double when shot.
 - 2026-12-07 16:45 UTC, v0.11: drifting Terasparks, pilot result lines, left-edge clamp.
+- 2026-12-07 16:48 UTC, v0.12: Starfall endless stage with boss rotation; hangar layout fixes.

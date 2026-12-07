@@ -151,6 +151,11 @@ const STAGES := [
 		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider", "drone"], "boss": "meter",
 		"boss_name": "The Tally Engine", "gear": ["spare_biscuit", "pocket_star"], "len": 75.0,
 		"intro": "Everything you met out here wants one more word with you. Something has been counting."},
+	{"id": "starfall", "name": "Starfall", "where": "the open Ocean on a night of falling light (endless)", "endless": true,
+		"bg": "gardens", "no_bg1": true, "veil": Color(0.05, 0.03, 0.14, 0.7), "sky": [Color("#0a0820"), Color("#2a1440")],
+		"foes": ["moth", "jelly", "drip", "eel", "armadillo", "puffer_s", "raider", "drone"], "boss": "puffer",
+		"boss_name": "Starfall", "gear": [], "len": 70.0,
+		"intro": "No harbour at the end of this one. Fly until the hull gives out; every boss you've met comes round again, a little angrier."},
 ]
 
 # Foes: hp, speed, sprite, score sparks, behaviour.

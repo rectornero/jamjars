@@ -392,7 +392,7 @@ func _hangar() -> void:
 		tb.texture_normal = load("res://assets/pilots/%s.jpg" % pid)
 		tb.ignore_texture_size = true
 		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
-		tb.custom_minimum_size = Vector2(72, 72)
+		tb.custom_minimum_size = Vector2(66, 66)
 		tb.tooltip_text = D.PILOTS[pid].name
 		if pid != sel.pilot:
 			tb.modulate = Color(0.55, 0.55, 0.65)
@@ -453,17 +453,20 @@ func _hangar() -> void:
 	for i in D.STAGES.size():
 		var st: Dictionary = D.STAGES[i]
 		var done: bool = save.cleared.has(st.id)
-		var b := _btn("%d  %s%s" % [i + 1, st.name, "  ✓" if done else ""], func(): sel.stage = i; _write_save(); _hangar(), i == sel.stage, 15)
+		var b := _btn("%d %s%s" % [i + 1, st.name, " ✓" if done else ""], func(): sel.stage = i; _write_save(); _hangar(), i == sel.stage, 15)
 		b.disabled = not _stage_open(i)
-		b.custom_minimum_size = Vector2(188, 46)
-		b.tooltip_text = "%s. %s\nFirst clear earns: %s" % [st.where, st.intro, ", ".join(st.gear.map(func(x): return D.GEAR[x].name))]
+		b.custom_minimum_size = Vector2(150, 46)
+		b.tooltip_text = "%s. %s\nFirst clear earns: %s" % [st.where, st.intro, ", ".join(st.gear.map(func(x): return D.GEAR[x].name))] if not st.gear.is_empty() else "%s. %s\nNo gear here, only the logbook." % [st.where, st.intro]
 		var best: Dictionary = save.get("best", {}).get(st.id, {})
 		if not best.is_empty():
-			b.tooltip_text += "\nLogbook best: %d hits taken, %.0f s (%s, flown by %s)" % [best.hits, best.time, D.SHIPS[best.ship].name, D.PILOTS[best.pilot].name.split(",")[0]]
+			if st.get("endless", false):
+				b.tooltip_text += "\nLogbook best: %.0f s, %d bosses (%s, flown by %s)" % [best.time, int(best.get("bosses", 0)), D.SHIPS[best.ship].name, D.PILOTS[best.pilot].name.split(",")[0]]
+			else:
+				b.tooltip_text += "\nLogbook best: %d hits taken, %.0f s (%s, flown by %s)" % [best.hits, best.time, D.SHIPS[best.ship].name, D.PILOTS[best.pilot].name.split(",")[0]]
 		bh.add_child(b)
 	var sp2 := Control.new(); sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bh.add_child(sp2)
 	var go := _btn("LAUNCH", _launch, true, 26)
-	go.custom_minimum_size = Vector2(170, 60)
+	go.custom_minimum_size = Vector2(150, 60)
 	bh.add_child(go)
 	go.grab_focus()
 
@@ -509,7 +512,13 @@ func _on_finished(r: Dictionary) -> void:
 				new_gear.append(g)
 	gacha.add_resource(D.SPARK, int(r.sparks))
 	r["best"] = false
-	if r.cleared:
+	if r.get("endless", false) and not r.retreated:
+		if not save.has("best"): save["best"] = {}
+		var eb: Dictionary = save.best.get(st.id, {})
+		if eb.is_empty() or float(r.time) > float(eb.time):
+			save.best[st.id] = {"hits": int(r.hits), "time": float(r.time), "bosses": int(r.bosses), "ship": String(r.ship), "pilot": String(r.pilot)}
+			r["best"] = true
+	elif r.cleared:
 		if not save.has("best"): save["best"] = {}
 		var b: Dictionary = save.best.get(st.id, {})
 		if b.is_empty() or int(r.hits) < int(b.hits) or (int(r.hits) == int(b.hits) and float(r.time) < float(b.time)):
@@ -537,6 +546,8 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 	var st: Dictionary = D.STAGES[r.stage]
 	var home: bool = r.cleared and int(r.stage) == D.STAGES.size() - 1
 	var stamp := ("HOME AGAIN" if home else "STAR CAUGHT") if r.cleared else ("HEADED HOME" if r.retreated else "ADRIFT")
+	if r.get("endless", false) and not r.retreated:
+		stamp = "STARFALL: %d" % int(r.bosses)
 	v.add_child(_lbl(stamp, 54, GOLD if r.cleared else Color("#ff9a9a"), true))
 	if home:
 		var hl := _lbl("The Contrary ties up at Sonnet's harbour. Aria counts heads, Laura counts Terasparks, Zephir is already asleep. Every stage stays open: fly any of them again, in any ship.", 16, GOLD)
@@ -544,7 +555,10 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 		hl.custom_minimum_size = Vector2(760, 0)
 		v.add_child(hl)
 	if r.get("best", false):
-		v.add_child(_lbl("New best run for this stage: %d hits taken, %.0f s. It's in the logbook (hover the stage in the hangar)." % [r.hits, r.time], 15, SKY))
+		if r.get("endless", false):
+			v.add_child(_lbl("Longest Starfall yet: %.0f s and %d bosses. It's in the logbook (hover the stage in the hangar)." % [r.time, r.bosses], 15, SKY))
+		else:
+			v.add_child(_lbl("New best run for this stage: %d hits taken, %.0f s. It's in the logbook (hover the stage in the hangar)." % [r.hits, r.time], 15, SKY))
 	v.add_child(_lbl("%s · %s · %s" % [st.name, D.SHIPS[r.ship].name, D.PILOTS[pid].name], 18, PAPER))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
