@@ -74,6 +74,9 @@ func _process(delta: float) -> void:
 	if not main.reduced():
 		t += delta
 	var target: float = (g.suspicion / R.CAUGHT_AT) if g != null else 0.0
+	# she watches your hand: hovering a loud card makes her brow twitch a little
+	if g != null and hover >= 0 and _my_turn() and hover < g.hands[R.ME].size():
+		target += minf(0.12, g.eyebrow_for(g.hands[R.ME][hover]) / 150.0)
 	brow = lerpf(brow, target, clampf(delta * (20.0 if main.reduced() else 4.0), 0.0, 1.0))
 	flash_t = maxf(0.0, flash_t - delta)
 	queue_redraw()
@@ -185,8 +188,13 @@ func _play(c: int, gen: int) -> void:
 		finished.emit(g.verdict(ev))
 		return
 	if g.trick_no >= _story_due and g.suspicion < 25.0 and not g.is_over():
-		_story_due += 5 + line_rng.randi_range(0, 2)
-		_say(L.pick(L.STORIES, line_rng))
+		_story_due += 4 + line_rng.randi_range(0, 2)
+		var guest: Array = L.GUESTS.get(ev.get("id", ""), [])
+		if not guest.is_empty() and line_rng.randf() < 0.6:
+			var gl: Array = guest[line_rng.randi_range(0, guest.size() - 1)]
+			_say(L.NAMES.get(gl[0], "") + gl[1], gl[0])
+		else:
+			_say(L.pick(L.STORIES, line_rng))
 	busy = false
 	if g.is_over():
 		if not await _wait(1.2, gen):
@@ -214,6 +222,8 @@ func _react_to_play(before: float) -> void:
 			1: _say(L.pick(L.EYEBROW_1, line_rng)); mood = "flat"
 		if s - before >= 8.0:
 			main.sfx("hm")
+			if ev.get("id", "") == "wed" and line_rng.randf() < 0.5:
+				_say("Teo: Nonna, did you see what they just-  Nonna: I SAW.", "teo")
 	tier = new_tier
 
 
@@ -295,7 +305,7 @@ func _draw() -> void:
 		var hs := mini(main.fs(24), 28)
 		var br := Rect2(350, 20, 420, 140 if hs <= 24 else 150)
 		var inner := A.bubble(self, br, Vector2(300, 170))
-		draw_multiline_string(main.font_hand, inner.position + Vector2(0, hs), line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, hs, 4, K.INK)
+		draw_multiline_string(main.font_hand, inner.position + Vector2(0, hs), line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, hs, 4, K.INK if line_who == "nonna" else K.PURPLE)
 	# first-evening tips
 	if tip_i >= 0:
 		K.halftone_rect(self, Rect2(TIP_RECT.position + Vector2(5, 5), TIP_RECT.size), K.PINK, 0.9, 5)

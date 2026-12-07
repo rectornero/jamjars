@@ -93,3 +93,38 @@ const RESULT := {
 
 static func pick(arr: Array, rng: RandomNumberGenerator) -> String:
 	return arr[rng.randi_range(0, arr.size() - 1)]
+
+
+## Evening guests and twists: lines that only appear on their evening.
+const GUESTS := {
+	"wed": [
+		["teo", "Nonna, I think they're-"],
+		["nonna", "Shush, Teo. Commentators sit quietly."],
+		["teo", "I'm just saying, that card was... interesting."],
+		["teo", "Can I play next? I'd actually try to win."],
+		["nonna", "Teo, if you're bored, dry the glasses."],
+	],
+	"sat": [
+		["pia", "She's very good, your nonna. She told me so herself."],
+		["nonna", "Pia, write it down. I want a record."],
+		["pia", "In my day we let our grandparents win. Openly. It was polite."],
+		["nonna", "Pia cheats at Scopa. Watch your pockets, tesoro."],
+		["pia", "Ines, your eyebrow is doing the thing."],
+	],
+	"sun": [
+		["nonna", "Eighty-one candles. The fire brigade has been notified."],
+		["nonna", "Best present? A real game. Remember that."],
+		["nonna", "Your aunt sent a card. Printed. Not even her handwriting."],
+	],
+	"fri": [
+		["nonna", "These cards are slippery tonight. Somebody waxed them."],
+		["nonna", "Which one did I play? ...Never mind, I know which one."],
+	],
+	"thu": [
+		["nonna", "The cardigan has never lost. Not to your grandfather, not to the priest."],
+	],
+	"mon": [
+		["nonna", "Is that a King or a Knight? ...It's a King. I knew that."],
+	],
+}
+const NAMES := {"nonna": "", "teo": "Teo: ", "pia": "Pia: "}

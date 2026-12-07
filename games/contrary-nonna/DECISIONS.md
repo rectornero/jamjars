@@ -24,6 +24,8 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 - Sim v0.2 (tests/sim.gd, 200 evenings each): honest play wins ~57% of evenings. The "good grandchild" bot: Perfect 7-17%, Lovely 15-29%, Caught 0-1%, still wins 32-43% (the deal decides a lot; a human with hints should do better). A brazen bot (gives everything away) is caught 65-96% (Monday 23%, glasses off). Tune after Nero plays.
 - *provisional, v0.2:* the result screen names the loudest moment (the play that raised her eyebrow most), so players learn what she notices. First-ever evening shows 3 click-through tips.
 
+- *provisional, v0.3:* her brow twitches a little (up to 12%) while you hover a card that would raise it: a readable tell, on top of the hint text. Guests get their own lines on their evenings (Teo, Pia), shown in purple with their name.
+
 ## Free gacha (from the kit)
 
 - *provisional:* pull resource **Biscuits**, per finished evening only: Perfect 10, Lovely 7, Draw 5, Too easy 3, You won 2, Caught 1. Ghost evenings give none. Never per day, streak or login.
@@ -45,4 +47,4 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 - [x] Settings honoured: text size, reduce motion, high contrast, volume, hints; rarity readable without colour (kit shapes)
 - [x] DECISIONS, LICENSES, DEVLOG; sync_kit --check passes
 - [x] Scope focused
-- [ ] Hosting: not yet (itch.io or Cloudflare Pages when Nero says)
+- [ ] Hosting: not yet (itch.io or Cloudflare Pages when Nero says). A web build exists from v0.3 (38 MB wasm, too big for an Artifact page's 32 MB file limit).

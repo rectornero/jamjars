@@ -328,8 +328,12 @@ static func nonna(ci: CanvasItem, c: Vector2, s: float, brow: float, mood: Strin
 	var eye_l := head + Vector2(-22, -6) * s
 	var eye_r := head + Vector2(22, -6) * s
 	var narrow := clampf(brow * 1.2, 0.0, 0.8)
+	var blink := fmod(t, 4.7) < 0.13 and t > 0.0
 	if mood == "shock":
 		ci.draw_circle(eye_l, 6 * s, K.INK); ci.draw_circle(eye_r, 6 * s, K.INK)
+	elif blink:
+		ci.draw_line(eye_l + Vector2(-5, 0) * s, eye_l + Vector2(5, 0) * s, K.INK, 2.5 * s)
+		ci.draw_line(eye_r + Vector2(-5, 0) * s, eye_r + Vector2(5, 0) * s, K.INK, 2.5 * s)
 	else:
 		ci.draw_circle(eye_l, 4.5 * s, K.INK)
 		# the right eye narrows as she gets suspicious
