@@ -334,9 +334,12 @@ func _build_ledger() -> void:
 			var stamp := "★ kindly" if r >= n else "%d/%d" % [r, n]
 			_label(root, stamp, Rect2(1060, y + 2, 140, 34), 20, true, I.CRIMSON if r >= n else I.INK_SOFT)
 	_label(root, "Every day is open. The yellow one is next in Laura's order.", Rect2(118, 656, 560, 28), 15, false, I.INK_SOFT)
-	_btn(root, "Free counter: 3", Vector2(780, 650), func(): free_n = 3; _start_free(), "chip", 16)
-	_btn(root, "4", Vector2(950, 650), func(): free_n = 4; _start_free(), "chip", 16)
-	_btn(root, "5 requests", Vector2(1000, 650), func(): free_n = 5; _start_free(), "chip", 16)
+	var fl := _label(root, "Free counter, a fresh page of", Rect2(540, 652, 280, 30), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var fx := fl.position.x + fl.size.x + 10
+	for k in [3, 4, 5]:
+		var nn: int = k
+		var fb = _btn(root, "%d requests" % nn, Vector2(fx, 648), func(): free_n = nn; _start_free(), "chip", 16)
+		fx += fb.size.x + 8
 
 
 # --- The Desk ---------------------------------------------------------------------------------
