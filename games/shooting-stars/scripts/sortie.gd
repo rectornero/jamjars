@@ -208,7 +208,7 @@ func _move_player(dt: float) -> void:
 		v = Vector2(1, v.y * 0.3)
 		spd *= 2.4
 	pos += v * spd * dt
-	pos.x = clampf(pos.x, 50, W - 60)
+	pos.x = clampf(pos.x, 90.0 if ship_id == "contrary" else 60.0, W - 60)
 	pos.y = clampf(pos.y, TOP + 30, H - 30)
 	hist_cd -= dt
 	if hist_cd <= 0.0:
@@ -767,6 +767,9 @@ func _update_pickups(dt: float) -> void:
 		var d: float = k.p.distance_to(pos)
 		if d < reach or boss_dead_t >= 0.0:
 			k.v = k.v.lerp((pos - k.p).normalized() * 700.0, minf(1.0, dt * 6.0))
+		elif k.t > 1.2:
+			# Loose Terasparks drift your way after a moment (drones can still beat you to them).
+			k.v = k.v.lerp((pos - k.p).normalized() * 230.0, minf(1.0, dt * 2.0))
 		else:
 			k.v = k.v.lerp(Vector2(-90, 0), dt)
 		k.p += k.v * dt

@@ -86,3 +86,8 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 
 ## v0.10 (2026-12-07 16:42 UTC)
 - **Tithe drones** (JJ-only Megistus foe, code-drawn black-and-gold diamonds) in Gold on the Water and The Long Way Home. They fly to loose Terasparks and take them, showing a +N count. Shoot one and it pays back double what it took ("Refund!"). If it escapes, its takings show on the result as paid to Megistus. It gives the player a reason to chase, and it fits the canon joke that gold is Megistus property. Sparks per run on stage 3 went from about 110 to 100-200, which is fine at 15 a pull.
+
+## v0.11 (2026-12-07 16:45 UTC)
+- Loose Terasparks now drift toward you after 1.2 s, so fewer are lost off-screen and the drones have something to race you for. Sparks per sortie are about 115-170.
+- Every pilot gets their own result line for a clear and for a loss (JJ-only lines, gentle, in the canon voices), and the extra crew cheer never repeats the pilot.
+- The player ship can't slide half off the left edge.

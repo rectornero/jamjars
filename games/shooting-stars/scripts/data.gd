@@ -174,6 +174,20 @@ const BOSSES := {
 	"meter": {"tex": "meter", "hp": 380.0, "scale": 1.4, "pattern": "tally"},
 }
 
+# The pilot's own word on the result screen (JJ-only lines).
+const PILOT_RESULT := {
+	"nero": {"clear": "Nero: Good flying, everyone. Even the ones we shot at.", "lost": "Nero: We'll go back. Nobody's mad. Well, Laura is a bit."},
+	"laura": {"clear": "Laura: Logged, of course. Under budget, of course.", "lost": "Laura: Logged. Losses noted. Plan B is already on page two."},
+	"charlotte": {"clear": "Charlotte: Hmph. It was a small fire. A tidy one.", "lost": "Charlotte: I wasn't trying. Next time I'll try."},
+	"zephir": {"clear": "Zephir: Done? Good. Nap.", "lost": "Zephir: Let me rewind that. ...No? Fine. Nap first."},
+	"aria": {"clear": "Aria: Everyone's back! I'll put the kettle on.", "lost": "Aria: You're home, that's the part that counts. Tea?"},
+	"mara": {"clear": "Mara: That was the best one! Can we do it again but faster?", "lost": "Mara: I bounced off it. I'll bounce harder."},
+	"matilda": {"clear": "Matilda: Clean entry, clean exit. Just like a patrol route.", "lost": "Matilda: I know their pattern now. We'll get through."},
+	"lucene": {"clear": "Lucene: Every note landed. I wrote them down first.", "lost": "Lucene: I'll rewrite the score. The middle part was wrong."},
+	"wilhelm": {"clear": "Wilhelm: Wall held. Sorry if it was loud.", "lost": "Wilhelm: Sorry. That one's on me."},
+	"martin": {"clear": "Martin: A blessed flight, and only one biscuit lost.", "lost": "Martin: Spiritually, we won. Biscuit?"},
+}
+
 const CREW_CHEERS := {
 	"clear": ["Laura: That came in under budget. I'm writing that down.", "Aria: I made barley. I made too much barley.",
 		"Zephir: Wake me for the next one. Or don't.", "Mara: Again! Can we go again?", "Charlotte: I wasn't worried. I was warm."],

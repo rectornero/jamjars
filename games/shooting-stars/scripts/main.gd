@@ -560,7 +560,12 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 	hv.add_child(_lbl("+%d Terasparks: %d foes, %d hits taken%s" % [r.sparks, r.kills, r.hits, (", %d paid to Megistus" % r.lost) if r.lost > 0 else ""], 20, SKY))
 	hv.add_child(_lbl("That's %d pulls' worth at the dock, or save up to Take a ship directly." % int(gacha.balance(D.SPARK) / D.PULL_COST), 15, PAPER))
 	var lines: Array = D.CREW_CHEERS["clear" if r.cleared else "lost"]
-	hv.add_child(_lbl(lines[randi() % lines.size()], 16, Color(1, 1, 1, 0.8)))
+	if D.PILOT_RESULT.has(pid):
+		hv.add_child(_lbl(D.PILOT_RESULT[pid]["clear" if r.cleared else "lost"], 16, Color(1, 1, 1, 0.9)))
+	var who: String = String(D.PILOTS[pid].name).split(",")[0]
+	var others := lines.filter(func(x): return not String(x).begins_with(who + ":"))
+	if not others.is_empty():
+		hv.add_child(_lbl(others[randi() % others.size()], 14, Color(1, 1, 1, 0.65)))
 	for g in new_gear:
 		hv.add_child(_lbl("New gear: %s (%s). %s" % [D.GEAR[g].name, D.GEAR[g].from, D.GEAR[g].desc], 15, GOLD))
 	var card := "Contrary Quest: Shooting Stars · %s · %s · %s with %s · %d Terasparks · %d hits taken · %.0f s" % [
