@@ -450,7 +450,7 @@ func _hangar() -> void:
 		var done: bool = save.cleared.has(st.id)
 		var b := _btn("%d  %s%s" % [i + 1, st.name, "  ✓" if done else ""], func(): sel.stage = i; _write_save(); _hangar(), i == sel.stage, 15)
 		b.disabled = not _stage_open(i)
-		b.custom_minimum_size = Vector2(220, 46)
+		b.custom_minimum_size = Vector2(188, 46)
 		b.tooltip_text = "%s. %s\nFirst clear earns: %s" % [st.where, st.intro, ", ".join(st.gear.map(func(x): return D.GEAR[x].name))]
 		bh.add_child(b)
 	var sp2 := Control.new(); sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bh.add_child(sp2)

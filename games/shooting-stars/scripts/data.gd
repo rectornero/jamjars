@@ -117,6 +117,8 @@ const GEAR := {
 	"gold_contract": {"name": "Gold Contract", "from": "Megistus", "desc": "A gold shield takes the first hit of every stage. Megistus keeps a quarter of that stage's Terasparks."},
 	"vault_keys": {"name": "Vault Keys", "from": "Matilda", "desc": "Terasparks fly to you from twice as far."},
 	"big_wrench": {"name": "Big Wrench", "from": "Mara", "desc": "Mends 1 hull after 12 s without a hit (once a stage)."},
+	"spare_biscuit": {"name": "Spare Biscuit", "from": "Martin", "desc": "Every stage starts with your special half full."},
+	"pocket_star": {"name": "Pocket Star", "from": "Nero", "desc": "A second sleeping star drifts by in every stage."},
 }
 
 const STAGES := [
@@ -136,6 +138,10 @@ const STAGES := [
 		"bg": "gardens", "no_bg1": true, "veil": Color(0.1, 0.04, 0.02, 0.72), "sky": [Color("#160a22"), Color("#4a2a10")], "foes": ["eel", "puffer_s", "moth", "drip"], "boss": "leech",
 		"boss_name": "Something that drinks the light", "gear": ["vault_keys", "big_wrench"], "len": 85.0,
 		"intro": "The Creep is close here. The gold on every creature is brighter, and hungrier."},
+	{"id": "homeward", "name": "The Long Way Home", "where": "back across the Ocean, toward Sonnet's lights",
+		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider"], "boss": "meter",
+		"boss_name": "The Tally Engine", "gear": ["spare_biscuit", "pocket_star"], "len": 75.0,
+		"intro": "Everything you met out here wants one more word with you. Something has been counting."},
 ]
 
 # Foes: hp, speed, sprite, score sparks, behaviour.
@@ -154,6 +160,7 @@ const BOSSES := {
 	"forge_vault": {"tex": "forge_vault", "hp": 280.0, "scale": 0.9, "pattern": "fans"},
 	"flagship": {"tex": "", "hp": 420.0, "scale": 1.0, "pattern": "contract"},
 	"leech": {"tex": "leech", "hp": 420.0, "scale": 0.9, "pattern": "drain"},
+	"meter": {"tex": "meter", "hp": 380.0, "scale": 1.4, "pattern": "tally"},
 }
 
 const CREW_CHEERS := {

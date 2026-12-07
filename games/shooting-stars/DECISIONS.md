@@ -65,3 +65,9 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - [x] DECISIONS, LICENSES and DEVLOG up to date
 - [x] Scope focused
 - [ ] Hosting: not yet (itch.io or Cloudflare Pages, free)
+
+## v0.6 (2026-12-07 16:31 UTC)
+- **Fifth stage, "The Long Way Home"** (JJ-only): the flight back to Sonnet's harbour at dusk, reusing the harbour backdrop with a plum veil. Boss: **The Tally Engine** (the Starchasers `meter` creature, already on the register as SS-012). It counts: 1, 2, 3 aimed shots, then a ring with a gap, again; past 60% damage it drops drips. First clear gives two new gear: **Spare Biscuit** (Martin: specials start half full) and **Pocket Star** (Nero: a second sleeping star per stage).
+- **Sleeping stars** (the Starchasers `sleeping_star` creature): one drifts by in every stage at 45% of the way. It is never an enemy and can't be shot. Fly close and it wakes, adds 50 to the special and drops 6 Terasparks. A friendly, optional thing to steer for, not a timer.
+- Foe HP and speed scaling stop at the fourth stage's level, so the last stage is hard through its boss, not through bullet sponges. Bot clear rate on stage 5: about 58% (stage 4: about 83%). Gentle mode still applies.
+- Juice: a shockwave ring on every kill, a light shake on kills, and six chained bursts when a boss falls. Shake stays off with Reduce motion.

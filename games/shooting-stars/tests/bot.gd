@@ -15,7 +15,7 @@ func _initialize() -> void:
 	if args.get("ships", "") == "all": ships = D.SHIPS.keys()
 	var pilots: Array = Array(args.get("pilots", "nero").split(","))
 	if args.get("pilots", "") == "all": pilots = D.PILOT_ORDER
-	var stages: Array = [0, 1, 2, 3] if args.get("stage", "all") == "all" else [int(args.stage)]
+	var stages: Array = range(D.STAGES.size()) if args.get("stage", "all") == "all" else [int(args.stage)]
 	var gentle: bool = args.get("gentle", "0") == "1"
 	var t0 := Time.get_ticks_msec()
 	for st in stages:

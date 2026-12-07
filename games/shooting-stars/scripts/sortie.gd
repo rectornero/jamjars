@@ -62,6 +62,10 @@ var stars: Array = []
 var sheets: Array = []
 var zones: Array = []
 var floaters: Array = []
+var rings: Array = []      # shockwaves (juice)
+var booms: Array = []      # delayed boss-death bursts
+var napstars: Array = []   # sleeping stars to wake
+var nap_due: Array = []
 var spawn_cd := 1.2
 var sparks := 0
 var sparks_lost := 0
@@ -98,7 +102,7 @@ func _ready() -> void:
 	max_hull = int(ship.hull) + (1 if gear.has("heart_lantern") else 0) + (2 if gentle else 0)
 	hull = max_hull
 	gold_shield = 1 if gear.has("gold_contract") else 0
-	for n in ["moth", "jelly", "drip", "eel", "armadillo", "puffer", "forge_vault", "leech", "megi_commander"]:
+	for n in ["moth", "jelly", "drip", "eel", "armadillo", "puffer", "forge_vault", "leech", "megi_commander", "meter", "sleeping_star"]:
 		var path := "res://assets/enemies/%s.png" % n
 		if ResourceLoader.exists(path):
 			tex[n] = load(path)
@@ -110,6 +114,11 @@ func _ready() -> void:
 		stars.append({"p": Vector2(rng.randf() * W, TOP + rng.randf() * (H - TOP)), "z": rng.randf_range(0.2, 1.0)})
 	for i in 5:
 		sheets.append({"x": rng.randf() * W, "w": rng.randf_range(30, 90), "a": rng.randf_range(0.04, 0.1), "s": rng.randf_range(10, 30)})
+	if gear.has("spare_biscuit"):
+		charge = 50.0
+	nap_due = [0.45]
+	if gear.has("pocket_star"):
+		nap_due.append(0.8)
 	banner_txt = "%s\n%s" % [stage.name, stage.intro]
 	if stage_idx == 0:
 		banner_txt += "\nMove: arrows, WASD or stick. Guns fire on their own. Special: Space when the bar is full."
@@ -168,6 +177,7 @@ func _process(dt: float) -> void:
 	_update_pickups(dt)
 	_update_parts(dt)
 	_update_zones(dt)
+	_update_naps(dt)
 	_timers(dt)
 	if boss_dead_t >= 0.0 and t - boss_dead_t > 2.2:
 		_end(true)
@@ -432,7 +442,7 @@ func _spawn(dt: float) -> void:
 
 func _foe(kind: String, p: Vector2, extra := {}) -> Dictionary:
 	var d: Dictionary = D.FOES[kind]
-	var hp: float = d.hp * (0.8 if gentle else 1.0) * (1.0 + stage_idx * 0.15)
+	var hp: float = d.hp * (0.8 if gentle else 1.0) * (1.0 + mini(stage_idx, 3) * 0.15)
 	var f := {"kind": kind, "p": p, "y0": p.y, "hp": hp, "max": hp, "t": 0.0, "r": d.r, "boss": false, "ally": false, "ally_t": 0.0,
 		"shoot_t": rng.randf_range(0.6, 1.6), "sparks": d.sparks, "hitflash": 0.0}
 	f.merge(extra, true)
@@ -479,7 +489,7 @@ func _update_foes(dt: float) -> void:
 			_boss_step(f, dt, nspd)
 			continue
 		var d: Dictionary = D.FOES[f.kind]
-		var spd: float = d.spd * (1.0 + stage_idx * 0.08)
+		var spd: float = d.spd * (1.0 + mini(stage_idx, 3) * 0.08)
 		match d.move:
 			"sine":
 				f.p.x -= spd * dt
@@ -545,6 +555,18 @@ func _boss_step(f: Dictionary, dt: float, nspd: float) -> void:
 					var a: float = f.t * 2.2 + i * TAU / 3.0
 					_enemy_bullet(f.p, Vector2.from_angle(a) * 200.0 * nspd, Color("#c48bff"))
 				f.shoot_t = lerpf(0.28, 0.16, rage) * slow
+			"tally":
+				# Counts up: 1, 2, 3 aimed shots, then a ring with a gap, then again.
+				var c: int = int(f.get("count", 0)) % 4
+				f["count"] = c + 1
+				if c < 3:
+					_aimed(f.p + Vector2(-80, 20), 240.0 * nspd, c + 1)
+					f.shoot_t = lerpf(0.7, 0.45, rage) * slow
+				else:
+					_ring(f.p, 14 + int(rage * 6), 150.0 * nspd, f.t)
+					f.shoot_t = lerpf(1.4, 1.0, rage) * slow
+					if rage > 0.6:
+						_foe("drip", f.p + Vector2(-40, 60))
 	if b.pattern == "contract":
 		f.summon_t -= dt
 		if f.summon_t <= 0.0:
@@ -592,6 +614,12 @@ func _damage(f: Dictionary, amt: float) -> void:
 		for i in (14 if not f.boss else 80):
 			_part(f.p, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(60, 340), Color("#ffd36b") if i % 2 == 0 else Color("#c9a6ff"), 0.7, 4.0)
 		_sfx("pop" if not f.boss else "boss_down")
+		rings.append({"p": f.p, "t": 0.0, "max": 70.0 if not f.boss else 320.0, "life": 0.35 if not f.boss else 0.9, "col": Color("#ffd36b")})
+		if not f.boss:
+			shake = maxf(shake, 2.5)
+		else:
+			for i in 6:
+				booms.append({"at": t + 0.15 * (i + 1), "p": f.p + Vector2(rng.randf_range(-110, 110), rng.randf_range(-80, 80))})
 		if f.boss:
 			boss_dead_t = t
 			banner_txt = "STAR CAUGHT\n%s is down. Terasparks are flying to you." % String(stage.boss_name)
@@ -730,10 +758,41 @@ func _update_parts(dt: float) -> void:
 		p.p += p.v * dt
 		p.v *= 0.94
 	parts = parts.filter(func(x): return x.life > 0.0)
+	for r in rings:
+		r.t += dt
+	rings = rings.filter(func(x): return x.t < x.life)
+	for b in booms:
+		if t >= b.at and not b.get("done", false):
+			b["done"] = true
+			shake = maxf(shake, 8.0)
+			_sfx("pop")
+			rings.append({"p": b.p, "t": 0.0, "max": 120.0, "life": 0.45, "col": Color("#c9a6ff")})
+			for i in 18:
+				_part(b.p, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(80, 300), Color("#ffd36b") if i % 3 else Color("#ffffff"), 0.6, 4.0)
+	booms = booms.filter(func(x): return not x.get("done", false))
 	for fl in floaters:
 		fl.life -= dt
 		fl.p.y -= 30.0 * dt
 	floaters = floaters.filter(func(x): return x.life > 0.0)
+
+
+func _update_naps(dt: float) -> void:
+	# Sleeping stars: friendly, never shot. Fly into one and it wakes up and helps.
+	if not nap_due.is_empty() and not boss_on and t >= float(stage.len) * float(nap_due[0]):
+		nap_due.pop_front()
+		napstars.append({"p": Vector2(W + 60, rng.randf_range(TOP + 90, H - 90)), "t": 0.0})
+	for n in napstars:
+		n.t += dt
+		n.p.x -= 70.0 * dt
+		if n.p.distance_to(pos) < 60.0:
+			n["woke"] = true
+			charge = minf(100.0, charge + 50.0)
+			for i in 6:
+				pickups.append({"p": n.p + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)), "v": Vector2(rng.randf_range(-80, 80), rng.randf_range(-120, 120)), "t": 0.0})
+			rings.append({"p": n.p, "t": 0.0, "max": 140.0, "life": 0.6, "col": Color("#fff2a8")})
+			_float(n.p + Vector2(-90, -50), "A sleeping star wakes, yawns, and helps. Special +50", Color("#fff2a8"), 2.2)
+			_sfx("spark")
+	napstars = napstars.filter(func(x): return not x.get("woke", false) and x.p.x > -80)
 
 
 func _part(p: Vector2, v: Vector2, col: Color, life: float, size: float) -> void:
@@ -798,6 +857,20 @@ func _draw() -> void:
 	# Foes.
 	for f in foes:
 		_draw_foe(f)
+	# Sleeping stars.
+	for n in napstars:
+		var bob := Vector2(0, sin(n.t * 1.6) * 6.0)
+		draw_circle(n.p + bob, 52.0 + sin(n.t * 3.0) * 4.0, Color(1.0, 0.95, 0.6, 0.16))
+		if tex.has("sleeping_star"):
+			var st: Texture2D = tex.sleeping_star
+			draw_texture_rect(st, Rect2(n.p + bob - st.get_size() * 0.5, st.get_size()), false)
+		draw_string(font, n.p + bob + Vector2(-46, 66), "fly close to wake", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#fff2a8"))
+	# Shockwaves.
+	for r in rings:
+		var k: float = r.t / r.life
+		var rc: Color = r.col
+		rc.a = 1.0 - k
+		draw_arc(r.p, lerpf(8.0, r.max, k), 0, TAU, 40, rc, 3.0 * (1.0 - k) + 1.0)
 	# Player.
 	if not (invuln > 0.0 and int(t * 20) % 2 == 0 and wall_t <= 0.0):
 		if ship_id == "contrary":

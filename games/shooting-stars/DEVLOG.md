@@ -4,3 +4,4 @@
 - 2026-12-07 15:55 UTC, v0.3: Rescue Call themed in the Contrary's plum and gold (code-drawn cards, sigils, panels, buttons, title plate on the dock).
 - 2026-12-07 15:53 UTC, v0.4: red hurt flash (off with reduce motion), STAR CAUGHT banner when a boss falls.
 - 2026-12-07 15:52 UTC, v0.5: the Megistus flagship boss is now its own drawing: black and gold hull, three crowns, gun decks, shield arc, commander aboard.
+- 2026-12-07 16:31 UTC, v0.6: fifth stage The Long Way Home with the Tally Engine, sleeping stars to wake, two new gear (Spare Biscuit, Pocket Star), kill shockwaves and boss chain explosions.
