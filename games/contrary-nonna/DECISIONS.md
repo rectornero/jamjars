@@ -53,3 +53,4 @@ Every call, newest at the bottom of its section. Mark who made it: **Nero** (fin
 - [x] Scope focused
 - [ ] Hosting: not yet (itch.io or Cloudflare Pages when Nero says). A web build exists from v0.3 (38 MB wasm, too big for an Artifact page's 32 MB file limit).
 - 2026-12-07 v0.4.1 (Claude's call): guests get their own small bubble at the bottom left instead of sharing Nonna's, so her line and theirs can both be read; their bubble clears after two tricks. Guests only react, they never change the eyebrow or the score.
+- 2026-12-07 v0.4.3 (Claude's call): a perfect week puts an UNDEFEATED sash on Nonna on the title screen. It is earned only, never sold or pulled, and changes nothing in play. Guests "ooh" (code-made sound) when you hand her something big and grin when you take a big trick yourself.

@@ -77,5 +77,11 @@ func _run() -> void:
 		main.show_screen("table", E.EVENINGS[idx])
 		await create_timer(0.3).timeout
 		await _snap("table-" + E.EVENINGS[idx].id)
+	var keep: Dictionary = main.save.week.duplicate()
+	for e0 in E.EVENINGS:
+		main.save.week[e0.id] = "perfect"
+	main.show_screen("title")
+	await _snap("title-perfect-week")
+	main.save.week = keep
 	main.set_pref("speed", 1.0)
 	quit()

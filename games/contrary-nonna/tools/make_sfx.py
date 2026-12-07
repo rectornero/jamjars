@@ -43,4 +43,13 @@ for i in range(int(SR * 0.45)):
     hm.append(math.sin(2 * math.pi * f * t) * 0.35 * min(1, t / 0.03) * (1 if t < 0.35 else max(0, (0.45 - t) / 0.1)) * (0.6 + 0.4 * math.sin(2 * math.pi * 6 * t)))
 write("hm", hm)
 write("gasp", mix(noise_burst(0.4, 0.15, 0.3, 0.5), tone([440, 554, 659], 0.5, 0.2, 0.25)))
+# "ooh": a guest's rising "oooh" when you hand Nonna something big
+ooh = []
+ph = 0.0
+for i in range(int(SR * 0.5)):
+    t = i / SR; f = 260 + 260 * min(1, t / 0.3) + 8 * math.sin(2 * math.pi * 7 * t)
+    ph += 2 * math.pi * f / SR
+    amp = 0.3 * min(1, t / 0.04) * (1 if t < 0.38 else max(0, (0.5 - t) / 0.12))
+    ooh.append((math.sin(ph) + 0.35 * math.sin(2 * ph) + 0.15 * math.sin(3 * ph)) / 1.5 * amp)
+write("ooh", ooh)
 print("sfx written to", OUT)

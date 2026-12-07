@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.4.2"
+const VERSION := "0.4.3"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -51,7 +51,7 @@ func _ready() -> void:
 	for b in BN.banners():
 		gacha.add_banner(b)
 	gacha.from_dict(save.get("gacha", {}))
-	for k in ["card", "sweep", "hm", "gasp", "stamp", "tin", "click"]:
+	for k in ["card", "sweep", "hm", "gasp", "stamp", "tin", "click", "ooh"]:
 		var p := "res://assets/sfx/%s.wav" % k
 		if ResourceLoader.exists(p):
 			_sfx[k] = load(p)
@@ -263,6 +263,8 @@ func _draw() -> void:
 	match screen:
 		"title":
 			A.nonna(self, Vector2(930, 430), 1.35, 0.15 + 0.15 * sin(t * 0.7), "smile", true, t)
+			if _perfect_week():
+				_sash(Vector2(930, 430), 1.35)
 			K.headline(self, font_title, Vector2(60, 150), "Contrary Nonna", fs(92), K.BLUE, K.PINK)
 			K.headline(self, font_title, Vector2(66, 214), "Let Her Win", fs(48), K.PINK, K.BLUE)
 			A.teacup(self, Vector2(1150, 640), equipped("cup"), t, not reduced())
@@ -381,6 +383,26 @@ func _week() -> void:
 	paper.custom_minimum_size = Vector2(200, 0)
 	back.add_child(paper)
 	_lbl(paper, note, 21, font_hand, K.INK, false)
+
+
+func _perfect_week() -> bool:
+	for e0 in E.EVENINGS:
+		if save.week.get(e0.id, "") != "perfect":
+			return false
+	return true
+
+
+func _sash(c: Vector2, s: float) -> void:
+	# after a perfect week she wears a sash she made herself
+	var a := c + Vector2(-78, 52) * s
+	var b := c + Vector2(96, 132) * s
+	var n := (b - a).normalized().orthogonal() * 16.0 * s
+	var band := PackedVector2Array([a - n, b - n, b + n, a + n])
+	K.two_ink(self, band, K.YELLOW, K.PINK)
+	K.outline(self, band, K.BLUE, 2.0)
+	draw_set_transform((a + b) * 0.5, (b - a).angle(), Vector2.ONE)
+	draw_string(font_bold, Vector2(-110, 7) * s / 1.35, "UNDEFEATED", HORIZONTAL_ALIGNMENT_CENTER, 220 * s / 1.35, fs(17), K.BLUE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _stamp_word(id: String) -> String:

@@ -172,6 +172,8 @@ func _play(c: int, gen: int) -> void:
 	var pts: int = rec.points
 	if rec.winner == R.ME:
 		trick_flash = "+%d to you" % pts if pts > 0 else "your trick"
+		if pts >= 10 and _gmood() == "":
+			_guest_react("grin")   # the guest enjoys seeing Nonna lose a big one
 		if g.suspicion < 30.0:
 			mood = "flat"
 			if pts >= 10 or line_rng.randf() < 0.5:
@@ -257,6 +259,7 @@ func _react_to_play(before: float) -> void:
 			main.sfx("hm")
 			if ev.get("id", "") in ["wed", "sat"]:
 				_guest_react("gasp")
+				main.sfx("ooh")
 			if ev.get("id", "") == "wed" and line_rng.randf() < 0.5:
 				_say("Nonna, did you see what they just-", "teo")
 				_say("I SAW.")
