@@ -71,3 +71,7 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 - **Sleeping stars** (the Starchasers `sleeping_star` creature): one drifts by in every stage at 45% of the way. It is never an enemy and can't be shot. Fly close and it wakes, adds 50 to the special and drops 6 Terasparks. A friendly, optional thing to steer for, not a timer.
 - Foe HP and speed scaling stop at the fourth stage's level, so the last stage is hard through its boss, not through bullet sponges. Bot clear rate on stage 5: about 58% (stage 4: about 83%). Gentle mode still applies.
 - Juice: a shockwave ring on every kill, a light shake on kills, and six chained bursts when a boss falls. Shake stays off with Reduce motion.
+
+## v0.7 (2026-12-07 16:34 UTC)
+- **HOME AGAIN**: clearing the fifth stage shows its own ending card (the crew docks at Sonnet). Every stage stays open afterwards.
+- **Logbook**: each stage keeps your best clear (fewest hits, then fastest), with ship and pilot, shown when you hover the stage in the hangar. A record to chase, with no reward attached and no time limit.

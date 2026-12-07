@@ -452,6 +452,9 @@ func _hangar() -> void:
 		b.disabled = not _stage_open(i)
 		b.custom_minimum_size = Vector2(188, 46)
 		b.tooltip_text = "%s. %s\nFirst clear earns: %s" % [st.where, st.intro, ", ".join(st.gear.map(func(x): return D.GEAR[x].name))]
+		var best: Dictionary = save.get("best", {}).get(st.id, {})
+		if not best.is_empty():
+			b.tooltip_text += "\nLogbook best: %d hits taken, %.0f s (%s, flown by %s)" % [best.hits, best.time, D.SHIPS[best.ship].name, D.PILOTS[best.pilot].name.split(",")[0]]
 		bh.add_child(b)
 	var sp2 := Control.new(); sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bh.add_child(sp2)
 	var go := _btn("LAUNCH", _launch, true, 26)
@@ -500,6 +503,13 @@ func _on_finished(r: Dictionary) -> void:
 				save.gear.append(g)
 				new_gear.append(g)
 	gacha.add_resource(D.SPARK, int(r.sparks))
+	r["best"] = false
+	if r.cleared:
+		if not save.has("best"): save["best"] = {}
+		var b: Dictionary = save.best.get(st.id, {})
+		if b.is_empty() or int(r.hits) < int(b.hits) or (int(r.hits) == int(b.hits) and float(r.time) < float(b.time)):
+			save.best[st.id] = {"hits": int(r.hits), "time": float(r.time), "ship": String(r.ship), "pilot": String(r.pilot)}
+			r["best"] = not b.is_empty()
 	save.earned_total = int(save.get("earned_total", 0)) + int(r.sparks)
 	if r.cleared and first and sel.stage < D.STAGES.size() - 1:
 		sel.stage += 1
@@ -528,6 +538,8 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hl.custom_minimum_size = Vector2(760, 0)
 		v.add_child(hl)
+	if r.get("best", false):
+		v.add_child(_lbl("New best run for this stage: %d hits taken, %.0f s. It's in the logbook (hover the stage in the hangar)." % [r.hits, r.time], 15, SKY))
 	v.add_child(_lbl("%s · %s · %s" % [st.name, D.SHIPS[r.ship].name, D.PILOTS[pid].name], 18, PAPER))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
