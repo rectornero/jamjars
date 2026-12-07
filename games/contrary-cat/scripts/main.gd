@@ -547,7 +547,51 @@ func _draw_house() -> void:
 				continue
 			var room := House.room_of(p)
 			var cols: Array = ROOM_FLOOR.get(room, [Color("#efe3d3"), Color("#e6d8c6")])
-			draw_rect(r, cols[(x + y) % 2])
+			match room:
+				"living", "study":
+					# wooden planks
+					draw_rect(r, cols[0])
+					draw_line(r.position + Vector2(0, 14), r.position + Vector2(TILE, 14), cols[1].darkened(0.04), 1)
+					draw_line(r.position + Vector2(0, 28), r.position + Vector2(TILE, 28), cols[1].darkened(0.04), 1)
+					var jx := float((x * 17 + y * 7) % TILE)
+					draw_line(r.position + Vector2(jx, 0), r.position + Vector2(jx, 14), cols[1].darkened(0.06), 1)
+				"bedroom":
+					draw_rect(r, cols[0])
+					for i in 3:
+						draw_circle(r.position + Vector2(8 + ((x + i * 5) % 4) * 9, 8 + i * 12), 1.2, cols[1].darkened(0.05))
+				_:
+					draw_rect(r, cols[(x + y) % 2])
+	# walls: a wall with floor below it shows its face (wallpaper of the room below, baseboard, a frame now and then)
+	for y in D.H:
+		for x in D.W:
+			var p := Vector2i(x, y)
+			if House.ch(p) != "#":
+				continue
+			var r := _r(p)
+			var below := p + Vector2i.DOWN
+			var room := House.room_of(below)
+			if House.ch(below) != "#" and room != "" and House.ch(below) != "=" and House.ch(below) != "d":
+				var paper: Color = {"kitchen": Color("#cfe7d8"), "living": Color("#f1cdb9"), "bedroom": Color("#d9c6ea"), "study": Color("#cde3d6"), "hall": Color("#ead9c0")}[room]
+				draw_rect(r, paper)
+				for i in 3:
+					draw_line(r.position + Vector2(7 + i * 14, 0), r.position + Vector2(7 + i * 14, TILE - 8), paper.darkened(0.06), 3)
+				draw_rect(Rect2(r.position, Vector2(TILE, 5)), Color("#3a2a44"))
+				draw_rect(Rect2(r.position + Vector2(0, TILE - 8), Vector2(TILE, 8)), Color("#fbf6ee"))
+				draw_line(r.position + Vector2(0, TILE - 8), r.position + Vector2(TILE, TILE - 8), ink, 1)
+				var hsh := (x * 31 + y * 17) % 7
+				if hsh == 0 and House.ch(below) == ".":
+					var fr := Rect2(r.position + Vector2(10, 9), Vector2(22, 18))
+					draw_rect(fr, Color("#fff8e6"))
+					draw_rect(fr, Color("#8a5a44"), false, 2)
+					draw_circle(fr.get_center() + Vector2(0, 2), 4, [C_MINT, C_LILAC, C_EMBER][(x + y) % 3])
+				elif hsh == 3 and House.ch(below) == ".":
+					draw_circle(r.position + Vector2(21, 18), 7, Color("#fff8e6"))
+					draw_circle(r.position + Vector2(21, 18), 7, ink, false, 1.5)
+					draw_line(r.position + Vector2(21, 18), r.position + Vector2(21, 13), ink, 1.5)
+					draw_line(r.position + Vector2(21, 18), r.position + Vector2(24, 18), ink, 1.5)
+			else:
+				draw_rect(r, Color("#3a2a44"))
+				draw_rect(Rect2(r.position + Vector2(0, TILE - 6), Vector2(TILE, 6)), ink)
 	# Ines's sight: her room, lit, in peach (shadows excluded)
 	var ir := House.room_of(s.ines)
 	if ir != "" and house.lit(ir):
@@ -561,14 +605,6 @@ func _draw_house() -> void:
 	for y in D.H:
 		for x in D.W:
 			_draw_tile(Vector2i(x, y))
-	# walls
-	for y in D.H:
-		for x in D.W:
-			var p := Vector2i(x, y)
-			if House.ch(p) == "#":
-				var r := _r(p)
-				draw_rect(r, Color("#3a2a44"))
-				draw_rect(Rect2(r.position + Vector2(0, TILE - 6), Vector2(TILE, 6)), ink)
 	# room names
 	for room in D.ROOMS:
 		var rr: Rect2i = D.ROOMS[room]
@@ -835,9 +871,19 @@ func _draw_ines() -> void:
 	draw_circle(p + Vector2(0, -30 + bob), 6, Color("#4a2b3a"))
 	draw_circle(p + Vector2(0, -16 + bob), 11, C_INK, false, 2)
 	var eye_y := -16 + bob
-	if house.s.mode == "chase":
+	var chasing: bool = house.s.mode == "chase"
+	if chasing:
 		draw_line(p + Vector2(-7, eye_y - 4), p + Vector2(-2, eye_y - 2), C_INK, 2)
 		draw_line(p + Vector2(7, eye_y - 4), p + Vector2(2, eye_y - 2), C_INK, 2)
+		draw_circle(p + Vector2(-7, eye_y + 4), 2.5, Color(1, 0.4, 0.45, 0.6))
+		draw_circle(p + Vector2(7, eye_y + 4), 2.5, Color(1, 0.4, 0.45, 0.6))
+		draw_line(p + Vector2(-3, eye_y + 6), p + Vector2(3, eye_y + 6), C_INK, 1.5)
+	elif house.s.mode == "answer" or (house.s.seen and not house.forbidden(house.s.cat)):
+		draw_arc(p + Vector2(0, eye_y + 4), 3.5, 0.2, PI - 0.2, 8, C_INK, 1.5)
+		draw_circle(p + Vector2(-7, eye_y + 4), 2.2, Color(1, 0.55, 0.6, 0.45))
+		draw_circle(p + Vector2(7, eye_y + 4), 2.2, Color(1, 0.55, 0.6, 0.45))
+	else:
+		draw_line(p + Vector2(-2, eye_y + 6), p + Vector2(2, eye_y + 6), C_INK, 1.2)
 	var asleep: bool = house.stop_id() == "bed" and house.s.arrived
 	if asleep:
 		draw_line(p + Vector2(-6, eye_y), p + Vector2(-2, eye_y), C_INK, 2)
@@ -872,11 +918,23 @@ func _draw_cat(p: Vector2, tile: Vector2i, scale := 1.0, face := 0.0) -> void:
 	for i in 9:
 		var k := i / 8.0
 		pts.append(Vector2(-12 - k * 14, 8 - k * 18 + sin(k * 3.0 + sw) * 6))
-	draw_polyline(pts, body, 6.0, true)
+	var puffed: bool = house.s.mode == "chase" and tile == house.s.cat
+	var loafing := false
+	if tile == house.s.cat:
+		for w in house.s.progress:
+			if int(house.s.progress[w]) > 0:
+				loafing = true
+	draw_polyline(pts, body, 10.0 if puffed else 6.0, true)
 	# body
 	draw_set_transform(p + Vector2(0, 0), 0.0, Vector2(f * scale, scale))
-	draw_circle(Vector2(-2, 6 - breathe * 0.3), 13 + sit, body)
-	draw_circle(Vector2(6, 9), 9, body)
+	if loafing:
+		# the loaf: a smooth bread shape, no legs
+		draw_circle(Vector2(-6, 9), 11, body)
+		draw_circle(Vector2(5, 9), 11, body)
+		draw_rect(Rect2(Vector2(-12, 6), Vector2(22, 14)), body)
+	else:
+		draw_circle(Vector2(-2, 6 - breathe * 0.3), 13 + sit, body)
+		draw_circle(Vector2(6, 9), 9, body)
 	# collar
 	var col_it := Parcel.item(save.equip.get("collar", ""))
 	# head
@@ -1055,7 +1113,11 @@ func _draw_log() -> void:
 	var lg: Array = house.s.log
 	var y := 650.0
 	for i in range(maxi(0, lg.size() - 3), lg.size()):
-		_txt(Vector2(820, y), lg[i], 12, C_INK if i == lg.size() - 1 else C_SOFT, null, 450)
+		var line: String = lg[i]
+		var fs := settings.font_size(12)
+		while line.length() > 8 and body_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 445:
+			line = line.substr(0, line.length() - 4) + "…"
+		_txt(Vector2(820, y), line, 12, C_INK if i == lg.size() - 1 else C_SOFT)
 		y += 20
 	_txt(Vector2(16, 700), "Move: arrows/WASD or click a tile  ·  Click a want target to walk there  ·  F1 help", 11, C_SOFT)
 
