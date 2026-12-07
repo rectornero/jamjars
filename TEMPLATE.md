@@ -68,7 +68,21 @@ panel.setup(gacha, settings, {"font": body, "title_font": metal}, {"mulch": "Mul
 add_child(panel)
 ```
 
-A banner is a dictionary: `id`, `title`, `tagline`, `cost {currency: per pull}`, `pool [{id, name, rarity}]`, optional `rates` (default 70/22/7/1) and `highlight {label, ends_unix}`.
+**Look per jar.** The panel draws a plain look in code. A jar reskins it with `jj_gacha_theme.gd`: one folder holding the banner scene (a blank sign plank where the title goes), owned, unknown and back cards per rarity, sigils, 9-slice thorn panels and button plates. You also pass fonts, colours, the grumble lines and the sounds. Missing files fall back to the plain look.
+
+```gdscript
+var theme = preload("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://assets/ui", {
+	"banner": "merch_banner_grimgor",
+	"fonts": {"title": metal, "accent": rocker},
+	"colors": {"rarity": {"common": Color("#bfe3c8"), "rare": Color("#c9a6dc"), "epic": Color("#7b3fe4"), "legend": Color("#ff9a3c")}},
+	"lines": {"rummage": ["Mine. Mine. ...Fine."], "legend": "I didn't hoard it. It hoarded me."},
+	"sounds": {"common": tick, "rare": chord, "epic": riff, "legend": roar}})
+panel.setup(gacha, settings, {}, names, theme)
+```
+
+**The ceremony** (Contrary Garden calls it the Merch Toss) runs Rummage, Toss, Stake, Unfurl (120 ms apart, or tap a card), the Legend showcase (only for a Legend new to you) and Results with NEW tags, Done and Again. Each face-down card carries its true rarity ribbon from its first frame. Skip always works. Reduced motion turns it into fades. The Fence and wallet stay still until the reveal ends, so they can't spoil it.
+
+A banner is a dictionary: `id`, `title`, `tagline`, `cost {currency: per pull}`, `pool [{id, name, rarity, blurb?}]`, optional `rates` (default 70/22/7/1), `highlight {label, ends_unix}` and `art` (a texture that replaces the theme's banner scene for this banner only).
 
 ## 2. Lumens wallet stub
 
@@ -113,4 +127,5 @@ Nero asked for the template and made the free gacha an exception to the JJ "park
 7. Contrary Garden's pull resource is **Mulch** (build thread), earned per finished year by touch count (fewer touches, more Mulch).
 8. The pull RNG is seeded per save and its state is saved, so reloading gives the same next pulls.
 9. `pulls_enabled` switch added after checking Brazil's loot-box ban for minors (in force March 2026). Its definition says "upon payment", and whether earned, never-bought currency counts is unclear, so a legal check comes before any release that reaches minors in Brazil. The switch is the fallback.
+11. **Look (Nero, 14:44, via the look thread: "so plain", take Starchasers as the example).** The panel is themeable per jar, and Contrary Garden's look comes from `look/screens-art-spec.md`. Claude's calls: the stage sits between the rails instead of full-bleed, so the stall stays visible next to the Fence. There's no Grimgor bust in the showcase yet, because there's no asset for it. The Fence and wallet hold still during the reveal.
 10. Code lives in the kit only for the gacha, the wallet stub and settings. The rest stays as templates and patterns until a second jar needs the code.
