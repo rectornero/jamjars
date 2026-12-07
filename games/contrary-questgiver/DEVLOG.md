@@ -1,5 +1,6 @@
 # Contrary Questgiver: devlog
 
+- **2026-12-07 v0.8**: board doodles from Laura's notes on days 8-14.
 - **2026-12-07 v0.7**: Mustard the cat sits on the board on Day 3.
 - **2026-12-07 v0.6**: gold stars per right errand in Who's Who.
 - **2026-12-07 v0.5**: Off they go (the walk to the errands), adventurer voice pops, signed last page, clearer free counter, web build.

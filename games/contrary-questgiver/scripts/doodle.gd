@@ -559,3 +559,71 @@ static func cat(ci: CanvasItem, c: Vector2, s: float, sd: int) -> void:
 	# a few stripes
 	for k in 3:
 		I.line(ci, c + Vector2(-12 + k * 9, -2) * s, c + Vector2(-9 + k * 9, 8) * s, fur.darkened(0.3), 1.6, sd + 10 + k)
+
+
+## Small doodles that echo Laura's morning note, pinned in the board's free corner (days 8-14).
+static func board_prop(ci: CanvasItem, day_i: int, c: Vector2, sd: int, font: Font) -> void:
+	var ink := I.ink()
+	match day_i:
+		7:  # the ship's lamps across the dock
+			for k in 3:
+				var p := c + Vector2(-40 + k * 40, -10 + (k % 2) * 14)
+				I.wash_circle(ci, p, 18, I.BUTTER, sd + k, 18, 1.2)
+				I.rect(ci, Rect2(p - Vector2(7, 10), Vector2(14, 20)), ink, 1.4, sd + 10 + k, 1)
+				I.line(ci, p + Vector2(0, -10), p + Vector2(0, -18), ink, 1.2, sd + 20 + k)
+			I.line(ci, c + Vector2(-66, 34), c + Vector2(66, 32), ink, 1.6, sd + 30)
+		8:  # four pencils (one for luck)
+			for k in 4:
+				var a := c + Vector2(-46 + k * 26, 40)
+				var b := a + Vector2(10, -78)
+				I.line(ci, a, b, I.ink(), 7.0, sd + k, 0.3)
+				I.line(ci, a, b, [I.BUTTER, I.SKY, I.ROSE, I.GOLD][k], 5.0, sd + 5 + k, 0.3)
+				ci.draw_colored_polygon(PackedVector2Array([b, b + Vector2(4, -10), b + Vector2(-4, 0)]), Color("#e8cfa8"))
+				ci.draw_line(b + Vector2(4, -10), b + Vector2(2.6, -6), ink, 2.0)
+		9:  # Old Gus's dragon, logged in both sizes
+			for k in 2:
+				var s := 0.6 + k * 0.6
+				var p := c + Vector2(-38 + k * 52, 14 - k * 10)
+				I.wash_circle(ci, p, 14 * s, I.SAGE, sd + k, 10 * s, 1.6)
+				I.circle(ci, p, 14 * s, ink, 1.4, sd + 2 + k, 10 * s)
+				I.circle(ci, p + Vector2(15, -9) * s, 7 * s, ink, 1.4, sd + 4 + k)
+				I.line(ci, p + Vector2(-14, 0) * s, p + Vector2(-26, -8) * s, ink, 1.4, sd + 6 + k)
+				I.line(ci, p + Vector2(-2, -9) * s, p + Vector2(4, -20) * s, ink, 1.2, sd + 8 + k)
+				I.line(ci, p + Vector2(4, -20) * s, p + Vector2(8, -9) * s, ink, 1.2, sd + 9 + k)
+				ci.draw_circle(p + Vector2(17, -11) * s, 1.4 * s + 0.6, ink)
+				if k == 1:  # the bigger one breathes a small, polite flame
+					I.wash_circle(ci, p + Vector2(30, -12) * s, 5 * s, I.TERRA, sd + 11, 3 * s, 2.0)
+			ci.draw_string(font, c + Vector2(-64, 60), "small · less small", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, I.INK_SOFT)
+		10:  # the thank-you note she kept
+			var r := Rect2(c - Vector2(56, 34), Vector2(112, 68))
+			I.wash_rect(ci, r, Color("#fff8ea"), sd, 2.0)
+			I.rect(ci, r, ink, 1.4, sd + 1, 2)
+			ci.draw_string(font, r.position + Vector2(10, 30), "thank you,", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, I.ink())
+			ci.draw_string(font, r.position + Vector2(22, 54), "Laura", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, I.ROSE.darkened(0.3))
+		11:  # the 'people who smiled' column
+			var r := Rect2(c - Vector2(56, 52), Vector2(112, 104))
+			I.wash_rect(ci, r, Color("#fff8ea"), sd, 2.0)
+			I.rect(ci, r, ink, 1.4, sd + 1, 2)
+			ci.draw_string(font, r.position + Vector2(8, 20), "people who smiled", HORIZONTAL_ALIGNMENT_LEFT, 100, 13, I.INK_SOFT)
+			for row in 3:
+				for k in 5:
+					var x := r.position.x + 14 + k * 8 + row * 0
+					var y := r.position.y + 38 + row * 20
+					if k < 4:
+						I.line(ci, Vector2(x, y), Vector2(x, y + 14), ink, 1.3, sd + row * 9 + k)
+					else:
+						I.line(ci, Vector2(r.position.x + 10, y + 12), Vector2(r.position.x + 46, y + 2), ink, 1.3, sd + row * 9 + k)
+		12:  # the crowded margin of stars
+			for k in 9:
+				var p := c + Vector2(-50 + (k % 3) * 46 + (k / 3) * 8, -40 + (k / 3) * 38)
+				_star(ci, p, 11, I.GOLD if k % 4 != 0 else I.BUTTER, sd + k)
+		13:  # the ship, ready to sail
+			var hull := PackedVector2Array([c + Vector2(-56, 10), c + Vector2(56, 10), c + Vector2(40, 34), c + Vector2(-42, 34), c + Vector2(-56, 10)])
+			I.wash(ci, hull, I.TERRA, sd, 1.6)
+			ci.draw_polyline(I.wobble(hull, sd + 1, 0.6), ink, 1.8, true)
+			I.line(ci, c + Vector2(0, 10), c + Vector2(0, -56), ink, 2.0, sd + 2)
+			var sail := PackedVector2Array([c + Vector2(4, -52), c + Vector2(44, -4), c + Vector2(4, -4), c + Vector2(4, -52)])
+			I.wash(ci, sail, Color("#fff8ea"), sd + 3, 2.0)
+			ci.draw_polyline(I.wobble(sail, sd + 4, 0.6), ink, 1.6, true)
+			for k in 3:
+				I.arc(ci, c + Vector2(-50 + k * 40, 46), 10, 4, PI, PI, I.SKY.darkened(0.3), 1.4, sd + 5 + k)

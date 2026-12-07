@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.7"
+const VERSION := "0.8"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -402,6 +402,11 @@ func _build_desk() -> void:
 		var cat := _sketch(root, Rect2(500, 380, 130, 140), func(ci): Dd.cat(ci, Vector2(60, 74), 1.3, 777))
 		cat.mouse_filter = Control.MOUSE_FILTER_PASS
 		cat.tooltip_text = "Mustard. Logged, of course."
+	elif day_index >= 7 and n == 5:  # a doodle from Laura's morning note in the free corner
+		var di := day_index
+		var prop := _sketch(root, Rect2(484, 440, 148, 150), func(ci): Dd.board_prop(ci, di, Vector2(74, 75), 1200 + di * 13, body_font))
+		prop.mouse_filter = Control.MOUSE_FILTER_PASS
+		prop.tooltip_text = D.DAY_NOTES[di]
 	for i in n:
 		var col := i % 2
 		var row := i / 2
