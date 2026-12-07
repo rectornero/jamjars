@@ -27,7 +27,7 @@ func _run() -> void:
 	root.add_child(m)
 	m.st.wipe()
 	m.st = preload("res://scripts/state.gd").new()
-	m.st.player_name = "Nero"
+	m.st.player_name = "Sam"
 	m.st.intro_seen = true
 	await _snap("01_title")
 	m.show_name()
@@ -61,6 +61,14 @@ func _run() -> void:
 	m.room = "ourplace"
 	m.show_ship()
 	await _snap("08_ourplace")
+	m.gacha.add_resource("barley", 20000)
+	for b in m.gacha.banner_order:
+		for it in m.gacha.banners[b].pool:
+			if not m.gacha.owns(it.id):
+				m.gacha.take(it.id, "barley")
+	m.st.keepsakes = ["ks_nero", "ks_laura", "ks_charlotte", "ks_aria", "ks_zephir"]
+	m.show_ship()
+	await _snap("08d_ourplace_full")
 	for id in m.st.talks_done.keys():
 		m.st.talks_done[id] = 5
 	m.show_ship()
@@ -72,7 +80,8 @@ func _run() -> void:
 	m._next_step()
 	await _snap("08c_gathering")
 	m.st.talks_done["nero"] = 1; m.st.talks_done["laura"] = 2; m.st.talks_done["charlotte"] = 0
-	m.st.talks_done["laura"] = 2; m.st.talks_done["mara"] = 5; m.st.warmth["mara"] = 30; m.show_bonds()
+	m.st.talks_done["laura"] = 2; m.st.talks_done["mara"] = 5; m.st.warmth["mara"] = 30; m.st.answer("laura", "wish", 1); m.st.answer("aria", "rain", 2); m.st.answer("mara", "song", 3); for q in ["home", "sleep", "friend", "proud", "fear", "keep"]: m.st.answer("zephir", q, 0)
+	m.show_bonds()
 	await _snap("09_bonds")
 	m.show_evening_end()
 	await _snap("10_evening")

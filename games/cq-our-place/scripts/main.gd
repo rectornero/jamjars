@@ -457,7 +457,7 @@ func _draw_crew_in_room() -> void:
 		var id: String = people[i]
 		var x: float = xs.get(n, [700.0])[i] if n <= 3 else 400.0 + i * 180.0
 		var holder := Control.new()
-		holder.position = Vector2(x - 110, 150)
+		holder.position = Vector2(x - 110, 170)
 		holder.size = Vector2(220, 560)
 		layer_room.add_child(holder)
 		var t := TextureRect.new()
@@ -530,21 +530,24 @@ func _draw_cat() -> void:
 
 func _decor_slots() -> Dictionary:
 	return {
-		"wall": [Vector2(1090, 260), Vector2(900, 250), Vector2(720, 250), Vector2(1090, 400), Vector2(540, 250), Vector2(380, 400), Vector2(1220, 330)],
-		"floor": [Vector2(330, 560), Vector2(1150, 520), Vector2(420, 640), Vector2(1060, 640), Vector2(300, 440), Vector2(1200, 420), Vector2(520, 660), Vector2(900, 660), Vector2(250, 640), Vector2(1230, 660)],
+		"wall_big": [Vector2(1137, 222), Vector2(345, 300)],
+		"wall": [Vector2(1068, 340), Vector2(1206, 340), Vector2(1068, 452), Vector2(1206, 452), Vector2(868, 146), Vector2(976, 146)],
+		"floor": [Vector2(330, 560), Vector2(1180, 610), Vector2(420, 640), Vector2(1060, 640), Vector2(150, 610), Vector2(250, 640), Vector2(520, 660), Vector2(900, 660), Vector2(1230, 700), Vector2(160, 700)],
 		"table": [Vector2(600, 470), Vector2(680, 470), Vector2(760, 470), Vector2(840, 470), Vector2(920, 470), Vector2(560, 520)],
 	}
 
 
 func _draw_decor() -> void:
 	var slots := _decor_slots()
-	var used := {"wall": 0, "floor": 0, "table": 0}
+	var used := {"wall": 0, "wall_big": 0, "floor": 0, "table": 0}
 	var any_table := false
 	for b in gacha.banner_order:
 		for it in gacha.banners[b].pool:
 			if not gacha.owns(it.id):
 				continue
 			var slot: String = it.get("slot", "floor")
+			if slot == "wall" and it.rarity == "legend":
+				slot = "wall_big"
 			if used[slot] >= slots[slot].size():
 				continue
 			var pos: Vector2 = slots[slot][used[slot]]
@@ -587,14 +590,16 @@ func _place_item(it: Dictionary, pos: Vector2, slot: String) -> void:
 	if it.get("px", false):
 		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sz = t.texture.get_size() * 3.0
+	elif slot == "wall_big":
+		sz = Vector2(176, 99)
 	elif slot == "wall":
-		sz = Vector2(150, 104) if it.rarity != "legend" else Vector2(210, 118)
+		sz = Vector2(128, 88) if String(it.tex).ends_with(".jpg") else Vector2(92, 92)
 	else:
 		sz = Vector2(70, 70)
 	t.size = sz
 	t.position = pos - Vector2(sz.x / 2, sz.y)
 	t.tooltip_text = it.name
-	if slot == "wall":
+	if slot.begins_with("wall") and String(it.tex).ends_with(".jpg"):
 		var frame := ColorRect.new()
 		frame.color = Color("#3b2618") if it.rarity != "legend" else GOLD_DEEP
 		frame.position = t.position - Vector2(6, 6); frame.size = sz + Vector2(12, 12)
@@ -998,8 +1003,30 @@ func show_bonds() -> void:
 			var l3 := _label("Keepsake: " + c.keepsake.name, 15, f_hand, CORAL)
 			l3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			cv.add_child(l3)
-	var you := _label("The crew know %d %s about %s, and they pass them around." % [st.answers.size(), "thing" if st.answers.size() == 1 else "things", st.player_name], 16, f_body, INK)
-	v.add_child(you)
+	var n_known: int = st.answers.size()
+	var head := "The crew don't know much about %s yet. When they ask, answer how you like: there are no wrong answers." % st.player_name
+	if n_known > 0:
+		head = "What the crew know about %s (%d %s, and they pass %s around):" % [st.player_name, n_known, "thing" if n_known == 1 else "things", "it" if n_known == 1 else "them"]
+	v.add_child(_label(head, 16, f_body, INK))
+	if n_known > 0:
+		var known := GridContainer.new()
+		known.columns = 2
+		known.add_theme_constant_override("h_separation", 24)
+		known.add_theme_constant_override("v_separation", 0)
+		var ks := ScrollContainer.new()
+		ks.custom_minimum_size = Vector2(1150, 84)
+		ks.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		v.add_child(ks)
+		ks.add_child(known)
+		for qid in Data.QUESTIONS.keys():
+			if not st.answers.has(qid):
+				continue
+			var a: Dictionary = st.answers[qid]
+			var who: String = Data.CREW[a.to].name if Data.CREW.has(a.to) else "someone"
+			var l := _label("You %s. (told %s)" % [a.echo, who], 14, f_body, Color(INK, 0.85))
+			l.custom_minimum_size = Vector2(560, 0)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			known.add_child(l)
 
 
 # --- Settings and credits --------------------------------------------------------------

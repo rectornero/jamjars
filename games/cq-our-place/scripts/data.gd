@@ -226,7 +226,7 @@ const QUESTIONS := {
 	"keep": {"q": "If you could keep one thing from today, what would it be?", "a": [
 		["lazy", "The nap.", "would keep today's nap"],
 		["plan", "The list I finished.", "would keep the list you finished"],
-		["kind", "This conversation.", "would keep our conversation"],
+		["kind", "This conversation.", "would keep a long talk with the crew"],
 		["bold", "The view from the bridge.", "would keep the view from the bridge"]]},
 }
 const QUESTION_ORDER := ["drink", "home", "sleep", "wish", "rain", "song", "friend", "proud", "fear", "keep"]
