@@ -11,6 +11,7 @@ func _run() -> void:
 	main._launch()
 	await create_timer(1.0).timeout
 	main.sortie.sparks = 42
+	main.sortie.pw = {"hot_barrels": 2, "bigger_fire": 1, "magnet": 1}
 	main.sortie._end(true)
 	await create_timer(1.2).timeout
 	await process_frame

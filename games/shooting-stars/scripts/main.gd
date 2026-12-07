@@ -580,10 +580,17 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 	var others := lines.filter(func(x): return not String(x).begins_with(who + ":"))
 	if not others.is_empty():
 		hv.add_child(_lbl(others[randi() % others.size()], 14, Color(1, 1, 1, 0.65)))
+	if not r.get("cards", []).is_empty():
+		var cl := _lbl("Cards caught: " + ", ".join(r.cards), 14, Color("#ffe3a3"))
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cl.custom_minimum_size = Vector2(580, 0)
+		hv.add_child(cl)
 	for g in new_gear:
 		hv.add_child(_lbl("New gear: %s (%s). %s" % [D.GEAR[g].name, D.GEAR[g].from, D.GEAR[g].desc], 15, GOLD))
 	var card := "Contrary Quest: Shooting Stars · %s · %s · %s with %s · %d Terasparks · %d hits taken · %.0f s" % [
 		stamp, st.name, D.SHIPS[r.ship].name, D.PILOTS[pid].name, r.sparks, r.hits, r.time]
+	if not r.get("cards", []).is_empty():
+		card += " · cards: " + ", ".join(r.cards)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
