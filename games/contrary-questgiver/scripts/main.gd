@@ -44,6 +44,7 @@ var _laura_rich: RichTextLabel
 var _laura_sketch: Control
 var _send_btn
 var _taught := false
+var _lost_panel: Node
 var _just := {}          # the pair matched a moment ago, for its little animation
 
 
@@ -889,7 +890,33 @@ func _build_lost() -> void:
 	panel.setup(gacha, settings, {}, {"thanks": "Thank-you notes", "lumens": "Lumens"}, theme)
 	root.add_child(panel)
 	panel.closed.connect(func(): _write_save(); _show("title"))
-	gacha.changed.connect(_write_save)
+	if not gacha.changed.is_connected(_write_save):
+		gacha.changed.connect(_write_save)
+	# The kit calls its take-it-directly rail "The Fence" (Contrary Garden's word); here it is Laura's list.
+	_lost_panel = panel
+	_rename_fence.call_deferred(panel)
+	if not gacha.changed.is_connected(_on_gacha_changed):
+		gacha.changed.connect(_on_gacha_changed)
+
+
+func _on_gacha_changed() -> void:
+	if is_instance_valid(_lost_panel):
+		_rename_fence.call_deferred(_lost_panel)
+
+
+func _rename_fence(n: Node) -> void:
+	if not is_instance_valid(n):
+		return
+	for c in n.get_children():
+		if c is Label or c is RichTextLabel or c is Button:
+			if "Fence" in c.text:
+				c.text = c.text.replace("The Fence", "Laura's List").replace("the Fence", "Laura's list")
+		# primary buttons: ink lettering on butter paper reads better than the kit's outlined light text
+		if c is Button and c.has_theme_constant_override("outline_size"):
+			c.add_theme_constant_override("outline_size", 0)
+			for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+				c.add_theme_color_override(k, I.INK)
+		_rename_fence(c)
 
 
 # --- Morning page (before each ledger day) -----------------------------------------------------

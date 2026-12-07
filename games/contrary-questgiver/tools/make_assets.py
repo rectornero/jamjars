@@ -94,7 +94,9 @@ def buttons():
             col = (243, 217, 139) if prim else (156, 195, 224)
             if st == "disabled": col = (220, 210, 195)
             alpha = {"normal": (110, 70) if prim else (60, 40), "hover": (150, 110), "pressed": (190, 150), "disabled": (60, 40)}[st]
-            im = Image.alpha_composite(Image.new("RGBA", size, (251, 247, 238, 255)).crop((0, 0) + size) if False else im, washed(size, col, rnd, 8, alpha))
+            # an opaque paper base, so buttons read as paper on the kit's dark wood too
+            ImageDraw.Draw(im).rectangle([10, 10, size[0] - 10, size[1] - 10], fill=(251, 247, 238, 255) if st != "disabled" else (226, 218, 204, 255))
+            im = Image.alpha_composite(im, washed(size, col, rnd, 8, alpha))
             d = ImageDraw.Draw(im)
             box(d, 8, 8, size[0] - 8, size[1] - 8, rnd, 5 if prim else 4, INK if st != "disabled" else (122, 106, 94, 255), 5)
             im.save(UI / (f"button_primary_{st}.png" if prim else f"button_{st}.png"))
