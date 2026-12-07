@@ -49,6 +49,7 @@ var plant_tex: Texture2D
 
 var cat_draw := Vector2.ZERO
 var ines_draw := Vector2.ZERO
+var ines_queue: Array = []
 var cat_face := 1.0
 var t := 0.0
 var fx: Array = []   # {kind, pos, text, life, max, col}
@@ -274,6 +275,10 @@ func _tip(key: String) -> void:
 
 
 func _handle_events() -> void:
+	for st in house.ines_steps:
+		ines_queue.append(_center(st))
+	if ines_queue.size() > 12:
+		ines_queue = ines_queue.slice(ines_queue.size() - 12)
 	var was_evening: bool = house.s.turn - 1 >= D.EVENING
 	if house.evening() and not was_evening:
 		_tip("evening")
@@ -286,12 +291,14 @@ func _handle_events() -> void:
 				_play("meow")
 				_float(e.at, "Mrrrow.", C_INK)
 			"crash":
+				_paw(e.at)
 				_tip("noise")
 				_play("crack")
 				_burst(e.at, C_EMBER)
 				_shake(6)
 				_float(e.at, "CRASH", C_BLOOD)
 			"nudge":
+				_paw(e.at)
 				_play("mrrp")
 				_float(e.at, "nudge", C_SOFT)
 			"no":
@@ -299,6 +306,7 @@ func _handle_events() -> void:
 				_float(e.at, "NO!", C_BLOOD, 1.4, 26)
 				walk_queue.clear()
 			"scoop":
+				ines_queue.clear()
 				_tip("scoop")
 				if not settings.get_value("reduce_motion"):
 					carry = 0.7
@@ -428,7 +436,15 @@ func _process(dt: float) -> void:
 		cat_draw = ines_draw + Vector2(10, -16)
 	else:
 		cat_draw = cat_draw.lerp(_center(house.s.cat), k)
-		ines_draw = ines_draw.lerp(_center(house.s.ines), k * 0.8)
+		# Ines walks along the tiles she crossed (no cutting through walls)
+		var goal := _center(house.s.ines)
+		while not ines_queue.is_empty() and ines_draw.distance_to(ines_queue[0]) < 3.0:
+			ines_queue.pop_front()
+		if not ines_queue.is_empty():
+			goal = ines_queue[0]
+			ines_draw = ines_draw.move_toward(goal, dt * TILE * (40.0 if settings.get_value("reduce_motion") else 16.0))
+		else:
+			ines_draw = ines_draw.lerp(goal, k * 0.8)
 	shake = maxf(0.0, shake - dt * 30.0)
 	for f in fx:
 		f.life -= dt
@@ -460,6 +476,7 @@ func _process(dt: float) -> void:
 
 
 func _snap_draw() -> void:
+	ines_queue.clear()
 	cat_draw = _center(house.s.cat)
 	ines_draw = _center(house.s.ines)
 
@@ -478,6 +495,11 @@ func _burst(at: Vector2i, col: Color) -> void:
 	for i in 12:
 		var a := TAU * i / 12.0
 		fx.append({"kind": "spark", "pos": _center(at), "vel": Vector2(cos(a), sin(a)) * randf_range(40, 110), "life": 0.6, "max": 0.6, "col": col})
+
+
+func _paw(at: Vector2i) -> void:
+	# a quick swipe from the cat to what it swatted
+	fx.append({"kind": "paw", "from": _center(house.s.cat), "to": _center(at), "life": 0.32, "max": 0.32})
 
 
 func _shake(n: float) -> void:
@@ -978,8 +1000,13 @@ func _want_tiles(w: String) -> Array:
 
 func _draw_ines() -> void:
 	var p := ines_draw
-	var bob := sin(t * 6.0) * 1.5
+	var walking := not ines_queue.is_empty()
+	var bob := -absf(sin(t * 18.0)) * 3.0 if walking else sin(t * 6.0) * 1.5
 	draw_circle(p + Vector2(0, 14), 14, Color(0, 0, 0, 0.12))
+	# slippers, stepping while she walks
+	var stp := sin(t * 18.0) * 3.0 if walking else 0.0
+	draw_circle(p + Vector2(-6, 17 + stp), 4, Color("#e7a57f"))
+	draw_circle(p + Vector2(6, 17 - stp), 4, Color("#e7a57f"))
 	# body: mint cardigan, peach top
 	draw_rect(Rect2(p + Vector2(-12, -6 + bob), Vector2(24, 22)), Color("#9fd4b3"))
 	draw_rect(Rect2(p + Vector2(-4, -6 + bob), Vector2(8, 22)), C_PEACH)
@@ -1142,6 +1169,16 @@ func _draw_fx() -> void:
 			var pos: Vector2 = f.pos + Vector2(-w * 0.5, -rise)
 			draw_string_outline(title_font, pos, f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(C_PAPER, a))
 			draw_string(title_font, pos, f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(f.col, a))
+		elif f.kind == "paw":
+			var ext := sin((1.0 - a) * PI)
+			var from: Vector2 = f.from + Vector2(0, -4)
+			var tip: Vector2 = from.lerp(f.to, 0.2 + 0.6 * ext)
+			draw_line(from, tip, C_INK, 7)
+			draw_circle(tip, 6, C_INK)
+			var dir: Vector2 = (f.to - f.from).normalized()
+			var side := Vector2(-dir.y, dir.x)
+			for i in 3:
+				draw_circle(tip + dir * 4 + side * (i - 1) * 3.5, 1.6, Color("#f29bb7"))
 		else:
 			f.pos += f.vel * get_process_delta_time()
 			draw_circle(f.pos, 3.0 * a + 1, Color(f.col, a))

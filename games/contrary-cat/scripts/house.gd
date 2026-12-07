@@ -7,6 +7,7 @@ const D := preload("res://scripts/data.gd")
 var s := {}            # all day state (deep-copied for undo)
 var week := {}         # persists across days: day, level {want: times done}, smug, results
 var events: Array = [] # this step's events for the screen: {type, at?, text?}
+var ines_steps: Array = []  # the tiles Ines walked through this step (the screen animates along them)
 
 
 func _init() -> void:
@@ -222,6 +223,7 @@ func want_state(want_id: String) -> String:
 
 func act(action: String, dir := Vector2i.ZERO) -> bool:
 	events = []
+	ines_steps = []
 	if s.over:
 		return false
 	match action:
@@ -637,6 +639,7 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 				s.cat = keep
 			if over.size() >= 2 and over[0] == s.cat and s.blocked >= 1:
 				s.ines = over[1]
+				ines_steps.append(s.ines)
 				s.blocked = 0
 				_say("Excuse me. Stepping over you. Like a normal person.")
 				moved = true
@@ -648,6 +651,7 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 				if ch(over[0]) == "d":
 					s.door_open_until = s.turn + D.DOOR_LINGER
 				s.ines = over[0]
+				ines_steps.append(s.ines)
 				moved = true
 				continue
 			break
@@ -655,6 +659,7 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 		if ch(nx) == "d":
 			s.door_open_until = s.turn + D.DOOR_LINGER
 		s.ines = nx
+		ines_steps.append(s.ines)
 		moved = true
 	return moved
 
