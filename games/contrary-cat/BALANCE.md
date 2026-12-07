@@ -24,3 +24,9 @@ Average Wants per day (of 4): day 1 is 4.0 (tutorial-easy), then 1-3 with the ho
 4. Laptop stays warm 8 turns after work or a call; her chair 8 turns.
 5. Lap needs 2 turns; the vacuum counts within two steps (she now vacuums 1 tile a turn).
 6. Smug: ~6 a day for the bot (8-11 for a good day), so two weeks buy ~20 pulls or a Legend Take (150). Pull price stays 5.
+
+## v0.7: can every Want be done? (`tests/reach.gd`)
+
+`godot --headless --path . -s tests/reach.gd -- weeks=8 tries=6 noise=0.25`: for every day, restore the day's start and send the bot after each Want alone (6 tries, some noisy). Before the fixes 5 pairs were never managed (laundry days 3 and 10, stare day 5, lap days 12 and 14); all were bot blind spots (a shut bedroom door, no prep for the dark hall, no prep next to her on the sofa), not impossible Wants. After: every pair managed; lowest are doorway day 9 (50%) and psst day 11 (37%).
+
+Full-play bot after v0.7 (20 weeks): 6.0 Smug a day, 0.4 scoops a day; days 5, 12 and 14 are the hard ones (bot ~0.7-0.9 Wants), which suits them: two bedroom Wants behind the door, and the finale.

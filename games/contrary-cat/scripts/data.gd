@@ -168,6 +168,7 @@ const CHECK_TILES := {"kitchen": Vector2i(5, 3), "living": Vector2i(12, 5)}
 const SUN := Vector2i(5, 28)       # turns with the good sunbeam; blinds end it at 12:00
 const BLINDS_END := 16
 const WARM_AFTER := 8              # laptop stays warm this many turns after work
+const DOOR_LINGER := 5            # turns the bedroom door stays open after she walks through (the "door" twist)
 
 # The week. Ines's routine per day and the day's four Wants.
 const WEEK := [

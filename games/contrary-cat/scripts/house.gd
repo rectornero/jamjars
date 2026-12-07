@@ -646,14 +646,14 @@ func _step_toward(goal: Vector2i, steps := D.INES_PACE, exact := false) -> bool:
 				break
 			elif over.size() >= 1:
 				if ch(over[0]) == "d":
-					s.door_open_until = s.turn + 3
+					s.door_open_until = s.turn + D.DOOR_LINGER
 				s.ines = over[0]
 				moved = true
 				continue
 			break
 		var nx: Vector2i = path[0]
 		if ch(nx) == "d":
-			s.door_open_until = s.turn + 3
+			s.door_open_until = s.turn + D.DOOR_LINGER
 		s.ines = nx
 		moved = true
 	return moved

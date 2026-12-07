@@ -9,8 +9,9 @@ const DIRS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 static var noise := 0.0   # chance of a random dawdle each turn (sim varies play with it)
 static var rng := RandomNumberGenerator.new()
 static var last_want := ""
+static var focus := ""    # sim only: chase just this Want
 const PREP := {"keyboard": ["call"], "laptop": ["work", "call"], "laundry": ["laundry"], "lap": ["read", "tv"],
-	"vacuum": ["vacuum"], "chair": ["work", "call"], "psst": ["dinner"], "sun": [], "stare": []}   # sticks with its current target (no dithering)
+	"vacuum": ["vacuum"], "chair": ["work", "call"], "sun": [], "stare": []}   # sticks with its current target (no dithering)
 
 
 static func choose(h) -> Array:
@@ -33,7 +34,7 @@ static func choose(h) -> Array:
 	var best_len := 999
 	var cand := {}
 	for w in s.wants:
-		if s.done.get(w, false):
+		if s.done.get(w, false) or (focus != "" and w != focus):
 			continue
 		var st: String = h.want_state(w)
 		var d: Dictionary = D.WANTS[w]
@@ -41,13 +42,17 @@ static func choose(h) -> Array:
 			# Planning: if the stop that opens this Want is now or next, wait close by (off forbidden tiles).
 			var opener: Array = PREP.get(w, [])
 			var nxt: int = s.stop + 1
-			var soon: bool = opener.has(h.stop_id()) or (nxt < s.stops.size() and opener.has(s.stops[nxt]) and s.turn + 8 >= D.STOP_TIMES[nxt])
+			var soon: bool = opener.is_empty() or opener.has(h.stop_id()) or (nxt < s.stops.size() and opener.has(s.stops[nxt]) and s.turn + 8 >= D.STOP_TIMES[nxt])
+			if opener.is_empty() and d.get("cond", "") == "dark" and s.turn + 3 < D.EVENING:
+				soon = false
+			if w == "sun" and (s.turn >= D.SUN.x or s.turn + 4 < D.SUN.x):
+				soon = false
 			if soon:
 				var spots: Array = []
 				for t in _prep_tiles(h, w):
 					for dd in DIRS:
 						var q: Vector2i = t + dd
-						if h.cat_can(q) and not h.forbidden(q) and h.man(q, D.STOPS[opener[0]].at) >= 2:
+						if h.cat_can(q) and not h.forbidden(q) and (opener.is_empty() or not h.rude(w) or h.man(q, D.STOPS[opener[0]].at) >= 2):
 							spots.append(q)
 				if spots.has(s.cat):
 					if best.is_empty():
@@ -55,6 +60,15 @@ static func choose(h) -> Array:
 						best_len = 50
 					continue
 				var pp := _path(h, s.cat, spots, false)
+				if pp.is_empty() and h.door_closed() and not spots.is_empty() and h.room_of(spots[0]) == "bedroom" and h.room_of(s.cat) != "bedroom":
+					# the bedroom door is shut: wait by it and slip in behind her
+					var by := D.BEDROOM_DOOR + Vector2i.UP
+					if s.cat == by:
+						if best.is_empty():
+							best = ["loaf", Vector2i.ZERO, w]
+							best_len = 50
+						continue
+					pp = _path(h, s.cat, [by], false)
 				if not pp.is_empty():
 					cand[w] = ["move", pp[0] - s.cat, w]
 				if not pp.is_empty() and pp.size() + 10 < best_len:
@@ -145,7 +159,7 @@ static func choose(h) -> Array:
 		# The bedroom door is shut and a Want is behind it: go scratch it.
 		if h.door_closed() and h.room_of(s.cat) != "bedroom" and s.mode == "routine":
 			for w in s.wants:
-				if s.done.get(w, false) or h.want_state(w) == "wait":
+				if s.done.get(w, false) or h.want_state(w) == "wait" or (focus != "" and w != focus):
 					continue
 				var tl: Array = D.WANTS[w].get("tiles", [])
 				if not tl.is_empty() and h.room_of(tl[0]) == "bedroom" and h.room_of(s.ines) != "bedroom":
@@ -157,7 +171,7 @@ static func choose(h) -> Array:
 		# A rude Want is blocked by Ines camping in its room: pull her out with a meow from far away.
 		if s.mode == "routine" and s.turn >= s.meow_ignore_until and not (h.stop_id() in ["call", "bed"]):
 			for w in s.wants:
-				if s.done.get(w, false) or h.want_state(w) != "open" or D.WANTS[w].kind != "sit":
+				if s.done.get(w, false) or h.want_state(w) != "open" or D.WANTS[w].kind != "sit" or (focus != "" and w != focus):
 					continue
 				if h.room_of(D.WANTS[w].tiles[0]) == h.room_of(s.ines):
 					if h.man(s.cat, s.ines) >= 8:

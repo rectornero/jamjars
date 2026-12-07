@@ -26,6 +26,7 @@ Every call, newest at the bottom of its section. **Nero** = Nero's call (final).
 
 11. **Week 2, "She's onto you"** (*provisional*, after the coordinator relayed "more days"): days 8-14 add the vacuum (Ines vacuums the living room in a loop), her warm chair, her lap, doorways and watching her from the shadows. What the house learned in week 1 stays. A verdict after each week.
 12. **Balance from the sim:** see `BALANCE.md` (timetable, 15-minute turns, step-over, door scratching, windows).
+14. **Every Want can be done on every day** (Claude, 7 Dec 16:15): `tests/reach.gd` replays each day from its start and sends a bot after one Want at a time; all 56 (day, Want) pairs were managed at least once over 8 weeks of play. The bedroom door twist now lingers 5 turns after she walks through (was 3), so following her in is a fair plan.
 13. **Feel:** day and night music loops (synthesised), hops, paw trail, the scoop carry, Ines's faces, loaf pose, one-time tips, an end-of-week picture.
 
 ## Free gacha (from the kit)
