@@ -1734,6 +1734,7 @@ func show_help() -> void:
 		"Ines walks her rounds (footprints show her next steps). She sees the whole room she's in, unless you're in a hatched shadow. Next to her, she always sees you.",
 		"If she sees you on something forbidden (red dot), she says NO and tiptoes over. Get down and she lets it go. If she reaches you, you're scooped into the bed she bought.",
 		"Swatting is loud: she comes to look. Meowing makes her come to you (then she ignores meows for a while). Use both to move her around the house.",
+		"She keeps a timetable (on the day card and her panel). Every time you pull her away she runs later, and late stops get cut short. Plan around her day, not against it.",
 		"From 18:00 rooms are dark unless she's in them with the lamp on. Knock a lamp over and her room stays dark too. A black cat in the dark is two yellow eyes.",
 		"The house learns: every Want you do, she counters next time (blinds, lids, a shut door, the cup moved back).",
 		"Week 2 adds the vacuum, her warm chair, her lap, doorways and watching her from the shadows. What the house learned in week 1 stays.",
