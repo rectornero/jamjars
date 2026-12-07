@@ -115,7 +115,7 @@ const TIPS := {
 	"fury": "Sister Vex: See the red thorn crown? You disturbed that square, so the plant is in Fury: it hits harder tonight, and a Fury win earns a scar.",
 	"seed": "Sister Vex: Every evolution shakes out a seed of its kind. Short of seeds? Sell grown plants at the Armoury for notes and buy crates.",
 	"games": "Sister Vex: Bored between gestures? Games (top right) lets one of your plants play a quick minigame. It pays Mulch and never touches the garden. Mulch buys pennants and skins at the Merch Stand; W opens the Wardrobe to dress your plants. Looks only.",
-	"thirst": "Sister Vex: The blue dots on a square are its water. A plant with too few dots dies of thirst tonight. Baptise saves it, at a price.",
+	"thirst": "Sister Vex: The blue dots on a square are its water. WILTS TONIGHT or DIES TONIGHT means it runs dry. Baptise saves it, at a price, or press D and dig a furrow beside it: the Cistern waters it for free, without a touch.",
 }
 
 func _tips() -> void:

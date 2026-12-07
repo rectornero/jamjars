@@ -9,12 +9,26 @@ const D := preload("res://scripts/data.gd")
 var greedy := false   # true: also uses Encores to sow flowers and stones
 
 ## Plays one day. Returns a list of {g, p, sp} gestures it made (empty = Abstain).
+var furrows := true  # v0.9.2: set false to measure the garden without furrows
+
 func play_day(g) -> Array:
 	var done: Array = []
 	if g.over:
 		return done
 	var sp: String = g.commission.species
 	var want_a: bool = g.commission.key == "AF"
+	# 0. v0.9.2: dig one furrow beside each commission plant (free; never next to a stone it wants)
+	if furrows:
+		for y in D.SIZE:
+			for x in D.SIZE:
+				var cp := Vector2i(x, y)
+				if g.at(cp).type != "plant" or g.at(cp).species != sp or g.furrows_beside(cp) > 0:
+					continue
+				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = cp + o
+					if g.inside(q) and g.at(q).type == "empty":
+						g.dig(q)
+						break
 	# 1. sow the commission species (twice) and one flower beside it
 	var mine := _count(g, sp)
 	if mine < 2 and g.seeds.get(sp, 0) > 0:

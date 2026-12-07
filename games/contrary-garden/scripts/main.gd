@@ -58,6 +58,9 @@ var ghost_tainted := false    # v0.9: a Ghost Year you took over pays nothing at
 var skin_off := false         # v0.9: true while drawing a Neighbour's plant (skins are yours only)
 var ward_root: Control        # the Wardrobe picker (W)
 var merch_root: Control       # the Merch Stand panel while it is open
+var dig_mode := false         # v0.9.2: D: dig or fill furrows (free, not a gesture, not a touch)
+var risk := {}                # v0.9.2: p -> {wilt, dies} for tonight, refreshed with the panel
+const CISTERN_RECT := Rect2(212, 5, 128, 46)
 var skin_preview := ""        # a skin being tried on in the Wardrobe (owned or not)
 var ghost_t := 0.0
 var bot
@@ -875,7 +878,7 @@ func _build_help() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -1223,6 +1226,15 @@ func _ghost_step() -> void:
 
 func _pick_gesture(k: String) -> void:
 	gesture = k
+	dig_mode = false
+	_refresh()
+
+## v0.9.2: toggle furrow digging (the Cistern chip in the top bar, or D).
+func _toggle_dig() -> void:
+	if ghost or g == null or g.over:
+		return
+	dig_mode = not dig_mode
+	_toast("Dig mode: click empty soil to dig a furrow, a furrow to fill it. Free, and touches nothing. D or a gesture to stop." if dig_mode else "Back to gestures.")
 	_refresh()
 
 func _pick_seed(sp: String) -> void:
@@ -1281,8 +1293,22 @@ func _gui_input(e: InputEvent) -> void:
 			anim_queue.pop_front()
 			anim_t = 0.0
 			return
+		if CISTERN_RECT.has_point(e.position):
+			_toggle_dig()
+			return
 		var p := _cell_at(e.position)
 		if p.x < 0:
+			return
+		if dig_mode:
+			var whyd := g.can_dig(p)
+			if whyd != "":
+				_toast(whyd)
+				return
+			g.dig(p)
+			var cc := PLOT + Vector2(p) * CELL + Vector2(CELL, CELL) / 2
+			_burst(cc, "smoke", 8, Color("#7b4e3b"))
+			_sfx("chord")
+			_refresh()
 			return
 		if gesture == "listen":
 			_listen(p)
@@ -1330,6 +1356,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if e.keycode == KEY_K and not ghost:
 		_show_armoury()
 		return
+	if e.keycode == KEY_D and not ghost:
+		_toggle_dig()
+		return
+	if e.keycode in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_L]:
+		dig_mode = false
 	if e.keycode == KEY_F:
 		fast = not fast
 		_toast("Fast nights on." if fast else "Fast nights off.")
@@ -1401,6 +1432,16 @@ func _after_night() -> void:
 		var c := PLOT + Vector2(d.pos) * CELL + Vector2(CELL, CELL) / 2
 		_burst(c, "smoke", 14)
 		_burst(c, "shard", 10)
+	# v0.9.2: what helped or hurt whom tonight, as words rising off the plants
+	var per := {}
+	for sy in g.synergies:
+		var n: int = per.get(sy.pos, 0)
+		per[sy.pos] = n + 1
+		if n >= 3:
+			continue
+		var sc := PLOT + Vector2(sy.pos) * CELL + Vector2(CELL / 2, 18)
+		fx.append({"kind": "word", "pos": sc, "vel": Vector2(0, -26), "life": 2.2, "max": 2.2, "size": 11.0,
+			"col": Color("#bfe3c8") if sy.good else Color("#ff9aa8"), "text": sy.text, "delay": 0.25 + n * 0.45})
 	# anthems: rings from each playing flower to the plants it lifts
 	var order := 0
 	for a in g.anthems:
@@ -1793,6 +1834,7 @@ func _refresh() -> void:
 		queue_redraw()
 		return
 	_update_night_preview()
+	risk = g.risk_forecast() if not g.over else {}
 	var dusk := _is_dusk()
 	for k in btns:
 		var b: Button = btns[k]
@@ -1876,6 +1918,10 @@ func _refresh() -> void:
 				t = "[b]Here lies the %s.[/b]\n[i]%s[/i]" % [c.name, c.epitaph]
 			"stone":
 				t = "[b]A stone.[/b] Plants beside a stone take their first adult form. Two stones beside a plant shelter it from ripples."
+			"furrow":
+				t = "[b]A furrow.[/b] Each night it pours the Cistern into the plants beside it, 1 water each, without touching them. Final forms beside a furrow drink nothing. Cistern: %d/%d." % [g.cistern, g.CISTERN_MAX]
+		if dig_mode:
+			t = "[b]Dig mode.[/b] Click empty soil to dig a furrow, or a furrow to fill it. Free: no gesture, no touch. Rain fills the Cistern every night (spring most, summer least), and every grave drains %d into it. Press D or pick a gesture to stop." % g.GRAVE_WATER
 	elif GardenT.is_flower(c):
 		var spd: Dictionary = D.SPECIES[c.species]
 		var state := "A bud: blooms after %d still nights." % spd.adult if c.form == "S" else ("Silenced today: no anthem tonight." if c.touched else "In bloom: plays tonight.")
@@ -1903,6 +1949,16 @@ func _refresh() -> void:
 		if c.get("ballad", 0) > 0: extra += " +1 stillness (Slow Ballad)."
 		if g.sheltered(card_cell): extra += " Sheltered by stones."
 		if c.trim > 0: extra += " Severed: not fighting."
+		match c.get("band", ""):
+			"pit": extra += " [color=#ff9a3c]Pit band:[/color] +1 power."
+			"doom": extra += " [color=#8fa3c8]Doom band:[/color] drinks 1 less."
+			"grim": extra += " [color=#c9a6dc]Grim band:[/color] +1 stillness each still night."
+			"epic": extra += " [color=#d98bb8]Epic band:[/color] shares water with a dry bandmate."
+		if c.get("by_furrow", false): extra += " Beside a furrow (Cistern %d)." % g.cistern
+		extra += " Drinks %d tonight." % g.thirst(c)
+		var rk: Dictionary = risk.get(card_cell, {})
+		if rk.get("dies", false): extra += " [color=#c2243b][b]Dies tonight[/b] unless you change something.[/color]"
+		elif rk.get("wilt", 0) > 0: extra += " [color=#ff9a3c]Wilts tonight[/color] (two wilts and it dies)."
 		t = "[color=#7b3fe4][b]Next:[/b][/color] %s.%s" % [nxt, extra]
 		var tn := _tonight_text(card_cell)
 		if tn != "":
@@ -2299,6 +2355,7 @@ func _draw_header() -> void:
 	if sk:
 		cv.draw_texture_rect(sk, Rect2(ex, 34, 18, 18), false)
 	cv.draw_string(rocker, Vector2(ex + 22, 50), "Frost in %d" % maxi(0, D.YEAR_DAYS - day), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#9ec9ff"))
+	_draw_cistern()
 	# the bottom bar behind the gesture plates
 	cv.draw_rect(Rect2(0, GBAR_Y, size.x, size.y - GBAR_Y), C_GRAVE_UI)
 	cv.draw_rect(Rect2(0, GBAR_Y, size.x, 3), C_INK)
@@ -2368,6 +2425,8 @@ func _draw_plot() -> void:
 				cv.draw_rect(r, C_SOIL if (x + y) % 2 == 0 else C_SOIL2)
 			var center := r.get_center()
 			match c.type:
+				"furrow":
+					_draw_furrow(r, p)
 				"stone":
 					if painted:
 						cv.draw_texture_rect(_tile_file(spr.tiles.objects.stone), Rect2(PLOT + Vector2(x, y) * CELL, Vector2(CELL, CELL)), false)
@@ -2444,8 +2503,7 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		if c.form == "BL" and not c.touched and not reduce_motion:
 			var ph := fmod(t_total * 0.8, 1.0)
 			cv.draw_arc(r.get_center(), r.size.x * (0.3 + ph * 0.25), 0, TAU, 24, Color(C_LILAC, 0.5 * (1.0 - ph)), 2.0)
-		if c.get("wilt", 0) > 0:
-			cv.draw_string(body, r.position + Vector2(4, r.size.y - 6), "wilting", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffd0d0"))
+		_draw_risk(r, p)
 		return
 	# Fury horns, top centre: peach, ember, blood
 	var fury: int = c.get("fury", 0)
@@ -2453,13 +2511,23 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		var hc: Color = [Color("#ffb38a"), C_EMBER, C_BLOOD][i]
 		var o := r.position + Vector2(r.size.x / 2 - 10 + i * 10, 14)
 		cv.draw_colored_polygon(PackedVector2Array([o, o + Vector2(3, -10), o + Vector2(5, 0)]), hc)
-	# stillness / needed, bottom right
-	var txt := "%d/%d" % [c.still, g.still_needed(c)] if GardenT.stage(c) < 2 else "MAX"
-	if GardenT.stage(c) == 1 and c.scars < 1 and c.still >= g.still_needed(c):
-		txt = "scar!"
+	# v0.9.2 payoff, bottom right: what it becomes and when (Nero: "I don't know the payoff")
+	var left: int = maxi(0, g.still_needed(c) - c.still)
+	var txt := "ADULT IN %d" % left if GardenT.stage(c) == 0 else ("FINAL IN %d" % left if c.scars >= 1 else ("NEEDS A SCAR" if left == 0 else "FINAL %d+SCAR" % left))
+	if GardenT.stage(c) == 2:
+		txt = "FINAL FORM"
+	if left == 0 and GardenT.stage(c) == 0:
+		txt = "GROWS TONIGHT"
+	elif left == 0 and GardenT.stage(c) == 1 and c.scars >= 1:
+		txt = "FINAL TONIGHT"
 	if GardenT.stage(c) == 1 and c.scars < 1 and g.wild_ready(p, c):
 		cv.draw_string(metal, r.position + Vector2(4, r.size.y - 18), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, C_LILAC)
-	cv.draw_string(body, r.position + Vector2(r.size.x - 34, r.size.y - 6), txt, HORIZONTAL_ALIGNMENT_RIGHT, 32, 12, Color("#ffe9d6"))
+	var tw: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	cv.draw_rect(Rect2(r.end.x - tw - 6, r.end.y - 15, tw + 5, 14), Color(C_INK, 0.72))
+	cv.draw_string(body, Vector2(r.end.x - tw - 3, r.end.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, C_EMBER if "TONIGHT" in txt else Color("#ffe9d6"))
+	_draw_risk(r, p)
+	if c.get("band", "") != "":
+		_draw_band_links(r, p, c)
 	# water drops, top left; red if it will go thirsty tonight
 	var danger: bool = c.water - g.thirst(c) < 0
 	for i in c.water:
@@ -2470,10 +2538,87 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 	for i in c.scars:
 		var o := r.position + Vector2(r.size.x - 10 - i * 8, 6)
 		cv.draw_line(o, o + Vector2(-5, 9), C_BLOOD, 2.5)
-	if c.wilt > 0:
-		cv.draw_string(body, r.position + Vector2(4, r.size.y - 6), "wilting", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffd0d0"))
 	if g.sheltered(p):
 		cv.draw_arc(r.get_center(), r.size.x * 0.46, PI * 1.1, PI * 1.9, 12, Color("#cfc6d8"), 2.0)
+
+## v0.9.2: the Cistern chip in the top bar: a barrel with its level; click or D for dig mode.
+func _draw_cistern() -> void:
+	var r := CISTERN_RECT
+	cv.draw_rect(r, Color(C_INK, 0.55))
+	cv.draw_rect(r, C_EMBER if dig_mode else Color("#8fd0ff", 0.7), false, 2.0)
+	var br := Rect2(r.position + Vector2(6, 6), Vector2(22, 34))
+	cv.draw_rect(br, Color("#3a2a2a"))
+	var lv := float(g.cistern) / g.CISTERN_MAX
+	cv.draw_rect(Rect2(br.position.x, br.end.y - br.size.y * lv, br.size.x, br.size.y * lv), Color("#8fd0ff"))
+	for yy in [br.position.y + 8, br.end.y - 8]:
+		cv.draw_line(Vector2(br.position.x - 1, yy), Vector2(br.end.x + 1, yy), C_INK, 2.0)
+	cv.draw_rect(br, C_INK, false, 2.0)
+	cv.draw_string(rocker, r.position + Vector2(34, 19), "Cistern %d/%d" % [g.cistern, g.CISTERN_MAX], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#cfe9ff"))
+	cv.draw_string(body, r.position + Vector2(34, 37), "DIGGING" if dig_mode else "D: dig furrows", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_EMBER if dig_mode else Color("#efe3d3", 0.8))
+
+## A furrow: a dark trench with channels toward the plants it waters, wet while the Cistern lasts.
+func _draw_furrow(r: Rect2, p: Vector2i) -> void:
+	var c := r.get_center()
+	var wet: bool = g.cistern > 0
+	var ditch := Color("#3b2418")
+	var water := Color("#8fd0ff", 0.85 if wet else 0.0)
+	cv.draw_rect(Rect2(c - Vector2(14, 14), Vector2(28, 28)), ditch)
+	for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var q: Vector2i = p + o
+		if g.inside(q) and g.at(q).type == "plant":
+			var end := c + Vector2(o) * (r.size.x / 2)
+			cv.draw_line(c, end, ditch, 10.0)
+			if wet:
+				cv.draw_line(c, end, water, 4.0)
+	if wet:
+		cv.draw_rect(Rect2(c - Vector2(10, 10), Vector2(20, 20)), water)
+		if not reduce_motion:
+			var ph := fmod(t_total * 0.9 + p.x * 0.3, 1.0)
+			cv.draw_line(c + Vector2(-8, -6 + ph * 12), c + Vector2(-2, -6 + ph * 12), Color(1, 1, 1, 0.6), 2.0)
+	cv.draw_rect(Rect2(c - Vector2(14, 14), Vector2(28, 28)), C_INK, false, 2.0)
+
+## v0.9.2: tonight's risk, from the same rules the night uses: DIES TONIGHT, WILTS TONIGHT,
+## or a standing "wilting" when it already has one wilt and is safe tonight.
+func _draw_risk(r: Rect2, p: Vector2i) -> void:
+	var f: Dictionary = risk.get(p, {})
+	var c := g.at(p)
+	var txt := ""
+	var col := Color("#ffd0d0")
+	if f.get("dies", false):
+		txt = "DIES TONIGHT"
+		col = C_BLOOD
+	elif f.get("wilt", 0) > 0:
+		txt = "WILTS TONIGHT"
+		col = C_EMBER
+	elif c.get("wilt", 0) > 0:
+		txt = "wilting"
+		col = Color("#b07a8a")
+	if txt == "":
+		return
+	var w: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var pos := Vector2(r.get_center().x - w / 2, r.position.y + 30)
+	var pulse := 1.0 if reduce_motion or txt == "wilting" else 0.75 + 0.25 * sin(t_total * 6.0)
+	cv.draw_rect(Rect2(pos - Vector2(4, 11), Vector2(w + 8, 15)), Color(col, 0.85 * pulse))
+	cv.draw_string(body, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff4ee"))
+
+## v0.9.2: a band (same-type plants touching) shows as a type-coloured chain link across the
+## border they share. What the band does is on the plant card.
+func _draw_band_links(r: Rect2, p: Vector2i, c: Dictionary) -> void:
+	var col: Color = {"pit": C_EMBER, "doom": Color("#8fa3c8"), "grim": C_LILAC, "epic": Color("#ffd6ec")}.get(c.band, C_LILAC)
+	for q in g.band_mates(p):
+		if q.x < p.x or q.y < p.y:
+			continue  # each link once
+		var d := Vector2(q - p)
+		var mid := r.get_center() + d * (CELL / 2.0) + Vector2(0, 8 if d.x != 0 else 0)
+		var along := d * 7.0
+		for k in [-1.0, 1.0]:
+			var o: Vector2 = mid + along * 0.6 * k
+			var pts := PackedVector2Array()
+			for i in 13:
+				var a := float(i) / 12.0 * TAU
+				pts.append(o + Vector2(cos(a) * (8.0 if d.x != 0 else 5.0), sin(a) * (5.0 if d.x != 0 else 8.0)))
+			cv.draw_polyline(pts, Color(C_INK, 0.8), 5.0)
+			cv.draw_polyline(pts, col, 2.5)
 
 func _draw_stone(at: Vector2) -> void:
 	var pts := PackedVector2Array([at + Vector2(-22, 20), at + Vector2(-26, -2), at + Vector2(-12, -24), at + Vector2(10, -26), at + Vector2(24, -6), at + Vector2(22, 20)])
@@ -3188,9 +3333,17 @@ func _draw_hover() -> void:
 
 func _draw_fx() -> void:
 	for p in fx:
+		if p.get("delay", 0.0) > 0:
+			continue
 		var k: float = p.life / p.max
 		var col: Color = p.col
 		match p.kind:
+			"word":
+				var tx: String = p.text
+				var ww: float = body.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				var a := minf(1.0, k * 2.0)
+				cv.draw_rect(Rect2(p.pos - Vector2(ww / 2 + 4, 11), Vector2(ww + 8, 15)), Color(C_INK, 0.75 * a))
+				cv.draw_string(body, p.pos - Vector2(ww / 2, 0), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(col, a))
 			"spark":
 				cv.draw_line(p.pos, p.pos - p.vel * 0.03, Color(col, k), 2.0)
 			"ember":

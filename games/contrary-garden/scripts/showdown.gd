@@ -26,8 +26,8 @@ const GRADES := {-1: "CRACKED", 0: "SOLID", 1: "LOUD", 2: "PERFECT"}
 
 ## Each Neighbour brings three species (three of the four types) and a voice for the stage.
 const RIVALS := {
-	"grimgor": {"name": "Grimgor the Hoarder", "species": ["moss", "fern", "daisy"], "bonus": "hoard", "lift": [1, -1, 0]},
-	"vex": {"name": "Sister Vex", "species": ["rose", "nightshade", "thistle"], "bonus": "pruning", "lift": [0, 0, 0]},
+	"grimgor": {"name": "Grimgor the Hoarder", "species": ["moss", "fern", "daisy"], "bonus": "hoard", "lift": [2, 1, 1]},
+	"vex": {"name": "Sister Vex", "species": ["rose", "nightshade", "thistle"], "bonus": "pruning", "lift": [2, 1, 2]},
 }
 
 var g                       # the Garden, after the Frost

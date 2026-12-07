@@ -23,6 +23,7 @@ var events: Array = []                 # evolutions from the last night
 var deaths: Array = []                 # deaths from the last night
 var crosses: Array = []                # pollinations from the last night
 var anthems: Array = []                # flowers that played last night: {pos, species}
+var synergies: Array = []              # v0.9: what helped or hurt whom last night: {pos, text, good}
 var neighbours: Array = []             # two neighbour dictionaries
 var offer: Dictionary = {}             # Vex's current offer, or {}
 var discovered: Dictionary = {}        # form or cross name -> true, filled by the caller from the save
@@ -32,6 +33,10 @@ var touches: int = 0                   # every gesture of the year, Encores incl
 var abstained: int = 0
 var notes: int = 0                     # requisition notes from Armoury sales, this year only
 var oath: bool = false                 # Oath of Hurt: 2 Abstains a season, harsher summer and winter
+var cistern: int = 2                   # v0.9.2: shared rain water, poured by furrows (Nero's pick 16:45)
+const CISTERN_MAX := 8
+const RAIN := [2, 0, 1, 1]             # rain into the Cistern each night, by season
+const GRAVE_WATER := 2                 # every grave drains into the Cistern (Nero 16:45: reward destruction)
 const MAX_GESTURES := 3  # 1 required + 2 Encores (Nero 7 Dec; research thread 12:24)
 const MAX_FURY := 3
 const ORTHO := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -152,6 +157,8 @@ func power(c: Dictionary) -> int:
 	if c.get("passive", false) or is_flower(c):
 		return 0
 	var p: int = _base(c) + stage(c) * 2 + mini(c.scars, 2) + c.get("fury", 0) + c.get("riot", 0) + c.get("amp", 0)
+	if c.get("band", "") == "pit":
+		p += 1
 	if c.water >= 2:
 		p += 1
 	return p
@@ -165,7 +172,88 @@ func thirst(c: Dictionary) -> int:
 		t += 1
 	if "shade" in traits(c) and c.get("by_stone", false):
 		t = 0
+	# v0.9.2 (Nero's pick: grown plants need you less): adults drink 1 less, final and wild forms
+	# drink nothing beside a furrow; a Doom band drinks 1 less
+	if not is_flower(c) and stage(c) >= 1:
+		t -= 1
+		if stage(c) == 2 and c.get("by_furrow", false):
+			t = 0
+	if c.get("band", "") == "doom":
+		t -= 1
 	return maxi(0, t)
+
+func furrows_beside(p: Vector2i) -> int:
+	var n := 0
+	for o in ORTHO:
+		if inside(p + o) and at(p + o).type == "furrow":
+			n += 1
+	return n
+
+## Free (not a gesture, not a touch): dig a furrow on an empty square, or fill one back in.
+func can_dig(p: Vector2i) -> String:
+	if over:
+		return "The year is over."
+	if not inside(p):
+		return "Outside the garden."
+	if not at(p).type in ["empty", "furrow"]:
+		return "Furrows go on empty soil."
+	return ""
+
+func dig(p: Vector2i) -> bool:
+	if can_dig(p) != "":
+		return false
+	if at(p).type == "furrow":
+		cells[_idx(p)] = _empty()
+		say("You filled the furrow back in.")
+	else:
+		cells[_idx(p)] = {"type": "furrow"}
+		say("You dug a furrow. Tonight it pours the Cistern into the plants beside it.")
+	emit_signal("changed")
+	return true
+
+## The furrows pour, in reading order, 1 water to each plant beside them that isn't full,
+## while the Cistern lasts. Returns p -> water given (also used by the forecast, on a copy).
+func _irrigation(pool: int) -> Dictionary:
+	var got := {}
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var f := Vector2i(x, y)
+			if at(f).type != "furrow":
+				continue
+			for o in ORTHO:
+				var q: Vector2i = f + o
+				if pool <= 0 or not inside(q) or at(q).type != "plant":
+					continue
+				if at(q).water + got.get(q, 0) >= D.MAX_WATER:
+					continue
+				got[q] = got.get(q, 0) + 1
+				pool -= 1
+	return got
+
+## Bands (Nero's pick: same-type plants touching): Pit +1 power, Doom -1 thirst,
+## Grim +1 stillness a still night, Epic share water. Flowers never join a band.
+func band_mates(p: Vector2i) -> Array:
+	var out: Array = []
+	var c := at(p)
+	if c.type != "plant" or is_flower(c):
+		return out
+	for o in ORTHO:
+		var q: Vector2i = p + o
+		if inside(q) and at(q).type == "plant" and not is_flower(at(q)):
+			for t in types_of(c):
+				if t in types_of(at(q)):
+					out.append(q)
+					break
+	return out
+
+func _band_type(p: Vector2i) -> String:
+	var m := band_mates(p)
+	if m.is_empty():
+		return ""
+	for t in types_of(at(p)):
+		if t in types_of(at(m[0])):
+			return t
+	return ""
 
 func _is_stoneish(c: Dictionary) -> bool:
 	return c.type == "stone" or (c.type == "plant" and c.species == "thistle" and c.form == "W")
@@ -283,7 +371,7 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 			cells[_idx(p)] = {"type": "stone"}
 			say("You raised a stone.")
 		"uproot":
-			var what := "stone" if c.type == "stone" else ("grave" if c.type == "grave" else form_name(c))
+			var what: String = c.type if c.type in ["stone", "grave", "furrow"] else form_name(c)
 			cells[_idx(p)] = _empty()
 			say("You uprooted the %s." % what)
 		"coax":
@@ -393,6 +481,8 @@ func _anthems() -> void:
 				c["ballad"] = 0
 				c["requiem"] = false
 				c["by_stone"] = stones_beside(Vector2i(x, y)) >= 1
+				c["by_furrow"] = furrows_beside(Vector2i(x, y)) >= 1
+				c["band"] = _band_type(Vector2i(x, y))
 	for y in D.SIZE:
 		for x in D.SIZE:
 			var p := Vector2i(x, y)
@@ -448,6 +538,31 @@ func contests() -> Array:
 				out.append(e)
 	return out
 
+## v0.9.2: tonight's risk for every plant of yours, by playing the night on a copy (exact, like
+## the grave forecast): p -> {wilt: wilts gained tonight, dies: buried tonight}.
+func risk_forecast() -> Dictionary:
+	var out := {}
+	if over:
+		return out
+	var copy = get_script().new()
+	copy.restore(snapshot())
+	copy.seed_code = seed_code
+	copy.commission = commission
+	copy.discovered = discovered.duplicate()
+	copy._night()
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var p := Vector2i(x, y)
+			var c := at(p)
+			if c.type != "plant":
+				continue
+			var n: Dictionary = copy.at(p)
+			if n.type != "plant":
+				out[p] = {"wilt": 1, "dies": true}
+			elif n.get("wilt", 0) > c.get("wilt", 0):
+				out[p] = {"wilt": n.wilt - c.wilt, "dies": false}
+	return out
+
 func _fights(c: Dictionary) -> bool:
 	return c.type == "plant" and c.trim <= 0 and not is_flower(c)
 
@@ -497,6 +612,7 @@ func _night() -> void:
 	deaths.clear()
 	crosses.clear()
 	anthems.clear()
+	synergies.clear()
 	for n in neighbours:
 		_neighbour_turn(n)
 	_anthems()
@@ -505,6 +621,24 @@ func _night() -> void:
 			var c := at(Vector2i(x, y))
 			if playing(c):
 				anthems.append({"pos": Vector2i(x, y), "species": c.species})
+			if c.type == "plant" and not is_flower(c):
+				var q := Vector2i(x, y)
+				if c.get("amp", 0) > 0:
+					synergies.append({"pos": q, "text": "+1 POWER (anthem)", "good": true})
+				if c.get("riot", 0) > 0:
+					synergies.append({"pos": q, "text": "+1 FURY (anthem)", "good": true})
+				if c.get("veil", 0) > 0:
+					synergies.append({"pos": q, "text": "-1 THIRST (anthem)", "good": true})
+				if c.get("ballad", 0) > 0:
+					synergies.append({"pos": q, "text": "+1 STILL (anthem)", "good": true})
+				if "shade" in traits(c) and c.get("by_stone", false):
+					synergies.append({"pos": q, "text": "SHADE: DRINKS NOTHING", "good": true})
+				match c.get("band", ""):
+					"pit": synergies.append({"pos": q, "text": "PIT BAND: +1 POWER", "good": true})
+					"doom": synergies.append({"pos": q, "text": "DOOM BAND: -1 THIRST", "good": true})
+					"grim":
+						if not c.touched:
+							synergies.append({"pos": q, "text": "GRIM BAND: +1 STILL", "good": true})
 			if c.type == "plant":
 				c["fury_night"] = c.get("fury", 0) + c.get("riot", 0)
 	# the Struggle
@@ -520,14 +654,44 @@ func _night() -> void:
 		loser.lost = true
 		var lt := traits(loser)
 		var wt := traits(winner_c)
+		var wpos: Vector2i = e.a if e.winner == 0 else e.b
+		var lpos: Vector2i = e.b if e.winner == 0 else e.a
+		var tb: int = e.ta if e.winner == 0 else e.tb
+		if tb > 0 and inside(wpos):
+			synergies.append({"pos": wpos, "text": "TYPE EDGE +1", "good": true})
 		if e.diff >= 3 and not "soft" in lt:
 			loser.wilt += 1
+		elif e.diff >= 3 and inside(lpos):
+			synergies.append({"pos": lpos, "text": "SOFT: NO WILT", "good": true})
 		if "venom" in wt:
 			loser.wilt += 1
+			if inside(lpos):
+				synergies.append({"pos": lpos, "text": "VENOM: WILTS", "good": false})
 		if "spite" in lt:
 			winner_c.water = maxi(0, winner_c.water - 1)
+			if inside(wpos):
+				synergies.append({"pos": wpos, "text": "SPITE: -1 WATER", "good": false})
 		if "bloodthirst" in wt:
 			winner_c.water = mini(D.MAX_WATER, winner_c.water + 1)
+			if inside(wpos):
+				synergies.append({"pos": wpos, "text": "BLOODTHIRST: +1 WATER", "good": true})
+	# v0.9.2: the furrows pour the Cistern, then Epic bands share water
+	var poured := _irrigation(cistern)
+	for q in poured:
+		at(q).water += poured[q]
+		cistern -= poured[q]
+		synergies.append({"pos": q, "text": "+%d WATER (furrow)" % poured[q], "good": true})
+	for y in D.SIZE:
+		for x in D.SIZE:
+			var p := Vector2i(x, y)
+			var c := at(p)
+			if c.get("band", "") != "epic" or c.water < 3:
+				continue
+			for q in band_mates(p):
+				if at(q).water < 2 and c.water >= 3:
+					c.water -= 1
+					at(q).water += 1
+					synergies.append({"pos": q, "text": "EPIC BAND: +1 WATER", "good": true})
 	# thirst, wilting, scars, stillness, evolution
 	var martyrs: Array = []
 	for y in D.SIZE:
@@ -555,7 +719,7 @@ func _night() -> void:
 				c.scars = mini(D.MAX_SCARS, c.scars + 1)
 			c.erase("fury_win")
 			if not c.touched:
-				c.still += 1 + c.get("ballad", 0)
+				c.still += 1 + c.get("ballad", 0) + (1 if c.get("band", "") == "grim" else 0)
 				c["calm"] = c.get("calm", 0) + 1  # untouched nights, ever (the Shout-Off timing window)
 			_try_evolve(p, c)
 			c.fury = 0  # Fury is spent in tonight's Struggle
@@ -566,6 +730,7 @@ func _night() -> void:
 		for o in ORTHO:
 			if inside(p + o) and at(p + o).type == "plant" and not is_flower(at(p + o)):
 				at(p + o).scars = mini(D.MAX_SCARS, at(p + o).scars + 1)
+				synergies.append({"pos": p + o, "text": "MARTYR: +1 SCAR", "good": true})
 		say("A daisy died a martyr. Everything beside it is scarred with grief.")
 	_pollinate()
 	for c in cells:
@@ -584,6 +749,8 @@ func _night() -> void:
 		if choices.is_empty():
 			choices = unlocked.duplicate()
 		offer = {"species": choices[rng.randi_range(0, choices.size() - 1)], "cost": "one Abstain"}
+	var rain: int = RAIN[season()] - (1 if oath and season() == 1 else 0)
+	cistern = mini(CISTERN_MAX, cistern + maxi(0, rain))
 	day += 1
 	gestures_today = 0
 	if day > D.YEAR_DAYS:
@@ -683,6 +850,8 @@ func _bury(p: Vector2i, cause: String) -> void:
 	var lines: Array = D.EPITAPHS[cause] + L.EPITAPHS_EXTRA.get(cause, [])
 	var ep: String = lines[rng.randi_range(0, lines.size() - 1)]
 	cells[_idx(p)] = {"type": "grave", "name": form_name(c), "epitaph": ep, "species": c.species}
+	cistern = mini(CISTERN_MAX, cistern + GRAVE_WATER)
+	synergies.append({"pos": p, "text": "+%d CISTERN (the dead drain)" % GRAVE_WATER, "good": true})
 	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep, "species": c.species, "cause": cause})
 	say("Here lies the %s. %s" % [form_name(c), ep])
 
@@ -895,7 +1064,7 @@ func snapshot() -> Dictionary:
 		"day": day, "abstains": abstains, "cells": cells.duplicate(true), "seeds": seeds.duplicate(true),
 		"neighbours": neighbours.duplicate(true), "offer": offer.duplicate(true), "over": over, "won": won,
 		"rng": rng.state, "gestures": gestures_today, "log": log_lines.duplicate(), "unlocked": unlocked.duplicate(),
-		"touches": touches, "abstained": abstained, "oath": oath, "notes": notes,
+		"touches": touches, "abstained": abstained, "oath": oath, "notes": notes, "cistern": cistern,
 	}
 
 func restore(s: Dictionary) -> void:
@@ -909,6 +1078,7 @@ func restore(s: Dictionary) -> void:
 	won = s.won
 	rng.state = s.rng
 	gestures_today = s.gestures
+	cistern = s.get("cistern", cistern)
 	log_lines = s.log.duplicate()
 	unlocked = s.unlocked.duplicate()
 	touches = s.get("touches", 0)

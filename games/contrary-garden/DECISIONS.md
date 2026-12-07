@@ -235,3 +235,14 @@ Tune after playtest: ammo counts, course gaps, zone widths.
   - The picker is W (play, title, year's end) or the Shed's WARDROBE button. Hover tries any skin on, owned or not; only owned skins can be worn. One choice per species, saved.
   - Your plants only: Neighbours' plants (Shout-Off rival side, fence strips) and Herbarium silhouettes never wear skins. A test checks skins never change a run.
   - Gods' Favourite: while it sings at the Shout-Off, the crowd chants its name ("ROSE! ROSE! ROSE!") above the stage. Looks only.
+
+## v0.9.2 (7 Dec, 16:40-17:30 UTC): Nero's three picks, and the field made readable
+
+Nero (16:39): "Plants wither often, and I don't know the payoff of each while they are on the field... the more your garden grows, the less 3 actions seem enough... invent plant synergies." The sim agreed: thirst was 85% of deaths (3.5 of 4.2 graves a year), crosses happened ~0.01 a year, anthems reached 12% of plant-nights.
+
+- **Cistern and furrows** (Nero's pick 1). A shared Cistern (max 8, starts 2) fills each night with rain: spring 2, summer 0, autumn 1, winter 1 (Oath: summer still 0). D toggles dig mode (also the Cistern chip in the top bar): digging or filling a furrow on empty soil is free, not a gesture and not a touch. Each night, after the Struggle and before thirst, furrows pour in reading order 1 water to each plant beside them that isn't full, while the Cistern lasts. Claude's calls: the numbers above; furrows take a square, so they compete with planting space and stones.
+- **Rewarding destruction** (Nero 16:45, folded in): every grave drains 2 water into the Cistern.
+- **Grown plants need you less** (Nero's pick 2): adults drink 1 less; final and wild forms drink nothing beside a furrow. 3 gestures stay.
+- **Bands** (Nero's pick 3): touching plants that share a type band together, drawn as a chain link on their shared border: Pit +1 power, Doom drinks 1 less, Grim +1 stillness each untouched night, Epic: a bandmate with 3+ water gives 1 to a bandmate under 2. Flowers never band.
+- **Clarity, no decision needed:** each plant shows its payoff (ADULT IN n, FINAL IN n, FINAL n+SCAR, NEEDS A SCAR, GROWS TONIGHT, FINAL FORM) and tonight's risk (WILTS TONIGHT, DIES TONIGHT), computed by playing the night on a copy, so it is exact. After each night, what helped or hurt whom rises off the plants (furrow water, anthems, bands, type edge, spite, venom, bloodthirst, martyr, graves into the Cistern). The plant card adds band, furrow, what it drinks tonight and the risk.
+- **Balance (300 sim years, greedy bot that digs one furrow per commission plant):** commission 50% -> 58%, graves 4.2 -> 1.1 a year, thirst deaths 3.5 -> 0.6. The Shout-Off got too easy (86%) because survivors keep water (+1 power), so rival lifts went to Grimgor [2,1,1], Vex [2,1,2]: 48% / 56% with Assist.
