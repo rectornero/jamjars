@@ -56,6 +56,12 @@ func setup(main) -> void:
 	code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code_edit.visible = false
 	code_edit.text_submitted.connect(func(_t): _take())
+	# v0.9.3: one Esc leaves the trade step even while the code box has the cursor
+	code_edit.gui_input.connect(func(ev):
+		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
+			code_edit.release_focus()
+			code_edit.accept_event()
+			_back())
 	add_child(code_edit)
 
 func open() -> void:

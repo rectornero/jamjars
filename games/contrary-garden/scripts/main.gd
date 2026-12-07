@@ -779,9 +779,11 @@ func _shortcut_input(e: InputEvent) -> void:
 		if inspect_root.visible:
 			inspect_root.visible = false
 		else:
+			help_root.visible = false
 			_show_inspect(hover if hover.x >= 0 else card_cell)
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_F1:
+		inspect_root.visible = false
 		_show_help()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_ESCAPE and (inspect_root.visible or help_root.visible or settings_root.visible):
@@ -1408,6 +1410,7 @@ func _gui_input(e: InputEvent) -> void:
 			if whyd != "":
 				_toast(whyd)
 				return
+			history.append(g.snapshot())  # v0.9.3: Undo takes back a dig, and no longer eats later furrows
 			g.dig(p)
 			var cc := PLOT + Vector2(p) * CELL + Vector2(CELL, CELL) / 2
 			_burst(cc, "smoke", 8, Color("#7b4e3b"))
@@ -1438,6 +1441,11 @@ func _gui_input(e: InputEvent) -> void:
 		_refresh()  # Dusk: after the third gesture the player ends the day themselves (UI thread)
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	# v0.9.3: Esc closes the Merch Stand (the kit's panel has no keys of its own)
+	if merch_root != null and is_instance_valid(merch_root) and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		merch_root.emit_signal("closed")
+		get_viewport().set_input_as_handled()
+		return
 	if gallery_root != null and gallery_root.visible and e is InputEventKey and e.pressed and not e.echo \
 			and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE]:
 		gallery_root.visible = false
@@ -1449,7 +1457,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		show_shed()
 		return
 	if screen in ["title", "end", "play"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_W \
-			and not _overlay_open(false, true) and not (ghost and screen == "play"):
+			and not _overlay_open(false, true) and not (ghost and screen == "play") and anim_queue.is_empty():
 		show_wardrobe()
 		return
 	if screen != "play" or not (e is InputEventKey) or not e.pressed:
@@ -1460,10 +1468,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if _overlay_open():
 		return  # v0.9: keys no longer leak through the Shed, Armoury, Herbarium and the rest
 	var keys := {KEY_1: "baptise", KEY_2: "sever", KEY_3: "sow", KEY_4: "stone", KEY_5: "uproot", KEY_6: "coax", KEY_L: "listen"}
-	if e.keycode == KEY_T and not ghost:
+	if e.keycode == KEY_T and not ghost and anim_queue.is_empty():
 		show_shed()
 		return
-	if e.keycode == KEY_K and not ghost:
+	if e.keycode == KEY_K and not ghost and anim_queue.is_empty():
 		_show_armoury()
 		return
 	if e.keycode == KEY_D and not ghost:
@@ -2653,9 +2661,13 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		txt = "FINAL TONIGHT"
 	if GardenT.stage(c) == 1 and c.scars < 1 and g.wild_ready(p, c):
 		cv.draw_string(metal, r.position + Vector2(4, r.size.y - 18), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, C_LILAC)
-	var tw: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var pfs := 10
+	var tw: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x
+	while tw > r.size.x - 8 and pfs > 7:  # v0.9.3: never wider than its own square
+		pfs -= 1
+		tw = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x
 	cv.draw_rect(Rect2(r.end.x - tw - 6, r.end.y - 15, tw + 5, 14), Color(C_INK, 0.72))
-	cv.draw_string(body, Vector2(r.end.x - tw - 3, r.end.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, C_EMBER if "TONIGHT" in txt else Color("#ffe9d6"))
+	cv.draw_string(body, Vector2(r.end.x - tw - 3, r.end.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs, C_EMBER if "TONIGHT" in txt else Color("#ffe9d6"))
 	_draw_risk(r, p)
 	if c.get("band", "") != "":
 		_draw_band_links(r, p, c)
@@ -2685,7 +2697,8 @@ func _draw_cistern() -> void:
 		cv.draw_line(Vector2(br.position.x - 1, yy), Vector2(br.end.x + 1, yy), C_INK, 2.0)
 	cv.draw_rect(br, C_INK, false, 2.0)
 	cv.draw_string(rocker, r.position + Vector2(34, 19), "Cistern %d/%d" % [g.cistern, g.CISTERN_MAX], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#cfe9ff"))
-	cv.draw_string(body, r.position + Vector2(34, 37), "DIGGING" if dig_mode else "D: dig furrows", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_EMBER if dig_mode else Color("#efe3d3", 0.8))
+	var fl := "DIGGING %d/%d" % [g.furrow_count(), g.MAX_FURROWS] if dig_mode else "D: furrows %d/%d" % [g.furrow_count(), g.MAX_FURROWS]
+	cv.draw_string(body, r.position + Vector2(34, 37), fl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_EMBER if dig_mode else Color("#efe3d3", 0.8))
 
 ## A furrow: a dark trench with channels toward the plants it waters, wet while the Cistern lasts.
 func _draw_furrow(r: Rect2, p: Vector2i) -> void:
@@ -2726,11 +2739,15 @@ func _draw_risk(r: Rect2, p: Vector2i) -> void:
 		col = Color("#b07a8a")
 	if txt == "":
 		return
-	var w: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var rfs := 10
+	var w: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs).x
+	while w > r.size.x - 10 and rfs > 7:  # v0.9.3: never wider than its own square
+		rfs -= 1
+		w = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs).x
 	var pos := Vector2(r.get_center().x - w / 2, r.position.y + 30)
 	var pulse := 1.0 if reduce_motion or txt == "wilting" else 0.75 + 0.25 * sin(t_total * 6.0)
 	cv.draw_rect(Rect2(pos - Vector2(4, 11), Vector2(w + 8, 15)), Color(col, 0.85 * pulse))
-	cv.draw_string(body, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff4ee"))
+	cv.draw_string(body, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs, Color("#fff4ee"))
 
 ## v0.9.2: a band (same-type plants touching) shows as a type-coloured chain link across the
 ## border they share. What the band does is on the plant card.

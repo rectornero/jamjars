@@ -36,6 +36,7 @@ var oath: bool = false                 # Oath of Hurt: 2 Abstains a season, hars
 var cistern: int = 2                   # v0.9.2: shared rain water, poured by furrows (Nero's pick 16:45)
 const CISTERN_MAX := 8
 const RAIN := [2, 0, 1, 1]             # rain into the Cistern each night, by season
+const MAX_FURROWS := 4                 # v0.9.3: the testers farmed free furrows; four is all the garden feeds
 const GRAVE_WATER := 2                 # every grave drains into the Cistern (Nero 16:45: reward destruction)
 const MAX_GESTURES := 3  # 1 required + 2 Encores (Nero 7 Dec; research thread 12:24)
 const MAX_FURY := 3
@@ -197,7 +198,16 @@ func can_dig(p: Vector2i) -> String:
 		return "Outside the garden."
 	if not at(p).type in ["empty", "furrow"]:
 		return "Furrows go on empty soil."
+	if at(p).type == "empty" and furrow_count() >= MAX_FURROWS:
+		return "%d furrows is all this garden can feed. Fill one in first (click it)." % MAX_FURROWS
 	return ""
+
+func furrow_count() -> int:
+	var n := 0
+	for c in cells:
+		if c.type == "furrow":
+			n += 1
+	return n
 
 func dig(p: Vector2i) -> bool:
 	if can_dig(p) != "":
@@ -208,6 +218,7 @@ func dig(p: Vector2i) -> bool:
 	else:
 		cells[_idx(p)] = {"type": "furrow"}
 		say("You dug a furrow. Tonight it pours the Cistern into the plants beside it.")
+	_anthems()  # refresh who stands beside a furrow, so thirst and the plant card are right at once
 	emit_signal("changed")
 	return true
 
@@ -301,7 +312,7 @@ func wild_ready(p: Vector2i, c: Dictionary) -> bool:
 			return c.get("wins", 0) >= 3
 		"hemmed":
 			for o in ORTHO:
-				if inside(p + o) and at(p + o).type == "empty":
+				if inside(p + o) and at(p + o).type in ["empty", "furrow"]:  # v0.9.3: free furrows don't hem it in
 					return false
 			return true
 		"dry":
