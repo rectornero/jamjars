@@ -14,7 +14,7 @@ func _init() -> void:
 	var maps_reached := [0, 0, 0]
 	var t0 := Time.get_ticks_msec()
 	for r in range(runs):
-		var g = R.new(diff, r + 1)
+		var g = R.new(diff, r + 1, int(args.get("map", "-1")))
 		var guard := 0
 		while not g.over and guard < 200000:
 			guard += 1

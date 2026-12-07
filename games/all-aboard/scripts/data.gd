@@ -2,6 +2,7 @@ extends RefCounted
 ## Contrary Quest: All Aboard. Every number and word the rules read lives here.
 
 const MESS_MAX := 25
+const SHORE_FAVOURS := [0, 100, 450]   # Shore leave: extra start favours on maps 2 and 3
 const START_FAVOURS := 150
 const WAVE_GROWTH := 0.11     # creatures shine this much more each wave
 const WAVE_BONUS := [15, 3]   # favours for settling a wave: base + per wave
@@ -16,27 +17,33 @@ const CREW := {
 	"nero": {"name": "Nero", "role": "Sits down with it", "cost": 60, "up": [50, 85],
 		"range": [125.0, 140.0, 155.0], "period": [2.4, 2.0, 1.7], "calm": [30.0, 44.0, 62.0], "stop": 0.9,
 		"blurb": "Slow. Sits down next to one creature and asks what it actually wanted. The longer he naps between visitors, the deeper the talk (up to double).",
-		"lines": ["Sit down. What did you actually want?", "Same, honestly.", "No rush. I'm not going anywhere.", "Long day? Long day."]},
+		"lines": ["Sit down. What did you actually want?", "Same, honestly.", "No rush. I'm not going anywhere.", "Long day? Long day."],
+		"up_lines": ["Fine. I'll sit up a bit.", "Okay, I'm actually trying. Don't tell anyone."]},
 	"laura": {"name": "Laura", "role": "Rounds the shine down", "cost": 50, "up": [45, 70],
 		"range": [135.0, 150.0, 165.0], "period": [1.3, 1.1, 0.9], "cap": [14.0, 22.0, 34.0],
 		"blurb": "Cannot stand an uncomfortable number. Rounds a creature's shine down to the next tidy one (50, 25, 20, 10, 5, 0), up to a cap. Ignores armour.",
-		"lines": ["There. That's better.", "Forty-seven? No.", "Round numbers only, please.", "I've noted it."]},
+		"lines": ["There. That's better.", "Forty-seven? No.", "Round numbers only, please.", "I've noted it."],
+		"up_lines": ["Upgraded. Logged, of course.", "Everything to the nearest fifty now."]},
 	"charlotte": {"name": "Charlotte", "role": "Casts from nothing", "cost": 70, "up": [60, 90],
 		"range": [110.0, 122.0, 136.0], "dps": [15.0, 23.0, 33.0],
 		"blurb": "Her giant match never needs recharging, because recharging is boring. A steady flame on the leader. The Leech can't drain her. With Lucene close, half again as strong.",
-		"lines": ["I'm not trying. It just works.", "Don't look at me like that.", "...Lucene, are you watching?", "Hmph."]},
+		"lines": ["I'm not trying. It just works.", "Don't look at me like that.", "...Lucene, are you watching?", "Hmph."],
+		"up_lines": ["It's not like I wanted to help more.", "...Fine. Full flame. Happy?"]},
 	"zephir": {"name": "Zephir", "role": "Rewinds it a little", "cost": 65, "up": [55, 85],
 		"range": [130.0, 140.0, 152.0], "period": [3.0, 2.6, 2.2], "rewind": [90.0, 120.0, 150.0], "calm": [6.0, 10.0, 14.0],
 		"blurb": "Never prepares a spell; rewinds to before things went wrong. Sends a creature back along the route. Twice each at most. Goats refuse.",
-		"lines": ["Again. From the top.", "That didn't happen.", "I'll allow one more try.", "Time is a suggestion."]},
+		"lines": ["Again. From the top.", "That didn't happen.", "I'll allow one more try.", "Time is a suggestion."],
+		"up_lines": ["One more rewind. Just for you.", "Time owes me a favour now."]},
 	"aria": {"name": "Aria", "role": "Gives the pitch", "cost": 55, "up": [50, 75],
 		"range": [105.0, 120.0, 135.0], "slow": [0.4, 0.5, 0.6], "aura": [4.0, 6.0, 9.0],
 		"blurb": "Everyone stops to listen to Aria. Slows every creature near her heart lantern and softens them a little. Moths can't resist the lantern.",
-		"lines": ["Welcome aboard! No, really!", "Have you heard about the Contrary?", "Limited offer: a home. Forever.", "Smile! You're nearly there."]},
+		"lines": ["Welcome aboard! No, really!", "Have you heard about the Contrary?", "Limited offer: a home. Forever.", "Smile! You're nearly there."],
+		"up_lines": ["New offer: twice the welcome!", "Everyone's welcome. Everyone!"]},
 	"lucene": {"name": "Lucene", "role": "Takes the notes", "cost": 45, "up": [40, 60],
 		"range": [120.0, 128.0, 136.0], "period": [0.9, 0.8, 0.7], "calm": [7.0, 10.0, 14.0], "buff": [0.2, 0.3, 0.4], "buff_range": 150.0,
 		"blurb": "The diligent one. Small, quick spells, and everyone standing near her works faster. Charlotte most of all.",
-		"lines": ["I wrote it down for you.", "Charlotte, your sleeve's on fire.", "Diligence is a kind of magic.", "Page forty, paragraph two."]},
+		"lines": ["I wrote it down for you.", "Charlotte, your sleeve's on fire.", "Diligence is a kind of magic.", "Page forty, paragraph two."],
+		"up_lines": ["I've started a second notebook.", "Appendix added. You're welcome."]},
 }
 const LEVEL_NAMES := ["Lazy", "Mildly bothered", "Actually trying"]
 

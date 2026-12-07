@@ -18,6 +18,8 @@ func _snap(name: String) -> void:
 func _run() -> void:
 	await process_frame
 	await _snap("title")
+	main._shore_screen()
+	await _snap("shore")
 	main._start_run()
 	await process_frame
 	var g = main.game
@@ -31,6 +33,7 @@ func _run() -> void:
 	g.wave_i = 2; main._call_wave()
 	for i in range(700): await process_frame
 	main.selected = "laura"; main._refresh_hud()
+	main._bubble("laura", "Upgraded. Logged, of course."); main._bubble("nero", "Sit down. What did you actually want?")
 	await _snap("play")
 	g.start_map(2); main._enter_map(); g.favours = 900
 	g.place("nero", Vector2(780, 520)); g.place("laura", Vector2(520, 360)); g.place("charlotte", Vector2(780, 660 - 140))
@@ -40,7 +43,7 @@ func _run() -> void:
 	await _snap("leech")
 	main._stall()
 	await _snap("stall")
-	g.over = true; g.won = true; g.leech_calmed = true; g.aboard = 150; g.met = 160
+	g.over = true; g.won = true; g.leech_calmed = true; g.aboard = 150; g.met = 160; g.aboard_by = {"slime": 40, "moth": 38, "armadillo": 22, "eel": 20, "goat": 12, "jelly": 17, "leech": 1}
 	main._finish()
 	await _snap("ending")
 	main._results()

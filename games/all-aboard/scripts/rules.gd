@@ -16,6 +16,8 @@ var wave_time := 0.0
 var wave_active := false
 var favours := D.START_FAVOURS
 var aboard := 0
+var aboard_by := {}           # kind -> how many moved in (the guest list)
+var only_map := -1            # Shore leave: play one map, then the run ends
 var met := 0
 var mess := 0
 var shine_mult := 1.0
@@ -29,13 +31,16 @@ var _uid := 0
 var rng := RandomNumberGenerator.new()
 
 
-func _init(difficulty := "standard", seed_value := 1) -> void:
+func _init(difficulty := "standard", seed_value := 1, single_map := -1) -> void:
 	shine_mult = D.DIFFICULTY[difficulty].shine
 	rng.seed = seed_value
 	for id in D.CREW_ORDER:
 		crew[id] = {"id": id, "hired": false, "placed": false, "pos": Vector2.ZERO, "lvl": 0, "cd": 0.5,
 			"idle": 0.0, "inactive": 0.0, "beam": -1, "drained": false, "buffed": false, "acts": 0}
-	start_map(0)
+	only_map = single_map
+	if single_map > 0:
+		favours += int(D.SHORE_FAVOURS[single_map])   # stands in for the favours earned on the maps before it
+	start_map(max(0, single_map))
 
 
 func start_map(i: int) -> void:
@@ -274,7 +279,7 @@ func tick(dt: float) -> void:
 		events.append({"type": "wave_done", "bonus": bonus})
 		if wave_i + 1 >= waves().size():
 			map_done = true
-			if map_i + 1 >= D.MAPS.size():
+			if map_i + 1 >= D.MAPS.size() or only_map >= 0:
 				over = true
 				won = true
 			events.append({"type": "map_done"})
@@ -386,6 +391,7 @@ func _fauna_tick(dt: float) -> void:
 		fauna.erase(f)
 		if f.calm:
 			aboard += 1
+			aboard_by[f.kind] = int(aboard_by.get(f.kind, 0)) + 1
 			events.append({"type": "board", "kind": f.kind})
 		else:
 			var m: int = D.MESS_MAX if f.boss else min(3, 1 + int(f.shine / 60.0))
@@ -406,7 +412,8 @@ func _remaining() -> int:
 	if not over or won:
 		return 0
 	var n := 0
-	for m in range(map_i, D.MAPS.size()):
+	var last: int = map_i + 1 if only_map >= 0 else D.MAPS.size()
+	for m in range(map_i, last):
 		var ws: Array = D.MAPS[m].waves
 		for w in range(ws.size()):
 			if m == map_i and w <= wave_i:

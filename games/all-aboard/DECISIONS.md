@@ -46,6 +46,12 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* Pull resource **Thank-you Notes**: one per eight creatures who moved in, +5 if the Leech moved in, per finished run only (sim: about 26 a Standard run). 1 note or 1 Lumen a pull.
 - Lines: "Jesse, the odds are printed. We have to print them now." / Legend: "That one was real?" "They're all real, Jimmy. That's the joke."
 
+## v0.3 calls (Claude, 7 Dec ~16:20 UTC, Nero away)
+
+- **Shore leave**: any single map can be played from the title, all open from the start (studio rule: everything easily unlockable). Waves keep their place in the run's growth curve, so later maps get extra start favours instead (Mossway +100, Hollow +450). Sim, Standard, 12 runs each: Mossway 91% cleared, Hollow 66% cleared with the Leech moved in. Shore leave pays Thank-you Notes the same way as a full run and does not set the Best line.
+- **Speech bubbles**: crew lines now show over the speaker instead of the ticker (on placing, on each coax, and now and then while working). Coax lines are new and written in each crew member's voice; Laura's uses her canon "Logged, of course."
+- **Guest list**: the results card shows who moved in, by kind, with counts.
+
 ## Scope (JJ rule)
 
 - **Nero, 7 Dec 12:26:** focused scope; extend only if the jar succeeds.

@@ -8,7 +8,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE := "user://all_aboard_save.json"
-const VERSION := "0.2"
+const VERSION := "0.3"
 
 const INK := Color("#231e33")
 const NIGHT := Color("#0d0b1e")
@@ -53,6 +53,8 @@ var ticker_t := 0.0
 var ending_step := 0
 var result := {}
 var stars := []
+var bubbles := {}            # crew id -> {text, t}: speech bubbles over the crew
+var shore := -1              # Shore leave map, or -1 for the whole run
 
 
 func _ready() -> void:
@@ -255,7 +257,8 @@ func _title() -> void:
 	_clear_ui()
 	_music("res://assets/music/music_home.ogg")
 	var v := _vbox(ui, Vector2(80, 250), 420, 12)
-	_button(v, "Play: " + D.DIFFICULTY[difficulty].name, _start_run, true, 24)
+	_button(v, "Play: " + D.DIFFICULTY[difficulty].name, func(): shore = -1; _start_run(), true, 24)
+	_button(v, "Shore leave: play one map", _shore_screen)
 	_button(v, "Shift: change difficulty", func():
 		var keys := D.DIFFICULTY.keys()
 		difficulty = keys[(keys.find(difficulty) + 1) % keys.size()]
@@ -265,11 +268,44 @@ func _title() -> void:
 	_button(v, "How to play", _help)
 	_button(v, "Settings", _settings_screen)
 	_button(v, "Credits and licences", _credits)
-	_button(v, "Quit", func(): get_tree().quit())
+	if not OS.has_feature("web"):
+		_button(v, "Quit", func(): get_tree().quit())
 	var best = save.get("best", {})
 	if best is Dictionary and not best.is_empty():
 		_label(ui, "Best: %s, %d moved in (%s)" % [best.get("verdict", ""), int(best.get("aboard", 0)), best.get("diff", "")], 16, LILAC).position = Vector2(80, 670)
 	_label(ui, "v" + VERSION + "  ·  A Jam Jar by Artache", 14, Color(1, 1, 1, 0.5)).position = Vector2(1040, 690)
+	queue_redraw()
+
+
+func _shore_screen() -> void:
+	screen = "shore"
+	_clear_ui()
+	_label(ui, "SHORE LEAVE", 40, GOLD, f_title).position = Vector2(80, 60)
+	var sub := _label(ui, "Play one map of Weary Reach on its own. Every map is open. Shift: %s. The crew start fresh, with a few extra favours on later maps." % D.DIFFICULTY[difficulty].name, 18, VELLUM)
+	sub.position = Vector2(80, 118)
+	sub.size = Vector2(1120, 50)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for i in range(D.MAPS.size()):
+		var m = D.MAPS[i]
+		var x := 80.0 + i * 380.0
+		var tr := TextureRect.new()
+		tr.texture = tex[m.bg]
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.position = Vector2(x, 190)
+		tr.size = Vector2(350, 197)
+		ui.add_child(tr)
+		var v := _vbox(ui, Vector2(x, 400), 350, 8)
+		_label(v, m.name, 24, GOLD, f_title)
+		var n := 0
+		for w in m.waves:
+			for g in w:
+				n += int(g[1])
+		var l := _label(v, "%d waves, %d creatures%s" % [m.waves.size(), n, ", and the Stamina Leech" if i == D.MAPS.size() - 1 else ""], 16, LILAC)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_button(v, "Go ashore", func(): shore = i; _start_run(), true, 18)
+	var b := _button(ui, "Back", _title)
+	b.position = Vector2(80, 640)
 	queue_redraw()
 
 
@@ -395,7 +431,8 @@ func _stall() -> void:
 # ---------------------------------------------------------------- play
 
 func _start_run() -> void:
-	game = R.new(difficulty, int(Time.get_ticks_msec()) + int(save.seed))
+	game = R.new(difficulty, int(Time.get_ticks_msec()) + int(save.seed), shore)
+	bubbles.clear()
 	speed = 1.0
 	paused = false
 	placing = ""
@@ -670,9 +707,9 @@ func _handle_events() -> void:
 						_burst(p, Color("#7fd6e8"), 8)
 					"lucene":
 						_burst(p, Color("#fff2b0"), 4)
-				if randf() < 0.03:
+				if randf() < 0.04 and not bubbles.has(e.id):
 					var st: Dictionary = D.CREW[e.id]
-					_say("%s: %s" % [st.name, st.lines[randi() % st.lines.size()]])
+					_bubble(e.id, st.lines[randi() % st.lines.size()])
 			"wave":
 				_say(D.WAVE_LINES[randi() % D.WAVE_LINES.size()])
 			"wave_done":
@@ -682,7 +719,7 @@ func _handle_events() -> void:
 			"place":
 				play("b_place", -4.0)
 				var st2: Dictionary = D.CREW[e.id]
-				_say("%s: %s" % [st2.name, st2.lines[0]])
+				_bubble(e.id, st2.lines[0])
 				var v := "kv_%s_0" % e.id
 				if snd.has(v):
 					play(v, -6.0)
@@ -696,6 +733,10 @@ func _handle_events() -> void:
 				_burst(e.get("pos", Vector2(640, 360)), GOLD, 30)
 			"closed":
 				play("wahwah", -2.0)
+			"upgrade":
+				var lines3: Array = D.CREW[e.id].get("up_lines", [])
+				if not lines3.is_empty():
+					_bubble(e.id, lines3[min(e.lvl, lines3.size()) - 1])
 	game.events.clear()
 
 
@@ -704,6 +745,10 @@ func _fauna_by_uid(uid: int) -> Dictionary:
 		if f.uid == uid:
 			return f
 	return {}
+
+
+func _bubble(id: String, text: String) -> void:
+	bubbles[id] = {"text": text, "t": 2.8}
 
 
 func _float(s: String, p: Vector2, col: Color, big := false) -> void:
@@ -732,6 +777,10 @@ func _update_fx(dt: float) -> void:
 		h.t -= dt
 		h.pos.y -= 30.0 * dt
 	hearts = hearts.filter(func(h): return h.t > 0.0)
+	for id in bubbles.keys():
+		bubbles[id].t -= dt
+		if bubbles[id].t <= 0.0:
+			bubbles.erase(id)
 
 
 func _map_done() -> void:
@@ -799,24 +848,24 @@ func _results() -> void:
 			if r >= vd[0] - 0.0001:
 				verdict = vd
 				break
-		if verdict[0] >= 1.0 and not game.leech_calmed:
+		if verdict[0] >= 1.0 and not game.leech_calmed and (game.only_map < 0 or game.only_map == D.MAPS.size() - 1):
 			verdict = D.VERDICTS[1]
 	var notes: Dictionary = game.notes_earned()
 	if notes.n > 0:
 		gacha.add_resource("notes", notes.n)
 	var best = save.get("best", {})
-	if not (best is Dictionary) or int(best.get("aboard", -1)) < game.aboard:
+	if game.only_map < 0 and (not (best is Dictionary) or int(best.get("aboard", -1)) < game.aboard):
 		save["best"] = {"verdict": verdict[1], "aboard": game.aboard, "diff": D.DIFFICULTY[difficulty].name}
 	_write_save()
 	result = {"verdict": verdict[1], "line": verdict[2], "aboard": game.aboard, "met": game.met, "mess": game.mess, "notes": notes}
-	_panel(ui, Rect2(240, 70, 800, 580), Color(0.07, 0.06, 0.14, 0.95))
+	_panel(ui, Rect2(240, 70, 800, 420), Color(0.07, 0.06, 0.14, 0.95))
 	var v := _vbox(ui, Vector2(290, 100), 700, 10)
 	var vl := _label(v, verdict[1], 52, GOLD, f_title, HORIZONTAL_ALIGNMENT_CENTER)
 	vl.custom_minimum_size.x = 700
 	vl.rotation_degrees = 0
 	var l1 := _label(v, verdict[2], 20, VELLUM, f_body, HORIZONTAL_ALIGNMENT_CENTER)
 	l1.custom_minimum_size.x = 700
-	_label(v, "Moved in: %d of %d met     Mess: %d of %d     Shift: %s" % [game.aboard, game.met, game.mess, D.MESS_MAX, D.DIFFICULTY[difficulty].name], 18, LILAC, f_body, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
+	_label(v, "Moved in: %d of %d met     Mess: %d of %d     Shift: %s%s" % [game.aboard, game.met, game.mess, D.MESS_MAX, D.DIFFICULTY[difficulty].name, ("     Shore leave: " + D.MAPS[game.only_map].name) if game.only_map >= 0 else ""], 18, LILAC, f_body, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
 	if game.leech_calmed:
 		_label(v, "The Stamina Leech lives in the engine room now, under a blanket.", 18, VELLUM, f_hand, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
 	_label(v, notes.why if notes.n > 0 else "No Thank-you Notes this time (nobody moved in).", 18, GOLD, f_body, HORIZONTAL_ALIGNMENT_CENTER).custom_minimum_size.x = 700
@@ -827,6 +876,23 @@ func _results() -> void:
 	var l2 := _label(v, "Crew: " + (", ".join(acts) if not acts.is_empty() else "nobody was asked"), 15, LILAC, f_body, HORIZONTAL_ALIGNMENT_CENTER)
 	l2.custom_minimum_size.x = 700
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not game.aboard_by.is_empty():
+		var gl := HBoxContainer.new()
+		gl.add_theme_constant_override("separation", 6)
+		gl.alignment = BoxContainer.ALIGNMENT_CENTER
+		gl.custom_minimum_size = Vector2(700, 56)
+		v.add_child(gl)
+		_label(gl, "Guest list:", 16, LILAC, f_body)
+		for k in D.FAUNA:
+			if int(game.aboard_by.get(k, 0)) > 0:
+				var tr := TextureRect.new()
+				tr.texture = tex[k]
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tr.custom_minimum_size = Vector2(44, 44)
+				tr.tooltip_text = D.FAUNA[k].name
+				gl.add_child(tr)
+				_label(gl, "x%d " % int(game.aboard_by[k]), 16, GOLD, f_title)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	v.add_child(hb)
@@ -897,7 +963,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func _draw() -> void:
 	match screen:
-		"title", "help", "credits", "settings", "stall":
+		"title", "help", "credits", "settings", "stall", "shore":
 			_draw_night()
 			if screen == "title":
 				_draw_title()
@@ -1002,6 +1068,9 @@ func _draw_field() -> void:
 	crew_list.sort_custom(func(a, b): return game.crew[a].pos.y < game.crew[b].pos.y)
 	for id in crew_list:
 		_draw_crew(id, game.crew[id].pos, 1.0)
+	for id in crew_list:
+		if bubbles.has(id):
+			_draw_bubble(game.crew[id].pos + Vector2(0, -74), bubbles[id].text, clamp(bubbles[id].t * 3.0, 0.0, 1.0))
 	# the guide cat walks the route ahead of each wave
 	if cat_d >= 0.0:
 		var cp: Vector2 = game.pos_at(cat_d)
@@ -1085,6 +1154,23 @@ func _draw_crew(id: String, p: Vector2, alpha: float) -> void:
 			draw_string(f_hand, p + Vector2(-30, -66), "so tired", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(16), Color("#b8b8ff"))
 		if c.inactive > 0.0:
 			draw_string(f_hand, p + Vector2(-26, -66), "strolling", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(16), VELLUM)
+
+
+func _draw_bubble(tip: Vector2, text: String, a: float) -> void:
+	var sz := fs(17)
+	var w: float = min(300.0, f_hand.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 22.0)
+	var r := Rect2(tip + Vector2(-w / 2, -40), Vector2(w, 32))
+	r.position.x = clamp(r.position.x, 6.0, 1274.0 - w)
+	r.position.y = max(r.position.y, 62.0)
+	var bg := Color(VELLUM, 0.95 * a)
+	draw_colored_polygon(PackedVector2Array([Vector2(tip.x - 7, r.end.y - 1), Vector2(tip.x + 7, r.end.y - 1), Vector2(tip.x, r.end.y + 9)]), bg)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = Color(GOLD_DEEP, a)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(12)
+	draw_style_box(sb, r)
+	draw_string(f_hand, r.position + Vector2(11, 23), text, HORIZONTAL_ALIGNMENT_LEFT, w - 16, sz, Color(INK, a))
 
 
 func _draw_creature(f: Dictionary) -> void:
