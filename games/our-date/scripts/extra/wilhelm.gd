@@ -246,6 +246,19 @@ const NIGHTS := [
 		["n", "There's a soft coo from the foot of the bed. The Interstellar Pigeon is there again. Nobody knows how it got in. The door was locked. He checked twice."],
 		["s", "neutral", "I've stopped asking. It's family now. Family doesn't knock. ...Budge up a bit? Just my shoulder. I'll stay small. I'm good at small now."],
 	],
+	[
+		["n", "Morning, or nearly. The porthole is still grey. Wilhelm is awake and has been for a while, lying very still, tracing slow circles on your back with one fingertip, the way he'd test a seam for a hairline crack."],
+		["s", "dozing", "Don't wake up yet. I'm memorising. There's a freckle here I never knew about. Twenty years I've looked at maps, and nobody ever told me about this one."],
+		["y", "Was last night all right?"],
+		["s", "flustered", "All right? {name}. I've been trying to find a word for it since two. My hands were shaking. Did you notice? Big hands like these and they were shaking. ...You held them still. Nobody's ever held them still."],
+		["n", "He pulls the blanket up over both your shoulders and doesn't let go of the edge."],
+	],
+	[
+		["n", "You wake to the hum of the night engines and his heartbeat under your ear, slow and enormous, like a drum somebody plays to calm horses."],
+		["s", "neutral", "You fell asleep mid-sentence. You were telling me something important. About a boat? I think there was a goat on the boat. I didn't want to wake you to find out."],
+		["s", "flustered", "I'm glad you stay. I'm glad you're the kind of person who stays. I lay here last night after, and I thought, this is it, this is what the armour was for. So that one day I could take it off here."],
+		["n", "He kisses the top of your head, carefully, like he's signing something."],
+	],
 ]
 
 const NOT_TONIGHT := {
@@ -436,6 +449,7 @@ const FOCUS_ENDINGS := {
 		["s", "flustered", "I'm already here. You say 'come here' and I'm across the room before the words land. It's very undignified. I don't care at all."],
 		["n", "Mornings come late and slow, under one blanket that has, over the months, become entirely yours. He doesn't mind being cold on one side. He says it's a good ratio."],
 		["s", "bright", "Good morning. The arm's gone again. It's fine. It's had a wonderful life. It's spent most of it as your pillow."],
+		["s", "neutral", "Some nights I just lie awake listening to you breathe, and I think: I was built for carrying things. And then you hold me, and for once I'm the one being carried. ...Don't tell the crew. Tell me again instead."],
 	]},
 	"own": {"name": "Two Pairs of Hands", "steps": [
 		["n", "There's a sign over the Dock workbench now, painted in big careful letters: 'SMALL REPAIRS. Gentle hands. No job too tiny.' Underneath, smaller, in your handwriting: 'Tables by arrangement.'"],

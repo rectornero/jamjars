@@ -246,6 +246,17 @@ const NIGHTS := [
 		["s", "bright", "I've added you to the kit list, by the way. Line one. Above the rope. The rope is furious."],
 		["n", "She pulls the blanket over both your heads, which she says is an advanced form of cover, and laughs into the dark."],
 	],
+	[
+		["n", "Before dawn. Matilda is lying on her side facing you, one hand flat on your chest like she's checking you're real, which is exactly what she's doing."],
+		["s", "dozing", "I didn't sleep with my back to the door. First time in eleven years. I slept with my back to nothing. My back was to you."],
+		["s", "flustered", "Last night, when I went quiet. That wasn't bad quiet. That was me not knowing what to do with somebody being careful with me. ...Be careful with me again sometime. Not too soon. Tonight's soon enough."],
+	],
+	[
+		["n", "Her duty boots are by the door, unlaced. She hasn't gone to put them on. She's tracing the line of your collarbone with one finger like a route on a map."],
+		["s", "bright", "Mapping. Known safe ground. This bit's mine now. And this bit. I'm annexing."],
+		["y", "Is there a treaty?"],
+		["s", "flustered", "Terms are: you stay, I stay, and nobody mentions I said your name like that last night. ...Fine. You can mention it. Quietly. Only to me."],
+	],
 ]
 
 ## Why a night together isn't right tonight, by the need that's too low (or "hearts": too early).
@@ -429,6 +440,7 @@ const FOCUS_ENDINGS := {
 		["s", "bright", "One. You're very distracting. I haven't finished a kit check before noon in weeks. The rope has filed a formal grievance."],
 		["n", "She reaches past you, turns the lock one more click for luck, and pulls you back under the blanket."],
 		["s", "flustered", "Door's locked. Lamp's low. Nobody's coming and nobody's leaving. Best posting I ever had. Come here, {name}. I'm not finished memorising you."],
+		["s", "neutral", "I keep my guard up all day. Then the door shuts and I put it down at your feet, piece by piece, and you never once pick it up to look at it. You just pull me in. That's the whole secret. You just pull me in."],
 	]},
 	"own": {"name": "Two Signatures", "steps": [
 		["n", "A month later. A new sign hangs on a door on deck two: 'STORES AND SECURITY. MATILDA AND {name}. KNOCK TWICE.'"],

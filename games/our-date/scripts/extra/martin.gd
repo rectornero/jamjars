@@ -237,6 +237,17 @@ const NIGHTS := [
 		["n", "A tap at the door. The Interstellar Pigeon. It looks at the bell, at you, at Martin, and leaves before anyone has to say anything."],
 		["s", "flustered", "That's the second time this month. I think it's taking notes. I think the notes are good."],
 	],
+	[
+		["n", "The candle he lit last night has burned down to a coin of wax. Martin is watching it, one arm loose around you, his thumb moving slowly at your hip."],
+		["s", "dozing", "I prayed last night. Afterwards. Not the proper kind. Just 'thank you', over and over, like a man who's forgotten every other word."],
+		["s", "flustered", "You were so warm. I kept thinking I'd wake up in the chapel on the cold bench. Then you'd say my name and I'd be here again. ...Say it now? Just once. I like it best in the morning."],
+	],
+	[
+		["n", "You wake because he's laughing, very softly, trying not to shake the bunk."],
+		["s", "bright", "Sorry. Sorry. I just remembered you saying 'is this all right' in that serious voice, about everything, every single thing. Like I'm a sacrament."],
+		["y", "Was it all right?"],
+		["s", "flustered", "It was holy, {name}. I don't use that word loosely. I'm a professional. ...Come here. The service can start late. God's very patient. So am I. Mostly."],
+	],
 ]
 
 ## Why tonight isn't the night, by whichever need is lowest (or hearts too few).
@@ -423,7 +434,8 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "Every night. 'May the deck be kind, the tea be warm, and may I never once count the nights.' I've kept my vow. I couldn't tell you how many there have been. Only that each one was the best one."],
 		["s", "dozing", "Mornings are my second favourite. You, warm, the bell knocked off the shelf again, and nobody getting up to fix it."],
 		["n", "He still loses count when you kiss him. He has stopped pretending to look for the number."],
-		["s", "flustered", "Rule three still stands: you get the warm side of the bunk forever. Every rule I've written since is the same one. It just says 'stay', {name}."]]},
+		["s", "flustered", "Rule three still stands: you get the warm side of the bunk forever. Every rule I've written since is the same one. It just says 'stay', {name}."],
+		["s", "neutral", "I used to think closeness was something you confessed. Now it's just where I live. Your hand on my back in the dark, telling me I'm allowed. Every night I'm allowed."]]},
 	"own": {"name": "Partners in the Parish", "steps": [
 		["n", "A year on. The chapel by the Dock has a new sign, painted by Martin and corrected twice by you: 'Order of the Open Ear. Confessions Tuesdays. Cards Thursdays. Quiet hour daily, no exceptions.'"],
 		["s", "bright", "The quiet hour was your idea. One hour a day when nobody kneels, nobody confesses and nobody asks me the odds. The flock loves it. Charlotte naps. Wilhelm knits."],
