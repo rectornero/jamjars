@@ -39,6 +39,46 @@ const L_END_GOOD := "Clean work. I'd trust you with my back. And my door."
 const L_END_MID := "Not bad, recruit. We'll drill again. I'll insist."
 const L_END_LOW := "Locks can wait. I liked the company."
 
+# Three lessons, rotated by how many times you've played (local file only, no network).
+const CFG_PATH := "user://our_date_games.cfg"
+const SETS := [
+	{
+		"name": "The Galley Pantry",
+		"intro": "Hold still. ...You're not holding still.",
+		"locks": [L_LOCK1, L_LOCK2, L_LOCK3],
+		"drift": false,
+	},
+	{
+		"name": "The Captain's Liquor Cabinet",
+		"intro": "The Captain's cabinet. For training purposes. Purely. ...Bring two glasses anyway.",
+		"locks": [
+			"This one's cheap and nervous. The pins wander. Follow them, don't chase them.",
+			"Feel it drift? Like a sentry pacing. Wait for him to turn round.",
+			"Last door between us and his good stuff. Steady. I'm counting on your hands.",
+		],
+		"drift": true,
+	},
+	{
+		"name": "Her Old Footlocker",
+		"intro": "My old footlocker. I lost the key the day I left the colours. Never minded, till now.",
+		"locks": [
+			"Imperial issue. Built to keep deserters out of their own things. Rude.",
+			"Seven years I carried this. You're the first one I've let near it.",
+			"Last lock. Whatever's in there, you're allowed to see it. Hold still.",
+		],
+		"drift": false,
+		"memory": "Inside: a dried sprig of heather, a ration tin of buttons, and a note in her own hand: 'Find a door worth staying behind.' She tucks it in your pocket.",
+	},
+]
+const L_STREAK := [
+	"Two in a row. Don't get smug. ...All right, a bit smug.",
+	"Three clean. You've done this before. Haven't you.",
+	"Steady as a night watch. I could get used to standing this close.",
+]
+const L_CLEAN_LOCK := "Not one wobble on that one. Show-off."
+const L_CLEAN_RUN := "Not a single wobble all night. I counted. I always count."
+const L_DRIFT := "It moved. They do that. So do I, when I'm nervous. Follow it."
+
 var state: int = S_TITLE
 var lock_i := 0
 var pin_i := 0
@@ -59,6 +99,13 @@ var mood := "neutral"
 var open_t := 0.0
 var wobble_line_i := 0
 var _emitted := false
+var set_i := 0
+var streak := 0
+var best_streak := 0
+var lock_wobbles := 0
+var flourish_t := 0.0
+var flourish_text := ""
+var drift_said := false
 
 var board: Control
 var figure: TextureRect
@@ -193,9 +240,10 @@ func _ready() -> void:
 	enough_btn.pressed.connect(_on_enough)
 	add_child(enough_btn)
 
+	set_i = _plays() % SETS.size()
 	_build_title()
 	_build_results()
-	_say(L_INTRO)
+	_say(String(SETS[set_i]["intro"]))
 	_update_status()
 
 
@@ -233,6 +281,9 @@ func _build_title() -> void:
 	var t1 := _label("Hold Still", font_title, 48, C_PLUM)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t1)
+	var tl := _label("Tonight's lesson: %s" % String(SETS[set_i]["name"]), font_body, 22, C_PLUM.lightened(0.15))
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(tl)
 	var t2 := _label("%s teaches you to pick a lock. She's standing very close." % who_name, font_hand, 24, C_ROSE)
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -246,6 +297,9 @@ func _build_title() -> void:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_on_start)
 	v.add_child(b)
+	var t4 := _label("Enter or Space to start", font_body, 17, Color(C_INK, 0.6))
+	t4.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t4)
 
 
 func _build_results() -> void:
@@ -276,6 +330,7 @@ func _on_start() -> void:
 		return
 	title_layer.visible = false
 	lock_i = 0
+	_bump_plays()
 	_start_lock()
 
 
@@ -295,8 +350,9 @@ func _start_lock() -> void:
 		sweets.append(s)
 		prev = s
 	state = S_PLAY
-	var lines: Array[String] = [L_LOCK1, L_LOCK2, L_LOCK3]
-	_say(lines[mini(lock_i, 2)])
+	lock_wobbles = 0
+	var lines: Array = SETS[set_i]["locks"]
+	_say(String(lines[mini(lock_i, 2)]))
 	_update_status()
 
 
@@ -307,17 +363,28 @@ func _set_pin() -> void:
 	need_release = true
 	tol = BASE_TOL
 	_set_mood("bright", 1.0)
+	streak += 1
+	best_streak = maxi(best_streak, streak)
 	if pin_i >= LOCKS[lock_i]:
 		locks_opened += 1
 		state = S_OPEN
 		open_t = 0.0
-	elif lock_i == 0 and pin_i == 1:
+		if lock_wobbles == 0:
+			_flourish("Clean lock!")
+			_say(L_CLEAN_LOCK)
+	elif lock_i == 0 and pin_i == 1 and set_i == 0:
 		_say(L_SET)
+	elif streak >= 2 and streak <= L_STREAK.size() + 1:
+		_say(String(L_STREAK[streak - 2]))
+		if streak >= 3:
+			_flourish("Steady x%d" % streak)
 	_update_status()
 
 
 func _wobble() -> void:
 	wobbles += 1
+	lock_wobbles += 1
+	streak = 0
 	tol = minf(tol + 0.012, 0.09)  # she steadies your hands: a little more forgiving
 	if not reduced:
 		shake_t = 0.35
@@ -353,13 +420,19 @@ func _show_results() -> void:
 	enough_btn.visible = false
 	mouse_held = false
 	var s := _score()
-	results_body.text = "Locks opened: %d of %d\nWobbles: %d" % [locks_opened, LOCKS.size(), wobbles]
+	results_body.text = "%s\nLocks opened: %d of %d\nWobbles: %d   ·   Best steady streak: %d" % [String(SETS[set_i]["name"]), locks_opened, LOCKS.size(), wobbles, best_streak]
 	var line := L_END_LOW
 	if s >= 3:
 		line = L_END_GOOD
 	elif s == 2:
 		line = L_END_MID
+	if locks_opened >= LOCKS.size() and wobbles == 0:
+		line = L_CLEAN_RUN
 	results_line.text = "\"%s\"" % line
+	if locks_opened >= LOCKS.size() and SETS[set_i].has("memory"):
+		results_body.text += "\n\n" + String(SETS[set_i]["memory"])
+		results_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		results_body.custom_minimum_size = Vector2(560, 0)
 	_set_mood("bright" if s >= 2 else "neutral", 999.0)
 	results_layer.visible = true
 	_update_status()
@@ -393,6 +466,17 @@ func _on_board_input(ev: InputEvent) -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		var k: int = (ev as InputEventKey).keycode
+		if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			if state == S_TITLE and title_layer != null and title_layer.visible:
+				_on_start()
+				get_viewport().set_input_as_handled()
+				return
+			if state == S_RESULTS and k != KEY_SPACE:
+				_on_done()
+				get_viewport().set_input_as_handled()
+				return
 	if ev is InputEventMouseButton:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
@@ -404,13 +488,14 @@ func _input(ev: InputEvent) -> void:
 func _closeness() -> float:
 	if state != S_PLAY or pin_i >= sweets.size():
 		return 0.0
-	var d := absf(pick - sweets[pin_i])
+	var d := absf(pick - _sweet(pin_i))
 	return clampf(1.0 - d / 0.4, 0.0, 1.0)
 
 
 func _process(delta: float) -> void:
 	t += delta
 	shake_t = maxf(shake_t - delta, 0.0)
+	flourish_t = maxf(flourish_t - delta, 0.0)
 	if mood_t > 0.0:
 		mood_t -= delta
 		if mood_t <= 0.0:
@@ -427,7 +512,10 @@ func _process(delta: float) -> void:
 			if not holding:
 				need_release = false
 			holding = false
-		var inside := absf(pick - sweets[pin_i]) <= tol
+		var inside := absf(pick - _sweet(pin_i)) <= tol
+		if bool(SETS[set_i]["drift"]) and not drift_said and pin_i == 0 and lock_i == 0 and t > 0.0 and hold_t <= 0.0 and wobbles >= 1:
+			drift_said = true
+			_say(L_DRIFT)
 		if holding and inside:
 			slipping = false
 			hold_t += delta
@@ -477,7 +565,38 @@ func _update_status() -> void:
 		status_label.text = "Lesson over."
 	else:
 		var n: int = LOCKS[lock_i]
-		status_label.text = "Lock %d of %d   ·   pins set %d / %d" % [lock_i + 1, LOCKS.size(), mini(pin_i, n), n]
+		status_label.text = "%s   ·   lock %d of %d   ·   pins %d / %d   ·   steady streak %d" % [String(SETS[set_i]["name"]), lock_i + 1, LOCKS.size(), mini(pin_i, n), n, streak]
+
+
+func _sweet(i: int) -> float:
+	var base: float = sweets[i]
+	if not bool(SETS[set_i]["drift"]):
+		return base
+	# The cabinet's cheap pins pace like a sentry; slower while you hold steady on them.
+	var amp := 0.06 if hold_t <= 0.0 else 0.03
+	return clampf(base + sin(t * 0.7 + float(i) * 1.9) * amp, 0.05, 0.95)
+
+
+func _flourish(text: String) -> void:
+	flourish_text = text
+	flourish_t = 1.4
+
+
+func _plays() -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load(CFG_PATH) != OK:
+		return 0
+	var v = cfg.get_value("matilda", "plays", 0)
+	if typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT:
+		return maxi(int(v), 0)
+	return 0
+
+
+func _bump_plays() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(CFG_PATH)  # missing file is fine: other games' sections are kept when it exists
+	cfg.set_value("matilda", "plays", _plays() + 1)
+	cfg.save(CFG_PATH)
 
 
 # ---------------------------------------------------------------- drawing
@@ -571,3 +690,20 @@ func _draw_board() -> void:
 	b.draw_circle(Vector2(tip_x + 9, py - 12), 3.5, hc)
 
 	b.draw_string(fb, Vector2(TRACK_X0, 416), "Move: mouse or Left/Right   ·   Set: hold click or Space", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(C_PAPER, 0.85))
+
+	# steadiness streak: one gold pip per pin set without a wobble
+	b.draw_string(fb, Vector2(684, 372), "steady", HORIZONTAL_ALIGNMENT_CENTER, 100, 17, C_SOFT)
+	for k in mini(streak, 9):
+		var px := 690.0 + float(k % 3) * 22.0
+		var pyy := 390.0 + float(k / 3) * 16.0
+		b.draw_circle(Vector2(px, pyy), 6.0, C_GOLD)
+
+	if flourish_t > 0.0 and flourish_text != "":
+		var a := clampf(flourish_t / 0.5, 0.0, 1.0)
+		var rise := 0.0 if reduced else (1.4 - flourish_t) * 18.0
+		b.draw_string(_f(font_title), Vector2(40, 330 - rise), flourish_text, HORIZONTAL_ALIGNMENT_CENTER, 600, 30, Color(C_GOLD, a))
+		if not reduced:
+			for k in 6:
+				var ang := float(k) / 6.0 * TAU + t * 2.0
+				var rr := 40.0 + (1.4 - flourish_t) * 60.0
+				b.draw_circle(Vector2(340, 320 - rise) + Vector2(cos(ang), sin(ang)) * rr, 4.0, Color(C_ROSE, a))

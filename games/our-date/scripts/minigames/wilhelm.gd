@@ -21,6 +21,11 @@ const C_TEA := Color("#d9b56a")
 enum St { TITLE, POUR, POURED, FLOWERS, BETWEEN, RESULTS }
 
 const CUP_NAMES := ["Yours", "His", "One for the Pigeon"]
+
+func _cup_name(i: int) -> String:
+	if i == 2:
+		return String(_brew.get("third", CUP_NAMES[2]))
+	return CUP_NAMES[i]
 const CUP_CX := 470.0
 const RIM_Y := 390.0
 const BOT_Y := 580.0
@@ -36,6 +41,54 @@ const L_SHY := "A shy cup. That's alright. We can be shy together."
 const L_CATCH := "You caught it! I would have crushed it. I crush things. Not you, though."
 const L_PIGEON := "And one for the Pigeon. He judges. But he drinks."
 const L_DOZE := "Mm. Warm galley. Warm cup. Warm... I'm awake. I'm awake."
+
+# Three brews rotate with each game played (local count in user://our_date_games.cfg, no network).
+const GAMES_CFG := "user://our_date_games.cfg"
+const BREWS := [
+	{
+		"name": "Chamomile", "sub": "Chamomile in the galley",
+		"tea": "#d9b56a", "lo": 0.62, "hi": 0.8, "item": "flower", "items": 3, "need": 2,
+		"third": "One for the Pigeon",
+		"intro": "My hands are... on yours. Is that alright? Good. Gently. Gently is my whole personality now.",
+		"third_line": "And one for the Pigeon. He judges. But he drinks.",
+		"catch": "You caught it! I would have crushed it. I crush things. Not you, though.",
+		"how_items": "Then click the drifting flowers (or Space when one is over the cup).",
+		"hint_items": "Click the flowers, or Space when one is over the cup.",
+	},
+	{
+		"name": "Campfire Coffee", "sub": "Campfire coffee, the way the company made it",
+		"tea": "#6b4128", "lo": 0.4, "hi": 0.54, "item": "sugar", "items": 3, "need": 2,
+		"third": "One for the night watch",
+		"intro": "Coffee. Short and strong, like a sentry shift. Half a cup. Any more and you'll be up till Tuesday.",
+		"third_line": "One for whoever's on watch. Somebody always is. Tonight it isn't me. That's new.",
+		"catch": "Sugar. Twenty years I took it black to look hard. Don't tell the company.",
+		"how_items": "Short cups this time. Then catch the falling sugar lumps.",
+		"hint_items": "Catch the sugar lumps, or Space when one is over the cup.",
+	},
+	{
+		"name": "Spiced Night Tea", "sub": "Spiced night tea, for the long way round",
+		"tea": "#b8643f", "lo": 0.62, "hi": 0.8, "item": "spice", "items": 4, "need": 3,
+		"third": "One for Laura, who will log it",
+		"intro": "Night tea. Cinnamon, star anise, a little honey. My mother's. Well. My mother's, plus the honey. That's mine.",
+		"third_line": "One for Laura. She'll write down that we made it. She'll write down that we were smiling.",
+		"catch": "Star anise! Careful, it's the good one. I bargained a whole afternoon for that.",
+		"how_items": "Then catch the spices: four of them this time, keep three.",
+		"hint_items": "Catch the spices, or Space when one is over the cup.",
+	},
+]
+const L_STREAK2 := "Two in a row. Don't look at me like that. I'm not blushing, it's the steam."
+const L_STREAK3 := "Three! Three perfect cups! I'm telling the whole ship. ...No. I'm telling you. That's better."
+const L_RETURN := ["You came back for more tea. Or for me. I'll take either. I'll take both.", "Again? Good. I already put the kettle on. I put it on an hour ago. Just in case.", "The galley's warmer with two. I measured. Roughly."]
+const L_SHY_MORE := ["Small cups are honest cups.", "Room for more later. I like a reason for later."]
+const L_SPILL_MORE := ["I'll mop. I've mopped worse. Never anything this sweet.", "Spilled? It's a galley floor. It's seen war. Mine, mostly."]
+
+var _brew_i := 0
+var _brew: Dictionary = BREWS[0]
+var _plays := 0
+var _streak := 0
+var _best_streak := 0
+var _flourish := 0.0
+var _flourish_text := ""
 
 var _state: int = St.TITLE
 var _cup := 0
@@ -82,6 +135,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	_load_brew()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if font_title == null:
 		font_title = ThemeDB.fallback_font
@@ -225,14 +279,17 @@ func _build_title() -> void:
 	var t := _label("Two Cups", font_title, 44, C_GOLD)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var s := _label("Chamomile in the galley, with %s" % who_name, font_hand, 22, C_SOFT)
+	var s := _label("%s, with %s" % [String(_brew["sub"]), who_name], font_hand, 22, C_SOFT)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
-	var how := _label("Hold the mouse or Space to pour. Let go at the gold line.\nThen click the drifting flowers (or Space when one is over the cup).", font_body, 18, C_PAPER)
+	var how := _label("Hold the mouse or Space to pour. Let go at the gold line.\n" + String(_brew["how_items"]), font_body, 18, C_PAPER)
 	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	how.custom_minimum_size = Vector2(520, 0)
 	v.add_child(how)
+	var brew_l := _label("Tonight's brew: %s" % String(_brew["name"]), font_title, 20, C_ROSE)
+	brew_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(brew_l)
 	_start_btn = _button("Start", 24)
 	_start_btn.custom_minimum_size = Vector2(180, 52)
 	_start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -279,8 +336,13 @@ func _on_start() -> void:
 		return
 	_title_panel.queue_free()
 	_title_panel = null
+	_plays += 1
+	_save_plays()
 	_begin_cup(0)
-	_say(L_START)
+	if _plays > 3 and _rng.randf() < 0.5:
+		_say(L_RETURN[_rng.randi() % L_RETURN.size()])
+	else:
+		_say(String(_brew["intro"]))
 	_flash_mood("flustered", 2.0)
 
 
@@ -294,15 +356,15 @@ func _begin_cup(i: int) -> void:
 	_caught = 0
 	_flowers.clear()
 	_spawned = 0
-	_target = _rng.randf_range(0.62, 0.8)
+	_target = _rng.randf_range(float(_brew["lo"]), float(_brew["hi"]))
 	_state = St.POUR
 	_phase_t = 0.0
-	_cup_lbl.text = "Cup %d of 3 - %s" % [i + 1, CUP_NAMES[i]]
+	_cup_lbl.text = "%s - cup %d of 3 - %s" % [String(_brew["name"]), i + 1, _cup_name(i)]
 	_hint("Hold mouse / Space to pour. Let go at the gold line.")
 	if i == 1:
 		_say(L_NERVOUS)
 	elif i == 2:
-		_say(L_PIGEON)
+		_say(String(_brew["third_line"]))
 
 
 func _begin_hold() -> void:
@@ -327,7 +389,7 @@ func _finish_pour() -> void:
 	if _level > 1.0:
 		_pour_pts = 0
 		word = "Generous"
-		_say(L_GENEROUS)
+		_say(L_GENEROUS if _rng.randf() < 0.5 else L_SPILL_MORE[_rng.randi() % L_SPILL_MORE.size()])
 		_flash_mood("flustered", 2.0)
 	elif absf(d) <= 0.045:
 		_pour_pts = 2
@@ -342,7 +404,7 @@ func _finish_pour() -> void:
 	elif d < 0.0:
 		_pour_pts = 0
 		word = "Shy"
-		_say(L_SHY)
+		_say(L_SHY if _rng.randf() < 0.5 else L_SHY_MORE[_rng.randi() % L_SHY_MORE.size()])
 	else:
 		_pour_pts = 0
 		word = "Brimming"
@@ -350,13 +412,23 @@ func _finish_pour() -> void:
 		_flash_mood("flustered", 1.5)
 	_cup_words.append(word)
 	_hint("")
+	if _pour_pts == 2:
+		_streak += 1
+		_best_streak = maxi(_best_streak, _streak)
+		if _streak >= 2:
+			_flourish = 1.0
+			_flourish_text = "Perfect pour x%d" % _streak
+			_say(L_STREAK3 if _streak >= 3 else L_STREAK2)
+			_flash_mood("flustered" if _streak == 2 else "bright", 2.5)
+	else:
+		_streak = 0
 
 
 func _begin_flowers() -> void:
 	_state = St.FLOWERS
 	_phase_t = 0.0
 	_spawned = 0
-	_hint("Click the flowers, or Space when one is over the cup.")
+	_hint(String(_brew["hint_items"]))
 
 
 func _spawn_flower() -> void:
@@ -382,7 +454,7 @@ func _catch(f: Dictionary) -> void:
 	_caught += 1
 	_idle = 0.0
 	if _caught == 1 and _cup == 0:
-		_say(L_CATCH)
+		_say(String(_brew["catch"]))
 	_flash_mood("bright", 1.2)
 
 
@@ -417,14 +489,14 @@ func _flower_over_cup(fp: Vector2) -> bool:
 
 
 func _finish_cup() -> void:
-	var pts := _pour_pts + (1 if _caught >= 2 else 0)
+	var pts := _pour_pts + (1 if _caught >= int(_brew["need"]) else 0)
 	_cup_pts.append(pts)
 	_state = St.BETWEEN
 	_phase_t = 0.0
 	_hint("")
 	if _caught == 0:
 		_say("No flowers? Plain tea is honest tea. Like me. Mostly.")
-	elif _caught == 3 and _cup != 0:
+	elif _caught >= int(_brew["items"]) and _cup != 0:
 		_say("Every one. Your hands are better at this than mine. Mine are... large.")
 		_flash_mood("flustered", 1.5)
 
@@ -479,12 +551,12 @@ func _show_results() -> void:
 	_results_box = VBoxContainer.new()
 	_results_box.add_theme_constant_override("separation", 10)
 	_results_panel.add_child(_results_box)
-	var t := _label("Three Cups", font_title, 34, C_GOLD)
+	var t := _label("Three Cups of %s" % String(_brew["name"]), font_title, 30, C_GOLD)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_results_box.add_child(t)
 	for i in 3:
 		var row := HBoxContainer.new()
-		var n := _label(CUP_NAMES[i], font_body, 20, C_SOFT)
+		var n := _label(_cup_name(i), font_body, 20, C_SOFT)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(n)
 		var r := "not poured"
@@ -495,6 +567,10 @@ func _show_results() -> void:
 			col = C_GOLD if _cup_pts[i] >= 2 else C_PAPER
 		row.add_child(_label(r, font_hand, 22, col))
 		_results_box.add_child(row)
+	if _best_streak >= 2:
+		var stl := _label("Perfect pours in a row: %d" % _best_streak, font_hand, 20, C_GOLD)
+		stl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_results_box.add_child(stl)
 	var verdict := ["Just company", "Nice", "Lovely", "Wonderful"]
 	var vl := _label(verdict[sc], font_title, 26, C_ROSE)
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -580,9 +656,10 @@ func _process(delta: float) -> void:
 			if _phase_t > 1.6:
 				_begin_flowers()
 		St.FLOWERS:
-			if _spawned < 3 and _phase_t > float(_spawned) * 1.1:
+			var n_items := int(_brew["items"])
+			if _spawned < n_items and _phase_t > float(_spawned) * (1.1 if n_items <= 3 else 0.95):
 				_spawn_flower()
-			var all_done := _spawned >= 3
+			var all_done := _spawned >= n_items
 			for f in _flowers:
 				var fd: Dictionary = f
 				var st := int(fd["state"])
@@ -638,6 +715,7 @@ func _process(delta: float) -> void:
 		_set_mood("neutral")
 
 	_bounce = maxf(0.0, _bounce - delta * 2.5)
+	_flourish = maxf(0.0, _flourish - delta * 0.45)
 	var off := 0.0
 	if not reduced:
 		off = -absf(sin(_bounce * PI * 3.0)) * 14.0 * _bounce
@@ -698,7 +776,7 @@ func _draw_game() -> void:
 		var bhw := BOT_W * 0.5 - 6.0
 		pts.append(Vector2(CUP_CX + bhw, BOT_Y - 6))
 		pts.append(Vector2(CUP_CX - bhw, BOT_Y - 6))
-		c.draw_colored_polygon(pts, C_TEA)
+		c.draw_colored_polygon(pts, _tea_col())
 		c.draw_line(Vector2(CUP_CX - hw + 4, sy), Vector2(CUP_CX + hw - 4, sy), Color(C_PAPER, 0.5), 2.0)
 	# overflow drips
 	if _level > 1.0:
@@ -706,17 +784,17 @@ func _draw_game() -> void:
 		for side in [-1.0, 1.0]:
 			var sx := CUP_CX + float(side) * (TOP_W * 0.5 + 2.0)
 			var drip := 40.0 + o * 130.0
-			c.draw_line(Vector2(sx, RIM_Y), Vector2(sx + float(side) * 6.0, RIM_Y + drip), C_TEA, 7.0)
-			c.draw_circle(Vector2(sx + float(side) * 6.0, RIM_Y + drip), 6.0, C_TEA)
+			c.draw_line(Vector2(sx, RIM_Y), Vector2(sx + float(side) * 6.0, RIM_Y + drip), _tea_col(), 7.0)
+			c.draw_circle(Vector2(sx + float(side) * 6.0, RIM_Y + drip), 6.0, _tea_col())
 		c.draw_set_transform(Vector2(CUP_CX, BOT_Y + 10), 0.0, Vector2(1.0, 0.22))
-		c.draw_circle(Vector2.ZERO, 100.0 + o * 70.0, Color(C_TEA, 0.8))
+		c.draw_circle(Vector2.ZERO, 100.0 + o * 70.0, Color(_tea_col(), 0.8))
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# cup outline + rim
 	c.draw_polyline(PackedVector2Array([tl, bl, br, tr]), C_INK, 3.0)
 	c.draw_line(tl + Vector2(-6, 0), tr + Vector2(6, 0), C_PAPER, 8.0)
 	c.draw_line(tl + Vector2(-6, 0), tr + Vector2(6, 0), C_INK, 2.0)
-	c.draw_string(f, Vector2(CUP_CX - 100, BOT_Y - 20), CUP_NAMES[_cup], HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(C_PLUM, 0.75))
+	c.draw_string(f, Vector2(CUP_CX - 100, BOT_Y - 20), _cup_name(_cup), HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(C_PLUM, 0.75))
 
 	# target line
 	if _state == St.POUR or _state == St.POURED:
@@ -749,8 +827,39 @@ func _draw_game() -> void:
 				c.draw_circle(fp, 30.0, Color(C_GOLD, 0.25))
 			_draw_flower(c, fp, 1.0)
 
+	# perfect-pour flourish: a gold steam heart over the cup and a stamp
+	if _flourish > 0.0:
+		var a := clampf(_flourish * 1.6, 0.0, 1.0)
+		var rise := 0.0 if reduced else (1.0 - _flourish) * 60.0
+		var hc := Vector2(CUP_CX, RIM_Y - 70.0 - rise)
+		if not reduced:
+			for i in 8:
+				var ang := TAU * float(i) / 8.0 + _t * 1.5
+				c.draw_circle(Vector2(CUP_CX, RIM_Y) + Vector2(cos(ang), sin(ang) * 0.3) * (TOP_W * 0.5 + 30.0 * (1.0 - _flourish)), 4.0, Color(C_GOLD, a))
+		c.draw_circle(hc + Vector2(-11, -6), 13.0, Color(C_ROSE, a * 0.9))
+		c.draw_circle(hc + Vector2(11, -6), 13.0, Color(C_ROSE, a * 0.9))
+		c.draw_colored_polygon(PackedVector2Array([hc + Vector2(-23, -2), hc + Vector2(23, -2), hc + Vector2(0, 24)]), Color(C_ROSE, a * 0.9))
+		c.draw_string(font_title, Vector2(CUP_CX - 160, RIM_Y - 110.0 - rise), _flourish_text, HORIZONTAL_ALIGNMENT_CENTER, 320, 26, Color(C_GOLD, a))
+
 
 func _draw_flower(c: Control, p: Vector2, s: float) -> void:
+	var kind := String(_brew["item"])
+	if kind == "sugar":
+		var hs := 10.0 * s
+		var rot := 0.0 if reduced else _t * 0.8
+		c.draw_set_transform(p, rot, Vector2.ONE)
+		c.draw_rect(Rect2(-hs, -hs, hs * 2.0, hs * 2.0), Color(1, 1, 1, 0.97))
+		c.draw_rect(Rect2(-hs, -hs, hs * 2.0, hs * 2.0), Color(C_SOFT, 0.9), false, 2.0)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	if kind == "spice":
+		var spin := 0.0 if reduced else _t * 0.6
+		for i in 8:
+			var a2 := TAU * float(i) / 8.0 + spin
+			c.draw_line(p, p + Vector2(cos(a2), sin(a2)) * 15.0 * s, Color("#7a4a2a"), 6.0 * s)
+			c.draw_circle(p + Vector2(cos(a2), sin(a2)) * 13.0 * s, 3.5 * s, Color("#c98a4a"))
+		c.draw_circle(p, 5.0 * s, Color("#5a3420"))
+		return
 	for i in 6:
 		var a := TAU * float(i) / 6.0 + (0.0 if reduced else _t * 0.4)
 		c.draw_circle(p + Vector2(cos(a), sin(a)) * 10.0 * s, 8.0 * s, Color(1, 1, 1, 0.95))
@@ -777,7 +886,7 @@ func _draw_kettle(c: Control) -> void:
 			if not reduced:
 				q.x += sin(_t * 20.0 + u * 6.0) * 1.5
 			pts.append(q)
-		c.draw_polyline(pts, C_TEA, lerpf(3.0, 7.0, clampf(_hold_time / 1.2, 0.0, 1.0)))
+		c.draw_polyline(pts, _tea_col(), lerpf(3.0, 7.0, clampf(_hold_time / 1.2, 0.0, 1.0)))
 	c.draw_set_transform(k, ang, Vector2.ONE)
 	# spout
 	c.draw_colored_polygon(PackedVector2Array([Vector2(30, -10), Vector2(80, -30), Vector2(82, -18), Vector2(36, 18)]), C_SOFT)
@@ -796,3 +905,25 @@ func _draw_kettle(c: Control) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _hold_mouse or _hold_key:
 		c.draw_string(font_hand, k + Vector2(-150, -80), "(his hands on yours)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, C_ROSE)
+
+
+# ---------------------------------------------------------------- brews (local play count)
+
+func _tea_col() -> Color:
+	return Color(String(_brew.get("tea", "#d9b56a")))
+
+
+func _load_brew() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(GAMES_CFG) == OK:
+		_plays = int(cf.get_value("wilhelm", "plays", 0))
+	_plays = maxi(_plays, 0)
+	_brew_i = _plays % BREWS.size()
+	_brew = BREWS[_brew_i]
+
+
+func _save_plays() -> void:
+	var cf := ConfigFile.new()
+	cf.load(GAMES_CFG)  # keep other games' sections
+	cf.set_value("wilhelm", "plays", _plays)
+	cf.save(GAMES_CFG)
