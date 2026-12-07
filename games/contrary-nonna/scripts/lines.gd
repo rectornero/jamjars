@@ -184,4 +184,12 @@ const GUESTS := {
 		["nonna", "Is that a King or a Knight? ...It's a King. I knew that."],
 	],
 }
+const PIA_GASP := [
+	"Madonna! Did you see that card, Ines?",
+	"I'm writing that down. Underlined.",
+	"In my day that was called a present, not a card.",
+	"Ines, check your purse. Something is fishy.",
+	"Oh, how generous. Very, very generous.",
+]
+
 const NAMES := {"nonna": "", "teo": "Teo: ", "pia": "Pia: "}

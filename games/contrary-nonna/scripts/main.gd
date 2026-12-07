@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.4"
+const VERSION := "0.4.1"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -178,6 +178,7 @@ func _box(bg: Color, border: Color, shadow: Color, bw := 3) -> StyleBoxFlat:
 	sb.shadow_color = shadow
 	sb.shadow_size = 1
 	sb.shadow_offset = Vector2(5, 5)
+	sb.shadow_size = 1
 	sb.content_margin_left = 18; sb.content_margin_right = 18
 	sb.content_margin_top = 8; sb.content_margin_bottom = 8
 	return sb
@@ -351,6 +352,35 @@ func _week() -> void:
 	_btn(back, "Back", func(): show_screen("title"), 20, 200)
 	_btn(back, "Biscuit Tin", func(): show_screen("tin"), 20, 200)
 	_lbl(back, "Biscuits: %d" % gacha.balance("biscuits"), 18, font_bold)
+	# a note stuck on the fridge, in her handwriting
+	var played := int(save.stats.get("evenings", 0))
+	var caught := int(save.stats.get("caught", 0))
+	var note := "Tesoro,\ncards on Monday?\n- N."
+	if perfect_count == 7:
+		note = "To my champion\n(me). Same time\nnext week. - N."
+	elif caught >= 3:
+		note = "Caught you %d times.\nI keep count.\n- N." % caught
+	elif perfect_count >= 4:
+		note = "Pia says I'm on\na streak. Pia is\nright. - N."
+	elif played >= 1:
+		note = "Evenings: %d.\nBring biscuits.\n- N." % played
+	var paper := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = K.YELLOW
+	sb.border_color = K.BLUE
+	sb.set_border_width_all(2)
+	sb.shadow_color = Color(K.PINK, 0.8)
+	sb.shadow_offset = Vector2(5, 5)
+	sb.shadow_size = 1
+	sb.content_margin_left = 14
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	paper.add_theme_stylebox_override("panel", sb)
+	paper.rotation = -0.04
+	paper.custom_minimum_size = Vector2(200, 0)
+	back.add_child(paper)
+	_lbl(paper, note, 21, font_hand, K.INK, false)
 
 
 func _stamp_word(id: String) -> String:

@@ -25,6 +25,10 @@ var busy := false
 var shown: Array = []          # cards on the table right now [{who, card}]
 var line := ""
 var line_who := "nonna"
+var guest_line := ""             # Teo or Pia, in their own little bubble
+var guest_until := -1            # trick number after which the guest bubble goes
+var guest_mood := ""             # "" | "gasp" | "grin"
+var guest_mood_until := -1
 var mood := "smile"
 var brow := 0.0                 # drawn eyebrow, eases toward the real suspicion
 var tier := 0
@@ -84,8 +88,17 @@ func _process(delta: float) -> void:
 
 
 func _say(text: String, who := "nonna") -> void:
-	line = text
-	line_who = who
+	if who == "nonna":
+		line = text
+		line_who = who
+	else:
+		guest_line = text
+		guest_until = (g.trick_no if g != null else 0) + 2
+
+
+func _guest_react(m: String) -> void:
+	guest_mood = m
+	guest_mood_until = (g.trick_no if g != null else 0) + 1
 
 
 func _wait(sec: float, gen: int) -> bool:
@@ -206,7 +219,9 @@ func _play(c: int, gen: int) -> void:
 		var guest: Array = L.GUESTS.get(ev.get("id", ""), [])
 		if not guest.is_empty() and line_rng.randf() < 0.6:
 			var gl: Array = guest[line_rng.randi_range(0, guest.size() - 1)]
-			_say(L.NAMES.get(gl[0], "") + gl[1], gl[0])
+			_say(gl[1], gl[0])
+			if gl[0] != "nonna":
+				_guest_react("grin")
 		else:
 			_say(L.pick(L.STORIES, line_rng))
 	busy = false
@@ -240,8 +255,13 @@ func _react_to_play(before: float) -> void:
 			1: _say(L.pick(L.EYEBROW_1, line_rng)); mood = "flat"
 		if s - before >= 8.0:
 			main.sfx("hm")
+			if ev.get("id", "") in ["wed", "sat"]:
+				_guest_react("gasp")
 			if ev.get("id", "") == "wed" and line_rng.randf() < 0.5:
-				_say("Teo: Nonna, did you see what they just-  Nonna: I SAW.", "teo")
+				_say("Nonna, did you see what they just-", "teo")
+				_say("I SAW.")
+			elif ev.get("id", "") == "sat" and line_rng.randf() < 0.5:
+				_say(L.pick(L.PIA_GASP, line_rng), "pia")
 	tier = new_tier
 
 
@@ -320,6 +340,15 @@ func _draw() -> void:
 	A.nonna(self, Vector2(185, 250), 1.0, brow, mood, glasses, t, K.PINK if ev.get("id", "") != "thu" else K.YELLOW)
 	if ev.get("id", "") == "wed":
 		_teo()
+	elif ev.get("id", "") == "sat":
+		_pia()
+	if guest_line != "" and g.trick_no <= guest_until and ev.get("id", "") in ["wed", "sat"]:
+		var gs := mini(main.fs(19), 23)
+		var gsz: Vector2 = main.font_hand.get_multiline_string_size(guest_line, HORIZONTAL_ALIGNMENT_LEFT, 198, gs, 3)
+		var gh := clampf(gsz.y + 34, 56, 150)
+		var gr := Rect2(14, 500 - gh, 230, gh)
+		var gin := A.bubble(self, gr, Vector2(104, 546))
+		draw_multiline_string(main.font_hand, gin.position + Vector2(0, gs), guest_line, HORIZONTAL_ALIGNMENT_LEFT, gin.size.x, gs, 3, K.PURPLE)
 	# her hand
 	var hn: int = g.hands[R.NONNA].size()
 	for i in hn:
@@ -327,9 +356,10 @@ func _draw() -> void:
 	# speech bubble
 	if line != "":
 		var hs := mini(main.fs(24), 28)
-		var br := Rect2(350, 20, 420, 140 if hs <= 24 else 150)
+		var tsz: Vector2 = main.font_hand.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, 388, hs, 4)
+		var br := Rect2(350, 20, 420, clampf(tsz.y + 40, 76, 150))
 		var inner := A.bubble(self, br, Vector2(300, 170))
-		draw_multiline_string(main.font_hand, inner.position + Vector2(0, hs), line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, hs, 4, K.INK if line_who == "nonna" else K.PURPLE)
+		draw_multiline_string(main.font_hand, inner.position + Vector2(0, hs), line, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, hs, 4, K.INK)
 	# first-evening tips
 	if tip_i >= 0:
 		K.halftone_rect(self, Rect2(TIP_RECT.position + Vector2(5, 5), TIP_RECT.size), K.PINK, 0.9, 5)
@@ -394,16 +424,117 @@ func _draw() -> void:
 	_panel(body, bold, title)
 
 
+func _gmood() -> String:
+	return guest_mood if (g != null and g.trick_no <= guest_mood_until) else ""
+
+
 func _teo() -> void:
 	# Cousin Teo peeking over your shoulder from the bottom-left corner
-	var c := Vector2(70, 640)
-	K.two_ink(self, K.circle_pts(c, 56, 60, 24), K.PAPER, K.BLUE)
-	K.outline(self, K.circle_pts(c, 56, 60, 24), K.BLUE, 2.0)
-	K.two_ink(self, K.circle_pts(c + Vector2(0, -40), 58, 26, 20, PI, TAU), K.INK, K.PINK)
-	draw_circle(c + Vector2(-18, -6), 5, K.INK)
-	draw_circle(c + Vector2(18, -6), 5, K.INK)
-	draw_arc(c + Vector2(0, 14), 12, 0.2, PI - 0.2, 10, K.INK, 3.0)
-	draw_string(main.font_hand, c + Vector2(-60, -76), "Teo", HORIZONTAL_ALIGNMENT_CENTER, 120, main.fs(22), K.PINK)
+	var c := Vector2(112, 614) + Vector2(0, sin(t * 1.7) * 2.0)
+	var m := _gmood()
+	# shoulders and striped tee
+	var tee := K.round_rect_pts(Rect2(c + Vector2(-86, 44), Vector2(172, 120)), 40)
+	K.two_ink(self, tee, K.YELLOW, K.PINK)
+	for i in 4:
+		draw_line(c + Vector2(-80, 64 + i * 18), c + Vector2(80, 64 + i * 18), Color(K.BLUE, 0.7), 5.0)
+	K.outline(self, tee, K.BLUE, 2.0)
+	# head
+	var head := K.circle_pts(c, 50, 54, 28)
+	K.two_ink(self, head, K.PAPER, K.PINK)
+	K.outline(self, head, K.BLUE, 2.0)
+	draw_circle(c + Vector2(-50, 0), 7, K.PAPER)
+	draw_arc(c + Vector2(-50, 0), 7, PI * 0.5, PI * 1.5, 8, K.BLUE, 2.0)
+	draw_circle(c + Vector2(50, 0), 7, K.PAPER)
+	draw_arc(c + Vector2(50, 0), 7, -PI * 0.5, PI * 0.5, 8, K.BLUE, 2.0)
+	# messy hair: a cap of spikes
+	var hair := PackedVector2Array()
+	for i in 11:
+		var a := PI + i * PI / 10.0
+		var r := 54.0 if i % 2 == 0 else 66.0
+		hair.append(c + Vector2(cos(a) * r, sin(a) * r * 0.9 - 6))
+	hair.append(c + Vector2(40, -18))
+	hair.append(c + Vector2(-40, -18))
+	K.two_ink(self, hair, K.INK, K.PINK)
+	# face
+	var ey := c + Vector2(0, 4)
+	if m == "gasp":
+		draw_circle(ey + Vector2(-17, 0), 7, K.PAPER)
+		draw_arc(ey + Vector2(-17, 0), 7, 0, TAU, 14, K.INK, 2.0)
+		draw_circle(ey + Vector2(17, 0), 7, K.PAPER)
+		draw_arc(ey + Vector2(17, 0), 7, 0, TAU, 14, K.INK, 2.0)
+		draw_circle(ey + Vector2(-17, 0), 2.5, K.INK)
+		draw_circle(ey + Vector2(17, 0), 2.5, K.INK)
+		draw_circle(c + Vector2(0, 28), 8, K.INK)
+		# hands on cheeks
+		draw_circle(c + Vector2(-40, 30), 12, K.PAPER)
+		draw_arc(c + Vector2(-40, 30), 12, 0, TAU, 14, K.BLUE, 2.0)
+		draw_circle(c + Vector2(40, 30), 12, K.PAPER)
+		draw_arc(c + Vector2(40, 30), 12, 0, TAU, 14, K.BLUE, 2.0)
+	elif m == "grin":
+		draw_arc(ey + Vector2(-17, 2), 6, PI + 0.3, TAU - 0.3, 8, K.INK, 3.0)
+		draw_arc(ey + Vector2(17, 2), 6, PI + 0.3, TAU - 0.3, 8, K.INK, 3.0)
+		draw_colored_polygon(K.circle_pts(c + Vector2(0, 22), 16, 10, 12, 0.0, PI), K.INK)
+	else:
+		var look := Vector2(3, -1) if int(t * 0.5) % 2 == 0 else Vector2(-2, 0)
+		draw_circle(ey + Vector2(-17, 0) + look, 5, K.INK)
+		draw_circle(ey + Vector2(17, 0) + look, 5, K.INK)
+		draw_arc(c + Vector2(4, 20), 11, 0.3, PI - 0.6, 10, K.INK, 3.0)
+	# freckles
+	for f in [Vector2(-26, 16), Vector2(-20, 20), Vector2(22, 18), Vector2(28, 14)]:
+		draw_circle(c + f, 1.8, K.PINK)
+	draw_string(main.font_hand, c + Vector2(64, -30), "Teo", HORIZONTAL_ALIGNMENT_LEFT, 120, main.fs(22), K.PINK)
+
+
+func _pia() -> void:
+	# Signora Pia from next door, with her notepad, at the bottom-left corner
+	var c := Vector2(112, 612) + Vector2(0, sin(t * 1.3) * 1.5)
+	var m := _gmood()
+	# coat
+	var coat := K.round_rect_pts(Rect2(c + Vector2(-92, 46), Vector2(184, 120)), 46)
+	K.two_ink(self, coat, K.BLUE, K.PINK)
+	K.halftone_poly(self, coat, Color(K.INK, 0.5), 0.5, 6)
+	K.outline(self, coat, K.INK, 2.0)
+	# head and silver curls
+	var head := K.circle_pts(c, 46, 50, 28)
+	for i in 9:
+		var a := PI * 0.95 + i * PI * 1.1 / 8.0
+		draw_circle(c + Vector2(cos(a) * 48, sin(a) * 46 - 4), 16, Color("d9d4e6"))
+		draw_arc(c + Vector2(cos(a) * 48, sin(a) * 46 - 4), 16, 0, TAU, 14, K.BLUE, 1.5)
+	K.two_ink(self, head, K.PAPER, K.PINK)
+	K.outline(self, head, K.BLUE, 2.0)
+	# big earrings
+	draw_circle(c + Vector2(-46, 24), 6, K.YELLOW)
+	draw_circle(c + Vector2(46, 24), 6, K.YELLOW)
+	# opera-glass spectacles on a chain
+	var ey := c + Vector2(0, 2)
+	for sx in [-17.0, 17.0]:
+		draw_arc(ey + Vector2(sx, 0), 11, 0, TAU, 18, K.PURPLE, 3.0)
+		if m == "gasp":
+			draw_circle(ey + Vector2(sx, 0), 4.5, K.INK)
+		elif m == "grin":
+			draw_arc(ey + Vector2(sx, 3), 5, PI + 0.3, TAU - 0.3, 8, K.INK, 2.5)
+		else:
+			draw_line(ey + Vector2(sx - 5, 1), ey + Vector2(sx + 5, 1), K.INK, 3.0)  # narrowed, suspicious
+	draw_line(ey + Vector2(-6, 0), ey + Vector2(6, 0), K.PURPLE, 2.5)
+	draw_polyline(PackedVector2Array([ey + Vector2(-28, 2), ey + Vector2(-40, 40), ey + Vector2(-20, 60)]), K.YELLOW, 1.5, true)
+	# lipstick mouth
+	if m == "gasp":
+		draw_circle(c + Vector2(0, 28), 7, K.PINK)
+		draw_arc(c + Vector2(0, 28), 7, 0, TAU, 12, K.INK, 2.0)
+	elif m == "grin":
+		draw_colored_polygon(K.circle_pts(c + Vector2(0, 24), 13, 8, 12, 0.0, PI), K.PINK)
+	else:
+		draw_line(c + Vector2(-9, 27), c + Vector2(9, 25), K.PINK, 5.0)
+	# the notepad she keeps the record in
+	var pad := Rect2(c + Vector2(50, 50), Vector2(52, 64))
+	draw_set_transform(pad.get_center(), -0.18, Vector2.ONE)
+	var pr := Rect2(-pad.size * 0.5, pad.size)
+	draw_rect(pr, K.PAPER)
+	draw_rect(pr, K.BLUE, false, 2.0)
+	for i in 4:
+		draw_line(Vector2(-18, -16 + i * 11), Vector2(18 - (i % 2) * 10, -16 + i * 11), Color(K.INK, 0.6), 1.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_string(main.font_hand, c + Vector2(64, -30), "Signora Pia", HORIZONTAL_ALIGNMENT_LEFT, 130, main.fs(20), K.PINK)
 
 
 func _panel(body: Font, bold: Font, title: Font) -> void:

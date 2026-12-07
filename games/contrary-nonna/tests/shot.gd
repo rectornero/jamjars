@@ -45,6 +45,22 @@ func _run() -> void:
 		await create_timer(0.12).timeout
 	tb.hover = 1
 	await _snap("table")
+	# guests: Teo gasps on Wednesday, Pia keeps her record on Saturday
+	tb._guest_react("gasp")
+	tb._say("Nonna, did you see what they just-", "teo")
+	tb._say("I SAW.")
+	await _snap("table-teo")
+	main.show_screen("table", E.EVENINGS[5])
+	tb = main._table
+	for k in 30:
+		if tb.g.trick_no >= 3 and tb.g.to_play() == R.ME and not tb.busy:
+			break
+		if tb.g.to_play() == R.ME and not tb.busy:
+			tb._click_play(B.choose(tb.g))
+		await create_timer(0.12).timeout
+	tb._guest_react("")
+	tb._say("In my day we let our grandparents win. Openly. It was polite.", "pia")
+	await _snap("table-pia")
 	main._result = {"id": "perfect", "stamp": "PERFECT EVENING", "biscuits": 10, "why": "she won 63 to 57, by a whisker", "her": 63, "mine": 57, "peak": 41}
 	main._result_ev = E.EVENINGS[6]
 	main._result_line = "Did you see that? By a whisker! I'm telling the whole street."
