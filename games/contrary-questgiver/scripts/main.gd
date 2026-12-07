@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.3"
+const VERSION := "0.4"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -543,7 +543,10 @@ func _card(aid: String, rc: Rect2, i: int) -> void:
 		_label(hold, "?" if _is_hidden(aid, k) else D.TALENTS[k][1], Rect2(x, 94, 58, 20), 13, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 		x += 58
 	if rc.size.y >= 190:
-		_label(hold, "\"" + a.hello + "\"", Rect2(108, 120, rc.size.x - 118, rc.size.y - 158), 15, false, I.INK_SOFT)
+		var hl := _label(hold, "\"" + a.hello + "\"", Rect2(108, 120, rc.size.x - 118, rc.size.y - 158), 15, false, I.INK_SOFT)
+		hl.clip_text = true
+		hl.max_lines_visible = maxi(1, int((rc.size.y - 158) / (fs(15) * 1.35)))
+		hl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label(hold, "Scared of: " + ("?" if hidden_fear else D.PLACES[a.fear][1].to_lower()), Rect2(140, rc.size.y - 34, 150, 22), 15, false, I.CRIMSON if not hidden_fear else I.INK_SOFT)
 	var left := 0
 	for f in day.hidden.get(aid, []):
@@ -942,11 +945,16 @@ func _build_morning() -> void:
 		I.tape(ci, page.position + Vector2(60, 0), 100, -0.3, 853)
 		I.tape(ci, page.position + Vector2(page.size.x - 60, 0), 100, 0.3, 854)
 		Dd.laura(ci, Vector2(930, 520), 1.0, 855, "smile")
+		# today's faces, waiting on the bench
 		for k in n:
-			I.pin(ci, Vector2(330 + k * 34, 470), [I.ROSE, I.SKY, I.BUTTER, I.PLUM, I.SAGE][k % 5], 860 + k))
+			var aid: String = day.advs[k]
+			Dd.face(ci, Vector2(370 + k * 88, 384), 0.6, P.adv(aid).look, hash(aid) % 500, "smile")
+		var plank := Rect2(326, 440, n * 88 + 8, 14)
+		I.wash_rect(ci, plank, Color("#b88a5e"), 866, 1.6)
+		I.rect(ci, plank, I.ink(), 1.6, 867, 3))
 	_label(root, "Day %d" % (day_index + 1), Rect2(330, 76, 500, 80), 60, true)
 	_label(root, D.DAY_NOTES[day_index], Rect2(330, 170, 540, 260), 32, true, I.INK)
-	_label(root, "%d requests on the board, %d adventurers on the bench." % [n, n], Rect2(330, 490, 520, 30), 19, false, I.INK_SOFT)
+	_label(root, "%d requests on the board, %d adventurers on the bench." % [n, n], Rect2(330, 468, 520, 30), 19, false, I.INK_SOFT)
 	var b = _btn(root, "Open the Desk", Vector2(330, 540), func(): _show("desk"), "primary", 26)
 	b.grab_focus()
 	_btn(root, "Ledger", Vector2(560, 544), func(): _show("ledger"), "quiet", 20)
