@@ -14,7 +14,7 @@ signal finished
 
 var reduced := false
 var who := ""          # display name
-var who_id := ""       # aria/matilda/wilhelm/martin
+var who_id := ""       # aria/matilda/wilhelm/martin/clem
 var font_title: Font
 var font_body: Font
 var font_hand: Font
@@ -61,6 +61,7 @@ const COLOURS := {
 	"matilda": Color("#7fb89a"),
 	"wilhelm": Color("#e0894f"),
 	"martin": Color("#b48ad8"),
+	"clem": Color("#d0675a"),
 }
 
 const TOUCH_LINES := {
@@ -68,6 +69,7 @@ const TOUCH_LINES := {
 	"matilda": "Her boots and yours, lined up by the door. One leans in.",
 	"wilhelm": "The kettle, left on low, lets out one slow breath.",
 	"martin": "The bell won't ring tonight. Its ribbon ties itself a bow.",
+	"clem": "A stub of chalk rolls off the shelf and leaves one small mark on the floor.",
 }
 
 const LOG_LINES := {
@@ -75,6 +77,7 @@ const LOG_LINES := {
 	"matilda": "Ship's log: cabin lights out late. Back on early. Boots by the door, leaning.",
 	"wilhelm": "Ship's log: cabin lights out late. Back on early. Kettle cold. Nobody minded.",
 	"martin": "Ship's log: cabin lights out late. Back on early. One bell, tied in a bow.",
+	"clem": "Ship's log: cabin lights out late. Back on early. One chalk mark, nobody counting.",
 }
 
 

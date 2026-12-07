@@ -18,8 +18,8 @@ var font_hand: Font
 const DUR := 11.0
 const MORNING := 8.4
 const DOOR := Rect2(500, 150, 280, 450)
-const ADULTS := ["wilhelm", "martin", "matilda", "aria"]
-const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8")}
+const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem"]
+const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a")}
 const PASS_LINES := {
 	"wilhelm": [
 		"...I'll make tea. For later. Much later.",
@@ -61,6 +61,25 @@ const PASS_LINES := {
 		"I'm putting this on the Hall calendar. No I'm not!",
 		"Oh! Hello, door. Goodbye, door. Goodnight, door!",
 	],
+	"clem": [
+		"Oh! Sorry. Wrong door. Right door. Not my door. Going.",
+		"That's at least two marks. I'm not writing it down.",
+		"Last orders were an hour ago, you two. ...Carry on.",
+		"Hedda would drop her teapot. I'm dropping mine. Elsewhere.",
+		"I'll just put the chairs up. Down the other end. Loudly.",
+		"Do Not Disturb. Good sign. I want one for the Long Sit.",
+		"Nope. Not heckling. Not tonight. Professional courtesy.",
+		"That's not a joke. That one doesn't go on the board.",
+	],
+}
+## When the door is Clem's: each passer-by first notices the chalk on it (every other round of passers).
+const DOOR_REACT := {
+	"clem": {
+		"wilhelm": "Chalk on the door handle. ...I'll make tea. Later.",
+		"martin": "Two chalk marks on the frame. Not counting. Sure thing.",
+		"matilda": "Chalk mark on the frame. Occupied. Rerouting.",
+		"aria": "A chalk heart on the door! Not welcoming anyone! Bye!",
+	},
 }
 const MORNING_LINES := {
 	"aria": [
@@ -95,6 +114,14 @@ const MORNING_LINES := {
 		"Ship's log, 06:15. Martin polished the old bell and rang it once, softly. 'For no one in particular,' he says. The log has doubts.",
 		"Ship's log, 06:15. Martin won at solitaire for once and looked faintly scandalised. He blames the good mood. The cards blame him.",
 	],
+	"clem": [
+		"Ship's log, 06:15. The galley chalkboard reads CLOSED FOR A LONG SIT. The kettle was on anyway.",
+		"Ship's log, 06:15. Clem poured the crew's tea humming, then drank half of one. 'Innkeeper's tax,' she told nobody, beaming.",
+		"Ship's log, 06:15. One new mark on the galley board, in a column with no name. Clem declines to explain the column.",
+		"Ship's log, 06:15. Clem told the goose joke at breakfast and got the ending right for the first time in weeks. The crew is concerned. She is delighted.",
+		"Ship's log, 06:15. The innkeeper was seen in the corridor at dawn in thick knitted socks. They were her mum's, she says. She says nothing else.",
+		"Ship's log, 06:15. Clem gave the Interstellar Pigeon three marks for 'general attitude'. The Pigeon accepted them without comment.",
+	],
 }
 
 var t := 0.0
@@ -121,7 +148,11 @@ func _ready() -> void:
 			others.append(a)
 	_passer = others[night_no % others.size()]
 	var lines: Array = PASS_LINES[_passer]
-	_line = lines[(night_no / others.size()) % lines.size()]
+	var round_no: int = night_no / others.size()
+	_line = lines[round_no % lines.size()]
+	var react: Dictionary = DOOR_REACT.get(who_id, {})
+	if react.has(_passer) and round_no % 2 == 0:
+		_line = String(react[_passer])
 	_passer_tex = _load_fig(_passer, "neutral")
 	_passer_tex2 = _load_fig(_passer, "flustered")
 	var cs := "res://assets/place/audio/amb_chime.wav"

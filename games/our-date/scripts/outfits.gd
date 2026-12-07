@@ -5,7 +5,7 @@ extends RefCounted
 ## used only around a night together, and only for verified adult dates (ROMANCE).
 
 const DIR := "res://assets/figures/outfits/%s/"
-const ROMANCE := ["wilhelm", "martin", "matilda", "aria"]
+const ROMANCE := ["wilhelm", "martin", "matilda", "aria", "clem"]
 const BEFORE := ["pajamas-neat", "pajamas-robe", "pajamas-cardigan"]
 const AFTER := ["pajamas-rumpled", "pajamas-robe", "pajamas-neat"]
 

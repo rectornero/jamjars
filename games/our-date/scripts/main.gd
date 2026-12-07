@@ -22,6 +22,7 @@ const MINI := {
 	"matilda": ["Hold Still", "Let Matilda teach you to pick a lock", preload("res://scripts/minigames/matilda.gd")],
 	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm", preload("res://scripts/minigames/wilhelm.gd")],
 	"martin": ["Sure Things", "Play Martin at higher-or-lower (loser makes breakfast)", preload("res://scripts/minigames/martin.gd")],
+	"clem": ["Last Orders", "Pour the crew's drinks with Clem at the galley counter", preload("res://scripts/minigames/clem.gd")],
 }
 const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold", "story_rest", "story_closeness", "story_own", "story_intimacy"]
 ## A small keepsake from each night together; it stays in your pocket until the next evening (and on the shelf for good).
@@ -30,6 +31,7 @@ const KEEPS := {
 	"matilda": ["a bent hairpin she swears is lucky", "a brass button from her old coat", "her second-best lockpick", "a boot lace tied in a bow", "a folded map with an X on your cabin", "her scarf, still warm", "a key to nothing in particular", "a pebble from the shore she skipped twice", "an Empire medal she's done with", "a note: 'Stay. That's an order.'"],
 	"wilhelm": ["a chamomile flower behind your ear", "a carved wooden bird", "a mended sleeve", "a tea tin with your name scratched on", "a smooth whetstone", "his spare gloves, far too big", "a third cup", "a pressed sprig from the galley pot", "a brass ring he made at the bench", "a note: 'Same time. Same kettle.'"],
 	"martin": ["the ribbon from his bell", "a playing card: the queen of hearts", "a candle stub, still warm", "a pocket psalter with a pressed flower", "a lucky coin he won't bet with", "his scarf, smelling of incense", "a bet slip that just says 'you'", "a cufflink he swears he'll come back for", "a chess piece: the king", "a note: 'Sure thing. Always.'"],
+	"clem": ["a stub of chalk, worn to a nub", "a chalk mark on the back of your hand", "a coaster from The Long Sit", "her ponytail ribbon", "one of her mum's knitted socks (she wants it back)", "a bar towel with a red stripe", "a little paper fox from Lantern Night", "a slate square with one mark on it", "a joke on a napkin, scored 'three'", "a note: 'Tab's open. Never settle it.'"],
 }
 
 const SAVE := "user://our_date.json"
@@ -511,7 +513,10 @@ func _leave_end() -> void:
 func _date_card(id: String) -> Control:
 	var c: Dictionary = D.CAST[id]
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(285, 560)
+	# the cards share the 1184 px row (285 px each for four, narrower for five)
+	var cw: float = floorf((1184.0 - 14.0 * (D.ORDER.size() - 1)) / D.ORDER.size())
+	var iw: float = cw - 35.0
+	p.custom_minimum_size = Vector2(cw, 560)
 	p.add_theme_stylebox_override("panel", _panel_box(Color(1, 1, 1, 0.28), 10, Color(c.color)))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
@@ -520,18 +525,18 @@ func _date_card(id: String) -> Control:
 	fig.texture = load(O.path(id, "bright" if hearts(id) >= 6 else "neutral", _outfit_of(id)))
 	fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	fig.custom_minimum_size = Vector2(250, 236)
+	fig.custom_minimum_size = Vector2(iw, 236)
 	v.add_child(fig)
 	v.add_child(_label(c.name, 26, f_title, C_INK))
 	v.add_child(_label(c.title, 15, f_body, Color(c.color).darkened(0.35)))
 	var big: bool = float(settings.get_value("text_scale")) > 1.01
 	if not big:   # QA: at larger text the pitch pushes the buttons off screen; it stays as a tooltip
 		var pitch := _label(c.pitch, 14, f_body, C_INK)
-		pitch.custom_minimum_size = Vector2(250, 0)
+		pitch.custom_minimum_size = Vector2(iw, 0)
 		v.add_child(pitch)
 	else:
 		p.tooltip_text = c.pitch
-		fig.custom_minimum_size = Vector2(250, 150 if float(settings.get_value("text_scale")) < 1.3 else 96)
+		fig.custom_minimum_size = Vector2(iw, 150 if float(settings.get_value("text_scale")) < 1.3 else 96)
 	p.clip_contents = true
 	v.add_child(_hearts_row(id))
 	var st := step(id)
@@ -540,8 +545,11 @@ func _date_card(id: String) -> Control:
 	v.add_child(_label(note, 14, f_hand, C_INK))
 	var nk := _unread_note(id)
 	if nk >= 0:
-		v.add_child(_button("♥ A note under your door", func(): _show_note(id, nk), false, 15))
+		var nb := _button("♥ A note under your door", func(): _show_note(id, nk), false, 15)
+		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # five cards share the row: wrap instead of widening it
+		v.add_child(nb)
 	var b := _button("Ask %s out" % c.name, func(): _pick_place(id), true, 17)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(b)
 	return p
 
@@ -568,7 +576,7 @@ func _next_title(id: String) -> String:
 	var st := step(id)
 	if st == r.size() and save.ended.get(id, "") == "stay":
 		return D.epilogue(id).title + " (together)"
-	if st > r.size():
+	if st >= r.size():
 		return "another evening"
 	if r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS:
 		return "the last evening. %d of %d hearts: below that, you stay friends" % [hearts(id), D.FINALE_HEARTS]

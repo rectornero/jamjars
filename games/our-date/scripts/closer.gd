@@ -9,7 +9,7 @@ signal finished
 signal declined   # "Not tonight after all": always available, no cost
 
 var reduced := false
-var who_id := ""        # aria/matilda/wilhelm/martin
+var who_id := ""        # aria/matilda/wilhelm/martin/clem
 var who_name := ""
 var player_name := ""
 var bg_path := ""       # background texture path of the current place
@@ -72,6 +72,16 @@ const BEATS := {
 			["Lean in", "You lean in. He doesn't calculate a thing. You can see him not calculating; it's all over his face.", "flustered",
 				"No odds. No count. No bell. Just... yes. Sure thing. Very sure thing."]],
 		"end": "The lamp is very far away. Martin reaches it anyway, and the last thing you hear is a whole deck of cards hitting the floor."},
+	"clem": {
+		"intro": "Her bunk over the galley. A quilt in eleven colours brought from home, a little chalkboard on the wall, wiped clean, and Clem, who has run out of jokes.",
+		"g": [
+			["Take {who}'s hand", "You take her hand. There's chalk dust in the creases and a bar-towel callus she is very proud of.", "flustered",
+				"That's my pouring hand. Nobody holds the pouring hand. ...Keep holding it."],
+			["Pull the ribbon from her ponytail", "You tug the ribbon loose. Her hair comes down, red-brown and everywhere, and she lets it.", "bright",
+				"Hedda would say I look like a haystack. Hedda isn't here. Good."],
+			["Lean in", "You lean in. She takes hold of your collar like she's about to throw you out of the bar, and doesn't.", "flustered",
+				"No joke. No board. Just me. ...Come here and say something where I can see your face."]],
+		"end": "The lamp is across the bunk. Clem reaches it, and the little board on the wall stays blank till morning. One mark. Nobody adds another."},
 	"_": {
 		"intro": "One lamp, a quiet cabin, and {who}, sitting very close.",
 		"g": [

@@ -55,7 +55,7 @@ func _process(_d: float) -> bool:
 			for id in SIX:
 				if t.to_lower().contains(id): bad.append(id)
 			_ok(bad.is_empty(), "date picker with injected save shows none of the six (found: %s)" % [bad])
-			_ok(D.ORDER == ["aria", "matilda", "wilhelm", "martin"], "D.ORDER is only the 4 adults")
+			_ok(D.ORDER == ["aria", "matilda", "wilhelm", "martin", "clem"], "D.ORDER is only the 5 verified adults")
 			for id in SIX: _ok(not D.CAST.has(id), "D.CAST has no %s" % id)
 			var pk = LN.pick(main.save.ended, main.save.hearts, D.ORDER)
 			_ok(pk[1] in D.ORDER and pk[0] == "pigeon", "last night with injected six stays: %s" % [pk])

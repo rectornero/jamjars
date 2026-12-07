@@ -27,8 +27,11 @@ const CAST := {
 	"martin": {"name": "Martin", "title": "Sure Thing", "fav": "shore", "color": "#a98bd6",
 		"pitch": "A priest who grew up behind a card table. Only ever bets on sure things.",
 		"banner": "res://assets/art/banner_martin.jpg"},
+	"clem": {"name": "Clem", "title": "Keeper of the Board", "fav": "galley", "color": "#c0584a", "age": 23,
+		"pitch": "23. Keeps The Long Sit, the inn in Dimwick. Aboard for shore leave; scores your jokes on a chalkboard.",
+		"banner": "res://assets/art/banner_clem.jpg"},
 }
-const ORDER := ["aria", "matilda", "wilhelm", "martin"]
+const ORDER := ["aria", "matilda", "wilhelm", "martin", "clem"]
 
 const PLACES := {
 	"bridge": {"name": "The Bridge", "bg": "res://assets/bg/bridge.jpg", "line": "Night shift on autopilot. The stars do all the work."},
@@ -61,6 +64,11 @@ const PLACE_LINES := {
 		"shore": "The tide comes in, the tide goes out. Finally, a sure thing that isn't me.",
 		"hall": "I preach in rooms like this. Tonight I'd like to just sit in one. With you.",
 		"galley": "Card night. Just us. I'll deal. I promise I'll only cheat a little."},
+	"clem": {"bridge": "So this is where you steer. It's a bar with no drinks and a very big window. I'd sort that out in a week.",
+		"dock": "Crates! I know crates. Barley in that one, apples in that one, and that one's lying about being apples.",
+		"shore": "Sand. Hedda said bring sandals. Hedda was right. Don't ever tell Hedda.",
+		"hall": "All these banners and not one chalkboard. How does anybody in here keep score?",
+		"galley": "A counter, a kettle and a stool on the right side of it. Sit. I'm on holiday. I'm also working. Sit."},
 }
 
 ## Four evenings per route: three dates, then the finale (needs FINALE_HEARTS).
@@ -379,6 +387,93 @@ const ROUTES := {
 			["n", "You kiss him goodnight at his door. He doesn't count anything. You can tell, because he's smiling like a man who's lost track."],
 			["s", "flustered", "Next week. Sure thing. ...Very sure. Goodnight."]]},
 	],
+	"clem": [
+		{"title": "On the board", "steps": [
+			["n", "The galley, after supper. Somebody has hung a small chalkboard over the serving hatch. Clem is behind the counter like she was born there, which, she says, she very nearly was."],
+			["s", "bright", "Welcome aboard my counter. It's not mine. It's the ship's. It's mine tonight. Sit, drink, tell me a joke. Bad ones go on the board."],
+			["n", "She chalks your name onto the board: {name}. Then, after thinking about it, one mark."],
+			["y", "I haven't told a joke yet."],
+			["s", "bright", "You sat down and asked if the stool was taken. On a ship where everyone's on shore leave. That's a joke. It's a bad one. One mark."],
+			["c", [
+				["Tell her a worse one, on purpose", 2, [
+					["y", "Why did the Pigeon join the crew? It heard there were crumbs all over the galaxy."],
+					["n", "Clem stares at you for a long moment. Then she draws two marks, very slowly, and underlines them."],
+					["s", "bright", "That's the worst thing anyone has said on this ship. Come back tomorrow."]]],
+				["Ask what the winner gets", 1, [
+					["s", "neutral", "Nothing. The winner has to keep coming back so I can keep the score going. That's the whole trick of it."],
+					["s", "bright", "Everybody thinks it's about winning. It's about coming back. Write that down. Don't write it down, it's mine."]]],
+				["I don't really do jokes", 0, [
+					["s", "neutral", "Everybody does jokes. Some people just do them by accident. You're on one mark already. Accidentally."]]]]],
+			["n", "Under your name the board has a second line, in older chalk she must have copied out from memory: MUM, forty-one."],
+			["s", "neutral", "Mum kept the board at The Long Sit before me. Forty-one marks. Most of them for the same joke about a goose. I've never caught her up."],
+			["c", [
+				["Ask how the goose joke goes", 2, [
+					["s", "flustered", "Nobody gets the goose on the first night. ...You can have the first line. 'A goose walks into an inn.' The rest you earn."]]],
+				["Ask why she came aboard", 1, [
+					["s", "bright", "Hedda told me to take some shore leave. I said I haven't got a shore. She said borrow theirs, dear. So here I am. Borrowing."]]],
+				["Ask who's minding the inn", 0, [
+					["s", "neutral", "Hedda. With a teapot. She'll have moved all the chairs by the time I'm back. Out of love. Also spite. Both."]]]]],
+			["s", "bright", "Same stool tomorrow? It's your stool now. I've decided. Never argue with the barmaid."]]},
+		{"title": "Innkeeper's tax", "steps": [
+			["n", "Clem arrives with two drinks, sets one in front of you, then picks it up again and drinks half of it."],
+			["s", "neutral", "Innkeeper's tax. Standard practice. It's on the board under 'rules'. You can't see that column. It's a very good column."],
+			["c", [
+				["Take hers and drink half of it back", 2, [
+					["s", "flustered", "Customer's tax? That's not a thing. ...That's a thing now. You've invented a thing. I'll have to make a new column."]]],
+				["Let her have it. 'Fair's fair'", 1, [
+					["s", "bright", "See, you understand. Nobody understands. Hedda tried to tax me back once and I barred her for a whole afternoon."]]],
+				["Ask for a refund", 0, [
+					["s", "neutral", "Refunds are on the board too. Under 'never'."]]]]],
+			["s", "neutral", "Can I tell you a secret? The board's not really about the jokes."],
+			["s", "neutral", "There were a couple of years when the whole town was tired. People came in and just sat, staring at their cups. Like a waiting room where nobody was waiting for anything."],
+			["s", "bright", "So I started heckling. Badly. Got them heckling back. If you're arguing with the barmaid about whether a pun counts, you're not just sitting there."],
+			["c", [
+				["Tell her she kept the town awake", 2, [
+					["s", "flustered", "Don't make it a speech. ...Say it once more. Quieter. So it's not a speech."],
+					["n", "You say it again, quieter. She looks at the counter as if she's deciding whether it counts. It counts."]]],
+				["Ask for the best heckle she ever got", 1, [
+					["s", "bright", "Hedda. 'That's not a joke, dear, that's a confession.' Took the whole room out. Three marks. I've never forgiven her."]]],
+				["Sounds exhausting", 0, [
+					["s", "neutral", "It was. It was also the best job in Dimwick. Those two go together more often than people say."]]]]],
+			["s", "bright", "Same time next week. Bring a joke. A bad one. You've got a reputation now."]]},
+		{"title": "A column for good ones", "steps": [
+			["n", "The Bridge, after the night shift has gone to bed. Clem sits with her knees up on the navigator's chair, looking at the stars like they're lamps in a town she used to count."],
+			["s", "neutral", "I used to go up on the inn roof and count lamps. There's a hatch over the storeroom. Don't tell Hedda."],
+			["s", "bright", "Tonight I tried the stars. Got to two hundred and gave up. Giving up. That's new. I quite liked it."],
+			["c", [
+				["Tell her to start a new column, just for us", 2, [
+					["s", "flustered", "A column for good ones. On the back of the board, where nobody looks."],
+					["s", "bright", "Fine. One mark. Your first good one. Don't get used to it."]]],
+				["Ask her to score the stars", 1, [
+					["s", "bright", "That one's a two. That one's showing off: one. That faint little one by the edge gets three. It isn't even trying. Those are always the best."]]],
+				["Stars are just stars", 0, [
+					["s", "neutral", "Spoken like someone who's never had to count them for company."]]]]],
+			["n", "She takes a bottle cap out of her apron pocket and flips it like a coin, over and over, not looking at you."],
+			["s", "neutral", "Heads, you're real. Tails, I made you up because the bar was too quiet."],
+			["n", "Heads. She looks at it for a long time."],
+			["c", [
+				["'Best of three?'", 2, [
+					["n", "Heads. Heads. She puts the cap back in her pocket, very carefully, so it can't change its mind."],
+					["s", "flustered", "Right. That's settled, then. Don't say anything clever. I won't cope."]]],
+				["Catch the cap before it lands", 1, [
+					["s", "bright", "Cheat! ...Good cheat. One mark for nerve. Give it back. That's my first tip."]]],
+				["It's only a coin", 0, [
+					["s", "neutral", "It's a bottle cap. First tip I ever got. A man gave it to me and said 'keep the change'. Worst joke on the board. Eleven years I've kept it."]]]]],
+			["s", "bright", "Next week. I'll keep your stool warm. I'll sit on it. That's how you keep a seat warm."]]},
+		{"title": "Last orders", "finale": true, "steps": [
+			["n", "The galley, long after closing. The chairs are up on the tables because Clem put them there; she can't help it. At the very top of the board, above Mum, above everyone, is your name, with a box drawn round it."],
+			["s", "neutral", "Permanent column. Nobody else gets a box. Not even Mum, and Mum's got forty-one."],
+			["s", "flustered", "I've been wiping this counter for ten minutes. It was clean when I started. That's how you can tell."],
+			["s", "flustered", "Last orders, {name}. ...Stay? With me, tonight. I'm asking. I don't ask for things. I take orders. This is me asking."],
+			["stay", "Stay", "Kiss her goodnight across the counter"],
+		], "after": [
+			["n", "Morning. Clem is sitting cross-legged on the bunk in an oversized nightshirt and thick knitted socks, two mugs on the shelf above her."],
+			["s", "bright", "Morning. That's your mug. I've had half. Innkeeper's tax."],
+			["s", "flustered", "Don't look at the socks. They were Mum's. They're warm. ...You're smiling. Stop it. Don't stop it."]],
+		"door": [
+			["n", "You lean across the counter and kiss her goodnight. The counter is exactly as wide as it needs to be. She laughs into it, and somehow there's chalk on both your noses after."],
+			["s", "flustered", "...That doesn't go on the board. Goodnight. Go on. Before I start a third column."]]},
+	],
 }
 
 ## A filler evening, when the finale needs more hearts.
@@ -436,6 +531,12 @@ const NOTES := {
 		"Revised odds of you surprising me: forty-two percent and rising. Revised odds of me minding: zero. — M.",
 		"Still picking cards up off the floor. Found the four of hearts under your side. Keeping it. — M.",
 	],
+	"clem": [
+		"Your column: one mark. The goose joke: still mine. The stool: still yours. Come back and argue about it. — C.",
+		"Customer's tax is on the board now, under 'things {name} invented'. It's a short list. It's my favourite list. — C.",
+		"The back of the board has a new column. One mark in it. I've re-chalked it twice. Don't read into that. Read into that. — C.",
+		"The chairs are still up on the tables. I'm leaving them there. Nobody's having a long sit in here today except us. — C.",
+	],
 }
 
 ## Longer routes (v0.3): three first dates, two more (scripts/extra/<id>.gd), then the finale; one epilogue after it.
@@ -444,6 +545,7 @@ const EXTRA := {
 	"matilda": preload("res://scripts/extra/matilda.gd"),
 	"wilhelm": preload("res://scripts/extra/wilhelm.gd"),
 	"martin": preload("res://scripts/extra/martin.gd"),
+	"clem": preload("res://scripts/extra/clem.gd"),
 }
 
 static func route(id: String) -> Array:

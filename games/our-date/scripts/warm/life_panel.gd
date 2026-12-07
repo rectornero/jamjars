@@ -30,10 +30,10 @@ const STEEL := Color("#a9a6a8")
 const WAX := Color("#9c2f4d")
 
 const CHAR_COL := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb49a"),
-	"wilhelm": Color("#d98a5f"), "martin": Color("#a98bd6")}
-const NAMES := {"aria": "Aria", "matilda": "Matilda", "wilhelm": "Wilhelm", "martin": "Martin"}
+	"wilhelm": Color("#d98a5f"), "martin": Color("#a98bd6"), "clem": Color("#c0584a")}
+const NAMES := {"aria": "Aria", "matilda": "Matilda", "wilhelm": "Wilhelm", "martin": "Martin", "clem": "Clem"}
 const PLACES := {"wilhelm": "the workbench, after hours", "martin": "the little chapel shelf",
-	"matilda": "the duty desk", "aria": "the Summoning Hall counter"}
+	"matilda": "the duty desk", "aria": "the Summoning Hall counter", "clem": "the galley counter"}
 
 const SCENE := Rect2(20, 58, 480, 200)
 const BASE := 214.0        # top of the bench / shelf / desk / counter
@@ -56,9 +56,9 @@ var col := ROSE
 const TOP_H := 318.0       # design height of the scene card when the gate has its own card below
 const ALIAS := {"timeoff": "time_off", "hands": "useful_hands", "gentle": "small_things", "notes": "treaty_notes"}
 ## An unknown personal need borrows this character's spare in-world drawing (if no other need uses it).
-const SPARE := {"wilhelm": "small_things", "martin": "doubt", "matilda": "off_duty", "aria": "seen"}
+const SPARE := {"wilhelm": "small_things", "martin": "doubt", "matilda": "off_duty", "aria": "seen", "clem": "places"}
 const KNOWN := ["rest", "closeness", "useful_hands", "small_things", "quiet", "doubt", "orders",
-	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit", "intimacy"]
+	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit", "intimacy", "board", "places"]
 var kinds := {}            # need key -> which drawing it uses
 var big := false           # tall layout: scene card on top, gate card below
 var _s := 1.0              # scale of the 520-wide design in the tall layout
@@ -234,6 +234,8 @@ static func default_needs(p_id: String) -> Array:
 			{"key": "off_duty", "label": "Permission to stop", "shared": false}],
 		"aria": [{"key": "time_off", "label": "Time off", "shared": false},
 			{"key": "seen", "label": "Being seen, not just useful", "shared": false}],
+		"clem": [{"key": "board", "label": "The board", "shared": false},
+			{"key": "places", "label": "New places", "shared": false}],
 	}
 	var out: Array = personal.get(p_id, []).duplicate(true)
 	out.append({"key": "rest", "label": "Rest", "shared": true})
@@ -251,6 +253,8 @@ static func default_gate(p_id: String) -> Dictionary:
 			return {"label": "When her orders are done and she can stop", "needs": {"orders": 60, "off_duty": 50, "closeness": 65}}
 		"aria":
 			return {"label": "When she's truly taken the evening off", "needs": {"time_off": 60, "closeness": 65}}
+		"clem":
+			return {"label": "When the room's laughing and she's been somewhere new", "needs": {"board": 55, "places": 45, "closeness": 65}}
 	return {"label": "When you're both rested and close", "needs": {"rest": 60, "closeness": 70}}
 
 
@@ -600,6 +604,23 @@ func _backdrop() -> void:
 			draw_line(Vector2(r.position.x, BASE + 4), Vector2(r.end.x, BASE + 4), GOLD, 2.0)
 			for x in range(int(r.position.x + 22), int(r.end.x - 44), 60):
 				_rect(Rect2(x, BASE + 12, 40, 28), Color(0, 0, 0, 0), 3, 1, Color("#6e4529"))
+		"clem":
+			# the back of a bar: dark panelling, a shelf of bottles, a brass rail along the counter
+			_rect(r, Color("#4a2f26"), 10)
+			for x in range(int(r.position.x + 8), int(r.end.x), 32):
+				draw_line(Vector2(x, r.position.y + 4), Vector2(x, BASE - 2), Color(0, 0, 0, 0.18), 2.0)
+			var sy := r.position.y + 30
+			draw_rect(Rect2(r.position.x + 6, sy, r.size.x - 12, 5), Color("#7a5236"))
+			for j in 14:
+				var bx := r.position.x + 18 + j * 33.0
+				var bh := 14.0 + float(j % 3) * 4.0
+				var bc: Color = [Color("#3f6b4a"), Color("#8a3b2f"), Color("#c9953f"), Color("#5a4a7a")][j % 4]
+				draw_rect(Rect2(bx - 4, sy - bh, 8, bh), Color(bc, 0.85))
+				draw_rect(Rect2(bx - 1.5, sy - bh - 5, 3, 5), Color(bc.darkened(0.3), 0.85))
+			_rect(top_r, Color("#6b4128"), 0)
+			_rect(Rect2(top_r.position.x, top_r.end.y - 10, top_r.size.x, 10), Color("#6b4128"), 10)
+			draw_rect(Rect2(r.position.x, BASE - 3, r.size.x, 7), Color("#8a5a3c"))
+			draw_line(Vector2(r.position.x, BASE + 30), Vector2(r.end.x, BASE + 30), BRASS, 3.0)
 		_:
 			_rect(r, PAPER.darkened(0.08), 10)
 			_rect(top_r, WOOD, 0)
@@ -627,6 +648,8 @@ func _object(k: String, i: int, cx: float, v: float) -> void:
 			else:
 				_o_notes(cx, v)
 		"seen": _o_bell(cx, v, k)
+		"board": _o_board(cx, v)
+		"places": _o_places(cx, v)
 		_: _o_jar(cx, v)
 
 
@@ -1048,6 +1071,51 @@ func _o_kit(cx: float, v: float) -> void:
 		draw_line(Vector2(-7, -24), Vector2(3, -24), Color(GOLD, 0.85), 1.5)
 		draw_line(Vector2(-7, -1), Vector2(11, -1), Color("#1f1512"), 2.0)
 		_reset()
+
+
+# ---- clem: the chalkboard. Tally marks go up in fives as the room laughs again.
+func _o_board(cx: float, v: float) -> void:
+	var b := Rect2(cx - 50, SCENE.position.y + 44, 100, 82)
+	_rect(b.grow(4), WOOD, 3)
+	_rect(b, Color("#2f3a34"), 2)
+	draw_string(f_hand, b.position + Vector2(8, 18), "jokes", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#eef0e6", 0.9))
+	var n := int(round(v * 15.0))
+	for j in n:
+		var grp := j / 5
+		var inn := j % 5
+		var o := b.position + Vector2(10 + (grp % 3) * 30.0, 30 + (grp / 3) * 26.0)
+		if inn < 4:
+			draw_line(o + Vector2(inn * 5.0, 0), o + Vector2(inn * 5.0 + 1, 18), Color("#eef0e6"), 2.0)
+		else:
+			draw_line(o + Vector2(-2, 14), o + Vector2(19, 4), Color("#eef0e6"), 2.0)
+	# a stub of chalk on the ledge, and a mug that fills as the room wakes up
+	draw_rect(Rect2(b.position.x + 64, b.end.y + 2, 14, 4), Color("#eef0e6"))
+	var m := Vector2(cx + 2, BASE - 3)
+	draw_rect(Rect2(m + Vector2(-9, -20), Vector2(18, 20)), Color(PAPER, 0.35))
+	draw_rect(Rect2(m + Vector2(-9, -20 * v), Vector2(18, 20 * v)), Color("#d9922e"))
+	draw_rect(Rect2(m + Vector2(-9, -20), Vector2(18, 20)), Color(PAPER, 0.9), false, 1.5)
+	draw_arc(m + Vector2(11, -10), 5, -PI * 0.5, PI * 0.5, 8, Color(PAPER, 0.9), 2.0, true)
+
+
+# ---- clem: a map pinned to the wall. Pins and a dotted route appear as she goes somewhere new.
+func _o_places(cx: float, v: float) -> void:
+	var m := Rect2(cx - 52, SCENE.position.y + 42, 104, 74)
+	_rect(m, Color("#e9d9b4"), 3, 1.5, Color("#8a6a44"))
+	_wavy(m.position + Vector2(8, 52), m.position + Vector2(96, 46), Color("#6f9fb0", 0.8), 1.5, 2.0, 3.0)
+	draw_circle(m.position + Vector2(18, 58), 4, Color("#8a3b2f"))   # home: The Long Sit
+	var pins := [Vector2(38, 22), Vector2(60, 40), Vector2(84, 18), Vector2(72, 60), Vector2(92, 36)]
+	var n := int(round(v * pins.size()))
+	var prev := m.position + Vector2(18, 58)
+	for j in n:
+		var p: Vector2 = m.position + pins[j]
+		var seg := prev.distance_to(p)
+		var dots := int(seg / 6.0)
+		for d in dots:
+			draw_circle(prev.lerp(p, float(d) / maxf(1.0, float(dots))), 1.0, Color(INK, 0.6))
+		draw_circle(p, 3.5, col)
+		draw_circle(p, 1.4, PAPER)
+		prev = p
+	draw_circle(m.position + Vector2(52, 2), 3, BRASS)
 
 
 # ---- fallback for any other need: a jar on the shelf, filling

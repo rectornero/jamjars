@@ -32,6 +32,7 @@ const TOGETHER_LINE := {
 	"matilda": "Seven years, I always knew where the exits were. I've stopped checking. That's your fault. Keep it your fault.",
 	"wilhelm": "I bought a third cup. In case. ...No. Not in case. For the morning. For all the mornings, if you want them.",
 	"martin": "Twenty years of everyone else's secrets. Here's mine: I'd have bet everything on you. I did, actually. Sure thing.",
+	"clem": "Your tab's open. I'm not closing it. I'm never closing it. Come home with me, {name}. The ship, the inn, wherever there's a stool with your name on it. You know what I mean.",
 }
 
 const STEPS := {

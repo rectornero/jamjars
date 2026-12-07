@@ -11,6 +11,7 @@ const FACE := {
 	"martin": Vector2(0.4913, 0.1764),
 	"matilda": Vector2(0.5022, 0.1222),
 	"aria": Vector2(0.4825, 0.1453),
+	"clem": Vector2(0.4585, 0.2956),
 }
 # Per-mood overrides (some moods are framed or posed differently).
 const FACE_MOOD := {
@@ -26,6 +27,7 @@ const FACE_MOOD := {
 	"aria_bright": Vector2(0.4978, 0.1323),
 	"aria_flustered": Vector2(0.4563, 0.1693),
 	"aria_dozing": Vector2(0.4738, 0.1293),
+	"clem_flustered": Vector2(0.4476, 0.3006),
 }
 # Cheek offset from the face centre and cheek ellipse radii, in units of figure height.
 const CHEEK_OFFSET := Vector2(0.020, 0.007)

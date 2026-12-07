@@ -10,11 +10,11 @@ func _process(_d: float) -> bool:
 	if f != 3:
 		return false
 	var LN = load("res://scripts/last_night.gd")
-	var cases := {"together": {"aria": "stay"}, "busy": {"aria": "stay", "martin": "stay"}, "slow": {"wilhelm": "door"}, "friends": {"matilda": "friends"}, "pigeon": {}}
+	var cases := {"together": {"aria": "stay"}, "busy": {"aria": "stay", "martin": "stay", "clem": "stay"}, "slow": {"wilhelm": "door", "clem": "door"}, "friends": {"matilda": "friends", "clem": "friends"}, "pigeon": {}}
 	var bad := 0
 	for k in cases:
 		main.save.ended = cases[k]
-		main.save.hearts = {"aria": 5, "martin": 9, "wilhelm": 3, "matilda": 4}
+		main.save.hearts = {"aria": 5, "martin": 9, "wilhelm": 3, "matilda": 4, "clem": 6}
 		main.save.evenings = 14
 		main._last_night()
 		var g := 0

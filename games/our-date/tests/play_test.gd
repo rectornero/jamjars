@@ -12,7 +12,7 @@ func _process(_d: float) -> bool:
 	if frames != 3:
 		return false
 	main.save = {"name": "Tester", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "seed": 3}
-	for id in ["aria", "matilda", "wilhelm", "martin"]:
+	for id in ["aria", "matilda", "wilhelm", "martin", "clem"]:
 		for ev in 9:
 			main._start_date(id, main.D.CAST[id].fav)
 			var guard := 0
