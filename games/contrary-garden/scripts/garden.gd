@@ -810,7 +810,7 @@ func _cross_cells(p: Vector2i) -> Array:
 	if cross_diagonals:
 		for d in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
 			var q: Vector2i = p + d
-			if q.x >= 0 and q.y >= 0 and q.x < D.SIZE and q.y < D.SIZE:
+			if inside(q) and at(q).type == "plant" and not is_flower(at(q)):
 				out.append(q)
 	return out
 
