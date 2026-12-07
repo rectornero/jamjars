@@ -36,7 +36,7 @@ const SHIPS := {
 		"weapon": {"kind": "spread", "n": 3, "rate": 5.0, "dmg": 0.8, "spd": 850.0, "arc": 0.36},
 		"blurb": "Forty per cent chance of bullets, scattered."},
 	"form7b": {"name": "Form 7-B", "faction": "constellation", "rarity": "epic", "hull": 4, "speed": 0.95,
-		"weapon": {"kind": "pierce", "n": 1, "rate": 4.0, "dmg": 2.2, "spd": 1200.0},
+		"weapon": {"kind": "pierce", "n": 1, "rate": 4.0, "dmg": 3.0, "spd": 1200.0},
 		"blurb": "Its shots go through everything, the way a form goes through every office."},
 	# Megistus
 	"raider": {"name": "Gold Tithe Raider", "faction": "megistus", "rarity": "common", "hull": 5, "speed": 0.85,
@@ -73,7 +73,7 @@ const SHIPS := {
 		"weapon": {"kind": "straight", "n": 2, "rate": 6.0, "dmg": 1.0, "spd": 900.0},
 		"blurb": "Not the Contrary. Do not ask where the sails came from."},
 	"rateup": {"name": "Rate-Up Repeater", "faction": "bootleg", "rarity": "rare", "hull": 4, "speed": 1.0,
-		"weapon": {"kind": "rampup", "n": 1, "rate": 5.0, "dmg": 1.0, "spd": 950.0, "max_rate": 16.0},
+		"weapon": {"kind": "rampup", "n": 1, "rate": 5.0, "dmg": 1.0, "spd": 950.0, "max_rate": 12.0},
 		"blurb": "The rate goes up the longer you fire. A hit puts it back to the start. Like the real thing."},
 	"jackpot": {"name": "Jackpot Cannon", "faction": "bootleg", "rarity": "legend", "hull": 4, "speed": 1.0,
 		"weapon": {"kind": "jackpot", "n": 1, "rate": 6.0, "dmg": 1.7, "spd": 900.0},

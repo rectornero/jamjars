@@ -185,13 +185,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pick_input(e)
 		get_viewport().set_input_as_handled()
 		return
-	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P):
+	if e is InputEventMouseButton or e is InputEventMouseMotion:
+		return
+	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START):
 		paused = not paused
 		get_viewport().set_input_as_handled()
 		queue_redraw()
 		return
 	if paused:
-		if e is InputEventKey and e.pressed and e.keycode == KEY_R:
+		if (e is InputEventKey and e.pressed and e.keycode == KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_Y, JOY_BUTTON_BACK]):
 			_end(false, true)
 		return
 	if _is_special(e):
@@ -345,7 +347,7 @@ func _fire(dt: float) -> void:
 		rate = lerpf(wpn.rate, wpn.max_rate, ramp) * _rate_mult()
 	if fire_cd > 0.0:
 		return
-	fire_cd = 1.0 / rate
+	fire_cd = maxf(fire_cd, -0.05) + 1.0 / rate
 	var dmg: float = wpn.dmg * (1.0 + 0.2 * _pw("heavy_rounds")) * (1.15 if _pw("full_house") > 0 else 1.0)
 	var spd: float = wpn.spd
 	var pierce := (1 if gear.has("form_7b") else 0) + _pw("tips") + _pw("form_7c") + _pw("full_house")
@@ -521,6 +523,7 @@ func _special() -> void:
 		"martin":
 			hull = mini(max_hull, hull + 2 + _pw("second_biscuit"))
 			biscuit_t = 2.0
+	charge = 0.0   # a special's own hits never refill its meter
 
 
 # ---------------------------------------------------------------- spawning
@@ -592,7 +595,7 @@ func _spawn_boss() -> void:
 	boss_on = true
 	var bk: String = stage.boss if not endless else ENDLESS_BOSSES[bosses_down % ENDLESS_BOSSES.size()]
 	var b: Dictionary = D.BOSSES[bk]
-	var hp: float = b.hp * (0.75 if gentle else 1.0) * (1.0 + 0.2 * bosses_down if endless else 1.0) * (1.0 + 0.08 * picks)
+	var hp: float = b.hp * (0.75 if gentle else 1.0) * (1.0 + 0.2 * int(bosses_down / ENDLESS_BOSSES.size()) if endless else 1.0) * (1.0 + 0.08 * picks)
 	var f := {"kind": bk, "name": _boss_name(bk), "p": Vector2(W + 220, H * 0.55), "y0": H * 0.55, "hp": hp, "max": hp, "t": 0.0, "r": 90.0, "boss": true,
 		"ally": false, "ally_t": 0.0, "shoot_t": 2.0, "sparks": 30, "hitflash": 0.0, "summon_t": 6.0}
 	foes.append(f)
@@ -941,6 +944,12 @@ func _update_bullets(dt: float) -> void:
 					continue
 				if b.p.distance_to(f.p) < f.r + b.r:
 					_damage(f, b.dmg)
+					if b.has("frag"):
+						b.fuse = 0.0
+						b.life = 0.0
+						for fi in int(b.frag):
+							_shot(b.p, Vector2.from_angle(-0.4 + fi * 0.8 / maxf(1, int(b.frag) - 1)) * 750.0, 1.0, 0, Color("#f4ead8"))
+						break
 					b.hit.append(f)
 					_part(b.p, Vector2(rng.randf_range(-80, 40), rng.randf_range(-80, 80)), b.col, 0.25, 3.0)
 					if f.boss and not reduce_motion and rng.randf() < 0.5:
@@ -1035,6 +1044,7 @@ func _offer_cards() -> void:
 		return
 	picking = true
 	pick_sel = 0
+	pick_opened_ms = Time.get_ticks_msec()
 	_sfx("rare")
 	_banter("card")
 
@@ -1088,7 +1098,24 @@ func _reroll() -> void:
 	queue_redraw()
 
 
+var pick_opened_ms := 0
+
+
+func _input(e: InputEvent) -> void:
+	# Mouse goes through _input: the menu's Control root eats clicks before _unhandled_input.
+	if done or not (e is InputEventMouseButton or e is InputEventMouseMotion):
+		return
+	if picking:
+		_pick_input(e)
+		get_viewport().set_input_as_handled()
+	elif not paused and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+		_special()
+		get_viewport().set_input_as_handled()
+
+
 func _pick_input(e: InputEvent) -> void:
+	if Time.get_ticks_msec() - pick_opened_ms < 450:
+		return   # a held fire/special key shouldn't grab a card the instant the star falls
 	if (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y):
 		_reroll(); return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and reroll_rect.has_point(e.position):
@@ -1453,7 +1480,7 @@ func _draw_hud() -> void:
 	if paused:
 		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.6))
 		draw_string(title_font, Vector2(0, 320), "Paused", HORIZONTAL_ALIGNMENT_CENTER, W, 48, Color.WHITE)
-		draw_string(font, Vector2(0, 370), "Esc to fly on · R to head home (you keep the Terasparks you carry)", HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color.WHITE)
+		draw_string(font, Vector2(0, 370), "Esc, B or Start to fly on · R or pad Y to head home (you keep the Terasparks you carry)", HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color.WHITE)
 		if not pw.is_empty():
 			var names := pw.keys().map(func(k): return "%s%s" % [C.CARDS[k].name, (" x%d" % _pw(k)) if _pw(k) > 1 else ""])
 			draw_multiline_string(font, Vector2(140, 420), "Cards this sortie: " + ", ".join(names), HORIZONTAL_ALIGNMENT_CENTER, W - 280, 16, -1, Color("#ffe3a3"))

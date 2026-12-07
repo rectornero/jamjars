@@ -4,6 +4,7 @@ extends Control
 
 const D := preload("res://scripts/data.gd")
 const Cards := preload("res://scripts/cards.gd")
+const VERSION := "0.20"
 const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const Wallet := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const Settings := preload("res://addons/jj_kit/jj_settings.gd")
@@ -38,6 +39,11 @@ var last_result := {}
 func _ready() -> void:
 	settings = Settings.new()
 	settings.load_settings()
+	# Pad A/B work in menus too.
+	var ja := InputEventJoypadButton.new(); ja.button_index = JOY_BUTTON_A
+	if not InputMap.action_has_event("ui_accept", ja): InputMap.action_add_event("ui_accept", ja)
+	var jb := InputEventJoypadButton.new(); jb.button_index = JOY_BUTTON_B
+	if not InputMap.action_has_event("ui_cancel", jb): InputMap.action_add_event("ui_cancel", jb)
 	font = load("res://assets/fonts/Nunito.ttf")
 	title_font = load("res://assets/fonts/Oxanium.ttf")
 	var th := Theme.new()
@@ -291,7 +297,7 @@ func _title() -> void:
 	if OS.get_name() != "Web":
 		v.add_child(_btn("Quit", func(): get_tree().quit(), false, 16))
 	b1.grab_focus()
-	var foot := _lbl("A Jam Jar by Artache. Terasparks come only from flying. No money, no timers, odds always printed.", 14, Color(1, 1, 1, 0.6))
+	var foot := _lbl("A Jam Jar by Artache · v%s. Terasparks come only from flying. No money, no timers, odds always printed." % VERSION, 14, Color(1, 1, 1, 0.6))
 	foot.position = Vector2(70, 680)
 	root.add_child(foot)
 
@@ -465,9 +471,10 @@ func _hangar() -> void:
 	for i in D.STAGES.size():
 		var st: Dictionary = D.STAGES[i]
 		var done: bool = save.cleared.has(st.id)
-		var b := _btn("%d %s%s" % [i + 1, st.name, " ✓" if done else ""], func(): sel.stage = i; _write_save(); _hangar(), i == sel.stage, 15)
+		var big_text: bool = settings.font_size(15) > 16
+		var b := _btn(("%d%s" % [i + 1, " ✓" if done else ""]) if big_text else "%d %s%s" % [i + 1, st.name, " ✓" if done else ""], func(): sel.stage = i; _write_save(); _hangar(), i == sel.stage, 15)
 		b.disabled = not _stage_open(i)
-		b.custom_minimum_size = Vector2(150, 46)
+		b.custom_minimum_size = Vector2(150 if not big_text else 90, 46)
 		b.tooltip_text = "%s. %s\nFirst clear earns: %s" % [st.where, st.intro, ", ".join(st.gear.map(func(x): return D.GEAR[x].name))] if not st.gear.is_empty() else "%s. %s\nNo gear here, only the logbook." % [st.where, st.intro]
 		var best: Dictionary = save.get("best", {}).get(st.id, {})
 		if not best.is_empty():
@@ -612,7 +619,8 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 	row.add_child(_btn("Hangar", _hangar, false, 20))
 	row.add_child(_btn("Rescue Call", _rescue, false, 20))
 	row.add_child(_btn("Copy result card", func(): DisplayServer.clipboard_set(card), false, 16))
-	again.grab_focus()
+	# Focus arrives late so a held Space/pad A from the sortie doesn't launch the next one.
+	get_tree().create_timer(1.2).timeout.connect(func(): if is_instance_valid(again): again.grab_focus())
 
 
 # ---------------------------------------------------------------- the Rescue Call (kit gacha)

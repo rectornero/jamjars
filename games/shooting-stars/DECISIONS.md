@@ -116,3 +116,16 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 
 ## v0.19 (2026-12-07 17:24 UTC), final build today
 - Six more general cards: Afterburner (guns +50% for 4 s after a special), Second Wind (once per sortie, a hit that would end you leaves you on 1 hull), Scatter Stars (fallen foes burst into little shots), Bounty (+15 Terasparks per boss), Shield Battery (a shield after 20 s with no hit), Cool Head (+0.6 s safe after a hit). That makes 61 cards. Final bot sim: stages 1-5 cleared 63-94%.
+
+## v0.20 (2026-12-07 17:28 UTC), QA fixes (from the QA thread's report on v0.12/v0.17)
+- Parcel Drop bursts on contact, not only at the end of its fuse (it used to be spent for 0.5 damage). The bot's Parcel now clears stages 3-4.
+- Fire rate no longer depends on frame rate (fire_cd += 1/rate, keeping the leftover time), so Hot Barrels stacks always count.
+- Right-click special and card clicks now go through _input; the menu's Control root was eating mouse clicks.
+- Pad: Start pauses, B or Start resumes, Y or Back heads home from pause, and A/B work in menus.
+- When a star falls, input is ignored for 0.45 s, so a held Space or pad A can't grab a card. The result screen takes focus after 1.2 s, so a held Space can't launch the next sortie.
+- Starfall boss HP grows 20% per lap of the six bosses, not per boss. A special's own hits no longer refill its meter (Charlotte refilled herself).
+- At text sizes above 100%, the route bar shows stage numbers only (names stay in the tooltips), so LAUNCH stays on screen.
+- Balance: the Rate-Up Repeater tops out at 12 shots/s (was 16, +33% over budget). Form 7-B's lance does 3.0 per hit (was 2.2, -27%). Both now sit at about 12 damage per second.
+- The version shows in the title footer.
+- Corrected: card picks come at 8 kills, then at kills + 12 + 6 x cards taken (8, 20, 34, 50...).
+- Not fixed today: minor log noise (reduce-motion title tween, a second Rescue Call visit reconnecting a signal), partial or mistyped saves, the kit charging Take for a ship you already own, and the clipped Take label.
