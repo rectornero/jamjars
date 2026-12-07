@@ -350,7 +350,7 @@ func _build_title() -> void:
 	v.add_child(rm)
 	var how := _rich(v, 14)
 	how.add_theme_color_override("default_color", Color("#e9dcf2"))
-	how.text = "[center]Each day you must make one gesture, and may make two more (Encores) if you cannot help yourself. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season. Flowers never fight: left alone in bloom they play anthems for the plants beside them, and breed them into hybrids.[/center]"
+	how.text = "[center]Each day you must make one gesture, and may make two more (Encores) if you cannot help yourself. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season. Flowers never fight: left alone in bloom they play anthems for the plants beside them, and breed them into hybrids.\n[color=#c9a6dc]Keys: 1-6 gestures · Enter end the day · A abstain · L listen · H herbarium · F fast nights · right-click a planning mark[/color][/center]"
 
 func _build_end() -> void:
 	end_root = _overlay_root()
@@ -1110,7 +1110,7 @@ func _refresh() -> void:
 	for ch in offer_box.get_children():
 		ch.queue_free()
 	if not g.offer.is_empty():
-		_label(offer_box, "Sister Vex offers 2 %s seeds for one Abstain." % g.offer.species, body, 14, C_INK)
+		_label(offer_box, "Sister Vex offers 2 %s seeds for one Abstain." % D.SPECIES[g.offer.species].common, body, 14, C_INK)
 		var y := _button(offer_box, "Take", 16)
 		y.disabled = ghost
 		y.pressed.connect(func(): if g.take_offer(): _refresh())

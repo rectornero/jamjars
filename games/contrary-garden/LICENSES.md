@@ -9,3 +9,5 @@
 | CG-005 | chord, riff, slam, ambient, frost (.wav) | Sound | Synthesised in code by Claude for Nero, 2026-12-07 (`tools/make_audio.py`) | Studio-owned | clear | allowlist | No samples. |
 | CG-006 | Concept art v1 (key art, gameplay mock, Eternal Void daisy) | AI image | GPT Images on Nero's ChatGPT account, 2026-12-07, text prompts only | OpenAI terms: output belongs to the user | clear | yes | Mood only, not in the build. Studio copies in the shared folder `spinoffs/hands-off/concept-art/`. |
 | CG-007 | All code, plant drawings and effects | Code | Written by Claude for Nero | Studio-owned | clear | allowlist | |
+| CG-008 | Plant and flower data, sub-genre flavour, plant talk and Perfect Plant lines | Text | Written by Claude threads for Nero (lore, look, sub-genre threads), 2026-12-07 | Studio-owned | clear | allowlist | Real band names appear only in design notes (`metal-genres.json` refs), never in the game. |
+| CG-009 | Perfect Plant mechanic | Design | Genre idea (incremental clicker); ritual names and text original | Studio-owned | clear | n/a | Nothing taken from Cookie Clicker, Cow Clicker or other games. |

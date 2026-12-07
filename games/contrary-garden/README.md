@@ -24,3 +24,15 @@ Keys: 1-6 gestures, A abstain, Ctrl+Z undo (Gentle), Space or click to skip an e
 
 ## Sound
 Placeholder sounds are synthesised in code by `tools/make_audio.py` (no samples).
+
+## v0.2, the lunch build (7 Dec 2026)
+
+- 6 plants with traits and wild forms, 5 heavy-metal flowers (anthems, never fight), 15 hybrids bred by flowers.
+- Up to 3 gestures a day (Encores), touch count and stamps, End the day button.
+- Free Shed tools: Listen (plant talk), planning marks, Herbarium sheets with silhouettes.
+- Watch a Ghost Year (bot plays a year in about a minute), fast nights (F), Oath of Hurt (harder).
+- Three judges on the result screen, copyable result card.
+- The Perfect Plant: optional, tend-only, about an hour to Perfection; no timers, no effect on runs.
+- Simulator: `godot --headless --path . -s tests/sim.gd -- years=300 greedy=1 oath=1`.
+- Tests: `tests/rules_test.gd`, `tests/feature_test.gd`, `tests/ghost_test.gd`.
+- Every decision: `DECISIONS.md`.
