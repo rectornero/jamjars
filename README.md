@@ -5,6 +5,7 @@ Artache's small games, each made in a short jam and kept on the shelf like a lab
 | Jar | Status | Folder |
 |---|---|---|
 | Contrary Garden: My Grass Looks Darker | jam in progress (Dec 2026) | `games/contrary-garden/` |
+| Contrary Puzzled | jam build v0.1 (7 Dec 2026) | `games/contrary-puzzled/` |
 
 Shared lore lives in [LORE.md](LORE.md). Studio rules for every jar: no time pressure, no money on chance, everything easy to unlock, pay once or free, hosting on itch.io or Cloudflare Pages only.
 

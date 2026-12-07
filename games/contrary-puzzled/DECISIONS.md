@@ -1,0 +1,48 @@
+# Contrary Puzzled: decision log
+
+Every call, newest at the bottom of its section. **Nero** = final. *provisional* = Claude's call, open to veto. Claude's mistakes are recorded as Claude's.
+
+## Brief
+
+- **Nero, 2026-12-07 15:21 UTC:** "Contrary Puzzled: puzzle solving and adventure, but they are about the hero being scared of very small things, so everything becomes extremely hard. Pixel art." Follows the JJ template (free parody gacha). Reuse artwork, licence-check thoroughly.
+- **Nero, 15:26:** hard stop 19:00 Rome; playable build on the PC by 18:30 Rome. Cut scope rather than overrun.
+
+## Scope (JJ rule)
+
+- **Nero, 2026-12-07:** every Jam Jar keeps a focused, manageable scope and grows only if it succeeds.
+- *provisional:* jam scope = 10 hand-checked rooms on one road, story cards between rooms, one Wardrobe banner. Cut for now: overworld map you walk on, more small things (spiders, snails, dandelion seeds), courage meter, level editor, Ghost run (the solver could replay rooms like Contrary Garden's Ghost Year).
+
+## World and hero
+
+- *provisional:* set in the Skulled Ones' Marrow Country (studio lore, `LORE.md`), because their whole culture prizes fighting anything. The contrary joke lands harder: the champion of three hundred duels walks round a crumb. Reuses Grimgor, Sister Vex and Mother Vorga from Contrary Garden, and Wellbreaker from the lore sheet.
+- *provisional:* hero **Hornwall**, a new Skulled One (name search 7 Dec: no game character found). The story: he carries the Horn Tithe to the Bone Altar. Ending: Mother Vorga says walking round a crumb was the bravest thing he did.
+- *provisional:* "adventure" = a road of rooms with story cards before each room and a line after it. A walkable overworld is cut for the jam.
+
+## Core rules (as built, `scripts/rules.gd`)
+
+- *provisional:* **Fear radius.** Hornwall will not stand on a square next to any small thing, diagonals included. Squares are hatched red so it is always readable (toggle "Fear zones").
+- *provisional:* **Turn order.** He acts; then every small thing moves; then, if one ended next to him, he **panics**: backs off the way he came until he is clear. If he can't get clear he **freezes** (undo or restart). Panic is a tool as well as a punishment.
+- *provisional:* **Big things are fine.** Crates push like in any box puzzle. A crate pushed onto a still small thing covers it ("Out of sight, out of mind") and the fear goes; push the crate off and the thing is back. He will never step onto the uncovered square.
+- *provisional:* **Jam jars** (a nod to the suite's name) catch anything: push one onto a small thing, or let a walking one crawl in. A full jar can't be touched again, so it becomes a wall.
+- *provisional:* small things: crumb, button, pebble, thimble (still); ant (walks straight, turns at a block), ladybug (walks toward him), moth (flies to the nearest lit lamp, else to him, because his armour shines). Lamps toggle when he bumps them.
+- *provisional:* no fail timer, no lives. Undo is free and unlimited, Restart is R, and **Hint** shows the next step of a real shortest solution (the solver runs from where you are). Accessibility over purity.
+
+## Rooms
+
+- *provisional:* every room is proven solvable by `tests/solve.gd` (breadth-first over the real rules), and par = that shortest solution. Rooms 1-5 are hand-made tutorials, one idea each. Later rooms were found by `tests/gen.gd` (random rooms of a theme, scored by how much fear lengthens the walk and how many covers, jars, lamps and panics the solution needs) and then named and checked by hand.
+
+## Free gacha (from the kit)
+
+- *provisional:* pull resource **Nerve**, earned per finished room only: first clear +4, first time at par +3, replays +1. Never per day, streak or login.
+- *provisional:* one banner, **Hornwall's Brave Face**: 16 looks (plates, capes, horn tips) that palette-swap his sprite. Cosmetic only, never a rule. 3 Nerve or 1 Lumen a pull, kit odds 70/22/7/1 printed, Take directly at 1/3/10/30 pulls, Open the greenhouse unlocks all. The Merch Toss ceremony and cards reuse the kit theme made for Contrary Garden; only the banner scene is new (pixel Wardrobe stall).
+- *provisional:* **Open the road** on the title unlocks every room (studio rule: everything easy to unlock).
+
+## Art and sound
+
+- *provisional:* pixel art drawn as code (16x16 palette grids in `scripts/pix.gd`) in the Pastel Metal palette. Small things are drawn really small, on purpose. No AI images were needed, so no GPT Images lock was taken.
+- *provisional:* chiptune placeholder sounds synthesised in code (`tools/make_sfx.py`). No music in the jam build.
+- *provisional:* fonts Pixelify Sans (OFL) for text, Metal Mania (OFL) for titles.
+
+## Conduct gate
+
+See `TEMPLATE.md` section 9. No timers, energy, streaks or daily anything; no money; odds printed; Take and greenhouse work; pulled items untradeable (kit). Checked 2026-12-07 at the jam build.

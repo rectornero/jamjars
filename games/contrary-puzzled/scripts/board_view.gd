@@ -1,0 +1,242 @@
+extends Control
+## Draws one room in pixel art and animates the last turn. All art comes from pix.gd (code-drawn).
+
+const PX := preload("res://scripts/pix.gd")
+
+var b                      # rules.gd board
+var tile := 64
+var origin := Vector2.ZERO
+var look := {"plate": "default", "cape": "default", "horns": "default"}
+var show_fear := true
+var reduce_motion := false
+var high_contrast := false
+
+var _hero_from := Vector2.ZERO
+var _small_from := {}      # id -> Vector2 (grid)
+var _anim := 1.0           # 0..1
+var _anim_len := 0.12
+var _time := 0.0
+var _shake := 0.0
+var _flash := {}           # Vector2i -> seconds left (refusal flash on a tile)
+var _pops: Array = []      # [{pos: Vector2, text, t}]
+
+
+func set_board(nb) -> void:
+	b = nb
+	_fit()
+	_hero_from = Vector2(b.hero)
+	_small_from.clear()
+	_anim = 1.0
+	_flash.clear()
+	_pops.clear()
+	queue_redraw()
+
+
+func _fit() -> void:
+	if b == null:
+		return
+	var avail := size
+	tile = 16 * clampi(int(floor(minf(avail.x / (b.w * 16.0), avail.y / (b.h * 16.0)))), 1, 5)
+	origin = ((avail - Vector2(b.w, b.h) * tile) / 2.0).floor()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_fit()
+
+
+func before_step() -> void:
+	## Call just before rules.step(): remembers where everything was so the turn can be animated.
+	_hero_from = _disp_hero()
+	_small_from.clear()
+	for m in b.smalls:
+		_small_from[m.id] = Vector2(m.pos)
+
+
+func after_step(events: Array) -> void:
+	_anim = 0.0
+	_anim_len = 0.12
+	for e in events:
+		match e.type:
+			"panic":
+				_anim_len = 0.28
+				_shake = 0.35
+				_pop(Vector2(b.hero), "EEK!")
+			"refuse":
+				_flash[e.at] = 0.5
+				for m in e.why:
+					_flash[m.pos] = 0.5
+			"frozen":
+				_shake = 0.6
+				_pop(Vector2(b.hero), "...!!")
+			"jarred":
+				_pop(Vector2(e.at), "Jarred.")
+			"cover":
+				_pop(Vector2(e.at), "Out of sight.")
+	if reduce_motion:
+		_anim = 1.0
+		_shake = 0.0
+
+
+func _pop(at: Vector2, text: String) -> void:
+	_pops.append({"pos": at, "text": text, "t": 1.2})
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _anim < 1.0:
+		_anim = minf(1.0, _anim + delta / _anim_len)
+	_shake = maxf(0.0, _shake - delta)
+	for k in _flash.keys():
+		_flash[k] -= delta
+		if _flash[k] <= 0:
+			_flash.erase(k)
+	for p in _pops:
+		p.t -= delta
+	_pops = _pops.filter(func(p): return p.t > 0)
+	queue_redraw()
+
+
+func _disp_hero() -> Vector2:
+	if b == null:
+		return Vector2.ZERO
+	return _hero_from.lerp(Vector2(b.hero), _ease(_anim))
+
+
+func _ease(x: float) -> float:
+	return 1.0 - pow(1.0 - x, 3.0)
+
+
+func _cell(p: Vector2) -> Vector2:
+	return origin + p * tile
+
+
+func _draw() -> void:
+	if b == null:
+		return
+	var font := get_theme_default_font()
+	var sh := Vector2.ZERO
+	if _shake > 0 and not reduce_motion:
+		sh = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 6.0 * _shake
+	draw_set_transform(sh)
+	var px := tile / 16.0
+	# floor and walls
+	for y in b.h:
+		for x in b.w:
+			var p := Vector2i(x, y)
+			var r := Rect2(_cell(Vector2(p)), Vector2(tile, tile))
+			if b.walls.has(p):
+				if _is_void(p):
+					continue
+				_wall(r, p, px)
+			else:
+				var c := Color("#e9dcf2") if (x + y) % 2 == 0 else Color("#e2d2ee")
+				if high_contrast:
+					c = Color("#f3e8f7")
+				draw_rect(r, c)
+				if (x * 7 + y * 13) % 5 == 0:
+					draw_rect(Rect2(r.position + Vector2(5, 9) * px, Vector2(2, 1) * px), Color("#d3c0e3"))
+				if (x * 3 + y * 11) % 7 == 0:
+					draw_rect(Rect2(r.position + Vector2(11, 4) * px, Vector2(1, 1) * px), Color("#d3c0e3"))
+	# fear zones
+	if show_fear:
+		for m in b.smalls:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var q: Vector2i = m.pos + Vector2i(dx, dy)
+					if b.is_wall(q):
+						continue
+					_hatch(Rect2(_cell(Vector2(q)), Vector2(tile, tile)), px)
+	for k in _flash:
+		draw_rect(Rect2(_cell(Vector2(k)), Vector2(tile, tile)), Color(0.76, 0.14, 0.23, 0.45 * _flash[k] / 0.5))
+	# exit
+	draw_texture_rect(PX.tex(PX.EXIT), Rect2(_cell(Vector2(b.exit_pos)), Vector2(tile, tile)), false)
+	# objects
+	for p in b.lamps:
+		var r := Rect2(_cell(Vector2(p)), Vector2(tile, tile))
+		if b.lamps[p]:
+			var glow := 0.18 + 0.04 * sin(_time * 3.0)
+			draw_circle(r.get_center() + Vector2(0, -4 * px), tile * 0.9, Color(1, 0.85, 0.42, glow))
+		draw_texture_rect(PX.tex(PX.LAMP_ON if b.lamps[p] else PX.LAMP_OFF), r, false)
+	for p in b.crates:
+		var r := Rect2(_cell(Vector2(p)), Vector2(tile, tile))
+		draw_texture_rect(PX.tex(PX.CRATE), r, false)
+		if b.crates[p] != "":
+			draw_string(font, r.position + Vector2(tile - 9 * px, 6 * px), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(5 * px), Color("#f3e8f7"))
+	for p in b.jars:
+		var r := Rect2(_cell(Vector2(p)), Vector2(tile, tile))
+		if b.jars[p] != "":
+			draw_texture_rect(PX.tex(PX.SMALL[b.jars[p]]), Rect2(r.position + Vector2(0, 1 * px), r.size), false)
+		draw_texture_rect(PX.tex(PX.JAR), r, false, Color(1, 1, 1, 0.85))
+	# small things (they bob, because they are alive and that is the problem)
+	for m in b.smalls:
+		var gp := Vector2(m.pos)
+		if _small_from.has(m.id):
+			gp = (_small_from[m.id] as Vector2).lerp(gp, _ease(_anim))
+		var bob: float = 0.0 if reduce_motion else round(sin(_time * 4.0 + m.id) * 0.6) * px
+		var r := Rect2(_cell(gp) + Vector2(0, bob), Vector2(tile, tile))
+		draw_texture_rect(PX.tex(PX.SMALL[m.kind]), r, false)
+		if m.kind in ["ant", "ladybug", "moth"]:
+			draw_arc(r.get_center() + Vector2(0, 1.5 * px), 3.5 * px, 0, TAU, 16, Color(0.76, 0.14, 0.23, 0.35), 1.0 * px)
+	# Hornwall
+	var hp := _disp_hero()
+	var dread: int = b.dread(b.hero)
+	var scared: bool = dread <= 2 or b.state == "frozen" or _anim < 1.0 and _anim_len > 0.2
+	var jitter := Vector2.ZERO
+	if not reduce_motion:
+		if dread <= 2 or b.state == "frozen":
+			jitter = Vector2(round(sin(_time * 40.0)) * px * (0.5 if dread == 2 else 1.0), 0)
+		else:
+			jitter = Vector2(0, round(sin(_time * 2.5)) * px * 0.5)
+	var hr := Rect2(_cell(hp) + jitter, Vector2(tile, tile))
+	draw_rect(Rect2(hr.position + Vector2(3 * px, 15 * px), Vector2(10 * px, 1 * px)), Color(0.11, 0.06, 0.14, 0.25))
+	var tex: Texture2D = PX.hero(scared, look.plate, look.cape, look.horns)
+	if b.facing.x < 0:
+		draw_texture_rect(tex, Rect2(hr.position + Vector2(tile, 0), Vector2(-tile, tile)), false)
+	else:
+		draw_texture_rect(tex, hr, false)
+	if scared:
+		var sw := Vector2(0, fmod(_time * 6.0, 3.0) * px) if not reduce_motion else Vector2.ZERO
+		draw_texture_rect(PX.tex(PX.SWEAT), Rect2(hr.position + sw, hr.size), false)
+	# pop words
+	for p in _pops:
+		var at: Vector2 = _cell(p.pos) + Vector2(tile * 0.5, -6 - (1.2 - p.t) * 18.0)
+		var fs := int(maxf(14.0, 4.5 * px))
+		var wdt := font.get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(font, at - Vector2(wdt / 2, 0), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color("#1d1024"))
+		draw_string(font, at - Vector2(wdt / 2, 0), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f7e3d7"))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _is_void(p: Vector2i) -> bool:
+	## A wall cell with no floor next to it is void (not drawn).
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := p + Vector2i(dx, dy)
+			if q.x >= 0 and q.y >= 0 and q.x < b.w and q.y < b.h and not b.walls.has(q):
+				return false
+	return true
+
+
+func _wall(r: Rect2, p: Vector2i, px: float) -> void:
+	draw_rect(r, Color("#5a4466"))
+	var mortar := Color("#3e2d4a")
+	var top := Color("#7a6288")
+	for row in 4:
+		var y := r.position.y + row * 4 * px
+		draw_rect(Rect2(r.position.x, y, tile, px), mortar)
+		var off := (8 if (row + p.y) % 2 == 0 else 0) * px
+		for bx in [0.0, 8.0]:
+			var x := r.position.x + fmod(bx * px + off, float(tile))
+			draw_rect(Rect2(x, y, px, 4 * px), mortar)
+		draw_rect(Rect2(r.position.x, y + px, tile, px * 0.999), Color(top, 0.25))
+	if not b.walls.has(p + Vector2i(0, 1)):
+		draw_rect(Rect2(r.position.x, r.end.y - 2 * px, tile, 2 * px), Color("#1d1024"))
+
+
+func _hatch(r: Rect2, px: float) -> void:
+	draw_rect(r, Color(0.76, 0.14, 0.23, 0.08))
+	var c := Color(0.76, 0.14, 0.23, 0.22 if not high_contrast else 0.45)
+	for i in range(0, 16, 4):
+		draw_line(r.position + Vector2(i, 0) * px, r.position + Vector2(0, i) * px, c, px * 0.6)
+		draw_line(r.position + Vector2(16, i) * px, r.position + Vector2(i, 16) * px, c, px * 0.6)
