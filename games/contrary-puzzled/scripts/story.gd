@@ -48,6 +48,15 @@ const OUTROS := {
 	"The Bone Altar": "The Tithe is given. The thimble is fine. I am fine.",
 }
 
+# Rule cards, shown after a room's intro the first time a thing appears. Plain words, no jokes.
+const RULES := {
+	"The Crumb": "Hornwall won't stand on any square next to a small thing, diagonals included. Those squares are hatched red. Arrows or WASD move.",
+	"Out of Sight": "CRATES: push a crate onto a still small thing (crumb, button, pebble, thimble) to cover it. Covered things stop counting. Push the crate off and the thing is back.",
+	"Ant Lane": "ANTS: after each of his moves, every ant takes one step and turns round when blocked. Space waits a turn. If a small thing ends up beside him he panics and backs off the way he came.",
+	"Jam Jar": "LADYBUGS walk one step toward him every turn. JAM JARS catch anything pushed into them or walking into them. A full jar can't be touched again.",
+	"Moth to Flame": "MOTHS fly to the nearest lit lamp, or to him if no lamp is lit. Walk into a lamp to switch it on or off. Stuck? Z undoes, R restarts, H shows the next real step.",
+}
+
 const ENDING := [
 	["vorga", "Three hundred duels, and you walked round a crumb to get here."],
 	["vorga", "The Gods of Death saw everything, Hornwall. We think it was the bravest thing you've done."],

@@ -272,23 +272,54 @@ func show_road() -> void:
 	_bg(Color("#e9dcf2"))
 	_label(root, "The Road to the Bone Altar", 40, INK, true).position = Vector2(60, 26)
 	_label(root, "Nerve %d" % _nerve(), 22, BLOOD).position = Vector2(1080, 40)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.position = Vector2(60, 110)
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	root.add_child(grid)
-	for i in LV.ROOMS.size():
+	var n: int = LV.ROOMS.size()
+	var per_row := int(ceil(n / 2.0))
+	var pts: Array = []
+	for i in n:
+		var row := i / per_row
+		var k := i % per_row
+		var x := 110.0 + k * (1060.0 / maxf(1, per_row - 1))
+		if row == 1:
+			x = 1170.0 - k * (1060.0 / maxf(1, per_row - 1))
+		pts.append(Vector2(x, 250.0 + row * 250.0 + (18.0 if k % 2 == 1 else 0.0)))
+	var here := 0
+	for i in n:
+		if _unlocked(i):
+			here = i
+	var deco := Control.new()
+	deco.set_anchors_preset(Control.PRESET_FULL_RECT)
+	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(deco)
+	deco.draw.connect(func():
+		for i in range(n - 1):
+			var a2: Vector2 = pts[i]
+			var b2: Vector2 = pts[i + 1]
+			if i == per_row - 1:
+				deco.draw_line(a2, a2 + Vector2(70, 0), Color("#c9bcd6"), 16)
+				deco.draw_line(a2 + Vector2(70, 0), b2 + Vector2(70, 0), Color("#c9bcd6"), 16)
+				deco.draw_line(b2 + Vector2(70, 0), b2, Color("#c9bcd6"), 16)
+			else:
+				deco.draw_line(a2, b2, Color("#c9bcd6"), 16)
+		for i in n:
+			var c: Color = Color("#bfe3c8") if save.cleared.has(str(i)) else (Color("#c2243b") if _unlocked(i) else Color("#8f8496"))
+			deco.draw_rect(Rect2(pts[i] - Vector2(12, 12), Vector2(24, 24)), Color("#1d1024"))
+			deco.draw_rect(Rect2(pts[i] - Vector2(8, 8), Vector2(16, 16)), c)
+		var hero_t: Texture2D = PX.hero(false, save.look.plate, save.look.cape, save.look.horns)
+		deco.draw_texture_rect(hero_t, Rect2(pts[here] - Vector2(32, 92), Vector2(64, 64)), false)
+		deco.draw_texture_rect(PX.tex(PX.EXIT), Rect2(pts[n - 1] + Vector2(-32, 26), Vector2(64, 64)), false)
+		deco.draw_string(font_px, pts[n - 1] + Vector2(-46, 108), "Bone Altar", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#5a4466")))
+	for i in n:
 		var room: Dictionary = LV.ROOMS[i]
 		var k := str(i)
 		var mark := ""
 		if save.cleared.has(k):
-			mark = "  ✓ %d" % int(save.cleared[k]) + ("  ★ par" if save.par.has(k) else "")
-		var label := "%d. %s%s" % [i + 1, room.name, mark]
-		var b := _button(grid, label if _unlocked(i) else "%d. ???" % (i + 1), start_room.bind(i, true), not save.cleared.has(k) and _unlocked(i), 18)
-		b.custom_minimum_size = Vector2(278, 96)
+			mark = "\n✓ %d" % int(save.cleared[k]) + ("  ★" if save.par.has(k) else "")
+		var label := "%d. %s%s" % [i + 1, room.name, mark] if _unlocked(i) else "%d. ???" % (i + 1)
+		var b := _button(root, label, start_room.bind(i, true), i == here and not save.cleared.has(k), 14)
+		b.custom_minimum_size = Vector2(150, 0)
+		b.size = Vector2(150, 54)
+		b.position = pts[i] + Vector2(-75, 22 if i != n - 1 else -110)
 		b.disabled = not _unlocked(i)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bot := HBoxContainer.new()
 	bot.position = Vector2(60, 640)
@@ -296,7 +327,7 @@ func show_road() -> void:
 	root.add_child(bot)
 	_button(bot, "Back", show_title)
 	_button(bot, "Wardrobe", show_wardrobe)
-	_label(bot, "   ✓ = cleared (best moves)   ★ = at or under par   Open the road on the title unlocks every room.", 16, Color("#5a4466"))
+	_label(bot, "   ✓ = cleared (best moves)   ★ = at or under par   Open the road on the title unlocks every room.", 16, Color("#5a4466"), false, false)
 
 
 # ---------------- dialogue ----------------
@@ -337,6 +368,9 @@ func _next_line() -> void:
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	var who: String = ST.NAMES.get(ln[0], "")
+	if ln[0] == "rule":
+		who = "How it works"
+		p.add_theme_stylebox_override("panel", _box(Color("#3b2a48"), Color("#bfe3c8"), 6))
 	if who != "":
 		_label(v, who, 26, Color("#ffd86b"), true)
 	_label(v, ln[1], 26, BONE)
@@ -349,8 +383,12 @@ func _next_line() -> void:
 
 func start_room(i: int, with_intro := false) -> void:
 	room_i = i
-	if with_intro and ST.INTROS.has(LV.ROOMS[i].name):
-		_talk(ST.INTROS[LV.ROOMS[i].name], start_room.bind(i, false))
+	var nm: String = LV.ROOMS[i].name
+	if with_intro and ST.INTROS.has(nm):
+		var lines: Array = ST.INTROS[nm].duplicate()
+		if ST.RULES.has(nm):
+			lines.append(["rule", ST.RULES[nm]])
+		_talk(lines, start_room.bind(i, false))
 		return
 	screen = "play"
 	_clear()
