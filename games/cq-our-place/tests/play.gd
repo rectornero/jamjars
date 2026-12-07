@@ -23,8 +23,32 @@ func _run() -> void:
 	m.st.guide_seen = true
 	m.show_ship()
 	var talks := 0
+	var duos := 0
 	for ev in 20:
+		# every other evening, sit with a pair first if one has a scene waiting
+		if ev % 2 == 1:
+			for r in preload("res://scripts/data.gd").ROOM_ORDER:
+				if m.st.duo_key(r) != "" and m.st.sits_left > 0:
+					m.room = r
+					m.show_ship()
+					await process_frame
+					var hb := []
+					_buttons(m.layer_ui, hb)
+					for b in hb:
+						if b.text.begins_with("Sit with "):
+							b.pressed.emit()
+							duos += 1
+							var g2 := 0
+							while g2 < 30 and m._waiting_click:
+								g2 += 1
+								m._talk_text.visible_ratio = 1.0
+								m._next_step()
+								await process_frame
+							break
+					break
 		for seat in 3:
+			if m.st.sits_left <= 0:
+				break
 			var who := ""
 			for r in preload("res://scripts/data.gd").ROOM_ORDER:
 				for id in m.st.people_in(r):
@@ -58,7 +82,7 @@ func _run() -> void:
 	var lit := 0
 	for id in m.st.talks_done:
 		lit += m.st.talks_done[id]
-	print("PLAY OK: evenings %d, talks %d, stories+visits %d, keepsakes %d, barley %d, answers %d" % [m.st.evening - 1, talks, lit, m.st.keepsakes.size(), m.gacha.balance("barley"), m.st.answers.size()])
+	print("PLAY OK: duos %d, evenings %d, talks %d, stories+visits %d, keepsakes %d, barley %d, answers %d" % [duos, m.st.evening - 1, talks, lit, m.st.keepsakes.size(), m.gacha.balance("barley"), m.st.answers.size()])
 	m.show_gacha(func(): pass)
 	await process_frame
 	m.st.wipe()

@@ -286,12 +286,24 @@ func _lantern_row(id: String, px := 14, on_light := false) -> HBoxContainer:
 func show_title() -> void:
 	_clear(layer_ui); _clear(layer_over)
 	_bg(Data.ROOMS.beach.tex, 0.35)
+	# a soft night shade on the left so the words read over the busy beach
+	var g := Gradient.new()
+	g.set_color(0, Color(NIGHT, 0.82)); g.set_color(1, Color(NIGHT, 0.0))
+	var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 256; gt.height = 4
+	gt.fill_from = Vector2(0.35, 0); gt.fill_to = Vector2(1, 0)
+	var shade := TextureRect.new(); shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.position = Vector2.ZERO; shade.size = Vector2(820, 720)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_ui.add_child(shade)
 	var v := VBoxContainer.new()
 	v.position = Vector2(80, 120)
 	v.custom_minimum_size = Vector2(620, 0)
 	v.add_theme_constant_override("separation", 12)
 	layer_ui.add_child(v)
 	var small := _label("CONTRARY QUEST", 26, f_title, GOLD)
+	small.add_theme_color_override("font_outline_color", NIGHT)
+	small.add_theme_constant_override("outline_size", 6)
 	v.add_child(small)
 	var big := _label("Our Place", 92, f_title, CREAM)
 	big.add_theme_color_override("font_outline_color", NIGHT)
@@ -718,6 +730,10 @@ func start_talk(id: String) -> void:
 		_steps.append(["keepsake"])
 		_steps.append(["end_finale"])
 	else:
+		var ch: Array = st.next_chatter(id)
+		if not ch.is_empty():
+			_steps.append(["line", ch[0], ch[1]])
+		_steps.append(["ask_them"])
 		qid = st.pick_question(id)
 		_steps.append(["question", qid])
 		_steps.append(["end_small"])
@@ -899,6 +915,8 @@ func _next_step() -> void:
 			_ask_listen(s[1])
 		"question":
 			_ask_question(s[1])
+		"ask_them":
+			_ask_them()
 		"keepsake":
 			_show_keepsake()
 		"end_story":
@@ -930,6 +948,29 @@ func _ask_listen(replies: Dictionary) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
+
+
+## Your turn to ask first, on an ordinary visit. Skipping is always fine.
+func _ask_them() -> void:
+	var topics: Array = st.ask_topics(_talk_id)
+	if topics.is_empty():
+		_next_step()
+		return
+	_talk_hint.visible = false
+	_talk_text.text = "[color=#655a78][i]Ask %s something?[/i][/color]" % Data.CREW[_talk_id].name
+	_talk_text.visible_ratio = 1.0
+	_waiting_click = false
+	_clear(_talk_choices)
+	for t in topics:
+		var b := _button(Data.ASK_TOPICS[t], func():
+			var r: Array = st.ask_them(_talk_id, t)
+			_talk_gain += 1
+			_mood(r[0])
+			_say(r[1]), "choice", 17)
+		_talk_choices.add_child(b)
+	var skip := _button("Let them ask you instead", func(): _next_step(), "ghost", 15)
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_talk_choices.add_child(skip)
 
 
 func _ask_question(qid: String) -> void:
@@ -1115,7 +1156,7 @@ func show_bonds() -> void:
 		var learned := []
 		for i in mini(st.talks_done[id], 4):
 			learned.append(Data.TALKS[id][i].title)
-		var l1 := _label("Stories: " + (", ".join(learned) if not learned.is_empty() else "none yet"), 13, f_body, INK_SOFT)
+		var l1 := _label("Every story heard" if st.talks_done[id] >= 5 else "Stories heard: %d of 4" % learned.size(), 13, f_body, INK_SOFT)
 		l1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cv.add_child(l1)
 		var told := 0
@@ -1129,6 +1170,12 @@ func show_bonds() -> void:
 			var l3 := _label("Keepsake: " + c.keepsake.name, 15, f_hand, CORAL)
 			l3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			cv.add_child(l3)
+		cv.add_child(_label("Memories ›", 13, f_title, Color(LILAC).darkened(0.25)))
+		var open := Button.new(); open.flat = true
+		open.tooltip_text = "Memories with %s: read their stories again" % c.name
+		open.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		open.pressed.connect(func(): _click(); show_memories(id))
+		card.add_child(open)
 	var n_known: int = st.answers.size()
 	var head := "The crew don't know much about %s yet. When they ask, answer how you like: there are no wrong answers." % st.player_name
 	if n_known > 0:
@@ -1153,6 +1200,70 @@ func show_bonds() -> void:
 			l.custom_minimum_size = Vector2(560, 0)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			known.add_child(l)
+
+
+## Memories: everything a person has told you, and their stories to read again (no rewards, no seats).
+func show_memories(id: String) -> void:
+	_clear(layer_over)
+	var c: Dictionary = Data.CREW[id]
+	var dim := ColorRect.new(); dim.color = Color(NIGHT, 0.8)
+	layer_over.add_child(_full(dim))
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	var p := _panel(Color("#fffdf7"), Color(c.color))
+	p.position = Vector2(190, 40); p.custom_minimum_size = Vector2(900, 640); p.size = Vector2(900, 640)
+	layer_over.add_child(p)
+	var spr := TextureRect.new(); spr.texture = _tex("res://assets/crew/%s_happy.png" % id)
+	spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	spr.position = Vector2(830, 330); spr.size = Vector2(250, 348)
+	spr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_over.add_child(spr)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); p.add_child(v)
+	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); v.add_child(top)
+	var f := TextureRect.new(); f.texture = _tex("res://assets/faces/%s.png" % id)
+	f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; f.custom_minimum_size = Vector2(64, 64)
+	f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(f)
+	top.add_child(_label("Memories with " + c.name, 28, f_title, INK))
+	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
+	top.add_child(_button("Back to Bonds", func(): show_bonds()))
+	v.add_child(_label("Stories they told you. Read any of them again; it costs nothing.", 15, f_body, INK_SOFT))
+	var row := HFlowContainer.new(); row.add_theme_constant_override("h_separation", 8); row.add_theme_constant_override("v_separation", 8)
+	v.add_child(row)
+	var n: int = mini(st.talks_done[id], 4)
+	for i in n:
+		var talk: Dictionary = Data.TALKS[id][i]
+		var rb := _button("▸ " + talk.title, func(): _replay(id, talk.title, talk.lines), "choice", 16)
+		rb.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(rb)
+	if st.talks_done[id] >= 5:
+		var fb := _button("▸ Our Place", func(): _replay(id, "Our Place", Data.FINALE[id]), "choice", 16)
+		fb.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(fb)
+	if n == 0:
+		row.add_child(_label("None yet. Sit with %s and they'll start." % c.name, 15, f_hand, CORAL))
+	var asked: Array = st.asked_them.get(id, [])
+	if not asked.is_empty():
+		v.add_child(_label("When you asked", 18, f_title, INK))
+		for t in Data.ASK_ORDER:
+			if asked.has(t):
+				var l := _label("%s  \"%s\"" % [Data.ASK_TOPICS[t], Data.ASK_ANSWERS[id][t][1]], 14, f_body, INK_SOFT)
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.custom_minimum_size.x = 860
+				v.add_child(l)
+	if st.talks_done[id] >= 5:
+		var k := _label("Keepsake in Our Place: %s. %s" % [c.keepsake.name, c.keepsake.blurb], 17, f_hand, CORAL)
+		k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		k.custom_minimum_size.x = 860
+		v.add_child(k)
+
+
+func _replay(id: String, title: String, lines: Array) -> void:
+	_clear(layer_over)
+	var sl := []
+	for l in lines:
+		sl.append(["sline", id, l[0], l[1]])
+	play_scene(sl, func(): show_ship(); show_memories(id))
+	_toast("✦ " + title, 2.0)
 
 
 # --- Settings and credits --------------------------------------------------------------

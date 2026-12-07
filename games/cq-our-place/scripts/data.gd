@@ -703,3 +703,142 @@ const DUOS := {
 		["mara", "happy", "Good loud! I'm writing that on the hammer. {name}, hold her still, I'm doing a quiet hug."],
 	],
 }
+
+
+## Chatter (JJ-only): a little thing each person mentions on an ordinary visit,
+## one per small talk, in order, then round again.
+const CHATTER := {
+	"nero": [
+		["neutral", "I've decided the next planet can wait a day. It doesn't know it's waiting. It's fine."],
+		["happy", "Laura found me in the supply cupboard today. I was not hiding. I was inventorying. Lying down."],
+		["neutral", "Do you ever look at the chart and pick a star just because the name sounds lazy? No? Just me."],
+		["happy", "Matilda put a blanket on me at the helm again. I pretend I don't notice. She pretends she didn't do it."],
+		["neutral", "Mara fixed my chair. It reclines further now. Dangerous. Wonderful."],
+		["happy", "I like evenings with nothing on the log. Laura hates them. We take turns being happy."],
+	],
+	"laura": [
+		["neutral", "Today's totals came out to two hundred exactly. I had to sit down."],
+		["happy", "I've started a list of things that went right. It's shorter than the other list. It's growing."],
+		["neutral", "Aria brought receipts back from the Hall. Folded into flowers. I can't file a flower, Aria."],
+		["shy", "I wrote 'nothing happened' in the log yesterday. Then I crossed it out and wrote 'a nice day'."],
+		["neutral", "The galley ran out of barley for one whole hour. I logged it as an incident. A small one."],
+		["happy", "Zephir asked me to teach him to balance the accounts. He fell asleep at column two. Progress."],
+	],
+	"charlotte": [
+		["neutral", "My match lit for three whole seconds today. Nobody saw. You'll have to believe me."],
+		["shy", "Lucene's lantern was on all night again. I left her some barley. She doesn't know it was me."],
+		["neutral", "Mara tried to hug the Leech. It mumbled. I think it liked it. Don't tell Mara."],
+		["neutral", "I burned the toast on purpose. To practise. It's fine. It was practice toast."],
+		["shy", "Someone left a note on my door saying 'good loud'. I know it was Mara. I kept it."],
+		["neutral", "Zephir says if I rewound my match it would be lit. I said if he rewound his mouth it would be quiet."],
+	],
+	"aria": [
+		["happy", "I forgot to say 'welcome' to the galley door today. I think I'm getting the hang of off duty."],
+		["neutral", "I counted my flowers. Eleven. I gave away nine. So I have, um. More friends than flowers."],
+		["happy", "Laura folded my flower receipts back into receipts. Then she kept one flower. I saw!"],
+		["neutral", "A Commander at the Hall asked if I was happy. I said yes before I thought. Then I thought. Still yes."],
+		["happy", "Matilda let me braid her hair. She stood guard the whole time. Facing the door."],
+		["shy", "I practised talking about myself in the mirror. The mirror was very polite about it."],
+	],
+	"zephir": [
+		["neutral", "I almost rewound breakfast. Then I didn't. The toast was burnt. It was also fine."],
+		["neutral", "New ancient list today. 'Water plants. Call sister. Be kind to the new one.' Good list."],
+		["happy", "Mara asked me to rewind a hug. I said no. You don't rewind those."],
+		["neutral", "Observation: Nero has been asleep for exactly as long as Laura has been looking for him."],
+		["happy", "Charlotte called me 'insufferable' today. It's her nicest word. I've been promoted."],
+		["neutral", "I'm keeping a list too now. Things I didn't rewind. It's longer every week."],
+	],
+	"lucene": [
+		["happy", "Chapter twelve is done! The passenger in it made soup. Everyone cried. Over soup!"],
+		["neutral", "Charlotte left barley outside my door again. She thinks I don't know. I know."],
+		["shy", "A reader sent a letter: 'More passenger, please.' I hid it in a book. A big book."],
+		["neutral", "I read the whole manual for the galley stove. Nobody else has. It has a secret setting. Warm."],
+		["happy", "Matilda says my lantern is 'reassuring'. I'm putting that on a cushion. Mentally."],
+		["neutral", "I've decided my two mages need a cat. The guide cat looked at me when I said that. Approval?"],
+	],
+	"mara": [
+		["happy", "I fixed the stove, the chair, the door AND a spoon today! The spoon wasn't broken. Now it's better!"],
+		["neutral", "I'm working on a whisper. Listen. HI. That was the whisper. I'm still working on it."],
+		["happy", "Charlotte said I'm a good loud. I've told everyone. Is that too much? I'm doing it anyway."],
+		["shy", "I sent Nadir a letter. Very precise. Three lines. Then I added eleven drawings."],
+		["happy", "Zephir didn't rewind my hug! He said you don't rewind those! I hugged him again! Quietly!"],
+		["neutral", "The hammer's napping. Everyone deserves a nap. Even tools. Especially tools."],
+	],
+	"matilda": [
+		["neutral", "Thirty-one keys still. I checked. I check every evening. None of them lock anyone in."],
+		["happy", "Nero snored in rhythm tonight. Three short, one long. I've decided it's a song."],
+		["neutral", "Aria braided my hair. I faced the door. It's a nice braid. Don't touch it. You can look."],
+		["neutral", "I walked the ship twice. Everything's where it should be. Including you. Good."],
+		["happy", "Lucene's lantern was on again. Charlotte left barley by her door again. I see everything. I say nothing."],
+		["shy", "I forgot my night walk yesterday. I just slept. First time in years. Felt strange. Felt nice."],
+	],
+}
+
+
+## Ask them (JJ-only): on an ordinary visit you can ask first. One answer per topic per person.
+const ASK_TOPICS := {
+	"day": "What was the best part of your day?",
+	"forward": "What are you looking forward to?",
+	"surprise": "Who on the ship surprised you lately?",
+	"miss": "Is there anything you miss?",
+	"try": "What should I try while I'm aboard?",
+}
+const ASK_ORDER := ["day", "forward", "surprise", "miss", "try"]
+const ASK_ANSWERS := {
+	"nero": {
+		"day": ["happy", "Right now. Sitting. Nobody needs a captain for ten whole minutes."],
+		"forward": ["neutral", "The next time nothing goes wrong. It's rare. I want to be awake for it. Maybe."],
+		"surprise": ["happy", "Matilda. She laughed at one of my jokes. Out loud. I'm framing the moment."],
+		"miss": ["neutral", "My old couch. The one I was napping on when I got summoned. It had a dent shaped like me."],
+		"try": ["happy", "The captain's chair. When I'm not in it. It's the best nap on the ship. Don't tell Laura."],
+	},
+	"laura": {
+		"day": ["happy", "The accounts balanced on the first try. I checked four times. They still balanced."],
+		"forward": ["neutral", "Filling the new section of the log. I still haven't titled it. I want to get it right."],
+		"surprise": ["shy", "Nero. He remembered everyone's birthday this month. Without looking at my list. I checked."],
+		"miss": ["neutral", "Nothing yet. Ask me again after we've left somewhere I liked. I'll have it written down."],
+		"try": ["happy", "Writing down one good thing a day. Just one. It adds up. I have the numbers."],
+	},
+	"charlotte": {
+		"day": ["shy", "...Nothing. Fine. Lucene laughed at something I said. That one."],
+		"forward": ["neutral", "A day my match stays lit from morning to night. I'm not holding my breath. Much."],
+		"surprise": ["neutral", "Mara. She can be quiet. For four whole seconds. I timed it."],
+		"miss": ["shy", "Having mana, maybe. Just a bit. Enough to light a candle. Don't make it a thing."],
+		"try": ["neutral", "Sit in the engine room when the Leech mumbles. It's... calming. Shut up, it is."],
+	},
+	"aria": {
+		"day": ["happy", "This. Sitting without a script. Also the galley smelled like barley all afternoon."],
+		"forward": ["happy", "Finding out what off-duty me likes. So far: bad jokes, warm cups, you lot."],
+		"surprise": ["neutral", "Zephir. He brought me a flower. A dried one, from an ancient list. I cried. Good crying!"],
+		"miss": ["shy", "The noise of the Hall, a little. All those hellos. Then I remember I can visit, and I'm fine."],
+		"try": ["happy", "Giving someone a flower for no reason. Take one from my basket. Go on!"],
+	},
+	"zephir": {
+		"day": ["neutral", "An hour where I wanted to rewind nothing. I wrote down the time. Purely for science."],
+		"forward": ["neutral", "The next ancient list. I hope it's a recipe. I'd make it. Once. Correctly."],
+		"surprise": ["happy", "Laura. She told a joke on purpose. It was about rounding. It was good."],
+		"miss": ["neutral", "People I never met. The ones who wrote the lists. Strange thing to miss. I miss them."],
+		"try": ["neutral", "Doing one thing slowly. No rewinds, no hurry. Tea, ideally. See what happens."],
+	},
+	"lucene": {
+		"day": ["happy", "I wrote a whole page without crossing anything out. A whole page!"],
+		"forward": ["shy", "Finishing the serial. And also never finishing it. Both. Writing is confusing."],
+		"surprise": ["happy", "Charlotte. She said 'thank you' to me. Unprompted. I've recorded the date."],
+		"miss": ["neutral", "Libraries. Big quiet ones. The Contrary has a shelf. I've read the shelf. Twice."],
+		"try": ["happy", "Reading something out loud to someone. Not my writing! Something. Anything. It's lovely."],
+	},
+	"mara": {
+		"day": ["happy", "I fixed something nobody knew was broken! Then I told everyone! Twice!"],
+		"forward": ["happy", "The next hug! And the next repair! And dinner! In that order. Or any order!"],
+		"surprise": ["neutral", "Charlotte! She let me sit next to her for a whole chapter of Lucene's serial. Quiet hug achieved."],
+		"miss": ["shy", "Family dinners with Nadir. They were so calm. I was the only loud thing. I miss being the loud thing there."],
+		"try": ["happy", "Hitting something with the hammer! Something broken. I'll find you something broken."],
+	},
+	"matilda": {
+		"day": ["neutral", "Nobody needed me to stand guard. I sat. With barley. For an hour."],
+		"forward": ["happy", "The night walk. It's not a duty now. It's a walk. That's the best kind."],
+		"surprise": ["happy", "Aria. She saluted me as a joke. Perfect form. Better than mine. I'm still thinking about it."],
+		"miss": ["neutral", "Not the empire. The boots, a bit. They were very good boots."],
+		"try": ["neutral", "Walking the whole ship once at night with me. You'll see. Everyone sleeps differently."],
+	},
+}

@@ -26,6 +26,8 @@ var gacha_state := {}
 var intro_seen := false
 var guide_seen := false
 var gathered := false
+var asked_them := {}              # ask-them topics each person has answered
+var chatter_i := {}               # next chatter line per person
 var duos_seen: Array = []           # duo scenes already shown (JJ-only)
 
 
@@ -166,6 +168,35 @@ func sit_duo(k: String) -> void:
 		add_warmth(id, Data.SMALL_TALK_WARMTH + 1)
 
 
+## Topics you haven't asked this person yet (at most three offered at a time).
+func ask_topics(id: String) -> Array:
+	var done: Array = asked_them.get(id, [])
+	var out := []
+	for t in Data.ASK_ORDER:
+		if not done.has(t) and Data.ASK_ANSWERS.get(id, {}).has(t):
+			out.append(t)
+	return out.slice(0, 3)
+
+
+func ask_them(id: String, topic: String) -> Array:
+	var done: Array = asked_them.get(id, [])
+	if not done.has(topic):
+		done.append(topic)
+		add_warmth(id, 1)
+	asked_them[id] = done
+	return Data.ASK_ANSWERS[id][topic]
+
+
+## The next little thing this person mentions on an ordinary visit.
+func next_chatter(id: String) -> Array:
+	var lines: Array = Data.CHATTER.get(id, [])
+	if lines.is_empty():
+		return []
+	var i: int = int(chatter_i.get(id, 0))
+	chatter_i[id] = i + 1
+	return lines[i % lines.size()]
+
+
 func sit(id: String) -> void:
 	sat_with.append(id)
 	sits_left -= 1
@@ -200,7 +231,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "player_name": player_name, "evening": evening, "sits_left": sits_left, "sat_with": sat_with,
 		"warmth": warmth, "talks_done": talks_done, "answers": answers, "asked": asked, "heard": heard,
 		"keepsakes": keepsakes, "placed": placed, "barley_total": barley_total, "evening_log": evening_log,
-		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered, "duos_seen": duos_seen}
+		"gacha": gacha_state, "intro_seen": intro_seen, "guide_seen": guide_seen, "gathered": gathered, "duos_seen": duos_seen, "chatter_i": chatter_i, "asked_them": asked_them}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -223,6 +254,8 @@ func from_dict(d: Dictionary) -> void:
 	guide_seen = d.get("guide_seen", false)
 	gathered = d.get("gathered", false)
 	duos_seen = d.get("duos_seen", [])
+	chatter_i = d.get("chatter_i", {})
+	asked_them = d.get("asked_them", {})
 
 
 func save() -> void:

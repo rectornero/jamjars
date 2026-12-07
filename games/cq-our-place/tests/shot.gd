@@ -61,6 +61,9 @@ func _run() -> void:
 	m.st.listen("nero", "tease")
 	m._next_step()
 	await _snap("06_question")
+	m._steps = [["ask_them"], ["question", "drink"]]
+	m._next_step()
+	await _snap("06b_ask_them")
 	m.st.answer("nero", "drink", 0)
 	m._steps = [["end_story"]]
 	m._next_step()
@@ -97,6 +100,9 @@ func _run() -> void:
 	m.st.talks_done["laura"] = 2; m.st.talks_done["mara"] = 5; m.st.warmth["mara"] = 30; m.st.answer("laura", "wish", 1); m.st.answer("aria", "rain", 2); m.st.answer("mara", "song", 3); for q in ["home", "sleep", "friend", "proud", "fear", "keep"]: m.st.answer("zephir", q, 0)
 	m.show_bonds()
 	await _snap("09_bonds")
+	m.st.ask_them("aria", "day"); m.st.ask_them("aria", "miss")
+	m.show_memories("aria")
+	await _snap("09b_memories")
 	m.show_evening_end()
 	await _snap("10_evening")
 	m.show_gacha(func(): pass)

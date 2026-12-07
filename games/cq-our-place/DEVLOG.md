@@ -11,3 +11,4 @@
 - Tests: `tests/play.gd` presses through 20 evenings ("PLAY OK").
 - 15:58: Our Place wall gets its own layout (legend prints big, postcards framed, objects unframed, nothing under the crew); Bonds lists everything the crew know about you, with who you told.
 - v0.3 (16:05): duo scenes for 11 pairs, evening summary with faces and tomorrow's rooms, voice blips, the empty frame fills with a crew photo after the gathering.
+- v0.4 (16:20): ordinary visits open with something new the person mentions (48 chatter lines), "Ask them" with 5 topics per person (40 answers), Memories from Bonds to reread any story, clearer title screen. tests/play.gd now sits with pairs too.

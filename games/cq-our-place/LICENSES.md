@@ -16,6 +16,7 @@ Every asset, where it came from and whether it may go into AI. Starchasers rows 
 | OP-010 | Fonts Oxanium, Nunito, Caveat `assets/fonts/` | fonts | Starchasers `assets/fonts/` (google/fonts) | SIL OFL 1.1 | clear | n/a | OFL texts shipped beside them. |
 | OP-011 | Guide cat drawing, UI panels, lanterns | code | `scripts/main.gd` | ours | clear | n/a | Drawn in code, no AI, no references. |
 | OP-013 | Gacha look `assets/ui/*` (cards, sigils, panels, buttons, stall scenes) | code | `tools/make_ui.py`; stall scenes composed from OP-002 rooms (galley, Sonnet gardens) and OP-001 crew poses (Aria, Laura) | ours + the source rows | clear | n/a | Awning, sign plank, cards and sigils drawn in code; no AI, no references. Keep the Tsuyuki credit for the crew poses. |
+| OP-014 | Voice blips (talk tone) | audio | `scripts/main.gd` `_make_blip()`, a sine made at run time | ours | clear | n/a | No recordings, no samples. |
 | OP-012 | All words in `scripts/data.gd` | text | written by Claude for Nero, 2026-12-07 | Nero's | clear | yes | JJ-only lore; Starchasers canon facts reused without changing them. |
 
 No GPT Images were used for this jar, so no provenance lines and no Switchboard lock were needed.
