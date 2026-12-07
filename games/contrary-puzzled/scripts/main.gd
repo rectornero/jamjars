@@ -313,7 +313,7 @@ func show_road() -> void:
 		var k := str(i)
 		var mark := ""
 		if save.cleared.has(k):
-			mark = "\n✓ %d" % int(save.cleared[k]) + ("  ★" if save.par.has(k) else "")
+			mark = "\nbest %d" % int(save.cleared[k]) + ("  PAR" if save.par.has(k) else "")
 		var label := "%d. %s%s" % [i + 1, room.name, mark] if _unlocked(i) else "%d. ???" % (i + 1)
 		var b := _button(root, label, start_room.bind(i, true), i == here and not save.cleared.has(k), 14)
 		b.custom_minimum_size = Vector2(150, 0)
@@ -327,7 +327,7 @@ func show_road() -> void:
 	root.add_child(bot)
 	_button(bot, "Back", show_title)
 	_button(bot, "Wardrobe", show_wardrobe)
-	_label(bot, "   ✓ = cleared (best moves)   ★ = at or under par   Open the road on the title unlocks every room.", 16, Color("#5a4466"), false, false)
+	_label(bot, "   best = your fewest moves   PAR = at or under par   Open the road on the title unlocks every room.", 16, Color("#5a4466"), false, false)
 
 
 # ---------------- dialogue ----------------
@@ -619,7 +619,7 @@ func show_wardrobe() -> void:
 				continue
 			var nm: String = "Standard issue" if variant == "default" else pool[id].name
 			var on: bool = save.look[slot] == variant
-			var b := _button(flow, ("✓ " if on else "") + (nm if owned else "? " + _rarity_word(pool[id].rarity)), _equip.bind(slot, variant), on, 16)
+			var b := _button(flow, ("[worn] " if on else "") + (nm if owned else "? " + _rarity_word(pool[id].rarity)), _equip.bind(slot, variant), on, 16)
 			b.disabled = not owned
 			if owned and variant != "default":
 				b.tooltip_text = pool[id].blurb + "  (" + gacha.seal(id) + ")"
@@ -632,7 +632,7 @@ func show_wardrobe() -> void:
 
 
 func _rarity_word(r: String) -> String:
-	return {"common": "● Common", "rare": "◆ Rare", "epic": "▲ Epic", "legend": "★ Legend"}.get(r, r)
+	return {"common": "o Common", "rare": "<> Rare", "epic": "/\\ Epic", "legend": "* Legend"}.get(r, r)
 
 
 func _equip(slot: String, variant: String) -> void:
