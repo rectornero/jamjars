@@ -21,10 +21,46 @@ const DOOR := Rect2(500, 150, 280, 450)
 const ADULTS := ["wilhelm", "martin", "matilda", "aria"]
 const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8")}
 const PASS_LINES := {
-	"wilhelm": ["...I'll make tea. For later. Much later.", "Wrong corridor. Wrong ship, maybe.", "I didn't hear anything. I'm very old."],
-	"martin": ["Sure thing. ...I wasn't here.", "I'll just say a little prayer. For the door hinges.", "Odds of me staying: zero."],
-	"matilda": ["Tactical withdrawal.", "Nope. Rerouting.", "I'm going to need a different corridor. And a drink."],
-	"aria": ["I'll just... reschedule the Hall. Forever.", "Okay! Okay. Okay okay okay.", "That's a private event. I know a private event."],
+	"wilhelm": [
+		"...I'll make tea. For later. Much later.",
+		"Wrong corridor. Wrong ship, maybe.",
+		"I didn't hear anything. I'm very old.",
+		"Chamomile. Two cups. I'll leave them... somewhere else.",
+		"I was a mercenary. I know when to retreat.",
+		"Turning around. Slowly. Like a very large, polite bear.",
+		"I'll guard the corridor. From the far end.",
+		"...Good sign. Very clear. Well made. Goodnight.",
+	],
+	"martin": [
+		"Sure thing. ...I wasn't here.",
+		"I'll just say a little prayer. For the door hinges.",
+		"Odds of me staying: zero.",
+		"Sure thing. Wrong door, wrong hour, wrong chaplain.",
+		"I'll hold my bell. Nobody needs a bell right now.",
+		"Bless this door. From a respectful distance.",
+		"I'd bet on breakfast running late. Sure thing.",
+		"Forgive me, Father. I walked down this corridor.",
+	],
+	"matilda": [
+		"Tactical withdrawal.",
+		"Nope. Rerouting.",
+		"I'm going to need a different corridor. And a drink.",
+		"Locked. Good. I'm not picking that one.",
+		"Noted. Sector closed until morning.",
+		"Retreating in good order. Eyes front.",
+		"Lockpicks stay in the pocket. Tonight, they stay in the pocket.",
+		"Mission report: there is no mission report.",
+	],
+	"aria": [
+		"I'll just... reschedule the Hall. Forever.",
+		"Okay! Okay. Okay okay okay.",
+		"That's a private event. I know a private event.",
+		"Barley tea! I need barley tea. Lots. Elsewhere.",
+		"Someone should hang a banner. Not me! Not now!",
+		"Do Not Disturb. Yes. Not disturbing. Leaving!",
+		"I'm putting this on the Hall calendar. No I'm not!",
+		"Oh! Hello, door. Goodbye, door. Goodnight, door!",
+	],
 }
 const MORNING_LINES := {
 	"aria": "Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew.",

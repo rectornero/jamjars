@@ -143,3 +143,7 @@ The player character is written as an adult crewmate ("signed on just in time fo
   - Then a Ship's Log morning card.
 - **Passer-by safety (Claude's call):** passers-by are ONLY the verified adults other than your date (Wilhelm, Martin, Matilda, Aria). Friendship-only characters never appear in this scene.
 - Licence row OD-023 / studio LIC-041.
+- **Polish pass (17:50 UTC, Nero "multithread as much as you can"):** five parallel passes.
+  - **The 10 special conversations per character:** fixed repeats, voice drift and the night counts, and toned down "needing" lines (no dependency themes).
+  - **Passers-by at the door:** each now has 8 lines instead of 3.
+  - **Where we stopped:** the order of the 10 conversations was not rebuilt so each goes a step deeper. Martin's #4 and #5 are still lighter than his #3. None of the 10 conversations has been played through by hand yet.

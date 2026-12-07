@@ -269,7 +269,7 @@ const ASKS := [
 				["s", "bright", "You are? You look so calm! ...Your ears have gone red. They have. I love that. I'm putting it on a different list."]]],
 			["Ask to see the list", 0, [
 				["s", "flustered", "It's one line! There's nothing to... fine. Look. I underlined 'truth' three times. Like Wilhelm does with 'gently'."]]]]],
-		["s", "neutral", "I've welcomed so many people in. I've never once been the one hoping somebody stays. It's a lot, from this side of the counter."],
+		["s", "neutral", "I've welcomed so many people in. I've never once been the one hoping somebody stays. It's a lot, being the one on the hoping side."],
 		["y", "Then let me stay."],
 		["s", "dozing", "...Yes. Stay. I'm crossing it off. Look, the list is done. I've never finished a list this fast in my life."],
 		["n", "She drops the clipboard on the rug, face down, and reaches over you for the lamp."],
@@ -288,7 +288,7 @@ const ASKS := [
 				["s", "neutral", "That's what I think too. Every treaty is just two people trying to sleep in the same room without kicking each other."]]]]],
 		["s", "dozing", "I always felt silly, keeping it. But it was the first time anybody wrote down that I was allowed to need somebody."],
 		["y", "Then let's write a new one."],
-		["s", "bright", "Clause one: the party of the second part stays tonight. ...Sign here. I don't have a crayon. Use your thumb."],
+		["s", "bright", "New treaty. Article one: you stay tonight. ...Sign here. I don't have a crayon. Use your thumb."],
 		["n", "You press your thumb into the corner. She folds it up, tucks it under her pillow, and turns off the big light."],
 	],
 	[
@@ -312,7 +312,7 @@ const ASKS := [
 ## Special talks before nights 4 to 10 (with ASKS, ten in all). The tenth leads into the ending.
 const ASKS_MORE := [
 	[
-		["n", "The little room. Aria sits cross-legged on the bed with the clipboard. The list at the top says OUR THINGS, underlined three times, Wilhelm-style."],
+		["n", "The little room. Aria sits cross-legged on the bed with the clipboard. The list at the top says OUR THINGS, in her very best capitals."],
 		["s", "bright", "Item one: you hum when the kettle boils. Item two: I say welcome to the door, and you say thank you back. Item three: the rug moves by itself. We have agreed on this."],
 		["s", "flustered", "Wilhelm read it over my shoulder and said 'that's not a list, that's a marriage'. I dropped a whole tray of barley. He helped me mop and never once stopped smiling."],
 		["c", [
@@ -331,7 +331,7 @@ const ASKS_MORE := [
 				["s", "bright", "She laughed! She never laughs on calls, it costs extra! ...She says you're allowed up. That's the highest honour in our family."]]],
 			["Tell her sister Aria finally sleeps past six", 0, [
 				["s", "flustered", "Don't tell her that! Now she knows why! ...She's doing the eyebrows. She'll be doing the eyebrows for a year."]]]]],
-		["n", "The call ends with a wave and a crumb on the screen. Aria flops back across your lap, swears she will never introduce you to anyone again, and pulls you down beside her anyway."],
+		["n", "The call ends with a wave and a crumb on the screen. Aria flops back across your lap, swears she will never introduce you to anyone again, and pulls you down beside her for the night anyway."],
 	],
 	[
 		["n", "Tonight it's your room, not hers. Aria stands in your doorway with a cup of barley in each hand, looking around like an inspector who has been asked not to inspect."],
@@ -346,8 +346,8 @@ const ASKS_MORE := [
 	],
 	[
 		["n", "The little room. The lamp is low. Aria is quiet for so long you wonder if she's asleep, until she says your name to the ceiling."],
-		["s", "neutral", "Can I tell you a scared thing? A small one. People come into the Hall because they need something. I'm good at that. I'm very good at being needed."],
-		["s", "flustered", "What if one day you don't need anything from me? What if I run out of things to hand you, and you notice I'm just a person standing there with empty hands?"],
+		["s", "neutral", "Can I tell you a scared thing? A small one. People come into the Hall wanting something. I'm good at that. I'm very good at handing people things."],
+		["s", "flustered", "What if one day I run out of things to hand you, and you notice I'm just a person standing there with empty hands?"],
 		["c", [
 			["Take her empty hands. 'These are the ones I came for'", 0, [
 				["s", "flustered", "...That's a very unfair answer. It's going straight to the top of the list. Above the kettle."]]],
@@ -380,14 +380,14 @@ const ASKS_MORE := [
 	],
 	[
 		["n", "The little room. The lamp, the rug, three cups on the shelf. Aria sits facing you on the bed, knees against yours, the clipboard nowhere in sight."],
-		["s", "neutral", "Ten nights. I counted. Of course I counted. Zephir asked again today if we're a thing. I said yes. But 'a thing' isn't a word. I've got one question left and no list for it."],
+		["s", "neutral", "Nine nights so far. I counted. Of course I counted. Zephir asked again today if we're a thing. I said yes. But 'a thing' isn't a word. I've got one question left and no list for it."],
 		["s", "flustered", "So... what are we? After all this? Not a schedule. Not a guest. I need the real answer. You know I'll wait for it."],
 		["c", [
 			["'Yours. If you'll have the whole thing'", 0, [
 				["s", "flustered", "The whole thing. Laundry and treaty notes and the boring days. ...Yes. I'll have it. I'm writing it down. I'm writing it everywhere."]]],
 			["'Us. Whatever comes next, we do it together'", 0, [
 				["s", "bright", "Us. Two letters, like no. But this one's the opposite. ...That's the best word anyone's ever given me. Better than welcome."]]]]],
-		["n", "She reaches past you and turns the lamp all the way down. Neither of you says goodnight. It isn't that kind of ending. It's the kind that keeps going."],
+		["n", "She reaches past you, turns the lamp all the way down, and pulls you in for the night. Neither of you says goodnight. It isn't that kind of ending. It's the kind that keeps going."],
 	],
 ]
 
