@@ -62,6 +62,8 @@ func _start() -> void:
 func _set_wave(w: int) -> void:
 	wave = w
 	cans.clear()
+	for s in shots:
+		s.hit.clear()  # v0.9.5: a thorn still in the air may hit the new cans
 	for c in WAVES[w].cans:
 		cans.append({"shelf": c[0], "slot": c[1], "x": slot_x(c[1]), "down": false, "vel": Vector2.ZERO, "rot": 0.0, "spin": 0.0, "y": 0.0})
 

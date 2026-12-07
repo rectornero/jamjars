@@ -96,7 +96,7 @@ static func rarity(c: Dictionary) -> int:
 func volume(c: Dictionary) -> int:
 	if c.is_empty():
 		return 0
-	return g.power(c) - c.get("fury", 0) + rarity(c) + c.get("voice", 0)
+	return g.power(c) - c.get("fury", 0) - c.get("riot", 0) + rarity(c) + c.get("voice", 0)  # v0.9.5: the Riot Poppy's lent Fury is Fury too
 
 ## Your side's Volume for a pairing, with the grade still open (the hover preview).
 func preview(a: Dictionary, b: Dictionary) -> Dictionary:

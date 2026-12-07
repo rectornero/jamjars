@@ -756,6 +756,7 @@ func _night() -> void:
 	_pollinate()
 	for c in cells:
 		if c.type == "plant":
+			c["touched_last"] = c.touched  # v0.9.5: the Frost still knows who was disturbed on the last day
 			c.touched = false
 	for n in neighbours:
 		for nc in n.border:
@@ -787,6 +788,20 @@ func _night() -> void:
 
 ## Untouched blooming flowers breed two different adult plants beside them,
 ## once per flower per season. The hybrid seed goes to your bag.
+## v0.9.5: the hybrid this flower would seed tonight ("" if none): the test _pollinate runs, shown on the field.
+func cross_preview(p: Vector2i) -> String:
+	var f := at(p)
+	if f.type != "plant" or not playing(f) or f.get("pollen", -1) == season():
+		return ""
+	var adults: Array = []
+	for q in anthem_targets(p):
+		if stage(at(q)) >= 1 and not at(q).species in adults:
+			adults.append(at(q).species)
+	if adults.size() < 2:
+		return ""
+	adults.sort_custom(func(a, b): return D.PLANTS.find(a) < D.PLANTS.find(b))
+	return D.cross_name(D.cross_key(adults[0], adults[1]))
+
 func _pollinate() -> void:
 	for y in D.SIZE:
 		for x in D.SIZE:
@@ -879,6 +894,12 @@ func _bury(p: Vector2i, cause: String) -> void:
 func _frost() -> void:
 	var fl: Array = L.SEASON_LINES.get("frost_night", ["The Long Frost falls."])
 	say(fl[seed_code % fl.size()])
+	# v0.9.5: a flower disturbed on the last day stays silent through the Frost, so its Requiem wards nothing
+	var hushed: Array = []
+	for c in cells:
+		if c.type == "plant" and is_flower(c) and c.get("touched_last", false):
+			c.touched = true
+			hushed.append(c)
 	_anthems()
 	for y in D.SIZE:
 		for x in D.SIZE:
@@ -889,6 +910,8 @@ func _frost() -> void:
 					say("The %s was warded. It survives the Frost, shivering." % form_name(c))
 					continue
 				_bury(p, "frost")
+	for c in hushed:
+		c.touched = false
 	_anthems()  # recount bands and anthems without the frozen dead (the Shout-Off reads power())
 	over = true
 	won = false

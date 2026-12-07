@@ -2638,7 +2638,10 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		if c.water - g.thirst(c) < 0:
 			cv.draw_circle(r.position + Vector2(8 + c.water * 9, 9), 4.0, C_BLOOD, false, 2.0)
 		var ft := "%d/%d" % [c.still, D.SPECIES[c.species].adult] if c.form == "S" else ("hush" if c.touched else "anthem")
-		cv.draw_string(body, r.position + Vector2(r.size.x - 50, r.size.y - 6), ft, HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, Color("#ffe9d6"))
+		var crossing: bool = c.form == "BL" and g.cross_preview(p) != ""  # v0.9.5: two different adults beside a singing flower
+		if crossing:
+			ft = "CROSS"
+		cv.draw_string(body, r.position + Vector2(r.size.x - 50, r.size.y - 6), ft, HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, C_MINT if crossing else Color("#ffe9d6"))
 		if c.form == "BL" and not c.touched and not reduce_motion:
 			var ph := fmod(t_total * 0.8, 1.0)
 			cv.draw_arc(r.get_center(), r.size.x * (0.3 + ph * 0.25), 0, TAU, 24, Color(C_LILAC, 0.5 * (1.0 - ph)), 2.0)
