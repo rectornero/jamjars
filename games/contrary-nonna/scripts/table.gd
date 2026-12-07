@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 		t += delta
 	var target: float = (g.suspicion / R.CAUGHT_AT) if g != null else 0.0
 	# she watches your hand: hovering a loud card makes her brow twitch a little
-	if g != null and hover >= 0 and _my_turn() and hover < g.hands[R.ME].size():
+	if g != null and hover >= 0 and _my_turn() and hover < g.hands[R.ME].size() and _hints_on():
 		target += minf(0.12, g.eyebrow_for(g.hands[R.ME][hover]) / 150.0)
 	brow = lerpf(brow, target, clampf(delta * (20.0 if main.reduced() else 4.0), 0.0, 1.0))
 	flash_t = maxf(0.0, flash_t - delta)
@@ -218,7 +218,7 @@ func _play(c: int, gen: int) -> void:
 		return
 	if g.trick_no >= _story_due and g.suspicion < 25.0 and not g.is_over():
 		_story_due += 4 + line_rng.randi_range(0, 2)
-		var guest: Array = L.GUESTS.get(ev.get("id", ""), [])
+		var guest: Array = L.GUESTS.get(ev.get("id", ""), L.GUESTS_2.get(ev.get("id", ""), []))
 		if not guest.is_empty() and line_rng.randf() < 0.6:
 			var gl: Array = guest[line_rng.randi_range(0, guest.size() - 1)]
 			_say(gl[1], gl[0])
@@ -257,14 +257,17 @@ func _react_to_play(before: float) -> void:
 			1: _say(L.pick(L.EYEBROW_1, line_rng)); mood = "flat"
 		if s - before >= 8.0:
 			main.sfx("hm")
-			if ev.get("id", "") in ["wed", "sat"]:
+			var gid := _guest_id()
+			if gid != "":
 				_guest_react("gasp")
 				main.sfx("ooh")
-			if ev.get("id", "") == "wed" and line_rng.randf() < 0.5:
+			if gid == "teo" and line_rng.randf() < 0.3:
 				_say("Nonna, did you see what they just-", "teo")
 				_say("I SAW.")
-			elif ev.get("id", "") == "sat" and line_rng.randf() < 0.5:
+			elif gid == "pia" and line_rng.randf() < 0.5:
 				_say(L.pick(L.PIA_GASP, line_rng), "pia")
+			elif gid != "" and line_rng.randf() < 0.5:
+				_say(L.pick(L.GASP.get(gid, ["Hm!"]), line_rng), gid)
 	tier = new_tier
 
 
@@ -321,7 +324,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if k in [KEY_1, KEY_2, KEY_3] and _my_turn():
 		var i := k - KEY_1
 		if i < g.hands[R.ME].size():
-			if hover != i and main.settings.get_value("hints"):
+			if hover != i and _hints_on():
 				hover = i  # first press previews, second press plays
 			else:
 				hover = -1
@@ -341,11 +344,12 @@ func _draw() -> void:
 	# Nonna
 	var glasses: bool = ev.get("id", "") != "mon"
 	A.nonna(self, Vector2(185, 250), 1.0, brow, mood, glasses, t, K.PINK if ev.get("id", "") != "thu" else K.YELLOW)
-	if ev.get("id", "") == "wed":
-		_teo()
-	elif ev.get("id", "") == "sat":
-		_pia()
-	if guest_line != "" and g.trick_no <= guest_until and ev.get("id", "") in ["wed", "sat"]:
+	match _guest_id():
+		"teo": _teo()
+		"pia": _pia()
+		"franco": _franco()
+		"carla": _carla()
+	if guest_line != "" and g.trick_no <= guest_until and _guest_id() != "":
 		var gs := mini(main.fs(19), 23)
 		var gsz: Vector2 = main.font_hand.get_multiline_string_size(guest_line, HORIZONTAL_ALIGNMENT_LEFT, 198, gs, 3)
 		var gh := clampf(gsz.y + 34, 56, 150)
@@ -430,6 +434,14 @@ func _draw() -> void:
 	_panel(body, bold, title)
 
 
+func _guest_id() -> String:
+	return String(ev.get("guest", ""))
+
+
+func _hints_on() -> bool:
+	return bool(main.settings.get_value("hints")) and not ev.get("no_hints", false)
+
+
 func _evening_prop() -> void:
 	# one small thing on the table that says which evening it is
 	var id: String = ev.get("id", "")
@@ -476,6 +488,46 @@ func _evening_prop() -> void:
 					var yy := -10.0 - k * 6.0 - ph * 12.0
 					pts.append(c + Vector2(sx + sin(k * 0.9 + t * 2.0 + i) * 5.0, yy))
 				draw_polyline(pts, Color(K.BLUE, 0.45 * (1.0 - ph)), 3.0, true)
+	elif id == "tue2":
+		# power cut: the kitchen goes dark around one candle
+		var cc := Vector2(392, 392)
+		for i in 6:
+			var rr := 900.0 - i * 120.0
+			draw_circle(cc, rr, Color(K.INK, 0.07))
+		var glow := 1.0 + (sin(t * 7.0) * 0.06 if not main.reduced() else 0.0)
+		draw_circle(cc + Vector2(0, -40), 70 * glow, Color(K.YELLOW, 0.12))
+		draw_circle(cc + Vector2(0, -40), 36 * glow, Color(K.YELLOW, 0.2))
+		var saucer := K.circle_pts(cc + Vector2(0, 14), 40, 10, 24)
+		K.two_ink(self, saucer, K.PAPER, K.BLUE)
+		K.outline(self, saucer, K.BLUE, 2.0)
+		draw_rect(Rect2(cc + Vector2(-9, -30), Vector2(18, 44)), K.PAPER)
+		draw_rect(Rect2(cc + Vector2(-9, -30), Vector2(18, 44)), K.BLUE, false, 2.0)
+		var fl := 1.0 + (sin(t * 11.0) * 0.15 if not main.reduced() else 0.0)
+		var flame := PackedVector2Array([cc + Vector2(0, -30 - 26 * fl), cc + Vector2(7, -38), cc + Vector2(0, -31), cc + Vector2(-7, -38)])
+		draw_colored_polygon(flame, K.YELLOW)
+		draw_polyline(PackedVector2Array([flame[0], flame[1], flame[2], flame[3], flame[0]]), K.PINK, 1.5, true)
+	elif id == "wed2":
+		# Pia's bet, written on a napkin
+		var c := Vector2(392, 380)
+		draw_set_transform(c, 0.12, Vector2.ONE)
+		var nap := Rect2(-62, -40, 124, 80)
+		K.two_ink(self, K.round_rect_pts(nap, 4), K.PAPER, K.PINK)
+		draw_rect(nap, K.BLUE, false, 1.5)
+		draw_string(main.font_hand, Vector2(-56, -12), "Ines wins", HORIZONTAL_ALIGNMENT_CENTER, 112, main.fs(19), K.INK)
+		draw_string(main.font_hand, Vector2(-56, 14), "by A MILE", HORIZONTAL_ALIGNMENT_CENTER, 112, main.fs(19), K.PINK)
+		draw_string(main.font_hand, Vector2(-56, 34), "- P.", HORIZONTAL_ALIGNMENT_RIGHT, 112, main.fs(15), K.INK)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif id == "sun2":
+		# a big dish of lasagne for twelve
+		var c := Vector2(392, 382)
+		var dish := K.round_rect_pts(Rect2(c + Vector2(-70, -26), Vector2(140, 58)), 14)
+		K.two_ink(self, dish, K.BLUE, K.PINK)
+		K.outline(self, dish, K.INK, 2.0)
+		var top := K.round_rect_pts(Rect2(c + Vector2(-60, -22), Vector2(120, 34)), 8)
+		draw_colored_polygon(top, Color("f08a3c"))
+		for i in 6:
+			draw_circle(c + Vector2(-48 + i * 19, -6 + (i % 2) * 6), 5, K.YELLOW)
+		draw_line(c + Vector2(-60, 0), c + Vector2(60, 0), Color("c9452f"), 3.0)
 	elif id == "mon":
 		# her glasses, left behind (she brought the case, not the glasses)
 		var c := Vector2(392, 384)
@@ -545,6 +597,87 @@ func _teo() -> void:
 	for f in [Vector2(-26, 16), Vector2(-20, 20), Vector2(22, 18), Vector2(28, 14)]:
 		draw_circle(c + f, 1.8, K.PINK)
 	draw_string(main.font_hand, c + Vector2(64, -30), "Teo", HORIZONTAL_ALIGNMENT_LEFT, 120, main.fs(22), K.PINK)
+
+
+func _franco() -> void:
+	# Zio Franco, her brother: bald, big moustache, braces
+	var c := Vector2(112, 612) + Vector2(0, sin(t * 1.5) * 1.5)
+	var m := _gmood()
+	var shirt := K.round_rect_pts(Rect2(c + Vector2(-92, 46), Vector2(184, 120)), 46)
+	K.two_ink(self, shirt, K.PAPER, K.BLUE)
+	K.outline(self, shirt, K.BLUE, 2.0)
+	draw_line(c + Vector2(-42, 54), c + Vector2(-50, 120), K.PINK, 8.0)
+	draw_line(c + Vector2(42, 54), c + Vector2(50, 120), K.PINK, 8.0)
+	var head := K.circle_pts(c, 48, 52, 28)
+	K.two_ink(self, head, K.PAPER, K.PINK)
+	K.outline(self, head, K.BLUE, 2.0)
+	# grey tufts above the ears, shiny top
+	draw_circle(c + Vector2(-46, -6), 12, Color("d9d4e6"))
+	draw_circle(c + Vector2(46, -6), 12, Color("d9d4e6"))
+	draw_arc(c + Vector2(-14, -30), 12, PI * 1.1, PI * 1.6, 6, Color(K.PAPER, 0.9), 3.0)
+	var ey := c + Vector2(0, -4)
+	if m == "gasp":
+		draw_circle(ey + Vector2(-17, 0), 6, K.INK)
+		draw_circle(ey + Vector2(17, 0), 6, K.INK)
+	elif m == "grin":
+		draw_arc(ey + Vector2(-17, 2), 6, PI + 0.3, TAU - 0.3, 8, K.INK, 3.0)
+		draw_arc(ey + Vector2(17, 2), 6, PI + 0.3, TAU - 0.3, 8, K.INK, 3.0)
+	else:
+		draw_line(ey + Vector2(-23, 0), ey + Vector2(-11, 1), K.INK, 3.0)  # half asleep
+		draw_line(ey + Vector2(11, 1), ey + Vector2(23, 0), K.INK, 3.0)
+	draw_line(ey + Vector2(-26, -14), ey + Vector2(-8, -12), K.INK, 4.0)
+	draw_line(ey + Vector2(8, -12), ey + Vector2(26, -14), K.INK, 4.0)
+	# the moustache
+	var mo := PackedVector2Array([c + Vector2(-34, 22), c + Vector2(-16, 12), c + Vector2(0, 16), c + Vector2(16, 12), c + Vector2(34, 22), c + Vector2(16, 24), c + Vector2(0, 20), c + Vector2(-16, 24)])
+	K.two_ink(self, mo, Color("d9d4e6"), K.BLUE)
+	K.outline(self, mo, K.BLUE, 1.5)
+	if m == "gasp":
+		draw_circle(c + Vector2(0, 32), 6, K.INK)
+	draw_string(main.font_hand, c + Vector2(64, -30), "Zio Franco", HORIZONTAL_ALIGNMENT_LEFT, 130, main.fs(20), K.PINK)
+
+
+func _carla() -> void:
+	# Zia Carla, the accountant: neat bob, red glasses, pencil behind the ear, ledger
+	var c := Vector2(112, 612) + Vector2(0, sin(t * 1.4) * 1.5)
+	var m := _gmood()
+	var jacket := K.round_rect_pts(Rect2(c + Vector2(-90, 46), Vector2(180, 120)), 40)
+	K.two_ink(self, jacket, K.PURPLE, K.PINK)
+	K.outline(self, jacket, K.INK, 2.0)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 46), c + Vector2(0, 80), c + Vector2(20, 46)]), K.PAPER)
+	# bob
+	var bob := K.round_rect_pts(Rect2(c + Vector2(-60, -60), Vector2(120, 100)), 40)
+	K.two_ink(self, bob, K.INK, K.PINK)
+	var head := K.circle_pts(c + Vector2(0, 4), 44, 48, 28)
+	K.two_ink(self, head, K.PAPER, K.PINK)
+	K.outline(self, head, K.BLUE, 2.0)
+	draw_colored_polygon(K.circle_pts(c + Vector2(6, -34), 50, 18, 16, PI, TAU), K.INK)
+	# pencil behind the ear
+	draw_line(c + Vector2(40, -30), c + Vector2(64, 14), K.YELLOW, 6.0)
+	draw_line(c + Vector2(62, 10), c + Vector2(66, 18), K.INK, 3.0)
+	var ey := c + Vector2(0, 4)
+	for sx in [-17.0, 17.0]:
+		draw_rect(Rect2(ey + Vector2(sx - 12, -9), Vector2(24, 18)), Color("e0413a"), false, 3.0)
+		if m == "gasp":
+			draw_circle(ey + Vector2(sx, 0), 4.5, K.INK)
+		elif m == "grin":
+			draw_arc(ey + Vector2(sx, 3), 5, PI + 0.3, TAU - 0.3, 8, K.INK, 2.5)
+		else:
+			draw_circle(ey + Vector2(sx + 3, 2), 3.5, K.INK)  # looking down at the ledger
+	draw_line(ey + Vector2(-5, -2), ey + Vector2(5, -2), Color("e0413a"), 2.5)
+	if m == "gasp":
+		draw_circle(c + Vector2(0, 30), 6, K.INK)
+	elif m == "grin":
+		draw_colored_polygon(K.circle_pts(c + Vector2(0, 26), 12, 7, 12, 0.0, PI), K.PINK)
+	else:
+		draw_line(c + Vector2(-8, 29), c + Vector2(8, 29), K.PINK, 4.0)
+	# ledger
+	var led := Rect2(c + Vector2(46, 56), Vector2(60, 70))
+	draw_rect(led, K.BLUE)
+	draw_rect(led.grow(-5), K.PAPER)
+	for i in 5:
+		draw_line(led.position + Vector2(10, 14 + i * 11), led.position + Vector2(50, 14 + i * 11), Color(K.INK, 0.5), 1.2)
+	draw_line(led.position + Vector2(30, 8), led.position + Vector2(30, 64), Color(K.PINK, 0.8), 1.2)
+	draw_string(main.font_hand, c + Vector2(64, -30), "Zia Carla", HORIZONTAL_ALIGNMENT_LEFT, 130, main.fs(20), K.PINK)
 
 
 func _pia() -> void:
@@ -617,7 +750,7 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 	draw_string(bold, Vector2(r.end.x - 118, y + 2), str(g.score[R.ME]), HORIZONTAL_ALIGNMENT_RIGHT, 100, mini(main.fs(28), 34), K.BLUE)
 	y += 26
 	var perfect_max: int = ev.get("perfect_max", 68)
-	draw_multiline_string(body, Vector2(x, y), "Goal: she ends with 61 to %d." % perfect_max, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, mini(main.fs(15), 18), 2, K.INK)
+	draw_multiline_string(body, Vector2(x, y), "Goal: she ends with %d to %d." % [int(ev.get("perfect_min", 61)), perfect_max], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, mini(main.fs(15), 18), 2, K.INK)
 	if main.fs(15) > 16:
 		y += 20
 	y += 36
@@ -653,7 +786,9 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 	draw_string(title, Vector2(x, y), "%s  %d%%" % [words[tier], int(g.suspicion)], HORIZONTAL_ALIGNMENT_LEFT, -1, main.fs(20), K.PINK if tier >= 2 else K.BLUE)
 	y += 34
 	# hint for the hovered card
-	if main.settings.get_value("hints") and hover >= 0 and _my_turn() and hover < g.hands[R.ME].size():
+	if not _hints_on() and ev.get("no_hints", false):
+		draw_multiline_string(body, Vector2(x, y), "Candlelight only. No hints tonight: trust your memory.", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, mini(main.fs(15), 18), 3, Color(K.INK, 0.7))
+	if _hints_on() and hover >= 0 and _my_turn() and hover < g.hands[R.ME].size():
 		var c: int = g.hands[R.ME][hover]
 		var hint := R.card_name(c)
 		var lines: Array = [hint]
@@ -667,7 +802,7 @@ func _panel(body: Font, bold: Font, title: Font) -> void:
 		for ln in lines:
 			draw_string(body, Vector2(x, y), ln, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(16), K.INK)
 			y += 24
-	elif _my_turn():
+	elif _my_turn() and not ev.get("no_hints", false):
 		draw_string(body, Vector2(x, y), "Hover a card (or press 1-3) to see what it does.", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, main.fs(15), Color(K.INK, 0.7))
 	# the previous trick, at the foot of the panel
 	if not last_rec.is_empty():

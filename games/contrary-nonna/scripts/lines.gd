@@ -9,6 +9,13 @@ const INTRO := {
 	"fri": "My hands are a bit stiff tonight. Don't you dare go easy on me.",
 	"sat": "Pia! Sit, sit. Watch how it's done. My grandchild is very good, you'll see. But I'm better.",
 	"sun": "Eighty-one years old and still undefeated in this kitchen. Mostly. Deal.",
+	"mon2": "Franco, if you start the story about the donkey again, you're going home. Deal, tesoro.",
+	"tue2": "The whole street is dark. Good. Cards are better by candlelight. Your grandfather proposed by candlelight. Deal.",
+	"wed2": "I told Pia I'd win by a mile tonight. A mile, tesoro. Don't make me a liar.",
+	"thu2": "Somebody told me you were going easy on me last week. Somebody is a liar, I hope. Deal.",
+	"fri2": "Carla is keeping score, so nobody can say anything afterwards. Carla, sharpen the pencil.",
+	"sat2": "Teo says you cheated last time. I said nobody cheats in my kitchen except me. Deal.",
+	"sun2": "Twelve at the table, eleven watching. Good. Let them see how it's done.",
 }
 
 const SHE_TAKES_BIG := [
@@ -184,6 +191,12 @@ const GUESTS := {
 		["nonna", "Is that a King or a Knight? ...It's a King. I knew that."],
 	],
 }
+const GASP := {
+	"teo": ["Nonna! NONNA. Did you see that?", "That was an Ace. I'm just saying it was an Ace.", "Unbelievable. Un-be-lievable."],
+	"franco": ["Ehh! In 1974 a man got thrown out of a bar for less.", "Ines, they gave you that. Gave it!", "Hm. Hmmmm. I'm only saying hm."],
+	"carla": ["I'm writing that down. With a little star next to it.", "Interesting. Very interesting. Column B.", "Mamma, check the numbers. Please check the numbers."],
+}
+
 const PIA_GASP := [
 	"Madonna! Did you see that card, Ines?",
 	"I'm writing that down. Underlined.",
@@ -191,5 +204,38 @@ const PIA_GASP := [
 	"Ines, check your purse. Something is fishy.",
 	"Oh, how generous. Very, very generous.",
 ]
+
+const GUESTS_2 := {
+	"mon2": [
+		["franco", "Did I ever tell you about the donkey? It was 1971, the donkey was called Garibaldi..."],
+		["nonna", "Franco. The donkey died in 1972. We know. Play."],
+		["franco", "Your nonna cheated at Briscola in 1958. I have witnesses. Dead ones, but witnesses."],
+		["franco", "In my day we played for chickens. Real ones."],
+		["nonna", "Franco lost three chickens to me in one night. He's still upset."],
+	],
+	"wed2": [
+		["pia", "A mile, she said. I'm counting, Ines. I'm counting."],
+		["nonna", "Pia, you'll pay me in biscotti. The good ones, not the dry ones."],
+		["pia", "If she wins by a mile, I do her ironing for a month. Lose by a mile, tesoro. Please."],
+	],
+	"fri2": [
+		["carla", "Running total: Mamma is ahead. As expected. Noted."],
+		["carla", "I do taxes all day, and this is still the most stressful table I sit at."],
+		["nonna", "Carla, stop underlining things. It makes me nervous."],
+		["carla", "For the record, I always let her win too. She knows. We don't talk about it."],
+	],
+	"sat2": [
+		["teo", "I'm watching every card. Every. Single. Card."],
+		["teo", "I brought a notebook this time. Carla lent it to me."],
+		["nonna", "Teo, if you keep staring, I'll make you wash the pots."],
+		["teo", "Last week I was ten points from proving it. Ten points."],
+	],
+	"sun2": [
+		["carla", "Twelve people, one tablecloth, and Mamma still wants the good chair."],
+		["nonna", "Somebody pass the bread to Franco before he starts the donkey story."],
+		["carla", "Zio Franco is asleep. Teo is filming. This is a normal Sunday."],
+		["nonna", "Look at them all watching. Don't you dare play badly in front of the family."],
+	],
+}
 
 const NAMES := {"nonna": "", "teo": "Teo: ", "pia": "Pia: "}

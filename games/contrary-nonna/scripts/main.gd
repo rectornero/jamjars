@@ -13,7 +13,7 @@ const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const TableScene := preload("res://scripts/table.gd")
 const SAVE_PATH := "user://contrary_nonna.json"
-const VERSION := "0.4.3"
+const VERSION := "0.5"
 
 var font_title: Font = preload("res://assets/fonts/BagelFatOne-Regular.ttf")
 var font_body: Font = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
@@ -36,6 +36,7 @@ var _players: Array = []
 var _theme: Theme
 var _music: AudioStreamPlayer
 var _result_t0 := 0
+var _week_tab := 0
 
 
 func _ready() -> void:
@@ -313,16 +314,21 @@ func _week() -> void:
 	var top := Label.new()
 	_ui.add_child(top)
 	top.position = Vector2(60, 30)
-	top.text = "A week at Nonna's"
+	var wk: Array = E.WEEKS[_week_tab]
+	top.text = "A week at Nonna's" if _week_tab == 0 else "Week two: the family hears"
 	top.add_theme_font_override("font", font_title)
 	top.add_theme_font_size_override("font_size", fs(48))
 	top.add_theme_color_override("font_color", K.BLUE)
 	var perfect_count := 0
-	for e0 in E.EVENINGS:
+	for e0 in wk:
 		if save.week.get(e0.id, "") == "perfect":
 			perfect_count += 1
 	var sub_txt := "Every evening is open. Pick one. Your best result is stamped on its card.  Perfect evenings: %d of 7." % perfect_count
-	if perfect_count == 7:
+	if _week_tab == 1:
+		sub_txt = "Word got around. Relatives drop by, the lights go out, and Pia has a bet on.  Perfect evenings: %d of 7." % perfect_count
+	if perfect_count == 7 and _week_tab == 1:
+		sub_txt = "A PERFECT SECOND WEEK. The family now calls you 'the diplomat'. Nobody knows why. Nonna doesn't ask."
+	elif perfect_count == 7:
 		sub_txt = "A PERFECT WEEK. She's telling the whole street, and the street is telling the next street."
 	var sub := _lbl(_ui, sub_txt, 18, font_bold, K.PINK if perfect_count == 7 else K.INK)
 	sub.position = Vector2(64, 100)
@@ -333,7 +339,7 @@ func _week() -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	_ui.add_child(grid)
-	for ev in E.EVENINGS:
+	for ev in wk:
 		var p := PanelContainer.new()
 		p.custom_minimum_size = Vector2(277, 236)
 		grid.add_child(p)
@@ -351,6 +357,13 @@ func _week() -> void:
 	var back := VBoxContainer.new()
 	grid.add_child(back)
 	back.add_theme_constant_override("separation", 10)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	back.add_child(tabs)
+	var b1 := _btn(tabs, ("> " if _week_tab == 0 else "") + "Week one", func(): _week_tab = 0; show_screen("week"), 16, 96)
+	var b2 := _btn(tabs, ("> " if _week_tab == 1 else "") + "Week two", func(): _week_tab = 1; show_screen("week"), 16, 96)
+	b1.disabled = _week_tab == 0
+	b2.disabled = _week_tab == 1
 	_btn(back, "Back", func(): show_screen("title"), 20, 200)
 	_btn(back, "Biscuit Tin", func(): show_screen("tin"), 20, 200)
 	_lbl(back, "Biscuits: %d" % gacha.balance("biscuits"), 18, font_bold)
@@ -561,7 +574,8 @@ func _tin() -> void:
 	panel.setup(gacha, settings, {}, names, th)
 	_ui.add_child(panel)
 	panel.closed.connect(func(): _save(); show_screen("title"))
-	gacha.changed.connect(_save)
+	if not gacha.changed.is_connected(_save):
+		gacha.changed.connect(_save)
 	# this jar calls the collection "The Cupboard", not the Fence
 	await get_tree().process_frame
 	for n in panel.find_children("*", "Label", true, false):

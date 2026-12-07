@@ -44,6 +44,8 @@ var history: Array = []       # [{lead, follow, leader, winner, points, delta}]
 var attention := 1.0          # multiplies eyebrow gains
 var mistake := 0.15           # chance Nonna plays a random legal card
 var watcher := 1.0            # extra multiplier on "gift" plays (cousin Teo can see your hand)
+var relief := WIN_RELIEF      # how much taking a trick yourself calms her
+var forget := TRICK_RELIEF    # how much she forgets every trick
 
 
 static func suit_of(c: int) -> int:
@@ -78,6 +80,8 @@ func setup(seed_value: int, ev: Dictionary = {}) -> void:
 	attention = ev.get("attention", 1.0)
 	mistake = ev.get("mistake", 0.15)
 	watcher = ev.get("watcher", 1.0)
+	relief = ev.get("relief", WIN_RELIEF)
+	forget = ev.get("forget", TRICK_RELIEF)
 	deck = range(40)
 	for i in range(deck.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -87,8 +91,8 @@ func setup(seed_value: int, ev: Dictionary = {}) -> void:
 	score = [0, 0]
 	table = []
 	trick_no = 0
-	suspicion = 0.0
-	peak = 0.0
+	suspicion = float(ev.get("start_eyebrow", 0.0))
+	peak = suspicion
 	caught = false
 	history = []
 	for _i in 3:
@@ -290,9 +294,9 @@ func _finish_trick() -> Dictionary:
 	score[winner] += pts
 	piles[winner].append(lead); piles[winner].append(follow)
 	if winner == ME:
-		suspicion -= WIN_RELIEF
-		last_delta -= WIN_RELIEF
-	suspicion = clampf(suspicion - TRICK_RELIEF, 0.0, CAUGHT_AT)
+		suspicion -= relief
+		last_delta -= relief
+	suspicion = clampf(suspicion - forget, 0.0, CAUGHT_AT)
 	peak = maxf(peak, suspicion)
 	if suspicion >= CAUGHT_AT:
 		caught = true
@@ -329,13 +333,14 @@ func verdict(ev: Dictionary = {}) -> Dictionary:
 	var her: int = score[NONNA]
 	var mine: int = score[ME]
 	var perfect_max: int = ev.get("perfect_max", 68)
+	var perfect_min: int = ev.get("perfect_min", 61)
 	if caught:
 		return {"id": "caught", "stamp": "CAUGHT", "biscuits": 1, "why": "she caught you letting her win"}
 	if mine > her:
 		return {"id": "won", "stamp": "YOU WON", "biscuits": 2, "why": "you won %d to %d" % [mine, her]}
 	if mine == her:
 		return {"id": "draw", "stamp": "A DRAW", "biscuits": 5, "why": "60 all"}
-	if her <= perfect_max:
+	if her >= perfect_min and her <= perfect_max:
 		return {"id": "perfect", "stamp": "PERFECT EVENING", "biscuits": 10, "why": "she won %d to %d, by a whisker" % [her, mine]}
 	if her <= 80:
 		return {"id": "lovely", "stamp": "LOVELY EVENING", "biscuits": 7, "why": "she won %d to %d" % [her, mine]}

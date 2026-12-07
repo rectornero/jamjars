@@ -16,7 +16,7 @@ func _init() -> void:
 	var skill := float(args.skill)
 	var t0 := Time.get_ticks_msec()
 	var all_b := 0
-	for ev in E.EVENINGS:
+	for ev in E.all():
 		var tally := {}
 		var biscuits := 0
 		var peak := 0.0
@@ -36,5 +36,5 @@ func _init() -> void:
 			line += " %s %3d%%" % [k, int(100.0 * tally.get(k, 0) / n)]
 		line += "  biscuits/ev %.1f  peak %.0f" % [float(biscuits) / n, peak / n]
 		print(line)
-	print("avg biscuits per evening %.2f; %d evenings in %d ms" % [float(all_b) / (n * E.EVENINGS.size()), n * E.EVENINGS.size(), Time.get_ticks_msec() - t0])
+	print("avg biscuits per evening %.2f; %d evenings in %d ms" % [float(all_b) / (n * E.all().size()), n * E.all().size(), Time.get_ticks_msec() - t0])
 	quit()

@@ -77,6 +77,25 @@ func _run() -> void:
 		main.show_screen("table", E.EVENINGS[idx])
 		await create_timer(0.3).timeout
 		await _snap("table-" + E.EVENINGS[idx].id)
+	main._week_tab = 1
+	main.show_screen("week")
+	await _snap("week-two")
+	main._week_tab = 0
+	for idx in [0, 1, 2, 4, 6]:
+		main.show_screen("table", E.WEEK_TWO[idx])
+		var tb2 = main._table
+		for k in 20:
+			if tb2.g.trick_no >= 2 and tb2.g.to_play() == R.ME and not tb2.busy:
+				break
+			if tb2.g.to_play() == R.ME and not tb2.busy:
+				tb2._click_play(B.choose(tb2.g))
+			await create_timer(0.12).timeout
+		if idx in [0, 4]:
+			var gl: Array = tb2.L.GUESTS_2[E.WEEK_TWO[idx].id][0]
+			tb2._say(gl[1], gl[0])
+			tb2._guest_react("gasp" if idx == 4 else "")
+		tb2.hover = 0
+		await _snap("table-" + E.WEEK_TWO[idx].id)
 	var keep: Dictionary = main.save.week.duplicate()
 	for e0 in E.EVENINGS:
 		main.save.week[e0.id] = "perfect"
