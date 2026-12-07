@@ -13,6 +13,8 @@ func _wait(t: float) -> void:
 func _run() -> void:
 	await process_frame
 	await _wait(3.0)
+	main._start_day(3)
+	await _wait(3.0)
 	main._watch()
 	while main.screen != "evening":
 		await _wait(0.2)
