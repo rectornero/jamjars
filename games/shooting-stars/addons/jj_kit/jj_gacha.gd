@@ -183,6 +183,8 @@ func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 
 ## Take one item directly, no chance involved.
 func take(item_id: String, currency: String) -> bool:
+	if greenhouse or owned.has(item_id):
+		return false  # already yours: never charge for it again
 	if not _pay(currency, take_price(item_id, currency)):
 		return false
 	_grant(item_id, "taken", item(item_id).banner)
@@ -265,12 +267,36 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
-	resources = d.get("resources", {}).duplicate()
-	owned = d.get("owned", {}).duplicate(true)
-	greenhouse = bool(d.get("greenhouse", false))
-	gag_seen = d.get("gag_seen", {}).duplicate()
-	pulls_total = int(d.get("pulls_total", 0))
-	if d.has("rng_seed"):
-		rng.seed = int(d.rng_seed)
-		rng.state = int(d.rng_state)
+	# Saves can be partial or hand-edited: keep what is well-formed, default the rest.
+	resources = {}
+	var res = d.get("resources", {})
+	if res is Dictionary:
+		for c in res:
+			var v = res[c]
+			if (v is float or v is int or (v is String and v.is_valid_int())) and c != LUMENS:
+				resources[str(c)] = maxi(0, int(v))
+	owned = {}
+	var own = d.get("owned", {})
+	if own is Dictionary:
+		for id in own:
+			if item(str(id)).is_empty():
+				continue  # an item this jar no longer has
+			var o = own[id]
+			var e := {"count": 1, "source": "pulled", "first_banner": item(str(id)).banner}
+			if o is Dictionary:
+				if o.get("count") is float or o.get("count") is int: e.count = maxi(1, int(o.count))
+				if o.get("source") is String: e.source = o.source
+				if o.get("first_banner") is String: e.first_banner = o.first_banner
+			elif o is float or o is int:
+				e.count = maxi(1, int(o))
+			owned[str(id)] = e
+	greenhouse = d.get("greenhouse", false) == true
+	gag_seen = d.get("gag_seen", {}).duplicate() if d.get("gag_seen", {}) is Dictionary else {}
+	var pt = d.get("pulls_total", 0)
+	pulls_total = maxi(0, int(pt)) if (pt is float or pt is int) else 0
+	var rs = d.get("rng_seed", null); var rst = d.get("rng_state", null)
+	var is_int := func(v): return v is int or v is float or (v is String and v.is_valid_int())
+	if is_int.call(rs) and is_int.call(rst):
+		rng.seed = int(rs)
+		rng.state = int(rst)
 	changed.emit()

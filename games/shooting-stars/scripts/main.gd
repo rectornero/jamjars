@@ -67,22 +67,88 @@ func _ready() -> void:
 # ---------------------------------------------------------------- save and gacha
 
 func _load_save() -> void:
-	save = {"gacha": {}, "gear": [], "cleared": [], "gentle": false, "sel": sel, "earned_total": 0, "sorties": 0}
-	if FileAccess.file_exists(SAVE):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-		if d is Dictionary:
-			save.merge(d, true)
+	save = {"gacha": {}, "gear": [], "cleared": [], "gentle": false, "sel": sel.duplicate(true), "earned_total": 0, "sorties": 0, "best": {}}
+	# A save cut short (crash or power loss mid-write) leaves the last whole one in SAVE; the .tmp is only a fallback.
+	var d = _read_json(SAVE)
+	if not d is Dictionary:
+		d = _read_json(SAVE + ".tmp")
+	if d is Dictionary:
+		_clean_save(d)
+		save.merge(d, true)
 	sel = save.sel
-	sel.gear = Array(sel.get("gear", []))
-	sel.stage = int(sel.get("stage", 0))
+
+
+## Parse a save file without logging an engine error when it is empty or corrupt.
+func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(path)) != OK:
+		return null
+	return j.data
+
+
+## Keep only well-formed fields of a loaded save; anything missing or of the wrong type falls back to the defaults.
+func _clean_save(d: Dictionary) -> void:
+	for k in ["gacha", "best"]:
+		if d.has(k) and not d[k] is Dictionary: d.erase(k)
+	for k in ["earned_total", "sorties"]:
+		if d.has(k): d[k] = maxi(0, int(d[k])) if (d[k] is float or d[k] is int) else 0
+	if d.has("gentle") and not d.gentle is bool: d.erase("gentle")
+	if d.has("seed") and not ((d.seed is float or d.seed is int) and int(d.seed) > 0): d.erase("seed")
+	d["gear"] = _str_list(d.get("gear", []), D.GEAR)
+	var stage_ids := {}
+	for st in D.STAGES: stage_ids[st.id] = true
+	d["cleared"] = _str_list(d.get("cleared", []), stage_ids)
+	var best := {}
+	for id in d.get("best", {}):
+		var b = d.best[id]
+		if stage_ids.has(id) and b is Dictionary and D.SHIPS.has(str(b.get("ship", ""))) and D.PILOTS.has(str(b.get("pilot", ""))) \
+				and _num(b.get("hits")) and _num(b.get("time")):
+			best[id] = {"hits": int(b.hits), "time": float(b.time), "ship": str(b.ship), "pilot": str(b.pilot)}
+			if b.has("bosses"): best[id]["bosses"] = int(b.bosses) if _num(b.bosses) else 0
+	d["best"] = best
+	var s: Dictionary = d.get("sel") if d.get("sel") is Dictionary else {}
+	var ns := {"ship": "contrary", "pilot": "nero", "gear": [], "stage": 0}
+	if D.SHIPS.has(str(s.get("ship", ""))): ns.ship = str(s.ship)
+	if D.PILOTS.has(str(s.get("pilot", ""))): ns.pilot = str(s.pilot)
+	ns.gear = _str_list(s.get("gear", []), D.GEAR).slice(0, 2)
+	if _num(s.get("stage")): ns.stage = clampi(int(s.stage), 0, D.STAGES.size() - 1)
+	d["sel"] = ns
+
+
+func _num(v) -> bool:
+	return v is float or v is int
+
+
+## Distinct strings from v that are keys of known, in order; anything else is dropped.
+func _str_list(v, known: Dictionary) -> Array:
+	var out := []
+	if v is Array:
+		for x in v:
+			if x is String and known.has(x) and not out.has(x):
+				out.append(x)
+	return out
 
 
 func _write_save() -> void:
 	save.gacha = gacha.to_dict()
 	save.sel = sel
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	# Write the whole save to a side file, then swap it in, so a crash mid-write never leaves half a save.
+	var tmp := SAVE + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if not f:
+		return
+	f.store_string(JSON.stringify(save))
+	f.close()
+	var dir := DirAccess.open("user://")
+	if dir and dir.rename(tmp.get_file(), SAVE.get_file()) == OK:
+		return
+	# Rename refused (some file systems): fall back to a direct write; the .tmp stays as a whole copy.
+	f = FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(save))
+		f.close()
 
 
 func _setup_gacha() -> void:
@@ -263,8 +329,8 @@ func _title() -> void:
 	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	root.add_child(big)
-	var tw := big.create_tween().set_loops()
 	if not settings.get_value("reduce_motion"):
+		var tw := big.create_tween().set_loops()
 		tw.tween_property(big, "position:y", 236.0, 2.0).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(big, "position:y", 250.0, 2.0).set_trans(Tween.TRANS_SINE)
 	var v := VBoxContainer.new()
@@ -645,7 +711,8 @@ func _rescue() -> void:
 	var panel = Panel_.new()
 	panel.setup(gacha, settings, {}, {D.SPARK: "Terasparks", "lumens": "Lumens"}, theme_d)
 	panel.closed.connect(func(): _write_save(); _hangar())
-	gacha.changed.connect(_write_save)
+	if not gacha.changed.is_connected(_write_save):
+		gacha.changed.connect(_write_save)
 	root.add_child(panel)
 
 

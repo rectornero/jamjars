@@ -22,3 +22,4 @@
 - 2026-12-07 17:24 UTC, v0.19: six more general cards (61 total). Final build of the day.
 - 2026-12-07 17:28 UTC, v0.20: QA fixes (parcel burst, frame-rate-proof fire, right-click, pad, pick delay, focus delay, Starfall laps, text-size route bar, Rate-Up/Form 7-B balance), version in footer.
 - 2026-12-07 17:50 UTC, v0.21: three enemy formations (Swarm Wall, Dog Vee, Skate Ring), Big Bullets and Bulwark cards (63). Stopped here for the day.
+- 2026-12-07 18:21 UTC, after v0.21 (branch hob2td, not built): Take never charges for an owned ship; partial, mistyped and torn saves load safely; Take buttons show price + icon so nothing clips; title and Rescue Call log noise gone. New tests: save_test, fence_shot, fixes_test.

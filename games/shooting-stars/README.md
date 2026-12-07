@@ -13,5 +13,8 @@ Stages: Harbour Lights, Survey Lane, Gold on the Water, The Shine, The Long Way 
 - Screens: `xvfb-run godot --path . -s tests/shot.gd` (PNGs in /tmp/ss-shots; SS_STAGE, SS_SHIP, SS_PILOT pick the sortie, SS_NAP=1 adds a sleeping-star shot, SS_ONLY_MENUS=1 stops after the menus)
 - Endless boss rotation: `godot --headless --path . -s tests/endless_test.gd`
 - Result screen: `xvfb-run godot --path . -s tests/result_shot.gd`
+- Saves (partial, mistyped, corrupt, torn): `godot --headless --path . -s tests/save_test.gd -- case=<name>` (no case lists them; run each)
+- Take buttons at every text size: `xvfb-run godot --path . -s tests/fence_shot.gd`
+- Post-v0.21 fixes: `godot --headless --path . -s tests/fixes_test.gd`
 
 Decisions: DECISIONS.md. Licences: LICENSES.md and CREDITS.txt.
