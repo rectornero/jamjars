@@ -1,0 +1,292 @@
+extends Control
+## One thing you can choose on the evening page, drawn as an object from that person's life:
+## chalk on Clem's board, a bread tag in Delia's bakery, a scorched page in Charlotte's spell room,
+## a strip of wrap tape on Mara's training deck. Mouse, keyboard and number keys all work.
+## Owner: the warm UI thread.
+
+signal pressed
+signal hover_changed(on: bool)
+
+var kind := ""                 # go, help, rest, mini, night, wear, back, list
+var key := ""                  # place id or outfit id
+var title := ""
+var over := ""                 # small word above the title ("HELP", "REST", ...)
+var note := ""                 # small word after it ("favourite")
+var card_a := ""               # what the card says while this is under the pointer
+var card_b := ""
+var voice := false             # card_a is the person speaking
+var style := "chalk"           # chalk, tag, page, tape, chip, plain
+var pal: Dictionary = {}       # paper, ink, accent, dim, light
+var f_main: Font
+var f_small: Font
+var size_main := 22
+var size_small := 12
+var tilt := 0.0
+var blocked := false           # still focusable: choosing it only tells you why not
+var lit := 0.0                 # 0..1 warm glow (the night, when it is open)
+var boxed := false
+var num := 0
+var show_num := false
+var string_to := Vector2.INF   # tags: where the string is tied, in this control's coordinates
+var drift := Callable()        # optional: returns a Vector2 offset each frame (things that swing)
+var contrast := false
+var reduced := false
+
+var _h := 0.0
+var _on := false
+var _down := false
+var _shake := 0.0
+var _home := Vector2.INF
+var _seed := 0
+
+
+func _init() -> void:
+	focus_mode = Control.FOCUS_ALL
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+func _ready() -> void:
+	_seed = hash(kind + key + title) % 1000
+	mouse_entered.connect(func(): _set_on(true))
+	mouse_exited.connect(func():
+		_down = false
+		_set_on(has_focus()))
+	focus_entered.connect(func(): _set_on(true))
+	focus_exited.connect(func(): _set_on(false))
+
+
+func c(k: String, fallback := "#ffffff") -> Color:
+	return Color(String(pal.get(k, fallback)))
+
+
+func _set_on(v: bool) -> void:
+	if v == _on:
+		return
+	_on = v
+	hover_changed.emit(v)
+
+
+func is_on() -> bool:
+	return _on
+
+
+## Choose it (also what the number keys call).
+func choose() -> void:
+	if blocked:
+		_shake = 1.0
+	pressed.emit()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_down = true
+		elif _down:
+			_down = false
+			if Rect2(Vector2.ZERO, size).has_point(e.position):
+				choose()
+		accept_event()
+	elif e.is_action_pressed("ui_accept"):
+		choose()
+		accept_event()
+
+
+func _process(delta: float) -> void:
+	var target := 1.0 if _on else 0.0
+	_h = target if reduced else lerpf(_h, target, clampf(delta * 9.0, 0.0, 1.0))
+	_shake = maxf(0.0, _shake - delta * 2.6)
+	if drift.is_valid():
+		if _home == Vector2.INF:
+			_home = position
+		position = _home + (drift.call() as Vector2)
+	queue_redraw()
+
+
+## The smallest box these words fit in at their own size. The hub grows a slot to this when a name is long.
+func wanted() -> Vector2:
+	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "chip": 12.0, "plain": 6.0}.get(style, 10.0)
+	if style == "chalk" and boxed:
+		pad = 14.0
+	var w := f_main.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_main).x
+	if note != "":
+		w += 10.0 + f_small.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small).x
+	if over != "":
+		w = maxf(w, f_small.get_string_size(over, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small).x)
+	var hh := f_main.get_height(size_main) + ((size_small + 3.0) if over != "" else 0.0)
+	return Vector2(w + pad * 2.0 + 6.0, hh + 8.0)
+
+
+func _fit(f: Font, s: String, want: int, room_w: float, least := 11) -> int:
+	var sz := want
+	while sz > least and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > room_w:
+		sz -= 1
+	return sz
+
+
+func _draw() -> void:
+	var hs := size * 0.5
+	var wob := 0.0 if reduced else sin(_shake * 22.0) * 0.035 * _shake
+	draw_set_transform(hs, tilt + wob, Vector2.ONE)
+	match style:
+		"tag": _tag(hs)
+		"page": _page(hs)
+		"tape": _tape(hs)
+		"chip": _chip(hs)
+		"plain": _plain(hs)
+		_: _chalk(hs)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Small word, title and note, left-aligned inside a box of half-size `hs` around the origin.
+func _words(hs: Vector2, ink: Color, pad := 12.0, centre := false) -> void:
+	var a := 0.5 if blocked else 1.0
+	var w := hs.x * 2.0 - pad * 2.0
+	var x := -hs.x + pad
+	var has_over := over != ""
+	var sz := _fit(f_main, title, size_main, w - (18.0 if show_num and num > 0 else 0.0))
+	var asc := f_main.get_ascent(sz)
+	var body_h := f_main.get_height(sz) + ((size_small + 3.0) if has_over else 0.0)
+	var y := -body_h * 0.5
+	if has_over:
+		draw_string(f_small, Vector2(x, y + f_small.get_ascent(size_small)), over, HORIZONTAL_ALIGNMENT_CENTER if centre else HORIZONTAL_ALIGNMENT_LEFT, w, size_small, Color(ink, 0.72 * a))
+		y += size_small + 3.0
+	draw_string(f_main, Vector2(x, y + asc), title, HORIZONTAL_ALIGNMENT_CENTER if centre else HORIZONTAL_ALIGNMENT_LEFT, w, sz, Color(ink, a))
+	if note != "":
+		var tw := f_main.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+		var nw := f_small.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small).x
+		if not centre and tw + 10.0 + nw <= w + 1.0:
+			draw_string(f_small, Vector2(x + tw + 10.0, y + asc), note, HORIZONTAL_ALIGNMENT_LEFT, -1, size_small, Color(c("note", c("accent", "#e0a03a").to_html()), a))
+		elif not centre:      # no room for the word: a small mark in the corner says the same
+			draw_circle(Vector2(hs.x - pad - 2.0, -hs.y + pad * 0.5 + 6.0), 4.0, Color(c("note", c("accent", "#e0a03a").to_html()), a))
+	if show_num and num > 0 and num <= 9:
+		draw_string(f_small, Vector2(hs.x - pad - 8.0, -hs.y + size_small + 4.0), str(num), HORIZONTAL_ALIGNMENT_LEFT, -1, size_small, Color(ink, 0.55))
+
+
+func _focus_ring(hs: Vector2, colr: Color) -> void:
+	if has_focus() or (contrast and _on):
+		draw_rect(Rect2(-hs - Vector2(3, 3), hs * 2.0 + Vector2(6, 6)), colr, false, 2.0)
+
+
+func _chalk(hs: Vector2) -> void:
+	var chalk := c("ink", "#ece6da")
+	if boxed:
+		if lit > 0.01:
+			draw_rect(Rect2(-hs, hs * 2.0), Color(c("light", "#e8a54b"), 0.10 + 0.14 * lit))
+		var k := Color(chalk, 0.5 + 0.4 * maxf(_h, lit))
+		draw_line(Vector2(-hs.x - 4, -hs.y), Vector2(hs.x + 3, -hs.y + 1), k, 2.0, true)
+		draw_line(Vector2(hs.x, -hs.y - 3), Vector2(hs.x - 1, hs.y + 4), k, 2.0, true)
+		draw_line(Vector2(hs.x + 4, hs.y), Vector2(-hs.x - 2, hs.y - 1), k, 2.0, true)
+		draw_line(Vector2(-hs.x, hs.y + 3), Vector2(-hs.x + 1, -hs.y - 4), k, 2.0, true)
+	_words(hs, chalk, 14.0 if boxed else 8.0)
+	if _h > 0.02:   # a chalk underline that grows from the left
+		var w := (hs.x * 2.0 - 16.0) * _h
+		draw_line(Vector2(-hs.x + 8, hs.y - 4), Vector2(-hs.x + 8 + w, hs.y - 5), Color(c("accent", "#e8a54b"), 0.9), 2.0, true)
+	_focus_ring(hs, Color(chalk, 0.8))
+
+
+func _tag(hs: Vector2) -> void:
+	var paper := c("paper", "#c9a878")
+	if blocked:
+		paper = paper.darkened(0.25)
+	var lift := Vector2(0, -3.0 * _h)
+	if string_to != Vector2.INF:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_line(string_to, size * 0.5 + Vector2(-hs.x + 14, 0).rotated(tilt) + lift, Color(c("dim", "#8a7a66"), 0.9), 1.5, true)
+		draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	var pts := PackedVector2Array([Vector2(-hs.x + 16, -hs.y), Vector2(hs.x, -hs.y), Vector2(hs.x, hs.y), Vector2(-hs.x + 16, hs.y), Vector2(-hs.x, 0)])
+	var sh := PackedVector2Array()
+	var up := PackedVector2Array()
+	for p in pts:
+		sh.append(p + Vector2(2, 3 + 4.0 * _h))
+		up.append(p + lift)
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.35))
+	draw_colored_polygon(up, paper.lerp(c("light", "#f0934a"), 0.22 * lit))
+	draw_circle(Vector2(-hs.x + 14, 0) + lift, 3.5, c("shadow", "#151923"))
+	up.append(up[0])
+	draw_polyline(up, Color(c("ink", "#3a2a20"), 0.35 + 0.5 * _h), 1.5, true)
+	draw_set_transform(size * 0.5 + lift, tilt, Vector2.ONE)
+	_words(Vector2(hs.x - 12, hs.y), c("ink", "#3a2a20"), 12.0)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("light", "#f0934a"))
+
+
+func _page(hs: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed + 7
+	var paper := c("paper", "#e9dfc8")
+	if blocked:
+		paper = paper.darkened(0.22)
+	var pts := PackedVector2Array()
+	var burnt := PackedVector2Array()
+	var n := 9
+	for i in n + 1:       # top edge, left to right
+		var f := float(i) / n
+		var j := rng.randf_range(-2.0, 2.0)
+		pts.append(Vector2(lerpf(-hs.x, hs.x, f), -hs.y + j))
+	for i in n + 1:       # bottom edge, right to left, bitten by fire
+		var f2 := float(i) / n
+		var bite := rng.randf_range(0.0, 7.0) * (1.0 if i % 3 != 0 else 2.0)
+		pts.append(Vector2(lerpf(hs.x, -hs.x, f2), hs.y - bite))
+	for p in pts:
+		burnt.append(p * Vector2(1.02, 1.0) + Vector2(0, 2.5))
+	var lift := Vector2(0, -3.0 * _h)
+	draw_set_transform(size * 0.5 + Vector2(3, 5 + 3.0 * _h), tilt, Vector2.ONE)
+	draw_colored_polygon(pts, Color(0, 0, 0, 0.4))
+	draw_set_transform(size * 0.5 + lift, tilt, Vector2.ONE)
+	draw_colored_polygon(burnt, c("burn", "#3b2418"))
+	draw_colored_polygon(pts, paper.lerp(c("light", "#ff9a4a"), 0.18 * lit))
+	if _h > 0.02 or lit > 0.02:     # an ember runs along the burnt edge
+		var e := maxf(_h, lit * 0.7)
+		for i in n:
+			draw_line(burnt[n + 1 + i], burnt[n + 2 + i], Color(c("accent", "#ff8a3a"), 0.85 * e), 2.0, true)
+	_words(Vector2(hs.x, hs.y - 2), c("ink", "#2a2018"), 12.0)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("accent", "#ff8a3a"))
+
+
+func _tape(hs: Vector2) -> void:
+	var cloth := c("paper", "#e8e2d2")
+	if blocked:
+		cloth = cloth.darkened(0.3)
+	var pts := PackedVector2Array()
+	var teeth := 4
+	pts.append(Vector2(-hs.x + 5, -hs.y))
+	pts.append(Vector2(hs.x - 5, -hs.y))
+	for i in teeth * 2 + 1:      # right end, torn
+		pts.append(Vector2(hs.x - (5.0 if i % 2 == 0 else 0.0), lerpf(-hs.y, hs.y, float(i) / (teeth * 2))))
+	pts.append(Vector2(-hs.x + 5, hs.y))
+	for i in teeth * 2 + 1:      # left end, torn
+		pts.append(Vector2(-hs.x + (5.0 if i % 2 == 0 else 0.0), lerpf(hs.y, -hs.y, float(i) / (teeth * 2))))
+	var lift := Vector2(0, -2.0 * _h)
+	draw_set_transform(size * 0.5 + Vector2(2, 3 + 3.0 * _h), tilt, Vector2.ONE)
+	draw_colored_polygon(pts, Color(0, 0, 0, 0.38))
+	draw_set_transform(size * 0.5 + lift, tilt, Vector2.ONE)
+	draw_colored_polygon(pts, cloth.lerp(c("light", "#e8b45a"), 0.25 * lit))
+	for i in 5:                  # the weave
+		var yy := lerpf(-hs.y + 4, hs.y - 4, float(i) / 4.0)
+		draw_line(Vector2(-hs.x + 8, yy), Vector2(hs.x - 8, yy), Color(0, 0, 0, 0.05), 1.0)
+	_words(hs, c("ink", "#1f2925"), 14.0)
+	if _h > 0.02:                # a marker stroke under it
+		draw_line(Vector2(-hs.x + 12, hs.y - 5), Vector2(-hs.x + 12 + (hs.x * 2.0 - 24.0) * _h, hs.y - 5), Color(c("accent", "#6f9a5c"), 0.95), 3.0, true)
+	draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+	_focus_ring(hs, c("light", "#e8b45a"))
+
+
+func _chip(hs: Vector2) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(c("shadow", "#0e0c0f"), 0.62 + 0.2 * _h)
+	sb.set_corner_radius_all(int(hs.y))
+	sb.border_color = Color(c("light", "#e8a54b"), 0.35 + 0.6 * maxf(_h, lit))
+	sb.set_border_width_all(2 if (contrast or has_focus()) else 1)
+	sb.anti_aliasing = true
+	draw_style_box(sb, Rect2(-hs, hs * 2.0))
+	_words(hs, c("chip_ink", "#efe6d6"), 12.0, true)
+
+
+func _plain(hs: Vector2) -> void:
+	_words(hs, c("chip_ink", "#efe6d6"), 6.0)
+	var w := (hs.x * 2.0 - 12.0) * maxf(_h, 0.0)
+	if w > 1.0:
+		draw_line(Vector2(-hs.x + 6, hs.y - 5), Vector2(-hs.x + 6 + w, hs.y - 5), Color(c("light", "#e8a54b"), 0.9), 1.5, true)
+	_focus_ring(hs, Color(c("chip_ink", "#efe6d6"), 0.8))

@@ -1,0 +1,681 @@
+extends Control
+## The evening page, built around the person ("the character is the interface", WARM-UI.md).
+## They stand in their own room; everything you can do tonight sits on something of theirs around them.
+## The page changes no rule: it only emits what you picked. warm.gd turns that into the game's own calls.
+## Owner: the warm UI thread.
+##
+##   var hub = Hub.new(); hub.setup(ctx, fonts, reduced, text_scale, high_contrast); parent.add_child(hub)
+##
+## ctx = {
+##   "id", "room" (which room to draw, usually the id), "name", "color", "player", "hearts",
+##   "places": [{"id", "name", "line", "fav"}], "help": title, "rest": title,
+##   "mini": {"name", "label", "used"},
+##   "needs": [{"key", "label", "shared", "blurb", "value" 0..100}],
+##   "gate": {"open", "has", "ended", "night", "max", "conds": [[label, met, hint], ...]},
+##   "outfits": [ids], "outfit": id, "outfit_labels": {id: label},
+##   "figures": {"neutral": path, "bright": ..., "flustered": ..., "dozing": ...},
+##   "lines": {"hello": [...], "closed": "...", "open": "..."}   (optional, overrides the room's own)
+## }
+
+signal go_out(place_id: String)
+signal care(which: String)
+signal minigame
+signal night
+signal outfit(outfit_id: String)
+signal back
+signal list_view
+signal sound(sfx_name: String, pitch: float)
+
+const Option := preload("res://scripts/warm/hub_option.gd")
+const Figure := preload("res://scripts/warm/hub_figure.gd")
+const Heart := preload("res://scripts/warm/heartbeat.gd")
+const ROOMS := {
+	"clem": "res://scripts/warm/rooms/room_clem.gd",
+	"delia": "res://scripts/warm/rooms/room_delia.gd",
+	"charlotte": "res://scripts/warm/rooms/room_charlotte.gd",
+	"mara": "res://scripts/warm/rooms/room_mara.gd",
+}
+const SCREEN := Rect2(12, 58, 1256, 652)
+const WORDS := ["running low", "all right", "well looked after"]
+
+var ctx: Dictionary = {}
+var fonts: Dictionary = {}
+var reduced := false
+var fscale := 1.0
+var contrast := false
+
+var room: Control
+var figure: Control
+var front: Control
+var heart: Control
+var card: Control
+var options: Array = []          # in keyboard order
+var spots: Array = []
+
+var _th: Dictionary = {}
+var _glow := 0.0
+var _hot: Control = null
+var _idle_until := 0.0
+var _t := 0.0
+var _mouse := Vector2.ZERO
+var _calm := 0.0
+var _calm_said := false
+var _keys := false
+var _hello_i := 0
+var _skew: FontVariation
+var _bold: FontVariation
+
+
+static func has_room(room_id: String) -> bool:
+	return ROOMS.has(room_id) and ResourceLoader.exists(ROOMS[room_id])
+
+
+func setup(p_ctx: Dictionary, p_fonts: Dictionary, p_reduced := false, p_scale := 1.0, p_contrast := false) -> void:
+	ctx = p_ctx
+	fonts = p_fonts
+	reduced = p_reduced
+	fscale = p_scale
+	contrast = p_contrast
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_NONE
+	_skew = FontVariation.new()
+	_skew.base_font = fonts.body
+	_skew.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.18, 1), Vector2.ZERO)
+	_bold = FontVariation.new()
+	_bold.base_font = fonts.body
+	_bold.variation_embolden = 0.9
+	_build()
+
+
+func fs(n: int) -> int:
+	return int(round(n * fscale))
+
+
+## Words written on the room's own things stop growing at 1.25 (they would no longer fit their object);
+## the card beside them always uses the full size, and names the thing when the text is larger than that.
+func fs_room(n: int) -> int:
+	return int(round(n * minf(fscale, 1.25)))
+
+
+func _line(k: String, fallback: Variant = "") -> Variant:
+	var mine: Dictionary = ctx.get("lines", {})
+	if mine.has(k):
+		return mine[k]
+	return (_th.get("lines", {}) as Dictionary).get(k, fallback)
+
+
+func _build() -> void:
+	var rid := String(ctx.get("room", ctx.get("id", "")))
+	room = load(ROOMS[rid]).new()
+	room.ctx = ctx
+	room.fonts = fonts
+	room.reduced = reduced
+	room.contrast = contrast
+	add_child(room)
+	_th = room.look()
+	figure = Figure.new()
+	figure.setup(room, ctx.get("figures", {}), reduced)
+	figure.noticed.connect(_on_noticed)
+	add_child(figure)
+	if "painted" in room:
+		room.painted = figure.painted()
+	front = Control.new()
+	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	front.set_anchors_preset(Control.PRESET_FULL_RECT)
+	front.draw.connect(func(): room.paint_front(front))
+	add_child(front)
+	_build_top()
+	_build_spots()
+	_build_options()
+	heart = Heart.new()
+	heart.position = _th.get("heart", Vector2(1172, 612))
+	heart.setup(reduced)
+	heart.scale = Vector2(0.8, 0.8)
+	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(heart)
+	card = Card.new()
+	card.hub = self
+	add_child(card)
+	_glow = 0.6 if _open() else 0.0
+	var hellos: Array = _line("hello", [])
+	if _open() and String(_line("open", "")) != "":
+		_say(String(_line("open", "")), "", 7.0)
+	elif not hellos.is_empty():
+		_hello_i = int(ctx.get("hearts", 0)) % hellos.size()
+		_say(String(hellos[_hello_i]), "", 6.0)
+	_refresh_heart()
+
+
+func _open() -> bool:
+	return bool(ctx.get("gate", {}).get("open", false))
+
+
+# --- top bar -----------------------------------------------------------------------
+
+func _chip_pal() -> Dictionary:
+	var p: Dictionary = (_th.get("pal", {}) as Dictionary).duplicate()
+	if not p.has("chip_ink"):
+		p["chip_ink"] = "#efe6d6"
+	return p
+
+
+func _build_top() -> void:
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	var ink := Color(String(_chip_pal().chip_ink))
+	var head := Label.new()
+	head.text = "An evening with %s" % String(ctx.get("name", ""))
+	head.add_theme_font_override("font", fonts.title)
+	head.add_theme_font_size_override("font_size", fs(22))
+	head.add_theme_color_override("font_color", ink)
+	head.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	head.add_theme_constant_override("shadow_offset_y", 2)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.position = Vector2(340, 8)
+	head.size = Vector2(600, 30)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(head)
+	var sub := Label.new()
+	sub.text = String(_th.get("title", ""))
+	sub.add_theme_font_override("font", fonts.body)
+	sub.add_theme_font_size_override("font_size", fs(14))
+	sub.add_theme_color_override("font_color", Color(ink, 0.7))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.position = Vector2(340, 36)
+	sub.size = Vector2(600, 20)
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(sub)
+
+
+# --- the need objects ----------------------------------------------------------------
+
+func _build_spots() -> void:
+	var where: Dictionary = room.need_spots()
+	var conds: Array = ctx.get("gate", {}).get("conds", [])
+	for k in ["rest", "closeness", "own0", "own1", "intimacy"]:
+		if not where.has(k):
+			continue
+		var n: Dictionary = {}
+		if k.begins_with("own"):
+			n = room.own_need(int(k.substr(3)))
+		else:
+			for d in ctx.get("needs", []):
+				if String(d.get("key", "")) == k:
+					n = d
+		if n.is_empty():
+			continue
+		var s := Spot.new()
+		s.hub = self
+		s.position = (where[k] as Rect2).position
+		s.size = (where[k] as Rect2).size
+		var v := float(n.get("value", 55))
+		s.card_a = "%s: %s" % [String(n.get("label", k)), WORDS[0 if v < 34.0 else (1 if v < 67.0 else 2)]]
+		var blurb := String(n.get("blurb", ""))
+		var ci := 0 if k == "rest" else (1 if k == "closeness" else (2 if k.begins_with("own") else -1))
+		if ci >= 0 and ci < conds.size():
+			blurb += ("\n" if blurb != "" else "") + ("Enough for a night together." if bool(conds[ci][1]) else "Not enough yet for a night together.")
+		s.card_b = blurb
+		add_child(s)
+		spots.append(s)
+
+
+# --- the options -----------------------------------------------------------------------
+
+func _slot(o: Control, v: Variant) -> void:
+	var r: Rect2 = v.rect if v is Dictionary else v
+	o.position = r.position
+	o.size = r.size
+	if v is Dictionary:
+		o.tilt = float(v.get("tilt", 0.0))
+		if v.has("string"):
+			o.string_to = (v.string as Vector2) - r.position
+		if v.has("drift"):
+			o.drift = v.drift
+
+
+func _opt(kind: String, key: String, style: String) -> Control:
+	var o := Option.new()
+	o.kind = kind
+	o.key = key
+	o.style = style
+	o.pal = _chip_pal() if style in ["chip", "plain"] else _th.get("pal", {})
+	o.reduced = reduced
+	o.contrast = contrast
+	var fkey := String(_th.get("font", "hand"))
+	if style in ["chip", "plain"]:
+		o.f_main = fonts.body
+		o.size_main = fs(15)
+	else:
+		o.f_main = _bold if fkey == "bold" else fonts.get(fkey, fonts.body)
+		o.size_main = fs_room(int(_th.get("size", 22)))
+	o.f_small = fonts.body
+	o.size_small = fs_room(int(_th.get("small", 11)))
+	o.hover_changed.connect(_on_hover.bind(o))
+	o.pressed.connect(_on_pressed.bind(o))
+	return o
+
+
+func _caps(s: String) -> String:
+	return s.to_upper() if bool(_th.get("caps", false)) else s
+
+
+func _build_options() -> void:
+	var places: Array = ctx.get("places", [])
+	var lay: Dictionary = room.layout(places.size())
+	var style := String(_th.get("style", "chalk"))
+	var name := String(ctx.get("name", "them"))
+	var slots: Array = lay.get("go", [])
+	for i in mini(places.size(), slots.size()):
+		var pl: Dictionary = places[i]
+		var o := _opt("go", String(pl.id), style)
+		_slot(o, slots[i])
+		o.title = _caps(String(pl.name))
+		o.note = "favourite" if bool(pl.get("fav", false)) else ""
+		o.card_a = String(pl.get("line", ""))
+		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]
+		_add(o)
+	var h := _opt("help", "", style)
+	_slot(h, lay.help)
+	h.over = "HELP"
+	h.title = _caps(String(ctx.get("help", "Help")))
+	h.card_a = "Look after their own life tonight."
+	h.card_b = "Raises their own needs a lot. Closeness a little."
+	_add(h)
+	var r := _opt("rest", "", style)
+	_slot(r, lay.rest)
+	r.over = "REST"
+	r.title = _caps(String(ctx.get("rest", "Rest")))
+	r.card_a = "Let them rest tonight."
+	r.card_b = "Raises their rest a lot. Closeness a little."
+	_add(r)
+	var mi: Dictionary = ctx.get("mini", {})
+	var m := _opt("mini", "", style)
+	_slot(m, lay.mini)
+	m.over = "TOGETHER"
+	m.title = _caps(String(mi.get("name", "A game")))
+	m.blocked = bool(mi.get("used", false))
+	m.card_a = ("Already played %s this week." % String(mi.get("name", "it"))) if m.blocked else String(mi.get("label", ""))
+	m.card_b = "Ask again after your next date." if m.blocked else "A small game together. Closeness grows a little."
+	_add(m)
+	var g: Dictionary = ctx.get("gate", {})
+	var n := _opt("night", "", style)
+	_slot(n, lay.night)
+	n.boxed = true
+	n.over = "THE NIGHT"
+	if bool(g.get("ended", false)):
+		n.title = _caps("Your story has its ending")
+		n.blocked = true
+		n.card_a = "Your story together has reached its ending."
+		n.card_b = "Every evening is still yours to spend with them."
+	elif _open():
+		n.title = _caps("Stay the night")
+		n.note = "%d of %d" % [int(g.get("night", 1)), int(g.get("max", 10))]
+		n.lit = 1.0
+		n.card_a = String(_line("open", "Opportunity %d of %d is ready." % [int(g.get("night", 1)), int(g.get("max", 10))]))
+		n.voice = String(_line("open", "")) != ""
+		n.card_b = "Opportunity %d of %d. It uses the opportunity; afterwards their rest and their own life need looking after again." % [int(g.get("night", 1)), int(g.get("max", 10))]
+	else:
+		n.title = _caps("Stay the night")
+		n.note = "not yet"
+		n.blocked = true
+		var said := ""
+		var parts: PackedStringArray = []
+		for c in g.get("conds", []):
+			parts.append("%s: %s" % [String(c[0]), "ready" if bool(c[1]) else "not yet"])
+			if said == "" and not bool(c[1]):
+				said = String(c[2])
+		n.voice = said != ""
+		n.card_a = said if said != "" else "All three are ready. Finish an evening together to earn opportunity %d of %d." % [int(g.get("night", 1)), int(g.get("max", 10))]
+		if n.card_a == "":
+			n.card_a = String(_line("closed", "Not tonight."))
+		n.card_b = "  ·  ".join(parts)
+	_add(n)
+	# the common corner: the same place in every room
+	var outfits: Array = ctx.get("outfits", [])
+	var x := 1262.0
+	var lv := _opt("list", "", "chip")
+	lv.title = "List view"
+	lv.size = Vector2(fs(96), 30)
+	x -= lv.size.x
+	lv.position = Vector2(x, 14)
+	lv.card_a = "The plain list of tonight's choices."
+	lv.card_b = "You can come back to the room from there."
+	if not outfits.is_empty():
+		var w := _opt("wear", "", "chip")
+		var cur := String(ctx.get("outfit", ""))
+		w.title = "Wearing: %s" % ("Usual" if cur == "" else String(ctx.get("outfit_labels", {}).get(cur, cur.capitalize())))
+		w.size = Vector2(fs(210), 30)
+		x -= w.size.x + 8.0
+		w.position = Vector2(x, 14)
+		w.card_a = "Change what %s wears on a date." % name
+		w.card_b = "%d to choose from. Press to try the next one." % (outfits.size() + 1)
+		_add(w)
+	_add(lv)
+	var b := _opt("back", "", "plain")
+	b.title = "‹  Ask someone else"
+	b.position = Vector2(18, 12)
+	b.size = Vector2(fs(178), 34)
+	b.card_a = "Back to the Ship's Log."
+	_add(b)
+	var num := 1
+	for o in options:
+		if o.kind in ["go", "help", "rest", "mini", "night"]:
+			o.num = num
+			num += 1
+
+
+func _add(o: Control) -> void:
+	_grow(o)
+	add_child(o)
+	options.append(o)
+
+
+## A long name (or bigger text) gets a bigger slot: lists grow to the right, loose things about their middle.
+func _grow(o: Control) -> void:
+	if o.style in ["chip", "plain"]:
+		return
+	var want: Vector2 = o.wanted()
+	var r := Rect2(o.position, o.size)
+	var w := maxf(r.size.x, minf(want.x, r.size.x * 1.6))
+	var hh := maxf(r.size.y, minf(want.y, r.size.y * 1.5))
+	if is_equal_approx(w, r.size.x) and is_equal_approx(hh, r.size.y):
+		return
+	var from_left: bool = o.style in ["chalk", "tag"]
+	var pos := Vector2(r.position.x if from_left else r.get_center().x - w * 0.5, r.get_center().y - hh * 0.5)
+	pos.x = clampf(pos.x, 6.0, 1274.0 - w)
+	pos.y = clampf(pos.y, 60.0, 716.0 - hh)
+	if o.string_to != Vector2.INF:
+		o.string_to += r.position - pos
+	o.position = pos
+	o.size = Vector2(w, hh)
+
+
+# --- what the pointer and the keys do ---------------------------------------------------
+
+func _on_hover(on: bool, o: Control) -> void:
+	if on:
+		_hot = o
+		room.hot = o.kind
+		room.hot_key = o.key
+		figure.busy = true
+		figure.look_toward(o.position.x + o.size.x * 0.5)
+		match o.kind:
+			"go": figure.set_mood("bright" if o.note != "" else "neutral")
+			"mini": figure.set_mood("bright" if not o.blocked else "neutral")
+			"rest": figure.set_mood("dozing")
+			"night": figure.set_mood("flustered" if _open() else "neutral")
+			_: figure.set_mood("neutral")
+		if o.kind == "night" and _open():
+			sound.emit("hum", 1.0)
+			heart.thump(1)
+		_card_for(o)
+	elif _hot == o:
+		_hot = null
+		room.hot = ""
+		room.hot_key = ""
+		figure.busy = false
+		figure.look_home()
+		figure.set_mood("neutral")
+		card.fade()
+	_refresh_heart()
+
+
+func _on_pressed(o: Control) -> void:
+	if o.blocked:
+		sound.emit("rustle", 0.9)
+		_card_for(o)
+		return
+	sound.emit("pop", 1.0)
+	match o.kind:
+		"go": go_out.emit(o.key)
+		"help": care.emit("help")
+		"rest": care.emit("rest")
+		"mini": minigame.emit()
+		"night": night.emit()
+		"back": back.emit()
+		"list": list_view.emit()
+		"wear":
+			var all: Array = [""] + (ctx.get("outfits", []) as Array)
+			outfit.emit(String(all[(all.find(String(ctx.get("outfit", ""))) + 1) % all.size()]))
+
+
+func _card_for(o: Control) -> void:
+	var second: String = o.card_b
+	if fscale > 1.25 and o.kind in ["go", "help", "rest", "mini", "night"]:
+		second = "%s.%s" % [String(o.title).capitalize() if bool(_th.get("caps", false)) else o.title, (" " + second) if second != "" else ""]
+	card.show_for(o.card_a, second, Rect2(o.position, o.size), o.voice)
+
+
+func _on_noticed() -> void:
+	var quips: Array = _line("caught", ["...hm?"])
+	sound.emit("pop", 1.15)
+	heart.thump(2)
+	figure.set_mood("flustered")
+	_say(String(quips[randi() % quips.size()]), "", 3.2)
+
+
+## The person says something, beside their face.
+func _say(a: String, b := "", seconds := 5.0) -> void:
+	if a == "":
+		return
+	card.show_for(a, b, figure.head(), true)
+	_idle_until = _t + seconds
+
+
+func _refresh_heart() -> void:
+	var bond := clampf(float(ctx.get("hearts", 0)) / 18.0, 0.0, 1.0)
+	var lvl := 0.14 + bond * 0.2 + (0.2 if _open() else 0.0)
+	if _hot != null and _hot.kind == "night" and _open():
+		lvl += 0.35
+	heart.set_level(clampf(lvl, 0.0, 1.0))
+
+
+func _gui_input(e: InputEvent) -> void:
+	# a click that no option took: the person, or the small toy in their room
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		var at: Vector2 = e.position
+		if (room.toy_rect() as Rect2).has_point(at):
+			var said := String(room.touch(at))
+			sound.emit("pop", 0.9)
+			if said != "":
+				_say(said, "", 4.0)
+		elif figure.body().has_point(at):
+			var hellos: Array = _line("hello", [])
+			if not hellos.is_empty():
+				_hello_i = (_hello_i + 1) % hellos.size()
+				heart.thump(1)
+				_say(String(hellos[_hello_i]), "", 5.0)
+		accept_event()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not is_visible_in_tree() or not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if e.keycode == KEY_ESCAPE:
+		back.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if e.keycode >= KEY_1 and e.keycode <= KEY_9:
+		for o in options:
+			if o.num == e.keycode - KEY_0:
+				o.grab_focus()
+				o.choose()
+				get_viewport().set_input_as_handled()
+				return
+	if e.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		_show_keys()
+		if get_viewport().gui_get_focus_owner() == null and not options.is_empty():
+			options[0].grab_focus()
+			get_viewport().set_input_as_handled()
+
+
+func _show_keys() -> void:
+	if _keys:
+		return
+	_keys = true
+	for o in options:
+		o.show_num = true
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	var want := 0.0
+	if _open():
+		want = 1.0 if (_hot != null and _hot.kind == "night") else 0.6
+	_glow = want if reduced else lerpf(_glow, want, clampf(delta * 2.5, 0.0, 1.0))
+	room.glow = _glow
+	# how still the pointer has been: some rooms answer stillness
+	var mp := get_local_mouse_position()
+	var moved := mp.distance_to(_mouse)
+	_mouse = mp
+	_calm = clampf(_calm + (delta / 4.0 if moved < 1.5 else -delta * 3.0 - moved * 0.004), 0.0, 1.0)
+	room.calm = _calm
+	if _calm >= 1.0 and not _calm_said and _hot == null and _t > _idle_until:
+		_calm_said = true
+		var still := String(_line("still", ""))
+		if still != "":
+			_say(still, "", 5.0)
+	if _hot == null and _t > _idle_until and card.shown():
+		card.fade()
+	front.queue_redraw()
+
+
+# --- a spot over a need object: no action, only what it is and how it stands -------------
+
+class Spot extends Control:
+	var hub: Control
+	var card_a := ""
+	var card_b := ""
+
+	func _init() -> void:
+		focus_mode = Control.FOCUS_ALL
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		mouse_default_cursor_shape = Control.CURSOR_HELP
+
+	func _ready() -> void:
+		mouse_entered.connect(func(): _on(true))
+		mouse_exited.connect(func(): _on(has_focus()))
+		focus_entered.connect(func(): _on(true))
+		focus_exited.connect(func(): _on(false))
+
+	func _on(v: bool) -> void:
+		if v:
+			hub.card.show_for(card_a, card_b, Rect2(position, size), false)
+			hub._idle_until = hub._t + 60.0
+		else:
+			hub._idle_until = 0.0
+			hub.card.fade()
+		queue_redraw()
+
+	func _draw() -> void:
+		if has_focus():
+			draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.7), false, 2.0)
+
+
+# --- the card: what a thing is, in a line or two ----------------------------------------------
+
+class Card extends Control:
+	var hub: Control
+	var a := ""
+	var b := ""
+	var voice := false
+	var _alpha := 0.0
+	var _want := 0.0
+	const W := 400.0
+	const PAD := 14.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = 20
+		modulate.a = 0.0
+
+	func shown() -> bool:
+		return _want > 0.5
+
+	func fade() -> void:
+		_want = 0.0
+
+	func show_for(p_a: String, p_b: String, anchor: Rect2, p_voice: bool) -> void:
+		if p_a == "" and p_b == "":
+			fade()
+			return
+		a = p_a
+		b = p_b
+		voice = p_voice
+		_want = 1.0
+		var fa: Font = hub._skew if voice else hub.fonts.body
+		var sa: int = hub.fs(17)
+		var sb: int = hub.fs(14)
+		var w := W
+		var one := fa.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, sa).x
+		var two := (hub.fonts.body as Font).get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, sb).x if b != "" and not b.contains("\n") else 0.0
+		w = clampf(maxf(one, two) + 2.0, 150.0, W)
+		var ha := fa.get_multiline_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, w, sa).y if a != "" else 0.0
+		var hb := (hub.fonts.body as Font).get_multiline_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, w, sb).y if b != "" else 0.0
+		size = Vector2(w + PAD * 2.0, ha + hb + (6.0 if a != "" and b != "" else 0.0) + PAD * 2.0)
+		position = _place(anchor)
+		queue_redraw()
+
+	func _place(anchor: Rect2) -> Vector2:
+		var face: Rect2 = hub.figure.head()
+		var tries := [
+			Vector2(anchor.end.x + 14.0, anchor.position.y + anchor.size.y * 0.5 - size.y * 0.5),
+			Vector2(anchor.position.x - size.x - 14.0, anchor.position.y + anchor.size.y * 0.5 - size.y * 0.5),
+			Vector2(anchor.position.x + anchor.size.x * 0.5 - size.x * 0.5, anchor.end.y + 12.0),
+			Vector2(anchor.position.x + anchor.size.x * 0.5 - size.x * 0.5, anchor.position.y - size.y - 12.0),
+		]
+		var best := Vector2.INF
+		var best_cost := INF
+		for p in tries:
+			var q := Vector2(clampf(p.x, hub.SCREEN.position.x, hub.SCREEN.end.x - size.x), clampf(p.y, hub.SCREEN.position.y, hub.SCREEN.end.y - size.y))
+			var r := Rect2(q, size)
+			var cost := q.distance_to(p)
+			if r.intersects(anchor.grow(-2.0)):
+				cost += 800.0
+			if r.intersects(face) and not anchor.intersects(face):
+				cost += 300.0
+			if r.intersects((hub.figure.body() as Rect2).grow(-0.04 * hub.figure.h)):
+				cost += 90.0
+			for o in hub.options:
+				if o != hub._hot and r.intersects(Rect2(o.position, o.size)):
+					cost += 40.0
+			for sp in hub.spots:
+				if r.intersects(Rect2(sp.position, sp.size)) and not anchor.intersects(Rect2(sp.position, sp.size)):
+					cost += 22.0
+			if cost < best_cost:
+				best_cost = cost
+				best = q
+		return best
+
+	func _process(delta: float) -> void:
+		_alpha = _want if hub.reduced else move_toward(_alpha, _want, delta * (7.0 if _want > _alpha else 4.0))
+		modulate.a = _alpha
+
+	func _draw() -> void:
+		var pl: Dictionary = hub._th.get("pal", {})
+		var bg := Color(String(pl.get("card", "#120e0d")))
+		var ink := Color(String(pl.get("card_ink", "#efe6d6")))
+		var edge := Color(String(pl.get("light", "#e8a54b")))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(bg, 0.96 if hub.contrast else 0.9)
+		sb.set_corner_radius_all(6)
+		sb.border_color = Color(edge, 0.9 if hub.contrast else 0.45)
+		sb.set_border_width_all(2 if hub.contrast else 1)
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = 8
+		sb.anti_aliasing = true
+		draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		var w := size.x - PAD * 2.0
+		var y := PAD
+		var fa: Font = hub._skew if voice else hub.fonts.body
+		var sa: int = hub.fs(17)
+		var sbz: int = hub.fs(14)
+		if a != "":
+			draw_multiline_string(fa, Vector2(PAD, y + fa.get_ascent(sa)), a, HORIZONTAL_ALIGNMENT_LEFT, w, sa, -1, ink)
+			y += fa.get_multiline_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, w, sa).y + 6.0
+		if b != "":
+			var fb: Font = hub.fonts.body
+			draw_multiline_string(fb, Vector2(PAD, y + fb.get_ascent(sbz)), b, HORIZONTAL_ALIGNMENT_LEFT, w, sbz, -1, Color(ink, 0.72))
