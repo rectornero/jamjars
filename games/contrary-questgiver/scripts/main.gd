@@ -440,6 +440,11 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 		for k in r.needs:
 			Dd.icon(ci, k, Vector2(x, rc.size.y - 18), 0.9, 250 + i)
 			x += 26
+		if r.get("avoid", "") != "":
+			var at := Vector2(x, rc.size.y - 18)
+			Dd.icon(ci, r.avoid, at, 0.9, 255 + i)
+			I.line(ci, at + Vector2(-11, 11), at + Vector2(11, -11), I.CRIMSON, 2.4, 256 + i)
+			x += 26
 		var plc: String = r.place if r.place != "" else "none"
 		Dd.icon(ci, plc, Vector2(x + 8, rc.size.y - 18), 0.9, 260 + i)
 		# who goes slot
@@ -469,7 +474,7 @@ func _note(rid: String, rc: Rect2, i: int) -> void:
 	hold.set_drag_forwarding(func(_p): return _drag_start({"req": rid}, ""),
 		func(_p, d): return d is Dictionary and d.has("adv"),
 		func(_p, d): _assign(rid, d.adv))
-	hold.tooltip_text = "Needs: %s. Place: %s." % [", ".join(r.needs.map(func(k): return D.TALENTS[k][1])), D.PLACES[r.place][1] if r.place != "" else "calm"]
+	hold.tooltip_text = "Needs: %s.%s Place: %s." % [", ".join(r.needs.map(func(k): return D.TALENTS[k][1])), (" Not: %s." % D.TALENTS[r.avoid][1]) if r.get("avoid", "") != "" else "", D.PLACES[r.place][1] if r.place != "" else "calm"]
 
 
 func _card(aid: String, rc: Rect2, i: int) -> void:
@@ -510,6 +515,8 @@ func _card(aid: String, rc: Rect2, i: int) -> void:
 	for k in a.talents:
 		_label(hold, "?" if _is_hidden(aid, k) else D.TALENTS[k][1], Rect2(x, 94, 58, 20), 13, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 		x += 58
+	if rc.size.y >= 190:
+		_label(hold, "\"" + a.hello + "\"", Rect2(108, 120, rc.size.x - 118, rc.size.y - 158), 15, false, I.INK_SOFT)
 	_label(hold, "Scared of: " + ("?" if hidden_fear else D.PLACES[a.fear][1].to_lower()), Rect2(140, rc.size.y - 34, 150, 22), 15, false, I.CRIMSON if not hidden_fear else I.INK_SOFT)
 	var left := 0
 	for f in day.hidden.get(aid, []):
@@ -606,6 +613,8 @@ func _assign(rid: String, aid: String) -> void:
 	if r.place != "" and r.place == a.fear and not _is_hidden(aid, "fear"):
 		msg = "Hm. %s is scared of %s, and this one is %s. Are we sure?" % [a.name, D.PLACES[a.fear][1].to_lower(), D.PLACES[r.place][0]]
 		_say(msg, "think")
+	elif r.get("avoid", "") != "" and a.talents.has(r.avoid) and not _is_hidden(aid, r.avoid):
+		_say("%s for \"%s\"? They crossed out \"%s\", and %s is exactly that." % [a.name, r.title, D.TALENTS[r.avoid][0], a.name], "think")
 	else:
 		var missing := []
 		for k in r.needs:
@@ -654,7 +663,7 @@ func _hint() -> void:
 
 
 func _help() -> void:
-	_say("Click someone on the bench, then the request they should take (or the other way round). A match is right when every [u]underlined talent[/u] is on their card and the place isn't one they're scared of. [b]Chat[/b] reveals a '?'. [b]Ask Laura[/b] pencils one in. There's exactly one way to match everyone right.", "think")
+	_say("Click someone on the bench, then the request they should take (or the other way round). A match is right when every [u]underlined talent[/u] is on their card, no [s]crossed-out[/s] one is, and the place isn't one they're scared of. [b]Chat[/b] reveals a '?'. [b]Ask Laura[/b] pencils one in. There's exactly one way to match everyone right.", "think")
 
 
 ## Rebuilds the desk but keeps Laura's words (no page sound).

@@ -23,6 +23,8 @@ static func req(id: String) -> Dictionary:
 static func fits(a: Dictionary, r: Dictionary) -> bool:
 	if r.place != "" and r.place == a.fear:
 		return false
+	if r.get("avoid", "") != "" and a.talents.has(r.avoid):
+		return false
 	for n in r.needs:
 		if not a.talents.has(n):
 			return false
@@ -33,6 +35,8 @@ static func fits(a: Dictionary, r: Dictionary) -> bool:
 static func grade(a: Dictionary, r: Dictionary) -> String:
 	if r.place != "" and r.place == a.fear:
 		return "fear"
+	if r.get("avoid", "") != "" and a.talents.has(r.avoid):
+		return "avoid:" + r.avoid
 	for n in r.needs:
 		if not a.talents.has(n):
 			return "missing:" + n
@@ -86,11 +90,11 @@ static func fit_pairs(advs: Array, reqs: Array) -> int:
 
 
 ## A day: {advs, reqs, hidden {adv_id: [fact]}, solution {req_id: adv_id}, seed}.
-static func generate(seed_value: int, n: int, hidden_per: int) -> Dictionary:
+static func generate(seed_value: int, n: int, hidden_per: int, exclude: Dictionary = {}, plain := false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var all_a: Array = D.ADVENTURERS.map(func(a): return a.id)
-	var all_r: Array = D.REQUESTS.map(func(r): return r.id)
+	var all_r: Array = D.REQUESTS.filter(func(r): return not exclude.has(r.id) and not (plain and r.get("avoid", "") != "")).map(func(r): return r.id)
 	var best := {}
 	for attempt in 4000:
 		var aa := _pick(rng, all_a, n)
@@ -112,7 +116,9 @@ static func generate(seed_value: int, n: int, hidden_per: int) -> Dictionary:
 			best.solution[rr[i]] = sols[0][i]
 		break
 	if best.is_empty():
-		return generate(seed_value + 1, n, hidden_per)
+		if not exclude.is_empty():
+			return generate(seed_value, n, hidden_per, {}, plain)
+		return generate(seed_value + 1, n, hidden_per, {}, plain)
 	for a in best.advs:
 		var ad := adv(a)
 		var facts: Array = []
@@ -159,9 +165,21 @@ static func _distinct_givers(rr: Array) -> bool:
 	return true
 
 
+static var _campaign: Array = []
+
+
+## Ledger days are made in order, each avoiding requests already used (when a unique day still exists),
+## so fourteen days show as many different requests as possible. Days 1-2 have no crossed-out requests.
 static func campaign_day(i: int) -> Dictionary:
-	var spec: Array = D.DAYS[i]
-	return generate(1009 + i * 7919, spec[0], spec[1])
+	while _campaign.size() <= i:
+		var k := _campaign.size()
+		var used := {}
+		for d in _campaign:
+			for r in d.reqs:
+				used[r] = true
+		var spec: Array = D.DAYS[k]
+		_campaign.append(generate(1009 + k * 7919, spec[0], spec[1], used, k < 2))
+	return _campaign[i].duplicate(true)
 
 
 static func free_day(n: int, seed_value: int) -> Dictionary:
@@ -174,6 +192,7 @@ static func request_text(r: Dictionary, bb := true) -> String:
 	for k in D.TALENTS:
 		var w: String = D.TALENTS[k][0]
 		t = t.replace("{" + k + "}", ("[u]%s[/u]" % w) if bb else w)
+		t = t.replace("{!" + k + "}", ("[s]%s[/s]" % w) if bb else w)
 	var p: String = D.PLACES[r.place][0] if r.place != "" else "somewhere calm"
 	t = t.replace("{place}", ("[i]%s[/i]" % p) if bb else p)
 	return t
@@ -188,6 +207,8 @@ static func outcome(a: Dictionary, r: Dictionary, salt: int) -> String:
 	var line := ""
 	if g == "fear":
 		line = D.FEAR_MISHAP[a.fear]
+	elif g.begins_with("avoid:"):
+		line = D.AVOID.get(g.substr(6), D.AVOID["brave"])
 	else:
 		line = D.MISSING[g.substr(8)]
 	line = line.replace("{a}", name).replace("{g}", r.giver)

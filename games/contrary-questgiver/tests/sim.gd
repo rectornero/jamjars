@@ -33,6 +33,7 @@ func _init() -> void:
 				for k in r.needs:
 					if not a.talents.has(k) and not hid.has(k): ok = false
 				if r.place != "" and r.place == a.fear and not hid.has("fear"): ok = false
+				if r.get("avoid", "") != "" and a.talents.has(r.avoid) and not hid.has(r.avoid): ok = false
 				if ok: pick = aid; break
 			if pick == "":
 				for aid in d.advs:

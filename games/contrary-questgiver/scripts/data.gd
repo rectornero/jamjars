@@ -223,7 +223,30 @@ const REQUESTS := [
 	{"id": "sheep_count", "giver": "Shepherd Ada", "title": "Count the sheep before shearing",
 		"text": "They keep moving. Someone {clever} and {animals}.",
 		"needs": ["clever", "animals"], "place": "",
-		"thanks": "Ninety-four sheep. I was sure it was ninety-three. One has been sneaking in."},
+		"thanks": "Ninety-four sheep. I was sure it was ninety-three. One has been sneaking in."},	{"id": "glass_shop", "giver": "Glazier Pina", "title": "Mind the glass shop for an hour",
+		"text": "Someone {gentle}. And please not someone {!strong}: last time the strong one leaned on a shelf.",
+		"needs": ["gentle"], "avoid": "strong", "place": "",
+		"thanks": "Not one glass chipped. The helper dusted the shelves and named the vases. I've kept the names."},
+	{"id": "surprise_party", "giver": "The Corri family", "title": "Keep a surprise party secret",
+		"text": "Someone {clever} to plan it, and NOT {!singer}: singers hum the birthday song all week. It's {place} on the night.",
+		"needs": ["clever"], "avoid": "singer", "place": "crowds",
+		"thanks": "Grandad Corri had no idea. He cried, then he danced, then he had to sit down. Perfect."},
+	{"id": "pie_contest", "giver": "The Harvest Board", "title": "Judge the pie contest",
+		"text": "Someone {charmer} to tell everyone their pie is lovely. NOT {!cook}: the cooks always start a fight. It's {place}.",
+		"needs": ["charmer"], "avoid": "cook", "place": "crowds",
+		"thanks": "Every pie won something. Nobody fought. The judge left with eleven pies and a sore smile."},
+	{"id": "slow_walk", "giver": "Old Man Rufo", "title": "Walk my old dog, very slowly",
+		"text": "Biscotto is fourteen. Someone {animals}, and please not someone {!nimble}: quick people walk too fast for him.",
+		"needs": ["animals"], "avoid": "nimble", "place": "",
+		"thanks": "One lap of the square in forty minutes. Biscotto sniffed every single stone. Best walk of his year."},
+	{"id": "thin_ice", "giver": "The Sandri twins", "title": "Our sledge is out on the thin ice",
+		"text": "Someone {nimble} and light. NOT {!strong} and heavy, the ice is thin! It's {place}.",
+		"needs": ["nimble"], "avoid": "strong", "place": "water",
+		"thanks": "Sledge saved, nobody wet, and the twins have promised to stay off the pond. Until spring."},
+	{"id": "library_quiet", "giver": "Archivist Molle", "title": "Sort the library, quietly",
+		"text": "Someone {clever} for the catalogue. Not {!charmer}: charmers chat with every reader and nothing gets sorted.",
+		"needs": ["clever"], "avoid": "charmer", "place": "",
+		"thanks": "Four hundred books in order, and not one word spoken above a whisper. I may weep."},
 ]
 
 # What goes wrong, gently. {a} = adventurer, {g} = giver.
@@ -246,6 +269,15 @@ const MISSING := {
 	"cook": "{a} made something. It was brown. Everyone was kind about it.",
 	"singer": "{a} sang. The song went somewhere. Nobody followed it.",
 	"charmer": "{a} said something honest at the wrong moment. Several people are still blinking.",
+}
+# When the request asked for someone who is NOT something, and got exactly that.
+const AVOID := {
+	"strong": "{a} leaned on one thing. Just one. It was the wrong thing.",
+	"singer": "{a} couldn't help humming. Everyone heard. The surprise was mostly a surprise to {a}.",
+	"cook": "{a} tasted the entries, had opinions about the salt, and started a small war.",
+	"nimble": "{a} walked so briskly that the walk was over before it began.",
+	"charmer": "{a} chatted with everybody, delightfully, for hours. Nothing else happened.",
+	"brave": "{a} charged in bravely, which was exactly the problem.",
 }
 const MISMATCH_END := ["{g} sent a kind note anyway.", "Nobody minded much. It's Dimwick.", "Laura made a small note to do better. Then a smaller note not to worry."]
 
@@ -275,6 +307,7 @@ const LAURA_IDLE := [
 	"Every request needs its talents met, and nobody goes where they're scared.",
 	"If you're stuck, ask me. I'll pencil one in. Pencil, not ink.",
 	"Contrary rule of the Desk: the scariest-looking one is usually the gentlest.",
+	"Some requests cross a word out: they want someone who is NOT that. Read for the crossings-out.",
 ]
 
 # --- The free parody gacha: Laura's Unclaimed Drawer and her sticker tin. Cosmetic only. --------------

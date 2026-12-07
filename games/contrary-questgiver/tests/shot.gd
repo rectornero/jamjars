@@ -24,8 +24,8 @@ func _run() -> void:
 	await _snap("01_title")
 	main._show("ledger")
 	await _snap("02_ledger")
-	main._start_day(1)
-	await _snap("03_desk_day2")
+	main._start_day(3)
+	await _snap("03_desk_day4")
 	var d = main.day
 	main._click_adv(d.advs[0])
 	await _snap("04_desk_selected")

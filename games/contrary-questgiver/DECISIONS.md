@@ -54,3 +54,6 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* music: "The Desk Waltz", a 34-second music-box waltz in F that opens with the studio's Dawn horizon motif; synthesised, loops. Music volume in Settings.
 - *provisional:* the evening letters arrive one by one (page sound); reduce motion shows them at once.
 - *provisional:* finishing day 14 opens **Laura's last page** (her farewell letter with your counts) and grants her Gold Star sticker as an **earned** item (a surprise thank-you, per the Lumens brief's "kindness thanked by surprise"; earned items keep their seal and are the only tradeable kind).
+- *provisional:* **Contrary requests**: six requests cross a word out ("NOT a cook: the cooks always start a fight"). A match is wrong if the adventurer has the crossed-out talent. Shown as struck-through text and a red-crossed icon. Their own mishap letters. Ledger days 1-2 have none (learning days).
+- *provisional:* ledger days are generated in order and avoid requests already used when a unique day still exists, so the 14 days show as many different requests as possible.
+- *provisional:* tall adventurer cards (3-4 request days) show the adventurer's own hello line.
