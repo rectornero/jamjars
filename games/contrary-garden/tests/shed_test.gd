@@ -29,5 +29,26 @@ func _init() -> void:
 	ok(Hub.available("thorn_duel") and Hub.available("rehearsal") and Hub.available("headbang"), "the build thread's three games exist")
 	ok(Hub.lives_of({"form": "S"}) == 1 and Hub.lives_of({"form": "A"}) == 2 and Hub.lives_of({"form": "BF"}) == 3 and Hub.lives_of({"form": "W"}) == 3, "stage sets lives")
 	ok(Hub.window_ms({"scars": 0}) == 100 and Hub.window_ms({"scars": 5}) == 130, "scars widen the window, max 2")
+	var TradeT = load("res://scripts/trade.gd")
+	var D = load("res://scripts/data.gd")
+	var all_ok := true
+	for sp in D.SPECIES_ORDER:
+		for key in [sp, sp + "+" + D.SPECIES_ORDER[(D.SPECIES_ORDER.find(sp) + 3) % 11]]:
+			for n in [0, 1, 777777, 1048575]:
+				var code: String = TradeT.encode(key, n)
+				var r: Dictionary = TradeT.decode(code)
+				if not r.ok or r.seed != key:
+					all_ok = false
+				if not TradeT.decode(code.to_lower().replace("-", " ")).ok:
+					all_ok = false
+	ok(all_ok, "every seed survives a trade code round trip, any case or spacing")
+	var c0: String = TradeT.encode("rose", 12345)
+	var typos := 0
+	for i in [0, 1, 2, 3, 5, 6, 7, 8]:
+		var ch := "Z" if c0[i] != "Z" else "Y"
+		if not TradeT.decode(c0.substr(0, i) + ch + c0.substr(i + 1)).ok:
+			typos += 1
+	ok(typos >= 7, "a one-letter typo is caught (%d of 8)" % typos)
+	ok(not TradeT.decode("HELLO").ok, "short codes are refused politely")
 	print("shed_test: %d failures" % fails)
 	quit(fails)

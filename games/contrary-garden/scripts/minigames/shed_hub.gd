@@ -5,6 +5,7 @@ extends Control
 ## The host (this hub) pays Mulch by grade and frees the game node. No caps, streaks or timers.
 
 const D := preload("res://scripts/data.gd")
+const TradeT := preload("res://scripts/trade.gd")
 const GardenT := preload("res://scripts/garden.gd")
 
 const INK := Color("#1d1024")
@@ -27,18 +28,35 @@ const GAMES := [
 const STYLE := {"pit": "fast", "epic": "galloping", "grim": "tricky", "doom": "slow and heavy"}
 
 var m
-var step := "games"           # games, plants
+var step := "games"           # games, plants, trade
 var game := {}
 var hover := -1
 var plants: Array = []        # copies, never the plot's own dictionaries
 var game_node: Control
 var last := {}                # the last result, shown on the plant step
 var last_t := 0.0
+var code_edit: LineEdit
+var given := ""               # the last code you made, shown big
+var given_seed := ""
+var trade_msg := ""
+var trade_ok := false
+var copied_t := 0.0
 
 func setup(main) -> void:
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	code_edit = LineEdit.new()
+	code_edit.placeholder_text = "XXXX-XXXX"
+	code_edit.max_length = 12
+	code_edit.position = Vector2(700, 300)
+	code_edit.size = Vector2(300, 52)
+	code_edit.add_theme_font_override("font", m.rocker)
+	code_edit.add_theme_font_size_override("font_size", 28)
+	code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	code_edit.visible = false
+	code_edit.text_submitted.connect(func(_t): _take())
+	add_child(code_edit)
 
 func open() -> void:
 	visible = true
@@ -84,8 +102,31 @@ func _card_rect(i: int) -> Rect2:
 func _back_rect() -> Rect2:
 	return Rect2(1080, 640, 150, 46)
 
+func _trade_rect() -> Rect2:
+	return Rect2(470, 632, 420, 56)
+
+func _take_rect() -> Rect2:
+	return Rect2(1010, 300, 170, 52)
+
+func _copy_rect() -> Rect2:
+	return Rect2(240, 538, 160, 42)
+
+## Seed chips on the trade screen: [key, rect].
+func _seed_chips() -> Array:
+	var out: Array = []
+	if not _can_trade():
+		return out
+	var keys: Array = m.g.seeds.keys().filter(func(k): return m.g.seeds[k] > 0)
+	keys.sort()
+	for i in mini(keys.size(), 16):
+		out.append([keys[i], Rect2(56 + (i % 4) * 133, 236 + (i / 4) * 48, 125, 40)])
+	return out
+
+func _can_trade() -> bool:
+	return m.g != null and not m.g.over and not m.ghost
+
 func _count() -> int:
-	return GAMES.size() if step == "games" else plants.size()
+	return GAMES.size() if step == "games" else (plants.size() if step == "plants" else 0)
 
 func _gui_input(e: InputEvent) -> void:
 	if game_node != null:
@@ -102,6 +143,12 @@ func _gui_input(e: InputEvent) -> void:
 		if _back_rect().has_point(e.position):
 			_back()
 			return
+		if step == "games" and _trade_rect().has_point(e.position):
+			_open_trade()
+			return
+		if step == "trade":
+			_trade_click(e.position)
+			return
 		for i in _count():
 			if _card_rect(i).has_point(e.position):
 				_choose(i)
@@ -113,6 +160,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if e.keycode == KEY_ESCAPE:
 		_back()
+	elif e.keycode == KEY_0 and step == "games":
+		_open_trade()
 	elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
 		var i: int = e.keycode - KEY_1
 		if i < _count():
@@ -120,8 +169,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _back() -> void:
 	m._sfx("chord")
-	if step == "plants":
+	if step in ["plants", "trade"]:
 		step = "games"
+		code_edit.visible = false
 		hover = -1
 		queue_redraw()
 	else:
@@ -164,9 +214,74 @@ func _on_finished(res: Dictionary) -> void:
 	queue_redraw()
 
 func _process(dt: float) -> void:
+	copied_t = maxf(0.0, copied_t - dt)
 	if visible and game_node == null:
 		last_t += dt
 		queue_redraw()
+
+# ================================================================= Neighbour trade
+
+func _open_trade() -> void:
+	step = "trade"
+	hover = -1
+	trade_msg = "" if _can_trade() else "Start a year first: seeds only travel while a garden is growing."
+	trade_ok = false
+	code_edit.visible = _can_trade()
+	code_edit.text = ""
+	m._sfx("chord")
+	queue_redraw()
+
+func _trade_click(at: Vector2) -> void:
+	if _take_rect().has_point(at):
+		_take()
+		return
+	if given != "" and _copy_rect().has_point(at):
+		DisplayServer.clipboard_set(given)
+		copied_t = 2.0
+		return
+	for ch in _seed_chips():
+		if ch[1].has_point(at):
+			_give(ch[0])
+			return
+
+func _give(sp: String) -> void:
+	if not m.g.give_seed(sp):
+		return
+	m.history.clear()    # a gift can't be undone: the code may already be with your friend
+	var mine: Array = m.save.get("trade_given", [])
+	given = TradeT.encode(sp, randi())
+	given_seed = sp
+	mine.append(TradeT.normalise(given))
+	m.save["trade_given"] = mine.slice(maxi(0, mine.size() - 500))
+	m._write_save()
+	m._sfx("riff")
+	m._refresh()
+	trade_msg = ""
+	queue_redraw()
+
+func _take() -> void:
+	if not _can_trade():
+		return
+	var r := TradeT.decode(code_edit.text)
+	trade_ok = false
+	if not r.ok:
+		trade_msg = r.why
+	elif r.key in m.save.get("trade_given", []):
+		trade_msg = "That's your own seed. Give the code to a friend."
+	elif r.key in m.save.get("trade_used", []):
+		trade_msg = "You've already taken the seed from that code."
+	else:
+		m.g.take_seed(r.seed)
+		var used: Array = m.save.get("trade_used", [])
+		used.append(r.key)
+		m.save["trade_used"] = used.slice(maxi(0, used.size() - 500))
+		m._write_save()
+		trade_ok = true
+		trade_msg = "A %s seed came over the fence. It's in your seed pouch now." % D.seed_label(r.seed)
+		code_edit.text = ""
+		m._sfx("riff")
+		m._refresh()
+	queue_redraw()
 
 # ================================================================= drawing
 
@@ -205,6 +320,12 @@ func _draw() -> void:
 		_text(Vector2(330, 86), "No caps, no streaks, no timers. Play once, play never, play all night.", m.body, 13, Color(MINT, 0.8))
 		for i in GAMES.size():
 			_draw_game_card(i)
+		var tr := _trade_rect()
+		draw_rect(tr, Color(INK, 0.92))
+		draw_rect(tr, MINT, false, 2.0)
+		_text(Vector2(tr.position.x + tr.size.x / 2, tr.position.y + 36), "0 · TRADE SEEDS OVER THE FENCE", m.rocker, 20, MINT, true)
+	elif step == "trade":
+		_draw_trade()
 	else:
 		_text(Vector2(40, 70), game.name.to_upper(), m.metal, 50, Color("#f1d6ff"))
 		_text(Vector2(40, 142), "Pick a fighter from your plot. It goes for a moment and comes back exactly as it was: no stillness lost, no Fury spent, no water used.", m.body, 14, Color(BONE, 0.85))
@@ -271,3 +392,43 @@ func _draw_last() -> void:
 	draw_rect(r, Color(EMBER, a), false, 2.0)
 	_text(Vector2(580, 672), "%s" % last.get("grade_name", ""), m.metal, 34, Color(EMBER if last.get("grade", -1) >= 1 else BONE, a))
 	_text(Vector2(800, 670), "+%d Mulch · pick a plant to go again" % int(last.get("mulch", 0)), m.body, 14, Color(MINT, a))
+
+func _draw_trade() -> void:
+	_text(Vector2(40, 70), "OVER THE FENCE", m.metal, 50, Color("#f1d6ff"))
+	_text(Vector2(40, 142), "Swap seeds with a friend on the same couch or across a chat. Give one and read out the code; type theirs to take one.", m.body, 14, Color(BONE, 0.85))
+	_text(Vector2(40, 166), "No accounts, no internet. A gift is final, so it can't be undone. Each code works once in each garden.", m.body, 13, Color(MINT, 0.8))
+	# give
+	draw_rect(Rect2(40, 190, 560, 420), Color(INK, 0.85))
+	draw_rect(Rect2(40, 190, 560, 420), LILAC, false, 2.0)
+	_text(Vector2(60, 222), "GIVE: click a seed from your pouch", m.rocker, 18, BONE)
+	var chips := _seed_chips()
+	for ch in chips:
+		var r: Rect2 = ch[1]
+		var sp: String = ch[0]
+		var host: String = sp.split("+")[0]
+		draw_rect(r, Color("#2b1d33"))
+		draw_rect(Rect2(r.position, Vector2(5, r.size.y)), D.TYPES[D.SPECIES[host].type].tint)
+		draw_rect(r, Color(LILAC, 0.6), false, 1.5)
+		_text(r.position + Vector2(12, 26), "%s ×%d" % [D.seed_label(sp), m.g.seeds[sp]], m.body, 13, BONE)
+	if chips.is_empty() and _can_trade():
+		_text(Vector2(60, 262), "Your pouch is empty. Evolutions drop seeds; the Armoury sells them.", m.body, 14, Color(BONE, 0.6))
+	if given != "":
+		draw_rect(Rect2(56, 438, 528, 156), Color("#160b1d"))
+		draw_rect(Rect2(56, 438, 528, 156), EMBER, false, 2.0)
+		_text(Vector2(76, 462), "Your %s seed's code (read it out, or copy it into a chat):" % D.seed_label(given_seed), m.body, 14, Color(BONE, 0.8))
+		_text(Vector2(320, 514), given, m.body, 46, EMBER, true)
+		var cr := _copy_rect()
+		draw_rect(cr, Color(INK, 0.9))
+		draw_rect(cr, MINT, false, 2.0)
+		_text(cr.get_center() + Vector2(0, 7), "Copied!" if copied_t > 0.0 else "Copy", m.rocker, 18, MINT, true)
+	# take
+	draw_rect(Rect2(660, 190, 580, 420), Color(INK, 0.85))
+	draw_rect(Rect2(660, 190, 580, 420), LILAC, false, 2.0)
+	_text(Vector2(680, 222), "TAKE: type a friend's code", m.rocker, 18, BONE)
+	if _can_trade():
+		var tk := _take_rect()
+		draw_rect(tk, Color(EMBER, 0.9))
+		draw_rect(tk, BONE, false, 2.0)
+		_text(tk.get_center() + Vector2(0, 8), "Take the seed", m.rocker, 20, INK, true)
+	if trade_msg != "":
+		_wrap(Vector2(680, 400), trade_msg, m.body, 16, MINT if trade_ok else Color("#ffb38a"), 540)

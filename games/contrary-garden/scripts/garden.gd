@@ -325,6 +325,23 @@ func buy_seed(sp: String, price: int) -> bool:
 	emit_signal("changed")
 	return true
 
+## Neighbour trade (trade.gd): a seed leaves over the fence, or arrives from a friend's code.
+## Neither is a gesture and neither touches the plot.
+func give_seed(sp: String) -> bool:
+	if seeds.get(sp, 0) <= 0:
+		return false
+	seeds[sp] -= 1
+	say("You passed a %s seed over the fence to a friend." % D.seed_label(sp))
+	emit_signal("changed")
+	return true
+
+func take_seed(sp: String) -> void:
+	seeds[sp] = seeds.get(sp, 0) + 1
+	if not "+" in sp and not sp in unlocked:
+		unlocked.append(sp)
+	say("A friend's %s seed came over the fence." % D.seed_label(sp))
+	emit_signal("changed")
+
 ## Ends the day after at least one gesture. Abstain ends a day with none.
 func end_day() -> bool:
 	if over or gestures_today == 0:

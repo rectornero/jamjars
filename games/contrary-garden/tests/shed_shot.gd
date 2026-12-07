@@ -54,7 +54,29 @@ func _process(_d: float) -> bool:
 		if step == base + 110:
 			print("%s: finished, node freed %s" % [GAMES[gi], str(hub.game_node == null)])
 			gi += 1
-	elif step == base + 5:
+	elif step == base + 1:
+		hub.step = "games"
+		hub._open_trade()
+		var before_seeds: int = main.g.seeds.get("rose", 0)
+		main.g.seeds["rose"] = before_seeds + 1
+		hub._give("rose")
+		print("gave rose: ", hub.given, " seeds ", main.g.seeds.get("rose", 0) == before_seeds)
+		hub.code_edit.text = hub.given
+		hub._take()
+		print("own code refused: ", not hub.trade_ok)
+		hub.code_edit.text = load("res://scripts/trade.gd").encode("daisy+rose", 4242)
+		hub._take()
+		print("friend code taken: ", hub.trade_ok, " daisy+rose ", main.g.seeds.get("daisy+rose", 0))
+		hub._take()
+	elif step == base + 4:
+		hub.code_edit.text = load("res://scripts/trade.gd").encode("daisy+rose", 4242)
+		hub._take()
+		print("same code twice refused: ", not hub.trade_ok)
+		hub.code_edit.text = ""
+	elif step == base + 8:
+		_save("/tmp/cg_shed_trade.png")
+		hub.visible = false
+	elif step == base + 10:
 		_save("/tmp/cg_shed_after.png")
 		print("plot unchanged: %s" % str(_core(main.g.cells) == before))
 		print("mulch %d -> %d" % [mulch0, main._mulch()])
