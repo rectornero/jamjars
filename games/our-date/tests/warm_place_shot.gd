@@ -14,8 +14,8 @@ func _process(d: float) -> bool:
 	t += d
 	if i == -1 and t > 0.3:
 		main.save = {"name": "Robin", "hearts": {"wilhelm": 12, "martin": 3, "matilda": 9, "aria": 10}, "step": {}, "ended": {}, "evenings": 3, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "leaves": 1, "unchained": false, "leave_found": [], "seed": 3,
-			"needs": {"wilhelm": {"rest": 70, "closeness": 82, "hands": 75, "gentle": 60}, "martin": {"rest": 30, "closeness": 40, "quiet": 65, "flock": 20},
-				"matilda": {"rest": 45, "closeness": 66, "orders": 100, "kit": 35}, "aria": {"rest": 20, "closeness": 72, "timeoff": 15, "notes": 80}}}
+			"needs": {"wilhelm": {"rest": 70, "closeness": 82, "hands": 75, "gentle": 60, "intimacy": 60}, "martin": {"rest": 30, "closeness": 40, "quiet": 65, "flock": 20, "intimacy": 10},
+				"matilda": {"rest": 45, "closeness": 66, "orders": 100, "kit": 80, "intimacy": 35}, "aria": {"rest": 20, "closeness": 72, "timeoff": 15, "notes": 80, "intimacy": 88}}}
 		i = 0
 		main._pick_place(ids[0])
 		mark = t
