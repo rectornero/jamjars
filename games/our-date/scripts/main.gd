@@ -8,9 +8,18 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const LightsOut := preload("res://scripts/lights_out.gd")
+const Closer := preload("res://scripts/closer.gd")
+## Things to do together: one per character, once per route step, never advances the route.
+const MINI := {
+	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
+	"matilda": ["Hold Still", "Let Matilda teach you to pick a lock", preload("res://scripts/minigames/matilda.gd")],
+	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm", preload("res://scripts/minigames/wilhelm.gd")],
+	"martin": ["Sure Things", "Play Martin at higher-or-lower (loser makes breakfast)", preload("res://scripts/minigames/martin.gd")],
+}
+const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold"]
 
 const SAVE := "user://our_date.json"
-const VERSION := "0.3"
+const VERSION := "0.4"
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
@@ -45,6 +54,8 @@ var _figure: TextureRect
 var _choices: VBoxContainer
 var _waiting_choice := false
 var _replay := false
+var _mini_title := ""
+var _new_leave_armed := false
 
 
 func _ready() -> void:
@@ -75,7 +86,7 @@ func _ready() -> void:
 # --- Save -------------------------------------------------------------------
 
 func _load() -> void:
-	save = {"name": "", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "seed": randi() % 100000 + 1}
+	save = {"name": "", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "leaves": 1, "seed": randi() % 100000 + 1}
 	if FileAccess.file_exists(SAVE):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 		if d is Dictionary:
@@ -101,6 +112,37 @@ func hearts(id: String) -> int:
 
 func step(id: String) -> int:
 	return int(save.step.get(id, 0))
+
+
+## Your style with this person so far: the tone you picked most (ties: tender, playful, bold).
+func tone(id: String) -> String:
+	var t: Dictionary = save.tones.get(id, {})
+	var best := "tender"
+	var bv := -1
+	for k in ["tender", "playful", "bold"]:
+		var v := int(t.get(k, 0))
+		if v > bv:
+			bv = v
+			best = k
+	return best
+
+
+func ending_name(id: String, key: String) -> String:
+	var E = D.EXTRA[id]
+	if key == "friends":
+		return E.FRIENDS_NAME
+	if key == "door":
+		return E.NOT_YET
+	if key.begins_with("stay_"):
+		return E.CODAS[key.substr(5)].name
+	return ""
+
+
+func found_count() -> int:
+	var n := 0
+	for id in D.ORDER:
+		n += (save.found.get(id, []) as Array).size()
+	return n
 
 
 # --- Builders ---------------------------------------------------------------
@@ -227,7 +269,7 @@ func _age_gate() -> void:
 	_music("")
 	_fill(C_NIGHT)
 	var v := _center_column(720)
-	var t := _label("Contrary Quest: Our Date", 40, f_title, C_GOLD)
+	var t := _label("Contrary Quest: Our Place", 40, f_title, C_GOLD)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var r := _label("FOR ADULTS ONLY (18+)", 26, f_title, C_ROSE)
@@ -254,12 +296,12 @@ func _title() -> void:
 	var t := _label("Contrary Quest", 30, f_title, C_SOFT)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var t2 := _label("Our Date", 64, f_title, C_PAPER)
+	var t2 := _label("Our Place", 64, f_title, C_PAPER)
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t2.add_theme_color_override("font_outline_color", C_ROSE)
 	t2.add_theme_constant_override("outline_size", 6)
 	v.add_child(t2)
-	var sub := _label("Shore leave on the Contrary. Somebody might say yes.", 22, f_hand, C_PAPER)
+	var sub := _label("Shore leave on the Contrary. Make friends. Somebody might say yes.", 22, f_hand, C_PAPER)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var started: bool = int(save.get("evenings", 0)) > 0
@@ -356,8 +398,7 @@ func _date_card(id: String) -> Control:
 	v.add_child(_hearts_row(id))
 	var st := step(id)
 	var ended: String = save.ended.get(id, "")
-	var note := "Route cleared: %s" % ("stayed the night" if ended == "stay" else "a goodnight kiss") if ended != "" else \
-		("Next: %s" % _next_title(id))
+	var note := ("Ending: %s" % ending_name(id, save.ending.get(id, ""))) if ended != "" else ("Next: %s" % _next_title(id))
 	v.add_child(_label(note, 14, f_hand, C_INK))
 	var nk := _unread_note(id)
 	if nk >= 0:
@@ -407,12 +448,12 @@ func _show_note(id: String, k: int) -> void:
 func _next_title(id: String) -> String:
 	var r: Array = D.route(id)
 	var st := step(id)
-	if st == r.size():
+	if st == r.size() and save.ended.get(id, "") != "friends":
 		return D.epilogue(id).title + " (together)"
 	if st > r.size():
 		return "another evening"
 	if r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS:
-		return "a quiet evening (%d of %d hearts for the next step)" % [hearts(id), D.FINALE_HEARTS]
+		return "the last evening. %d of %d hearts: below that, you stay friends" % [hearts(id), D.FINALE_HEARTS]
 	return r[st].title
 
 
@@ -455,9 +496,50 @@ func _pick_place(id: String) -> void:
 		v.add_child(b)
 		var l := _label(pl.line, 14, f_hand, C_PAPER)
 		v.add_child(l)
+	var mi: Array = MINI[id]
+	var used: bool = int(save.mg.get(id, -1)) == step(id)
+	var mb := _button(("Or do something together: %s" % mi[1]) if not used else "You've already done %s this week. Ask again after your next date." % mi[0], func(): _minigame(id), false, 18)
+	mb.disabled = used
+	mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	v.add_child(_label(" ", 6))
+	v.add_child(mb)
 	var back := _button("Ask someone else", _pick_date, false, 16)
 	back.position = Vector2(40, 660)
 	root.add_child(back)
+
+
+# --- Together (minigames) ---------------------------------------------------
+
+func _minigame(id: String) -> void:
+	_date_id = id
+	_place = D.CAST[id].fav
+	_gained = 0
+	_finale_choice = ""
+	_mini_title = MINI[id][0]
+	_clear()
+	_box = null
+	_music("date")
+	var g: Control = MINI[id][2].new()
+	g.reduced = _reduced()
+	g.who_name = D.CAST[id].name
+	g.font_title = f_title
+	g.font_body = f_body
+	g.font_hand = f_hand
+	g.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(g)
+	g.finished.connect(func(score: int): _mini_done(id, score))
+
+
+func _mini_done(id: String, score: int) -> void:
+	save.mg[id] = step(id)
+	_gained = clampi(score, 0, 3)
+	save.hearts[id] = hearts(id) + _gained
+	save.evenings = int(save.evenings) + 1
+	var pc := D.POSTCARDS_BASE + _gained
+	gacha.add_resource("postcards", pc)
+	_save()
+	_result_card(id, pc)
+	_mini_title = ""
 
 
 # --- The date ---------------------------------------------------------------
@@ -469,9 +551,13 @@ func _start_date(id: String, place: String) -> void:
 	_finale_choice = ""
 	var r: Array = D.route(id)
 	var st := step(id)
-	if st < r.size() and not (r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS):
+	var ended: String = save.ended.get(id, "")
+	if st < r.size() and r[st].get("finale", false) and hearts(id) < D.FINALE_HEARTS:
+		_scene = D.EXTRA[id].FRIENDS
+		_finale_choice = "friends"
+	elif st < r.size():
 		_scene = r[st]
-	elif st == r.size():
+	elif st == r.size() and ended != "friends":
 		_scene = D.epilogue(id)
 	else:
 		_scene = D.QUIET_EVENING
@@ -654,6 +740,12 @@ func _choose(o: Array) -> void:
 		c.queue_free()
 	_waiting_choice = false
 	_add_hearts(int(o[1]))
+	if int(o[1]) > 0 and not _replay:
+		var tn: String = D.EXTRA[_date_id].TONES.get(o[0], "")
+		if tn != "":
+			var td: Dictionary = save.tones.get(_date_id, {})
+			td[tn] = int(td.get(tn, 0)) + 1
+			save.tones[_date_id] = td
 	var steps: Array = o[2]
 	_queue = steps + _queue
 	_queue.push_front(["y", o[0]])
@@ -680,10 +772,28 @@ func _finale(which: String) -> void:
 	_add_hearts(2)
 	if which == "stay":
 		_queue = []
-		_lights_out()
+		_closer()
 	else:
 		_queue = _scene.door.duplicate()
 		_advance()
+
+
+func _closer() -> void:
+	_clear()
+	_box = null
+	_music("night")
+	var c = Closer.new()
+	c.reduced = _reduced()
+	c.who_id = _date_id
+	c.who_name = D.CAST[_date_id].name
+	c.player_name = _pname()
+	c.bg_path = D.PLACES[_place].bg
+	c.font_title = f_title
+	c.font_body = f_body
+	c.font_hand = f_hand
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(c)
+	c.finished.connect(_lights_out)
 
 
 func _lights_out() -> void:
@@ -693,6 +803,7 @@ func _lights_out() -> void:
 	var lo := LightsOut.new()
 	lo.reduced = _reduced()
 	lo.who = D.CAST[_date_id].name
+	lo.who_id = _date_id
 	lo.font_title = f_title
 	lo.font_body = f_body
 	lo.font_hand = f_hand
@@ -700,7 +811,12 @@ func _lights_out() -> void:
 	root.add_child(lo)
 	lo.finished.connect(func():
 		_build_date_screen()
-		_queue = _scene.after.duplicate()
+		var tn := tone(_date_id)
+		if _replay:
+			var ek: String = save.ending.get(_date_id, "stay_tender")
+			tn = ek.substr(5) if ek.begins_with("stay_") else "tender"
+		var coda: Dictionary = D.EXTRA[_date_id].CODAS[tn]
+		_queue = _scene.after.duplicate() + [["n", "— %s —" % coda.name]] + coda.steps.duplicate()
 		_advance())
 
 
@@ -728,6 +844,16 @@ func _end_date() -> void:
 		save.step[id] = st + 1
 	if _finale_choice != "":
 		save.ended[id] = _finale_choice
+		var key := _finale_choice
+		if key == "stay":
+			key = "stay_" + tone(id)
+		if key == "friends":
+			save.step[id] = r.size() + 1   # no romantic epilogue after the friends ending
+		save.ending[id] = key
+		var fl: Array = save.found.get(id, [])
+		if not fl.has(key):
+			fl.append(key)
+		save.found[id] = fl
 	save.evenings = int(save.evenings) + 1
 	save.dates = int(save.dates) + 1
 	var pc := D.POSTCARDS_BASE + _gained
@@ -742,7 +868,10 @@ func _result_card(id: String, pc: int) -> void:
 	_bg(D.PLACES[_place].bg, 0.65)
 	var c: Dictionary = D.CAST[id]
 	var v := _center_column(640)
-	var stamp := "STAYED THE NIGHT" if _finale_choice == "stay" else ("GOODNIGHT KISS" if _finale_choice == "door" else ("A LOVELY EVENING" if _gained >= 4 else ("A NICE EVENING" if _gained >= 2 else "A QUIET EVENING")))
+	var en := ending_name(id, save.ending.get(id, "")) if _finale_choice != "" else ""
+	var stamp := (_mini_title.to_upper() + ": %d of 3" % _gained) if _mini_title != "" else (en.to_upper() if en != "" else "")
+	if stamp == "":
+		stamp = "STAYED THE NIGHT" if _finale_choice == "stay" else ("GOODNIGHT KISS" if _finale_choice == "door" else ("A LOVELY EVENING" if _gained >= 4 else ("A NICE EVENING" if _gained >= 2 else "A QUIET EVENING")))
 	var st := _label(stamp, 40, f_title, C_ROSE)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.add_theme_color_override("font_outline_color", C_PAPER)
@@ -756,6 +885,10 @@ func _result_card(id: String, pc: int) -> void:
 	var hl := _label("+%d hearts tonight (%d in all)" % [_gained, hearts(id)], 22, f_body, C_PAPER)
 	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hl)
+	if en != "":
+		var el := _label("Ending found: %s  ·  %d of %d endings found. Start a new shore leave from your shelf to find the others." % [en, found_count(), D.ORDER.size() * ENDING_KEYS.size()], 17, f_hand, C_GOLD)
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(el)
 	var pl := _label("+%d Postcards: %d for the date, %d for the hearts. Spend them on the Keepsake Capsule." % [pc, D.POSTCARDS_BASE, _gained], 16, f_body, C_SOFT)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(pl)
@@ -763,7 +896,7 @@ func _result_card(id: String, pc: int) -> void:
 		var nl := _label("A note will be under your door.", 18, f_hand, C_GOLD)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(nl)
-	var card := "Contrary Quest: Our Date · evening %d · %s · +%d hearts · %s" % [int(save.evenings), c.name, _gained, stamp.capitalize()]
+	var card := "Contrary Quest: Our Place · evening %d · %s · +%d hearts · %s" % [int(save.evenings), c.name, _gained, stamp.capitalize()]
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 14)
@@ -785,6 +918,8 @@ func _replay_scene(id: String, k: int) -> void:
 	_finale_choice = ""
 	var rr: Array = D.route(id)
 	_scene = rr[k] if k < rr.size() else D.epilogue(id)
+	if k == rr.size() - 1 and save.ended.get(id, "") == "friends":
+		_scene = D.EXTRA[id].FRIENDS
 	_queue = _scene.steps.duplicate()
 	_build_date_screen()
 	_advance()
@@ -842,17 +977,47 @@ func _shelf() -> void:
 	for id in D.ORDER:
 		var e: String = save.ended.get(id, "")
 		var rl: int = D.route(id).size()
-		var t := "%s: %d hearts, %d of %d evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), rl), rl, ("  ·  " + ("stayed the night" if e == "stay" else "goodnight kiss")) if e != "" else ""]
+		var t := "%s: %d hearts, %d of %d evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), rl), rl, ("  ·  " + ending_name(id, save.ending.get(id, ""))) if e != "" else ""]
 		mem.add_child(_label(t, 16, f_body, C_PAPER))
-		for k in min(step(id), rl + 1):
+		for k in min(step(id), rl + (0 if e == "friends" else 1)):
 			var sc: Dictionary = D.route(id)[k] if k < rl else D.epilogue(id)
 			var rb := _button("Replay: %s" % sc.title, func(): _replay_scene(id, k), false, 13)
 			rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			mem.add_child(rb)
-	mem.add_child(_label("\nEvenings together: %d" % int(save.evenings), 16, f_hand, C_PAPER))
-	var back := _button("Back", _title, false, 16)
+	mem.add_child(_label("\nEndings found: %d of %d" % [found_count(), D.ORDER.size() * ENDING_KEYS.size()], 24, f_title, C_GOLD))
+	for id in D.ORDER:
+		var fl: Array = save.found.get(id, [])
+		var parts: Array = []
+		for k in ENDING_KEYS:
+			parts.append(ending_name(id, k) if fl.has(k) else "???")
+		var el := _label("%s: %s" % [D.CAST[id].name, ", ".join(parts)], 15, f_body, C_PAPER)
+		el.custom_minimum_size = Vector2(400, 0)
+		mem.add_child(el)
+	mem.add_child(_label("Hints: how many hearts you reach, your answer on the last night, and the way you've been with them (sweet, daring or teasing) all change the ending.", 14, f_hand, C_SOFT))
+	mem.add_child(_label("\nEvenings together: %d  ·  Shore leave no. %d" % [int(save.evenings), int(save.get("leaves", 1))], 16, f_hand, C_PAPER))
+	var nl := _button("Are you sure? Hearts and routes reset; keepsakes, Postcards and endings stay" if _new_leave_armed else "Start a new shore leave", _new_leave, _new_leave_armed, 14)
+	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nl.custom_minimum_size = Vector2(400, 0)
+	mem.add_child(nl)
+	var back := _button("Back", func():
+		_new_leave_armed = false
+		_title(), false, 16)
 	back.position = Vector2(40, 660)
 	root.add_child(back)
+
+
+func _new_leave() -> void:
+	if not _new_leave_armed:
+		_new_leave_armed = true
+		_shelf()
+		return
+	_new_leave_armed = false
+	for k in ["hearts", "step", "ended", "ending", "tones", "mg"]:
+		save[k] = {}
+	save["notes_read"] = []
+	save["leaves"] = int(save.get("leaves", 1)) + 1
+	_save()
+	_pick_date()
 
 
 func _settings() -> void:
@@ -887,5 +1052,5 @@ func _credits() -> void:
 	_fill(C_NIGHT)
 	var v := _center_column(900)
 	v.add_child(_label("Credits and licences", 30, f_title, C_GOLD))
-	v.add_child(_label("Contrary Quest: Our Date, a Jam Jar by Artache Creative Studio. Directed by Nero; built by Claude.\n\nCharacters, figures, banners and backdrops: Contrary Quest: Starchasers art team (AI-generated under Nero's art direction, the redesigned crew). Music: the Starchasers in-house soundtrack. Off-screen night scene: drawn in code.\n\nFonts: Cinzel, Nunito and Caveat, SIL Open Font License 1.1. Engine: Godot Engine (MIT licence, (c) Godot Engine contributors).\n\nOriginal crew designs grew from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki; the crew shown here are the studio's own redesigns (Starchasers v3).\n\nMade with AI-generated art. No real money, ever. Odds always shown.", 17))
+	v.add_child(_label("Contrary Quest: Our Place (Our Date + Our Place), a Jam Jar by Artache Creative Studio. Directed by Nero; built by Claude.\n\nCharacters, figures, banners and backdrops: Contrary Quest: Starchasers art team (AI-generated under Nero's art direction, the redesigned crew). Music: the Starchasers in-house soundtrack. Off-screen night scene: drawn in code.\n\nFonts: Cinzel, Nunito and Caveat, SIL Open Font License 1.1. Engine: Godot Engine (MIT licence, (c) Godot Engine contributors).\n\nOriginal crew designs grew from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki; the crew shown here are the studio's own redesigns (Starchasers v3).\n\nMade with AI-generated art. No real money, ever. Odds always shown.", 17))
 	v.add_child(_button("Back", _title, true))

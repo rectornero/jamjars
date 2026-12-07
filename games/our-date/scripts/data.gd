@@ -8,7 +8,7 @@ extends RefCounted
 ## {name} is replaced by the player's chosen name.
 
 const WEEK_NIGHTS := 7
-const FINALE_HEARTS := 14         # hearts needed before the last route evening is "Stay a while?"
+const FINALE_HEARTS := 18         # hearts needed before the last route evening is "Stay a while?"
 const FAV_BONUS := 1              # a date at their favourite place
 const POSTCARDS_BASE := 2         # gacha resource per finished date (play only, never per day)
 const PULL_COST := 5

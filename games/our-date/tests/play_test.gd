@@ -11,7 +11,7 @@ func _process(_d: float) -> bool:
 	frames += 1
 	if frames != 3:
 		return false
-	main.save = {"name": "Tester", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "seed": 3}
+	main.save = {"name": "Tester", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "seed": 3}
 	for id in ["aria", "matilda", "wilhelm", "martin"]:
 		for ev in 9:
 			main._start_date(id, main.D.CAST[id].fav)
@@ -36,6 +36,6 @@ func _process(_d: float) -> bool:
 				if main._box == null:
 					break
 				main._advance()
-		print("%s: %d hearts, step %d, ended %s" % [id, main.hearts(id), main.step(id), main.save.ended.get(id, "-")])
+		print("%s: %d hearts, step %d, ended %s, ending %s (%s), tone %s" % [id, main.hearts(id), main.step(id), main.save.ended.get(id, "-"), main.save.ending.get(id, "-"), main.ending_name(id, main.save.ending.get(id, "")), main.tone(id)])
 	print("play_test done")
 	return true

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless checks: godot --headless --path . -s tests/route_test.gd
 ## Every route: 4 evenings, the last a finale with stay/after/door; every mood has a figure; every place line exists;
-## best play reaches the finale in 3 dates, middling play with the favourite place too, and nothing ever lowers hearts.
+## best play reaches the finale in 3 dates, middling play needs the favourite place plus games together; middling alone ends as friends, and nothing ever lowers hearts.
 const D := preload("res://scripts/data.gd")
 var fails := 0
 
@@ -48,6 +48,7 @@ func _initialize() -> void:
 			worst += walk(r[k].steps, 0)
 		print("%s: best %d, middling %d (+5 at the favourite place), worst %d; finale needs %d" % [id, best, mid, worst, D.FINALE_HEARTS])
 		ok(best >= D.FINALE_HEARTS, id + " best play reaches the finale")
-		ok(mid + r.size() - 1 >= D.FINALE_HEARTS, id + " middling play at the favourite place reaches the finale")
+		ok(mid + r.size() - 1 + 2 * (r.size() - 1) >= D.FINALE_HEARTS, id + " middling play at the favourite place plus a good game together each week reaches the finale")
+		ok(mid < D.FINALE_HEARTS, id + " middling dates alone end as friends")
 	print("route_test: %s" % ("PASS" if fails == 0 else "%d FAIL" % fails))
 	quit(1 if fails else 0)
