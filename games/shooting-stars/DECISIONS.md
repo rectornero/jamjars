@@ -138,6 +138,13 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 ## After v0.21 (2026-12-07 17:57 UTC), minor bugs thread, branch claude/project-thread-4rutds (not built, not merged)
 - Fixed (log noise): with Reduce motion on, the title no longer starts a looping tween with nothing in it. The tween is only made when the logo bobs.
 - Fixed (log noise): a second Rescue Call visit no longer connects `gacha.changed` to the save again.
-- *Provisional, Claude:* both are two-line edits in `scripts/main.gd`. This thread's machine has no Godot, so the headless tests were NOT run on them. Run `tests/` before merging into the build branch.
-- Fixed: Take never charges for a ship you already own (or once the hangar is open). The guard is in this game's copy of the kit (`addons/jj_kit/jj_gacha.gd`, `take()`), not yet in the shared `kit/`. Also untested here.
-- Still open from v0.20: partial or mistyped saves, the clipped Take label.
+- Fixed: Take never charges for a ship you already own (or once the hangar is open). The guard is in this game's copy of the kit (`addons/jj_kit/jj_gacha.gd`, `take()`), not yet in the shared `kit/`.
+
+## After v0.21, continued (2026-12-07 18:21 UTC), branch claude/project-thread-hob2td (not built, not merged)
+- The three fixes above are cherry-picked onto v0.21 (no Contrary Garden history) and now tested with Godot 4.5.1: `tests/fixes_test.gd` checks each one, and fails on the old code for the title tween.
+- Fixed: partial or mistyped saves. Every field of a loaded save is checked; a missing or wrong-typed one falls back to its default instead of crashing the hangar (it used to crash on a `sel` without `ship`, `gear` as text, `best` as a list, `gacha` as a list, owned ships stored as numbers, and more). Unknown ships, pilots, gear and stages are dropped; a selected stage is clamped. The kit's `from_dict` (game copy) does the same for the gacha part and keeps the RNG state, so save-scumming stays blocked.
+- Fixed: torn saves. The save is written to `shooting_stars_save.json.tmp` and then swapped in, so a crash mid-write leaves the last whole save. If the main file is missing or unreadable at load, the `.tmp` is used. Corrupt saves no longer log a JSON error.
+- Fixed: the clipped Take label. "450 Terasparks" did not fit a 100 px card at any text size (65 of 65 buttons clipped across 100/125/150%). Take buttons now show the price and the currency's icon (the same icons the wallet lists by name); the full words are in the tooltip. *Provisional, Claude:* number + icon rather than smaller type, so the 125% and 150% text sizes still mean bigger text. Kit change in this game's copy only (`addons/jj_kit/jj_gacha_panel.gd`).
+- New tests: `tests/save_test.gd` (21 save cases, one per run), `tests/fence_shot.gd` (Take buttons at each text size, with PNGs), `tests/fixes_test.gd`.
+- Ran: bot sim all 16 ships x 6 stages, endless rotation, shot.gd (13 screens), result_shot.gd: no script errors.
+- Not done: the shared `kit/` still has none of these four kit fixes (Take guard, from_dict checks, Take icons). Port them if every JJ should behave the same.

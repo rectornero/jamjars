@@ -521,11 +521,27 @@ func _build_fence() -> void:
 			cell.add_child(tk)
 			for c in gacha.currencies(current):
 				var price: int = gacha.take_price(it.id, c)
-				var tb := _button("%d %s" % [price, _cname(c)], _do_take.bind(it.id, c), false, 12)
-				tb.tooltip_text = "Take it directly, no chance involved"
-				tb.custom_minimum_size = Vector2(CARD.x, 30)
-				tb.clip_text = true
+				# Price as number + currency icon (the wallet shows each icon by its name), so it fits a card's
+				# width at every text size; "450 Terasparks" was clipped. The full words stay in the tooltip.
+				var tb := _button("", _do_take.bind(it.id, c), false, 12)
+				tb.tooltip_text = "Take it for %d %s, directly, no chance involved" % [price, _cname(c)]
+				tb.custom_minimum_size = Vector2(CARD.x, 32)
 				tb.disabled = not gacha.can_afford(c, price)
+				var tr := HBoxContainer.new()
+				tr.alignment = BoxContainer.ALIGNMENT_CENTER
+				tr.add_theme_constant_override("separation", 2)
+				tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var num := _label(str(price), 13, "accent", tb.get_theme_color("font_color"))
+				num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				tr.add_child(num)
+				var ic := _icon(c)
+				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				tr.add_child(ic)
+				if tb.disabled:
+					tr.modulate = Color(1, 1, 1, 0.45)
+				tb.add_child(tr)
 				cell.add_child(tb)
 		_fence.add_child(cell)
 
