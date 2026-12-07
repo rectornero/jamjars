@@ -1266,15 +1266,26 @@ func _draw_fx() -> void:
 
 func _draw_top() -> void:
 	draw_rect(Rect2(0, 0, size.x, 60), C_INK)
-	_txt(Vector2(18, 40), "Contrary Cat", 28, C_PAPER, title_font)
+	# laid out by measured widths, so large text never overlaps
+	var wof := func(txt: String, sz: int, f: Font) -> float: return f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, settings.font_size(sz)).x
+	var x := 18.0
+	_txt(Vector2(x, 40), "Contrary Cat", 28, C_PAPER, title_font)
+	x += float(wof.call("Contrary Cat", 28, title_font)) + 28
 	var s: Dictionary = house.s
-	_txt(Vector2(250, 38), _day_label(), 18, C_LILAC, title_font)
+	_txt(Vector2(x, 38), _day_label(), 18, C_LILAC, title_font)
+	x += float(wof.call(_day_label(), 18, title_font)) + 28
 	var clock := House.clock(s.turn)
 	var phase := "evening: dark rooms hide you" if house.evening() else ("sunbeam hours" if s.turn >= D.SUN.x and s.turn <= D.SUN.y else "daytime")
-	_txt(Vector2(470, 38), "%s  ·  turn %d/%d  ·  %s" % [clock, s.turn, D.DAY_TURNS, phase], 15, C_PAPER)
-	_txt(Vector2(980, 38), "Smug: %d" % gacha.balance("smug"), 16, C_EYE, title_font)
+	var smug := "Smug: %d" % gacha.balance("smug")
+	var sx: float = size.x - 20 - float(wof.call(smug, 16, title_font))
 	if ghost:
-		_txt(Vector2(1100, 38), "LAZY DAY (bot)  Esc", 13, C_EMBER)
+		sx -= float(wof.call("LAZY DAY (bot)  Esc", 13, body_font)) + 16
+		_txt(Vector2(size.x - 20 - wof.call("LAZY DAY (bot)  Esc", 13, body_font), 38), "LAZY DAY (bot)  Esc", 13, C_EMBER)
+	var info := "%s  ·  turn %d/%d  ·  %s" % [clock, s.turn, D.DAY_TURNS, phase]
+	if x + float(wof.call(info, 15, body_font)) > sx - 16:
+		info = "%s  ·  %d/%d" % [clock, s.turn, D.DAY_TURNS]
+	_txt(Vector2(x, 38), info, 15, C_PAPER)
+	_txt(Vector2(sx, 38), smug, 16, C_EYE, title_font)
 
 
 func _day_label() -> String:
@@ -1526,7 +1537,7 @@ func show_title() -> void:
 	var playing: bool = house.s.turn > 0 or house.week.day > 0
 	if playing and not house.game_over():
 		_btn(v, "Continue day %d" % (house.week.day + 1), _continue, true, 300)
-	_btn(v, "New game", _new_week, not playing, 300)
+	_btn(v, "New game", _confirm_new, not playing, 300)
 	var tg := CheckButton.new()
 	tg.text = "Proper Cat (no undo)"
 	tg.button_pressed = save.proper_cat
@@ -1544,6 +1555,21 @@ func show_title() -> void:
 	_btn(r, "Credits", show_credits, false, 140)
 	_label(v, "A Jam Jars game by Artache. Prototype, 7 December 2026.", 11, C_SOFT)
 	queue_redraw()
+
+
+## Starting over wipes the two weeks in progress, so ask first (Smug and the Closet stay).
+func _confirm_new() -> void:
+	var in_progress: bool = (house.week.day > 0 or house.s.turn > 0) and not house.game_over()
+	if not in_progress:
+		_new_week()
+		return
+	var p := _card(560, 220)
+	var v := _vbox(p, 12)
+	_label(v, "Start over?", 26, C_INK, title_font, true)
+	_label(v, "You lose your two weeks so far (you are on day %d), and the house forgets what it learned. Your Smug and the Closet stay." % (house.week.day + 1), 14, C_SOFT, null, true)
+	var row := _row(v)
+	_btn(row, "Keep playing", show_title, true, 200)
+	_btn(row, "Start over", _new_week, false, 200)
 
 
 func _new_week() -> void:
@@ -1715,7 +1741,7 @@ func show_week_end() -> void:
 	var row := _row(v)
 	if not house.game_over():
 		_btn(row, "On to week 2", func(): house.next_day(); undo_stack.clear(); _snap_draw(); _write_save(); show_day_intro(), true, 220)
-	_btn(row, "Start over" if not house.game_over() else "Start a new game", _new_week, house.game_over(), 220)
+	_btn(row, "Start over" if not house.game_over() else "Start a new game", _confirm_new, house.game_over(), 220)
 	_btn(row, "The Mystery Parcel", _show_parcel, false, 220)
 	_btn(row, "Title", show_title, false, 140)
 
