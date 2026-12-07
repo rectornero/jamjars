@@ -77,6 +77,7 @@ func _down() -> void:
 			best = i
 	if best < 0:
 		pops.append(["OFF KEY", down_at, LILAC])
+		fx_miss(Vector2(220, 450), false)
 		return
 	taken[best] = "on"
 	flash = 1.0
@@ -86,6 +87,7 @@ func _down() -> void:
 		shake = 3.0
 	else:
 		pops.append(["HIT", down_at, MINT])
+	fx_hit(Vector2(HIT_X, LANE_Y), D.TYPES[ty].tint, bd <= window() * 0.4, Vector2(200, 330))
 
 func _up() -> void:
 	if down_at < 0.0:
@@ -99,6 +101,7 @@ func _up() -> void:
 func _lose_life(t: float) -> void:
 	lives -= 1
 	pops.append(["MISSED", t, BLOOD])
+	fx_miss(Vector2(220, 450))
 	m._sfx("growl")
 	if lives <= 0:
 		pops.append(["VOICE GIVES OUT", t, BLOOD])
@@ -178,6 +181,7 @@ func _draw() -> void:
 			draw_circle(Vector2(60 + i * 28, 130), 10, BONE, false, 2.0)
 	_crowd(beat)
 	draw_set_transform(Vector2.ZERO)
+	draw_fx()
 	if state == "ready":
 		draw_ready()
 	elif state == "done":

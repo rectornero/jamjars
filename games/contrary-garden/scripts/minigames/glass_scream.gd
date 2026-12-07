@@ -125,8 +125,8 @@ func _shatter(i: int, p: int) -> void:
 	score = pts
 	var at := jar_pos(i)
 	hit_fx(at, p == 2)
-	_burst(at, 18, Color(MINT, 0.9))
-	_burst(at, 12, PEACH)
+	fx.shards(at, Color(MINT, 0.9), 12)         # glass
+	fx.shards(at, PEACH, 5)                     # quince
 	if p == 2:
 		_sfx("crowd")
 		_kick(8)

@@ -165,7 +165,7 @@ func _move_shots(dt: float) -> void:
 		if teapot_ok and WAVES[wave].teapot and s.pos.distance_to(TEAPOT) < 26.0 + s.r:
 			teapot_ok = false
 			pop("NOT THE TEAPOT!", TEAPOT + Vector2(0, -50), LILAC)
-			_burst(TEAPOT, 20, Color("#f6f1e7"))
+			fx.shards(TEAPOT, Color("#f6f1e7"), 12)   # porcelain
 			lose_life(TEAPOT)
 			if not s.pierce:
 				continue
@@ -228,7 +228,7 @@ func _knock_shelf(k: int, at: Vector2) -> void:
 			n += 1
 	_kick(10)
 	_sfx("slam")
-	_burst(at, 24, Color("#8a5a44"))
+	fx.shards(at, Color("#a87a5e"), 12)         # splinters
 	if n >= 4:
 		hit_fx(at, true)
 		pop("THE WHOLE SHELF!", at + Vector2(0, -60), EMBER)

@@ -13,6 +13,7 @@ extends Control
 const K := preload("res://scripts/minigames/mini_kit.gd")
 const D := preload("res://scripts/data.gd")
 const GardenT := preload("res://scripts/garden.gd")
+const FxT := preload("res://scripts/fx/mini_fx.gd")
 
 # Pastel Metal, as stage.gd and the UI overhaul (ui-overhaul/mockups, 7 Dec)
 const INK := Color("#1d1024")
@@ -44,7 +45,10 @@ var t := 0.0                   # seconds of play
 var duration := 20.0           # play time; 0 = the game ends itself
 var score := 0
 var res: Dictionary = {}
-var fx: Array = []
+var fx := FxT.new()            # shared juice (scripts/fx/mini_fx.gd): cosmetic only
+var streak := 0                # good hits in a row, for the glints at milestones
+var score_seen := 0
+var score_pop := 0.0           # 1 -> 0 after the score ticks up
 var words: Array = []          # [text, pos, age, colour]
 var shake := 0.0
 var flash := 0.0
@@ -95,6 +99,7 @@ func setup(main, p: Dictionary) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
+	fx.on = true
 	begin(p)
 	grab_focus.call_deferred()
 
@@ -112,6 +117,9 @@ func begin(p: Dictionary) -> void:
 	left = false
 	held = false
 	fx.clear()
+	streak = 0
+	score_seen = 0
+	score_pop = 0.0
 	words.clear()
 	_start()
 	_enter("intro")
@@ -131,18 +139,16 @@ func end_round() -> void:
 	var gr := K.grade_from_ratio(_ratio())
 	res = K.result(game_id(), gr, score)
 	_enter("end")
+	fx.calm = _reduced()
+	fx.end_card(gr)               # confetti by grade; CRACKED gets one sad leaf
 	if gr == 2:
 		_sfx("crowd")
-		_burst(Vector2(640, 380), 70, EMBER)
-		_burst(Vector2(640, 380), 30, BLOOD)
 		_flash(0.5)
 		_kick(10)
 	elif gr == -1:
 		_sfx("crack")
-		_burst(Vector2(640, 380), 20, Color(LILAC, 0.8), true)
 	else:
 		_sfx("riff")
-		_burst(Vector2(640, 380), 30, D.SPECIES[plant.species].petal)
 
 func _leave(quit: bool) -> void:
 	if left:
@@ -170,22 +176,22 @@ func lose_life(at: Vector2) -> void:
 	lives -= 1
 	hurt = 1.0
 	_sfx("crack")
-	_burst(at, 16, Color(LILAC, 0.85), true)
+	streak = 0
+	fx.miss(at)                   # grey puff, red flash at the screen edge
 	_kick(6)
 	if lives <= 0:
 		end_round()
 
-## Every hit: power chord, sparks in the plant's colours, shake 4.
+## Every hit: power chord, sparks and a ring in the plant's type colour (a few sparks in its
+## petal colour too), shake 4, and glints when the streak reaches a milestone.
 func hit_fx(at: Vector2, perfect := false) -> void:
-	var sp: Dictionary = D.SPECIES[plant.species]
-	_burst(at, 14 if perfect else 9, sp.petal)
-	_burst(at, 6, sp.heart)
+	fx.hit(at, D.TYPES[ty].tint.lightened(0.3), perfect)
+	fx.sparks(at, D.SPECIES[plant.species].petal, 4)
+	streak += 1
+	if streak in [3, 5, 8] or (streak >= 10 and streak % 5 == 0):
+		fx.glints(at + Vector2(0, -56), EMBER.lightened(0.45), mini(3 + int(streak * 0.25), 7), 56.0)
 	_kick(4)
-	if perfect:
-		_burst(at, 10, EMBER)
-		_sfx("chord")
-	else:
-		_sfx("hit_" + ty)
+	_sfx("chord" if perfect else "hit_" + ty)
 
 func pop(text: String, at: Vector2, col := BONE) -> void:
 	words.append([text, at, 0.0, col])
@@ -216,14 +222,12 @@ func _tick_fx(dt: float) -> void:
 	shake = maxf(0.0, shake - dt * 30.0)
 	flash = maxf(0.0, flash - dt * 2.0)
 	hurt = maxf(0.0, hurt - dt * 1.5)
-	var keep: Array = []
-	for p in fx:
-		p.life -= dt
-		p.pos += p.vel * dt
-		p.vel.y += 300.0 * dt
-		if p.life > 0:
-			keep.append(p)
-	fx = keep
+	fx.calm = _reduced()
+	fx.update(dt)
+	if score != score_seen:
+		score_pop = 1.0 if score > score_seen and not _reduced() else 0.0
+		score_seen = score
+	score_pop = maxf(0.0, score_pop - dt * 4.0)
 	for w in words:
 		w[2] += dt
 	words = words.filter(func(w): return w[2] < 0.9)
@@ -242,10 +246,10 @@ func _flash(a: float) -> void:
 func _burst(at: Vector2, n: int, col: Color, smoke := false) -> void:
 	if m == null:
 		return
-	for i in n:
-		var ang: float = randf() * TAU
-		var sp := randf_range(60, 280) * (0.4 if smoke else 1.0)
-		fx.append({"pos": at, "vel": Vector2.from_angle(ang) * sp + (Vector2(0, -80) if smoke else Vector2.ZERO), "life": randf_range(0.4, 1.0), "col": col, "size": randf_range(2, 6) * (2.5 if smoke else 1.0)})
+	if smoke:
+		fx.puff(at, int(mini(n, 16) * 0.5), col)
+	else:
+		fx.sparks(at, col, mini(n, 14))
 
 ## Plays main's shared sound if it has one, else a player owned by this screen.
 ## (Never caches our own players in main.audio: they die with this screen.)
@@ -320,11 +324,12 @@ func _draw() -> void:
 	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0 else Vector2.ZERO
 	draw_set_transform(off)
 	_draw_game()
-	for p in fx:
-		draw_circle(p.pos, p.size, Color(p.col, clampf(p.life * 1.5, 0, 1)))
+	fx.draw(self, size)            # particles and the edge flash, under the words and the HUD
 	for w in words:
-		var a: float = clampf(1.0 - w[2] / 0.9, 0, 1)
-		text(w[1] + Vector2(0, -40.0 * w[2]), w[0], m.metal, 26, Color(w[3], a), true)
+		var u: float = w[2] / 0.9
+		var sc := 1.0 if _reduced() else 1.0 + 0.5 * pow(maxf(0.0, 1.0 - w[2] / 0.16), 2.0)   # pops in, then drifts up
+		draw_set_transform(off + w[1] + Vector2(0, -44.0 * (1.0 - (1.0 - u) * (1.0 - u))), 0.0, Vector2(sc, sc))
+		text(Vector2.ZERO, w[0], m.metal, 26, Color(w[3], clampf((1.0 - u) * 2.2, 0, 1)), true)
 	draw_set_transform(Vector2.ZERO)
 	if hurt > 0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(LILAC, hurt * 0.18))
@@ -432,7 +437,10 @@ func _draw_header() -> void:
 		text(Vector2(x + 52, 40), "%d s" % ceili(left), m.rocker, 17, BONE, true)
 		x += 120
 	chip(Rect2(x, 12, 150, 40))
-	text(Vector2(x + 75, 40), _score_text(), m.rocker, 17, BONE, true)
+	var sp := 1.0 + 0.22 * score_pop * score_pop       # the score pops when it ticks up
+	draw_set_transform(Vector2(x + 75, 34), 0.0, Vector2(sp, sp))
+	text(Vector2(0, 6), _score_text(), m.rocker, 17, BONE.lerp(EMBER, score_pop), true)
+	draw_set_transform(Vector2.ZERO)
 	# back to the Shed: a square icon chip, top right
 	chip(BACK_RECT)
 	var c := BACK_RECT.get_center() + Vector2(0, -6)
@@ -465,13 +473,16 @@ func _draw_end() -> void:
 	while m.metal.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 620 and fs > 20:
 		fs -= 2
 	var col := EMBER if gr == 2 else (SPECTRE if gr == 1 else (MINT if gr == 0 else LILAC))
-	var sc := 1.0 if _reduced() else 1.0 + maxf(0.0, 0.4 - st) * 1.5
+	var sc := 1.0 if _reduced() else 1.0 + 0.6 * pow(maxf(0.0, 1.0 - st / 0.4), 2.0)   # the stamp eases down
 	draw_set_transform(Vector2(640, 290), -0.04, Vector2(sc, sc))
 	text(Vector2(4, 4), stamp, m.metal, fs, BLOOD, true)   # Blood Oath drop shadow
 	text(Vector2(0, 0), stamp, m.metal, fs, col, true)
 	draw_set_transform(Vector2.ZERO)
 	text(Vector2(640, 350), _end_line(), m.body, 20, BONE, true)
-	outlined(Vector2(640, 420), "+%d Mulch" % res.mulch, m.metal, 34, MINT)
+	var mp := 1.0 if _reduced() or st < 0.2 else 1.0 + 0.3 * pow(maxf(0.0, 1.0 - (st - 0.2) / 0.3), 2.0)   # the payout pops a beat later
+	draw_set_transform(Vector2(640, 408), 0.0, Vector2(mp, mp))
+	outlined(Vector2(0, 12), "+%d Mulch" % res.mulch, m.metal, 34, MINT)
+	draw_set_transform(Vector2.ZERO)
 	text(Vector2(640, 456), "for Grimgor's Back-Room Wardrobe at the Merch Stand", m.body, 16, LILAC, true)
 	if st > 0.25:
 		text(Vector2(640, 500), "Click or Space: back to the Shed", m.rocker, 18, EMBER, true)

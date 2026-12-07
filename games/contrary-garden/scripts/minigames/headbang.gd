@@ -111,6 +111,7 @@ func _press() -> void:
 				return
 		stray += 1
 		pops.append(["OFF", t, LILAC])
+		fx_miss(Vector2(390, 440), false)
 		return
 	if bd <= window() * 0.4:
 		marks[best] = "perfect"
@@ -119,6 +120,7 @@ func _press() -> void:
 	else:
 		marks[best] = "hit"
 		pops.append(["HIT", t, MINT])
+	fx_hit(Vector2(860, 330), D.TYPES[ty].tint, bd <= window() * 0.4, Vector2(380, 330))
 
 func _process(dt: float) -> void:
 	super._process(dt)
@@ -138,6 +140,7 @@ func _process(dt: float) -> void:
 			marks[i] = "miss"
 			lives -= 1
 			pops.append(["NECK!", t, BLOOD])
+			fx_miss(Vector2(390, 440))
 			m._sfx("growl")
 			if lives <= 0:
 				for k in marks.size():
@@ -179,6 +182,7 @@ func _draw() -> void:
 			draw_rect(Rect2(52, 150 + i * 26, 34, 18), INK, false, 2.0)
 		text(Vector2(46, 140), "NECK", m.rocker, 16, BONE)
 	draw_set_transform(Vector2.ZERO)
+	draw_fx()
 	if state == "ready":
 		draw_ready()
 	elif state == "done":

@@ -7,6 +7,7 @@ const D := preload("res://scripts/data.gd")
 const GardenT := preload("res://scripts/garden.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 const L := preload("res://scripts/lines.gd")
+const StageFx := preload("res://scripts/fx/stage_fx.gd")
 
 const INK := Color("#1d1024")
 const BLOOD := Color("#c2243b")
@@ -48,6 +49,12 @@ var btn_row: HBoxContainer
 var assist_btn: Button
 var go_btn: Button
 var auto := false             # Ghost Year: play every verse on Assist, no clicks
+# looks only (v0.9): particles, sound waves, spotlights and the pit crowd live in fx/stage_fx.gd
+var juice = StageFx.new()
+var call_k := -1              # the last note of the call that already sent its sound wave
+var verdict_lit := false      # the verdict show has started
+var pit_skip := PackedFloat32Array()   # x centres the pit crowd leaves clear (the bowing singers)
+var shake_off := Vector2.ZERO  # this frame's shake offset, so the fx can hand the transform back
 
 func setup(main, showdown, ghost_mode := false) -> void:
 	m = main
@@ -152,6 +159,7 @@ func _enter(s: String) -> void:
 		"call":
 			_play("call_" + ShowT.song_type(sh.theirs[verse]))
 			bang = 1.0
+			call_k = -1
 		"response":
 			presses.clear()
 			down_at = -1.0
@@ -169,6 +177,9 @@ func _enter(s: String) -> void:
 			else:
 				graded = {"grade": 0, "hits": 0, "notes": 0}
 			last = sh.resolve(verse, gr)
+			if not last.get("forfeit", false):
+				juice.calm = m.reduce_motion
+				juice.grade_burst(gr, Vector2(250, 300), Vector2(1030, 300))
 			if last.win:
 				_sfx("crowd")
 				_kick(12 if last.super_heavy else 6)
@@ -261,6 +272,7 @@ func _press(down: bool) -> void:
 		down_at = t
 		_hit_sound(ShowT.song_type(sh.mine[verse]))
 		_word_pop()
+		juice.press_pop(_press_quality(t), Vector2(392, 388), Vector2(HIT_X, LANE_Y), _tint(sh.mine[verse]))
 		bang = 1.0
 	elif not down and down_at >= 0.0:
 		presses.append([down_at, t])
@@ -273,6 +285,38 @@ func _word_pop() -> void:
 	var k := presses.size() + auto_next
 	words.append([w[k % w.size()], 0.0, 0])
 	_burst(Vector2(330, 400), 8, D.SPECIES[c.species].petal)
+	juice.shout_wave(Vector2(392, 388), 0.0, _tint(c), sh.volume(c))
+
+## Looks only: a type's colour, lifted where it would sink into the dusk.
+func _tint(c: Dictionary) -> Color:
+	if c.is_empty():
+		return LILAC
+	var tc: Color = D.TYPES[ShowT.song_type(c)].tint
+	return tc.lerp(Color("#f7e3d7"), 0.3) if tc.get_luminance() < 0.45 else tc
+
+## Looks only: how a press at song time t would land, 2 dead on, 1 in the window, 0 stray.
+## It follows the matching in ShowT.grade (nearest open note) and never feeds the score.
+func _press_quality(t: float) -> int:
+	var c: Dictionary = sh.mine[verse]
+	var win: float = ShowT.window(c)
+	var notes: Array = ShowT.note_times(ShowT.song_type(c))
+	var used := {}
+	var q := 0
+	for pr in presses + [[t, t]]:
+		var best := -1
+		var bd := 1e9
+		for i in notes.size():
+			if used.has(i):
+				continue
+			var d: float = absf(pr[0] - notes[i][0])
+			if d <= win and d < bd:
+				bd = d
+				best = i
+		q = 0
+		if best >= 0:
+			used[best] = true
+			q = 2 if bd <= win * 0.4 else 1
+	return q
 
 func _lineup_click(pos: Vector2) -> void:
 	var s := _slot_at(pos)
@@ -361,6 +405,7 @@ func _process(dt: float) -> void:
 		if p.life > 0:
 			keep.append(p)
 	fx = keep
+	_juice_frame(dt)
 	match state:
 		"intro":
 			if st > (1.0 if auto else 2.2):
@@ -378,6 +423,7 @@ func _process(dt: float) -> void:
 				if auto_next < notes.size() and now() >= notes[auto_next][0]:
 					_hit_sound(ty)
 					_word_pop()
+					juice.press_pop(1, Vector2(392, 388), Vector2(HIT_X, LANE_Y), _tint(sh.mine[verse]))
 					auto_next += 1
 					bang = 1.0
 			if now() > ShowT.phrase_len(ty) + 0.35:
@@ -392,6 +438,34 @@ func _process(dt: float) -> void:
 			if st > 6.8:
 				_end_calibrate()
 	queue_redraw()
+
+## Looks only: steps the particles, aims the spotlights, sends the rival's sound waves on each
+## note of the call and starts the verdict show once.
+func _juice_frame(dt: float) -> void:
+	juice.calm = m.reduce_motion
+	juice.foc_to = 1.0 if state in ["call", "response"] else 0.0
+	if state == "call":
+		juice.foc_x = 950.0
+		var c: Dictionary = sh.theirs[verse]
+		var notes: Array = ShowT.note_times(ShowT.song_type(c))
+		var k := -1
+		for i in notes.size():
+			if now() >= notes[i][0]:
+				k = i
+		if k > call_k:
+			call_k = k
+			juice.shout_wave(Vector2(888, 388), PI, _tint(c), sh.volume(c))
+	elif state == "response":
+		juice.foc_x = 330.0
+	elif state == "verdict" and not verdict_lit:
+		verdict_lit = true
+		pit_skip.clear()
+		for i in sh.slots():
+			if not sh.mine[i].is_empty():
+				pit_skip.append(250.0 + i * 390.0)
+		var v: String = sh.verdict()
+		juice.verdict_start(2 if v == "MASTER CARETAKER" else (1 if v == "CARETAKER" else 0))
+	juice.update(dt)
 
 func _beat_bang(ty: String) -> void:
 	var b := ShowT.beat_len(ty)
@@ -418,6 +492,7 @@ func _burst(at: Vector2, n: int, col: Color, smoke := false) -> void:
 func _draw() -> void:
 	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0 else Vector2.ZERO
 	draw_set_transform(off)
+	shake_off = off
 	_draw_stage()
 	match state:
 		"lineup", "calibrate":
@@ -426,6 +501,9 @@ func _draw() -> void:
 			_draw_verdict()
 		_:
 			_draw_verse()
+	if state in ["intro", "call", "response", "result", "verdict"]:
+		# the front row along the bottom edge; everything it could reach is below the lane and the text
+		juice.draw_pit(self, m.t_total, bang, Vector2.ZERO, pit_skip)
 	for p in fx:
 		draw_circle(p.pos, p.size, Color(p.col, clampf(p.life * 1.5, 0, 1)))
 	draw_set_transform(Vector2.ZERO)
@@ -449,6 +527,7 @@ func _draw_stage() -> void:
 	for k in 3:
 		var x: float = 240.0 + k * 400.0 + sin(m.t_total * 0.7 + k) * 60.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 20, 0), Vector2(x + 20, 0), Vector2(x + 170, 560), Vector2(x - 170, 560)]), Color(LILAC, 0.07))
+	juice.draw_spots(self, m.t_total, Vector2.ZERO)
 	# painted ground under the singers (v0.8)
 	var soil = m._tile("soil") if m.spr.get("tiles", {}).has("tiles") else null
 	if soil != null:
@@ -457,6 +536,8 @@ func _draw_stage() -> void:
 			draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 602, 82, 82), false, Color(0.45, 0.38, 0.5))
 			draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 684, 82, 82), false, Color(0.35, 0.3, 0.4))
 		draw_rect(Rect2(0, 516, size.x, 6), Color("#160b1d"))
+	if not state in ["lineup", "calibrate"]:
+		juice.draw_pools(self, m.t_total, shake_off)
 	# crowd: horned skull silhouettes, headbanging on beats
 	for i in 26:
 		var x: float = 20.0 + i * 49.0
@@ -574,6 +655,7 @@ func _draw_verse() -> void:
 	var lunge_them := 20.0 * bang if singing_them else 0.0
 	_plant(Vector2(330 + lunge_me, 520), a, 2.1, false, 1.0 if singing_me else 0.3)
 	_plant(Vector2(950 - lunge_them, 520), b, 2.1, true, 1.0 if singing_them else 0.3)
+	juice.draw(self, 0)   # sound waves and particles: under the name plates, the lane, the words and the result card
 	# Gods' Favourite (Wardrobe legend skin): the crowd chants its name while it sings. Looks only.
 	if singing_me and m.skin_for(a) == "skin_halo":
 		var w0 := GardenT.form_name(a).get_slice(" ", 0).to_upper()
@@ -621,6 +703,7 @@ func _draw_verse() -> void:
 				var px: float = HIT_X + (pr[0] - t) * SPEED
 				if px > 20:
 					draw_line(Vector2(px, LANE_Y + 20), Vector2(px, LANE_Y + 34), EMBER, 3.0)
+		juice.draw(self, 1)   # press rings, sized to stay inside the lane strip
 	# shouted words over the singer
 	var sx := 540.0 if state == "response" else 740.0   # words fly toward the rival, clear of faces and names
 	if state == "call":
@@ -671,6 +754,8 @@ func _draw_result(a: Dictionary, b: Dictionary) -> void:
 func _draw_verdict() -> void:
 	var v: String = sh.verdict()
 	var col := EMBER if v == "MASTER CARETAKER" else (BONE if v == "CARETAKER" else MINT)
+	juice.draw(self, 0)   # the verdict show sits under every line of text
+	draw_set_transform(shake_off)
 	if sh.slots() == 0:
 		_text(Vector2(640, 300), "You brought nothing. Respect.", m.rocker, 30, BONE, true)
 	else:

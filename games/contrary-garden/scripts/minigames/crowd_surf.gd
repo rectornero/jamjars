@@ -163,6 +163,7 @@ func _land(c: int) -> void:
 	vy = 0.0
 	land_t = t
 	on = c
+	fx.puff(Vector2(SURF_X, HANDS_Y + 8), 3)
 	if not landed_on.has(c):
 		landed_on[c] = true
 		surfed += 1
