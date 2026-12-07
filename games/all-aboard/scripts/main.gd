@@ -8,7 +8,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE := "user://all_aboard_save.json"
-const VERSION := "0.1"
+const VERSION := "0.2"
 
 const INK := Color("#231e33")
 const NIGHT := Color("#0d0b1e")
@@ -107,7 +107,7 @@ func _load_save() -> void:
 	gacha = G.new(int(save.seed))
 	gacha.wallet = W.open("all-aboard")
 	for b in B.banners():
-		b["art"] = load("res://assets/art/dock.jpg")
+		b["art"] = load("res://assets/art/stall.jpg")
 		gacha.add_banner(b)
 	gacha.from_dict(save.get("gacha", {}))
 	difficulty = save.get("difficulty", "standard")
@@ -301,7 +301,7 @@ func _help() -> void:
 		"The Creep has gilded the creatures of the Weary Reach, and they are charging the Contrary. Nobody here fights them.",
 		"Click a crew member at the bottom, then click beside the route to ask them for a favour. Each of the six is hired once and comes along to every map.",
 		"Each one takes the shine off in their own way. A creature with no shine left is calm, trots aboard and moves in. Calm creatures thank you with Favours.",
-		"A creature that arrives still shining barges in and makes a Mess. At 20 Mess Laura closes the doors and the run ends. Nobody is ever hurt.",
+		"A creature that arrives still shining barges in and makes a Mess. At 25 Mess Laura closes the doors and the run ends. Nobody is ever hurt.",
 		"Click a placed crew member to upgrade them (Lazy, Mildly bothered, Actually trying) or move them. Moving takes a moment: nobody here runs.",
 		"You call each wave yourself. There is no clock. Space calls the next wave, 2 toggles double speed, P pauses, Esc cancels.",
 		"Finish a run to earn Thank-you Notes for Jimmy and Jesse's stall. Everything there is a hat for your guests. Odds are printed and you can just buy what you want.",
@@ -380,7 +380,7 @@ func _stall() -> void:
 	screen = "stall"
 	_clear_ui()
 	var panel = preload("res://addons/jj_kit/jj_gacha_panel.gd").new()
-	var theme := {"fonts": {"title": f_title, "body": f_body, "accent": f_hand},
+	var theme := {"sign": Rect2(0.30, 0.24, 0.40, 0.13), "fonts": {"title": f_title, "body": f_body, "accent": f_hand},
 		"colors": {"ink": INK, "bone": VELLUM, "velvet": NIGHT, "blood": ROSE, "spectre": LILAC, "gold": GOLD,
 			"rarity": {"common": Color("#bfe3c8"), "rare": Color("#9fb7ff"), "epic": Color("#c9a6dc"), "legend": GOLD}},
 		"lines": {"rummage": ["Jesse, the odds are printed. We have to print them now.", "Rate-up! Totally real rate-up!", "Don't tell Aria we're parked here."],
@@ -604,13 +604,14 @@ func _process(delta: float) -> void:
 	t += delta
 	if screen == "play" and game != null and not paused and not hud.overlay.visible:
 		var steps := int(speed)
+		var dt: float = min(delta, 0.05)
 		for i in range(steps):
-			game.tick(delta)
+			game.tick(dt)
 			_handle_events()
 			if game.over:
 				break
 		if cat_d >= 0.0:
-			cat_d += 170.0 * delta * speed
+			cat_d += 170.0 * dt * speed
 			if cat_d > game.total_len:
 				cat_d = -1.0
 		if game.over:
@@ -1008,6 +1009,25 @@ func _draw_field() -> void:
 		var row := 1 if dv.x < -0.5 else (2 if dv.x > 0.5 else (3 if dv.y < 0 else 0))
 		var fr := int(t * 8.0) % 3
 		draw_texture_rect_region(tex.cat, Rect2(cp + Vector2(-20, -30), Vector2(39, 33)), Rect2(fr * 26, row * 22, 26, 22))
+	# hover: crew range and creature card
+	if placing == "" and moving == "":
+		for id in game.crew:
+			var hc = game.crew[id]
+			if hc.placed and id != selected and hc.pos.distance_to(mouse) < 34:
+				draw_arc(hc.pos, D.CREW[id].range[hc.lvl], 0, TAU, 64, Color(VELLUM, 0.5), 1.5)
+		var hf := {}
+		for f in game.fauna:
+			if f.pos.distance_to(mouse + Vector2(0, 20)) < 32:
+				hf = f
+		if not hf.is_empty():
+			var fd: Dictionary = D.FAUNA[hf.kind]
+			var txt := "%s  ·  shine %d / %d" % [fd.name, int(ceil(hf.shine)), int(hf.max)] if not hf.calm else "%s  ·  calm, moving in" % fd.name
+			var bx := Rect2(mouse + Vector2(16, -62), Vector2(330, 48))
+			bx.position.x = min(bx.position.x, 1270 - bx.size.x)
+			draw_rect(bx, Color(0.05, 0.04, 0.11, 0.9))
+			draw_rect(bx, GOLD_DEEP, false, 1.5)
+			draw_string(f_body, bx.position + Vector2(8, 19), txt, HORIZONTAL_ALIGNMENT_LEFT, 316, fs(14), GOLD)
+			draw_string(f_body, bx.position + Vector2(8, 39), fd.trait, HORIZONTAL_ALIGNMENT_LEFT, 316, fs(12), VELLUM)
 	# placing ghost
 	var ghost := placing if placing != "" else moving
 	if ghost != "":
@@ -1016,6 +1036,20 @@ func _draw_field() -> void:
 		draw_circle(mouse, D.CREW[ghost].range[L2], Color(0.6, 1.0, 0.6, 0.12) if ok else Color(1.0, 0.4, 0.4, 0.12))
 		draw_arc(mouse, D.CREW[ghost].range[L2], 0, TAU, 64, Color(0.7, 1, 0.7, 0.7) if ok else Color(1, 0.5, 0.5, 0.7), 2.0)
 		_draw_crew(ghost, mouse, 0.6)
+	# first-time nudge
+	var anyone := false
+	for id in game.crew:
+		anyone = anyone or game.crew[id].placed
+	if not anyone and placing == "" and game.map_i == 0:
+		var by: float = 600.0 - abs(sin(t * 3.0)) * 10.0
+		draw_string_outline(f_hand, Vector2(10, by - 14), "Pick someone to ask for a favour", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(26), 6, NIGHT)
+		draw_string(f_hand, Vector2(10, by - 14), "Pick someone to ask for a favour", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(26), GOLD)
+		draw_colored_polygon(PackedVector2Array([Vector2(70, by), Vector2(90, by), Vector2(80, by + 16)]), GOLD)
+	elif anyone and game.wave_i < 0 and not game.wave_active and placing == "" and game.map_i == 0:
+		var by2: float = 600.0 - abs(sin(t * 3.0)) * 10.0
+		draw_string_outline(f_hand, Vector2(900, by2 - 14), "Ready? Call the first wave (Space)", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(26), 6, NIGHT)
+		draw_string(f_hand, Vector2(900, by2 - 14), "Ready? Call the first wave (Space)", HORIZONTAL_ALIGNMENT_LEFT, -1, fs(26), GOLD)
+		draw_colored_polygon(PackedVector2Array([Vector2(1100, by2), Vector2(1120, by2), Vector2(1110, by2 + 16)]), GOLD)
 	# fx
 	for s in sparks:
 		draw_circle(s.pos, 2.5, Color(s.col, clamp(s.t * 1.5, 0.0, 1.0)))

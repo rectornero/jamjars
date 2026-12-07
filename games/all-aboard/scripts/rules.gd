@@ -388,7 +388,7 @@ func _fauna_tick(dt: float) -> void:
 			aboard += 1
 			events.append({"type": "board", "kind": f.kind})
 		else:
-			var m: int = D.MESS_MAX if f.boss else max(1, int(ceil(f.shine / 25.0)))
+			var m: int = D.MESS_MAX if f.boss else min(3, 1 + int(f.shine / 60.0))
 			mess = min(D.MESS_MAX, mess + m)
 			events.append({"type": "barge", "kind": f.kind, "mess": m})
 			if mess >= D.MESS_MAX:

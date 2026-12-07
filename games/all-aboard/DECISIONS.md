@@ -25,7 +25,7 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 
 - *provisional:* **Each crew member is unique and hired once** (6 towers in all), upgraded twice ("Lazy", "Mildly bothered", "Actually trying"), and can be moved (they stroll, inactive up to 3 s). Why: the crew are people, not turrets, and few towers make placement the puzzle.
 - *provisional:* Crew carry over between maps, sitting on the bench; placing them again is free.
-- *provisional:* Arriving still shining = **Mess** (1 per 25 shine left, the Leech fills it). 20 Mess and Laura closes the doors: the run ends, nobody hurt.
+- *provisional:* Arriving still shining = **Mess** (1, +1 per 60 shine left, at most 3; the Leech fills it). 25 Mess and Laura closes the doors: the run ends, nobody hurt. (v0.2: was 1 per 25 shine and 20 Mess; a scripted run with plain hand-picked spots closed the doors on map 2 even on Calm Seas, too harsh for a first play.)
 - *provisional:* Waves are called by the player (Space). No clock anywhere. Speed 1x/2x and pause.
 - *provisional:* Crew: Nero (slow, big, stops the creature, naps to charge up to double), Laura (rounds shine down to the next tidy number, capped, ignores armour), Charlotte (steady flame beam, immune to the Leech's drain, x1.5 with Lucene close), Zephir (rewinds a creature along the route, twice each, goats refuse), Aria (slowing aura, moths slowed more), Lucene (small fast hits, +20/30/40% speed to crew within 150 px).
 - *provisional:* Fauna traits: slime sits down every few steps, moth fast, armadillo halves everyone but Laura, eel very fast, goat sturdy and stubborn, jelly glows back when left alone. Leech drains crew within 200 px to half speed (not Charlotte), rewind a third, Nero's stop 40%.

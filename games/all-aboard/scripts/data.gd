@@ -1,7 +1,7 @@
 extends RefCounted
 ## Contrary Quest: All Aboard. Every number and word the rules read lives here.
 
-const MESS_MAX := 20
+const MESS_MAX := 25
 const START_FAVOURS := 150
 const WAVE_GROWTH := 0.11     # creatures shine this much more each wave
 const WAVE_BONUS := [15, 3]   # favours for settling a wave: base + per wave
