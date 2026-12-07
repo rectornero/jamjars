@@ -118,7 +118,7 @@ func _process(_d: float) -> bool:
 			main._pick_place(id)
 			var disabled := false
 			for b in main.root.find_children("*", "Button", true, false):
-				if b.disabled and String(b.text).begins_with("You've already done"):
+				if b.disabled and String(b.text).begins_with("Already played"):
 					disabled = true
 			ok(disabled, "%s together-button disabled after playing this step" % id)
 			# after a date (step+1) it's available again
@@ -126,21 +126,21 @@ func _process(_d: float) -> bool:
 			main._pick_place(id)
 			var enabled := false
 			for b in main.root.find_children("*", "Button", true, false):
-				if not b.disabled and String(b.text).begins_with("Or do something together"):
+				if not b.disabled and String(b.text).begins_with("Do something together"):
 					enabled = true
 			ok(enabled, "%s together-button re-enabled after next date" % id)
 			# but nothing stops calling _minigame twice on the same step directly (UI guard only)
 	# edge: a game at evening 14 (the last allowed) then the picker should send to the last night
 	_fresh()
-	main.save.evenings = 13
+	main.save.evenings = 29   # leave is 30 evenings since v1.2
 	_play("aria", true)
-	ok(int(main.save.evenings) == 14, "game on evening 14 counted")
+	ok(int(main.save.evenings) == 30, "game on evening 30 counted")
 	main._pick_date()
 	var over := false
 	for l in main.root.find_children("*", "Label", true, false):
 		if "One night left" in String(l.text) or "evenings gone" in String(l.text):
 			over = true
-	ok(over, "after 14 evenings incl. a game, picker shows the last-night screen")
+	ok(over, "after 30 evenings incl. a game, picker shows the last-night screen")
 	# edge: a game when the route is finished (friends ended): is the button still offered?
 	_fresh()
 	main.save.ended["aria"] = "friends"
@@ -148,7 +148,7 @@ func _process(_d: float) -> bool:
 	main._pick_place("aria")
 	var offered := false
 	for b in main.root.find_children("*", "Button", true, false):
-		if String(b.text).begins_with("Or do something together") and not b.disabled:
+		if String(b.text).begins_with("Do something together") and not b.disabled:
 			offered = true
 	print("INFO together offered after the route ended friends: %s" % offered)
 	print("minigames_qa: %s (%d fails)" % ["PASS" if fails == 0 else "FAIL", fails])

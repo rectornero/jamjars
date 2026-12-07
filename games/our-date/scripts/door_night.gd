@@ -1,0 +1,323 @@
+extends Control
+## "Do Not Disturb": Our Place's off-screen night (Nero's pick, 7 Dec 17:38). We stay OUTSIDE the closed cabin door.
+## The whole screen bounces in time with the rattling door and the swinging DO NOT DISTURB sign, speeding up; hearts puff
+## out from the gap under the door. A crewmate walks past, freezes, and slowly backs away: who it is changes each night.
+## Then a warm Ship's Log morning line. Nothing beyond the door is ever shown. Passers-by are only verified adults.
+## Drop-in for lights_out.gd / warm_night.gd: same interface. Click / Space / Enter skips to the morning, then ends.
+
+signal finished
+
+var reduced := false
+var who := ""          # the date's display name
+var who_id := ""       # the date
+var night_no := 0      # which night together this is (picks the passer-by and the joke)
+var font_title: Font
+var font_body: Font
+var font_hand: Font
+
+const DUR := 11.0
+const MORNING := 8.4
+const DOOR := Rect2(500, 150, 280, 450)
+const ADULTS := ["wilhelm", "martin", "matilda", "aria"]
+const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8")}
+const PASS_LINES := {
+	"wilhelm": [
+		"...I'll make tea. For later. Much later.",
+		"Wrong corridor. Wrong ship, maybe.",
+		"I didn't hear anything. I'm very old.",
+		"Chamomile. Two cups. I'll leave them... somewhere else.",
+		"I was a mercenary. I know when to retreat.",
+		"Turning around. Slowly. Like a very large, polite bear.",
+		"I'll guard the corridor. From the far end.",
+		"...Good sign. Very clear. Well made. Goodnight.",
+	],
+	"martin": [
+		"Sure thing. ...I wasn't here.",
+		"I'll just say a little prayer. For the door hinges.",
+		"Odds of me staying: zero.",
+		"Sure thing. Wrong door, wrong hour, wrong chaplain.",
+		"I'll hold my bell. Nobody needs a bell right now.",
+		"Bless this door. From a respectful distance.",
+		"I'd bet on breakfast running late. Sure thing.",
+		"Forgive me, Father. I walked down this corridor.",
+	],
+	"matilda": [
+		"Tactical withdrawal.",
+		"Nope. Rerouting.",
+		"I'm going to need a different corridor. And a drink.",
+		"Locked. Good. I'm not picking that one.",
+		"Noted. Sector closed until morning.",
+		"Retreating in good order. Eyes front.",
+		"Lockpicks stay in the pocket. Tonight, they stay in the pocket.",
+		"Mission report: there is no mission report.",
+	],
+	"aria": [
+		"I'll just... reschedule the Hall. Forever.",
+		"Okay! Okay. Okay okay okay.",
+		"That's a private event. I know a private event.",
+		"Barley tea! I need barley tea. Lots. Elsewhere.",
+		"Someone should hang a banner. Not me! Not now!",
+		"Do Not Disturb. Yes. Not disturbing. Leaving!",
+		"I'm putting this on the Hall calendar. No I'm not!",
+		"Oh! Hello, door. Goodbye, door. Goodnight, door!",
+	],
+}
+const MORNING_LINES := {
+	"aria": [
+		"Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew.",
+		"Ship's log, 06:15. Aria poured two cups of barley tea without thinking. She has decided it is a habit worth keeping.",
+		"Ship's log, 06:15. The Summoning Hall banners went up upside down. The hostess calls it a new style. The crew calls it a good night.",
+		"Ship's log, 06:15. Aria's treaty notes now carry a small doodled heart in the margin. The other signatories have been told not to look.",
+		"Ship's log, 06:15. The hostess greeted the same summoner twice, beamed both times, and forgot his name. He did not mind at all.",
+		"Ship's log, 06:15. Aria hung the welcome banner, stepped back, and sighed happily at it for a full minute. It is a fairly ordinary banner.",
+	],
+	"matilda": [
+		"Ship's log, 06:15. Lieutenant Matilda reported for duty smiling. The crew is advised not to comment.",
+		"Ship's log, 06:15. Matilda's kit was packed in regulation order, save one item she declined to name. It was a scarf. Not hers.",
+		"Ship's log, 06:15. The lieutenant picked the galley lock in four seconds, a personal best, while whistling. Nobody saw anything.",
+		"Ship's log, 06:15. Matilda said 'good morning' to the quartermaster, unprompted. He has requested a day off to recover.",
+		"Ship's log, 06:15. The former Empire lieutenant filed a report reading, in full: 'Fine.' Underlined twice. A rave review, by her standards.",
+		"Ship's log, 06:15. Matilda's boots were found outside the wrong cabin, neatly paired. She maintains it was a tactical decision.",
+	],
+	"wilhelm": [
+		"Ship's log, 06:15. Breakfast came with two cups and a flower on the tray. The galley says: about time.",
+		"Ship's log, 06:15. Wilhelm had the kettle on before dawn and stood guard over it, beaming. The kettle has never been so safe.",
+		"Ship's log, 06:15. At the workbench: a half-carved wooden heart and a very large, very bashful ex-mercenary. Both are coming along nicely.",
+		"Ship's log, 06:15. Wilhelm walked into the doorway beam and apologised to it. He is in a very forgiving mood today.",
+		"Ship's log, 06:15. Chamomile stocks are down by half. Wilhelm brewed for the whole crew 'because it's a lovely day.' It is raining.",
+		"Ship's log, 06:15. The former mercenary hummed at his workbench all morning. Three hardened sailors have asked him for the tune.",
+	],
+	"martin": [
+		"Ship's log, 06:15. Morning bell rung twice, warmly. The chaplain declines to explain the second one.",
+		"Ship's log, 06:15. Martin answered everything at breakfast with 'sure thing,' including 'are you all right?' He very much is.",
+		"Ship's log, 06:15. Martin lost three hands of cards before breakfast and paid up grinning. Says his luck went somewhere better.",
+		"Ship's log, 06:15. The former priest blessed the porridge, the kettle and the mast. Asked why, he said 'sure thing.' That is not an answer.",
+		"Ship's log, 06:15. Martin polished the old bell and rang it once, softly. 'For no one in particular,' he says. The log has doubts.",
+		"Ship's log, 06:15. Martin won at solitaire for once and looked faintly scandalised. He blames the good mood. The cards blame him.",
+	],
+}
+
+var t := 0.0
+var _done := false
+var _skipped := false
+var _hearts: Array = []
+var _next_puff := 0.0
+var _beat_t := 0.0
+var _beat := 0.0
+var _rng := RandomNumberGenerator.new()
+var _passer := ""
+var _passer_tex: Texture2D
+var _passer_tex2: Texture2D
+var _line := ""
+var _chime: AudioStreamPlayer
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_rng.seed = 7 + night_no
+	var others: Array = []
+	for a in ADULTS:
+		if a != who_id:
+			others.append(a)
+	_passer = others[night_no % others.size()]
+	var lines: Array = PASS_LINES[_passer]
+	_line = lines[(night_no / others.size()) % lines.size()]
+	_passer_tex = _load_fig(_passer, "neutral")
+	_passer_tex2 = _load_fig(_passer, "flustered")
+	var cs := "res://assets/place/audio/amb_chime.wav"
+	if ResourceLoader.exists(cs):
+		_chime = AudioStreamPlayer.new()
+		_chime.stream = load(cs)
+		_chime.volume_db = -10.0
+		add_child(_chime)
+	if reduced:
+		t = 2.0
+
+
+func _morning_line() -> String:
+	var m = MORNING_LINES.get(who_id, "Ship's log, 06:15. Nothing to report. Everything to report.")
+	if m is Array:
+		return String((m as Array)[night_no % (m as Array).size()])
+	return String(m)
+
+
+func _load_fig(id: String, mood: String) -> Texture2D:
+	var p := "res://assets/figures/%s_%s.png" % [id, mood]
+	if not ResourceLoader.exists(p):
+		p = "res://assets/figures/%s_neutral.png" % id
+	return load(p) as Texture2D
+
+
+func _f(f: Font) -> Font:
+	return f if f else ThemeDB.fallback_font
+
+
+## Beats per second: a slow knock that speeds up, then stops dead before the morning.
+func _tempo() -> float:
+	if t < 1.0:
+		return 0.0
+	if t > 7.6:
+		return 0.0
+	return lerpf(1.1, 3.4, clampf((t - 1.0) / 6.2, 0.0, 1.0))
+
+
+func _process(delta: float) -> void:
+	var was_morning := t >= MORNING
+	t += delta
+	var tempo := _tempo()
+	if tempo > 0.0:
+		_beat_t += delta * tempo
+		if _beat_t >= 1.0:
+			_beat_t -= 1.0
+			_beat = 1.0
+			_puff(2 + int(tempo))
+	_beat = maxf(0.0, _beat - delta * 5.0)
+	if t > 7.55 and t < 7.7 and _hearts.size() < 60:
+		_puff(14)   # the last big one
+	for h in _hearts:
+		h.age += delta
+		h.p += h.v * delta
+		h.v.y -= 30.0 * delta
+		h.v.x *= 0.985
+	_hearts = _hearts.filter(func(h): return h.age < h.life)
+	if not was_morning and t >= MORNING and _chime:
+		_chime.play()
+	if t >= DUR:
+		_finish()
+	queue_redraw()
+
+
+func _puff(n: int) -> void:
+	for i in n:
+		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.6 else Color(1.0, 0.78, 0.45)
+		_hearts.append({"p": Vector2(_rng.randf_range(DOOR.position.x + 20, DOOR.end.x - 20), DOOR.end.y + 2),
+			"v": Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-40, -110)), "age": 0.0,
+			"life": _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(7, 15), "c": col})
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		_skip()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e.pressed and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		get_viewport().set_input_as_handled()
+		_skip()
+
+
+func _skip() -> void:
+	if t < MORNING:
+		t = MORNING
+	else:
+		_finish()
+
+
+func _finish() -> void:
+	if _done:
+		return
+	_done = true
+	finished.emit()
+	queue_free()
+
+
+func _heart(c: Vector2, s: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 24:
+		var a := TAU * i / 24.0
+		var x := 16.0 * pow(sin(a), 3)
+		var y := -(13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a))
+		pts.append(c + Vector2(x, y) * s / 16.0)
+	return pts
+
+
+func _draw() -> void:
+	var morning := clampf((t - MORNING) / 0.8, 0.0, 1.0)
+	# the whole screen bounces with the door (Nero: yes to screen bounce)
+	var bounce := 0.0 if reduced else -_beat * (6.0 + 6.0 * clampf((t - 1.0) / 6.0, 0.0, 1.0))
+	var squash := 1.0 if reduced else 1.0 + _beat * 0.012
+	draw_set_transform(Vector2(640 * (1.0 - squash), 360 * (1.0 - squash) + bounce), 0.0, Vector2(squash, squash))
+	# corridor: warm wood planks, a skirting board, the floor
+	var night := Color("#3b2430").lerp(Color("#8a6a52"), morning * 0.6)
+	draw_rect(Rect2(-40, -40, 1360, 800), night)
+	for i in 18:
+		var x := -40.0 + i * 78.0
+		draw_rect(Rect2(x, -40, 76, 650), night.lightened(0.04 + 0.03 * float(i % 3)))
+	draw_rect(Rect2(-40, 600, 1360, 160), night.darkened(0.35))
+	draw_rect(Rect2(-40, 592, 1360, 10), night.darkened(0.55))
+	# a wall lamp beside the door, warm
+	var lamp := Vector2(880, 250)
+	for i in 6:
+		draw_circle(lamp, 130.0 - i * 20.0, Color(1.0, 0.75, 0.4, 0.05 + 0.02 * morning))
+	draw_rect(Rect2(lamp + Vector2(-10, -18), Vector2(20, 30)), Color(1.0, 0.86, 0.6))
+	draw_rect(Rect2(lamp + Vector2(-14, 12), Vector2(28, 6)), Color(0.55, 0.38, 0.22))
+	# the door (rattles sideways on each beat)
+	var rattle := 0.0 if reduced else sin(t * 60.0) * 2.5 * _beat
+	var d := Rect2(DOOR.position + Vector2(rattle, 0), DOOR.size)
+	draw_rect(d.grow(14), Color("#2a1a14"))
+	draw_rect(d, Color("#6b4630"))
+	draw_rect(Rect2(d.position + Vector2(24, 26), Vector2(d.size.x - 48, 170)), Color("#7a5238"))
+	draw_rect(Rect2(d.position + Vector2(24, 226), Vector2(d.size.x - 48, 190)), Color("#7a5238"))
+	# the light under the door, warm, pulsing with the beat
+	draw_rect(Rect2(d.position.x + 8, d.end.y - 4, d.size.x - 16, 6), Color(1.0, 0.72, 0.42, 0.55 + 0.45 * _beat))
+	for i in 4:
+		draw_rect(Rect2(d.position.x - 10 - i * 14, d.end.y + 2 + i * 6, d.size.x + 20 + i * 28, 6), Color(1.0, 0.7, 0.4, (0.12 - i * 0.025) * (0.6 + _beat)))
+	# handle and the DO NOT DISTURB sign, swinging
+	var knob := d.position + Vector2(d.size.x - 40, 240)
+	draw_circle(knob, 11.0, Color("#d9b46a"))
+	var swing := 0.0 if reduced else sin(t * (2.0 + _tempo() * 2.0)) * (0.10 + 0.35 * _beat)
+	draw_set_transform(Vector2(640 * (1.0 - squash), 360 * (1.0 - squash) + bounce) + knob * squash, swing, Vector2(squash, squash))
+	draw_line(Vector2.ZERO, Vector2(-34, 36), Color("#d9c7a0"), 2.0)
+	draw_line(Vector2.ZERO, Vector2(34, 36), Color("#d9c7a0"), 2.0)
+	var sign := Rect2(-70, 36, 140, 74)
+	draw_rect(sign, Color("#f5e9d4") if morning < 0.5 else Color("#fff3d6"))
+	draw_rect(sign, Color("#e46b8a"), false, 3.0)
+	var tf := _f(font_title)
+	if morning < 0.5:
+		draw_string(tf, Vector2(-70, 66), "DO NOT", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#2b1d2e"))
+		draw_string(tf, Vector2(-70, 94), "DISTURB", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#e46b8a"))
+	else:
+		draw_string(tf, Vector2(-70, 66), "GOOD", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#2b1d2e"))
+		draw_string(tf, Vector2(-70, 94), "MORNING", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#e46b8a"))
+	draw_set_transform(Vector2(640 * (1.0 - squash), 360 * (1.0 - squash) + bounce), 0.0, Vector2(squash, squash))
+	# hearts puffing out from under the door
+	for h in _hearts:
+		var k: float = h.age / h.life
+		var c: Color = h.c
+		draw_colored_polygon(_heart(h.p, h.s * (0.6 + 0.6 * minf(k * 4.0, 1.0))), Color(c, 1.0 - k))
+	# the passer-by: walks in, freezes, backs away slowly (2.4 s .. 7 s)
+	if _passer_tex and t > 2.2 and t < 7.4:
+		var x := 0.0
+		var flustered := false
+		if t < 3.6:
+			x = lerpf(-260.0, 120.0, (t - 2.2) / 1.4)
+		elif t < 4.8:
+			x = 120.0
+			flustered = true
+		else:
+			x = lerpf(120.0, -300.0, clampf((t - 4.8) / 2.4, 0.0, 1.0))
+			flustered = true
+		var walk := 0.0 if (reduced or (t > 3.6 and t < 4.8)) else absf(sin(t * 9.0)) * -8.0
+		var tex: Texture2D = _passer_tex2 if flustered else _passer_tex
+		var h := 520.0
+		var w := h * tex.get_width() / tex.get_height()
+		draw_texture_rect(tex, Rect2(Vector2(x, 600 - h + walk), Vector2(w, h)), false)
+		if t > 3.7 and t < 6.6:
+			var bf := _f(font_hand)
+			var bubble := Rect2(Vector2(x + w * 0.45, 92), Vector2(360, 86))
+			draw_rect(bubble, Color(1, 1, 1, 0.92))
+			draw_rect(bubble, Color("#e46b8a"), false, 2.0)
+			draw_multiline_string(bf, bubble.position + Vector2(14, 34), _line, HORIZONTAL_ALIGNMENT_LEFT, 334, 24, 2, Color("#2b1d2e"))
+			if t < 4.2:
+				draw_string(_f(font_title), Vector2(x + w * 0.5, 86), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#e46b8a"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# morning: warm light and the Ship's Log line
+	if morning > 0.0:
+		draw_rect(Rect2(0, 0, 1280, 720), Color(1.0, 0.85, 0.55, 0.18 * morning))
+		var card := Rect2(240, 560, 800, 120)
+		draw_rect(card, Color(0.96, 0.91, 0.83, 0.95 * morning))
+		draw_rect(card, Color(0.89, 0.42, 0.54, morning), false, 3.0)
+		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), _morning_line(), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, morning))
+	elif t < 1.6:
+		var bf2 := _f(font_hand)
+		draw_string(bf2, Vector2(0, 680), "The cabin door closes. The corridor is very quiet. For a moment.", HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 1.2) / 0.4, 0.0, 1.0)))

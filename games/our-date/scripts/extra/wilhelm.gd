@@ -246,6 +246,19 @@ const NIGHTS := [
 		["n", "There's a soft coo from the foot of the bed. The Interstellar Pigeon is there again. Nobody knows how it got in. The door was locked. He checked twice."],
 		["s", "neutral", "I've stopped asking. It's family now. Family doesn't knock. ...Budge up a bit? Just my shoulder. I'll stay small. I'm good at small now."],
 	],
+	[
+		["n", "Morning, or nearly. The porthole is still grey. Wilhelm is awake and has been for a while, lying very still, tracing slow circles on your back with one fingertip, the way he'd test a seam for a hairline crack."],
+		["s", "dozing", "Don't wake up yet. I'm memorising. There's a freckle here I never knew about. Twenty years I've looked at maps, and nobody ever told me about this one."],
+		["y", "Was last night all right?"],
+		["s", "flustered", "All right? {name}. I've been trying to find a word for it since two. My hands were shaking. Did you notice? Big hands like these and they were shaking. ...You held them still. Nobody's ever held them still."],
+		["n", "He pulls the blanket up over both your shoulders and doesn't let go of the edge."],
+	],
+	[
+		["n", "You wake to the hum of the night engines and his heartbeat under your ear, slow and enormous, like a drum somebody plays to calm horses."],
+		["s", "neutral", "You fell asleep mid-sentence. You were telling me something important. About a boat? I think there was a goat on the boat. I didn't want to wake you to find out."],
+		["s", "flustered", "I'm glad you stay. I'm glad you're the kind of person who stays. I lay here last night after, and I thought, this is it, this is what the armour was for. So that one day I could take it off here."],
+		["n", "He kisses the top of your head, carefully, like he's signing something."],
+	],
 ]
 
 const NOT_TONIGHT := {
@@ -272,13 +285,13 @@ const ASKS := [
 				["s", "flustered", "The left one sticks. It's always stuck. Nobody's ever... right. Yes. Thank you."]]]]],
 		["s", "neutral", "There. I said it out loud and the ship's still flying. ...Stay with me tonight? Not for anything big. For the boots. For waking up and you're still there."],
 		["y", "I'm staying."],
-		["n", "He blows out the lamp with great care, as if it might startle, and leaves both cups on the counter for morning."],
+		["n", "He turns the lamp down with great care, as if it might startle, and at last leaves his boots by the door. Both of them."],
 	],
 	[
 		["n", "The Dock, late. Wilhelm sits on an upturned crate, turning something over in his hands: a small, threadbare felt dragon with one button eye."],
 		["s", "flustered", "Don't laugh. ...You can laugh a little. I've never shown this to anyone. Not Martin. Not the Pigeon. The Pigeon would eat it."],
 		["s", "neutral", "My first contract, I was nineteen. Guarding a travelling puppet show across the hill country, all summer. Their dragon quit in the second week. So I did the dragon. Every night. Two shows on market days."],
-		["s", "bright", "I was very good. The old woman who ran it paid me in chamomile lessons. She said big hands should learn small jobs. Twenty years, I never told a soul. Mercenaries don't do voices."],
+		["s", "bright", "I was very good. The old woman who ran it paid me in chamomile lessons. She said big hands should learn small jobs. I never told a soul. Mercenaries don't do voices."],
 		["c", [
 			["Do the dragon voice. Please", 0, [
 				["n", "He clears his throat, lifts the felt dragon, and produces a rumble so deep and theatrical that the crates seem to listen."],
@@ -288,7 +301,7 @@ const ASKS := [
 			["Your secret's safe with me", 0, [
 				["s", "bright", "I know. That's why it's you. Keep it somewhere nice. A drawer. A drawer I fixed."]]]]],
 		["s", "flustered", "I wanted someone to have it. I wanted it to be you. ...Will you stay tonight? I'd like to fall asleep knowing somebody knows."],
-		["n", "He tucks the dragon into his breast pocket, button eye peeking out, and takes your hand. The cargo lights dim to their night setting as you walk back together."],
+		["n", "You say yes. He tucks the dragon into his breast pocket, button eye peeking out, and takes your hand. The cargo lights dim to their night setting as you walk back together."],
 	],
 	[
 		["n", "Wilhelm's cabin door is open a crack. Inside, he's setting two cups on the shelf by the bed, moving them a finger's width, then moving them back."],
@@ -314,7 +327,7 @@ const ASKS_MORE := [
 	[
 		["n", "Wilhelm's cabin. On the inside of the door, in chalk, there's a column of tiny tally marks, and beside it, in very small letters: 'small good things'. It's nearly reached the hinge."],
 		["s", "bright", "I've been keeping count. Don't read the bottom ones. ...Fine. 'Laughed at the valve joke again.' 'Stole the blanket, apologised to it.' You're catching my habits. I'm very proud."],
-		["s", "flustered", "And I've caught yours. I hum when the kettle boils now. Laura logged it: 'Wilhelm: humming?' With a question mark. She isn't sure it counts as music."],
+		["s", "flustered", "And I've caught yours. I hum when the kettle boils now. Zephir asked if the kettle had a fault. It was me. He still isn't sure it counts as music."],
 		["c", [
 			["Add tonight's mark yourself", 0, [
 				["n", "He hands you the chalk like it's a medal. Your mark comes out crooked. He looks at it as if it's the finest line anyone has ever drawn."],
@@ -336,7 +349,7 @@ const ASKS_MORE := [
 				["s", "flustered", "The goose started it. I want that on record. ...She likes you. She only tells the goose one to people she likes."]]]]],
 		["y", "Your turn next. You have to meet my people."],
 		["s", "bright", "Yes. Please. All of them. Tell me their names tonight and I'll know them by morning. I'll bring chamomile when I meet them. And a small, very respectful table."],
-		["n", "You walk back to his cabin together, naming them one by one, and he repeats every name under his breath, like he's learning them by heart."],
+		["n", "You walk back to his cabin together, naming them one by one, and he's still murmuring them under his breath when he falls asleep beside you, learning them by heart."],
 	],
 	[
 		["n", "The Dock, late. Wilhelm stands by the cargo doors, very still, listening to the ship. Every so often his hand drifts to the wrench on his belt, and stops."],
@@ -366,7 +379,7 @@ const ASKS_MORE := [
 	],
 	[
 		["n", "The Galley. Two cups, as always. Between them sits a lumpy parcel wrapped in clean cargo cloth and tied, unmistakably, with fuse wire."],
-		["s", "flustered", "For you. Open it before I lose my nerve. I broke four needles. Twenty years I gave people big things. This is the first thing I've ever made just to be kept."],
+		["s", "flustered", "For you. Open it before I lose my nerve. I broke four needles. I've only ever given people big things. This is the first thing I've ever made just to be kept."],
 		["n", "Inside is a small felt dragon, sewn with huge, careful stitches, its two button eyes not quite matching. A twin for the one in his pocket."],
 		["c", [
 			["Introduce it to his dragon", 0, [
@@ -388,11 +401,11 @@ const ASKS_MORE := [
 				["n", "He sets the honey down very carefully, then covers his face with both hands and laughs until his shoulders shake."],
 				["s", "flustered", "You said it back. Next to a spoon. That's our story now. That's what we tell Bettina."]]]]],
 		["y", "Stay tonight. Say it a few more times in the dark. For practice."],
-		["n", "The chamomile is forgotten. Two cups sit on the counter till morning, sweetened with exactly two spoons each."],
+		["n", "The chamomile is forgotten, going cold on the counter with exactly two spoons of honey in each."],
 	],
 	[
 		["n", "The galley lamp. Two cups. The kettle clicks off and, for once, Wilhelm doesn't reach for it. He's turning the little pliers over in his hands, and they're not for anything."],
-		["s", "neutral", "Ten nights. I counted. I count everything with you. Bettina asked me what you are to me, and I opened my mouth and nothing came out. Twenty years, I've always had a word for things."],
+		["s", "neutral", "Ten nights. I counted. I count everything with you. Bettina asked me what you are to me, and I opened my mouth and nothing came out. I've always had a word for things."],
 		["s", "flustered", "So I'm asking. What are we, {name}, after all this? 'Sweetheart' is too small. 'Partner' sounds like we rob caravans. Anything bigger and I'll need a bigger table."],
 		["c", [
 			["'Home. We're each other's home'", 0, [
@@ -400,7 +413,7 @@ const ASKS_MORE := [
 			["'Yours. And you're mine'", 0, [
 				["n", "He sets the pliers down without a sound and cups your face in both hands, carefully, like the most important small job he's ever had."],
 				["s", "flustered", "Yours. Mine. Two words that fit together like a hinge. I always knew there was a reason I liked hinges."]]]]],
-		["y", "Whatever the word is, I'm staying. Tonight, and after."],
+		["y", "Whatever the word is, it means I'm staying."],
 		["n", "He switches off the lamp with one careful finger and takes your hand. The two cups stay on the counter, side by side, the way they'll be every morning from now on."],
 	],
 ]
@@ -436,6 +449,7 @@ const FOCUS_ENDINGS := {
 		["s", "flustered", "I'm already here. You say 'come here' and I'm across the room before the words land. It's very undignified. I don't care at all."],
 		["n", "Mornings come late and slow, under one blanket that has, over the months, become entirely yours. He doesn't mind being cold on one side. He says it's a good ratio."],
 		["s", "bright", "Good morning. The arm's gone again. It's fine. It's had a wonderful life. It's spent most of it as your pillow."],
+		["s", "neutral", "Some nights I just lie awake listening to you breathe, and I think: I was built for carrying things. And then you hold me, and for once I'm the one being carried. ...Don't tell the crew. Tell me again instead."],
 	]},
 	"own": {"name": "Two Pairs of Hands", "steps": [
 		["n", "There's a sign over the Dock workbench now, painted in big careful letters: 'SMALL REPAIRS. Gentle hands. No job too tiny.' Underneath, smaller, in your handwriting: 'Tables by arrangement.'"],

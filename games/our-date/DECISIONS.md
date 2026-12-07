@@ -125,3 +125,35 @@ The player character is written as an adult crewmate ("signed on just in time fo
 - **UI split with the "Design warm UI for Our Place" thread:**
   - It owns scripts/warm/* and the per-character life panels (scripts/warm/life_<id>.gd, setup(id, needs, defs, gate)).
   - _pick_place falls back to code-drawn bars when no panel exists.
+
+## v1.2 (7 Dec, 17:45 UTC): Intimacy need, refillable opportunities, ten-night stories, the door night
+- **Nero 17:27:** opportunities refill. When all three conditions are met at the end of an evening, you earn one opportunity, and you can hold one at a time. The conditions are Rest 50+, Closeness 60+ with at least 8 hearts, and Their life (both own needs at 45+). A night spends the opportunity and drains their rest and own needs by 40, so you refill before the next.
+- **Nero 17:29:** Intimacy is its own shared need. Each romance story has 10 opportunities (ASKS + ASKS_MORE, a special conversation for each). After the 10th night comes the story's ending, picked by the need you focused on most:
+  - rest, from rest evenings
+  - closeness, from dates and games
+  - their life, from help evenings
+  - intimacy, from nights, which count half
+
+  That's 4 FOCUS_ENDINGS per character, 16 in all, and tests/story_test.gd reaches every one. Each night also leaves a keepsake in your pocket that shows on the next evening and stays in save.night_keeps.
+- **Shore leave length 14 → 30 evenings** (Claude's call), so that 10 opportunities can fit. Nero's 14 was picked before the 10-opportunity ask. Unchain time is still there.
+- **Night scene (Nero 17:38, "Let's try this"; "Are we against screen bounce?" No):** scripts/door_night.gd replaces Warm Night in play.
+  - The whole screen bounces with the rattling door and the swinging DO NOT DISTURB sign, getting faster.
+  - Hearts puff out from under the door.
+  - A crewmate walks past, freezes and backs away. Who it is rotates each night.
+  - Then a Ship's Log morning card.
+- **Passer-by safety (Claude's call):** passers-by are ONLY the verified adults other than your date (Wilhelm, Martin, Matilda, Aria). Friendship-only characters never appear in this scene.
+- Licence row OD-023 / studio LIC-041.
+- **Polish pass (17:50 UTC, Nero "multithread as much as you can"):** five parallel passes.
+  - **The 10 special conversations per character:** fixed repeats, voice drift and the night counts, and toned down "needing" lines (no dependency themes).
+  - **Passers-by at the door:** each now has 8 lines instead of 3.
+  - **Where we stopped:** the order of the 10 conversations was not rebuilt so each goes a step deeper. Martin's #4 and #5 are still lighter than his #3. None of the 10 conversations has been played through by hand yet.
+
+## v1.3 (7 Dec 18:20 UTC, after Nero: "as many outfits for the dates as possible", pajama variations around nights)
+
+| Call | Choice | Why |
+|---|---|---|
+| Where outfit art lives | `assets/figures/outfits/<id>/<id>_<outfit>_<mood>.png`, 458x998 like the base figures; the art desk drops them in `/mnt/project-files/jamjars/cq-our-place/outfits/<id>/` | One folder per person; the game lists whatever is there, so new outfits need no code. |
+| Picking | "Wearing:" chips on the evening screen (Usual + each outfit), saved per person in `save.outfits` | One click, no menus; shows only when art exists. |
+| Pajamas | One set per date with variants (neat, robe, cardigan before; rumpled after), worn during the night conversation | Nero's idea. Only for verified adult dates (`O.ROMANCE`), never Charlotte, Mara or anyone friendship-only. |
+| Charlotte, Mara, Delia | Friendship outfits only until Nero confirms canon adult ages (card asked) | Romance and pajama scenes are for verified adults only. |
+| Night scenes + Martin's lines | Merged from claude/project-thread-omwka0 (f43ec51) and 5kqlwl (22d2582) | Other threads' polish; night, story, route tests pass. |

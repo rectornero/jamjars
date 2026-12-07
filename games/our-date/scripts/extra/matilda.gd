@@ -246,6 +246,17 @@ const NIGHTS := [
 		["s", "bright", "I've added you to the kit list, by the way. Line one. Above the rope. The rope is furious."],
 		["n", "She pulls the blanket over both your heads, which she says is an advanced form of cover, and laughs into the dark."],
 	],
+	[
+		["n", "Before dawn. Matilda is lying on her side facing you, one hand flat on your chest like she's checking you're real, which is exactly what she's doing."],
+		["s", "dozing", "I didn't sleep with my back to the door. First time in eleven years. I slept with my back to nothing. My back was to you."],
+		["s", "flustered", "Last night, when I went quiet. That wasn't bad quiet. That was me not knowing what to do with somebody being careful with me. ...Be careful with me again sometime. Not too soon. Tonight's soon enough."],
+	],
+	[
+		["n", "Her duty boots are by the door, unlaced. She hasn't gone to put them on. She's tracing the line of your collarbone with one finger like a route on a map."],
+		["s", "bright", "Mapping. Known safe ground. This bit's mine now. And this bit. I'm annexing."],
+		["y", "Is there a treaty?"],
+		["s", "flustered", "Terms are: you stay, I stay, and nobody mentions I said your name like that last night. ...Fine. You can mention it. Quietly. Only to me."],
+	],
 ]
 
 ## Why a night together isn't right tonight, by the need that's too low (or "hearts": too early).
@@ -304,7 +315,7 @@ const ASKS := [
 			["'Facing the sea'", 0, [
 				["s", "bright", "Not the door. The sea. You've been listening. That's the most dangerous thing about you."]]],
 			["'Biscuit'", 0, [
-				["s", "bright", "The moon! Nobody would ever guess it. Tactically flawless. You're brilliant and I'm keeping you."]]]]],
+				["s", "bright", "Biscuit! Nobody would ever guess it. Tactically flawless. You're brilliant and I'm keeping you."]]]]],
 		["s", "neutral", "And the promise. Every night we're both aboard, I knock twice, I ask, you answer. Even if I'm cross. Even if I'm tired. Especially then. That's my word. I don't give it out much."],
 		["n", "She steps back out, knocks twice on your open door, very softly, and asks. You answer. She takes her boots off at the threshold, and stays."],
 	],
@@ -313,7 +324,7 @@ const ASKS := [
 ## The "very special" talk before nights 4 to 10 (with ASKS, ten in all). The arc ends in "the question".
 const ASKS_MORE := [
 	[
-		["n", "Her cabin, late. Matilda sets out two mugs with the handles pointing the same way. She does it every night now and has never once noticed."],
+		["n", "Her cabin. Matilda sets out two mugs with the handles pointing the same way. She does it every night now and has never once noticed."],
 		["s", "bright", "Status report. You steal the blanket at two. You hum when you brush your teeth. And you say 'right then' before you do anything at all."],
 		["y", "I do not say 'right then'."],
 		["c", [
@@ -342,7 +353,7 @@ const ASKS_MORE := [
 		["c", [
 			["Open the crate and show her what's inside", 0, [
 				["n", "A chipped mug, a paperback with no cover, and every note she's ever slipped under your door, flattened, in order."],
-				["s", "flustered", "You kept them. In order. That's my filing system. You stole my filing system. ...I need to sit down. Move over."]]],
+				["s", "flustered", "You kept them. In order. That's my filing system. You stole my filing system. ...Move over. I'm sitting with you."]]],
 			["Tell her what you think about out here", 0, [
 				["s", "bright", "Me? Mostly me? ...That's the correct answer. I'm going to sit on this crate sometimes. With permission. Probably."]]]]],
 		["s", "dozing", "Thank you for showing me your quiet spot. Now come and be quiet in mine. All night. That's an order. A soft one."],
@@ -350,12 +361,12 @@ const ASKS_MORE := [
 	[
 		["n", "Your cabin. Matilda's pack is by the door, fully packed for the first time in weeks, and she's sitting next to it like it's a dog that might bolt."],
 		["s", "neutral", "I didn't pack it to go. I woke up from a nap and my hands just did it. Old drill. Packed means I can always leave."],
-		["s", "flustered", "Here's the fear. Not that I'll run. That I'll forget how. That I'll get used to this and need it. Need. Seven years I didn't need anything. It's a terrifying word."],
+		["s", "flustered", "Here's the fear. Not that I'll run. That I'll forget how. That I'll get comfortable. Seven years I never unpacked anywhere. Comfortable. Funny-sounding word."],
 		["c", [
 			["Unpack it with her, one thing at a time", 0, [
 				["n", "Rope, picks, socks, field manual. She finds each one a home somewhere in your cabin, and says nothing until the bag lies flat."],
 				["s", "flustered", "That's my whole kit, spread across your room. Least tactical thing I've ever done. ...It feels good. Don't tell the rope."]]],
-			["'Need me. I'm not going anywhere either'", 0, [
+			["'Unpack. I'm not going anywhere either'", 0, [
 				["s", "bright", "Either. So you're staying too. Mutual. That's a treaty, and I've never broken a treaty in my life. Come here."]]]]],
 		["s", "dozing", "Fear logged. Filed. Much smaller now. Stay tonight. The pack can stay by the door. You stay by me."],
 	],
@@ -368,7 +379,7 @@ const ASKS_MORE := [
 				["s", "bright", "No. Absolutely not. ...Fine. It'll find us anyway. It can have a perch. Rent-free. Typical."]]],
 			["Draw a second door. 'For guests. Not for leaving'", 0, [
 				["s", "flustered", "A door that isn't an exit. That's a new concept. You'll have to explain it to me slowly. Possibly all night."]]]]],
-		["s", "dozing", "The tide's got the house. Doesn't matter. I've memorised it. Walk me back and stay. I'll draw it again on your back with one finger until you're asleep."],
+		["s", "dozing", "The tide's got the house. Doesn't matter. I've memorised it. Take me back aboard and stay. I'll draw it again on your back with one finger until you're asleep."],
 	],
 	[
 		["n", "Two knocks on your door, regulation spacing. Matilda comes in with something behind her back and stares at your forehead so she doesn't have to meet your eyes."],
@@ -380,11 +391,11 @@ const ASKS_MORE := [
 				["s", "flustered", "Gently. Listen for it. ...Click. Oh. You're a natural. That's terrible news for my locker and wonderful news for me."]]],
 			["Give her something back: your scarf, for keeps", 0, [
 				["s", "bright", "It smells like you. That's the whole point, isn't it. Sneaky. I'm wearing it to bed. Don't argue."]]]]],
-		["s", "dozing", "Gift delivered. Mission complete. I'm off duty now, and I'm staying. Lift the blanket. That's an order, and so is the next one."],
+		["s", "dozing", "Gift delivered. Mission complete. I'm off duty now, and I'm staying. Lift the blanket. Please. ...See? I can ask now."],
 	],
 	[
 		["n", "The Bridge, the quiet watch. Matilda is sitting on the floor with her back to the console, facing the window, not the door. She's been waiting for you."],
-		["s", "neutral", "Ten nights. I counted. I count everything. Here's what I can't count: what we are. I've looked. The manual hasn't got a word for it."],
+		["s", "neutral", "Nine nights. I counted. Tonight makes ten. I count everything. Here's what I can't count: what we are. I've looked. The manual hasn't got a word for it."],
 		["y", "What do you want it to be?"],
 		["s", "flustered", "Not a posting. Not a mission. Something with no end date. ...That was me asking. That's what it sounds like when I ask for something. It's awful. Answer quickly."],
 		["c", [
@@ -429,6 +440,7 @@ const FOCUS_ENDINGS := {
 		["s", "bright", "One. You're very distracting. I haven't finished a kit check before noon in weeks. The rope has filed a formal grievance."],
 		["n", "She reaches past you, turns the lock one more click for luck, and pulls you back under the blanket."],
 		["s", "flustered", "Door's locked. Lamp's low. Nobody's coming and nobody's leaving. Best posting I ever had. Come here, {name}. I'm not finished memorising you."],
+		["s", "neutral", "I keep my guard up all day. Then the door shuts and I put it down at your feet, piece by piece, and you never once pick it up to look at it. You just pull me in. That's the whole secret. You just pull me in."],
 	]},
 	"own": {"name": "Two Signatures", "steps": [
 		["n", "A month later. A new sign hangs on a door on deck two: 'STORES AND SECURITY. MATILDA AND {name}. KNOCK TWICE.'"],

@@ -237,6 +237,17 @@ const NIGHTS := [
 		["n", "A tap at the door. The Interstellar Pigeon. It looks at the bell, at you, at Martin, and leaves before anyone has to say anything."],
 		["s", "flustered", "That's the second time this month. I think it's taking notes. I think the notes are good."],
 	],
+	[
+		["n", "The candle he lit last night has burned down to a coin of wax. Martin is watching it, one arm loose around you, his thumb moving slowly at your hip."],
+		["s", "dozing", "I prayed last night. Afterwards. Not the proper kind. Just 'thank you', over and over, like a man who's forgotten every other word."],
+		["s", "flustered", "You were so warm. I kept thinking I'd wake up in the chapel on the cold bench. Then you'd say my name and I'd be here again. ...Say it now? Just once. I like it best in the morning."],
+	],
+	[
+		["n", "You wake because he's laughing, very softly, trying not to shake the bunk."],
+		["s", "bright", "Sorry. Sorry. I just remembered you saying 'is this all right' in that serious voice, about everything, every single thing. Like I'm a sacrament."],
+		["y", "Was it all right?"],
+		["s", "flustered", "It was holy, {name}. I don't use that word loosely. I'm a professional. ...Come here. The service can start late. God's very patient. So am I. Mostly."],
+	],
 ]
 
 ## Why tonight isn't the night, by whichever need is lowest (or hearts too few).
@@ -254,17 +265,17 @@ const ASKS := [
 		["n", "His cabin, one lamp. Martin has taken his hat off three times and put it back on twice. The deck sits on the desk, untouched, which is how you know it's serious."],
 		["s", "flustered", "I'd like to confess something. Which is strange. I'm usually the one on the other side of the grille, nodding."],
 		["y", "I'm listening. Take your time."],
-		["s", "neutral", "I've wanted this since the galley. Since you counted my own cards back at me. Thirty years I've only wanted things I could work the odds on, and I can't work these. My hands are shaking like a boy at his first table."],
+		["s", "neutral", "I've wanted this since the galley. Since you counted my own cards back at me. My whole life I've only wanted things I could work the odds on, and I can't work these. My hands are shaking like a boy at his first table."],
 		["c", [
 			["Take his shaking hands in yours", 0, [
 				["n", "You fold his hands between yours. They go still almost at once, as if they'd only been waiting to be held."],
-				["s", "flustered", "Oh. That's a trick. Twenty years hearing confessions and nobody ever showed me that one."]]],
+				["s", "flustered", "Oh. That's a trick. All those years hearing confessions and nobody ever showed me that one."]]],
 			["I'm nervous too. Mine are shaking as well", 0, [
 				["s", "bright", "Are they? Good. Not good. Fair. Two pairs of shaking hands is a matched set. I can work with a matched set."]]],
 			["Then don't count. Just tell me what you want", 0, [
 				["s", "neutral", "You. Here. The lamp low and no reason for you to leave. That's it. That's the whole sum."]]]]],
 		["s", "flustered", "So. Not a bet. Not a sure thing. Just a man asking. Stay with me tonight, {name}?"],
-		["n", "You say yes. He laughs, mostly from relief, and lifts the brass bell off the shelf before it can ring at the wrong moment."],
+		["n", "You say yes. He laughs, mostly from relief, and hangs his hat on the hook like a man who won't need it again until morning."],
 	],
 	[
 		["n", "The galley, after everyone's gone. Martin turns his brass bell over in his hands like a card he hasn't decided whether to play."],
@@ -288,7 +299,7 @@ const ASKS := [
 		["s", "neutral", "I've said a few thousand blessings. Every one of them came out of a book. I wanted one that didn't. Just ours."],
 		["y", "Read it to me?"],
 		["s", "flustered", "'For the one across the table. May the deck be kind, the tea be warm, and may I never once count the nights.' ...It's short. Priests are usually terrible at short."],
-		["s", "bright", "So here's the ritual, if you'll have it. Every night we're together, before the lamp goes out, I say it and you cut the deck. And here's the promise: I'll never count. Not the nights, not the odds. Just you."],
+		["s", "bright", "So here's the ritual, if you'll have it. Every night we're together, before the lamp goes out, I say it and you cut the deck. And here's the promise: I'll never count. Not the nights, not the odds, not anything."],
 		["c", [
 			["Cut the deck. 'Starting tonight'", 0, [
 				["n", "You cut. The queen of hearts comes up. He laughs, delighted, like the deck has finally taken his side."],
@@ -307,14 +318,15 @@ const ASKS := [
 const ASKS_MORE := [
 	[
 		["n", "His cabin, late. Somewhere along the way you stopped asking. He puts the kettle on when you knock; you put the sock on the bell before you sit down."],
-		["s", "bright", "I've been keeping a tally. Not of odds. Of you. You hum when you shuffle. You steal the left pillow and swear it was always yours. You say 'hm' right before you win."],
+		["s", "bright", "I've been keeping a list. Not a tally, I promised. A list. Of you. You hum when you shuffle. You steal the left pillow and swear it was always yours. You say 'hm' right before you win."],
 		["y", "You tap the deck twice before every deal. And you bless your tea before you drink it."],
 		["c", [
-			["Since the galley. It's my favourite thing", 0, [
-				["s", "flustered", "I bless my tea? How long have I... Oh no. Then I'll never stop. The tea and I have an understanding now."]]],
+			["You do. Since the galley. I love it", 0, [
+				["s", "flustered", "Since the galley? I bless my tea? Oh no. Then I'll never stop. The tea and I have an understanding now."]]],
 			["Bless mine too, then", 0, [
 				["n", "He makes the smallest sign over your mug, completely solemn, and then ruins it by grinning."],
 				["s", "bright", "There. Warm and holy. Drink it before the Pigeon wants one."]]]]],
+		["s", "flustered", "I've spent my whole life noticing other people. Nobody ever kept a list of me before. I didn't know I'd been waiting for one."],
 		["s", "dozing", "Stay tonight? You can have the left pillow. It was always yours. I've ruled on it."],
 		["n", "You stay. He taps the deck twice, puts it away, and doesn't deal. The kettle clicks off on its own."],
 	],
@@ -324,10 +336,11 @@ const ASKS_MORE := [
 		["y", "Wilhelm called me 'a parishioner' this morning. Very formally."],
 		["c", [
 			["Split the bun exactly in half. Count the crumbs", 0, [
-				["s", "bright", "Forty crumbs each. I checked. That's the most romantic arithmetic I've ever seen."]]],
+				["s", "bright", "Thirty-one each. You did the counting, so my vow's intact. Most romantic arithmetic I've ever seen."]]],
 			["Bribe the Pigeon with one crumb", 0, [
 				["n", "The Pigeon takes the crumb, looks at you both for a long moment, and leaves. It promises nothing."],
 				["s", "flustered", "That wasn't silence. That was a down payment. We'll be paying that bird for years."]]]]],
+		["s", "neutral", "A priest belongs to the whole ship. That's the job, and I've never minded it. But I've never been one person's before. Out loud, where Mara can see. I'd like to stay that."],
 		["s", "flustered", "Walk me home? And then don't walk home. Stay. ...Sure thing?"],
 		["n", "Sure thing. You leave Mara a thank-you crumb on the plate and go to his cabin together."],
 	],
@@ -341,7 +354,7 @@ const ASKS_MORE := [
 			["Wear the good collar", 0, [
 				["s", "bright", "The good collar, in daylight? They'll think I've come to bless the place. ...I might. Discreetly."]]]]],
 		["s", "neutral", "I'll bring buns for everyone. I want them to like me. I want to be part of your days as well as your nights."],
-		["n", "He walks you home the long way, past the Dock and the galley, so the whole ship can see. Then he holds his door open, and you stay."],
+		["n", "He takes the long way back, past the Dock and the galley, so the whole ship can see you together. At his door he doesn't ask. He just holds it open, and you stay."],
 	],
 	[
 		["n", "His cabin, very late. Martin is lying awake on his back, and he hasn't said anything funny in ten whole minutes. That's how you know."],
@@ -383,14 +396,14 @@ const ASKS_MORE := [
 	],
 	[
 		["n", "His cabin, one lamp, the painted deck on the desk. Martin isn't shuffling, or counting, or joking. He's just looking at you."],
-		["s", "neutral", "I haven't counted the nights. And somehow I know it's ten. So I have to ask, because I've asked everyone else's questions for twenty years: what are we, {name}? After all this?"],
+		["s", "neutral", "I haven't counted the nights. And somehow I know it's ten. So I have to ask, because I've spent my life answering everyone else's: what are we, {name}? After all this?"],
 		["y", "What do you want us to be?"],
 		["s", "flustered", "Not a bet. Not a hand I'm playing. A door that stays open and a second mug that never gets put away. I don't have the word. I'd like us to find it together."],
 		["c", [
 			["We're a sure thing. That's the word", 0, [
 				["s", "flustered", "...You've stolen my line again. Keep it. Keep all of them."]]],
 			["We're home. Wherever the lamp is", 0, [
-				["s", "neutral", "Home. I've blessed a hundred houses and never had one. And here it is: one bunk, one lamp, one you."]]]]],
+				["s", "neutral", "Home. I've blessed a hundred houses and never had one of my own. Turns out it fits in one cabin, as long as you're in it."]]]]],
 		["n", "He cuts the deck himself, for once, and doesn't look at the card. You stay. You were always going to stay."],
 	],
 ]
@@ -423,7 +436,8 @@ const FOCUS_ENDINGS := {
 		["s", "neutral", "Every night. 'May the deck be kind, the tea be warm, and may I never once count the nights.' I've kept my vow. I couldn't tell you how many there have been. Only that each one was the best one."],
 		["s", "dozing", "Mornings are my second favourite. You, warm, the bell knocked off the shelf again, and nobody getting up to fix it."],
 		["n", "He still loses count when you kiss him. He has stopped pretending to look for the number."],
-		["s", "flustered", "Rule three still stands: you get the warm side of the bunk forever. Every rule I've written since is the same one. It just says 'stay', {name}."]]},
+		["s", "flustered", "Rule three still stands: you get the warm side of the bunk forever. Every rule I've written since is the same one. It just says 'stay', {name}."],
+		["s", "neutral", "I used to think closeness was something you confessed. Now it's just where I live. Your hand on my back in the dark, telling me I'm allowed. Every night I'm allowed."]]},
 	"own": {"name": "Partners in the Parish", "steps": [
 		["n", "A year on. The chapel by the Dock has a new sign, painted by Martin and corrected twice by you: 'Order of the Open Ear. Confessions Tuesdays. Cards Thursdays. Quiet hour daily, no exceptions.'"],
 		["s", "bright", "The quiet hour was your idea. One hour a day when nobody kneels, nobody confesses and nobody asks me the odds. The flock loves it. Charlotte naps. Wilhelm knits."],
