@@ -197,7 +197,8 @@ func _do(action: String, dir := Vector2i.ZERO) -> bool:
 	var before: Vector2i = house.s.cat
 	var ok: bool = house.act(action, dir)
 	if not ok:
-		_float(house.s.cat, house.s.log[-1] if not house.s.log.is_empty() else "Can't.", C_SOFT)
+		var why := "Nothing in reach to swat." if action == "swat" else ("The bedroom door is shut." if action == "move" and House.ch(house.s.cat + dir) == "d" else ("Ines is in the way." if action == "move" and house.s.cat + dir == house.s.ines else "Can't go there."))
+		_float(house.s.cat, why, C_SOFT, 0.9, 13)
 		return false
 	undo_stack.append(snap)
 	if undo_stack.size() > 60:
@@ -713,6 +714,24 @@ func _want_tiles(w: String) -> Array:
 			return [D.CUP_TILE if d.target == "cup" else D.PLANT_TILE]
 		"door":
 			return [D.DOOR_TILE + Vector2i.LEFT]
+		"shadow":
+			var out: Array = []
+			var r := House.room_of(house.s.ines)
+			if r != "":
+				var rr: Rect2i = D.ROOMS[r]
+				for y in range(rr.position.y, rr.end.y):
+					for x in range(rr.position.x, rr.end.x):
+						if house.shadow(Vector2i(x, y)):
+							out.append(Vector2i(x, y))
+			return out
+		"lap", "vacuum":
+			return [house.s.ines]
+		"doorway":
+			var out: Array = []
+			for p in house.preview(6):
+				if House.ch(p) == "=" or House.ch(p) == "d":
+					out.append(p)
+			return out
 	return []
 
 
@@ -741,6 +760,13 @@ func _draw_ines() -> void:
 	else:
 		draw_circle(p + Vector2(-4, eye_y), 1.8, C_INK)
 		draw_circle(p + Vector2(4, eye_y), 1.8, C_INK)
+	if house.stop_id() == "vacuum" and house.s.arrived and house.s.mode == "routine":
+		var vp := p + Vector2(16, 10)
+		draw_rect(Rect2(vp, Vector2(16, 10)), Color("#9aa0b8"))
+		draw_rect(Rect2(vp, Vector2(16, 10)), C_INK, false, 2)
+		draw_line(p + Vector2(8, 0), vp + Vector2(4, 0), C_INK, 2)
+		for i in 3:
+			draw_arc(vp + Vector2(20, 5), 6.0 + i * 5 + fmod(t * 20.0, 5.0), -0.8, 0.8, 6, Color(C_INK, 0.4), 1.5)
 	if house.s.seen and house.s.mode != "chase" and not asleep:
 		_txt(p + Vector2(10, -28), "!", 18, C_EMBER, title_font)
 
@@ -850,13 +876,18 @@ func _draw_top() -> void:
 	draw_rect(Rect2(0, 0, size.x, 60), C_INK)
 	_txt(Vector2(18, 40), "Contrary Cat", 28, C_PAPER, title_font)
 	var s: Dictionary = house.s
-	_txt(Vector2(250, 38), "Day %d of %d" % [house.week.day + 1, D.DAYS], 18, C_LILAC, title_font)
+	_txt(Vector2(250, 38), _day_label(), 18, C_LILAC, title_font)
 	var clock := House.clock(s.turn)
 	var phase := "evening: dark rooms hide you" if house.evening() else ("sunbeam hours" if s.turn >= D.SUN.x and s.turn <= D.SUN.y else "daytime")
-	_txt(Vector2(420, 38), "%s  ·  turn %d/%d  ·  %s" % [clock, s.turn, D.DAY_TURNS, phase], 15, C_PAPER)
+	_txt(Vector2(470, 38), "%s  ·  turn %d/%d  ·  %s" % [clock, s.turn, D.DAY_TURNS, phase], 15, C_PAPER)
 	_txt(Vector2(980, 38), "Smug: %d" % gacha.balance("smug"), 16, C_EYE, title_font)
 	if ghost:
 		_txt(Vector2(1100, 38), "LAZY DAY (bot)  Esc", 13, C_EMBER)
+
+
+func _day_label() -> String:
+	var d: int = house.week.day
+	return "Week %d · Day %d of %d" % [d / D.WEEK_LEN + 1, d % D.WEEK_LEN + 1, D.WEEK_LEN]
 
 
 func _draw_panel() -> void:
@@ -1079,12 +1110,12 @@ func show_title() -> void:
 	root.add_child(v)
 	_label(v, "Contrary Cat", 64, C_INK, title_font)
 	_label(v, "Her name for you is Pumpkin. You disagree.", 20, C_VOID)
-	_label(v, "A black cat, one house, seven days. Ines has rules. You have Wants. The house learns, and so do you.", 15, C_SOFT)
+	_label(v, "A black cat, one house, two weeks. Ines has rules. You have Wants. The house learns, and so do you.", 15, C_SOFT)
 	var sp := Control.new(); sp.custom_minimum_size = Vector2(0, 8); v.add_child(sp)
 	var playing: bool = house.s.turn > 0 or house.week.day > 0
-	if playing and not house.week_over():
+	if playing and not house.game_over():
 		_btn(v, "Continue day %d" % (house.week.day + 1), _continue, true, 300)
-	_btn(v, "New week", _new_week, not playing, 300)
+	_btn(v, "New game", _new_week, not playing, 300)
 	var tg := CheckButton.new()
 	tg.text = "Proper Cat (no undo)"
 	tg.button_pressed = save.proper_cat
@@ -1137,7 +1168,9 @@ func show_day_intro() -> void:
 	ui.visible = false
 	var p := _card(760, 560)
 	var v := _vbox(p, 10)
-	_label(v, "Day %d" % (house.week.day + 1), 34, C_INK, title_font, true)
+	_label(v, _day_label(), 34, C_INK, title_font, true)
+	if house.week.day == D.WEEK_LEN:
+		_label(v, "Week 2: She's onto you. New Wants, a vacuum, and everything the house learned last week still stands.", 14, C_BLOOD, null, true)
 	var note := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("#fff8c9")
@@ -1171,7 +1204,7 @@ func show_day_result() -> void:
 	_write_save()
 	var p := _card(720, 520)
 	var v := _vbox(p, 8)
-	_label(v, "Day %d is over" % r.day, 22, C_SOFT, title_font, true)
+	_label(v, "Day %d is over" % ((int(r.day) - 1) % D.WEEK_LEN + 1), 22, C_SOFT, title_font, true)
 	_label(v, r.stamp, 44, C_BLOOD if r.done >= 4 else C_VOID, metal_font, true)
 	_label(v, "Wants done: %d of %d   ·   scooped %d time%s" % [r.done, r.of, r.scoops, "" if r.scoops == 1 else "s"], 16, C_INK, null, true)
 	for l in r.lines:
@@ -1180,7 +1213,7 @@ func show_day_result() -> void:
 	var card := "Contrary Cat, day %d: %s. %d/%d Wants, scooped %d. Smug +%d." % [r.day, r.stamp, r.done, r.of, r.scoops, r.smug]
 	var row := _row(v)
 	if house.week_over():
-		_btn(row, "The week's verdict", show_week_end, true, 240)
+		_btn(row, "Week %d verdict" % (house.chapter() + 1), show_week_end, true, 240)
 	else:
 		_btn(row, "Next day", func(): house.next_day(); undo_stack.clear(); _snap_draw(); _write_save(); show_day_intro(), true, 200)
 		if not save.proper_cat:
@@ -1209,12 +1242,14 @@ func show_week_end() -> void:
 	_write_save()
 	var p := _card(760, 500)
 	var v := _vbox(p, 12)
-	_label(v, "The week is over", 22, C_SOFT, title_font, true)
+	_label(v, "Week %d is over" % wt.week, 22, C_SOFT, title_font, true)
 	_label(v, wt.verdict, 48, C_BLOOD, metal_font, true)
 	_label(v, "%d of %d Wants  ·  %d Smug earned" % [wt.done, wt.of, wt.smug], 18, C_INK, null, true)
 	_label(v, "Ines's last note: \"%s\"" % wt.note, 15, C_VOID)
 	var row := _row(v)
-	_btn(row, "Start a new week", _new_week, true, 220)
+	if not house.game_over():
+		_btn(row, "On to week 2", func(): house.next_day(); undo_stack.clear(); _snap_draw(); _write_save(); show_day_intro(), true, 220)
+	_btn(row, "Start over" if not house.game_over() else "Start a new game", _new_week, house.game_over(), 220)
 	_btn(row, "The Mystery Parcel", _show_parcel, false, 220)
 	_btn(row, "Title", show_title, false, 140)
 
@@ -1225,7 +1260,7 @@ func show_help() -> void:
 	var v := _vbox(p, 8)
 	_label(v, "How to be a contrary cat", 28, C_INK, title_font, true)
 	for line in [
-		"Every day you have four Wants. Do them, whatever Ines thinks. A day is %d turns, 08:00 to 02:00; nothing happens unless you act." % D.DAY_TURNS,
+		"Every day you have four Wants. Do them, whatever Ines thinks. A day is %d turns, 08:00 to midnight; nothing happens unless you act." % D.DAY_TURNS,
 		"Move with arrows/WASD or click a tile. Space loafs a turn. X swats something next to you (cups, the plant, lamps, lids). M meows.",
 		"Ines walks her rounds (footprints show her next steps). She sees the whole room she's in, unless you're in a hatched shadow. Next to her, she always sees you.",
 		"If she sees you on something forbidden (red dot), she says NO and tiptoes over. Get down and she lets it go. If she reaches you, you're scooped into the bed she bought.",

@@ -3,9 +3,10 @@ extends RefCounted
 
 const W := 22
 const H := 13
-const DAY_TURNS := 54          # 08:00 to 02:00, twenty minutes a turn (turns, never the real clock)
-const EVENING := 30            # from 18:00 the rooms without a lamp on are dark
-const DAYS := 7
+const DAY_TURNS := 64          # 08:00 to 24:00, fifteen minutes a turn (turns, never the real clock)
+const EVENING := 40            # from 18:00 the rooms without a lamp on are dark
+const DAYS := 14
+const WEEK_LEN := 7            # two weeks; a verdict after each
 
 # Legend: # wall  . floor  = doorway  d bedroom door  C counter  k tap (on the counter)  F fridge
 # T table  u shadow (under things)  S sofa  W window sill  L laptop desk  c Ines's chair  P pillow
@@ -65,15 +66,17 @@ const LAMPS := {"kitchen": Vector2i(6, 1), "living": Vector2i(20, 6), "bedroom":
 # Ines's stops: where she stands, how many turns, what she's doing. Flags switch things on.
 const STOPS := {
 	"wake": {"at": Vector2i(5, 8), "turns": 1, "say": "Waking up", "bubble": "Morning, Pumpkin."},
-	"coffee": {"at": Vector2i(4, 2), "turns": 3, "say": "Making coffee", "bubble": "Coffee. Then people.", "flag": "cup"},
-	"work": {"at": Vector2i(11, 8), "turns": 5, "say": "Working on the laptop", "bubble": "Spreadsheets.", "flag": "warm"},
-	"call": {"at": Vector2i(11, 8), "turns": 5, "say": "On a video call", "bubble": "Can everyone hear me?", "flag": "call"},
-	"lunch": {"at": Vector2i(2, 2), "turns": 3, "say": "Having lunch", "bubble": "Don't even look at my sandwich."},
-	"tv": {"at": Vector2i(13, 2), "turns": 3, "say": "Watching TV", "bubble": "One episode."},
-	"laundry": {"at": Vector2i(5, 10), "turns": 3, "say": "Folding laundry", "bubble": "Warm, clean, folded. Mine.", "flag": "basket"},
-	"dinner": {"at": Vector2i(18, 5), "turns": 4, "say": "Calling you for dinner", "bubble": "Pumpkin! Psst-psst-psst!", "flag": "psst"},
-	"read": {"at": Vector2i(14, 2), "turns": 4, "say": "Reading on the sofa", "bubble": "Just one more chapter."},
-	"tidy": {"at": Vector2i(17, 9), "turns": 2, "say": "Tidying the hall", "bubble": "Who keeps moving my shoes?"},
+	"coffee": {"at": Vector2i(4, 2), "turns": 4, "say": "Making coffee", "bubble": "Coffee. Then people.", "flag": "cup"},
+	"work": {"at": Vector2i(11, 8), "turns": 7, "say": "Working on the laptop", "bubble": "Spreadsheets.", "flag": "warm"},
+	"call": {"at": Vector2i(11, 8), "turns": 7, "say": "On a video call", "bubble": "Can everyone hear me?", "flag": "call"},
+	"lunch": {"at": Vector2i(2, 2), "turns": 4, "say": "Having lunch", "bubble": "Don't even look at my sandwich."},
+	"tv": {"at": Vector2i(13, 2), "turns": 6, "say": "Watching TV", "bubble": "One episode."},
+	"laundry": {"at": Vector2i(5, 10), "turns": 5, "say": "Folding laundry", "bubble": "Warm, clean, folded. Mine.", "flag": "basket"},
+	"dinner": {"at": Vector2i(18, 5), "turns": 5, "say": "Calling you for dinner", "bubble": "Pumpkin! Psst-psst-psst!", "flag": "psst"},
+	"read": {"at": Vector2i(14, 2), "turns": 6, "say": "Reading on the sofa", "bubble": "Just one more chapter."},
+	"tidy": {"at": Vector2i(17, 9), "turns": 3, "say": "Tidying the hall", "bubble": "Who keeps moving my shoes?"},
+	"vacuum": {"at": Vector2i(13, 5), "turns": 7, "say": "Vacuuming the living room", "bubble": "VRRRRRRRRR.", "flag": "vacuum",
+		"loop": [Vector2i(9, 5), Vector2i(13, 5), Vector2i(17, 5), Vector2i(19, 3), Vector2i(17, 2), Vector2i(11, 2)]},
 	"bed": {"at": Vector2i(5, 8), "turns": 99, "say": "Going to bed", "bubble": "Night, Pumpkin. Stay off the pillow."},
 }
 
@@ -81,7 +84,7 @@ const STOPS := {
 # forbidden ones earn more Smug. cond: when it can be done. twists: how the house learns, one per time you did it.
 const WANTS := {
 	"sun": {"name": "Nap in the sunbeam", "kind": "sit", "tiles": [Vector2i(8, 1), Vector2i(9, 1), Vector2i(10, 1)], "need": 3, "cond": "sun",
-		"twists": ["blinds", "need"], "blurb": "The good sunbeam, from 09:20 to 15:00."},
+		"twists": ["blinds", "need"], "blurb": "The good sunbeam, from 09:15 to 15:00."},
 	"box": {"name": "Sit in the box, not the bed she bought", "kind": "sit", "tiles": [Vector2i(18, 4)], "need": 2,
 		"twists": ["need", "need"], "blurb": "It came with the cat bed. The box is the gift."},
 	"cup": {"name": "Push her cup off the counter", "kind": "swat", "target": "cup", "cond": "cup",
@@ -104,6 +107,16 @@ const WANTS := {
 		"twists": [], "blurb": "Stay out of her sight until she gives up. Eat later."},
 	"stare": {"name": "Stare at the corner where nothing is", "kind": "sit", "tiles": [Vector2i(20, 8)], "need": 3, "cond": "dark",
 		"twists": ["need", "need"], "blurb": "Only after dark. Something is there. Nothing is there."},
+	"chair": {"name": "Steal her chair while it's warm", "kind": "sit", "tiles": [Vector2i(11, 8)], "need": 2, "cond": "chair",
+		"twists": ["need"], "blurb": "Right after she gets up from work. It's yours now."},
+	"shadow": {"name": "Watch her from the shadows", "kind": "shadow", "need": 3,
+		"twists": ["need"], "blurb": "Sit in a shadow in the room she's in. Unblinking."},
+	"doorway": {"name": "Stand in the doorway she needs", "kind": "doorway",
+		"twists": [], "blurb": "Sit in a doorway right as she walks to it. Don't move."},
+	"lap": {"name": "Sit on her lap while she relaxes", "kind": "lap", "need": 3, "cond": "lap",
+		"twists": ["need"], "blurb": "Stay next to her while she reads or watches TV. She will not dare move."},
+	"vacuum": {"name": "Stare down the vacuum", "kind": "vacuum", "need": 2, "cond": "vacuum",
+		"twists": ["need"], "blurb": "Stay right next to the roaring thing for two turns. It must learn."},
 }
 
 const TWIST_TEXT := {
@@ -117,12 +130,12 @@ const TWIST_TEXT := {
 	"tap_off": "She tightened the tap. Swat it on first (loud).",
 }
 
-const STOP_TIMES := [0, 3, 9, 17, 24, 31, 37, 44]   # when Ines moves on to each stop (turn); interruptions eat into her stops, never shift the day
+const STOP_TIMES := [0, 3, 10, 20, 28, 37, 45, 54]   # when Ines moves on to each stop (turn); interruptions eat into her stops, never shift the day
 const INES_PACE := 4            # tiles a turn on her rounds (brisk); when she comes for you she tiptoes, 1 a turn
 const CHECK_TILES := {"kitchen": Vector2i(5, 3), "living": Vector2i(12, 5)}
-const SUN := Vector2i(4, 21)       # turns with the good sunbeam; blinds end it at 12
-const BLINDS_END := 12
-const WARM_AFTER := 6              # laptop stays warm this many turns after work
+const SUN := Vector2i(5, 28)       # turns with the good sunbeam; blinds end it at 12:00
+const BLINDS_END := 16
+const WARM_AFTER := 8              # laptop stays warm this many turns after work
 
 # The week. Ines's routine per day and the day's four Wants.
 const WEEK := [
@@ -133,9 +146,16 @@ const WEEK := [
 	{"stops": ["wake", "coffee", "work", "laundry", "dinner", "read", "tidy", "bed"], "wants": ["psst", "stare", "laundry", "pillow"]},
 	{"stops": ["wake", "coffee", "work", "lunch", "call", "tidy", "dinner", "bed"], "wants": ["door", "cup", "laptop", "plant"]},
 	{"stops": ["wake", "coffee", "call", "laundry", "work", "dinner", "read", "bed"], "wants": ["pillow", "keyboard", "psst", "stare"]},
+	# Week 2: She's onto you
+	{"stops": ["wake", "coffee", "work", "lunch", "vacuum", "dinner", "read", "bed"], "wants": ["chair", "vacuum", "sun", "cup"]},
+	{"stops": ["wake", "coffee", "call", "lunch", "work", "dinner", "tv", "bed"], "wants": ["keyboard", "doorway", "lap", "tap"]},
+	{"stops": ["wake", "coffee", "work", "laundry", "vacuum", "dinner", "read", "bed"], "wants": ["shadow", "laundry", "vacuum", "plant"]},
+	{"stops": ["wake", "coffee", "work", "lunch", "call", "tidy", "dinner", "bed"], "wants": ["chair", "laptop", "door", "psst"]},
+	{"stops": ["wake", "coffee", "vacuum", "laundry", "work", "dinner", "read", "bed"], "wants": ["lap", "shadow", "pillow", "stare"]},
+	{"stops": ["wake", "coffee", "call", "lunch", "vacuum", "dinner", "tv", "bed"], "wants": ["doorway", "keyboard", "cup", "box"]},
+	{"stops": ["wake", "coffee", "work", "laundry", "call", "dinner", "read", "bed"], "wants": ["pillow", "chair", "laundry", "lap"]},
 ]
 
-# Ines's note on the fridge each morning (index = day). The owner disagrees. The owner adores you.
 const NOTES := [
 	"HOUSE RULES. The cat is a guest in this house. The cat sleeps in the nice bed I bought. — Ines",
 	"Day 2. The cat slept in the box the nice bed came in. I have kept the box. I am not proud.",
@@ -144,7 +164,20 @@ const NOTES := [
 	"Day 5. I bought a second laptop, an old one, just for the cat. The cat sat on mine.",
 	"Day 6. I have started saying \"no\" to the cat in my sleep. The cat has started ignoring it in hers.",
 	"Day 7. Rule 0: the cat does whatever she wants. I've stopped writing rules. She sat on the list.",
+	"Week 2. New rules, new vacuum. The cat has declared war on the vacuum. I have declared war on the hair.",
+	"Day 9. The cat sat next to me on the sofa yesterday. I didn't move for an hour. I missed a call. Worth it.",
+	"Day 10. She watches me from under the sofa. I can see her eyes. I pretend I can't. We both know.",
+	"Day 11. My chair is warm when I come back, and it isn't from me.",
+	"Day 12. I said \"good morning\" to the cat and meant it. I think I'm turning into a cat person. Help.",
+	"Day 13. She sat in the doorway for a full minute while I held a laundry basket. We are both very stubborn.",
+	"Day 14. I've stopped buying cat beds. I buy boxes now, and put a cat bed inside, so she has something to ignore.",
 ]
+
+const END_NOTES_2 := {
+	"high": "Two weeks. She runs this house and I pay the rent on it. I have never been so happy to lose an argument.",
+	"mid": "Two weeks. Some rules survived. I think she keeps them around to have something to break.",
+	"low": "Two weeks. She mostly behaved. I left my pillow out, the laptop open and the cup on the edge. Nothing. I miss my chaos.",
+}
 
 const END_NOTES := {
 	"high": "Week over. I own an apartment. The cat owns me. I would not change one thing. Except the cup thing.",

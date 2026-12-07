@@ -30,7 +30,7 @@ func start_day() -> void:
 		"basket": false, "warm_until": -1, "lamps_broken": {}, "door_open_until": -1,
 		"meow_ignore_until": -1, "psst_seen": false, "psst_started": false, "door_call": false,
 		"scoops": 0, "seen": false, "last_seen": Vector2i(-1, -1), "bubble": "", "log": [], "over": false,
-		"meow_at": Vector2i(-1, -1), "goal": Vector2i(-1, -1),
+		"meow_at": Vector2i(-1, -1), "goal": Vector2i(-1, -1), "chair_warm_until": -1, "vac_i": 0,
 	}
 	for w in s.wants:
 		s.progress[w] = 0
@@ -169,7 +169,7 @@ func cond_ok(want_id: String) -> bool:
 			var end := D.BLINDS_END if has_twist("sun", "blinds") else D.SUN.y
 			return s.turn >= D.SUN.x and s.turn <= end
 		"warm":
-			return s.turn <= s.warm_until or at_stop("work")
+			return s.turn <= s.warm_until or at_stop("work") or at_stop("call")
 		"cup":
 			return s.cup and not s.cup_down
 		"basket":
@@ -178,6 +178,12 @@ func cond_ok(want_id: String) -> bool:
 			return stop_id() == "call" and s.arrived
 		"psst":
 			return stop_id() == "dinner"
+		"chair":
+			return s.turn <= s.chair_warm_until and s.ines != Vector2i(11, 8)
+		"lap":
+			return (stop_id() == "read" or stop_id() == "tv") and s.arrived and s.mode == "routine"
+		"vacuum":
+			return stop_id() == "vacuum" and s.arrived
 		"dark":
 			return evening() and not lit(room_of(D.STARE_TILE))
 	return true
@@ -357,6 +363,25 @@ func _progress() -> void:
 		if s.done.get(w, false):
 			continue
 		var d: Dictionary = D.WANTS[w]
+		if d.kind in ["shadow", "lap", "vacuum"]:
+			var ok := false
+			match d.kind:
+				"shadow":
+					ok = shadow(s.cat) and room_of(s.cat) != "" and room_of(s.cat) == room_of(s.ines) and s.arrived and s.mode == "routine"
+				"lap", "vacuum":
+					ok = cond_ok(w) and man(s.cat, s.ines) <= 1
+			if ok:
+				s.progress[w] = int(s.progress.get(w, 0)) + 1
+				events.append({"type": "progress", "at": s.cat, "want": w})
+				if s.progress[w] >= need(w):
+					_complete(w)
+					if d.kind == "lap":
+						_say("Oh. Oh, okay. I live here now. I can't move.")
+					elif d.kind == "vacuum":
+						_say("Did... did you just win against the vacuum?")
+			else:
+				s.progress[w] = 0
+			continue
 		if d.kind != "sit":
 			continue
 		if d.tiles.has(s.cat) and cond_ok(w) and not needs_open(w):
@@ -498,13 +523,14 @@ func _door_open() -> void:
 func _routine() -> void:
 	# Her rounds: each stop lasts its turns after she gets there, then she moves on.
 	var nxt: int = s.stop + 1
-	if s.arrived and s.ines == stop_at():
+	if s.arrived and (s.ines == stop_at() or stop_id() == "vacuum"):
 		s.stay += 1
-	# She moves on when the next stop's time comes, but only after at least one turn at this one
-	# (an interrupted morning still gets its coffee), unless the stop after that is due too.
+	# She moves on when the next stop's time comes, but only after a few turns at this one
+	# (an interrupted morning still gets its coffee and her call), unless the stop after that is due too.
 	var due: bool = nxt < s.stops.size() and s.turn >= D.STOP_TIMES[nxt]
+	var min_stay: int = mini(5, int(D.STOPS[stop_id()].turns))
 	var skip_ok: bool = nxt + 1 < s.stops.size() and s.turn >= D.STOP_TIMES[nxt + 1]
-	if due and not (s.arrived and s.stay >= 1) and not skip_ok and stop_id() != "wake":
+	if due and not (s.arrived and s.stay >= min_stay) and not skip_ok and stop_id() != "wake":
 		due = false
 	if due:
 		_leave_stop()
@@ -526,6 +552,15 @@ func _routine() -> void:
 			return
 		if not _step_toward(s.waypoint, D.INES_PACE, true):
 			s.waypoint = Vector2i(-1, -1)
+		return
+	if stop_id() == "vacuum" and s.arrived:
+		var loop: Array = D.STOPS.vacuum.loop
+		var tgt: Vector2i = loop[s.vac_i % loop.size()]
+		_step_toward(tgt, 2, true)
+		if s.ines == tgt:
+			s.vac_i += 1
+		if not s.seen:
+			_say(_pick(["VRRRRRRRRR.", "VRRRR. (humming)", "VRRRRRR. Where's all this hair from."]))
 		return
 	if s.ines != stop_at():
 		_step_toward(stop_at(), D.INES_PACE, true)
@@ -552,6 +587,7 @@ func _leave_stop() -> void:
 	match stop_id():
 		"work", "call":
 			s.warm_until = s.turn + D.WARM_AFTER
+			s.chair_warm_until = s.turn + 5
 		"dinner":
 			if s.wants.has("psst") and s.psst_started and not s.psst_seen:
 				_complete("psst")
@@ -615,6 +651,14 @@ func ines_path(goal: Vector2i, exact := false) -> Array:
 	return out
 
 
+func ines_path_ignoring_cat(goal: Vector2i) -> Array:
+	var keep: Vector2i = s.cat
+	s.cat = Vector2i(-9, -9)
+	var p := ines_path(goal, true)
+	s.cat = keep
+	return p
+
+
 ## Where she's heading next, for the footprints on screen.
 func ines_goal() -> Vector2i:
 	match s.mode:
@@ -626,6 +670,9 @@ func ines_goal() -> Vector2i:
 			return s.target if s.door_call else s.meow_at
 	if s.waypoint.x >= 0:
 		return s.waypoint
+	if stop_id() == "vacuum" and s.arrived:
+		var loop: Array = D.STOPS.vacuum.loop
+		return loop[s.vac_i % loop.size()]
 	var nxt: int = s.stop + 1
 	if nxt < s.stops.size() and s.turn + 1 >= D.STOP_TIMES[nxt]:
 		return D.STOPS[s.stops[nxt]].at
@@ -663,6 +710,15 @@ func next_stop_text() -> String:
 # ------------------------------------------------------------------ end of turn / day
 
 func _end_turn() -> void:
+	# Doorway: you sit in the doorway she's walking to.
+	if s.wants.has("doorway") and not s.done.get("doorway", false):
+		var c := ch(s.cat)
+		if (c == "=" or c == "d") and man(s.cat, s.ines) <= 2 and s.mode == "routine" and not (s.arrived and s.ines == stop_at()):
+			var p := ines_path(ines_goal(), true)
+			var direct := ines_path_ignoring_cat(ines_goal())
+			if direct.has(s.cat) and (p.is_empty() or p.size() > direct.size()):
+				_say(_pick(["Excuse me? EXCUSE me.", "I live here too, you know.", "Are you... a door now?"]))
+				_complete("doorway")
 	s.turn += 1
 	if s.turn >= D.DAY_TURNS or _all_done():
 		_end_day()
@@ -710,6 +766,10 @@ func day_result() -> Dictionary:
 		"scoops": s.scoops, "stamp": D.STAMPS[n], "defiant": s.defiant.size()}
 
 
+func chapter() -> int:
+	return week.day / D.WEEK_LEN
+
+
 func next_day() -> bool:
 	if week.day + 1 >= D.DAYS:
 		return false
@@ -719,22 +779,29 @@ func next_day() -> bool:
 
 
 func week_over() -> bool:
+	return (week.day + 1) % D.WEEK_LEN == 0 and s.over
+
+
+func game_over() -> bool:
 	return week.day + 1 >= D.DAYS and s.over
 
 
 func week_total() -> Dictionary:
 	var done := 0
 	var of := 0
+	var first: int = chapter() * D.WEEK_LEN + 1
 	for r in week.results:
+		if int(r.day) < first:
+			continue
 		done += r.done
 		of += r.of
 	var key := "high" if done >= of * 0.7 else ("mid" if done >= of * 0.4 else "low")
 	var verdict := "THE HOUSE IS YOURS" if key == "high" else ("CONTRARY, MOSTLY" if key == "mid" else "SUSPICIOUSLY GOOD CAT")
-	return {"done": done, "of": of, "smug": week.smug, "key": key, "verdict": verdict, "note": D.END_NOTES[key]}
+	return {"done": done, "of": of, "smug": week.smug, "key": key, "verdict": verdict, "note": (D.END_NOTES if chapter() == 0 else D.END_NOTES_2)[key], "week": chapter() + 1}
 
 
 static func clock(turn: int) -> String:
-	var mins := 8 * 60 + turn * 20
+	var mins := 8 * 60 + turn * 15
 	return "%02d:%02d" % [(mins / 60) % 24, mins % 60]
 
 
