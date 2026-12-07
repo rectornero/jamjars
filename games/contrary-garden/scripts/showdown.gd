@@ -257,16 +257,24 @@ func best_matching() -> void:
 		if not c.is_empty():
 			pool.append(c)
 	var k := slots()
+	# score each (plant, slot) pairing once; the permutations below only add them up
+	var pair: Array = []
+	for j in pool.size():
+		var row: Array = []
+		for i in k:
+			var pk: Dictionary = pool[j]
+			var pv := preview(pk, theirs[i])
+			var s: int = pv.me - pv.them
+			if pv.me > pv.them or (pv.me == pv.them and pk.scars > theirs[i].scars):
+				s += 100
+			row.append(s)
+		pair.append(row)
 	var best_score := -999
 	var best_idx: Array = []
 	for idx in _perms(pool.size(), k):
 		var sc := 0
 		for i in k:
-			var pk: Dictionary = pool[idx[i]]
-			var pv := preview(pk, theirs[i])
-			if pv.me > pv.them or (pv.me == pv.them and pk.scars > theirs[i].scars):
-				sc += 100
-			sc += pv.me - pv.them
+			sc += pair[idx[i]][i]
 		if sc > best_score:
 			best_score = sc
 			best_idx = idx

@@ -112,6 +112,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		close()
 	elif e.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		var sp := _species()
+		if sp.is_empty():
+			return
 		var i := sp.find(species)
 		i = (i + (1 if e.keycode in [KEY_RIGHT, KEY_DOWN] else -1) + sp.size()) % sp.size()
 		species = sp[i]

@@ -50,6 +50,8 @@ func how_to() -> String:
 func _start() -> void:
 	duration = 20.0
 	wave = 0
+	wave_gap = 0.0
+	slide = 0.0
 	knocked = 0
 	shots.clear()
 	ammo = STYLE[ty].ammo

@@ -117,6 +117,7 @@ func _hit_sound(ty: String) -> void:
 		hitp.stream = load(path)
 		hitp.play()
 
+var merch_t = null             # merch.gd, loaded once for pennant colours
 var own_sfx := {}              # players this stage owns; never put into m.audio (freed with the stage)
 
 func _sfx(n: String) -> void:
@@ -193,7 +194,12 @@ func _next_after_result() -> void:
 	else:
 		_enter("intro")
 
+var done := false              # finished already emitted (the host counts the win once)
+
 func _finish() -> void:
+	if done:
+		return
+	done = true
 	player.stop()
 	emit_signal("finished")
 
@@ -471,7 +477,9 @@ func _draw_stage() -> void:
 	var pens: Array = m.pennants() if not state in ["lineup", "calibrate"] else []
 	for i in mini(pens.size(), 11):
 		var px := 24.0 + i * 56.0
-		var pc: Color = load("res://scripts/merch.gd").pennant_color(pens[i].rarity)
+		if merch_t == null:
+			merch_t = load("res://scripts/merch.gd")
+		var pc: Color = merch_t.pennant_color(pens[i].rarity)
 		var sw := sin(m.t_total * 1.7 + i) * 3.0
 		draw_colored_polygon(PackedVector2Array([Vector2(px, 222), Vector2(px + 34, 222), Vector2(px + 17 + sw, 254)]), pc)
 		draw_polyline(PackedVector2Array([Vector2(px, 222), Vector2(px + 17 + sw, 254), Vector2(px + 34, 222)]), INK, 2.0)

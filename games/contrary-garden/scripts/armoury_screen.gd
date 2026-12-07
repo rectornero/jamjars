@@ -141,7 +141,7 @@ func _buy(sp: String) -> void:
 
 func _sell(p: Vector2i) -> void:
 	var c: Dictionary = m.g.at(p)
-	var lines: Array = AL.SELL.get(c.species, AL.GREET)
+	var lines: Array = AL.SELL.get(c.get("species", ""), AL.GREET)
 	var price: int = m.g.sell(p, ArmT.sale_price(c))
 	if price <= 0:
 		return

@@ -219,7 +219,7 @@ func _launch(c: Dictionary) -> void:
 
 func _on_finished(res: Dictionary) -> void:
 	if game_node == null:
-		return  # v0.9.3: already paid and freed; never pay a game twice
+		return    # already paid for this game
 	var pay: int = int(res.get("mulch", 0))
 	if pay > 0 and m.gacha != null:
 		m.gacha.add_resource("mulch", pay)
