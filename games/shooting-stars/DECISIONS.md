@@ -1,0 +1,67 @@
+# Contrary Quest: Shooting Stars: decision log
+
+Every call, newest at the bottom of its section. **Nero** = Nero's own words (final). *Provisional* = Claude's call (Nero busy, asked for no questions), open to veto. Claude's mistakes are recorded as Claude's.
+
+## Brief
+
+- **Nero, 2026-12-07 15:21 UTC:** "a ship fighting action game, where you pull for ships, equip them with gear, then play a 2D game where you need to shoot and progress. Use known Contrary Quest: Starchasers factions, like the Constellation, Megistus, and invent others. Use existing characters as pilots." Follows the JJ template (free gacha). Reuse as much artwork as possible; license check thoroughly. Priority title.
+- **Nero, 15:26:** hard stop 19:00 Rome; playable build on the PC by 18:30 Rome.
+
+## Scope (JJ rule)
+
+- **Nero, 2026-12-07:** every Jam Jar keeps a focused, manageable scope and grows only if it succeeds.
+- *Provisional:* the jam build is 4 stages (about 2 minutes each, boss included), 16 ships, 10 pilots, 8 gear, one banner.
+- Cut for now, extend if it succeeds: more stages and bosses, ship levels, gear crafting, a story between stages, co-op, music of its own, a painted ship per pulled hull (GPT Images), controller rumble, online anything.
+
+## Core loop (all provisional)
+
+1. **Hangar:** pick a ship you own, a pilot (any crew member) and up to two gear.
+2. **Sortie:** a horizontal shooter over the Great Space Ocean (ships face right, as the Contrary's painting does). Guns fire on their own (no mashing; template accessibility). You move and fire your pilot's special when the meter is full (Space). Waves for 70-85 s, then a boss.
+3. **Pay-out per finished sortie**, cleared or not: the Terasparks you picked up. First clear of a stage also gives two gear. Nothing per day, nothing on a timer.
+4. **Rescue Call:** spend Terasparks to pull ships (kit gacha), or Take one directly.
+- Why horizontal: the Contrary's art is a side view facing right, and Starchasers already has a side-scroller (Cometchasers) whose Sonnet backdrops we reuse as parallax.
+- Why auto-fire: the template's "no mashing" rule. Specials are the decision.
+
+## Free gacha and fairness (provisional, flagged for Nero)
+
+- **The template says gacha items are cosmetic only. Nero asked to "pull for ships", which changes play.** Claude's way to keep it fair: (1) every ship has the same firepower budget, about 12 damage a second (damage x shots x rate; homing and piercing a bit lower because they never miss), traded against hull and speed; rarer means stranger, not stronger. (2) The starter ship, the Contrary, clears every stage (bot: see Sim). (3) Every ship can be Taken directly (1/3/10/30 pulls by rarity, kit rule). (4) "Open the hangar" unlocks everything. (5) No pity, no rate-ups, no money; odds printed. If Nero wants the template rule kept strictly, the fallback is ship *paint jobs* in the gacha and hulls earned by stages.
+- **Gear is never pulled.** It's earned by first clears (two per stage), so the numbers that do change come only from play.
+- Pull resource: **Terasparks** (canon: the currency the whole Starchasers story is about). They drop from foes and are kept on every finished sortie, win or lose. 15 a pull (bot income ~70-120 per sortie, so 5-8 pulls a sortie; a Legend Take is 450, about 4-6 sorties). Lumens: 1 a pull through the stub wallet; the game never grants them.
+- Banner: **Rescue Call**, art = the Starchasers dock. Canon: a pull is a call for help that a ship answers at the dock, and Aria meets it. Aria's lines run the ceremony. The collection is called **The Dock**.
+- Jackpot Cannon (Bootleg legend) rolls its damage per shot from a printed table (0/1x/2x/5x at 40/30/20/10%, average 1.2x). It's the gag: the one ship that gambles, with its odds painted on the side, and nothing to buy.
+
+## World and canon (provisional)
+
+- Source of canon: `rectornero/starchasers` (story/, LICENSES.md), The Tabletop Book, Chronicle II and Concept Codex II artifacts. Nothing here changes Starchasers canon; jar-only ideas are marked JJ-only in `scripts/data.gd`.
+- **Canon factions used:** the Constellation (survey navy; blue coats, silver star pins, stamps, form 7-B), Megistus (three rulers, one empire beyond the Great Space Ocean; black ships trimmed in gold; "gold is Megistus property"; a Megimander leads raids), the Contrary's crew, Jimmy and Jesse (canon bootleg summoners), the Creep (gold sheen on creatures), Terasparks.
+- **Invented, JJ-only:** Chestra Canal Racers (off-duty gondoliers who race into the Ocean and sing), the Lantern Post (night-mail couriers), and the Bootleg Yard as a ship yard (Jimmy and Jesse's knock-offs). Every ship name is JJ-only.
+- Megistus in Starchasers can be fought or joined (story Note 4). Here they are a raid stage, and their ships can also be pulled ("a raider that ended up on no list"); the Megimander stays unnamed (open question son-n04-officer in Starchasers).
+- The Gold Contract gear echoes the Megistus clause (pay to stand on gold). The "Megistus property" gold zones in stage 3 cost Terasparks, never hull.
+- Pilots: every crew member with an approved v3 redesign flies, free from the start (starting choices are never gated by chance). Specials echo their canon "call a friend" cards and roles: Nero befriends a foe, Laura audits, Charlotte's Matchstick, Zephir's Tick Back, Aria's Warm Welcome, Mara's Shoulder Charge, Matilda pockets the enemy's shots, Lucene's lanterns, Wilhelm's "Sorry, Coming Through", Martin's Small Blessing (plus a biscuit).
+- Bosses are Starchasers monster art with JJ-only names: The Gilded Puffer, The Sealed Vault, a Megimander's flagship, and "Something that drinks the light" (the leech art). The Stamina Leech is befriended in canon, so this one is left unnamed on purpose.
+
+## Art (provisional)
+
+- No GPT Images used (images are scarce today; Nero's PC was offline, so the ChatGPT route was closed). Everything is reused or drawn in code. See LICENSES.md.
+- Pilot pictures: square crops of the v3 banner splashes (SC-305). The old pack-derived crew art is never used.
+- Ships: the Contrary is the Starchasers painting; the other 15 are drawn in code (faction silhouettes and parts in `scripts/ship_art.gd`).
+- Backdrops: Cometchasers Sonnet layers (harbour, rooftops, market, gardens) in parallax under a veil, plus the Great Space Ocean's falling sheets drawn in code.
+
+## Sim (tests/bot.gd)
+
+- 7 Dec 15:44, dumb dodging bot, 3 runs each, no gear: stage 1 clears 2-3/3, stage 2 1-2/3, stage 3 1-3/3, stage 4 1-3/3 with the Contrary and Serenade. Sparks 70-130 a sortie. A person should do better; Gentle adds 2 hull and slows shots.
+- Tuning after the sim: raiders fire one aimed shot every 2.4 s and leave after 4.5 s; foe HP grows 15% a stage; the flagship calls one raider every 8 s; leech boss HP 420.
+
+## Kit change
+
+- `kit/addons/jj_kit/jj_gacha_panel.gd`: optional look keys `icons` (item name to Texture2D, drawn on cards) and `words` (`collection`, `unlocked`) so jars don't all say "The Fence" and "Greenhouse". Backwards compatible; Contrary Garden's copy is untouched until it syncs.
+
+## Conduct gate
+
+- [x] No timers, countdowns, energy, daily rewards, streaks or growth while away
+- [x] No money on chance; nothing random is sold; Lumens never sold or granted by the game
+- [x] Odds printed; Take and Open the hangar work; pulled items untradeable (kit)
+- [x] Settings honoured: text size, reduce motion (no shake or flash), volumes; rarity readable without colour (shape + word)
+- [x] DECISIONS, LICENSES and DEVLOG up to date
+- [x] Scope focused
+- [ ] Hosting: not yet (itch.io or Cloudflare Pages, free)

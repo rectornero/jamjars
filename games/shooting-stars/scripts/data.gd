@@ -1,0 +1,164 @@
+extends RefCounted
+## Tables for Contrary Quest: Shooting Stars. Canon names come from the Starchasers repo and codices
+## (crew, the Constellation, Megistus, the Creep, Terasparks, Jimmy and Jesse). Anything marked JJ-only
+## is this jar's own and never Starchasers canon.
+
+const PULL_COST := 15          # Terasparks a pull
+const SPARK := "terasparks"
+
+# Factions. canon = true: from Starchasers. false: invented for this jar (JJ-only).
+const FACTIONS := {
+	"contrary": {"name": "The Contrary", "canon": true, "hull": Color("#2b2350"), "trim": Color("#e7b45a"), "glow": Color("#c9a6ff"),
+		"blurb": "The crew's own old survey ship. Nobody else wanted it."},
+	"constellation": {"name": "The Constellation", "canon": true, "hull": Color("#1f3a6e"), "trim": Color("#dfe6f2"), "glow": Color("#8fd3ff"),
+		"blurb": "Surveyors and forecasters in blue coats and silver star pins. Polite. They stamp things."},
+	"megistus": {"name": "Megistus", "canon": true, "hull": Color("#15121a"), "trim": Color("#e3b341"), "glow": Color("#ffd36b"),
+		"blurb": "Three rulers, one empire, somewhere beyond the Great Space Ocean. Black ships trimmed in gold."},
+	"gondola": {"name": "Chestra Canal Racers", "canon": false, "hull": Color("#7a1f2b"), "trim": Color("#f4ead8"), "glow": Color("#ffb38a"),
+		"blurb": "JJ-only. A racing club of off-duty gondoliers who take the canals up into the Ocean. They sing while they shoot."},
+	"lantern": {"name": "The Lantern Post", "canon": false, "hull": Color("#3a2a1a"), "trim": Color("#ffcf7a"), "glow": Color("#ffe3a3"),
+		"blurb": "JJ-only. Night-mail couriers. Every ship carries a lantern and a sack of letters that must arrive."},
+	"bootleg": {"name": "Jimmy & Jesse's Bootleg Yard", "canon": true, "hull": Color("#4a5a3a"), "trim": Color("#ff7ad9"), "glow": Color("#a6ff7a"),
+		"blurb": "Jimmy and Jesse are canon bootleg summoners. Their ship yard is JJ-only. Every hull is a knock-off of something."},
+}
+
+# Weapons share one power budget: damage x shots x rate is about the same for every ship (see DECISIONS).
+# kind: straight | spread | wave | homing | pierce | bomb | rampup | jackpot | escorts
+const SHIPS := {
+	"contrary": {"name": "The Contrary", "faction": "contrary", "rarity": "", "hull": 4, "speed": 1.0,
+		"weapon": {"kind": "straight", "n": 2, "rate": 6.0, "dmg": 1.0, "spd": 900.0},
+		"blurb": "Twin bow guns, a galley that smells of barley, and a crew that would rather nap. Yours from the start."},
+	# Constellation
+	"cutter": {"name": "Survey Cutter", "faction": "constellation", "rarity": "common", "hull": 4, "speed": 1.05,
+		"weapon": {"kind": "straight", "n": 1, "rate": 12.0, "dmg": 1.0, "spd": 1000.0},
+		"blurb": "One gun, fired very often, in triplicate."},
+	"sloop": {"name": "Forecast Sloop", "faction": "constellation", "rarity": "rare", "hull": 4, "speed": 1.0,
+		"weapon": {"kind": "spread", "n": 3, "rate": 5.0, "dmg": 0.8, "spd": 850.0, "arc": 0.36},
+		"blurb": "Forty per cent chance of bullets, scattered."},
+	"form7b": {"name": "Form 7-B", "faction": "constellation", "rarity": "epic", "hull": 4, "speed": 0.95,
+		"weapon": {"kind": "pierce", "n": 1, "rate": 4.0, "dmg": 2.2, "spd": 1200.0},
+		"blurb": "Its shots go through everything, the way a form goes through every office."},
+	# Megistus
+	"raider": {"name": "Gold Tithe Raider", "faction": "megistus", "rarity": "common", "hull": 5, "speed": 0.85,
+		"weapon": {"kind": "straight", "n": 2, "rate": 3.5, "dmg": 1.7, "spd": 800.0},
+		"blurb": "Heavy, slow and on no one's list. Megistus pays well for that."},
+	"collector": {"name": "Collector", "faction": "megistus", "rarity": "rare", "hull": 4, "speed": 0.95,
+		"weapon": {"kind": "homing", "n": 2, "rate": 3.0, "dmg": 1.8, "spd": 520.0},
+		"blurb": "Curious, the way a collector is curious. Its shots find you."},
+	"triumvirate": {"name": "Triumvirate", "faction": "megistus", "rarity": "legend", "hull": 3, "speed": 1.0,
+		"weapon": {"kind": "escorts", "n": 3, "rate": 4.0, "dmg": 1.0, "spd": 900.0},
+		"blurb": "Three hulls fly as one. Two escorts circle you and soak up stray shots."},
+	# Chestra Canal Racers (JJ-only)
+	"sprinter": {"name": "Canal Sprinter", "faction": "gondola", "rarity": "common", "hull": 3, "speed": 1.25,
+		"weapon": {"kind": "straight", "n": 1, "rate": 10.0, "dmg": 1.2, "spd": 950.0},
+		"blurb": "Left at the bakery, under the singing bridge, and faster than anything with a pension."},
+	"serenade": {"name": "Serenade", "faction": "gondola", "rarity": "rare", "hull": 4, "speed": 1.05,
+		"weapon": {"kind": "wave", "n": 1, "rate": 7.0, "dmg": 1.7, "spd": 700.0, "amp": 70.0},
+		"blurb": "Every shot is a verse. They sway."},
+	"duet": {"name": "Duet", "faction": "gondola", "rarity": "epic", "hull": 4, "speed": 1.05,
+		"weapon": {"kind": "wave", "n": 2, "rate": 6.0, "dmg": 1.0, "spd": 700.0, "amp": 90.0},
+		"blurb": "Two voices that cross and cross again. Arguments on Chestra are settled like this."},
+	# The Lantern Post (JJ-only)
+	"letter": {"name": "Night Letter", "faction": "lantern", "rarity": "common", "hull": 3, "speed": 1.2,
+		"weapon": {"kind": "straight", "n": 1, "rate": 9.0, "dmg": 1.3, "spd": 1000.0},
+		"blurb": "Small, quick and always on time, which nobody on Sonnet quite trusts."},
+	"parcel": {"name": "Parcel Drop", "faction": "lantern", "rarity": "rare", "hull": 4, "speed": 1.0,
+		"weapon": {"kind": "bomb", "n": 1, "rate": 2.5, "dmg": 1.0, "spd": 600.0, "frag": 6},
+		"blurb": "Lobs a parcel that bursts into six letters. Sign here."},
+	"express": {"name": "Express Lantern", "faction": "lantern", "rarity": "epic", "hull": 4, "speed": 1.05,
+		"weapon": {"kind": "homing", "n": 3, "rate": 2.5, "dmg": 1.45, "spd": 560.0},
+		"blurb": "Three lanterns, each with an address. They will find it."},
+	# Bootleg Yard
+	"contraryish": {"name": "Contrary-ish", "faction": "bootleg", "rarity": "common", "hull": 4, "speed": 1.0,
+		"weapon": {"kind": "straight", "n": 2, "rate": 6.0, "dmg": 1.0, "spd": 900.0},
+		"blurb": "Not the Contrary. Do not ask where the sails came from."},
+	"rateup": {"name": "Rate-Up Repeater", "faction": "bootleg", "rarity": "rare", "hull": 4, "speed": 1.0,
+		"weapon": {"kind": "rampup", "n": 1, "rate": 5.0, "dmg": 1.0, "spd": 950.0, "max_rate": 16.0},
+		"blurb": "The rate goes up the longer you fire. A hit puts it back to the start. Like the real thing."},
+	"jackpot": {"name": "Jackpot Cannon", "faction": "bootleg", "rarity": "legend", "hull": 4, "speed": 1.0,
+		"weapon": {"kind": "jackpot", "n": 1, "rate": 6.0, "dmg": 1.7, "spd": 900.0},
+		"blurb": "Each shot rolls its damage: 0 (40%), 1x (30%), 2x (20%), 5x (10%). Average 1.2x, printed on the side. Jimmy calls that honesty."},
+}
+
+const JACKPOT_TABLE := [[0.0, 40], [1.0, 30], [2.0, 20], [5.0, 10]]  # multiplier, percent; average 1.2
+
+# Pilots: every crew member flies from the start. Specials echo their canon "call a friend" cards.
+const PILOTS := {
+	"nero": {"name": "Nero", "role": "Captain", "special": "Make a Friend", "desc": "The nearest foe that isn't a boss changes sides and flies beside you for 10 s.",
+		"line": "We don't have to fight. Fly with us for a bit."},
+	"laura": {"name": "Laura", "role": "Quartermaster", "special": "Audit", "desc": "For 6 s every foe takes double damage. She has the numbers.",
+		"line": "Right. Plan B. I always have a plan B."},
+	"charlotte": {"name": "Charlotte", "role": "Summoner of the giant match", "special": "Matchstick", "desc": "A ring of fire around your ship: big damage close by, and it burns away nearby shots.",
+		"line": "It's not like I lit it for you."},
+	"zephir": {"name": "Zephir", "role": "Chronomancer", "special": "Tick Back", "desc": "Winds you back 3 seconds: where you were, and the hull you had. Shots in flight are gone.",
+		"line": "I could do it now. Or three seconds ago."},
+	"aria": {"name": "Aria", "role": "Hostess", "special": "Warm Welcome", "desc": "Mends 1 hull and wraps you in a shield that takes one hit.",
+		"line": "Oh! You're back! Was it an adventure?"},
+	"mara": {"name": "Mara", "role": "Mechanic", "special": "Shoulder Charge", "desc": "Dash ahead, untouchable for a moment, ramming whatever is in the way.",
+		"line": "Is that a wall? Not anymore!"},
+	"matilda": {"name": "Matilda", "role": "Vault warden turned rogue", "special": "Pocketed", "desc": "Every enemy shot on screen is now yours, and it turns around.",
+		"line": "Halt, who goes... sorry. Old habit."},
+	"lucene": {"name": "Lucene", "role": "Apprentice wizard", "special": "Lantern Volley", "desc": "Twelve homing lanterns, sent with very neat handwriting.",
+		"line": "I wrote it all down first. It helps."},
+	"wilhelm": {"name": "Wilhelm", "role": "Vanguard", "special": "Sorry, Coming Through", "desc": "For 5 s nothing hurts you, and anything you touch is shoved aside and damaged.",
+		"line": "Sorry. Pardon. So sorry."},
+	"martin": {"name": "Martin", "role": "High priest of Luck (doesn't believe a word)", "special": "Small Blessing", "desc": "Mends 2 hull. He also eats a biscuit.",
+		"line": "I was not late. I was spiritually early."},
+}
+const PILOT_ORDER := ["nero", "laura", "charlotte", "zephir", "aria", "mara", "matilda", "lucene", "wilhelm", "martin"]
+
+# Gear: earned only by play (first clear of a stage), never pulled.
+const GEAR := {
+	"spare_match": {"name": "Spare Match", "from": "Charlotte", "desc": "Guns fire 15% faster."},
+	"heart_lantern": {"name": "Heart Lantern", "from": "Aria", "desc": "+1 hull."},
+	"colour_tabs": {"name": "Colour Tabs", "from": "Laura", "desc": "Your pilot's special charges 30% faster."},
+	"nap_cushion": {"name": "Nap Cushion", "from": "Zephir", "desc": "Enemy shots fly 15% slower."},
+	"form_7b": {"name": "Form 7-B, stamped", "from": "the Constellation", "desc": "Your shots go through one extra foe."},
+	"gold_contract": {"name": "Gold Contract", "from": "Megistus", "desc": "A gold shield takes the first hit of every stage. Megistus keeps a quarter of that stage's Terasparks."},
+	"vault_keys": {"name": "Vault Keys", "from": "Matilda", "desc": "Terasparks fly to you from twice as far."},
+	"big_wrench": {"name": "Big Wrench", "from": "Mara", "desc": "Mends 1 hull after 12 s without a hit (once a stage)."},
+}
+
+const STAGES := [
+	{"id": "harbour", "name": "Harbour Lights", "where": "Sonnet's harbour, where the Great Space Ocean starts",
+		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.45), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip"], "boss": "puffer",
+		"boss_name": "The Gilded Puffer", "gear": ["spare_match", "heart_lantern"], "len": 70.0,
+		"intro": "Creep-touched fauna over the harbour. Clear the lane before the liners come in."},
+	{"id": "survey", "name": "Survey Lane", "where": "a Constellation survey lane out on the Ocean",
+		"bg": "rooftops", "veil": Color(0.03, 0.05, 0.15, 0.3), "sky": [Color("#0f2340"), Color("#1d4a6e")], "foes": ["eel", "jelly", "armadillo"], "boss": "forge_vault",
+		"boss_name": "The Sealed Vault", "gear": ["colour_tabs", "nap_cushion"], "len": 75.0,
+		"intro": "The forecast says forty per cent chance of Creep. The forecast is being modest."},
+	{"id": "raid", "name": "Gold on the Water", "where": "beyond the harbour, under Megistus colours",
+		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth"], "boss": "flagship",
+		"boss_name": "A Megimander's flagship", "gear": ["form_7b", "gold_contract"], "len": 80.0, "gold_zones": true,
+		"intro": "Gold water is Megistus property. Fly through it and you pay, in Terasparks."},
+	{"id": "shine", "name": "The Shine", "where": "deep water, where everything has a gold sheen",
+		"bg": "gardens", "no_bg1": true, "veil": Color(0.1, 0.04, 0.02, 0.72), "sky": [Color("#160a22"), Color("#4a2a10")], "foes": ["eel", "puffer_s", "moth", "drip"], "boss": "leech",
+		"boss_name": "Something that drinks the light", "gear": ["vault_keys", "big_wrench"], "len": 85.0,
+		"intro": "The Creep is close here. The gold on every creature is brighter, and hungrier."},
+]
+
+# Foes: hp, speed, sprite, score sparks, behaviour.
+const FOES := {
+	"moth": {"tex": "moth", "hp": 3.0, "spd": 150.0, "sparks": 1, "move": "sine", "shoot": 0.0, "r": 26.0},
+	"jelly": {"tex": "jelly", "hp": 5.0, "spd": 90.0, "sparks": 1, "move": "drift", "shoot": 2.6, "r": 28.0},
+	"drip": {"tex": "drip", "hp": 2.0, "spd": 220.0, "sparks": 1, "move": "dive", "shoot": 0.0, "r": 20.0},
+	"eel": {"tex": "eel", "hp": 4.0, "spd": 260.0, "sparks": 1, "move": "sine", "shoot": 0.0, "r": 26.0},
+	"armadillo": {"tex": "armadillo", "hp": 12.0, "spd": 70.0, "sparks": 3, "move": "drift", "shoot": 2.3, "r": 34.0},
+	"puffer_s": {"tex": "puffer", "hp": 8.0, "spd": 80.0, "sparks": 2, "move": "drift", "shoot": 2.0, "r": 32.0, "ring": true},
+	"raider": {"tex": "", "hp": 6.0, "spd": 170.0, "sparks": 2, "move": "stop", "shoot": 2.4, "r": 26.0},
+}
+
+const BOSSES := {
+	"puffer": {"tex": "puffer", "hp": 220.0, "scale": 2.4, "pattern": "rings"},
+	"forge_vault": {"tex": "forge_vault", "hp": 280.0, "scale": 0.9, "pattern": "fans"},
+	"flagship": {"tex": "", "hp": 420.0, "scale": 1.0, "pattern": "contract"},
+	"leech": {"tex": "leech", "hp": 420.0, "scale": 0.9, "pattern": "drain"},
+}
+
+const CREW_CHEERS := {
+	"clear": ["Laura: That came in under budget. I'm writing that down.", "Aria: I made barley. I made too much barley.",
+		"Zephir: Wake me for the next one. Or don't.", "Mara: Again! Can we go again?", "Charlotte: I wasn't worried. I was warm."],
+	"lost": ["Wilhelm: Sorry. That one's on me. It wasn't, but it's on me.", "Martin: Spiritually, we won.",
+		"Matilda: We'll get in next time. I know the patrol now.", "Laura: Plan B. I always have a plan B."],
+}

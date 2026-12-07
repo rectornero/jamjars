@@ -1,0 +1,24 @@
+CONTRARY QUEST: SHOOTING STARS
+A Jam Jar by Artache. Directed by Nero. Built by Claude (Anthropic) for Nero, 7 December 2026.
+
+Characters and world
+The crew of the Contrary, the Constellation, Megistus, Jimmy and Jesse, the Creep and Terasparks come from Contrary Quest: Starchasers (Artache). The Chestra Canal Racers, the Lantern Post and the Bootleg Yard as ship factions are this jar's own (JJ-only), and so is every ship.
+
+Art
+Crew pictures: crops of the Starchasers banner splashes (v3 redesign, 11 Nov 2026), made with ChatGPT Images on Nero's account.
+Original designs of the fifteen pack-derived crew grew from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki. This line stays until Artache Licensing confirms the redesign is free of it.
+The Contrary, the dock, the bridge and every creature: Starchasers art made with ChatGPT Images on Nero's account.
+Every other ship, every bullet, the sky and the interface: drawn in code for this jar. No AI, no references.
+This game contains AI-generated art.
+
+Music and sound
+Music and sound effects: synthesised in house for Starchasers (Artache). No samples, no AI music.
+
+Fonts
+Oxanium (The Oxanium Project Authors) and Nunito (Vernon Adams and others), SIL Open Font License 1.1. Licence texts ship in assets/fonts.
+
+Engine
+Made with Godot Engine (godotengine.org), MIT licence. Copyright (c) 2014-present Godot Engine contributors; (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+Fair play
+Terasparks come only from flying. Lumens come only from your Artache wallet; this game never hands them out. Nothing is sold. Odds are printed on every banner and every ship can be taken directly. "Open the hangar" unlocks everything.

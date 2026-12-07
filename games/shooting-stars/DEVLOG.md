@@ -1,0 +1,3 @@
+# Devlog: Contrary Quest: Shooting Stars
+
+- 2026-12-07 15:45 UTC, v0.1 (jam prototype): title, hangar (16 ships, 10 pilots, 8 gear), 4 stages with bosses, Rescue Call gacha from the kit (odds, Take, Open the hangar), result card, settings, credits. Bot sim in tests/bot.gd.
