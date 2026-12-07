@@ -531,7 +531,42 @@ func _do_pull(currency: String, n: int) -> void:
 		_ceremony(res)
 
 
+## Lumens come from the player's shared wallet, so a direct buy with them asks once first.
 func _do_take(item_id: String, currency: String) -> void:
+	if currency == G.LUMENS:
+		_confirm_take(item_id, currency)
+		return
+	_take_now(item_id, currency)
+
+
+func _confirm_take(item_id: String, currency: String) -> void:
+	var it: Dictionary = gacha.item(item_id)
+	var price: int = gacha.take_price(item_id, currency)
+	var o := _overlay_base(0.7)
+	var box := _centered_box(o)
+	var p := _panel("dark")
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	var cn: String = _cname(currency).trim_suffix("s") if price == 1 else _cname(currency)
+	var q := _label("Spend %d %s on %s?" % [price, cn, it.get("name", item_id)], 24, "title", style.spectre)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(q)
+	var w := _label("You have %d. Lumens come from your Artache wallet and are shared by every Jam Jar." % gacha.balance(currency), 14, "body", Color(style.bone, 0.85))
+	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(w)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	var no := _button("No", _close_overlay)
+	row.add_child(no)
+	row.add_child(_button("Yes", func(): _close_overlay(false); _take_now(item_id, currency), true))
+	v.add_child(row)
+	box.add_child(_center(p))
+	no.grab_focus.call_deferred()  # Enter on a stray focus never spends
+
+
+func _take_now(item_id: String, currency: String) -> void:
 	_hold = true
 	var ok: bool = gacha.take(item_id, currency)
 	_hold = ok
