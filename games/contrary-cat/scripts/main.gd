@@ -51,6 +51,7 @@ var cat_draw := Vector2.ZERO
 var ines_draw := Vector2.ZERO
 var ines_queue: Array = []
 var vacuum_hum: AudioStreamPlayer
+var closet_preview: Control
 var cat_face := 1.0
 var t := 0.0
 var fx: Array = []   # {kind, pos, text, life, max, col}
@@ -1100,15 +1101,17 @@ func _draw_ines() -> void:
 					draw_rect(Rect2(hp + Vector2(-6, -i * 4), Vector2(12, 4)), C_INK, false, 1)
 
 
-func _draw_cat(p: Vector2, tile: Vector2i, scale := 1.0, face := 0.0) -> void:
+func _draw_cat(p: Vector2, tile: Vector2i, scale := 1.0, face := 0.0, ci: CanvasItem = null) -> void:
+	if ci == null:
+		ci = self
 	var f := face if face != 0.0 else cat_face
 	var shadowed := house.shadow(tile) if tile.x >= 0 else false
 	var body := C_INK
 	var sit := 0.0 if walk_queue.size() > 0 else 1.0
 	var breathe := sin(t * 2.5) * 1.2 * scale
-	draw_set_transform(p, 0.0, Vector2(f * scale, scale))
+	ci.draw_set_transform(p, 0.0, Vector2(f * scale, scale))
 	if not shadowed:
-		draw_circle(Vector2(0, 14), 14, Color(0, 0, 0, 0.12))
+		ci.draw_circle(Vector2(0, 14), 14, Color(0, 0, 0, 0.12))
 	# tail
 	var sw := sin(t * 3.0) * 0.6
 	var pts := PackedVector2Array()
@@ -1121,48 +1124,48 @@ func _draw_cat(p: Vector2, tile: Vector2i, scale := 1.0, face := 0.0) -> void:
 		for w in house.s.progress:
 			if int(house.s.progress[w]) > 0:
 				loafing = true
-	draw_polyline(pts, body, 10.0 if puffed else 6.0, true)
+	ci.draw_polyline(pts, body, 10.0 if puffed else 6.0, true)
 	# body
-	draw_set_transform(p + Vector2(0, 0), 0.0, Vector2(f * scale, scale))
+	ci.draw_set_transform(p + Vector2(0, 0), 0.0, Vector2(f * scale, scale))
 	if loafing:
 		# the loaf: a smooth bread shape, no legs
-		draw_circle(Vector2(-6, 9), 11, body)
-		draw_circle(Vector2(5, 9), 11, body)
-		draw_rect(Rect2(Vector2(-12, 6), Vector2(22, 14)), body)
+		ci.draw_circle(Vector2(-6, 9), 11, body)
+		ci.draw_circle(Vector2(5, 9), 11, body)
+		ci.draw_rect(Rect2(Vector2(-12, 6), Vector2(22, 14)), body)
 	else:
-		draw_circle(Vector2(-2, 6 - breathe * 0.3), 13 + sit, body)
-		draw_circle(Vector2(6, 9), 9, body)
+		ci.draw_circle(Vector2(-2, 6 - breathe * 0.3), 13 + sit, body)
+		ci.draw_circle(Vector2(6, 9), 9, body)
 	# collar
 	var col_it := Parcel.item(save.equip.get("collar", ""))
 	# head
-	draw_circle(Vector2(8, -8 + breathe * 0.2), 11, body)
-	draw_colored_polygon(PackedVector2Array([Vector2(-1, -12), Vector2(1, -26), Vector2(8, -16)]), body)
-	draw_colored_polygon(PackedVector2Array([Vector2(9, -16), Vector2(16, -26), Vector2(18, -10)]), body)
-	draw_colored_polygon(PackedVector2Array([Vector2(1, -15), Vector2(2, -22), Vector2(6, -16)]), Color("#6b3d6b"))
+	ci.draw_circle(Vector2(8, -8 + breathe * 0.2), 11, body)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-1, -12), Vector2(1, -26), Vector2(8, -16)]), body)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(9, -16), Vector2(16, -26), Vector2(18, -10)]), body)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(1, -15), Vector2(2, -22), Vector2(6, -16)]), Color("#6b3d6b"))
 	if not col_it.is_empty():
-		draw_line(Vector2(1, 2), Vector2(16, 0), Color(col_it.color), 4)
+		ci.draw_line(Vector2(1, 2), Vector2(16, 0), Color(col_it.color), 4)
 		if col_it.id == "collar_bell" or col_it.id == "tag_not":
-			draw_circle(Vector2(10, 4), 3, C_EYE if col_it.id == "collar_bell" else C_PAPER)
+			ci.draw_circle(Vector2(10, 4), 3, C_EYE if col_it.id == "collar_bell" else C_PAPER)
 		if col_it.id == "collar_spikes":
 			for i in 3:
-				draw_colored_polygon(PackedVector2Array([Vector2(3 + i * 5, 1), Vector2(5 + i * 5, -4), Vector2(7 + i * 5, 1)]), C_LILAC)
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(3 + i * 5, 1), Vector2(5 + i * 5, -4), Vector2(7 + i * 5, 1)]), C_LILAC)
 	if not save.equip.get("crown", "").is_empty():
-		draw_colored_polygon(PackedVector2Array([Vector2(1, -20), Vector2(3, -30), Vector2(7, -24), Vector2(10, -32), Vector2(13, -24), Vector2(17, -30), Vector2(17, -20)]), C_PAPER)
-		draw_line(Vector2(3, -24), Vector2(15, -24), C_BLOOD, 1)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(1, -20), Vector2(3, -30), Vector2(7, -24), Vector2(10, -32), Vector2(13, -24), Vector2(17, -30), Vector2(17, -20)]), C_PAPER)
+		ci.draw_line(Vector2(3, -24), Vector2(15, -24), C_BLOOD, 1)
 	# eyes: the only thing you see in the dark
 	var blink := fmod(t + tile.x * 0.37, 4.0) < 0.12
 	var eye_col := C_EYE
 	if blink:
-		draw_line(Vector2(3, -9), Vector2(7, -9), eye_col, 2)
-		draw_line(Vector2(11, -9), Vector2(15, -9), eye_col, 2)
+		ci.draw_line(Vector2(3, -9), Vector2(7, -9), eye_col, 2)
+		ci.draw_line(Vector2(11, -9), Vector2(15, -9), eye_col, 2)
 	else:
-		draw_circle(Vector2(5, -9), 3.2, eye_col)
-		draw_circle(Vector2(13, -9), 3.2, eye_col)
-		draw_line(Vector2(5, -11), Vector2(5, -7), C_INK, 1.4)
-		draw_line(Vector2(13, -11), Vector2(13, -7), C_INK, 1.4)
-	draw_set_transform(Vector2.ZERO)
+		ci.draw_circle(Vector2(5, -9), 3.2, eye_col)
+		ci.draw_circle(Vector2(13, -9), 3.2, eye_col)
+		ci.draw_line(Vector2(5, -11), Vector2(5, -7), C_INK, 1.4)
+		ci.draw_line(Vector2(13, -11), Vector2(13, -7), C_INK, 1.4)
+	ci.draw_set_transform(Vector2.ZERO)
 	if shadowed:
-		_txt(p + Vector2(-20, 30), "hidden", 10, C_PAPER)
+		ci.draw_string(body_font, p + Vector2(-20, 30), "hidden", HORIZONTAL_ALIGNMENT_LEFT, -1, settings.font_size(10), C_PAPER)
 
 
 func _draw_trail() -> void:
@@ -1800,11 +1803,33 @@ func show_closet() -> void:
 	var v := _vbox(p, 8)
 	_label(v, "Closet", 30, C_INK, title_font, true)
 	_label(v, "What you got from the Parcel. Looks only. Click to wear, click again to take it off.", 13, C_SOFT, null, true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	var pv := Control.new()
+	pv.custom_minimum_size = Vector2(220, 300)
+	pv.draw.connect(func():
+		pv.draw_rect(Rect2(Vector2.ZERO, pv.size), Color(C_LAV, 0.8))
+		pv.draw_rect(Rect2(Vector2(0, pv.size.y - 70), Vector2(pv.size.x, 70)), Color("#ead9c0"))
+		var it := Parcel.item(save.equip.get("box", ""))
+		var col := Color("#d6ac78") if it.is_empty() else Color(it.color)
+		var br := Rect2(Vector2(40, pv.size.y - 110), Vector2(140, 76))
+		pv.draw_rect(Rect2(br.position - Vector2(0, 14), Vector2(br.size.x, 14)), col.darkened(0.35))
+		_draw_cat(Vector2(110, pv.size.y - 150), Vector2i(-1, -1), 3.0, 1.0, pv)
+		pv.draw_rect(br, col)
+		pv.draw_rect(br, C_INK, false, 3)
+		pv.draw_colored_polygon(PackedVector2Array([br.position, br.position + Vector2(-16, -22), br.position + Vector2(18, -22), br.position + Vector2(30, 0)]), col.lightened(0.1))
+		pv.draw_colored_polygon(PackedVector2Array([br.position + Vector2(br.size.x, 0), br.position + Vector2(br.size.x + 16, -22), br.position + Vector2(br.size.x - 18, -22), br.position + Vector2(br.size.x - 30, 0)]), col.lightened(0.1))
+		if it.get("id", "") == "box_crate":
+			pv.draw_string(title_font, br.position + Vector2(30, 50), "MERCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, C_PAPER)
+		pv.draw_string(body_font, Vector2(12, 24), "Pumpkin, as worn", HORIZONTAL_ALIGNMENT_LEFT, -1, settings.font_size(13), C_SOFT))
+	row.add_child(pv)
+	closet_preview = pv
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 8)
-	v.add_child(grid)
+	row.add_child(grid)
 	var any := false
 	for it in Parcel.BANNER.pool:
 		if not gacha.owns(it.id):
