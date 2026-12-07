@@ -43,6 +43,7 @@ var _sfx := {}
 var _bark_i := 0
 var _idle_t := 0.0
 var _gacha_panel: Node
+var _notes: Control
 var _reword_t := 0.0
 ## The kit panel was made for Contrary Garden; these swap its garden words for this jar's.
 const REWORD := {"The Fence": "The Rail", "Greenhouse open: everything is unlocked.": "Wardrobe open: every look is unlocked.", "Greenhouse": "Open"}
@@ -360,6 +361,7 @@ func show_road() -> void:
 	root.add_child(bot)
 	_button(bot, "Back", show_title)
 	_button(bot, "Wardrobe", show_wardrobe)
+	_button(bot, "Field Notes", show_notes)
 	_label(bot, "   best = your fewest moves   PAR = at or under par   Open the road on the title unlocks every room.", 16, Color("#5a4466"), false, false)
 
 
@@ -442,10 +444,11 @@ func start_room(i: int, with_intro := false) -> void:
 	hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_button(row, "Undo (Z)", do_undo, false, 13)
 	_button(row, "Restart (R)", restart, false, 13)
-	_button(row, "Wait (Space)", func(): act(Vector2i.ZERO), false, 13)
+	_button(row, "Wait (Spc)", func(): act(Vector2i.ZERO), false, 13)
 	_button(row, "Hint (H)", hint, false, 13)
 	_button(row, "Ghost (G)", ghost_walk, false, 13)
-	_button(row, "Fear zones", func(): view.show_fear = not view.show_fear, false, 13)
+	_button(row, "Zones", func(): view.show_fear = not view.show_fear, false, 13)
+	_button(row, "Notes (N)", show_notes, false, 13)
 	_button(row, "Road (Esc)", show_road, false, 13)
 	view = BoardView.new()
 	view.position = Vector2(16, 72)
@@ -475,7 +478,7 @@ func _update_hud() -> void:
 	var best := ""
 	if save.cleared.has(str(room_i)):
 		best = "   Best %d" % int(save.cleared[str(room_i)])
-	hud.text = "  Moves %d  Par %d%s  Nerve %d" % [board.moves, par, best, _nerve()]
+	hud.text = "  Moves %d  Par %d%s" % [board.moves, par, best]
 
 
 func act(dir: Vector2i, from_ghost := false) -> void:
@@ -867,9 +870,74 @@ func show_credits() -> void:
 	_button(v, "Back", show_title)
 
 
+# ---------------- field notes ----------------
+
+## Hornwall's Field Notes: every rule card met so far, on one page, over the room or the road.
+func show_notes() -> void:
+	if is_instance_valid(_notes):
+		_notes.queue_free()
+	_play("click")
+	var o := Control.new()
+	o.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(o)
+	_notes = o
+	var dim := ColorRect.new()
+	dim.color = Color(0.07, 0.03, 0.1, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.add_child(dim)
+	var p := _panel(o, Rect2(150, 40, 980, 640), Color("#f3e9f7"))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	_label(v, "Hornwall's Field Notes", 34, INK, true)
+	_label(v, "Written in very small handwriting, which he hates.", 15, Color("#5a4466"))
+	var entries := [
+		["The Crumb", [PX.SMALL.crumb, PX.SMALL.button], "STILL SMALL THINGS: crumbs, buttons, pebbles, thimbles never move. Hornwall won't stand on any square next to one, diagonals included (hatched red)."],
+		["Out of Sight", [PX.CRATE], ST.RULES["Out of Sight"]],
+		["Ant Lane", [PX.SMALL.ant], ST.RULES["Ant Lane"]],
+		["Ant Lane", [PX.HERO_SCARED], "PANIC: if a small thing ends up next to him, he backs away the way he came until he is safe. If there is nowhere to go he freezes: undo (Z) or restart (R)."],
+		["Jam Jar", [PX.SMALL.ladybug, PX.JAR], ST.RULES["Jam Jar"]],
+		["Moth to Flame", [PX.SMALL.moth, PX.LAMP_ON], ST.RULES["Moth to Flame"]],
+	]
+	var shown := 0
+	for en in entries:
+		var idx := -1
+		for i in LV.ROOMS.size():
+			if LV.ROOMS[i].name == en[0]:
+				idx = i
+		if idx < 0 or not _unlocked(idx):
+			continue
+		shown += 1
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		v.add_child(row)
+		for rows in en[1]:
+			var t := TextureRect.new()
+			t.texture = PX.tex(rows)
+			t.custom_minimum_size = Vector2(44, 44)
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row.add_child(t)
+		var l := _label(row, en[2], 17, INK)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size = Vector2(800 - 54 * en[1].size(), 0)
+	if shown == 0:
+		_label(v, "Nothing yet. Walk the road.", 18, INK)
+	_button(v, "Close (N)", func(): o.queue_free(); _notes = null, true, 18)
+
+
 # ---------------- input ----------------
 
 func _unhandled_input(e: InputEvent) -> void:
+	if is_instance_valid(_notes):
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_N, KEY_ENTER, KEY_SPACE]:
+			_notes.queue_free()
+			_notes = null
+			get_viewport().set_input_as_handled()
+		return
 	if screen == "talk":
 		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or \
 				(e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
@@ -895,6 +963,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_R: restart()
 			KEY_H: hint()
 			KEY_G: ghost_walk()
+			KEY_N: show_notes()
 			KEY_ESCAPE: show_road()
 		if d.x != -99:
 			if e.echo and not settings.get_value("hold_to_repeat"):

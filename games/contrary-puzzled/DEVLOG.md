@@ -13,3 +13,10 @@
 - Road map relaid for 22 rooms: labels alternate above and below the path; Hornwall stands on the free side; the gate icon sits before the Bone Altar.
 - Old saves: the Bone Altar's clear moves from room 18 to room 22 (save key rooms_v).
 - Play test: all 22 rooms by solver through the real screens, PLAY TEST OK.
+
+## v0.7 (7 Dec 2026, ~16:50 UTC)
+- Altar dirge: a second code-made chip loop (Dawn horizon motif in D minor, chip chug) from The Chase to the ending.
+- Field Notes (N in a room, button on the road): every rule card met so far with its pixel icons, plus the panic rule.
+- Idle line after 15 s without a move (flavour only).
+- Gacha words are this jar's own now: Brave Face stall, Open the wardrobe, The Rail.
+- Top bar trimmed (Nerve lives on the road and title) so long room names fit.

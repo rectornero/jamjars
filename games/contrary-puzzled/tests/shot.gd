@@ -63,6 +63,10 @@ func _run() -> void:
 		if i < main.LV.ROOMS.size():
 			main.start_room(i, false)
 			await _shot("room%02d" % (i + 1))
+	main.start_room(19, false)
+	main.show_notes()
+	await _shot("notes")
+	main._notes.queue_free()
 	main.show_wardrobe()
 	await _shot("wardrobe")
 	main.gacha.add_resource("nerve", 50)
