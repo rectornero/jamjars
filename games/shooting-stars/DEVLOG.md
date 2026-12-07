@@ -15,3 +15,4 @@
 - 2026-12-07 16:48 UTC, v0.12: Starfall endless stage with boss rotation; hangar layout fixes.
 - 2026-12-07 17:06 UTC, v0.13: shooting star cards (47, build-weighted pick of three), 13 new enemies incl. Sonnet creatures and the Harbour Leviathan.
 - 2026-12-07 17:08 UTC, v0.14: cards caught listed on the result screen and the copied result card.
+- 2026-12-07 17:09 UTC, v0.15: the hangar names the shooting star cards your build favours.

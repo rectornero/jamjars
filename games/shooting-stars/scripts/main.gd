@@ -3,6 +3,7 @@ extends Control
 ## settings, credits. Everything is built in code.
 
 const D := preload("res://scripts/data.gd")
+const Cards := preload("res://scripts/cards.gd")
 const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const Wallet := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const Settings := preload("res://addons/jj_kit/jj_settings.gd")
@@ -375,6 +376,17 @@ func _hangar() -> void:
 	fb.custom_minimum_size.x = 460
 	cv.add_child(fb)
 	cv.add_child(_lbl("Every ship has the same firepower budget. Rarer means stranger, not stronger.", 13, Color(1, 1, 1, 0.5)))
+	# Which shooting star cards this build pulls toward (ship guns, yard, pilot, gear).
+	var tags := ["wpn:" + String(w.kind), "fac:" + String(s2.faction), "pilot:" + String(sel.pilot)]
+	for g in sel.gear: tags.append("gear:" + String(g))
+	var favoured := []
+	for cid in Cards.CARDS:
+		if tags.has(Cards.CARDS[cid].tag):
+			favoured.append(Cards.CARDS[cid].name)
+	var fv := _lbl("Shooting stars this build favours: " + ", ".join(favoured), 14, Color("#ffe3a3"))
+	fv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fv.custom_minimum_size.x = 460
+	cv.add_child(fv)
 
 	# Right: pilot and gear
 	var rp := _panel()
