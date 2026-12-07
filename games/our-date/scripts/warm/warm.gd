@@ -292,6 +292,10 @@ func hub(id: String) -> bool:
 		main._save()
 		main._pick_place(id))
 	hub_page.sound.connect(func(n, p): sfx.play(n, p))
+	hub_page.moved.connect(func(sc):     # the place you were last in with them is where you find them next time
+		if not (main.save.get("hub_scene") is Dictionary):
+			main.save["hub_scene"] = {}
+		main.save.hub_scene[id] = sc)
 	main.root.add_child(hub_page)
 	return true
 
@@ -333,6 +337,7 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 		"outfits": outfits, "outfit": wearing, "outfit_labels": labels,
 		"figures": figs,
 		"lines": consts.get("HUB", {}),
+		"scene": String((save.get("hub_scene", {}) as Dictionary).get(id, "together")) if save.get("hub_scene") is Dictionary else "together",
 	}
 
 

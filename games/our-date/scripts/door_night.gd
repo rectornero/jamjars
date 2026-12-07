@@ -4,6 +4,11 @@ extends Control
 ## out from the gap under the door. A crewmate walks past, freezes, and slowly backs away: who it is changes each night.
 ## Then a warm Ship's Log morning line. Nothing beyond the door is ever shown. Passers-by are only verified adults.
 ## Drop-in for lights_out.gd / warm_night.gd: same interface. Click / Space / Enter skips to the morning, then ends.
+## Nero (7 Dec 22:28): each person has their own rhythm (Aria slow, Mara fast, Clem high bounces, Delia low ones);
+## the night comes in phases, with small embarrassed talk balloons drifting out between them; the fuller their
+## needs and closeness ("fullness", 0..1), the more phases, the bigger the bounce, the more hearts. A night with
+## little met is short and sweet, never cut or failed. Still nothing beyond the door is shown.
+## Nero (22:31): every night ends the same way for everyone: a fast phase with medium bounces, then a slow fade to white.
 
 signal finished
 
@@ -11,12 +16,49 @@ var reduced := false
 var who := ""          # the date's display name
 var who_id := ""       # the date
 var night_no := 0      # which night together this is (picks the passer-by and the joke)
+var fullness := -1.0   # 0..1: how much of their needs and closeness is met. < 0 = read it from the game's save.
 var font_title: Font
 var font_body: Font
 var font_hand: Font
 
-const DUR := 11.0
+const DUR := 11.0       # the classic length (fullness 0.5 with the default rhythm comes close to it)
 const MORNING := 8.4
+const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
+const LULL := 2.3       # the quiet between two phases, when the talk balloons drift out
+const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
+const WHITE := 2.6      # the slow fade to white after the last beat
+## Their rhythm: beats per second from the first phase to the last, how high the bounce goes, and how it moves.
+##   sway = a slow side-to-side, high = tall bounces, low = small heavy ones, jab = quick doubles,
+##   drill = crisp and even, then loosening, flicker = uneven, then steady.
+const RHYTHM := {
+	"aria": {"tempo": [0.7, 1.7], "lift": 0.8, "move": "sway"},
+	"mara": {"tempo": [2.3, 4.6], "lift": 1.0, "move": "jab"},
+	"clem": {"tempo": [1.3, 2.8], "lift": 2.2, "move": "high"},
+	"delia": {"tempo": [0.9, 2.0], "lift": 0.45, "move": "low"},
+	"matilda": {"tempo": [1.6, 3.0], "lift": 1.0, "move": "drill"},
+	"charlotte": {"tempo": [1.1, 3.1], "lift": 1.1, "move": "flicker"},
+	"wilhelm": {"tempo": [0.8, 1.9], "lift": 1.3, "move": "low"},
+	"martin": {"tempo": [1.4, 2.7], "lift": 1.0, "move": "high"},
+}
+## Between phases: one soft line from them, then yours. Fluffy and a little embarrassed, never explicit.
+const LULL_LINES := {
+	"aria": [["Is it always this warm in here?", "Only when you're in it."], ["I forgot to say welcome.", "Say it now."],
+		["Don't laugh. My hair's doing a thing.", "I like the thing."], ["Two cups was a visit. ...What's this?", "Home, I think."]],
+	"matilda": [["Status report: fine. Very fine. Extremely—", "Breathe, soldier."], ["I didn't check the lock. Not once.", "I noticed."],
+		["You're humming. ...Is that my song?", "Your gran's song."], ["Stay on watch with me a bit.", "All night, if you like."]],
+	"clem": [["Knock knock. ...No, I forgot the rest.", "Best one yet."], ["That's a mark. On the back. You know which column.", "Mine?"],
+		["My quilt has eleven colours and you're on all of them.", "That's not a joke."], ["Don't make me laugh, I'll snort.", "Snort, then."]],
+	"delia": [["Flour. You've got flour... everywhere. Sorry.", "Worth it."], ["Rosa said never rush the second rise.", "We're not rushing."],
+		["Your hands are warm. Like the oven. That's a compliment.", "I'll take it."], ["Five more minutes before the batch?", "Ten."]],
+	"charlotte": [["Is this all right? ...Sorry. My turn to ask.", "It's all right."], ["The candle's still lit. I'm not doing that. I think.", "It's lovely."],
+		["I'm out of mana. Completely. Don't go anywhere.", "Not going anywhere."], ["My beret's on your head again.", "It's mine now."]],
+	"mara": [["Twenty minutes. I counted. Don't tell me I counted.", "You counted."], ["You get the side by the wall. Rule three.", "Rule three."],
+		["I'm not loud. I'm happy-loud. It's different.", "I know."], ["Nadir's going to underline this. In his head.", "Let him."]],
+	"wilhelm": [["My hands are too big for— oh. They're fine.", "They're perfect."], ["The kettle's whistling. Let it.", "Let it."],
+		["I used to be very frightening. Ask anyone.", "You're a bear."], ["Gently. I underlined it three times.", "I read it."]],
+	"martin": [["Odds I say something foolish? One in one.", "Say it anyway."], ["Bless this... no. Not appropriate. Is it?", "Probably not."],
+		["Heads, you stay. ...It's always heads.", "I know."], ["The flock can wait till morning. Can't it?", "It can."]],
+}
 const DOOR := Rect2(500, 150, 280, 450)
 const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem", "delia", "charlotte", "mara"]
 const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a"),
@@ -223,11 +265,85 @@ var _passer_tex: Texture2D
 var _passer_tex2: Texture2D
 var _line := ""
 var _chime: AudioStreamPlayer
+var _plan: Array = []          # [{a, b, lo, hi, k}] the phases; the gaps between them are the lulls
+var _end_beat := 7.6           # when the last phase stops dead
+var _morning := MORNING
+var _dur := DUR
+var _ry: Dictionary = {}
+
+
+## How full tonight is, from the game's own save: closeness counts most, then their rest and own life, then intimacy.
+static func fullness_of(save: Dictionary, id: String) -> float:
+	var nd: Dictionary = (save.get("needs", {}) as Dictionary).get(id, {})
+	if nd.is_empty():
+		return 0.5
+	var own: Array = []
+	for k in nd:
+		if not (k in ["rest", "closeness", "intimacy"]):
+			own.append(float(nd[k]))
+	var own_v := 55.0
+	if not own.is_empty():
+		own_v = 0.0
+		for v in own:
+			own_v += float(v) / own.size()
+	var f := 0.45 * float(nd.get("closeness", 55)) + 0.2 * float(nd.get("rest", 55)) + 0.2 * own_v + 0.15 * float(nd.get("intimacy", 10))
+	return clampf(f / 100.0, 0.0, 1.0)
+
+
+## The timeline: 2 to 5 phases, each a little faster than the last, with a lull between each pair.
+func _make_plan() -> void:
+	if fullness < 0.0:
+		fullness = 0.5
+		var n: Node = get_parent()
+		while n != null:
+			if "save" in n and n.get("save") is Dictionary:
+				fullness = fullness_of(n.get("save"), who_id)
+				break
+			n = n.get_parent()
+	fullness = clampf(fullness, 0.0, 1.0)
+	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
+	var count := 2 + int(round(fullness * 3.0))
+	var len := PHASE * (0.9 + 0.3 * fullness)
+	var at := 1.0
+	_plan.clear()
+	for k in count:
+		var lo := lerpf(_ry.tempo[0], _ry.tempo[1], float(k) / count)
+		var hi := lerpf(_ry.tempo[0], _ry.tempo[1], float(k + 1) / count)
+		_plan.append({"a": at, "b": at + len, "lo": lo, "hi": hi, "k": k})
+		at += len + LULL
+	_plan.append({"a": at, "b": at + PHASE * 0.9, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
+	at += PHASE * 0.9
+	_end_beat = at
+	_morning = _end_beat + WHITE
+	_dur = _morning + 2.6
+
+
+## When the passer-by comes round the corner: early in the second phase.
+func _passer_at() -> float:
+	if _plan.size() < 2:
+		return 2.2
+	return float(_plan[1].a) - 0.3
+
+
+func _in_final() -> bool:
+	var p: Dictionary = _plan.back() if not _plan.is_empty() else {}
+	return not p.is_empty() and t >= float(p.a) and t < float(p.b) + 0.3
+
+
+## Which lull we are in (0-based), or -1; and how far into it (0..1).
+func _lull() -> Array:
+	for i in _plan.size() - 1:
+		var a: float = _plan[i].b
+		var b: float = _plan[i + 1].a
+		if t >= a and t < b:
+			return [i, (t - a) / (b - a)]
+	return [-1, 0.0]
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_rng.seed = 7 + night_no
+	_make_plan()
 	var others: Array = []
 	for a in ADULTS:
 		if a != who_id:
@@ -269,17 +385,22 @@ func _f(f: Font) -> Font:
 	return f if f else ThemeDB.fallback_font
 
 
-## Beats per second: a slow knock that speeds up, then stops dead before the morning.
+## Beats per second: their own rhythm, faster each phase, silent in the lulls, then it stops dead before the morning.
 func _tempo() -> float:
-	if t < 1.0:
-		return 0.0
-	if t > 7.6:
-		return 0.0
-	return lerpf(1.1, 3.4, clampf((t - 1.0) / 6.2, 0.0, 1.0))
+	for p in _plan:
+		if t >= p.a and t < p.b:
+			var k := (t - float(p.a)) / (float(p.b) - float(p.a))
+			var tp := lerpf(p.lo, p.hi, k)
+			if String(_ry.get("move", "")) == "flicker" and k < 0.6 and not p.has("final"):
+				tp *= 0.75 + 0.5 * absf(sin(t * 3.7))     # uneven at first, then it steadies
+			return tp
+	return 0.0
 
 
 func _process(delta: float) -> void:
-	var was_morning := t >= MORNING
+	if _plan.is_empty():
+		_make_plan()
+	var was_morning := t >= _morning
 	t += delta
 	var tempo := _tempo()
 	if tempo > 0.0:
@@ -287,19 +408,21 @@ func _process(delta: float) -> void:
 		if _beat_t >= 1.0:
 			_beat_t -= 1.0
 			_beat = 1.0
-			_puff(2 + int(tempo))
+			_puff(int(round((2.0 + tempo) * (0.6 + 0.8 * fullness))))
+			if String(_ry.get("move", "")) == "jab" and not _in_final():
+				_beat_t = maxf(_beat_t, 0.55) if _rng.randf() < 0.5 else _beat_t   # quick doubles
 	_beat = maxf(0.0, _beat - delta * 5.0)
-	if t > 7.55 and t < 7.7 and _hearts.size() < 60:
-		_puff(14)   # the last big one
+	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
+		_puff(int(10 + 14 * fullness))   # the last big one
 	for h in _hearts:
 		h.age += delta
 		h.p += h.v * delta
 		h.v.y -= 30.0 * delta
 		h.v.x *= 0.985
 	_hearts = _hearts.filter(func(h): return h.age < h.life)
-	if not was_morning and t >= MORNING and _chime:
+	if not was_morning and t >= _morning and _chime:
 		_chime.play()
-	if t >= DUR:
+	if t >= _dur:
 		_finish()
 	queue_redraw()
 
@@ -307,8 +430,17 @@ func _process(delta: float) -> void:
 func _puff(n: int) -> void:
 	for i in n:
 		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.6 else Color(1.0, 0.78, 0.45)
-		_hearts.append({"p": Vector2(_rng.randf_range(DOOR.position.x + 20, DOOR.end.x - 20), DOOR.end.y + 2),
-			"v": Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-40, -110)), "age": 0.0,
+		# Nero (22:35): hearts always come from where they are: the gap under the door, the keyhole, the hinge side
+		var roll := _rng.randf()
+		var at := Vector2(_rng.randf_range(DOOR.position.x + 20, DOOR.end.x - 20), DOOR.end.y + 2)
+		var v := Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-40, -110))
+		if roll > 0.82:       # the keyhole, under the handle
+			at = DOOR.position + Vector2(DOOR.size.x - 40, 262)
+			v = Vector2(_rng.randf_range(10, 80), _rng.randf_range(-60, 10))
+		elif roll > 0.64:     # the crack on the hinge side
+			at = Vector2(DOOR.position.x - 2, _rng.randf_range(DOOR.position.y + 40, DOOR.end.y - 60))
+			v = Vector2(_rng.randf_range(-80, -20), _rng.randf_range(-50, 10))
+		_hearts.append({"p": at, "v": v, "age": 0.0,
 			"life": _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(7, 15), "c": col})
 
 
@@ -324,8 +456,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 
 func _skip() -> void:
-	if t < MORNING:
-		t = MORNING
+	if t < _morning:
+		t = _morning
 	else:
 		_finish()
 
@@ -349,11 +481,23 @@ func _heart(c: Vector2, s: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
-	var morning := clampf((t - MORNING) / 0.8, 0.0, 1.0)
-	# the whole screen bounces with the door (Nero: yes to screen bounce)
-	var bounce := 0.0 if reduced else -_beat * (6.0 + 6.0 * clampf((t - 1.0) / 6.0, 0.0, 1.0))
-	var squash := 1.0 if reduced else 1.0 + _beat * 0.012
-	draw_set_transform(Vector2(640 * (1.0 - squash), 360 * (1.0 - squash) + bounce), 0.0, Vector2(squash, squash))
+	var morning := clampf((t - _morning) / 0.8, 0.0, 1.0)
+	# the whole screen bounces with the door (Nero: yes to screen bounce), in their own way
+	var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
+	var lift := float(_ry.get("lift", 1.0)) * (0.6 + 0.8 * fullness)
+	var move := String(_ry.get("move", "high"))
+	if _in_final():         # the same ending for everyone: fast, medium bounces
+		lift = 1.0
+		move = "high"
+	var bounce := 0.0 if reduced else -_beat * (6.0 + 6.0 * grow) * lift
+	var side := 0.0
+	if not reduced:
+		match move:
+			"sway": side = sin(t * PI * maxf(_tempo(), 0.6)) * 7.0 * lift * (0.4 + _beat)
+			"drill": bounce = -(1.0 if _beat > 0.5 else 0.0) * 8.0 * lift * (1.0 - 0.5 * grow) - _beat * 4.0 * grow
+	var squash := 1.0 if reduced else 1.0 + _beat * (0.024 if move == "low" else 0.012)
+	var shift := Vector2(640 * (1.0 - squash) + side, 360 * (1.0 - squash) + bounce)
+	draw_set_transform(shift, 0.0, Vector2(squash, squash))
 	# corridor: warm wood planks, a skirting board, the floor
 	var night := Color("#3b2430").lerp(Color("#8a6a52"), morning * 0.6)
 	draw_rect(Rect2(-40, -40, 1360, 800), night)
@@ -383,7 +527,7 @@ func _draw() -> void:
 	var knob := d.position + Vector2(d.size.x - 40, 240)
 	draw_circle(knob, 11.0, Color("#d9b46a"))
 	var swing := 0.0 if reduced else sin(t * (2.0 + _tempo() * 2.0)) * (0.10 + 0.35 * _beat)
-	draw_set_transform(Vector2(640 * (1.0 - squash), 360 * (1.0 - squash) + bounce) + knob * squash, swing, Vector2(squash, squash))
+	draw_set_transform(shift + knob * squash, swing, Vector2(squash, squash))
 	draw_line(Vector2.ZERO, Vector2(-34, 36), Color("#d9c7a0"), 2.0)
 	draw_line(Vector2.ZERO, Vector2(34, 36), Color("#d9c7a0"), 2.0)
 	var sign := Rect2(-70, 36, 140, 74)
@@ -396,38 +540,46 @@ func _draw() -> void:
 	else:
 		draw_string(tf, Vector2(-70, 66), "GOOD", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#2b1d2e"))
 		draw_string(tf, Vector2(-70, 94), "MORNING", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#e46b8a"))
-	draw_set_transform(Vector2(640 * (1.0 - squash), 360 * (1.0 - squash) + bounce), 0.0, Vector2(squash, squash))
+	draw_set_transform(shift, 0.0, Vector2(squash, squash))
 	# hearts puffing out from under the door
 	for h in _hearts:
 		var k: float = h.age / h.life
 		var c: Color = h.c
 		draw_colored_polygon(_heart(h.p, h.s * (0.6 + 0.6 * minf(k * 4.0, 1.0))), Color(c, 1.0 - k))
-	# the passer-by: walks in, freezes, backs away slowly (2.4 s .. 7 s)
-	if _passer_tex and t > 2.2 and t < 7.4:
+	# the passer-by: walks in during the second phase, freezes, backs away (before the lull's talk)
+	var p0 := _passer_at()
+	if _passer_tex and t > p0 and t < p0 + 3.8:
 		var x := 0.0
 		var flustered := false
-		if t < 3.6:
-			x = lerpf(-260.0, 120.0, (t - 2.2) / 1.4)
-		elif t < 4.8:
+		var u := t - p0
+		if u < 1.1:
+			x = lerpf(-260.0, 120.0, u / 1.1)
+		elif u < 2.2:
 			x = 120.0
 			flustered = true
 		else:
-			x = lerpf(120.0, -300.0, clampf((t - 4.8) / 2.4, 0.0, 1.0))
+			x = lerpf(120.0, -300.0, clampf((u - 2.2) / 1.6, 0.0, 1.0))
 			flustered = true
-		var walk := 0.0 if (reduced or (t > 3.6 and t < 4.8)) else absf(sin(t * 9.0)) * -8.0
+		var walk := 0.0 if (reduced or (u > 1.1 and u < 2.2)) else absf(sin(t * 9.0)) * -8.0
 		var tex: Texture2D = _passer_tex2 if flustered else _passer_tex
 		var h := 520.0
 		var w := h * tex.get_width() / tex.get_height()
 		draw_texture_rect(tex, Rect2(Vector2(x, 600 - h + walk), Vector2(w, h)), false)
-		if t > 3.7 and t < 6.6:
+		if u > 1.15 and u < 3.0:
 			var bf := _f(font_hand)
 			var bubble := Rect2(Vector2(x + w * 0.45, 92), Vector2(360, 86))
 			draw_rect(bubble, Color(1, 1, 1, 0.92))
 			draw_rect(bubble, Color("#e46b8a"), false, 2.0)
 			draw_multiline_string(bf, bubble.position + Vector2(14, 34), _line, HORIZONTAL_ALIGNMENT_LEFT, 334, 24, 2, Color("#2b1d2e"))
-			if t < 4.2:
+			if u < 1.6:
 				draw_string(_f(font_title), Vector2(x + w * 0.5, 86), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#e46b8a"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_lull()
+	# the slow fade to white after the last beat, easing back into a warm morning
+	var white := clampf((t - _end_beat) / WHITE, 0.0, 1.0)
+	if white > 0.0:
+		white = white * white * (3.0 - 2.0 * white)
+		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
 	# morning: warm light and the Ship's Log line
 	if morning > 0.0:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1.0, 0.85, 0.55, 0.18 * morning))
@@ -438,3 +590,38 @@ func _draw() -> void:
 	elif t < 1.6:
 		var bf2 := _f(font_hand)
 		draw_string(bf2, Vector2(0, 680), "The cabin door closes. The corridor is very quiet. For a moment.", HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 1.2) / 0.4, 0.0, 1.0)))
+
+
+## Between two phases: their line drifts up out of the gap under the door, then yours.
+func _draw_lull() -> void:
+	var l := _lull()
+	var i := int(l[0])
+	if i < 0 or t >= _morning:
+		return
+	var lines: Array = LULL_LINES.get(who_id, [["...Hi.", "Hi."]])
+	var pair: Array = lines[(night_no + i) % lines.size()]
+	var k := float(l[1])
+	var bf := _f(font_hand)
+	for j in 2:
+		var start := 0.3 + 0.25 * j
+		var a := clampf((k - start) / 0.15, 0.0, 1.0) * (1.0 - clampf((k - 0.85) / 0.15, 0.0, 1.0))
+		if a <= 0.0:
+			continue
+		var rise := (0.0 if reduced else (k - start) * 70.0)
+		var s := String(pair[j])
+		var w := minf(bf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 36.0, 420.0)
+		var lines_n := 1 if w < 420.0 else 2
+		var hh := 26.0 * lines_n + 22.0
+		var x := DOOR.get_center().x - w * 0.5 + (-70.0 if j == 0 else 70.0)
+		var y := 300.0 - j * 74.0 - rise
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 0.97, 0.94, 0.94 * a)
+		sb.set_corner_radius_all(int(hh * 0.5))
+		sb.border_color = Color(COLORS.get(who_id, Color("#e46b8a")) if j == 0 else Color("#8fa6c9"), a)
+		sb.set_border_width_all(2)
+		sb.anti_aliasing = true
+		draw_style_box(sb, Rect2(x, y, w, hh))
+		draw_multiline_string(bf, Vector2(x + 18, y + 30), s, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0, 24, 2, Color(0.17, 0.11, 0.18, a))
+		# a little blush mark beside their balloon
+		if j == 0:
+			draw_circle(Vector2(x + w - 10, y + 8), 5.0, Color(0.95, 0.55, 0.6, 0.7 * a))

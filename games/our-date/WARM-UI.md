@@ -169,6 +169,19 @@ Room lines are UI copy taken or adapted from Starchasers canon (`story/talk/dw_c
 | OD-042 | Rooms for Wilhelm, Martin, Matilda, Aria (`scripts/warm/rooms/`) and option styles burned, cloth, index, brass | design, code | Claude for Nero, 2026-12-07; objects from this game's own data | studio-owned | clear | n/a | Drawn in code, no images. Generic objects (pegboard, coat hooks, chapel niches, cork board, padlock, chandelier, service bell, posters with no text). No layout, name or look of another game. |
 | OD-043 | Room lines for Wilhelm, Martin, Matilda, Aria | text | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | New lines in each room's `look()`; override with `const HUB`. |
 
+## The screen is the place (Nero, 2026-12-07 22:11 onward; started)
+
+Plan: https://claude.ai/artifact/HHLu34fZvEvbfXvr4psCMw. Each person is three places, one need each: their life (help, the game together, their two own needs), their rest (rest; the night; intimacy) and together (closeness; the way out to the ship's places). The thing in the picture is the button. Imbalance pays off and balance gets the plain ending (Nero 22:20); the diary is sneaked first, then shared (Nero 22:15).
+
+Built so far (greybox until the art desk paints `assets/scenes/<id>_<scene>.png`, 1920 x 1080, empty of people and words):
+- `scripts/warm/scenes.gd`: names of the three places and their things per person, and one shared layout per kind of place.
+- `scripts/warm/scene_room.gd`: draws a place (painting or greybox), its things, the ship's places written on the board, the doorways to the other two places. Lines, palette and stand-in still come from `rooms/room_<id>.gd`.
+- `hub.gd`: options only where the place has them; `move` options walk between places (`go_to`), remembered in `save.hub_scene`. `hub_option.gd` style `spot`: a breathing ring at rest, a glowing edge and a name tag when pointed at.
+- `scripts/door_night.gd` (agreed with the build thread): a rhythm per person (`RHYTHM`), 2 to 5 phases by `fullness` (closeness most, then rest and their life, then intimacy; read from the save when not set), talk balloons in the lulls (`LULL_LINES`), the same fast last phase for everyone with medium bounces, then a slow fade to white (Nero 22:28, 22:31). Hearts come only from the room: the gap, the keyhole, the hinge side (Nero 22:35). Skip, reduced motion and the safety rules unchanged.
+- Tests: `tests/warm_hub_test.gd` (three places, walking, remembered place, every place at text 1.0/1.25/1.5), `tests/door_rhythm_test.gd` (`-- --shot` for pictures).
+
+Licence: same reading as OD-038..043 and LIC-041; the Needy Streamer Overload check is in the plan (clear: shared idea only, no look, names, desktop or stats window). Rows to add when the art and the diary land.
+
 ## Redesign: the character is the interface (plan, 2026-12-07; built for the four new dates, see above)
 
 Nero's review (17:45 to 17:46 UTC): the four life panels are "bad prototypes". "Shouldn't characters be part of that interface? Research, and make them more mature. You can do the button layout, style, palette, and delay image creation." So the life panels (`life_panel.gd`, `life_*.gd`, row OD-036) are to be replaced, not polished.

@@ -1,0 +1,112 @@
+extends RefCounted
+## "The screen is the place" (Nero, 7 Dec 22:11): each person is three painted places from their life,
+## and each place looks after one need (WARM-UI.md, plan https://claude.ai/artifact/HHLu34fZvEvbfXvr4psCMw).
+##   life     = their own two needs: help, the game together; their two own-need objects
+##   rest     = Rest by day, Intimacy by night: rest, the night, the kept things
+##   together = Closeness: the way out to the ship's places, two cups, their toy
+## The words here are the names of things in the picture; what an option does still comes from the game.
+## Until the art desk paints a place, scene_room.gd draws it as a greybox from these names.
+## A painting goes in assets/scenes/<id>_<scene>.png (1920 x 1080, empty of people and words).
+## Owner: the warm UI thread.
+
+const ORDER := ["life", "together", "rest"]          # left to right: you walk along them
+const START := "together"
+
+const DATA := {
+	"aria": {"wall": "#3a2236", "floor": "#5a3b2e",
+		"places": {"life": "The back office", "rest": "Her room above the Hall", "together": "The Hall after closing"},
+		"things": {"help": "The treaty notes", "mini": "The dance floor", "own0": "The clock", "own1": "The paper pile", "desk": "Her desk",
+			"bed": "The window seat", "lamp": "The reading lamp", "keep": "Ticket stubs", "night": "The door sign",
+			"cups": "Two barley cups", "table": "The counter", "door": "The Hall doors", "board": "The posters", "toy": "The service bell"}},
+	"matilda": {"wall": "#1f2a3a", "floor": "#3e4a45",
+		"places": {"life": "The armoury", "rest": "Her cabin", "together": "The duty desk"},
+		"things": {"help": "The kit roll", "mini": "The padlock", "own0": "The roster", "own1": "Boots and picks", "desk": "The workbench",
+			"bed": "Her bunk", "lamp": "The bunk light", "keep": "A tin of notes", "night": "The lantern",
+			"cups": "Two mugs", "table": "The duty desk", "door": "The cabin door", "board": "The pinboard", "toy": "Her pen"}},
+	"wilhelm": {"wall": "#2b2118", "floor": "#6b4f35",
+		"places": {"life": "The workbench", "rest": "The stove nook", "together": "The workshop door"},
+		"things": {"help": "The hinge list", "mini": "The kettle", "own0": "The pegboard", "own1": "The brass flower", "desk": "The bench",
+			"bed": "The armchair", "lamp": "The stove", "keep": "Carved birds", "night": "The door, left ajar",
+			"cups": "His mug and yours", "table": "The side table", "door": "The workshop door", "board": "The coat hooks", "toy": "The squeaky hinge"}},
+	"martin": {"wall": "#3a3a40", "floor": "#2c2c33",
+		"places": {"life": "The lectern", "rest": "The vestry", "together": "The chapel alcove"},
+		"things": {"help": "The sermon book", "mini": "The card felt", "own0": "The hourglass", "own1": "The votives", "desk": "The lectern",
+			"bed": "The settle", "lamp": "The moon window", "keep": "Kept chips", "night": "The last candle",
+			"cups": "Two face-down cards", "table": "The altar rail", "door": "The chapel door", "board": "The niches", "toy": "The coin"}},
+	"clem": {"wall": "#2a1f1b", "floor": "#4a3528",
+		"places": {"life": "The galley counter", "rest": "The back booth", "together": "The galley door"},
+		"things": {"help": "The order spike", "mini": "The taps", "own0": "The joke board", "own1": "The route map", "desk": "The counter",
+			"bed": "The booth", "lamp": "The hanging lamp", "keep": "Her little slate", "night": "The counter candle",
+			"cups": "Two mugs", "table": "The table", "door": "The galley door", "board": "The chalkboard", "toy": "The last-orders bell"}},
+	"delia": {"wall": "#242b3b", "floor": "#7c6753",
+		"places": {"life": "The bakery table", "rest": "The stairs up", "together": "The bakery doorway"},
+		"things": {"help": "The dough tubs", "mini": "The festival loaf", "own0": "The batch rack", "own1": "Rosa's plait", "desk": "The floured table",
+			"bed": "The step by the oven", "lamp": "The oven glow", "keep": "Star rolls", "night": "The lamp up the stairs",
+			"cups": "The end-crust plate", "table": "The shelf", "door": "The doorway", "board": "The bread tags", "toy": "Rosa's apron"}},
+	"charlotte": {"wall": "#2d2735", "floor": "#332c39",
+		"places": {"life": "The spell desk", "rest": "The reading nook", "together": "The spell room door"},
+		"things": {"help": "The open grimoire", "mini": "The practice candle", "own0": "The mana vial", "own1": "The small flames", "desk": "The desk",
+			"bed": "The cushions", "lamp": "The lab lamp", "keep": "Flames in jars", "night": "The hand lantern",
+			"cups": "Two barley cups", "table": "The crate", "door": "The door", "board": "The scorched pages", "toy": "The giant match"}},
+	"mara": {"wall": "#24322c", "floor": "#2a3830",
+		"places": {"life": "The training deck", "rest": "The locker bench", "together": "The deck hatch"},
+		"things": {"help": "The mat", "mini": "Gerald", "own0": "The stopwatch", "own1": "Letters to Nadir", "desk": "The ring ropes",
+			"bed": "The bench", "lamp": "The caged lamp", "keep": "THE LIST", "night": "Light under her door",
+			"cups": "Two pairs of gloves", "table": "The peg rail", "door": "The hatch", "board": "The medal wall", "toy": "The skipping rope"}},
+}
+
+## Where things sit in each kind of place (1280 x 720). The same for everyone, so the player learns it once;
+## a painting is commissioned to match it. "front" things are drawn in front of the person.
+const LAYOUT := {
+	"life": {
+		"person": [Vector2(640, 1010), 860.0],
+		"props": [["own0", Rect2(70, 170, 190, 170)], ["own1", Rect2(1020, 170, 190, 170)]],
+		"front": [["desk", Rect2(250, 500, 780, 230)], ["help", Rect2(300, 430, 220, 70)], ["mini", Rect2(760, 430, 220, 70)]],
+		"options": {"help": Rect2(300, 430, 220, 70), "mini": Rect2(760, 430, 220, 70)},
+		"needs": {"own0": Rect2(70, 170, 190, 170), "own1": Rect2(1020, 170, 190, 170)},
+	},
+	"together": {
+		"person": [Vector2(470, 1010), 860.0],
+		"props": [["door", Rect2(930, 130, 220, 430)], ["board", Rect2(700, 150, 190, 340)]],
+		"front": [["table", Rect2(140, 520, 580, 210)], ["cups", Rect2(380, 466, 130, 56)], ["toy", Rect2(196, 472, 64, 50)]],
+		"go": [Rect2(708, 164, 174, 52), Rect2(708, 228, 174, 52), Rect2(708, 292, 174, 52), Rect2(708, 356, 174, 52), Rect2(708, 420, 174, 52)],
+		"needs": {"closeness": Rect2(380, 466, 130, 56)},
+		"toy": Rect2(196, 472, 64, 50),
+	},
+	"rest": {
+		"person": [Vector2(800, 1010), 860.0],
+		"props": [["lamp", Rect2(110, 170, 90, 190)], ["keep", Rect2(250, 200, 230, 70)], ["bed", Rect2(90, 410, 440, 170)], ["night", Rect2(1010, 150, 200, 400)]],
+		"front": [],
+		"options": {"rest": Rect2(90, 410, 440, 170), "night": Rect2(1010, 150, 200, 400)},
+		"needs": {"rest": Rect2(110, 170, 90, 190), "intimacy": Rect2(250, 200, 230, 70)},
+	},
+}
+const EXIT_LEFT := Rect2(6, 240, 70, 300)
+const EXIT_RIGHT := Rect2(1204, 240, 70, 300)
+
+
+static func has(id: String) -> bool:
+	return DATA.has(id)
+
+
+static func place_title(id: String, scene: String) -> String:
+	return String(DATA.get(id, {}).get("places", {}).get(scene, scene.capitalize()))
+
+
+static func thing(id: String, key: String) -> String:
+	return String(DATA.get(id, {}).get("things", {}).get(key, key.capitalize()))
+
+
+## The doorways at the edges of a place: [{scene, side}] (left to right along ORDER).
+static func exits(scene: String) -> Array:
+	var i := ORDER.find(scene)
+	var out: Array = []
+	if i > 0:
+		out.append({"scene": ORDER[i - 1], "rect": EXIT_LEFT, "side": -1})
+	if i >= 0 and i < ORDER.size() - 1:
+		out.append({"scene": ORDER[i + 1], "rect": EXIT_RIGHT, "side": 1})
+	return out
+
+
+static func painting(id: String, scene: String) -> String:
+	return "res://assets/scenes/%s_%s.png" % [id, scene]
