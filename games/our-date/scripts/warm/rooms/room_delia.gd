@@ -42,7 +42,7 @@ func layout(place_count: int) -> Dictionary:
 		var x := clampf(cx - 95.0, 12.0, 1268.0 - 190.0)
 		go.append({"rect": Rect2(x, y, 190, 44), "string": Vector2(cx, EDGE_Y - 2.0), "tilt": 0.02 if i % 2 == 0 else -0.02})
 	return {"go": go,
-		"help": {"rect": Rect2(196, 338, 190, 50), "string": Vector2(214, 326), "tilt": -0.03},
+		"help": {"rect": Rect2(178, 340, 190, 50), "string": Vector2(206, 326), "tilt": -0.03},
 		"rest": {"rect": Rect2(966, 452, 236, 50), "string": Vector2(1000, 430), "tilt": 0.02},
 		"mini": {"rect": Rect2(372, 624, 208, 52), "string": Vector2(486, EDGE_Y - 2.0), "tilt": -0.02},
 		"night": {"rect": Rect2(44, 440, 214, 58), "string": Vector2(74, 418), "tilt": 0.03}}

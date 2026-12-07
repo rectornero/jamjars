@@ -4,6 +4,7 @@ extends SceneTree
 
 const Hub := preload("res://scripts/warm/hub.gd")
 const Stub := preload("res://tests/warm_hub_stub.gd")
+const Figure := preload("res://scripts/warm/hub_figure.gd")
 
 var main
 var f := 0
@@ -180,6 +181,17 @@ func _process(_d: float) -> bool:
 			wait_until = f + 2
 		12:
 			check(_page() == null, "Esc leaves the page")
+			# 10. every new date opens in their own room; flat "art coming" figures give way to the stand-in
+			for id in ["delia", "charlotte", "mara", "clem"]:
+				if not main.D.CAST.has(id):
+					continue
+				main._pick_place(id)
+				var hub := _page()
+				check(hub != null, "%s: the evening page is shown" % id)
+				if hub != null:
+					var placeholder: bool = Figure.flat(load("res://assets/figures/%s_neutral.png" % id))
+					check(hub.figure.painted() == not placeholder, "%s: painted %s, placeholder %s" % [id, hub.figure.painted(), placeholder])
+			check(not Figure.flat(load("res://assets/figures/aria_neutral.png")), "a painted figure is not flat")
 			_layout()
 			return _done()
 	return false

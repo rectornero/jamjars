@@ -55,6 +55,8 @@ func setup(p_room, textures: Dictionary, reduced_motion: bool) -> void:
 		var p := String(textures.get(m, ""))
 		if p != "" and ResourceLoader.exists(p):
 			_tex[m] = load(p)
+	if _tex.has("neutral") and flat(_tex.neutral):
+		_tex.clear()      # a flat "art coming" placeholder: the room's own stand-in, lit by its lamps, reads better here
 	if _tex.has("neutral"):
 		var img: Image = (_tex.neutral as Texture2D).get_image()
 		_used = Rect2(img.get_used_rect()) if img != null else Rect2(Vector2.ZERO, (_tex.neutral as Texture2D).get_size())
@@ -65,6 +67,26 @@ func setup(p_room, textures: Dictionary, reduced_motion: bool) -> void:
 	face = who.get("face", Rect2(feet + Vector2(-0.06 * h, -0.995 * h), Vector2(0.12, 0.15) * h))
 	if painted():
 		face = Rect2(feet + Vector2(-0.075 * h, -0.94 * h), Vector2(0.15, 0.16) * h)
+
+
+## True for a flat placeholder (a few hundred colours at most) rather than a painting (well over a thousand).
+## Measured on the game's own figures, 46 x 100 sample: paintings 1,200-2,000 colours, placeholders 137-187.
+static func flat(tex: Texture2D) -> bool:
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null:
+		return false
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.resize(46, 100, Image.INTERPOLATE_NEAREST)
+	var seen := {}
+	for y in 100:
+		for x in 46:
+			var c := img.get_pixel(x, y)
+			if c.a > 0.8:
+				seen[c.to_rgba32()] = true
+	return seen.size() < 500
 
 
 func painted() -> bool:
