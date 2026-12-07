@@ -30,3 +30,9 @@ Average Wants per day (of 4): day 1 is 4.0 (tutorial-easy), then 1-3 with the ho
 `godot --headless --path . -s tests/reach.gd -- weeks=8 tries=6 noise=0.25`: for every day, restore the day's start and send the bot after each Want alone (6 tries, some noisy). Before the fixes 5 pairs were never managed (laundry days 3 and 10, stare day 5, lap days 12 and 14); all were bot blind spots (a shut bedroom door, no prep for the dark hall, no prep next to her on the sofa), not impossible Wants. After: every pair managed; lowest are doorway day 9 (50%) and psst day 11 (37%).
 
 Full-play bot after v0.7 (20 weeks): 6.0 Smug a day, 0.4 scoops a day; days 5, 12 and 14 are the hard ones (bot ~0.7-0.9 Wants), which suits them: two bedroom Wants behind the door, and the finale.
+
+## v0.8: hand-played hard days
+
+- Found by playing day 5 move by move: the "watch" twists sent Ines to the checked room at every change of stop, about 4 turns each, so by evening she skipped stops (dinner vanished, so no psst-psst). Fix: she checks only when on time. Bot after the fix: 6.4 Smug a day (was 6.0); day 5 1.9 Wants (was 0.9), psst 41%, vacuum 77%, lap 33%.
+- Day 5 by hand: 3 of 4 (scratch the bedroom door while she works, hide in the shadow under the bed, she folds and leaves, pillow then laundry while she calls you, psst done because she never saw you). Stare can't fit: the door shuts you in. Choose three.
+- Day 12 by hand: shadow under the sofa during the vacuum, then the dark hall, then her lap while she reads (2-3 of 4 depending on timing).

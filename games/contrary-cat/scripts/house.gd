@@ -565,7 +565,9 @@ func _routine() -> void:
 			for t in twists(w):
 				if t.begins_with("watch_"):
 					watch = t.substr(6)
-		if watch != "" and room_of(stop_at()) != watch:
+		# she checks that room on the way, but only when she's on time (a late Ines skips the check)
+		var on_time: bool = s.turn <= D.STOP_TIMES[s.stop] + 1
+		if watch != "" and room_of(stop_at()) != watch and on_time:
 			s.waypoint = D.CHECK_TILES[watch]
 		_say(D.STOPS[stop_id()].bubble)
 	if s.waypoint.x >= 0:
@@ -752,6 +754,8 @@ func next_stop_text() -> String:
 	var nxt: int = s.stop + 1
 	if nxt >= s.stops.size():
 		return ""
+	if D.STOP_TIMES[nxt] <= s.turn:
+		return "Running late. Next: %s (was due %s)" % [D.STOPS[s.stops[nxt]].say.to_lower(), clock(D.STOP_TIMES[nxt])]
 	return "Then at %s: %s" % [clock(D.STOP_TIMES[nxt]), D.STOPS[s.stops[nxt]].say.to_lower()]
 
 
