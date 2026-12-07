@@ -7,6 +7,7 @@ extends "res://scripts/warm/hub_room.gd"
 ## Owner: the warm UI thread.
 
 const Scenes := preload("res://scripts/warm/scenes.gd")
+const Keep := preload("res://scripts/warm/keepsakes.gd")
 const ROOMS := {
 	"clem": "res://scripts/warm/rooms/room_clem.gd", "delia": "res://scripts/warm/rooms/room_delia.gd",
 	"charlotte": "res://scripts/warm/rooms/room_charlotte.gd", "mara": "res://scripts/warm/rooms/room_mara.gd",
@@ -98,6 +99,13 @@ func layout(place_count: int) -> Dictionary:
 	var out: Dictionary = {}
 	for k in lay.get("options", {}):
 		out[k] = {"rect": lay.options[k], "tilt": 0.0}
+	if bool(ctx.get("gate", {}).get("open", false)):
+		for k in lay.get("night_open", {}):
+			out[k] = {"rect": lay.night_open[k], "tilt": 0.0}
+	if not Keep.item(_id(), scene()).is_empty():
+		out["item"] = {"rect": Keep.RECT[scene()], "tilt": 0.0}
+	if lay.has("diary") and String(ctx.get("diary", {}).get("mode", "none")) != "none":
+		out["diary"] = {"rect": lay.diary, "tilt": 0.0}
 	if lay.has("go"):
 		var go: Array = []
 		for i in mini(place_count, (lay.go as Array).size()):
@@ -107,7 +115,7 @@ func layout(place_count: int) -> Dictionary:
 	for e in Scenes.exits(scene()):
 		var t := Scenes.place_title(_id(), String(e.scene))
 		var what: String = {"life": "Their own life: help them, or play together.", "rest": "Where they rest, and where a night together happens.",
-			"together": "Where you meet them, and the way out to the ship."}.get(String(e.scene), "")
+			"together": "Where you meet them, and the way out to the rest of the resort."}.get(String(e.scene), "")
 		ex.append({"rect": e.rect, "tilt": 0.0, "scene": e.scene, "title": t, "line": "Walk to %s." % t.to_lower() if t.begins_with("The") else "Walk to %s." % t, "what": what})
 	out["exits"] = ex
 	return out

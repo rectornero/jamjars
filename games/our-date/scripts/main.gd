@@ -830,6 +830,7 @@ func _mini_done(id: String, score: int) -> void:
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
 	_save()
+	if warm.diary_beat(id, "game", func(): _result_card(id, pc)): return  # warm UI: they write in their diary first
 	_result_card(id, pc)
 	_mini_title = ""
 
@@ -859,8 +860,8 @@ func _start_date(id: String, place: String) -> void:
 		_scene = D.QUIET_EVENING
 		_kind = "quiet"
 	_queue = []
-	_queue.append(["n", D.PLACES[place].line])
-	_queue.append(["s", "neutral", D.PLACE_LINES[id][place]])
+	_queue.append(["n", warm.place(id, place).line])
+	_queue.append(["s", "neutral", warm.place_line(id, place)])
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
 	_queue.append_array(_scene.steps)
@@ -871,7 +872,7 @@ func _start_date(id: String, place: String) -> void:
 func _build_date_screen() -> void:
 	_clear()
 	_music("date")
-	_bg(D.PLACES[_place].bg, 0.1)
+	_bg(warm.place(_date_id, _place).bg, 0.1)
 	_figure = warm.build_date(root, _date_id, float(hearts(_date_id)) / float(D.FINALE_HEARTS))
 	_set_mood("neutral")
 	var title := _label("%s  ·  %s" % [D.CAST[_date_id].name, _scene.title], 20, f_title, C_PAPER)
@@ -1091,7 +1092,7 @@ func _closer() -> void:
 	c.who_id = _date_id
 	c.who_name = D.CAST[_date_id].name
 	c.player_name = _pname()
-	c.bg_path = D.PLACES[_place].bg
+	c.bg_path = warm.place(_date_id, _place).bg
 	c.font_title = f_title
 	c.font_body = f_body
 	c.font_hand = f_hand
@@ -1228,6 +1229,7 @@ func _end_date() -> void:
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
 	_save()
+	if warm.diary_beat(id, act, func(): _result_card(id, pc)): return  # warm UI: they write in their diary first
 	_result_card(id, pc)
 
 
@@ -1275,10 +1277,10 @@ func _result_card(id: String, pc: int) -> void:
 	if stamp == "":
 		stamp = "STAYED THE NIGHT" if _finale_choice == "stay" else ("GOODNIGHT KISS" if _finale_choice == "door" else ("A LOVELY EVENING" if _gained >= 4 else ("A NICE EVENING" if _gained >= 2 else "A QUIET EVENING")))
 	var what := _mini_title if _mini_title != "" else String(_scene.get("title", "an evening"))
-	var entry := "Evening %d. %s and %s, %s: %s. %s" % [int(save.evenings), _pname(), c.name, D.PLACES[_place].name, what, stamp.capitalize()]
+	var entry := "Evening %d. %s and %s, %s: %s. %s" % [int(save.evenings), _pname(), c.name, warm.place(id, _place).name, what, stamp.capitalize()]
 	_log_add(entry)
 	_save()
-	_book(D.PLACES[_place].bg, int(save.evenings))
+	_book(warm.place(id, _place).bg, int(save.evenings))
 	var head := _label("Ship's Log · shore leave no. %d" % int(save.get("leaves", 1)), 26, f_title, C_PAPER)
 	head.position = Vector2(30, 18)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF

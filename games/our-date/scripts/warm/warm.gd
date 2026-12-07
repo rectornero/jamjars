@@ -9,6 +9,9 @@ extends Node
 ##   warm.hearts(n)                       heartbeat thump, chime, a little more blush
 ##   warm.note(root, title, body, accent, on_close)   sealed handwritten note
 ##   warm.hub(id) -> bool                  the evening page in their own room (false: main draws its list page)
+##   warm.place(id, place) -> Dictionary   a date place: the game's own, or their seaside spot / hot spring (shore.gd)
+##   warm.place_line(id, place) -> String  their first line there
+##   warm.diary_beat(id, act, then) -> bool  the end of the day: they write in their diary (true: it calls `then` after)
 
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
@@ -20,6 +23,11 @@ const Hub := preload("res://scripts/warm/hub.gd")
 const D := preload("res://scripts/data.gd")
 const N := preload("res://scripts/needs.gd")
 const O := preload("res://scripts/outfits.gd")
+const Shore := preload("res://scripts/warm/shore.gd")
+const Keep := preload("res://scripts/warm/keepsakes.gd")
+const Diary := preload("res://scripts/warm/diary.gd")
+const DiaryText := preload("res://scripts/warm/diary_text.gd")
+const NightPlaces := preload("res://scripts/warm/night_places.gd")
 
 ## Small margin notes when they catch you looking. UI flourish, not dialogue.
 const CAUGHT := ["caught you looking", "…hm?", "you're staring", "(a small smile)", "…what?"]
@@ -284,7 +292,20 @@ func hub(id: String) -> bool:
 	hub_page.go_out.connect(func(pid): main._start_date(id, pid))
 	hub_page.care.connect(func(which): main._start_care(id, which))
 	hub_page.minigame.connect(func(): main._minigame(id))
+	hub_page.night_at.connect(func(pl):     # where the night happens (door_night.gd reads it)
+		if not (main.save.get("night_place") is Dictionary):
+			main.save["night_place"] = {}
+		main.save.night_place[id] = pl)
 	hub_page.night.connect(func(): main._start_night(id))
+	hub_page.talked.connect(func(sc):
+		if not (main.save.get("keepsakes_seen") is Dictionary):
+			main.save["keepsakes_seen"] = {}
+		var seen: Array = main.save.keepsakes_seen.get(id, [])
+		if not seen.has(sc):
+			seen.append(sc)
+		main.save.keepsakes_seen[id] = seen
+		main._save())
+	hub_page.diary_open.connect(func(): open_diary(id))
 	hub_page.outfit.connect(func(o): main._set_outfit(id, o))
 	hub_page.back.connect(func(): main._pick_date())
 	hub_page.list_view.connect(func():
@@ -309,6 +330,17 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 	for pid in D.PLACE_ORDER:
 		var pl: Dictionary = D.PLACES[pid]
 		places.append({"id": pid, "name": String(pl.name), "line": String(pl.get("line", "")), "fav": String(c.fav) == pid})
+	var shore_names := {}
+	var night_lines := {}
+	for sid in Shore.IDS:          # their own seaside spot and hot spring (Nero 22:38)
+		var sp: Dictionary = Shore.place(id, sid)
+		if not sp.is_empty():
+			places.append({"id": sid, "name": String(sp.name), "line": String(sp.line), "fav": false})
+			shore_names[sid] = String(sp.name)
+	for npl in NightPlaces.PLACES:
+		night_lines[npl] = String(NightPlaces.of(id, npl).open)
+	var dst: Dictionary = Diary.state(save, id) if DiaryText.has(id) else {}
+	var dmode := Diary.mode_of(save, id)
 	var nd: Dictionary = N.get_needs(save, id)
 	var needs: Array = []
 	for n in N.defs(id):
@@ -338,7 +370,89 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 		"figures": figs,
 		"lines": consts.get("HUB", {}),
 		"scene": String((save.get("hub_scene", {}) as Dictionary).get(id, "together")) if save.get("hub_scene") is Dictionary else "together",
+		"shore_names": shore_names, "night_lines": night_lines,
+		"items": Keep.ITEMS.get(id, {}),
+		"seen": ((save.get("keepsakes_seen", {}) as Dictionary).get(id, []) as Array).duplicate() if save.get("keepsakes_seen") is Dictionary else [],
+		"diary": {"mode": dmode, "count": (dst.get("entries", []) as Array).size(),
+			"unread": maxi(0, (dst.get("entries", []) as Array).size() - int(dst.get("read", 0))), "hide": String(DiaryText.of(id).get("hide", ""))},
 	}
+
+
+# --- Shore leave places and the diary -------------------------------------------------
+
+## A date place in the game's own shape: one of the five, or their own seaside spot / hot spring.
+func place(id: String, pid: String) -> Dictionary:
+	if D.PLACES.has(pid):
+		return D.PLACES[pid]
+	var sp: Dictionary = Shore.place(id, pid)
+	return sp if not sp.is_empty() else D.PLACES[D.PLACE_ORDER[0]]
+
+
+func place_line(id: String, pid: String) -> String:
+	if D.PLACE_LINES.get(id, {}).has(pid):
+		return String(D.PLACE_LINES[id][pid])
+	return String(Shore.place(id, pid).get("say", "..."))
+
+
+## The end of the day (Nero 22:41-22:42): they write in their diary; after a night, again in the morning light.
+## Returns false (nothing shown) for anyone without a diary yet, so main goes straight on.
+func diary_beat(id: String, act: String, then: Callable) -> bool:
+	if main == null or not DiaryText.has(id) or act == "declined":
+		return false
+	var es: Array = Diary.write(main.save, id, act)
+	if es.is_empty():
+		return false
+	main._save()
+	var pages: Array = []
+	for i in es.size():
+		pages.append({"light": "morning" if String(es[i].k) == "night" else "lamp", "text": String(es[i].t)})
+	var d := Diary.new()
+	d.mode = "beat"
+	d.id = id
+	d.who = String(D.CAST[id].name)
+	d.player = main._pname()
+	d.save = main.save
+	d.fonts = {"title": main.f_title, "body": main.f_body, "hand": main.f_hand}
+	d.fscale = float(main.settings.get_value("text_scale"))
+	d.reduced = reduced()
+	d.pages = pages
+	d.sound.connect(func(n, p): sfx.play(n, p))
+	d.finished.connect(then)
+	main.root.add_child(d)
+	return true
+
+
+## Their diary from their rest place: the handover once they trust you, else a sneaked read, else a shared one.
+func open_diary(id: String) -> void:
+	var m := Diary.mode_of(main.save, id)
+	var fonts := {"title": main.f_title, "body": main.f_body, "hand": main.f_hand}
+	var sc := float(main.settings.get_value("text_scale"))
+	if m == "handover":
+		var st := Diary.state(main.save, id)
+		var tc = load("res://scripts/warm/talk_card.gd").new()
+		tc.setup(DiaryText.of(id).handover, String(D.CAST[id].name), main._pname(), "Her diary", fonts, sc, reduced())
+		tc.finished.connect(func():
+			st.shared = true
+			st.handed = true
+			main._save()
+			open_diary(id))
+		main.root.add_child(tc)
+		return
+	if not (m in ["sneak", "shared"]):
+		return
+	var d := Diary.new()
+	d.mode = "read" if m == "sneak" else "shared"
+	d.id = id
+	d.who = String(D.CAST[id].name)
+	d.player = main._pname()
+	d.save = main.save
+	d.fonts = fonts
+	d.fscale = sc
+	d.reduced = reduced()
+	d.on_save = Callable(main, "_save")
+	d.sound.connect(func(n, p): sfx.play(n, p))
+	d.finished.connect(func(): main._pick_place(id))   # the page again, as it is now
+	main.root.add_child(d)
 
 
 ## On main's list page: one chip back to the room.

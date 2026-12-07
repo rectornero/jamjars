@@ -9,6 +9,10 @@ extends Control
 ## needs and closeness ("fullness", 0..1), the more phases, the bigger the bounce, the more hearts. A night with
 ## little met is short and sweet, never cut or failed. Still nothing beyond the door is shown.
 ## Nero (22:31): every night ends the same way for everyone: a fast phase with medium bounces, then a slow fade to white.
+## Nero (22:38-22:39): the night can happen in any of their places, their seaside spot or their hot spring, and the
+## cover "doesn't need to be a door, as long as they are together off screen". The variations are data in
+## scripts/warm/night_places.gd (cover, sign, the place's own particles on top of the hearts). Hearts always come
+## from where they are hidden, so they show the way to them. Nothing behind any cover is ever drawn.
 
 signal finished
 
@@ -17,6 +21,7 @@ var who := ""          # the date's display name
 var who_id := ""       # the date
 var night_no := 0      # which night together this is (picks the passer-by and the joke)
 var fullness := -1.0   # 0..1: how much of their needs and closeness is met. < 0 = read it from the game's save.
+var place := ""        # rest | life | together | seaside | springs. "" = read save.night_place[who_id] ("rest" if unset).
 var font_title: Font
 var font_body: Font
 var font_hand: Font
@@ -270,6 +275,13 @@ var _end_beat := 7.6           # when the last phase stops dead
 var _morning := MORNING
 var _dur := DUR
 var _ry: Dictionary = {}
+var _v: Dictionary = {}           # tonight's variation (night_places.gd)
+var _bits: Array = []             # the place's own particles, on top of the hearts
+
+const NightPlaces := preload("res://scripts/warm/night_places.gd")
+const BIT_COL := {"paper": Color("#f3ead6"), "feather": Color("#ffffff"), "chalk": Color("#f4f1ea"), "flour": Color("#fbf6ec"),
+	"smoke": Color("#cfc6d6"), "sparks": Color("#ffb347"), "sand": Color("#e8c98a"), "steam": Color("#ffffff"),
+	"spray": Color("#cfe8f4"), "shavings": Color("#d9a866")}
 
 
 ## How full tonight is, from the game's own save: closeness counts most, then their rest and own life, then intimacy.
@@ -292,14 +304,20 @@ static func fullness_of(save: Dictionary, id: String) -> float:
 
 ## The timeline: 2 to 5 phases, each a little faster than the last, with a lull between each pair.
 func _make_plan() -> void:
-	if fullness < 0.0:
-		fullness = 0.5
+	if fullness < 0.0 or place == "":
+		var sv: Dictionary = {}
 		var n: Node = get_parent()
 		while n != null:
 			if "save" in n and n.get("save") is Dictionary:
-				fullness = fullness_of(n.get("save"), who_id)
+				sv = n.get("save")
 				break
 			n = n.get_parent()
+		if fullness < 0.0:
+			fullness = fullness_of(sv, who_id) if not sv.is_empty() else 0.5
+		if place == "":
+			var np = sv.get("night_place", {})
+			place = String((np as Dictionary).get(who_id, "rest")) if np is Dictionary else "rest"
+	_v = NightPlaces.of(who_id, place)
 	fullness = clampf(fullness, 0.0, 1.0)
 	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
 	var count := 2 + int(round(fullness * 3.0))
@@ -420,6 +438,12 @@ func _process(delta: float) -> void:
 		h.v.y -= 30.0 * delta
 		h.v.x *= 0.985
 	_hearts = _hearts.filter(func(h): return h.age < h.life)
+	for b in _bits:
+		b.age += delta
+		b.p += b.v * delta
+		b.v *= 0.97
+		b.r += delta * 3.0
+	_bits = _bits.filter(func(b): return b.age < b.life)
 	if not was_morning and t >= _morning and _chime:
 		_chime.play()
 	if t >= _dur:
@@ -430,18 +454,44 @@ func _process(delta: float) -> void:
 func _puff(n: int) -> void:
 	for i in n:
 		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.6 else Color(1.0, 0.78, 0.45)
-		# Nero (22:35): hearts always come from where they are: the gap under the door, the keyhole, the hinge side
-		var roll := _rng.randf()
-		var at := Vector2(_rng.randf_range(DOOR.position.x + 20, DOOR.end.x - 20), DOOR.end.y + 2)
-		var v := Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-40, -110))
-		if roll > 0.82:       # the keyhole, under the handle
-			at = DOOR.position + Vector2(DOOR.size.x - 40, 262)
-			v = Vector2(_rng.randf_range(10, 80), _rng.randf_range(-60, 10))
-		elif roll > 0.64:     # the crack on the hinge side
-			at = Vector2(DOOR.position.x - 2, _rng.randf_range(DOOR.position.y + 40, DOOR.end.y - 60))
-			v = Vector2(_rng.randf_range(-80, -20), _rng.randf_range(-50, 10))
-		_hearts.append({"p": at, "v": v, "age": 0.0,
+		var o := _opening()
+		_hearts.append({"p": o[0], "v": o[1], "age": 0.0,
 			"life": _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(7, 15), "c": col})
+	# the place's own particles come too, always on top of the hearts (Nero 22:37), never instead of them
+	var kind := String(_v.get("bits", ""))
+	if kind != "" and not reduced:
+		for i in maxi(1, n / 2):
+			var o := _opening()
+			var up := -40.0 if kind in ["smoke", "steam", "sparks"] else 20.0
+			_bits.append({"p": o[0], "v": o[1] + Vector2(0, up), "age": 0.0, "life": _rng.randf_range(0.9, 1.8),
+				"s": _rng.randf_range(3, 8) * (2.4 if kind in ["smoke", "steam"] else 1.0), "r": _rng.randf_range(0, TAU), "k": kind})
+
+
+## Where things come out of the cover: [position, velocity]. Hearts always come from where they are (Nero 22:35):
+## the gap at the bottom, a small opening (the keyhole, a seam, the vent) and the side.
+func _opening() -> Array:
+	var cover := String(_v.get("cover", "door"))
+	var roll := _rng.randf()
+	var at := Vector2(_rng.randf_range(DOOR.position.x + 20, DOOR.end.x - 20), DOOR.end.y + 2)
+	var v := Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-40, -110))
+	match cover:
+		"steam", "water":   # out of the top of the cloud, or through the spray at the foot of the falls
+			if roll > 0.5:
+				at = Vector2(_rng.randf_range(DOOR.position.x + 30, DOOR.end.x - 30), DOOR.position.y + _rng.randf_range(10, 80))
+				v = Vector2(_rng.randf_range(-50, 50), _rng.randf_range(-120, -60))
+			return [at, v]
+		"cloth":            # under the hem, and out of the seam down the middle
+			if roll > 0.7:
+				at = Vector2(DOOR.get_center().x + _rng.randf_range(-6, 6), _rng.randf_range(DOOR.position.y + 120, DOOR.end.y - 40))
+				v = Vector2(_rng.randf_range(-70, 70), _rng.randf_range(-60, 0))
+			return [at, v]
+	if roll > 0.82:       # the keyhole, under the handle (a slat gap on a shutter)
+		at = DOOR.position + Vector2(DOOR.size.x - 40, 262)
+		v = Vector2(_rng.randf_range(10, 80), _rng.randf_range(-60, 10))
+	elif roll > 0.64:     # the crack on the hinge side
+		at = Vector2(DOOR.position.x - 2, _rng.randf_range(DOOR.position.y + 40, DOOR.end.y - 60))
+		v = Vector2(_rng.randf_range(-80, -20), _rng.randf_range(-50, 10))
+	return [at, v]
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -498,54 +548,15 @@ func _draw() -> void:
 	var squash := 1.0 if reduced else 1.0 + _beat * (0.024 if move == "low" else 0.012)
 	var shift := Vector2(640 * (1.0 - squash) + side, 360 * (1.0 - squash) + bounce)
 	draw_set_transform(shift, 0.0, Vector2(squash, squash))
-	# corridor: warm wood planks, a skirting board, the floor
-	var night := Color("#3b2430").lerp(Color("#8a6a52"), morning * 0.6)
-	draw_rect(Rect2(-40, -40, 1360, 800), night)
-	for i in 18:
-		var x := -40.0 + i * 78.0
-		draw_rect(Rect2(x, -40, 76, 650), night.lightened(0.04 + 0.03 * float(i % 3)))
-	draw_rect(Rect2(-40, 600, 1360, 160), night.darkened(0.35))
-	draw_rect(Rect2(-40, 592, 1360, 10), night.darkened(0.55))
-	# a wall lamp beside the door, warm
-	var lamp := Vector2(880, 250)
-	for i in 6:
-		draw_circle(lamp, 130.0 - i * 20.0, Color(1.0, 0.75, 0.4, 0.05 + 0.02 * morning))
-	draw_rect(Rect2(lamp + Vector2(-10, -18), Vector2(20, 30)), Color(1.0, 0.86, 0.6))
-	draw_rect(Rect2(lamp + Vector2(-14, 12), Vector2(28, 6)), Color(0.55, 0.38, 0.22))
-	# the door (rattles sideways on each beat)
-	var rattle := 0.0 if reduced else sin(t * 60.0) * 2.5 * _beat
-	var d := Rect2(DOOR.position + Vector2(rattle, 0), DOOR.size)
-	draw_rect(d.grow(14), Color("#2a1a14"))
-	draw_rect(d, Color("#6b4630"))
-	draw_rect(Rect2(d.position + Vector2(24, 26), Vector2(d.size.x - 48, 170)), Color("#7a5238"))
-	draw_rect(Rect2(d.position + Vector2(24, 226), Vector2(d.size.x - 48, 190)), Color("#7a5238"))
-	# the light under the door, warm, pulsing with the beat
-	draw_rect(Rect2(d.position.x + 8, d.end.y - 4, d.size.x - 16, 6), Color(1.0, 0.72, 0.42, 0.55 + 0.45 * _beat))
-	for i in 4:
-		draw_rect(Rect2(d.position.x - 10 - i * 14, d.end.y + 2 + i * 6, d.size.x + 20 + i * 28, 6), Color(1.0, 0.7, 0.4, (0.12 - i * 0.025) * (0.6 + _beat)))
-	# handle and the DO NOT DISTURB sign, swinging
-	var knob := d.position + Vector2(d.size.x - 40, 240)
-	draw_circle(knob, 11.0, Color("#d9b46a"))
-	var swing := 0.0 if reduced else sin(t * (2.0 + _tempo() * 2.0)) * (0.10 + 0.35 * _beat)
-	draw_set_transform(shift + knob * squash, swing, Vector2(squash, squash))
-	draw_line(Vector2.ZERO, Vector2(-34, 36), Color("#d9c7a0"), 2.0)
-	draw_line(Vector2.ZERO, Vector2(34, 36), Color("#d9c7a0"), 2.0)
-	var sign := Rect2(-70, 36, 140, 74)
-	draw_rect(sign, Color("#f5e9d4") if morning < 0.5 else Color("#fff3d6"))
-	draw_rect(sign, Color("#e46b8a"), false, 3.0)
-	var tf := _f(font_title)
-	if morning < 0.5:
-		draw_string(tf, Vector2(-70, 66), "DO NOT", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#2b1d2e"))
-		draw_string(tf, Vector2(-70, 94), "DISTURB", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#e46b8a"))
-	else:
-		draw_string(tf, Vector2(-70, 66), "GOOD", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#2b1d2e"))
-		draw_string(tf, Vector2(-70, 94), "MORNING", HORIZONTAL_ALIGNMENT_CENTER, 140, 20, Color("#e46b8a"))
-	draw_set_transform(shift, 0.0, Vector2(squash, squash))
+	_draw_set(morning)
+	_draw_cover(morning, shift, squash)
 	# hearts puffing out from under the door
 	for h in _hearts:
 		var k: float = h.age / h.life
 		var c: Color = h.c
 		draw_colored_polygon(_heart(h.p, h.s * (0.6 + 0.6 * minf(k * 4.0, 1.0))), Color(c, 1.0 - k))
+	for bt in _bits:
+		_draw_bit(bt)
 	# the passer-by: walks in during the second phase, freezes, backs away (before the lull's talk)
 	var p0 := _passer_at()
 	if _passer_tex and t > p0 and t < p0 + 3.8:
@@ -587,9 +598,9 @@ func _draw() -> void:
 		draw_rect(card, Color(0.96, 0.91, 0.83, 0.95 * morning))
 		draw_rect(card, Color(0.89, 0.42, 0.54, morning), false, 3.0)
 		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), _morning_line(), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, morning))
-	elif t < 1.6:
+	elif t < 2.4:
 		var bf2 := _f(font_hand)
-		draw_string(bf2, Vector2(0, 680), "The cabin door closes. The corridor is very quiet. For a moment.", HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 1.2) / 0.4, 0.0, 1.0)))
+		draw_string(bf2, Vector2(0, 680), String(_v.get("open", NightPlaces.ORIGINAL.open)), HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 2.0) / 0.4, 0.0, 1.0)))
 
 
 ## Between two phases: their line drifts up out of the gap under the door, then yours.
@@ -625,3 +636,149 @@ func _draw_lull() -> void:
 		# a little blush mark beside their balloon
 		if j == 0:
 			draw_circle(Vector2(x + w - 10, y + 8), 5.0, Color(0.95, 0.55, 0.6, 0.7 * a))
+
+
+# --- the place: where they are, and what hides them (scripts/warm/night_places.gd) -------------------------
+
+func _draw_set(morning: float) -> void:
+	match String(_v.get("set", "ship")):
+		"beach":
+			var sky := Color("#1d2440").lerp(Color("#f0b890"), morning * 0.7)
+			draw_rect(Rect2(-40, -40, 1360, 800), sky)
+			for i in 40:   # stars, fading in the morning
+				var sp := Vector2(fmod(i * 197.0, 1300.0) - 10.0, fmod(i * 83.0, 300.0))
+				draw_circle(sp, 1.6, Color(1, 1, 1, 0.6 * (1.0 - morning)))
+			draw_circle(Vector2(1080, 110), 36.0, Color(1.0, 0.96, 0.85, 0.9 * (1.0 - morning)))
+			draw_rect(Rect2(-40, 430, 1360, 120), Color("#2a4a66").lerp(Color("#5a8ab0"), morning * 0.6))
+			for i in 6:
+				draw_line(Vector2(-40, 450 + i * 16), Vector2(1320, 450 + i * 16 + sin(t + i) * 3.0), Color(1, 1, 1, 0.08), 2.0)
+			draw_rect(Rect2(-40, 550, 1360, 210), Color("#c8a878").lerp(Color("#e8cfa0"), morning * 0.5))
+		"hills":
+			var sky2 := Color("#1e2232").lerp(Color("#e8c8a0"), morning * 0.7)
+			draw_rect(Rect2(-40, -40, 1360, 800), sky2)
+			var pts := PackedVector2Array([Vector2(-40, 360), Vector2(200, 250), Vector2(420, 330), Vector2(700, 220), Vector2(980, 320), Vector2(1320, 240), Vector2(1320, 760), Vector2(-40, 760)])
+			draw_colored_polygon(pts, Color("#243028").lerp(Color("#4a6a50"), morning * 0.5))
+			for i in 7:    # pines
+				var x := 40.0 + i * 190.0
+				draw_colored_polygon(PackedVector2Array([Vector2(x, 330), Vector2(x - 40, 470), Vector2(x + 40, 470)]), Color("#1a241e"))
+			draw_rect(Rect2(-40, 590, 1360, 170), Color("#3a3a36").lerp(Color("#6a6a60"), morning * 0.5))
+			for i in 5:    # warm steam over the pools
+				draw_circle(Vector2(120 + i * 260, 600 + sin(t * 0.8 + i) * 6.0), 60.0, Color(1, 1, 1, 0.06))
+		_:
+			# corridor: warm wood planks, a skirting board, the floor
+			var night := Color("#3b2430").lerp(Color("#8a6a52"), morning * 0.6)
+			draw_rect(Rect2(-40, -40, 1360, 800), night)
+			for i in 18:
+				var x2 := -40.0 + i * 78.0
+				draw_rect(Rect2(x2, -40, 76, 650), night.lightened(0.04 + 0.03 * float(i % 3)))
+			draw_rect(Rect2(-40, 600, 1360, 160), night.darkened(0.35))
+			draw_rect(Rect2(-40, 592, 1360, 10), night.darkened(0.55))
+	# a warm lamp beside where they are
+	var lamp := Vector2(880, 250)
+	for i in 6:
+		draw_circle(lamp, 130.0 - i * 20.0, Color(1.0, 0.75, 0.4, 0.05 + 0.02 * morning))
+	draw_rect(Rect2(lamp + Vector2(-10, -18), Vector2(20, 30)), Color(1.0, 0.86, 0.6))
+	draw_rect(Rect2(lamp + Vector2(-14, 12), Vector2(28, 6)), Color(0.55, 0.38, 0.22))
+
+
+func _draw_cover(morning: float, shift: Vector2, squash: float) -> void:
+	var rattle := 0.0 if reduced else sin(t * 60.0) * 2.5 * _beat
+	var d := Rect2(DOOR.position + Vector2(rattle, 0), DOOR.size)
+	var tint := Color(String(_v.get("tint", "#6b4630")))
+	var glow := Color(1.0, 0.72, 0.42, 0.55 + 0.45 * _beat)
+	match String(_v.get("cover", "door")):
+		"cloth":     # an awning, a curtain, a coat, a tent: heavy cloth, never see-through, swaying with the beat
+			var sway := 0.0 if reduced else sin(t * (2.0 + _tempo())) * (6.0 + 14.0 * _beat)
+			draw_rect(Rect2(d.position.x - 30, d.position.y - 24, d.size.x + 60, 22), tint.darkened(0.45))
+			var poly := PackedVector2Array([d.position + Vector2(-10, 0), d.position + Vector2(d.size.x + 10, 0)])
+			for i in 9:
+				var x := d.end.x + 10.0 - i * (d.size.x + 20.0) / 8.0
+				poly.append(Vector2(x + sway * (0.4 + 0.6 * float(i % 2)), d.end.y + (8.0 if i % 2 == 0 else -2.0)))
+			draw_colored_polygon(poly, tint)
+			for i in 6:   # folds
+				var x3 := d.position.x + 20.0 + i * (d.size.x - 40.0) / 5.0
+				draw_line(Vector2(x3, d.position.y), Vector2(x3 + sway * 0.6, d.end.y - 4), tint.darkened(0.25), 4.0)
+			draw_line(Vector2(d.get_center().x, d.position.y + 100), Vector2(d.get_center().x + sway * 0.5, d.end.y), tint.darkened(0.5), 3.0)
+			draw_rect(Rect2(d.position.x, d.end.y, d.size.x, 6), glow)
+		"shutter":   # wooden slats, closed tight
+			draw_rect(d.grow(14), tint.darkened(0.55))
+			draw_rect(d, tint.darkened(0.15))
+			for i in 14:
+				var y := d.position.y + 8.0 + i * (d.size.y - 16.0) / 14.0
+				draw_rect(Rect2(d.position.x + 6, y, d.size.x - 12, (d.size.y - 16.0) / 14.0 - 4.0), tint.lightened(0.06 * float(i % 2)))
+			draw_rect(Rect2(d.position.x + 8, d.end.y - 4, d.size.x - 16, 6), glow)
+		"steam":     # a bath hut's plank wall, the doorway lost in thick steam
+			draw_rect(d.grow(40), tint.darkened(0.35))
+			for i in 8:
+				draw_rect(Rect2(d.position.x - 40 + i * 45, d.position.y - 40, 43, d.size.y + 80), tint.darkened(0.25 + 0.05 * float(i % 2)))
+			draw_rect(Rect2(d.position.x + 90, d.position.y - 34, 100, 16), Color(1.0, 0.8, 0.5, 0.5 + 0.4 * _beat))   # the roof vent
+			for i in 26:   # opaque cloud: you see steam, never what is in it
+				var c := d.position + Vector2(fmod(i * 61.0, d.size.x), fmod(i * 113.0, d.size.y))
+				var r := 70.0 + fmod(i * 17.0, 40.0) + (0.0 if reduced else sin(t * 1.5 + i) * 6.0 + _beat * 6.0)
+				draw_circle(c, r, Color(0.96, 0.94, 0.92, 0.9))
+			draw_rect(Rect2(d.position.x, d.end.y, d.size.x, 6), glow)
+		"water":     # a waterfall: thick white water; nothing shows through it
+			draw_rect(d.grow(30), Color("#3a4a50"))
+			draw_rect(d, Color("#dfeef4"))
+			for i in 22:
+				var x4 := d.position.x + 6.0 + i * (d.size.x - 12.0) / 22.0
+				var off := fmod(t * (220.0 + 60.0 * _beat) + i * 37.0, 80.0)
+				draw_line(Vector2(x4, d.position.y + off - 80.0), Vector2(x4, d.end.y), Color(1, 1, 1, 0.55), 3.0)
+			draw_rect(Rect2(d.position.x - 40, d.end.y - 20, d.size.x + 80, 40), Color("#a8c8d8"))
+			for i in 10:
+				draw_circle(Vector2(d.position.x + i * d.size.x / 9.0, d.end.y - 10), 18.0 + _beat * 8.0, Color(1, 1, 1, 0.8))
+		_:           # the door
+			draw_rect(d.grow(14), Color("#2a1a14"))
+			draw_rect(d, tint)
+			draw_rect(Rect2(d.position + Vector2(24, 26), Vector2(d.size.x - 48, 170)), tint.lightened(0.08))
+			draw_rect(Rect2(d.position + Vector2(24, 226), Vector2(d.size.x - 48, 190)), tint.lightened(0.08))
+			draw_rect(Rect2(d.position.x + 8, d.end.y - 4, d.size.x - 16, 6), glow)
+			for i in 4:
+				draw_rect(Rect2(d.position.x - 10 - i * 14, d.end.y + 2 + i * 6, d.size.x + 20 + i * 28, 6), Color(1.0, 0.7, 0.4, (0.12 - i * 0.025) * (0.6 + _beat)))
+			draw_circle(d.position + Vector2(d.size.x - 40, 240), 11.0, Color("#d9b46a"))
+	# the sign, swinging from the handle (or the frame)
+	var lines: Array = _v.get("sign", []) if morning < 0.5 else _v.get("morning", [])
+	if lines.is_empty():
+		return
+	var knob := d.position + Vector2(d.size.x - 40, 240)
+	var swing := 0.0 if reduced else sin(t * (2.0 + _tempo() * 2.0)) * (0.10 + 0.35 * _beat)
+	draw_set_transform(shift + knob * squash, swing, Vector2(squash, squash))
+	draw_line(Vector2.ZERO, Vector2(-34, 36), Color("#d9c7a0"), 2.0)
+	draw_line(Vector2.ZERO, Vector2(34, 36), Color("#d9c7a0"), 2.0)
+	var tf := _f(font_title)
+	var w := 140.0
+	for l in lines:
+		w = maxf(w, tf.get_string_size(String(l), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24.0)
+	var sign := Rect2(-w / 2.0, 36, w, 74)
+	draw_rect(sign, Color("#f5e9d4") if morning < 0.5 else Color("#fff3d6"))
+	draw_rect(sign, Color("#e46b8a"), false, 3.0)
+	draw_string(tf, Vector2(-w / 2.0, 66), String(lines[0]), HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("#2b1d2e"))
+	if lines.size() > 1:
+		draw_string(tf, Vector2(-w / 2.0, 94), String(lines[1]), HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color("#e46b8a"))
+	draw_set_transform(shift, 0.0, Vector2(squash, squash))
+
+
+func _draw_bit(b: Dictionary) -> void:
+	var k: float = b.age / b.life
+	var c: Color = BIT_COL.get(b.k, Color.WHITE)
+	var a := 1.0 - k
+	var p: Vector2 = b.p
+	match String(b.k):
+		"smoke", "steam":
+			draw_circle(p, b.s * (0.6 + k), Color(c, 0.35 * a))
+		"sparks":
+			draw_line(p, p - (b.v as Vector2).normalized() * 7.0, Color(c, a), 2.0)
+		"paper":
+			draw_set_transform(p, b.r, Vector2.ONE)
+			draw_rect(Rect2(-6, -4, 12, 8), Color(c, a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"feather":
+			draw_set_transform(p, b.r * 0.3, Vector2(1.0, 0.4))
+			draw_circle(Vector2.ZERO, b.s, Color(c, 0.9 * a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"shavings":
+			draw_arc(p, b.s, b.r, b.r + 3.0, 8, Color(c, a), 2.0)
+		"chalk":
+			draw_rect(Rect2(p, Vector2(3, 3)), Color(c, a))
+		_:
+			draw_circle(p, b.s * 0.5, Color(c, 0.8 * a))

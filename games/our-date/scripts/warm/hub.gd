@@ -27,6 +27,11 @@ signal back
 signal list_view
 signal sound(sfx_name: String, pitch: float)
 signal moved(scene: String)      # walked to another of their places (warm.gd remembers it)
+signal night_at(place: String)   # where tonight's night happens (sent just before "night")
+signal talked(scene: String)     # heard the talk about the thing near them in this place
+signal diary_open                # their diary, in their rest place
+
+const Talk := preload("res://scripts/warm/talk_card.gd")
 
 const Option := preload("res://scripts/warm/hub_option.gd")
 const Figure := preload("res://scripts/warm/hub_figure.gd")
@@ -299,8 +304,13 @@ func _build_options() -> void:
 		_build_rest(lay, style)
 	if lay.has("mini"):
 		_build_mini(lay, style)
-	if lay.has("night"):
-		_build_night(lay, style)
+	for nk in ["night", "night_seaside", "night_springs"]:
+		if lay.has(nk):
+			_build_night(lay, style, nk)
+	if lay.has("item"):
+		_build_item(lay, style)
+	if lay.has("diary"):
+		_build_diary(lay, style)
 	for ex in lay.get("exits", []):
 		var e := _opt("move", String(ex.scene), style)
 		_slot(e, ex)
@@ -344,12 +354,21 @@ func _build_mini(lay: Dictionary, style: String) -> void:
 	_add(m)
 
 
-func _build_night(lay: Dictionary, style: String) -> void:
+func _build_night(lay: Dictionary, style: String, nk := "night") -> void:
 	var g: Dictionary = ctx.get("gate", {})
-	var n := _opt("night", "", style)
-	_slot(n, lay.night)
+	var where := String(ctx.get("scene", "rest")) if nk == "night" else nk.substr(6)
+	var n := _opt("night", where, style)
+	_slot(n, lay[nk])
 	n.boxed = true
 	n.over = "THE NIGHT"
+	if nk != "night" and _open():    # their seaside spot or their hot spring
+		var spot := String(ctx.get("shore_names", {}).get(where, where.capitalize()))
+		n.title = _caps("Or: %s" % spot)
+		n.lit = 0.6
+		n.card_a = "Spend the night at %s instead." % spot
+		n.card_b = String(ctx.get("night_lines", {}).get(where, ""))
+		_add(n)
+		return
 	if bool(g.get("ended", false)):
 		n.title = _caps("Your story has its ending")
 		n.blocked = true
@@ -361,7 +380,7 @@ func _build_night(lay: Dictionary, style: String) -> void:
 		n.lit = 1.0
 		n.card_a = String(_line("open", "Opportunity %d of %d is ready." % [int(g.get("night", 1)), int(g.get("max", 10))]))
 		n.voice = String(_line("open", "")) != ""
-		n.card_b = "Opportunity %d of %d. It uses the opportunity; afterwards their rest and their own life need looking after again." % [int(g.get("night", 1)), int(g.get("max", 10))]
+		n.card_b = "Here, tonight: %s  Opportunity %d of %d; afterwards their rest and their own life need looking after again." % [String(ctx.get("night_lines", {}).get(where, "")), int(g.get("night", 1)), int(g.get("max", 10))]
 	else:
 		n.title = _caps("Stay the night")
 		n.note = "not yet"
@@ -378,6 +397,47 @@ func _build_night(lay: Dictionary, style: String) -> void:
 			n.card_a = String(_line("closed", "Not tonight."))
 		n.card_b = "  ·  ".join(parts)
 	_add(n)
+
+
+## A thing close to them: touch it and it opens a talk with a memory (keepsakes.gd).
+func _build_item(lay: Dictionary, style: String) -> void:
+	var it: Dictionary = ctx.get("items", {}).get(String(ctx.get("scene", "")), {})
+	if it.is_empty():
+		return
+	var o := _opt("item", String(ctx.get("scene", "")), style)
+	_slot(o, lay.item)
+	o.title = String(it.get("name", "Something of theirs"))
+	var heard: bool = (ctx.get("seen", []) as Array).has(String(ctx.get("scene", "")))
+	o.note = "heard" if heard else ""
+	o.card_a = "Something of %s's. Ask about it." % String(ctx.get("name", "theirs"))
+	o.card_b = "You've heard this one. They'll tell it again." if heard else "A memory of theirs. It changes nothing; it's for knowing them."
+	_add(o)
+
+
+## Their diary: sneak a read (risky), or read it freely once they've handed it to you (diary.gd).
+func _build_diary(lay: Dictionary, style: String) -> void:
+	var d: Dictionary = ctx.get("diary", {})
+	var m := String(d.get("mode", "none"))
+	var o := _opt("diary", "", style)
+	_slot(o, lay.diary)
+	o.title = "Her diary" if m != "shared" else "Her diary (yours to read)"
+	match m:
+		"empty":
+			o.blocked = true
+			o.card_a = "Closed. You haven't seen her write in it yet."
+		"locked":
+			o.blocked = true
+			o.card_a = "It isn't where it was. She's moved it, for now."
+			o.card_b = "After you were seen reading it. It comes back in a few evenings."
+		"handover":
+			o.lit = 1.0
+			o.card_a = "She's holding it, as if she wants to give you something."
+		"shared":
+			o.card_a = "She gave it to you to read. %d entries." % int(d.get("count", 0))
+		_:
+			o.card_a = "Left %s. She's only in the next room." % String(d.get("hide", "on the side"))
+			o.card_b = "Read it while she's away? %d new. The longer you stay, the closer her footsteps." % int(d.get("unread", 0))
+	_add(o)
 
 
 ## The common corner: the same place in every room.
@@ -410,7 +470,7 @@ func _build_corner(name: String) -> void:
 	_add(b)
 	var num := 1
 	for o in options:
-		if o.kind in ["go", "help", "rest", "mini", "night", "move"]:
+		if o.kind in ["go", "help", "rest", "mini", "night", "move", "item", "diary"]:
 			o.num = num
 			num += 1
 
@@ -484,13 +544,37 @@ func _on_pressed(o: Control) -> void:
 		"help": care.emit("help")
 		"rest": care.emit("rest")
 		"mini": minigame.emit()
-		"night": night.emit()
+		"night":
+			night_at.emit(o.key)
+			night.emit()
+		"item": _talk(o)
+		"diary": diary_open.emit()
 		"move": go_to(o.key)
 		"back": back.emit()
 		"list": list_view.emit()
 		"wear":
 			var all: Array = [""] + (ctx.get("outfits", []) as Array)
 			outfit.emit(String(all[(all.find(String(ctx.get("outfit", ""))) + 1) % all.size()]))
+
+
+func _talk(o: Control) -> void:
+	var it: Dictionary = ctx.get("items", {}).get(o.key, {})
+	if it.is_empty():
+		return
+	card.fade()
+	var tc := Talk.new()
+	tc.setup(it.get("steps", []), String(ctx.get("name", "")), String(ctx.get("player", "You")), String(it.get("name", "")), fonts, fscale, reduced)
+	tc.mood.connect(func(m): figure.set_mood(m))
+	tc.finished.connect(func():
+		figure.set_mood("neutral")
+		var seen: Array = ctx.get("seen", [])
+		if not seen.has(o.key):
+			seen.append(o.key)
+		ctx["seen"] = seen
+		o.note = "heard"
+		o.queue_redraw()
+		talked.emit(o.key))
+	add_child(tc)
 
 
 ## Walk to another of their places: the page is built again around it.

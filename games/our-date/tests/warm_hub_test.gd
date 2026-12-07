@@ -80,18 +80,22 @@ func _process(_d: float) -> bool:
 			for o in hub.options:
 				if o.kind == "go":
 					gos += 1
-			check(gos == main.D.PLACE_ORDER.size(), "clem: one option per place (%d)" % gos)
+			check(gos == main.D.PLACE_ORDER.size() + 2, "clem: one option per place, plus her seaside spot and hot spring (%d)" % gos)
 			for k in ["move", "back", "list"]:
 				check(_opt(hub, k) != null, "clem: has %s" % k)
 			var nums: Array = []
 			var moves := 0
+			var items := 0
 			for o in hub.options:
 				if o.num > 0:
 					nums.append(o.num)
 				if o.kind == "move":
 					moves += 1
+				if o.kind == "item":
+					items += 1
 			check(moves == 2, "clem: the together place has a way to each of the other two (%d)" % moves)
-			check(nums.size() == gos + moves and nums.max() <= 9, "clem: numbered 1..%d" % nums.size())
+			check(items == 1, "clem: one thing of hers to ask about in each place (%d)" % items)
+			check(nums.size() == gos + moves + items and nums.max() == nums.size(), "clem: numbered 1..%d" % nums.size())
 			# her life place holds help and the game; her rest place holds rest and the night
 			hub.go_to("life")
 			check(_opt(hub, "help") != null and _opt(hub, "mini") != null and _opt(hub, "go") == null, "clem: her life place has help and the game")
@@ -228,7 +232,7 @@ func _layout() -> void:
 					for o in hub.options:
 						var r := Rect2(o.position, o.size)
 						check(screen.encloses(r), "%s x%.2f: %s '%s' on screen %s" % [id, sc, o.kind, o.title, r])
-						if o.kind in ["go", "help", "rest", "mini", "night"]:
+						if o.kind in ["go", "help", "rest", "mini", "night", "item", "diary"]:
 							check(not r.grow(-4).intersects(head), "%s x%.2f: %s '%s' clear of the face" % [id, sc, o.kind, o.title])
 							var want: Vector2 = o.wanted()
 							check(want.x <= r.size.x + 1.0 or o.size_main <= 14, "%s x%.2f: '%s' fits (%d < %d)" % [id, sc, o.title, int(r.size.x), int(want.x)])

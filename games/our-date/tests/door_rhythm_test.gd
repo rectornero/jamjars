@@ -20,8 +20,9 @@ func check(ok: bool, what: String) -> void:
 		print("FAIL ", what)
 
 
-func _make(id: String, full: float, reduced := false) -> Control:
+func _make(id: String, full: float, reduced := false, place := "rest") -> Control:
 	var d: Control = DN.new()
+	d.place = place
 	d.who_id = id
 	d.who = id.capitalize()
 	d.night_no = 1
@@ -80,6 +81,33 @@ func _initialize() -> void:
 	var r := _make("clem", 0.9, true)
 	check(r.t == 2.0, "reduced motion still starts past the opening line")
 	r.queue_free()
+	# the night in any of their places (Nero 22:38-22:39): a cover of its own, the place's particles AND the hearts
+	var NP = load("res://scripts/warm/night_places.gd")
+	for id in NP.NIGHT:
+		for pl in NP.PLACES:
+			var v: Dictionary = NP.of(id, pl)
+			check(String(v.cover) in ["door", "cloth", "shutter", "steam", "water"], "%s/%s: a known cover" % [id, pl])
+			check(String(v.open) != "", "%s/%s: an opening line" % [id, pl])
+			var d := _make(id, 0.7, false, pl)
+			check(d._v.get("cover") == v.cover, "%s/%s: the night uses its place" % [id, pl])
+			d.t = float(d._plan[0].a) + 0.5
+			d._puff(12)
+			check(d._hearts.size() == 12, "%s/%s: hearts always come" % [id, pl])
+			if String(v.bits) != "":
+				check(d._bits.size() > 0, "%s/%s: its own particles come too, on top of the hearts" % [id, pl])
+			var below := 0
+			for h in d._hearts:
+				if (h.p as Vector2).x > DN.DOOR.position.x - 10 and (h.p as Vector2).x < DN.DOOR.end.x + 10:
+					below += 1
+			check(below >= 6, "%s/%s: hearts come from where they are" % [id, pl])
+			d.t = 0.0
+			check(_run(d) < 3000, "%s/%s: ends by itself" % [id, pl])
+	check(NP.of("aria", "rest").sign == ["DO NOT", "DISTURB"], "Aria's rest is the original door")
+	check(NP.of("mara", "springs").cover == "water", "Mara's springs night is behind the waterfall")
+	var rd := _make("delia", 0.8, true, "springs")
+	rd._puff(10)
+	check(rd._bits.is_empty() and rd._hearts.size() == 10, "reduced motion: hearts only, no extra particles")
+	rd.queue_free()
 	if not shots:
 		print("door_rhythm_test: ", "PASS" if fails == 0 else "FAIL %d" % fails)
 		quit(fails)
@@ -95,6 +123,22 @@ func _initialize() -> void:
 		queue.append(func(): root.get_viewport().get_texture().get_image().save_png("/tmp/door_%s_beat.png" % id); cur.t = float(cur._plan[0].b) + DN.LULL * 0.62; cur._beat = 0.0; cur.queue_redraw())
 		queue.append(func(): root.get_viewport().get_texture().get_image().save_png("/tmp/door_%s_lull.png" % id); cur.t = cur._end_beat + DN.WHITE * 0.6; cur.queue_redraw())
 		queue.append(func(): root.get_viewport().get_texture().get_image().save_png("/tmp/door_%s_white.png" % id); cur.queue_free())
+	for pair in [["aria", "seaside"], ["mara", "springs"], ["delia", "springs"], ["clem", "life"], ["charlotte", "seaside"], ["matilda", "rest"]]:
+		queue.append(func():
+			cur = _make(pair[0], 0.85, false, pair[1])
+			cur.set_process(false)
+			cur.t = float(cur._plan[0].a) + 1.4
+			cur._beat = 1.0
+			cur._puff(16)
+			for i in 6:
+				for b in cur._bits:
+					b.p += b.v * 0.08
+					b.age += 0.08
+				for h in cur._hearts:
+					h.p += h.v * 0.08
+					h.age += 0.08
+			cur.queue_redraw())
+		queue.append(func(): root.get_viewport().get_texture().get_image().save_png("/tmp/night_%s_%s.png" % pair); cur.queue_free())
 
 
 func _process(_d: float) -> bool:
