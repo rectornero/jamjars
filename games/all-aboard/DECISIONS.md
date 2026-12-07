@@ -1,0 +1,62 @@
+# Contrary Quest: All Aboard: decision log
+
+Every call, newest at the bottom of its section. **Nero** = final; *provisional* = Claude's call (Claude Opus 5.5, thread "Invent and prototype a Contrary Quest JJ", 7 Dec 2026), open to veto. Claude's mistakes are recorded as Claude's.
+
+## Brief
+
+- **Nero, 7 Dec 15:21:** build two extra Jam Jars "on your own, based on my choice style"; prioritise "Contrary Quest" titles; reuse as much art as possible; license-check everything; every JJ follows the template with a gacha.
+- **Coordinator brief:** this jar is extra one: a "Contrary Quest: ..." title in the Starchasers world, a genre none of Nero's seven use (shooter, bonding talk, dating, quest matching, walking mystery, puzzle, cat), playable before 19:00 Rome.
+
+## Pitch and genre
+
+- *provisional:* **Reverse tower defence.** The Creep's gold-shined fauna charge the Contrary; the crew take the shine off; a creature with no shine left is calm and moves in. Nobody is ever defeated. Why: the Starchasers arc already turns every boss into a friend who moves into the ship (Chronicle: "A home for the beaten"); a tower defence is a genre none of the seven use; the inversion ("defend the ship by letting everyone in") is the Contrary joke in Nero's style.
+- *provisional:* Title **"Contrary Quest: All Aboard"**. Checked: "All Aboard! The Twilight Train" and "All About All Aboard" exist on Steam, so the store name always keeps the "Contrary Quest:" prefix. A web search found no befriend-the-enemies tower defence with this shape (close ideas: a heal-the-enemy TD jam entry, a bribe-the-goblins TD). Search done 7 Dec 15:24.
+- *provisional:* Hook: "A tower defence where nobody gets defeated."
+
+## Canon (from rectornero/starchasers README and the Chronicle II codex)
+
+- Weary Reach, its three maps (The Landing, The Mossway, The Drained Hollow), its fauna (slime, moth, armadillo, eel, goat, jelly), the Stamina Leech at the end of the Hollow, Charlotte casting from nothing so the Leech can't drain her, Nero sitting down with the Leech and offering it the engine room, Laura's Round Numbers, Zephir rewinding, Aria's heart lantern, Lucene the diligent apprentice who makes Charlotte stronger, the black guide cat walking ahead. All used as written.
+- *provisional, apocrypha:* ordinary fauna moving into the ship. In canon only bosses move in; a win "calms the nest for good". This jar lets everyone in; it stays a spin-off joke and never feeds back into Starchasers canon.
+- *provisional:* the crew's tower abilities are new mechanics drawn from canon traits, not canon skills.
+- Jimmy and Jesse (bootleg summoners, an Office proposal in the Chronicle) run the stall. They have no art, so the stall uses the Starchasers dock painting.
+- No Dimwick art (REUSABLE-ART row 16).
+
+## Core loop
+
+- *provisional:* **Each crew member is unique and hired once** (6 towers in all), upgraded twice ("Lazy", "Mildly bothered", "Actually trying"), and can be moved (they stroll, inactive up to 3 s). Why: the crew are people, not turrets, and few towers make placement the puzzle.
+- *provisional:* Crew carry over between maps, sitting on the bench; placing them again is free.
+- *provisional:* Arriving still shining = **Mess** (1 per 25 shine left, the Leech fills it). 20 Mess and Laura closes the doors: the run ends, nobody hurt.
+- *provisional:* Waves are called by the player (Space). No clock anywhere. Speed 1x/2x and pause.
+- *provisional:* Crew: Nero (slow, big, stops the creature, naps to charge up to double), Laura (rounds shine down to the next tidy number, capped, ignores armour), Charlotte (steady flame beam, immune to the Leech's drain, x1.5 with Lucene close), Zephir (rewinds a creature along the route, twice each, goats refuse), Aria (slowing aura, moths slowed more), Lucene (small fast hits, +20/30/40% speed to crew within 150 px).
+- *provisional:* Fauna traits: slime sits down every few steps, moth fast, armadillo halves everyone but Laura, eel very fast, goat sturdy and stubborn, jelly glows back when left alone. Leech drains crew within 200 px to half speed (not Charlotte), rewind a third, Nero's stop 40%.
+- *provisional:* Three maps, 11 waves: Landing 4, Mossway 4, Hollow 3 with the Leech in the last.
+- *provisional:* Difficulty "shifts": Calm Seas (x0.75 shine), Standard Shift, Double Shift (x1.2).
+- *provisional:* Verdicts: ALL ABOARD (everyone, including the Leech), FULL HOUSE (90%+), ROOM TO SPARE (60%+), DOORS CLOSED.
+- *provisional:* Ending: two story CGs from Starchasers (sit_with_leech, leech_engine) with the Chronicle's line ("It wanted to be full. Just once." / "Honestly, same.").
+
+## Balance (sim bot, tests/sim.gd)
+
+- First pass was far too easy (bot 100%, 99% aboard on every shift). Cut favours per calm about in half, wave bonus 15 + 3 per wave, creatures shine 11% more each wave, Leech 2,000 shine, start 150 favours, Double Shift x1.2.
+- Result (8 runs each): Calm 100% cleared; Standard 87% cleared, 97% aboard; Double Shift 0% cleared for the bot, 82% aboard. The bot places greedily by route coverage; a thoughtful player should beat Double Shift.
+- **Claude's mistake (fixed):** a Leech barging in set the run to lost and then, the same tick, the empty field marked the wave and run as won. Fixed by stopping the tick once the doors close.
+
+## Free gacha (from the kit)
+
+- *provisional:* **Jimmy and Jesse's Rate-Up Stall**, banner "Totally Real Rate-Up". 12 hats (6 common, 3 rare, 2 epic, 1 legend) that every guest who moves in wears; pick one on the title ("Welcome hat"). Cosmetic only, odds printed, Take directly, Open the greenhouse, no pity, dupes only count (kit rules).
+- *provisional:* Pull resource **Thank-you Notes**: one per eight creatures who moved in, +5 if the Leech moved in, per finished run only (sim: about 26 a Standard run). 1 note or 1 Lumen a pull.
+- Lines: "Jesse, the odds are printed. We have to print them now." / Legend: "That one was real?" "They're all real, Jimmy. That's the joke."
+
+## Scope (JJ rule)
+
+- **Nero, 7 Dec 12:26:** focused scope; extend only if the jar succeeds.
+- Cut for now: a fourth map, Alfred's party as extra crew, crew talks between maps, a hat preview on the stall cards, a painted stall banner with Jimmy and Jesse, endless mode, gamepad.
+
+## Conduct gate
+
+- [x] No timers, countdowns, energy, daily rewards, streaks or growth while away (waves are called by the player)
+- [x] No money on chance; nothing sold; Lumens only spent, never granted
+- [x] Odds printed; Take and Open the greenhouse work; pulled items untradeable (kit)
+- [x] Text size, reduce motion, high contrast, volume and music honoured; rarity shown by shape and word (kit)
+- [x] DECISIONS, LICENSES and DEVLOG written; kit synced with tools/sync_kit.py
+- [x] Scope focused
+- [ ] Hosting: not decided (itch.io or Cloudflare Pages)
