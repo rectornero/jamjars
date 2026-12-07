@@ -5,3 +5,4 @@
 - 2026-12-07 15:53 UTC, v0.4: red hurt flash (off with reduce motion), STAR CAUGHT banner when a boss falls.
 - 2026-12-07 15:52 UTC, v0.5: the Megistus flagship boss is now its own drawing: black and gold hull, three crowns, gun decks, shield arc, commander aboard.
 - 2026-12-07 16:31 UTC, v0.6: fifth stage The Long Way Home with the Tally Engine, sleeping stars to wake, two new gear (Spare Biscuit, Pocket Star), kill shockwaves and boss chain explosions.
+- 2026-12-07 16:33 UTC: HOME AGAIN ending card after the fifth stage; sleeping-star screenshot hook in tests/shot.gd (SS_NAP=1).

@@ -520,8 +520,14 @@ func _result(r: Dictionary, new_gear: Array) -> void:
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
 	var st: Dictionary = D.STAGES[r.stage]
-	var stamp := "STAR CAUGHT" if r.cleared else ("HEADED HOME" if r.retreated else "ADRIFT")
+	var home: bool = r.cleared and int(r.stage) == D.STAGES.size() - 1
+	var stamp := ("HOME AGAIN" if home else "STAR CAUGHT") if r.cleared else ("HEADED HOME" if r.retreated else "ADRIFT")
 	v.add_child(_lbl(stamp, 54, GOLD if r.cleared else Color("#ff9a9a"), true))
+	if home:
+		var hl := _lbl("The Contrary ties up at Sonnet's harbour. Aria counts heads, Laura counts Terasparks, Zephir is already asleep. Every stage stays open: fly any of them again, in any ship.", 16, GOLD)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.custom_minimum_size = Vector2(760, 0)
+		v.add_child(hl)
 	v.add_child(_lbl("%s · %s · %s" % [st.name, D.SHIPS[r.ship].name, D.PILOTS[pid].name], 18, PAPER))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)

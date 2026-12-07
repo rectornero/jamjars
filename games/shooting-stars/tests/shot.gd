@@ -56,6 +56,10 @@ func _run() -> void:
 	main.sortie.bot = true
 	await _wait(6.0)
 	await _snap("sortie_a")
+	if OS.get_environment("SS_NAP") != "":
+		main.sortie.t = float(main.sortie.stage.len) * 0.45
+		await _wait(3.5)
+		await _snap("sortie_nap")
 	main.sortie.charge = 100.0
 	main.sortie._special()
 	await _wait(0.35)

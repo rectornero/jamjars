@@ -7,7 +7,7 @@ func _initialize() -> void:
 	_run()
 func _run() -> void:
 	await create_timer(0.3).timeout
-	main.sel.stage = 0
+	main.sel.stage = int(OS.get_environment("SS_STAGE") if OS.get_environment("SS_STAGE") != "" else "0")
 	main._launch()
 	await create_timer(1.0).timeout
 	main.sortie.sparks = 42
