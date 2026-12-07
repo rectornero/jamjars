@@ -59,6 +59,13 @@ func _run() -> void:
 	main.sortie.bot = true
 	await _wait(6.0)
 	await _snap("sortie_a")
+	main.sortie.bot = false
+	main.sortie.pw = {"hot_barrels": 1}
+	main.sortie._offer_cards()
+	await _wait(0.4)
+	await _snap("cards")
+	main.sortie._take(main.sortie.offer[0])
+	main.sortie.bot = true
 	if OS.get_environment("SS_NAP") != "":
 		main.sortie.t = float(main.sortie.stage.len) * 0.45
 		await _wait(3.5)

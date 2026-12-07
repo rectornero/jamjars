@@ -5,6 +5,7 @@ extends Node2D
 signal finished(result: Dictionary)
 
 const D := preload("res://scripts/data.gd")
+const C := preload("res://scripts/cards.gd")
 const Art := preload("res://scripts/ship_art.gd")
 const W := 1280.0
 const H := 720.0
@@ -71,7 +72,26 @@ var trail_t := 0.0
 var endless := false
 var next_boss_t := 0.0
 var bosses_down := 0
-const ENDLESS_BOSSES := ["puffer", "forge_vault", "flagship", "leech", "meter"]
+const ENDLESS_BOSSES := ["leviathan", "puffer", "forge_vault", "flagship", "leech", "meter"]
+# Power-up cards
+var pw := {}               # card id -> stacks
+var picks := 0
+var next_pick := 8
+var picking := false
+var offer: Array = []
+var pick_sel := 0
+var volley := 0
+var glow_t := 0.0
+var wrench_uses := 0
+var card_rects: Array = []
+
+
+func _pw(id: String) -> int:
+	return int(pw.get(id, 0))
+
+
+func _nspd() -> float:
+	return (0.85 if gear.has("nap_cushion") else 1.0) * (0.9 if _pw("feather_pillow") > 0 else 1.0)
 var spawn_cd := 1.2
 var sparks := 0
 var sparks_lost := 0
@@ -110,7 +130,7 @@ func _ready() -> void:
 	max_hull = int(ship.hull) + (1 if gear.has("heart_lantern") else 0) + (2 if gentle else 0)
 	hull = max_hull
 	gold_shield = 1 if gear.has("gold_contract") else 0
-	for n in ["moth", "jelly", "drip", "eel", "armadillo", "puffer", "forge_vault", "leech", "megi_commander", "meter", "sleeping_star"]:
+	for n in ["moth", "jelly", "drip", "eel", "armadillo", "puffer", "forge_vault", "leech", "megi_commander", "meter", "sleeping_star", "slime", "seal", "hermit", "goat", "nest", "thief", "mawgistus", "megi_dog", "skate", "angler", "bell_beetle", "swarmling", "leviathan"]:
 		var path := "res://assets/enemies/%s.png" % n
 		if ResourceLoader.exists(path):
 			tex[n] = load(path)
@@ -144,6 +164,10 @@ func _sfx(n: String) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if done:
 		return
+	if picking:
+		_pick_input(e)
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P):
 		paused = not paused
 		get_viewport().set_input_as_handled()
@@ -171,6 +195,9 @@ func _is_special(e: InputEvent) -> bool:
 func _process(dt: float) -> void:
 	if done or paused:
 		return
+	if picking:
+		queue_redraw()
+		return
 	dt = minf(dt, 1.0 / 30.0)
 	t += dt
 	banner_t -= dt
@@ -193,6 +220,9 @@ func _process(dt: float) -> void:
 	_update_zones(dt)
 	_update_naps(dt)
 	_timers(dt)
+	_card_timers(dt)
+	if not picking and kills >= next_pick and boss_dead_t < 0.0 and hull > 0:
+		_offer_cards()
 	if boss_dead_t >= 0.0 and t - boss_dead_t > 2.2:
 		_end(true)
 	queue_redraw()
@@ -209,7 +239,7 @@ func _move_player(dt: float) -> void:
 		if Input.is_key_pressed(KEY_W): v.y -= 1
 		if Input.is_key_pressed(KEY_S): v.y += 1
 		v = v.limit_length(1.0)
-	var spd := 430.0 * float(ship.speed)
+	var spd := 430.0 * float(ship.speed) * (1.0 + 0.12 * _pw("thrusters")) * (1.2 if _pw("slipstream") > 0 else 1.0)
 	if charge_t > 0.0:
 		v = Vector2(1, v.y * 0.3)
 		spd *= 2.4
@@ -256,7 +286,9 @@ func _timers(dt: float) -> void:
 	cutin_t = maxf(0.0, cutin_t - dt)
 	orbit_a += dt * 3.0
 	no_hit_t += dt
-	if gear.has("big_wrench") and not wrench_used and no_hit_t > 12.0 and hull < max_hull:
+	if gear.has("big_wrench") and wrench_uses < (2 if _pw("bigger_wrench") > 0 else 1) and no_hit_t > 12.0 and hull < max_hull:
+		wrench_uses += 1
+		no_hit_t = 0.0
 		hull += 1
 		wrench_used = true
 		_float(pos + Vector2(0, -40), "+1 hull (Mara's wrench)", Color("#a6ff7a"))
@@ -275,47 +307,54 @@ func BOSS_PATTERN(f: Dictionary) -> String:
 # ---------------------------------------------------------------- player weapons
 
 func _rate_mult() -> float:
-	return 1.15 if gear.has("spare_match") else 1.0
+	return (1.15 if gear.has("spare_match") else 1.0) * (1.0 + 0.15 * _pw("hot_barrels")) * (1.1 if _pw("matchbook") > 0 else 1.0)
 
 
 func _fire(dt: float) -> void:
 	fire_cd -= dt
 	var rate: float = wpn.rate * _rate_mult()
 	if wpn.kind == "rampup":
-		ramp = minf(1.0, ramp + dt / 6.0)
+		ramp = minf(1.0, ramp + dt / (3.0 if _pw("warm") > 0 else 6.0))
 		rate = lerpf(wpn.rate, wpn.max_rate, ramp) * _rate_mult()
 	if fire_cd > 0.0:
 		return
 	fire_cd = 1.0 / rate
-	var dmg: float = wpn.dmg
+	var dmg: float = wpn.dmg * (1.0 + 0.2 * _pw("heavy_rounds"))
 	var spd: float = wpn.spd
-	var pierce := 1 if gear.has("form_7b") else 0
+	var pierce := (1 if gear.has("form_7b") else 0) + _pw("tips") + _pw("form_7c")
+	volley += 1
 	var nose := pos + Vector2(46, 0)
 	match wpn.kind:
 		"straight", "rampup":
-			var n: int = wpn.n
+			var n: int = int(wpn.n) + _pw("tracer") + _pw("tracer_r")
 			for i in n:
 				var oy := (i - (n - 1) / 2.0) * 16.0
 				_shot(nose + Vector2(0, oy), Vector2(spd, 0), dmg, pierce)
 		"spread":
-			var n2: int = wpn.n
+			var n2: int = int(wpn.n) + 2 * _pw("fan")
 			for i in n2:
 				var a: float = (i - (n2 - 1) / 2.0) * float(wpn.arc) / maxf(1.0, (n2 - 1) / 2.0) * 0.5
 				_shot(nose, Vector2(spd, 0).rotated(a), dmg, pierce)
 		"pierce":
-			_shot(nose, Vector2(spd, 0), dmg, 99, Color("#f4ead8"), 5.0)
+			if _pw("twin_lance") > 0:
+				_shot(nose + Vector2(0, -12), Vector2(spd, 0), dmg, 99, Color("#f4ead8"), 5.0)
+				_shot(nose + Vector2(0, 12), Vector2(spd, 0), dmg, 99, Color("#f4ead8"), 5.0)
+			else:
+				_shot(nose, Vector2(spd, 0), dmg, 99, Color("#f4ead8"), 5.0)
 		"wave":
-			for i in int(wpn.n):
+			var nw: int = int(wpn.n) + _pw("harmony")
+			for i in nw:
 				var b := _shot(nose, Vector2(spd, 0), dmg, pierce, Color("#ffb38a"))
-				b["wave"] = {"y": nose.y, "amp": wpn.amp, "ph": PI * i}
+				b["wave"] = {"y": nose.y, "amp": float(wpn.amp) * pow(1.4, _pw("harmony")), "ph": TAU * i / float(nw)}
 		"homing":
-			for i in int(wpn.n):
-				var a2 := (i - (int(wpn.n) - 1) / 2.0) * 0.5
+			var nh: int = int(wpn.n) + _pw("noses")
+			for i in nh:
+				var a2 := (i - (nh - 1) / 2.0) * 0.5
 				var b2 := _shot(nose, Vector2(spd, 0).rotated(a2), dmg, pierce, Color("#ffe3a3"), 6.0)
 				b2["home"] = true
 		"bomb":
 			var b3 := _shot(nose, Vector2(spd, -60), dmg * 0.5, 0, Color("#b58a5a"), 9.0)
-			b3["frag"] = int(wpn.frag)
+			b3["frag"] = int(wpn.frag) + 3 * _pw("parcels")
 			b3["fuse"] = 0.45
 		"jackpot":
 			var roll := rng.randi_range(1, 100)
@@ -326,6 +365,8 @@ func _fire(dt: float) -> void:
 				if roll <= acc:
 					mult = float(row[0])
 					break
+			if mult == 0.0 and _pw("dice") > 0:
+				mult = 1.0
 			var col := Color("#888888") if mult == 0.0 else (Color("#ff7ad9") if mult >= 5.0 else Color("#a6ff7a"))
 			var b4 := _shot(nose, Vector2(spd, 0), dmg * mult, pierce, col, 4.0 + mult * 2.0)
 			if mult >= 5.0:
@@ -334,7 +375,17 @@ func _fire(dt: float) -> void:
 			_shot(nose, Vector2(spd, 0), dmg, pierce)
 			for i in 2:
 				var ep := pos + Vector2(cos(orbit_a + PI * i), sin(orbit_a + PI * i)) * 56.0
-				_shot(ep + Vector2(16, 0), Vector2(spd, 0), dmg, pierce, Color("#ffd36b"))
+				var eb := _shot(ep + Vector2(16, 0), Vector2(spd, 0), dmg, pierce, Color("#ffd36b"))
+				if _pw("escort_eyes") > 0:
+					eb["home"] = true
+	# Card guns.
+	for i in _pw("side_gun"):
+		_shot(pos + Vector2(24, -26 if i == 0 else 26), Vector2(900, 0), wpn.dmg * 0.5 * (1.0 + 0.2 * _pw("heavy_rounds")), pierce, Color("#a6ff7a"), 3.0)
+	if _pw("rear_gun") > 0:
+		_shot(pos + Vector2(-40, 0), Vector2(-800, 0), wpn.dmg * 0.6, pierce, Color("#a6ff7a"), 3.5)
+	if _pw("triplicate") > 0 and volley % 3 == 0:
+		var hs := _shot(nose, Vector2(spd * 0.7, -60), 1.5 * _pw("triplicate"), 0, Color("#8fd3ff"), 6.0)
+		hs["home"] = true
 	if rng.randf() < 0.25:
 		_sfx("shot")
 
@@ -370,14 +421,26 @@ func _special() -> void:
 				best.ally_t = 10.0
 				best.shoot_t = 0.3
 				_float(best.p, "Friend!", Color("#a6ff7a"))
+			if _pw("more_friends") > 0:
+				var best2 = null
+				var bd2 := 1e9
+				for f in foes:
+					if not f.boss and not f.ally:
+						var d2: float = f.p.distance_to(pos)
+						if d2 < bd2:
+							bd2 = d2; best2 = f
+				if best2 != null:
+					best2.ally = true; best2.ally_t = 10.0; best2.shoot_t = 0.5; best2["slot"] = Vector2(70, 70)
+					_float(best2.p, "Friend!", Color("#a6ff7a"))
 		"laura":
-			audit_t = 6.0
+			audit_t = 6.0 + 3.0 * _pw("compound")
 		"charlotte":
+			var fr := 280.0 * (1.0 + 0.4 * _pw("bigger_fire"))
 			for f in foes:
-				if f.p.distance_to(pos) < 280:
+				if f.p.distance_to(pos) < fr:
 					_damage(f, 28.0 if not f.boss else 18.0)
 			for b in bullets:
-				if b.enemy and b.p.distance_to(pos) < 300:
+				if b.enemy and b.p.distance_to(pos) < fr + 20.0:
 					b.life = 0.0
 			for i in 40:
 				_part(pos, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(120, 420), Color("#ff9a3c"), 0.6, 6.0)
@@ -387,34 +450,37 @@ func _special() -> void:
 				var h0: Dictionary = history[0]
 				pos = h0.p
 				hull = maxi(hull, int(h0.h))
+			if _pw("spare_seconds") > 0:
+				hull = mini(max_hull, hull + 1)
 			for b in bullets:
 				if b.enemy: b.life = 0.0
 			invuln = 1.0
 		"aria":
 			hull = mini(max_hull, hull + 1)
-			shield = 1
+			shield = 2 if _pw("second_cup") > 0 else 1
 		"mara":
-			charge_t = 1.1
-			invuln = maxf(invuln, 1.2)
+			charge_t = 2.2 if _pw("longer_charge") > 0 else 1.1
+			invuln = maxf(invuln, charge_t + 0.1)
 		"matilda":
 			for b in bullets:
 				if b.enemy:
 					b.enemy = false
 					b.v = Vector2(absf(b.v.x) + 300.0, b.v.y * 0.3)
-					b.dmg = 2.0
+					b.dmg = 2.0 * (1.0 + _pw("deep_pockets"))
 					b.col = Color("#a6ff7a")
 					b.hit = []
 					b.pierce = 0
 		"lucene":
-			for i in 12:
-				var b := _shot(pos, Vector2.from_angle(i * TAU / 12.0) * 420.0, 2.5, 0, Color("#ffe3a3"), 7.0)
+			var nn := 12 + 6 * _pw("encore")
+			for i in nn:
+				var b := _shot(pos, Vector2.from_angle(i * TAU / float(nn)) * 420.0, 2.5, 0, Color("#ffe3a3"), 7.0)
 				b["home"] = true
 				b.life = 4.0
 		"wilhelm":
-			wall_t = 5.0
-			invuln = maxf(invuln, 5.0)
+			wall_t = 5.0 + 2.0 * _pw("thicker_wall")
+			invuln = maxf(invuln, wall_t)
 		"martin":
-			hull = mini(max_hull, hull + 2)
+			hull = mini(max_hull, hull + 2 + _pw("second_biscuit"))
 			biscuit_t = 2.0
 
 
@@ -445,8 +511,24 @@ func _spawn(dt: float) -> void:
 		"jelly", "puffer_s":
 			for i in 2:
 				_foe(kind, Vector2(W + 40 + i * 90, clampf(y0 + (i * 2 - 1) * 90, TOP + 50, H - 50)))
-		"armadillo":
+		"armadillo", "slime", "goat", "nest", "angler", "bell_beetle":
 			_foe(kind, Vector2(W + 50, y0))
+		"seal", "skate":
+			for i in 2:
+				_foe(kind, Vector2(W + 50 + i * 120, clampf(y0 + (i * 2 - 1) * 80, TOP + 50, H - 50)))
+		"hermit":
+			_foe(kind, Vector2(W + 50, H - 60))
+		"swarmling":
+			for i in 6 + int(heat * 3):
+				_foe(kind, Vector2(W + 30 + i * 34, y0), {"ph": i * 0.45})
+		"megi_dog":
+			for i in 3:
+				_foe(kind, Vector2(W + 40 + i * 70, y0), {"ph": i * 0.7})
+		"mawgistus":
+			for i in 2:
+				_foe(kind, Vector2(W + 40 + i * 140, rng.randf_range(TOP + 60, H - 60)))
+		"thief":
+			_foe(kind, Vector2(W + 30, y0), {"stolen": 0})
 		"drone":
 			for i in 2:
 				_foe(kind, Vector2(W + 30 + i * 50, clampf(y0 + i * 60, TOP + 40, H - 40)), {"stolen": 0})
@@ -459,7 +541,7 @@ func _spawn(dt: float) -> void:
 
 func _foe(kind: String, p: Vector2, extra := {}) -> Dictionary:
 	var d: Dictionary = D.FOES[kind]
-	var hp: float = d.hp * (0.8 if gentle else 1.0) * (1.0 + mini(stage_idx, 3) * 0.15) * (1.0 + t / 400.0 if endless else 1.0)
+	var hp: float = d.hp * (0.8 if gentle else 1.0) * (1.0 + mini(stage_idx, 3) * 0.15) * (1.0 + t / 400.0 if endless else 1.0) * (1.0 + 0.1 * picks)
 	var f := {"kind": kind, "p": p, "y0": p.y, "hp": hp, "max": hp, "t": 0.0, "r": d.r, "boss": false, "ally": false, "ally_t": 0.0,
 		"shoot_t": rng.randf_range(0.6, 1.6), "sparks": d.sparks, "hitflash": 0.0}
 	f.merge(extra, true)
@@ -471,7 +553,7 @@ func _spawn_boss() -> void:
 	boss_on = true
 	var bk: String = stage.boss if not endless else ENDLESS_BOSSES[bosses_down % ENDLESS_BOSSES.size()]
 	var b: Dictionary = D.BOSSES[bk]
-	var hp: float = b.hp * (0.75 if gentle else 1.0) * (1.0 + 0.2 * bosses_down if endless else 1.0)
+	var hp: float = b.hp * (0.75 if gentle else 1.0) * (1.0 + 0.2 * bosses_down if endless else 1.0) * (1.0 + 0.08 * picks)
 	var f := {"kind": bk, "name": _boss_name(bk), "p": Vector2(W + 220, H * 0.55), "y0": H * 0.55, "hp": hp, "max": hp, "t": 0.0, "r": 90.0, "boss": true,
 		"ally": false, "ally_t": 0.0, "shoot_t": 2.0, "sparks": 30, "hitflash": 0.0, "summon_t": 6.0}
 	foes.append(f)
@@ -479,6 +561,12 @@ func _spawn_boss() -> void:
 	banner_t = 2.5
 	shake = maxf(shake, 6.0)
 	flash = 0.0 if reduce_motion else 0.5
+	if _pw("deflector") > 0:
+		shield = maxi(shield, _pw("deflector"))
+	if _pw("fine_print") > 0 and gear.has("gold_contract"):
+		gold_shield = maxi(gold_shield, 1)
+	if _pw("biscuit_tin") > 0:
+		charge = minf(100.0, charge + 50.0)
 	_sfx("boss")
 	if bk == "flagship":
 		_sfx("megimander")
@@ -488,7 +576,7 @@ func _spawn_boss() -> void:
 # ---------------------------------------------------------------- foes
 
 func _update_foes(dt: float) -> void:
-	var nspd := 0.85 if gear.has("nap_cushion") else 1.0
+	var nspd := _nspd()
 	for f in foes:
 		f.t += dt
 		f.hitflash = maxf(0.0, f.hitflash - dt * 6.0)
@@ -523,6 +611,24 @@ func _update_foes(dt: float) -> void:
 			"dive":
 				f.p.x -= spd * dt
 				f.p.y = move_toward(f.p.y, pos.y, 90.0 * dt)
+			"floor":
+				f.p.x -= spd * dt
+				f.p.y = H - 60.0 + sin(f.t * 4.0) * 4.0
+			"glide":
+				f.p.x -= spd * dt
+				f.p.y = f.y0 + sin(f.t * 1.3) * 120.0
+				f.p.y = clampf(f.p.y, TOP + 30, H - 30)
+			"charge":
+				if not f.has("dash"):
+					f.p.x -= spd * dt
+					f.p.y = move_toward(f.p.y, pos.y, 60.0 * dt)
+					if f.p.x < 980.0 and f.t > 1.5:
+						f["dash"] = 0.6
+						_float(f.p + Vector2(0, -50), "!", Color("#ff9a9a"), 0.6)
+				elif f.dash > 0.0:
+					f.dash -= dt
+				else:
+					f.p.x -= 560.0 * dt
 			"seek":
 				# Fly to the nearest loose Teraspark and take it for Megistus.
 				var tgt = null
@@ -555,6 +661,15 @@ func _update_foes(dt: float) -> void:
 				f.shoot_t = d.shoot * rng.randf_range(0.8, 1.3) * (1.3 if gentle else 1.0)
 				if d.get("ring", false):
 					_ring(f.p, 8, 170.0 * nspd)
+				elif d.has("spawn"):
+					for i in 2:
+						_foe(String(d.spawn), f.p + Vector2(-20, (i * 2 - 1) * 30))
+				elif d.get("up", false):
+					_fan(f.p + Vector2(0, -30), 3, 0.5, 220.0 * nspd, -PI / 2.0)
+				elif d.get("lob", false):
+					var lb: Vector2 = (pos - f.p).normalized() * 150.0 * nspd
+					_enemy_bullet(f.p, lb, Color("#ff9ad0"))
+					bullets[-1].r = 12.0
 				else:
 					_aimed(f.p, 230.0 * nspd, 1)
 		# Ram.
@@ -600,6 +715,11 @@ func _boss_step(f: Dictionary, dt: float, nspd: float) -> void:
 					var a: float = f.t * 2.2 + i * TAU / 3.0
 					_enemy_bullet(f.p, Vector2.from_angle(a) * 200.0 * nspd, Color("#c48bff"))
 				f.shoot_t = lerpf(0.28, 0.16, rage) * slow
+			"serpent":
+				# A sweeping wave of spit, then a lunge at your height.
+				var sweep: float = sin(f.t * 1.4) * 0.7
+				_fan(f.p + Vector2(-140, 20), 4 + int(rage * 3), 0.35, 230.0 * nspd, PI + sweep)
+				f.shoot_t = lerpf(0.9, 0.6, rage) * slow
 			"tally":
 				# Counts up: 1, 2, 3 aimed shots, then a ring with a gap, then again.
 				var c: int = int(f.get("count", 0)) % 4
@@ -627,8 +747,8 @@ func _aimed(p: Vector2, spd: float, n := 1) -> void:
 		_enemy_bullet(p, dir.rotated((i - (n - 1) / 2.0) * 0.18) * spd)
 
 
-func _fan(p: Vector2, n: int, arc: float, spd: float) -> void:
-	var dir := (pos - p).normalized()
+func _fan(p: Vector2, n: int, arc: float, spd: float, ang := INF) -> void:
+	var dir := (pos - p).normalized() if ang == INF else Vector2.from_angle(ang)
 	for i in n:
 		var a := (i - (n - 1) / 2.0) * arc / maxf(1.0, n - 1)
 		_enemy_bullet(p, dir.rotated(a) * spd)
@@ -648,12 +768,19 @@ func _damage(f: Dictionary, amt: float) -> void:
 		return
 	if audit_t > 0.0:
 		amt *= 2.0
+	if not f.boss and D.FOES.has(f.kind):
+		amt *= float(D.FOES[f.kind].get("armour", 1.0))
 	f.hp -= amt
 	f.hitflash = 1.0
-	charge = minf(100.0, charge + amt * (0.9 if not gear.has("colour_tabs") else 1.17) * (0.5 if f.boss else 1.0))
+	charge = minf(100.0, charge + amt * (0.9 if not gear.has("colour_tabs") else 1.17) * (0.5 if f.boss else 1.0) * (1.0 + 0.25 * _pw("spark_plugs")) * (1.2 if _pw("highlighter") > 0 else 1.0))
 	if f.hp <= 0.0:
 		kills += 1
 		var n: int = f.sparks + 2 * int(f.get("stolen", 0))
+		if _pw("lucky") > 0 and rng.randf() < 0.25 * _pw("lucky"):
+			n += 1
+		if not f.boss and D.FOES.has(f.kind) and D.FOES[f.kind].get("split", false):
+			for i in 2:
+				_foe("slimelet", f.p + Vector2(0, (i * 2 - 1) * 26), {"ph": i * PI})
 		if int(f.get("stolen", 0)) > 0:
 			_float(f.p + Vector2(0, -30), "Refund! +%d" % (2 * int(f.stolen)), Color("#ffd36b"))
 		for i in n:
@@ -700,8 +827,13 @@ func _hurt() -> void:
 	hurt_flash = 0.0 if reduce_motion else 0.5
 	no_hit_t = 0.0
 	ramp = 0.0
-	invuln = 1.4
+	invuln = 1.4 + (0.5 if _pw("slipstream") > 0 else 0.0)
 	shake = 8.0
+	if _pw("good_bones") > 0:
+		for b in bullets:
+			if b.enemy and b.p.distance_to(pos) < 220.0:
+				b.life = 0.0
+		rings.append({"p": pos, "t": 0.0, "max": 220.0, "life": 0.5, "col": Color("#c9a6ff")})
 	_sfx("hurt")
 	if hull <= 0:
 		_end(false)
@@ -710,7 +842,7 @@ func _hurt() -> void:
 # ---------------------------------------------------------------- bullets, pickups, zones, particles
 
 func _update_bullets(dt: float) -> void:
-	var nspd := 0.85 if gear.has("nap_cushion") else 1.0
+	var nspd := _nspd()
 	for b in bullets:
 		b.life -= dt
 		if b.has("fuse"):
@@ -774,7 +906,7 @@ func _nearest_foe(p: Vector2):
 
 
 func _update_pickups(dt: float) -> void:
-	var reach := 150.0 * (2.0 if gear.has("vault_keys") else 1.0)
+	var reach := 150.0 * (2.0 if gear.has("vault_keys") else 1.0) * (1.0 + 0.6 * _pw("magnet")) * (1.8 if _pw("skeleton_key") > 0 else 1.0)
 	for k in pickups:
 		k.t += dt
 		var d: float = k.p.distance_to(pos)
@@ -832,7 +964,84 @@ func _update_parts(dt: float) -> void:
 	floaters = floaters.filter(func(x): return x.life > 0.0)
 
 
+func _offer_cards() -> void:
+	offer = C.offer(pw, String(wpn.kind), String(ship.faction), pilot_id, gear, rng)
+	if offer.is_empty():
+		next_pick = kills + 999
+		return
+	if bot:
+		_take(offer[0])
+		return
+	picking = true
+	pick_sel = 0
+	_sfx("spark")
+
+
+func _take(id: String) -> void:
+	pw[id] = _pw(id) + 1
+	picks += 1
+	next_pick = kills + 12 + 6 * picks
+	picking = false
+	offer = []
+	match id:
+		"patch", "spare_wick":
+			max_hull += 1
+			hull = mini(max_hull, hull + 1)
+		"deflector":
+			shield += 1
+		"gold_plating":
+			gold_shield += 1
+		"knock_off":
+			var others := pw.keys().filter(func(k): return k != "knock_off" and _pw(k) < int(C.CARDS[k].max))
+			if not others.is_empty():
+				var cp: String = others[rng.randi() % others.size()]
+				_float(pos + Vector2(0, -70), "Knock-off of %s!" % C.CARDS[cp].name, Color("#ff7ad9"), 2.0)
+				pw[cp] = _pw(cp) + 1
+				if cp in ["patch", "spare_wick"]:
+					max_hull += 1; hull = mini(max_hull, hull + 1)
+				elif cp == "deflector":
+					shield += 1
+				elif cp == "gold_plating":
+					gold_shield += 1
+	_float(pos + Vector2(0, -50), C.CARDS[id].name + "!", Color("#ffe3a3"), 1.6)
+	invuln = maxf(invuln, 1.0)
+	queue_redraw()
+
+
+func _pick_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode in [KEY_1, KEY_KP_1]: pick_sel = 0; _take(offer[0]); return
+		if e.keycode in [KEY_2, KEY_KP_2] and offer.size() > 1: pick_sel = 1; _take(offer[1]); return
+		if e.keycode in [KEY_3, KEY_KP_3] and offer.size() > 2: pick_sel = 2; _take(offer[2]); return
+	if e.is_action_pressed("ui_left") or (e is InputEventKey and e.pressed and e.keycode == KEY_A):
+		pick_sel = (pick_sel + offer.size() - 1) % offer.size(); queue_redraw(); return
+	if e.is_action_pressed("ui_right") or (e is InputEventKey and e.pressed and e.keycode == KEY_D):
+		pick_sel = (pick_sel + 1) % offer.size(); queue_redraw(); return
+	if e.is_action_pressed("ui_accept") or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A):
+		_take(offer[pick_sel]); return
+	if e is InputEventMouseMotion:
+		for i in card_rects.size():
+			if card_rects[i].has_point(e.position) and pick_sel != i:
+				pick_sel = i; queue_redraw()
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		for i in card_rects.size():
+			if card_rects[i].has_point(e.position):
+				_take(offer[i]); return
+
+
+func _card_timers(dt: float) -> void:
+	if _pw("lantern_glow") > 0:
+		glow_t -= dt
+		if glow_t <= 0.0:
+			glow_t = 0.25
+			for f in foes:
+				if not f.ally and f.hp > 0.0 and f.p.distance_to(pos) < 130.0:
+					_damage(f, 0.5 * _pw("lantern_glow") * (0.5 if f.boss else 1.0))
+
+
 func _boss_name(bk: String) -> String:
+	if bk == "leviathan":
+		return "The Harbour Leviathan"
 	for st in D.STAGES:
 		if st.boss == bk and not st.get("endless", false):
 			return String(st.boss_name)
@@ -856,7 +1065,7 @@ func _update_naps(dt: float) -> void:
 		n.p.x -= 70.0 * dt
 		if n.p.distance_to(pos) < 60.0:
 			n["woke"] = true
-			charge = minf(100.0, charge + 50.0)
+			charge = 100.0 if _pw("star_map") > 0 else minf(100.0, charge + 50.0)
 			for i in 6:
 				pickups.append({"p": n.p + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)), "v": Vector2(rng.randf_range(-80, 80), rng.randf_range(-120, 120)), "t": 0.0})
 			rings.append({"p": n.p, "t": 0.0, "max": 140.0, "life": 0.6, "col": Color("#fff2a8")})
@@ -884,7 +1093,7 @@ func _end(cleared: bool, retreated := false) -> void:
 		var cut := int(ceil(kept * 0.25))
 		kept -= cut
 		sparks_lost += cut
-	finished.emit({"endless": endless, "bosses": bosses_down, "cleared": cleared, "retreated": retreated, "sparks": kept, "lost": sparks_lost, "kills": kills, "hits": hits_taken,
+	finished.emit({"cards": pw.keys().map(func(k): return "%s%s" % [C.CARDS[k].name, (" x%d" % _pw(k)) if _pw(k) > 1 else ""]), "endless": endless, "bosses": bosses_down, "cleared": cleared, "retreated": retreated, "sparks": kept, "lost": sparks_lost, "kills": kills, "hits": hits_taken,
 		"time": t, "stage": stage_idx, "ship": ship_id, "pilot": pilot_id})
 
 
@@ -1020,10 +1229,60 @@ func _draw_foe(f: Dictionary) -> void:
 		k = D.BOSSES[f.kind].scale
 	elif f.kind == "puffer_s":
 		k = 0.7
+	elif D.FOES.has(f.kind):
+		k = float(D.FOES[f.kind].get("k", 1.0))
 	var sz := tx.get_size() * k
 	draw_texture_rect(tx, Rect2(f.p - sz / 2.0, sz), false, col)
 	if f.boss:
 		_boss_bar(f)
+
+
+func _draw_cards() -> void:
+	draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.01, 0.06, 0.72))
+	draw_string(title_font, Vector2(0, 118), "A SHOOTING STAR FALLS", HORIZONTAL_ALIGNMENT_CENTER, W, 42, Color("#ffe3a3"))
+	draw_string(font, Vector2(0, 152), "Catch one card. It stays with you until this sortie ends.", HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color("#f4ead8"))
+	var pn := {}
+	for k in D.PILOTS: pn[k] = String(D.PILOTS[k].name).split(",")[0]
+	var gn := {}
+	for k in D.GEAR: gn[k] = D.GEAR[k].name
+	var fn := {}
+	for k in D.FACTIONS: fn[k] = D.FACTIONS[k].name
+	card_rects = []
+	var cw := 300.0
+	var ch := 360.0
+	var gap := 40.0
+	var x0 := (W - (cw * offer.size() + gap * (offer.size() - 1))) / 2.0
+	for i in offer.size():
+		var id: String = offer[i]
+		var c: Dictionary = C.CARDS[id]
+		var tag: String = c.tag
+		var accent := Color("#c9a6ff")
+		if tag.begins_with("wpn:"): accent = Color("#8fd3ff")
+		elif tag.begins_with("fac:"): accent = D.FACTIONS[tag.substr(4)].glow
+		elif tag.begins_with("pilot:"): accent = Color("#ffd36b")
+		elif tag.begins_with("gear:"): accent = Color("#a6ff7a")
+		var sel := i == pick_sel
+		var r := Rect2(x0 + i * (cw + gap), 190 - (14 if sel else 0), cw, ch)
+		card_rects.append(r)
+		draw_rect(r, Color("#160f2a"))
+		draw_rect(r.grow(-6), Color(accent, 0.08))
+		draw_rect(r, accent if sel else Color(accent, 0.55), false, 4.0 if sel else 2.0)
+		# Emblem: a star, or the pilot's face for pilot cards.
+		var em := r.position + Vector2(cw / 2.0, 96)
+		if tag.begins_with("pilot:") and tex.has("pilot"):
+			draw_texture_rect(tex.pilot, Rect2(em - Vector2(56, 56), Vector2(112, 112)), false)
+			draw_rect(Rect2(em - Vector2(56, 56), Vector2(112, 112)), accent, false, 2.0)
+		else:
+			draw_circle(em, 54, Color(accent, 0.18))
+			Art._star(self, em, 34 + (sin(t * 3.0 + i) * 2.0 if not reduce_motion else 0.0), accent)
+		draw_string(font, r.position + Vector2(0, 186), String(C.why(id, pn, gn, fn)).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, cw, 13, accent)
+		draw_string(title_font, r.position + Vector2(0, 222), String(c.name), HORIZONTAL_ALIGNMENT_CENTER, cw, 28, Color("#f4ead8"))
+		draw_multiline_string(font, r.position + Vector2(20, 262), String(c.text), HORIZONTAL_ALIGNMENT_CENTER, cw - 40, 17, -1, Color("#f4ead8"))
+		var lvl := _pw(id)
+		if lvl > 0:
+			draw_string(font, r.position + Vector2(0, ch - 46), "You have %d. This makes %d of %d." % [lvl, lvl + 1, int(c.max)], HORIZONTAL_ALIGNMENT_CENTER, cw, 13, Color("#bfe8ff"))
+		draw_string(font, r.position + Vector2(0, ch - 18), "%d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, cw, 18, Color(accent, 0.9))
+	draw_string(font, Vector2(0, 600), "1, 2, 3 · arrows and Enter · click · pad A", HORIZONTAL_ALIGNMENT_CENTER, W, 15, Color(1, 1, 1, 0.6))
 
 
 func _boss_bar(f: Dictionary) -> void:
@@ -1052,6 +1311,12 @@ func _draw_hud() -> void:
 	for i in max_hull:
 		var c := Color("#ff7a7a") if i < hull else Color(1, 1, 1, 0.15)
 		draw_rect(Rect2(400 + i * 22, 28, 16, 16), c)
+	# Card meter: kills toward the next falling star.
+	var prev_pick := 0 if picks == 0 else next_pick - (12 + 6 * picks)
+	var kp := clampf(float(kills - prev_pick) / maxf(1.0, float(next_pick - prev_pick)), 0.0, 1.0)
+	draw_rect(Rect2(400, 47, 190, 4), Color(1, 1, 1, 0.12))
+	draw_rect(Rect2(400, 47, 190 * kp, 4), Color("#ffe3a3"))
+	draw_string(font, Vector2(450, 22), "Cards %d" % picks, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#ffe3a3"))
 	# Sparks.
 	Art._star(self, Vector2(620, 28), 10, Color("#bfe8ff"))
 	draw_string(font, Vector2(636, 35), "%d Terasparks" % sparks, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#bfe8ff"))
@@ -1089,3 +1354,8 @@ func _draw_hud() -> void:
 		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.6))
 		draw_string(title_font, Vector2(0, 320), "Paused", HORIZONTAL_ALIGNMENT_CENTER, W, 48, Color.WHITE)
 		draw_string(font, Vector2(0, 370), "Esc to fly on · R to head home (you keep the Terasparks you carry)", HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color.WHITE)
+		if not pw.is_empty():
+			var names := pw.keys().map(func(k): return "%s%s" % [C.CARDS[k].name, (" x%d" % _pw(k)) if _pw(k) > 1 else ""])
+			draw_multiline_string(font, Vector2(140, 420), "Cards this sortie: " + ", ".join(names), HORIZONTAL_ALIGNMENT_CENTER, W - 280, 16, -1, Color("#ffe3a3"))
+	if picking:
+		_draw_cards()

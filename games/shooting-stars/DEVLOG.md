@@ -13,3 +13,4 @@
 - 2026-12-07 16:42 UTC, v0.10: Megistus tithe drones steal loose Terasparks and refund double when shot.
 - 2026-12-07 16:45 UTC, v0.11: drifting Terasparks, pilot result lines, left-edge clamp.
 - 2026-12-07 16:48 UTC, v0.12: Starfall endless stage with boss rotation; hangar layout fixes.
+- 2026-12-07 17:06 UTC, v0.13: shooting star cards (47, build-weighted pick of three), 13 new enemies incl. Sonnet creatures and the Harbour Leviathan.

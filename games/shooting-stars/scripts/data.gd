@@ -132,28 +132,28 @@ const WINGMATES := [
 
 const STAGES := [
 	{"id": "harbour", "name": "Harbour Lights", "where": "Sonnet's harbour, where the Great Space Ocean starts",
-		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.55), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip"], "boss": "puffer",
+		"bg": "harbour", "veil": Color(0.08, 0.05, 0.2, 0.55), "sky": [Color("#1b1440"), Color("#3a2a6e")], "foes": ["moth", "jelly", "drip", "seal", "swarmling", "skate"], "boss": "puffer",
 		"boss_name": "The Gilded Puffer", "gear": ["spare_match", "heart_lantern"], "len": 70.0,
 		"intro": "Creep-touched fauna over the harbour. Clear the lane before the liners come in."},
 	{"id": "survey", "name": "Survey Lane", "where": "a Constellation survey lane out on the Ocean",
-		"bg": "rooftops", "veil": Color(0.03, 0.05, 0.15, 0.3), "sky": [Color("#0f2340"), Color("#1d4a6e")], "foes": ["eel", "jelly", "armadillo"], "boss": "forge_vault",
+		"bg": "rooftops", "veil": Color(0.03, 0.05, 0.15, 0.3), "sky": [Color("#0f2340"), Color("#1d4a6e")], "foes": ["eel", "jelly", "armadillo", "goat", "nest", "angler"], "boss": "forge_vault",
 		"boss_name": "The Sealed Vault", "gear": ["colour_tabs", "nap_cushion"], "len": 75.0,
 		"intro": "The forecast says forty per cent chance of Creep. The forecast is being modest."},
 	{"id": "raid", "name": "Gold on the Water", "where": "beyond the harbour, under Megistus colours",
-		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth", "drone"], "boss": "flagship",
+		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth", "drone", "mawgistus", "megi_dog", "thief"], "boss": "flagship",
 		"boss_name": "A Megimander's flagship", "gear": ["form_7b", "gold_contract"], "len": 80.0, "gold_zones": true,
 		"intro": "Gold water is Megistus property. Fly through it and you pay, in Terasparks."},
 	{"id": "shine", "name": "The Shine", "where": "deep water, where everything has a gold sheen",
-		"bg": "gardens", "no_bg1": true, "veil": Color(0.1, 0.04, 0.02, 0.72), "sky": [Color("#160a22"), Color("#4a2a10")], "foes": ["eel", "puffer_s", "moth", "drip"], "boss": "leech",
+		"bg": "gardens", "no_bg1": true, "veil": Color(0.1, 0.04, 0.02, 0.72), "sky": [Color("#160a22"), Color("#4a2a10")], "foes": ["eel", "puffer_s", "moth", "drip", "slime", "angler", "bell_beetle"], "boss": "leech",
 		"boss_name": "Something that drinks the light", "gear": ["vault_keys", "big_wrench"], "len": 85.0,
 		"intro": "The Creep is close here. The gold on every creature is brighter, and hungrier."},
 	{"id": "homeward", "name": "The Long Way Home", "where": "back across the Ocean, toward Sonnet's lights",
-		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider", "drone"], "boss": "meter",
+		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider", "drone", "hermit", "seal", "skate"], "boss": "meter",
 		"boss_name": "The Tally Engine", "gear": ["spare_biscuit", "pocket_star"], "len": 75.0,
 		"intro": "Everything you met out here wants one more word with you. Something has been counting."},
 	{"id": "starfall", "name": "Starfall", "where": "the open Ocean on a night of falling light (endless)", "endless": true,
 		"bg": "gardens", "no_bg1": true, "veil": Color(0.05, 0.03, 0.14, 0.7), "sky": [Color("#0a0820"), Color("#2a1440")],
-		"foes": ["moth", "jelly", "drip", "eel", "armadillo", "puffer_s", "raider", "drone"], "boss": "puffer",
+		"foes": ["moth", "jelly", "drip", "eel", "armadillo", "puffer_s", "raider", "drone", "slime", "seal", "hermit", "goat", "nest", "thief", "mawgistus", "megi_dog", "skate", "angler", "bell_beetle", "swarmling"], "boss": "leviathan",
 		"boss_name": "Starfall", "gear": [], "len": 70.0,
 		"intro": "No harbour at the end of this one. Fly until the hull gives out; every boss you've met comes round again, a little angrier."},
 ]
@@ -169,6 +169,20 @@ const FOES := {
 	"raider": {"tex": "", "hp": 6.0, "spd": 170.0, "sparks": 2, "move": "stop", "shoot": 2.4, "r": 26.0},
 	# JJ-only: Megistus tithe drones collect loose Terasparks. Shoot one and it pays back double.
 	"drone": {"tex": "", "hp": 3.0, "spd": 210.0, "sparks": 1, "move": "seek", "shoot": 0.0, "r": 18.0},
+	# Sonnet creatures (Starchasers assets/monsters, SS-012) and the art desk's five (LIC-038). Names JJ-only.
+	"slime": {"tex": "slime", "hp": 14.0, "spd": 60.0, "sparks": 3, "move": "drift", "shoot": 0.0, "r": 34.0, "split": true},
+	"slimelet": {"tex": "slime", "hp": 3.0, "spd": 150.0, "sparks": 1, "move": "sine", "shoot": 0.0, "r": 18.0, "k": 0.45},
+	"seal": {"tex": "seal", "hp": 8.0, "spd": 90.0, "sparks": 2, "move": "drift", "shoot": 2.6, "r": 30.0, "lob": true},
+	"hermit": {"tex": "hermit", "hp": 10.0, "spd": 70.0, "sparks": 2, "move": "floor", "shoot": 2.2, "r": 30.0, "up": true},
+	"goat": {"tex": "goat", "hp": 12.0, "spd": 70.0, "sparks": 3, "move": "charge", "shoot": 0.0, "r": 34.0},
+	"nest": {"tex": "nest", "hp": 16.0, "spd": 45.0, "sparks": 3, "move": "drift", "shoot": 3.2, "r": 30.0, "spawn": "drip"},
+	"thief": {"tex": "thief", "hp": 3.0, "spd": 230.0, "sparks": 1, "move": "seek", "shoot": 0.0, "r": 18.0},
+	"mawgistus": {"tex": "mawgistus", "hp": 6.0, "spd": 240.0, "sparks": 2, "move": "dive", "shoot": 0.0, "r": 26.0},
+	"megi_dog": {"tex": "megi_dog", "hp": 4.0, "spd": 200.0, "sparks": 1, "move": "sine", "shoot": 0.0, "r": 22.0, "k": 0.8},
+	"skate": {"tex": "skate", "hp": 6.0, "spd": 160.0, "sparks": 2, "move": "glide", "shoot": 0.0, "r": 28.0},
+	"angler": {"tex": "angler", "hp": 9.0, "spd": 80.0, "sparks": 2, "move": "drift", "shoot": 2.2, "r": 30.0},
+	"bell_beetle": {"tex": "bell_beetle", "hp": 18.0, "spd": 60.0, "sparks": 4, "move": "drift", "shoot": 3.0, "r": 32.0, "armour": 0.5, "ring": true},
+	"swarmling": {"tex": "swarmling", "hp": 2.0, "spd": 190.0, "sparks": 1, "move": "sine", "shoot": 0.0, "r": 14.0, "k": 0.36},
 }
 
 const BOSSES := {
@@ -176,6 +190,7 @@ const BOSSES := {
 	"forge_vault": {"tex": "forge_vault", "hp": 280.0, "scale": 0.9, "pattern": "fans"},
 	"flagship": {"tex": "", "hp": 420.0, "scale": 1.0, "pattern": "contract"},
 	"leech": {"tex": "leech", "hp": 420.0, "scale": 0.9, "pattern": "drain"},
+	"leviathan": {"tex": "leviathan", "hp": 400.0, "scale": 0.85, "pattern": "serpent"},
 	"meter": {"tex": "meter", "hp": 380.0, "scale": 1.4, "pattern": "tally"},
 }
 
