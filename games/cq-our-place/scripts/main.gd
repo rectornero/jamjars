@@ -1086,6 +1086,23 @@ func _end_talk(note: String) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	# number keys pick a choice in a talk (1 = first)
+	if e is InputEventKey and e.pressed and not e.echo and not _waiting_click \
+			and _talk_box != null and is_instance_valid(_talk_box) and _talk_choices != null and is_instance_valid(_talk_choices):
+		var k: int = e.keycode - KEY_1
+		if k >= 0 and k < 9:
+			var bs: Array = []
+			for c in _talk_choices.get_children():
+				if c is Button and not c.is_queued_for_deletion():
+					bs.append(c)
+				elif c is HBoxContainer:
+					for cc in c.get_children():
+						if cc is Button and not cc.is_queued_for_deletion():
+							bs.append(cc)
+			if k < bs.size():
+				get_viewport().set_input_as_handled()
+				bs[k].emit_signal("pressed")
+				return
 	if not _waiting_click or _talk_box == null or not is_instance_valid(_talk_box):
 		return
 	var go := false
@@ -1220,6 +1237,9 @@ func show_bonds() -> void:
 			cv.add_child(l3)
 		cv.add_child(_label("Memories ›", 13, f_title, Color(LILAC).darkened(0.25)))
 		var open := Button.new(); open.flat = true
+		var hov := StyleBoxFlat.new(); hov.bg_color = Color(LILAC, 0.10); hov.set_corner_radius_all(14)
+		open.add_theme_stylebox_override("hover", hov)
+		open.add_theme_stylebox_override("focus", hov)
 		open.tooltip_text = "Memories with %s: read their stories again" % c.name
 		open.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		open.pressed.connect(func(): _click(); show_memories(id))
@@ -1376,7 +1396,8 @@ func show_credits() -> void:
 		"Music and UI sounds from the Starchasers soundtrack, made in-house in code.",
 		"Fonts: Oxanium, Nunito, Caveat, SIL Open Font License 1.1 (licence files in assets/fonts).",
 		"Made with the Godot Engine (MIT licence, godotengine.org/license).",
-		"The talks, questions and the guide cat drawing are new for this Jam Jar and aren't Starchasers canon.",
+		"The talks, duo scenes, questions and the guide cat drawing are new for this Jam Jar and aren't Starchasers canon.",
+		"The Little Contract stalls, cards and the voice tones are drawn and made in code for this jar.",
 	]:
 		var l := _label(line, 16)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
