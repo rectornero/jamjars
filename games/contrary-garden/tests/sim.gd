@@ -8,7 +8,7 @@ const D := preload("res://scripts/data.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 
 func _init() -> void:
-	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0", "diag": "0"}
+	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0", "diag": "0", "buds": "0", "cap": "1", "truce": "0", "reach": "1", "yearly": "0", "diamond": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		if kv.size() == 2:
@@ -26,6 +26,12 @@ func _init() -> void:
 		var g = GardenT.new()
 		g.setup(int(args.seed) + run, unl, args.oath == "1")
 		g.cross_diagonals = args.diag == "1"
+		g.cross_buds = args.buds == "1"
+		g.cross_cap = int(args.cap)
+		g.pit_truce = args.truce == "1"
+		g.cross_reach = int(args.reach)
+		g.cross_yearly = args.yearly == "1"
+		g.cross_diamond = args.diamond == "1"
 		var year_crosses := 0
 		var year_bands := {}
 		while not g.over:
@@ -36,6 +42,35 @@ func _init() -> void:
 				if e.form == "BL":
 					st.blooms += 1
 			st.crosses += g.crosses.size()
+			for x in g.crosses:
+				if x.get("bud", false):
+					st["bud_crosses"] = st.get("bud_crosses", 0) + 1
+			# flower-days at day end: blooms, and blooms or buds with two adult species to breed from
+			for y in D.SIZE:
+				for xx in D.SIZE:
+					var fp := Vector2i(xx, y)
+					var fc: Dictionary = g.at(fp)
+					if fc.type != "plant" or not g.is_flower(fc):
+						continue
+					var sps := {}
+					for q in g._cross_cells(fp):
+						if g.stage(g.at(q)) >= 1:
+							sps[g.at(q).species] = true
+					var k2 := "bloom" if fc.form == "BL" else "bud"
+					st[k2 + "_days"] = st.get(k2 + "_days", 0) + 1
+					if sps.size() >= 2:
+						st[k2 + "_days_2sp"] = st.get(k2 + "_days_2sp", 0) + 1
+			# Pit pairs: two touching plants that both carry the Pit type
+			for y in D.SIZE:
+				for xx in D.SIZE:
+					var pp := Vector2i(xx, y)
+					var pc: Dictionary = g.at(pp)
+					if pc.type != "plant" or g.is_flower(pc) or not "pit" in g.types_of(pc):
+						continue
+					for o in [Vector2i(1, 0), Vector2i(0, 1)]:
+						var qq: Vector2i = pp + o
+						if g.inside(qq) and g.at(qq).type == "plant" and not g.is_flower(g.at(qq)) and "pit" in g.types_of(g.at(qq)):
+							st["pit_pair_days"] = st.get("pit_pair_days", 0) + 1
 			year_crosses += g.crosses.size()
 			for c in g.cells:
 				if c.type == "plant" and str(c.get("band", "")) != "":
@@ -93,6 +128,7 @@ func _init() -> void:
 	for k in ["alive", "grand", "wild", "graves", "touches", "abstained", "evolutions", "crosses", "blooms", "deaths_thirst", "deaths_struggle", "deaths_frost"]:
 		print("  %-16s %.2f per year" % [k, float(st[k]) / years])
 	print("  crosses %s: %d in %d years = one every %.1f years; %d years had a cross" % ["with diagonals" if args.diag == "1" else "4 cells", st.crosses, years, float(years) / maxf(1.0, st.crosses), st.get("cross_years", 0)])
+	print("CROSSDATA reach=%s yearly=%s diamond=%s rule=diag%s,buds%s,cap%s,truce%s crosses=%d bud_crosses=%d cross_years=%d years=%d bloom_days=%d bloom_days_2sp=%d bud_days=%d bud_days_2sp=%d pit_pair_days=%d pit_band_years=%d wins=%d graves=%d deaths_struggle=%d blooms=%d" % [args.reach, args.yearly, args.diamond, args.diag, args.buds, args.cap, args.truce, st.crosses, st.get("bud_crosses", 0), st.get("cross_years", 0), years, st.get("bloom_days", 0), st.get("bloom_days_2sp", 0), st.get("bud_days", 0), st.get("bud_days_2sp", 0), st.get("pit_pair_days", 0), st.get("band_years_pit", 0), st.wins, st.graves, st.deaths_struggle, st.blooms])
 	for b in ["pit", "doom", "grim", "epic"]:
 		print("  band %-5s %.2f banded plant-days per year, seen in %d of %d years" % [b, float(st.get("band_days_" + b, 0)) / years, st.get("band_years_" + b, 0), years])
 	for rid in ["grimgor", "vex"]:
