@@ -32,6 +32,12 @@ Every call, newest at the bottom of its section. **Nero** = final, *provisional*
 - **Line variants:** the main jokes have two or three versions, picked by night number, so replays read fresh.
 - Sim after orders: strong bot 20-21/21, weak bot 17-20. Orders make the week a little kinder; a perfect 21 is now possible, so the top verdict moved to 20+.
 
+## v0.3 (provisional, 7 Dec ~16:25 UTC)
+
+- Ringing the bell first plays the night on the ship (rooms light green or red one after another, noisy rooms shake), then Laura's log opens. Reduce motion skips straight to the log.
+- Missed-job mark is "×" (Oxanium has no ✗ glyph; the web build showed a box). Claude's miss, fixed.
+- `tests/flow_test.gd` drives the real screens through a whole week, three Free Shift nights and a pull. The web build was opened in headless Chromium with no console errors.
+
 ## Crew quirks (provisional, JJ-only, built on Starchasers canon)
 
 - Nero: naps on watch (0) unless Matilda or Laura is beside him or noise comes through the wall; awake he's the best lookout (3). Canon: lazy lookout, naps.

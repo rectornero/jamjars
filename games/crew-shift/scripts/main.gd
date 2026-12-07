@@ -58,6 +58,8 @@ var sfx: AudioStreamPlayer
 var _tex_cache := {}
 var _detail_box: VBoxContainer
 var _ring_btn: Button
+var _room_nodes := {}
+var _ringing := false
 
 
 func _ready() -> void:
@@ -549,6 +551,7 @@ func _build_room(r: String) -> void:
 	room.pressed.connect(func(): _click_room(r))
 	room.clip_contents = true
 	layer_ui.add_child(room)
+	_room_nodes[r] = room
 	# Backdrop.
 	if info.tex != "":
 		var t := TextureRect.new()
@@ -607,7 +610,7 @@ func _build_room(r: String) -> void:
 		hdr.add_child(_outlined(_label("rest = fresh tomorrow", 13, f_body, Color(CREAM, 0.8)), 4))
 	elif need > 0:
 		var col := MINT if out >= need else CORAL
-		var nl2 := _outlined(_label("%s %d / %d %s" % [info.verb, out, need, "✓" if out >= need else "✗"], 18, f_title, col), 5)
+		var nl2 := _outlined(_label("%s %d / %d %s" % [info.verb, out, need, "✓" if out >= need else "×"], 18, f_title, col), 5)
 		hdr.add_child(nl2)
 	else:
 		hdr.add_child(_outlined(_label("%s: not tonight" % info.verb, 14, f_body, Color(CREAM, 0.7)), 4))
@@ -990,8 +993,41 @@ func _unhandled_input(e: InputEvent) -> void:
 # --- Ring the bell: Laura's log -------------------------------------------------------
 
 func ring() -> void:
+	if _ringing:
+		return
 	var res := R.resolve(placement, night)
 	_sfx("chapter.wav")
+	if _reduced():
+		_open_log(res)
+		return
+	# The ship plays the night: noisy rooms shake, each room lights up green or red, then the log opens.
+	_ringing = true
+	layer_over.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw := create_tween()
+	tw.set_parallel(true)
+	for r in D.ROOMS:
+		var node = _room_nodes.get(r)
+		if node == null or not is_instance_valid(node):
+			continue
+		var col := Color(1, 1, 1)
+		if r != "bunks" and res.need[r] > 0:
+			col = Color(0.75, 1.25, 0.8) if res.met[r] else Color(1.3, 0.7, 0.65)
+		elif res.noise.has(r):
+			col = Color(1.2, 0.85, 0.8)
+		tw.tween_property(node, "modulate", col, 0.35).set_delay(0.15 * D.ROOMS.find(r))
+		if res.noise.has(r):
+			var p0: Vector2 = node.position
+			for k in 4:
+				tw.tween_property(node, "position", p0 + Vector2(3 if k % 2 == 0 else -3, 0), 0.06).set_delay(0.15 * D.ROOMS.find(r) + 0.06 * k)
+			tw.tween_property(node, "position", p0, 0.06).set_delay(0.15 * D.ROOMS.find(r) + 0.3)
+	tw.set_parallel(false)
+	tw.tween_interval(0.6)
+	tw.tween_callback(func():
+		_ringing = false
+		_open_log(res))
+
+
+func _open_log(res: Dictionary) -> void:
 	_clear(layer_over)
 	layer_over.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer_over.add_child(_dim(0.78))
@@ -1050,7 +1086,7 @@ func ring() -> void:
 		if res.need[r] == 0:
 			continue
 		var ok: bool = res.met[r]
-		jobs.add_child(_label("%s %d/%d %s" % [D.ROOM[r].name, res.out[r], res.need[r], "✓" if ok else "✗"], 16, f_title, MINT_DEEP if ok else Color("#b0402c")))
+		jobs.add_child(_label("%s %d/%d %s" % [D.ROOM[r].name, res.out[r], res.need[r], "✓" if ok else "×"], 16, f_title, MINT_DEEP if ok else Color("#b0402c")))
 	tally.add_child(jobs)
 	var chits := R.chits_for(res)
 	var stl := _label(_stars_text(res.stars) + "   %d laughs   +%d Shift Chits (2 + 3 per star + laughs, up to 4)" % [res.laughs, chits], 20, f_title, GOLD_DEEP)
@@ -1195,8 +1231,8 @@ func show_help() -> void:
 		"3. Everyone has quirks that clash or click. Nero naps unless woken, Mara kicks the leak (loudly), Charlotte sleeps through anything, Laura rounds things up. Read their cards.",
 		"4. Noise travels one room. It wakes Nero (good), wakes the Leech (bad) and spoils rest in the Bunks.",
 		"5. Whoever works tonight is tired tomorrow (-1). Rest them in a quiet Bunks.",
-		"Captain's orders: each night offers two. Give one (or none): each helps one way and costs another.",
-		"6. Ring the bell when you're happy. Nothing is timed. A job you miss comes back tomorrow with +1, and you can always redo a night.",
+		"6. Captain's orders: each night offers two. Give one (or none): each helps one way and costs another.",
+		"7. Ring the bell when you're happy. Nothing is timed. A job you miss comes back tomorrow with +1, and you can always redo a night.",
 		"Each finished night earns Shift Chits for the Lost Property stalls: decor for the ship, nothing that changes a number.",
 	]:
 		var l := _label(t, 16, f_body, CREAM)
