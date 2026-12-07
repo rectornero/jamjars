@@ -10,7 +10,6 @@ const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
 const ArmT := preload("res://scripts/armoury.gd")
-const AL := preload("res://scripts/armoury_lines.gd")
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
 const C_SKY := Color("#e9dcf2")
@@ -50,8 +49,6 @@ var shout                     # the Shout-Off after the Frost (showdown.gd)
 var gacha                     # Jam Jar kit parody gacha (cosmetic pennants)
 var mulch_got := 0            # Mulch earned by the year just finished
 var arm_root: Control         # the Armoury overlay
-var arm_line := ""
-var arm_k := 0
 var ghost := false            # Ghost Year: the bot plays, you watch
 var ghost_t := 0.0
 var bot
@@ -993,135 +990,10 @@ func _show_armoury() -> void:
 	if g == null or g.over or ghost:
 		return
 	if arm_root == null:
-		arm_root = _overlay_root()
-	arm_k += 1
-	arm_line = AL.GREET[(g.day + arm_k) % AL.GREET.size()]
-	_fill_armoury()
-	arm_root.visible = true
-
-func _fill_armoury() -> void:
-	var v: VBoxContainer = arm_root.get_child(0).get_child(0)
-	for ch in v.get_children():
-		ch.queue_free()
-	v.custom_minimum_size = Vector2(1180, 0)
-	var stall := Control.new()
-	stall.custom_minimum_size = Vector2(1180, 150)
-	stall.draw.connect(_draw_stall.bind(stall))
-	v.add_child(stall)
-	var who := _rich(v, 16)
-	who.add_theme_color_override("default_color", Color("#f3e8f7"))
-	who.text = "[center][b]%s[/b], %s:\n[i]\"%s\"[/i]\n[color=#bfe3c8]Mulch: %d[/color] · gestures left today: %d[/center]" % [AL.DEALER.name, AL.DEALER.title, arm_line, _mulch(), GardenT.MAX_GESTURES - g.gestures_today]
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 30)
-	cols.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(cols)
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(520, 0)
-	cols.add_child(left)
-	_label(left, "Sell a weapon (uses one gesture, digs it out like Uproot)", rocker, 17, C_EMBER)
-	var scr := ScrollContainer.new()
-	scr.custom_minimum_size = Vector2(520, 330)
-	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(scr)
-	var lst := VBoxContainer.new()
-	lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scr.add_child(lst)
-	var any := false
-	for y in D.SIZE:
-		for x in D.SIZE:
-			var p := Vector2i(x, y)
-			var c := g.at(p)
-			var price := ArmT.sale_price(c)
-			if price <= 0:
-				continue
-			any = true
-			var b := _button(lst, "%s  (row %d, col %d)  +%d Mulch" % [GardenT.form_name(c), y + 1, x + 1, price], 15)
-			b.add_theme_font_override("font", rocker)
-			b.disabled = g.gestures_today >= GardenT.MAX_GESTURES
-			b.tooltip_text = "Its neighbours on the diagonals lose their stillness, as with Uproot."
-			b.pressed.connect(_sell.bind(p))
-	if not any:
-		_label(lst, "Nothing grown enough to pass for a weapon yet.", body, 14, Color("#cbb8d6"))
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(520, 0)
-	cols.add_child(right)
-	_label(right, "Ammunition (one seed a crate, free to buy, no gesture)", rocker, 17, C_EMBER)
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 6)
-	flow.add_theme_constant_override("v_separation", 6)
-	right.add_child(flow)
-	for sp in D.SPECIES_ORDER:
-		var price := ArmT.seed_price(sp, g.unlocked)
-		var contraband: bool = not sp in g.unlocked
-		var b := _button(flow, "%s%s  %d" % [D.SPECIES[sp].common.capitalize(), " (contraband)" if contraband else "", price], 14)
-		b.add_theme_font_override("font", rocker)
-		b.tooltip_text = "A crate stamped AMMUNITION with one %s seed. %s" % [D.SPECIES[sp].common, "Not unlocked yet: it's yours for this year only." if contraband else ""]
-		b.pressed.connect(_buy_seed.bind(sp))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(row)
-	var close := _button(row, "Back to the garden", 20)
-	close.pressed.connect(func(): arm_root.visible = false; _refresh())
-
-func _sell(p: Vector2i) -> void:
-	var c := g.at(p)
-	var lines: Array = AL.SELL.get(c.species, AL.GREET)
-	var price := g.sell(p, ArmT.sale_price(c))
-	if price <= 0:
-		return
-	history.clear()  # a deal is a deal: no undo across a sale
-	gacha.add_resource("mulch", price)
-	arm_line = lines[(g.day + arm_k) % lines.size()]
-	arm_k += 1
-	_sfx("slam")
-	var center := PLOT + Vector2(p) * CELL + Vector2(CELL, CELL) / 2
-	_burst(center, "spark", 16, C_EMBER)
-	for q in g.ripple_squares("uproot", p):
-		bang[q] = 0.35
-	if g.gestures_today >= GardenT.MAX_GESTURES:
-		arm_root.visible = false
-		_note_fights()
-		g.end_day()
-		_after_night()
-		return
-	_fill_armoury()
-	_refresh()
-
-func _buy_seed(sp: String) -> void:
-	var price := ArmT.seed_price(sp, g.unlocked)
-	var contraband: bool = not sp in g.unlocked
-	if not _spend_mulch(price):
-		arm_line = AL.BROKE[(g.day + arm_k) % AL.BROKE.size()]
-	else:
-		history.clear()
-		g.buy_seed(sp)
-		var pool: Array = AL.CONTRABAND if contraband else AL.BUY
-		arm_line = pool[(g.day + arm_k) % pool.size()]
-		_sfx("chord")
-	arm_k += 1
-	_fill_armoury()
-	_refresh()
-
-## The stall: a plank counter under a thorny awning, crates stamped AMMUNITION.
-func _draw_stall(c: Control) -> void:
-	var w := c.size.x
-	c.draw_rect(Rect2(0, 0, w, 150), Color("#2b1d33"))
-	for i in 14:
-		var x := i * w / 14.0
-		c.draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + w / 14.0, 0), Vector2(x + w / 28.0, 26)]), Color("#c9a6dc") if i % 2 == 0 else Color("#5a4466"))
-	c.draw_rect(Rect2(0, 112, w, 38), Color("#7b4e3b"))
-	for i in 9:
-		c.draw_line(Vector2(0, 116 + i * 4), Vector2(w, 116 + i * 4), Color("#5a3a2b", 0.5), 1.0)
-	for k in 6:
-		var x := 60.0 + k * 190.0
-		var r := Rect2(x, 52 + (k % 2) * 8, 130, 60 - (k % 2) * 8)
-		c.draw_rect(r, Color("#a87a56"))
-		c.draw_rect(r, Color("#3a2418"), false, 3.0)
-		c.draw_line(r.position, r.end, Color("#3a2418"), 2.0)
-		c.draw_string(metal, r.position + Vector2(10, r.size.y / 2 + 8), "AMMUNITION", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_INK, 0.85))
-	var t := "THE ARMOURY"
-	var tw := metal.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
-	c.draw_string(metal, Vector2(w / 2 - tw / 2, 50), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#f1d6ff"))
+		arm_root = load("res://scripts/armoury_screen.gd").new()
+		add_child(arm_root)
+		arm_root.setup(self)
+	arm_root.open()
 
 func _show_herbarium() -> void:
 	herb_root.visible = true

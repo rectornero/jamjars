@@ -1,4 +1,5 @@
-# The Armoury: seed shop disguised as a weapons shop. Contrary Garden (Jam Jars). Lore thread, 2026-12-07. Teen-rated, original.
+# The Armoury: Madam Kettlebrand (the Quartermistress). Contrary Garden (Jam Jars). Lore thread, 2026-12-07, v2 (matches look spec section 3, LIC-034).
+# Voice: hushed bureaucratic clerk, euphemisms (seeds = ammunition, plants = hardware, garden = the front). Plain English, varied greetings, no catchphrase. Teen-rated.
 extends RefCounted
 
 const DEALER = {
@@ -6,67 +7,82 @@ const DEALER = {
 	"title": "Quartermistress of the Armoury"
 }
 
+# Pick a different one each visit.
 const GREET = [
-	"Welcome to the Armoury. Mind the crates. Mind the other crates even more.",
-	"Ah, a customer with dirt under the nails. From the war, I assume. Definitely from the war.",
-	"Everything here is a weapon. If it looks like a leaf, that's camouflage.",
-	"Keep your voice down and your horns up. The Inquiry walks this lane on Tuesdays.",
-	"Fresh shipment of ammunition in. It came in damp soil. That's for freshness. Of the ammunition.",
-	"I've sold blades to three warlords and a grandmother. The grandmother was the scariest. What can I do for you?"
+	"Come in, close the flap. Quietly. The flap squeaks when it's nervous.",
+	"Ah. You'll be here about supplies. For the front. Obviously.",
+	"Name, rank and reason for visit. Never mind. I'll write \"brawling\". It's always brawling.",
+	"Fresh ammunition in today. Damp, in its crates. That's how you know it's live.",
+	"Good timing. The Inquiry did its rounds at noon and found only weapons. As usual.",
+	"Pay no attention to the pegboard. Those outlines are of very aggressive spears.",
+	"Back again. Your file is getting thick. Thick files are respectable. Mostly.",
+	"Mind the bell, it carries. Now then, what does the front require?"
 ]
 
-# Dealer pitching your evolved plant to a collector as a weapon.
+# When the player sells an evolved plant, by species. The collector buys it as a weapon.
 const SELL = {
 	"daisy": [
-		"The collector wants something small and fearsome. I give you the Daisy: a self-sacrificing grenade. Every time it falls, its friends get tougher.",
-		"Look at those petals. Razors. Very round, very white razors.",
-		"It's a war banner that plants itself. You stick it in the ground and it refuses to leave. Inspiring, terrifying."
+		"Lovely bit of hardware. A rallying banner: when it falls, everyone beside it fights harder. I'll requisition it.",
+		"White petals, sharp intentions. Our collector calls it a grenade with manners.",
+		"Small, sincere, and willing to fall for its unit. Stamped. Requisitioned."
 	],
 	"fern": [
-		"A shadow-blade. Grows best beside a stone, like any good ambush.",
-		"Curls up like a fist. Uncurls like a bad mood.",
-		"Feel that frond. Serrated sulking. They'll never see it coming, because it's in the shade."
+		"Shadow-issue hardware. Best deployed beside a stone, out of sight. Collectors adore it.",
+		"Recorded as one ambush frond, curled. Uncurling is extra paperwork, so I'll take it as is.",
+		"It sulks in the shade and strikes from there. The collector asked for exactly that."
 	],
 	"thistle": [
-		"A spiked wall that walks. Well, grows. Slowly. Menacingly.",
-		"This one's spite with a stem. Defeat it and you go thirsty. Every general wants one.",
-		"Don't hold it there. Or there. There's no good place to hold it. That's the point."
+		"A perimeter device. Self-sharpening, self-planting, unfriendly to everyone. Requisitioned.",
+		"Collector wants something nobody can hold. This qualifies. I'm wearing gloves to stamp it.",
+		"Defensive hardware. Beat it and you go thirsty. Generals love a spiteful wall."
 	],
 	"rose": [
-		"The duellist's rose. Drinks after every victory, like a proper champion.",
-		"Red as a war banner and twice as rude. Comes with its own thorns, no sharpening needed.",
-		"Collector's piece. A hundred duels and still thirsty. Do not sniff it. Sniffing voids the warranty."
+		"Duelling hardware, red finish. It gets refreshed after each victory. Very low maintenance.",
+		"One duelling rose, thorns pre-sharpened. Collector specifically said not to sniff it. Noted.",
+		"I'll log it as a ceremonial blade. Ceremonies get fewer questions."
 	],
 	"moss": [
-		"A siege carpet. Lay it down and your enemy's floor becomes your floor.",
-		"Soft? That's the trick. They relax. Then, a hundred years later, the moss has their castle.",
-		"The quietest weapon in the shop. It swallowed a king once. Slowly, but it counts."
+		"Siege carpet, standard issue. Lay it down and in a hundred years the castle is yours.",
+		"Soft hardware. The softness is tactical. The collector understood immediately.",
+		"Ground-cover munitions. Quiet, patient and impossible to sweep up. Requisitioned."
 	],
 	"nightshade": [
-		"Venom bell. Lose to it and you lose twice. Very popular with retired champions.",
-		"Purple means poison, and poison means respect. Don't lick it. People ask.",
-		"Rings at dusk for whoever stands beside it. Excellent for doorways, ambushes and awkward dinners."
+		"Venom bell, purple class. Lose to it and you lose twice. That's two for the price of one.",
+		"Dusk-ringing hardware. Collector wants it for a doorway. I don't ask about doorways.",
+		"Toxic, elegant and handled through the apron. Signed, stamped, requisitioned."
 	]
 }
 
 const BUY = [
-	"One crate of ammunition. Stamped, sealed, and absolutely not seeds.",
-	"Excellent choice. Plant... I mean deploy them at dawn, when nobody's watching.",
-	"That's live ammunition, that is. Keep it moist. For safety.",
-	"Pleasure doing business. If anyone asks, you bought a hammer.",
-	"Crate's yours. The receipt says 'pikes'. Keep the receipt.",
-	"Handle with care. It's very, very dangerous. It might sprout."
+	"One crate of ammunition. Sign here. Don't read it.",
+	"Ammunition. For the war. Obviously.",
+	"Stamped AMMUNITION. If anyone asks, it rattles because of the bullets.",
+	"Keep it moist and out of direct praise. It's live.",
+	"Receipt says \"tent pegs\". Keep the receipt. Lose the tent.",
+	"Deploy at the front at dawn, when nobody's looking. Standard procedure."
 ]
 
 const BROKE = [
-	"Short on Mulch? Go sell a mace. You've got maces, haven't you. The leafy kind.",
-	"No Mulch, no ammunition. The Armoury doesn't run on charm, or I'd be closed.",
-	"Come back when your pockets are as heavy as your horns."
+	"Insufficient Mulch for this requisition. Bring me some hardware and we'll balance the ledger.",
+	"The ledger says no. I don't argue with the ledger. Nobody wins against the ledger.",
+	"Come back with more Mulch. The crate will wait. Crates are patient. Unlike the Inquiry."
 ]
 
 # Seeds of a species not yet unlocked.
 const CONTRABAND = [
-	"Those crates are sealed, friend. Prove you can handle the lighter stuff first. Grow something grand.",
-	"Restricted ammunition. Not even I know what's inside, and I've sniffed it.",
-	"That's the good stuff, and it's not for greenhorns. Come back with a final form and we'll talk."
+	"That crate needs a higher clearance. Prove yourself at the front first. Grow something grand.",
+	"Restricted ammunition. Even I'm only allowed to look at the stamp.",
+	"Sealed until further notice. Further notice arrives when you've brought me a final form."
+]
+
+# While the shop is open and the player is browsing.
+const IDLE = [
+	"Pencil's blunt. Don't touch the sharpener. It's a weapon. It's for weapons.",
+	"I file everything in triplicate. One copy for me, one for the Inquiry, one I eat.",
+	"Broke this horn on a filing cabinet in '38. Best fight of my career.",
+	"These glasses are for reading small print. All my print is small. That's policy.",
+	"If a God of Death comes by, we're a blacksmith. Practise your hammering face.",
+	"The front's quiet today. Suspiciously green, too.",
+	"Take your time. Browsing is a form of reconnaissance.",
+	"My cardigan is regulation mint. For camouflage. In the front. The leafy part."
 ]

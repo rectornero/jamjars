@@ -59,8 +59,14 @@ func _process(_d: float) -> bool:
 	if step == 60:
 		main.gacha.resources["mulch"] = 23
 		main._show_armoury()
+		main.arm_root.hover = 2
 	if step == 75:
 		_save("/tmp/cg_armoury.png")
+		main.arm_root.mode = "sell"
+		main.arm_root.stamp_t = 0.5
+		main.arm_root._layout()
+	if step == 85:
+		_save("/tmp/cg_armoury_sell.png")
 		main.arm_root.visible = false
 	if step == 100:
 		main.anim_t = 1.4
