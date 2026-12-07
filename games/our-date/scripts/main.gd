@@ -20,7 +20,7 @@ const MINI := {
 const ENDING_KEYS := ["friends", "door", "stay_tender", "stay_playful", "stay_bold"]
 
 const SAVE := "user://our_date.json"
-const VERSION := "0.4"
+const VERSION := "0.9"
 
 const C_NIGHT := Color("#22152f")
 const C_PLUM := Color("#3a2450")
