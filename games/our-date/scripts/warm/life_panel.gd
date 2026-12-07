@@ -54,11 +54,11 @@ var t := 0.0
 var col := ROSE
 
 const TOP_H := 318.0       # design height of the scene card when the gate has its own card below
-const ALIAS := {"timeoff": "time_off", "hands": "useful_hands"}
+const ALIAS := {"timeoff": "time_off", "hands": "useful_hands", "gentle": "small_things", "notes": "treaty_notes"}
 ## An unknown personal need borrows this character's spare in-world drawing (if no other need uses it).
 const SPARE := {"wilhelm": "small_things", "martin": "doubt", "matilda": "off_duty", "aria": "seen"}
 const KNOWN := ["rest", "closeness", "useful_hands", "small_things", "quiet", "doubt", "orders",
-	"off_duty", "time_off", "seen"]
+	"off_duty", "time_off", "seen", "treaty_notes", "flock", "kit"]
 var kinds := {}            # need key -> which drawing it uses
 var big := false           # tall layout: scene card on top, gate card below
 var _s := 1.0              # scale of the 520-wide design in the tall layout
@@ -613,9 +613,18 @@ func _object(k: String, i: int, cx: float, v: float) -> void:
 		"small_things": _o_flower(cx, v)
 		"quiet": _o_candles(cx, v)
 		"doubt": _o_book(cx, v)
+		"flock": _o_book(cx, v, true)
+		"kit": _o_kit(cx, v)
+		"treaty_notes": _o_stack(cx, v)
 		"orders": _o_ledger(cx, v, k)
 		"off_duty": _o_jacket(cx, v)
-		"time_off": _o_notes(cx, v)
+		"time_off":
+			if kinds.values().has("treaty_notes"):
+				# the paperwork has its own need: time off is the sign, and a bell nobody rings
+				_o_sign(cx, v)
+				_o_bell(cx, 1.0 - v, k, true)
+			else:
+				_o_notes(cx, v)
 		"seen": _o_bell(cx, v, k)
 		_: _o_jar(cx, v)
 
@@ -800,7 +809,7 @@ func _o_candles(cx: float, v: float) -> void:
 
 
 # ---- martin: prayer book; room to doubt = question marks in the margin
-func _o_book(cx: float, v: float) -> void:
+func _o_book(cx: float, v: float, cared := false) -> void:
 	var c := Vector2(cx, BASE - 44)
 	# lectern
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 20), c + Vector2(6, 20), c + Vector2(9, 44), c + Vector2(-9, 44)]), Color("#5a3826"))
@@ -840,7 +849,10 @@ func _o_book(cx: float, v: float) -> void:
 			continue
 		var p: Vector2 = c + spots[j]
 		_xf(p, (j % 2 - 0.5) * 0.4, Vector2.ONE * (0.6 + 0.4 * f))
-		draw_string(f_hand, Vector2(-6, 8), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(BLUSH, f))
+		if cared:
+			_heart(Vector2.ZERO, 7.0, Color(GOLD, f))  # his people, looked after
+		else:
+			draw_string(f_hand, Vector2(-6, 8), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(BLUSH, f))
 		_reset()
 
 
@@ -929,6 +941,11 @@ func _o_jacket(cx: float, v: float) -> void:
 
 # ---- aria: treaty notes shrink as time off rises; the sign finally turns
 func _o_notes(cx: float, v: float) -> void:
+	_o_sign(cx, v)
+	_o_stack(cx, v)
+
+
+func _o_sign(cx: float, v: float) -> void:
 	var nail := Vector2(cx, SCENE.position.y + 12)
 	var flip := smoothstep(0.0, 1.0, clampf((v - 0.45) / 0.25, 0.0, 1.0))
 	var sx := absf(cos(flip * PI))
@@ -941,7 +958,10 @@ func _o_notes(cx: float, v: float) -> void:
 	_rect(Rect2(-38, -13, 76, 27), ROSE.darkened(0.1) if closed else Color("#4f8a6a"), 5, 2, PAPER)
 	draw_string(f_title, Vector2(-38, 6), "CLOSED" if closed else "OPEN", HORIZONTAL_ALIGNMENT_CENTER, 76, 14, PAPER)
 	_reset()
-	# the stack
+
+
+## The pile of treaty notes: tall when she is behind, nearly gone when she is caught up.
+func _o_stack(cx: float, v: float) -> void:
 	var n := int(round(lerpf(14.0, 1.0, v)))
 	var b := Vector2(cx - 4, BASE - 3)
 	for j in n:
@@ -961,7 +981,7 @@ func _o_notes(cx: float, v: float) -> void:
 
 
 # ---- aria: the bell rings and a thank-you note appears for her
-func _o_bell(cx: float, v: float, k: String) -> void:
+func _o_bell(cx: float, v: float, k: String, plain := false) -> void:
 	var b := Vector2(cx - 10, BASE - 3)
 	var wob := 0.0
 	var pt := float(pop.get(k, 99.0))
@@ -986,7 +1006,7 @@ func _o_bell(cx: float, v: float, k: String) -> void:
 		draw_arc(b + Vector2(0, -12), rr, PI * 1.12, PI * 1.38, 8, Color(col.darkened(0.25), a), 2.0, true)
 		draw_arc(b + Vector2(0, -12), rr, PI * 1.62, PI * 1.88, 8, Color(col.darkened(0.25), a), 2.0, true)
 	# a note left for her
-	var na := clampf((v - 0.35) * 3.0, 0.0, 1.0)
+	var na := 0.0 if plain else clampf((v - 0.35) * 3.0, 0.0, 1.0)
 	if na > 0.0:
 		_xf(b + Vector2(42, -18), 0.12, Vector2.ONE)
 		draw_rect(Rect2(-18, -14, 36, 26), Color(PAPER.lightened(0.3), na))
@@ -996,8 +1016,37 @@ func _o_bell(cx: float, v: float, k: String) -> void:
 		_reset()
 	# name plate on the counter front: lit when she is seen
 	var plate := Rect2(cx - 26, BASE + 16, 52, 16)
-	_rect(plate, BRASS.darkened(0.35).lerp(GOLD, v), 3)
-	_str(f_title, plate.position + Vector2(0, 12), "ARIA", HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 11, Color(INK, 0.35 + 0.6 * v))
+	var pv := 0.5 if plain else v
+	_rect(plate, BRASS.darkened(0.35).lerp(GOLD, pv), 3)
+	_str(f_title, plate.position + Vector2(0, 12), "ARIA", HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 11, Color(INK, 0.35 + 0.6 * pv))
+
+
+# ---- matilda: kit in order. Picks slide home into their roll, boots stand by the door.
+func _o_kit(cx: float, v: float) -> void:
+	var b := Vector2(cx, BASE - 3)
+	var roll := Rect2(b + Vector2(-46, -66), Vector2(54, 32))
+	_rect(roll, Color("#8a7a5c"), 3, 1.5, Color("#5b4a34"))
+	draw_line(roll.position + Vector2(4, 8), roll.position + Vector2(50, 8), Color("#5b4a34"), 2.0)
+	var home := int(round(v * 5.0))
+	for j in 5:
+		var x := roll.position.x + 8.0 + j * 9.5
+		if j < home:
+			draw_line(Vector2(x, roll.position.y + 4), Vector2(x, roll.position.y + 26), STEEL, 2.0, true)
+			draw_circle(Vector2(x, roll.position.y + 26), 1.7, STEEL)
+		else:
+			# still loose on the desk
+			var lp := b + Vector2(-42 + j * 10.0, -4.0 - float(j % 2) * 3.0)
+			draw_line(lp, lp + Vector2(15, -3.0 + float(j % 3) * 3.0), STEEL, 2.0, true)
+	# boots: toppled when the kit is in pieces, upright and side by side when it is ready
+	var up := smoothstep(0.35, 0.75, v)
+	for sdx in 2:
+		var o := b + Vector2(24 + sdx * 19, 0)
+		var ang := (1.0 - up) * (1.25 if sdx == 0 else -0.45)
+		_xf(o, ang, Vector2.ONE)
+		draw_colored_polygon(PackedVector2Array([Vector2(-7, 0), Vector2(11, 0), Vector2(11, -6), Vector2(4, -9), Vector2(3, -30), Vector2(-7, -30)]), Color("#3b2a22"))
+		draw_line(Vector2(-7, -24), Vector2(3, -24), Color(GOLD, 0.85), 1.5)
+		draw_line(Vector2(-7, -1), Vector2(11, -1), Color("#1f1512"), 2.0)
+		_reset()
 
 
 # ---- fallback for any other need: a jar on the shelf, filling
