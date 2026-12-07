@@ -8,7 +8,7 @@ const D := preload("res://scripts/data.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 
 func _init() -> void:
-	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0"}
+	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0", "diag": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		if kv.size() == 2:
@@ -25,6 +25,9 @@ func _init() -> void:
 	for run in years:
 		var g = GardenT.new()
 		g.setup(int(args.seed) + run, unl, args.oath == "1")
+		g.cross_diagonals = args.diag == "1"
+		var year_crosses := 0
+		var year_bands := {}
 		while not g.over:
 			bot.play_day(g)
 			for e in g.events:
@@ -33,6 +36,12 @@ func _init() -> void:
 				if e.form == "BL":
 					st.blooms += 1
 			st.crosses += g.crosses.size()
+			year_crosses += g.crosses.size()
+			for c in g.cells:
+				if c.type == "plant" and str(c.get("band", "")) != "":
+					var b := str(c.band)
+					st["band_days_" + b] = st.get("band_days_" + b, 0) + 1
+					year_bands[b] = true
 			for d in g.deaths:
 				var ep: String = d.epitaph
 				var cause := "struggle"
@@ -53,6 +62,10 @@ func _init() -> void:
 		if sh.won():
 			st[rk + "_won"] = st.get(rk + "_won", 0) + 1
 		st["verdict " + sh.verdict()] = st.get("verdict " + sh.verdict(), 0) + 1
+		if year_crosses > 0:
+			st["cross_years"] = st.get("cross_years", 0) + 1
+		for b in year_bands:
+			st["band_years_" + b] = st.get("band_years_" + b, 0) + 1
 		var r: Dictionary = g.result()
 		for k in ["alive", "grand", "wild", "graves", "touches"]:
 			st[k] += r[k]
@@ -79,6 +92,9 @@ func _init() -> void:
 	print("win rate %.0f%%" % (100.0 * st.wins / years))
 	for k in ["alive", "grand", "wild", "graves", "touches", "abstained", "evolutions", "crosses", "blooms", "deaths_thirst", "deaths_struggle", "deaths_frost"]:
 		print("  %-16s %.2f per year" % [k, float(st[k]) / years])
+	print("  crosses %s: %d in %d years = one every %.1f years; %d years had a cross" % ["with diagonals" if args.diag == "1" else "4 cells", st.crosses, years, float(years) / maxf(1.0, st.crosses), st.get("cross_years", 0)])
+	for b in ["pit", "doom", "grim", "epic"]:
+		print("  band %-5s %.2f banded plant-days per year, seen in %d of %d years" % [b, float(st.get("band_days_" + b, 0)) / years, st.get("band_years_" + b, 0), years])
 	for rid in ["grimgor", "vex"]:
 		print("  Shout-Off vs %-8s won %d/%d (Assist, best matching)" % [rid, st.get("shout_" + rid + "_won", 0), st.get("shout_" + rid, 0)])
 	for k in st:
