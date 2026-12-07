@@ -10,7 +10,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://questgiver_save.json"
-const VERSION := "0.9"
+const VERSION := "1.0"
 
 class Sketch extends Control:
 	var fn: Callable
@@ -611,8 +611,9 @@ func _hover(hold: Control, col: Color) -> void:
 	var hl := _sketch(hold, Rect2(Vector2.ZERO, hold.size), func(ci):
 		I.rect(ci, Rect2(Vector2(-2, -2), hold.size + Vector2(4, 4)), col.darkened(0.25), 3.0, 77, 5))
 	hl.visible = false
-	hold.mouse_entered.connect(func(): hl.visible = true)
-	hold.mouse_exited.connect(func(): hl.visible = false)
+	# bound to hl itself, so the connection dies with it (no lambda left holding a freed node)
+	hold.mouse_entered.connect(hl.show)
+	hold.mouse_exited.connect(hl.hide)
 
 
 ## Drag a card onto a request (or a request onto a card). The preview is a little doodle.
@@ -898,7 +899,7 @@ func _build_evening() -> void:
 		if not settings.get_value("reduce_motion"):
 			pc.modulate.a = 0.0
 			pc.position.y += 14
-			var tw := create_tween()
+			var tw := pc.create_tween()
 			tw.tween_interval(0.15 + i * 0.35)
 			tw.tween_callback(func(): _play("page"))
 			tw.tween_property(pc, "modulate:a", 1.0, 0.3)
@@ -915,7 +916,7 @@ func _build_evening() -> void:
 	if not settings.get_value("reduce_motion"):
 		stamp.scale = Vector2(1.6, 1.6)
 		stamp.modulate.a = 0.0
-		var tw := create_tween()
+		var tw := stamp.create_tween()
 		tw.tween_property(stamp, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(stamp, "modulate:a", 1.0, 0.15)
 	var big: bool = float(settings.get_value("text_scale")) > 1.1

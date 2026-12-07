@@ -1,5 +1,6 @@
 # Contrary Questgiver: devlog
 
+- **2026-12-07 v1.0** (end of the jam day): 64 requests, Laura's tips, QA fixes, Lumens confirm in the Drawer.
 - **2026-12-07 v0.9**: the second ledger (days 15-21), 22 adventurers, 58 requests, two versions of every mishap letter.
 - **2026-12-07 v0.8**: board doodles from Laura's notes on days 8-14.
 - **2026-12-07 v0.7**: Mustard the cat sits on the board on Day 3.
