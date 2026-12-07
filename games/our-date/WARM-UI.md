@@ -105,7 +105,7 @@ Fonts are the game's existing Caveat, Nunito and Cinzel (SIL OFL 1.1, OD-015). N
 
 Nero's review (17:45 to 17:46 UTC): the four life panels are "bad prototypes". "Shouldn't characters be part of that interface? Research, and make them more mature. You can do the button layout, style, palette, and delay image creation." So the life panels (`life_panel.gd`, `life_*.gd`, row OD-036) are to be replaced, not polished.
 
-Reading taken for "more mature": both the screens (calmer, adult tone) and the look of the four people on them (clearly adult styling and poses, Aria above all). The screens are designed now; the people are repainted later by the art desk, with Nero's sign-off. If Nero meant only one of the two, the plan below still holds.
+Decided by Nero (decision card, 17:56 UTC): "more mature" covers both the screens (calmer, adult tone) and the look of the four people on them (clearly adult styling and poses, Aria above all). The screens are designed now; the people are repainted later by the art desk, with Nero's sign-off on the images.
 
 ### Research (limits first)
 
