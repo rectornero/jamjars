@@ -36,7 +36,7 @@ func _init(difficulty := "standard", seed_value := 1, single_map := -1) -> void:
 	rng.seed = seed_value
 	for id in D.CREW_ORDER:
 		crew[id] = {"id": id, "hired": false, "placed": false, "pos": Vector2.ZERO, "lvl": 0, "cd": 0.5,
-			"idle": 0.0, "inactive": 0.0, "beam": -1, "drained": false, "buffed": false, "acts": 0}
+			"idle": 0.0, "inactive": 0.0, "beam": -1, "drained": false, "buffed": false, "acts": 0, "habit": ""}
 	only_map = single_map
 	if single_map > 0:
 		favours += int(D.SHORE_FAVOURS[single_map])   # stands in for the favours earned on the maps before it
@@ -178,21 +178,28 @@ func move(id: String, p: Vector2) -> bool:
 	return true
 
 
-func upgrade(id: String) -> bool:
+func upgrade(id: String, habit := "pace") -> bool:
 	var cost := upgrade_cost(id)
 	if cost < 0 or favours < cost or not crew[id].hired:
 		return false
 	favours -= cost
 	crew[id].lvl += 1
+	if crew[id].lvl == 2:
+		crew[id].habit = habit   # the last coax picks a habit: "reach" (+20% range) or "pace" (+25% speed)
 	events.append({"type": "upgrade", "id": id, "lvl": crew[id].lvl})
 	return true
+
+
+func crew_range(id: String) -> float:
+	var c = crew[id]
+	return D.CREW[id].range[c.lvl] * (D.HABIT_REACH if c.habit == "reach" else 1.0)
 
 
 func _spawn(kind: String) -> void:
 	var f: Dictionary = D.FAUNA[kind]
 	var mult := shine_mult * (1.0 + D.WAVE_GROWTH * global_wave())
 	if f.get("boss", false):
-		mult = shine_mult
+		mult = sqrt(shine_mult)   # the Leech scales gently with the shift (v0.4: at full x1.2 it was unbeatable)
 	_uid += 1
 	var sh: float = round(f.shine * mult)
 	fauna.append({"uid": _uid, "kind": kind, "d": 0.0, "shine": sh, "max": sh, "speed": f.speed * rng.randf_range(0.94, 1.06),
@@ -231,6 +238,8 @@ func calm_hit(f: Dictionary, amount: float, src: String) -> void:
 	if f.calm or amount <= 0.0:
 		return
 	if f.kind == "armadillo" and src != "laura":
+		amount *= 0.5
+	if f.kind == "drip" and src == "charlotte":
 		amount *= 0.5
 	f.shine = max(0.0, f.shine - amount)
 	f.regen_wait = 1.5
@@ -304,12 +313,14 @@ func _crew_tick(dt: float) -> void:
 		if id != "lucene" and lucene.placed and lucene.inactive <= 0.0 and lucene.pos.distance_to(c.pos) <= D.CREW.lucene.buff_range:
 			rate *= 1.0 + D.CREW.lucene.buff[lucene.lvl]
 			c.buffed = true
+		if c.habit == "pace":
+			rate *= D.HABIT_PACE
 		if not lv.is_empty() and id != "charlotte" and lv.pos.distance_to(c.pos) <= 200.0:
 			rate *= 0.5
 			c.drained = true
 		match id:
 			"aria":
-				for f in _targets(c, stats.range[L]):
+				for f in _targets(c, crew_range(id)):
 					var s: float = stats.slow[L]
 					if f.kind == "moth":
 						s = min(0.85, s + 0.25)
@@ -319,13 +330,15 @@ func _crew_tick(dt: float) -> void:
 					calm_hit(f, stats.aura[L] * rate * dt, "aria")
 					c.acts += 1
 			"charlotte":
-				var t := _leader(_targets(c, stats.range[L]))
+				var t := _leader(_targets(c, crew_range(id)))
 				if not t.is_empty():
 					var m := 1.5 if (lucene.placed and lucene.pos.distance_to(c.pos) <= D.CREW.lucene.buff_range) else 1.0
+					if c.habit == "pace":
+						m *= D.HABIT_PACE
 					c.beam = t.uid
 					calm_hit(t, stats.dps[L] * m * dt, "charlotte")
 			_:
-				var list := _targets(c, stats.range[L])
+				var list := _targets(c, crew_range(id))
 				if id == "zephir":
 					list = list.filter(func(f): return f.rewinds < 2 and f.kind != "goat")
 				if list.is_empty():

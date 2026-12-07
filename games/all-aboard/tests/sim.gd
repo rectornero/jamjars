@@ -11,7 +11,7 @@ func _init() -> void:
 	var runs := int(args.get("runs", "40"))
 	var diff: String = args.get("diff", "standard")
 	var wins := 0; var aboard_sum := 0.0; var notes := 0; var leech := 0; var ratios := []
-	var maps_reached := [0, 0, 0]
+	var maps_reached := [0, 0, 0, 0]
 	var t0 := Time.get_ticks_msec()
 	for r in range(runs):
 		var g = R.new(diff, r + 1, int(args.get("map", "-1")))

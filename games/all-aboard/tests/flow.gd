@@ -13,6 +13,7 @@ func _run() -> void:
 	main._start_run()
 	var spots := [[Vector2(860, 400), Vector2(560, 430), Vector2(820, 250), Vector2(330, 460), Vector2(560, 610), Vector2(880, 200)],
 		[Vector2(780, 360), Vector2(520, 420), Vector2(1000, 520), Vector2(420, 470), Vector2(760, 470), Vector2(840, 360)],
+		[Vector2(860, 370), Vector2(580, 360), Vector2(860, 560), Vector2(600, 160), Vector2(300, 300), Vector2(760, 360)],
 		[Vector2(780, 520), Vector2(520, 360), Vector2(780, 500), Vector2(1040, 520), Vector2(420, 400), Vector2(700, 470)]]
 	var frames := 0
 	while main.screen in ["play"] and frames < 60000:

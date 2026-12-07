@@ -2,7 +2,7 @@ extends RefCounted
 ## Contrary Quest: All Aboard. Every number and word the rules read lives here.
 
 const MESS_MAX := 25
-const SHORE_FAVOURS := [0, 100, 450]   # Shore leave: extra start favours on maps 2 and 3
+const SHORE_FAVOURS := [0, 100, 150, 550]   # Shore leave: extra start favours on later maps
 const START_FAVOURS := 150
 const WAVE_GROWTH := 0.11     # creatures shine this much more each wave
 const WAVE_BONUS := [15, 3]   # favours for settling a wave: base + per wave
@@ -48,8 +48,20 @@ const CREW := {
 # Crew talk on the "map is quiet" card between maps (index = map just finished). {n} = guests so far.
 const MAP_TALKS := [
 	[["laura", "{n} guests so far. Logged, of course."], ["nero", "Can we nap before the next one?"], ["charlotte", "You napped the whole time."]],
-	[["aria", "The ship's getting full! I love it!"], ["zephir", "The Hollow is next. I could rewind us past it. I won't."], ["lucene", "I've packed extra notebooks. Just in case."]],
+	[["aria", "The ship's getting full! I love it!"], ["zephir", "The Pumphouse next. I could rewind us past it. I won't."], ["lucene", "I've packed extra notebooks. Just in case."]],
+	[["charlotte", "Water. My least favourite element."], ["lucene", "Your flame did fine, Charlotte. Half fine."], ["nero", "The Hollow's next. Something big is sleeping down there."]],
 ]
+# The last coax picks a habit (names per crew): reach = +20% range, pace = +25% speed.
+const HABIT_REACH := 1.2
+const HABIT_PACE := 1.25
+const HABITS := {
+	"nero": {"reach": "Pulls up a chair", "pace": "Shorter naps"},
+	"laura": {"reach": "Reading glasses", "pace": "Quick sums"},
+	"charlotte": {"reach": "Bigger match", "pace": "Hotter match"},
+	"zephir": {"reach": "Long memory", "pace": "Quick rewind"},
+	"aria": {"reach": "Brighter lantern", "pace": "Faster pitch"},
+	"lucene": {"reach": "Louder reading", "pace": "Shorthand"},
+}
 const LEVEL_NAMES := ["Lazy", "Mildly bothered", "Actually trying"]
 
 # Fauna of the Weary Reach under the Creep's gold shine.
@@ -66,11 +78,13 @@ const FAUNA := {
 		"trait": "Sturdy, and stubborn: refuses Zephir's rewind."},
 	"jelly": {"name": "Gilt Jelly", "shine": 62.0, "speed": 46.0, "favours": 4, "h": 52.0,
 		"trait": "Glows back: regains shine when nobody is talking to it."},
-	"leech": {"name": "The Stamina Leech", "shine": 2000.0, "speed": 20.0, "favours": 0, "h": 104.0, "boss": true,
+	"drip": {"name": "Tap Drip", "shine": 30.0, "speed": 62.0, "favours": 2, "h": 46.0,
+		"trait": "Damp: Charlotte's flame only half works on it. Comes in puddles."},
+	"leech": {"name": "The Stamina Leech", "shine": 2700.0, "speed": 20.0, "favours": 0, "h": 104.0, "boss": true,
 		"trait": "Drains every crew member near it to half speed. Except Charlotte, who has nothing to drink."},
 }
 
-# Three maps of the Weary Reach (canon names). Paths run from the right edge to the Contrary.
+# Four maps of the Weary Reach (canon names). Paths run from the right edge to the Contrary.
 # A wave is a list of groups: [kind, count, gap seconds, delay seconds].
 const MAPS := [
 	{"name": "The Landing", "bg": "res://assets/maps/landing_s0.jpg", "music": "res://assets/music/music_explore.ogg",
@@ -92,6 +106,15 @@ const MAPS := [
 			[["goat", 3, 3.2, 0.0], ["slime", 8, 1.1, 2.0]],
 			[["armadillo", 6, 1.8, 0.0], ["jelly", 5, 1.6, 4.0], ["moth", 10, 0.7, 8.0]],
 			[["goat", 5, 2.6, 0.0], ["eel", 10, 0.7, 3.0], ["armadillo", 4, 2.0, 10.0]],
+		]},
+	{"name": "The Pumphouse", "bg": "res://assets/maps/pumphouse_s1.jpg", "music": "res://assets/music/music_explore.ogg",
+		"path": [Vector2(1310, 270), Vector2(1020, 270), Vector2(1020, 470), Vector2(680, 470), Vector2(680, 250),
+			Vector2(500, 250), Vector2(500, 375), Vector2(-30, 375)],
+		"end": "edge",
+		"waves": [
+			[["drip", 10, 0.8, 0.0], ["slime", 6, 1.4, 4.0]],
+			[["drip", 8, 0.7, 0.0], ["jelly", 6, 1.6, 3.0], ["goat", 3, 3.0, 8.0]],
+			[["eel", 10, 0.7, 0.0], ["drip", 12, 0.6, 4.0], ["armadillo", 5, 1.8, 8.0]],
 		]},
 	{"name": "The Drained Hollow", "bg": "res://assets/maps/hollow_s0.jpg", "music": "res://assets/music/music_explore.ogg",
 		"path": [Vector2(1310, 420), Vector2(960, 420), Vector2(960, 600), Vector2(600, 600), Vector2(600, 300),

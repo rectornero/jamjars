@@ -19,6 +19,8 @@ One row per asset or group. Everything visual and audible is reused from **recto
 | AA-041 | Sound effects (`assets/sfx/*.wav`) | sfx | starchasers `assets/sfx/` | Nero's (SC-202) | clear | allowlist | |
 | AA-042 | Dawn horizon jingle (`assets/sfx/artache_jingle.ogg`) | music | starchasers (SC-010, studio LIC-027) | Artache | clear | allowlist | Credit "Dawn horizon motif: Artache". Copied, not played in 0.1. |
 | AA-050 | Oxanium, Nunito, Caveat (`assets/fonts/`) | fonts | google/fonts via starchasers | SIL OFL 1.1 | clear | n/a | OFL texts shipped. |
+| AA-051 | Pumphouse map (`assets/maps/pumphouse_s1.jpg`) | images | starchasers `assets/maps/weary_reach/hollow_s1.png` (canon Pumphouse backdrop in `scripts/screens/story.gd`), resized to 1280x720 JPEG q90 | AI output, Nero's (SC-106) | clear | allowlist | Added v0.4. Not Dimwick. |
+| AA-052 | Tap Drip (`assets/fauna/drip.png`) | images | starchasers `assets/monsters/drip.png` (canon Weary Reach pump foe, `td_stages.gd`, `battle_gimmicks.gd`) | AI output, Nero's (SC-108) | clear | allowlist | Added v0.4. |
 
 ## Audit
 

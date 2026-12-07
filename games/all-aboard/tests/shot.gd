@@ -32,18 +32,24 @@ func _run() -> void:
 	main.speed = 2.0
 	g.wave_i = 2; main._call_wave()
 	for i in range(700): await process_frame
-	main.selected = "laura"; main._refresh_hud()
+	g.upgrade("laura"); main.selected = "laura"; main._refresh_hud()
 	main._bubble("laura", "Upgraded. Logged, of course."); main._bubble("nero", "Sit down. What did you actually want?")
 	await _snap("play")
 	g.aboard = 36; main._map_done()
 	await _snap("mapdone")
 	main.hud.overlay.visible = false
-	g.start_map(2); main._enter_map(); g.favours = 900
+	g.start_map(3); main._enter_map(); g.favours = 900
 	g.place("nero", Vector2(780, 520)); g.place("laura", Vector2(520, 360)); g.place("charlotte", Vector2(780, 660 - 140))
 	g.place("aria", Vector2(1040, 520)); g.place("zephir", Vector2(420, 400)); g.place("lucene", Vector2(700, 470))
 	g.wave_i = 1; main._call_wave()
 	for i in range(400): await process_frame
 	await _snap("leech")
+	g.start_map(2); main._enter_map(); g.favours = 900
+	g.place("nero", Vector2(860, 370)); g.place("laura", Vector2(580, 360)); g.place("charlotte", Vector2(860, 560))
+	g.place("lucene", Vector2(760, 360)); g.place("aria", Vector2(300, 300))
+	main._call_wave()
+	for i in range(260): await process_frame
+	await _snap("pumphouse")
 	main._stall()
 	await _snap("stall")
 	g.over = true; g.won = true; g.leech_calmed = true; g.aboard = 150; g.met = 160; g.aboard_by = {"slime": 40, "moth": 38, "armadillo": 22, "eel": 20, "goat": 12, "jelly": 17, "leech": 1}

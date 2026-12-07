@@ -8,7 +8,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const S := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE := "user://all_aboard_save.json"
-const VERSION := "0.3.1"
+const VERSION := "0.4"
 
 const INK := Color("#231e33")
 const NIGHT := Color("#0d0b1e")
@@ -55,6 +55,9 @@ var result := {}
 var stars := []
 var bubbles := {}            # crew id -> {text, t}: speech bubbles over the crew
 var shore := -1              # Shore leave map, or -1 for the whole run
+var shake := 0.0             # screen shake strength (px), off with reduce motion
+var banner := {}             # {text, t}: big centred wave title
+var rings: Array = []        # {pos, t}: gold rings where guests board
 
 
 func _ready() -> void:
@@ -574,15 +577,32 @@ func _refresh_sel() -> void:
 	var st: Dictionary = D.CREW[selected]
 	_label(hud.sel_v, "%s, %s" % [st.name, st.role.to_lower()], 20, GOLD, f_title)
 	_label(hud.sel_v, "Level %d: %s%s%s" % [c.lvl + 1, D.LEVEL_NAMES[c.lvl], "   (drained by the Leech)" if c.drained else "", "   (Lucene's notes: faster)" if c.buffed else ""], 14, LILAC)
-	var l := _label(hud.sel_v, st.blurb, 13, VELLUM)
+	var uc0: int = game.upgrade_cost(selected)
+	var btxt: String = st.blurb
+	if c.lvl == 1 and uc0 > 0:
+		btxt = "One last coax, and %s picks up a habit for good: %s (+20%% range) or %s (+25%% speed)." % [st.name, D.HABITS[selected].reach, D.HABITS[selected].pace]
+	elif c.habit != "":
+		btxt = st.blurb + "  Habit: " + D.HABITS[selected][c.habit] + "."
+	var l := _label(hud.sel_v, btxt, 13, VELLUM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 390
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
 	hud.sel_v.add_child(hb)
 	var uc: int = game.upgrade_cost(selected)
-	var ub := _button(hb, "Coax: %d" % uc if uc > 0 else "Fully bothered", func(): if game.upgrade(selected): play("levelup", -4.0); _say(st.lines[randi() % st.lines.size()]); _refresh_hud(), false, 15)
-	ub.disabled = uc < 0 or game.favours < uc
+	if c.lvl == 1 and uc > 0:
+		# the last coax: pick a habit
+		var hb2 := HBoxContainer.new()
+		hb2.add_theme_constant_override("separation", 8)
+		hud.sel_v.add_child(hb2)
+		hud.sel_v.move_child(hb2, hb.get_index())
+		for hk in ["reach", "pace"]:
+			var hbtn := _button(hb2, "%s: %d" % [D.HABITS[selected][hk], uc], func(): if game.upgrade(selected, hk): play("levelup", -4.0); _refresh_hud(), false, 14)
+			hbtn.disabled = game.favours < uc
+			hbtn.tooltip_text = "+20% range" if hk == "reach" else "+25% speed"
+	else:
+		var ub := _button(hb, "Coax: %d" % uc if uc > 0 else D.HABITS[selected].get(c.habit, "Fully bothered"), func(): if game.upgrade(selected): play("levelup", -4.0); _refresh_hud(), false, 15)
+		ub.disabled = uc < 0 or game.favours < uc
 	_button(hb, "Move", func(): moving = selected; placing = ""; _say("Where to? Somewhere with a chair, ideally."); _refresh_hud(), false, 15)
 	_button(hb, "Close", func(): selected = ""; _refresh_hud(), false, 15)
 
@@ -682,13 +702,16 @@ func _handle_events() -> void:
 		match e.type:
 			"calm":
 				hearts.append({"pos": e.pos + Vector2(0, -30), "t": 1.2})
+				_burst(e.pos + Vector2(0, -20), GOLD, 7)
 				_float("+%d" % D.FAUNA[e.kind].favours, e.pos + Vector2(14, -40), GOLD)
 				play("b_heal", -10.0)
 			"board":
 				play("pop", -12.0)
+				rings.append({"pos": game.path[game.path.size() - 1], "t": 0.6})
 			"barge":
 				_float("Mess +%d" % e.mess, game.path[game.path.size() - 1] + Vector2(70, -30), ROSE, true)
 				play("bonk", -4.0)
+				_shake(5.0 + 2.0 * e.mess)
 				if randf() < 0.5:
 					_say(D.BARGE_LINES[randi() % D.BARGE_LINES.size()])
 			"act":
@@ -712,6 +735,7 @@ func _handle_events() -> void:
 					_bubble(e.id, st.lines[randi() % st.lines.size()])
 			"wave":
 				_say(D.WAVE_LINES[randi() % D.WAVE_LINES.size()])
+				banner = {"text": "WAVE %d" % int(e.n), "t": 1.6}
 			"wave_done":
 				_float("Wave settled: +%d favours" % e.bonus, Vector2(640, 120), GOLD, true)
 				play("claim", -4.0)
@@ -725,6 +749,8 @@ func _handle_events() -> void:
 					play(v, -6.0)
 			"leech":
 				_say("Something big is coming up the Hollow. It looks... tired.")
+				_shake(14.0)
+				banner = {"text": "THE STAMINA LEECH", "t": 2.4}
 				_music("res://assets/music/music_showdown.ogg")
 				play("timestop", -2.0)
 			"leech_calm":
@@ -745,6 +771,11 @@ func _fauna_by_uid(uid: int) -> Dictionary:
 		if f.uid == uid:
 			return f
 	return {}
+
+
+func _shake(px: float) -> void:
+	if not settings.get_value("reduce_motion"):
+		shake = max(shake, px)
 
 
 func _bubble(id: String, text: String) -> void:
@@ -777,6 +808,15 @@ func _update_fx(dt: float) -> void:
 		h.t -= dt
 		h.pos.y -= 30.0 * dt
 	hearts = hearts.filter(func(h): return h.t > 0.0)
+	for r in rings:
+		r.t -= dt
+	rings = rings.filter(func(r): return r.t > 0.0)
+	if not banner.is_empty():
+		banner.t -= dt
+		if banner.t <= 0.0:
+			banner = {}
+	shake = max(0.0, shake - 40.0 * dt)
+	position = Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0.0 and screen == "play" else Vector2.ZERO
 	for id in bubbles.keys():
 		bubbles[id].t -= dt
 		if bubbles[id].t <= 0.0:
@@ -1039,7 +1079,7 @@ func _draw_field() -> void:
 		if not c.placed:
 			continue
 		var L: int = c.lvl
-		var rr: float = D.CREW[id].range[L]
+		var rr: float = game.crew_range(id)
 		if id == "aria":
 			var pulse := 0.06 + 0.03 * sin(t * 3.0)
 			draw_circle(c.pos, rr, Color(1.0, 0.6, 0.8, pulse))
@@ -1087,7 +1127,7 @@ func _draw_field() -> void:
 		for id in game.crew:
 			var hc = game.crew[id]
 			if hc.placed and id != selected and hc.pos.distance_to(mouse) < 34:
-				draw_arc(hc.pos, D.CREW[id].range[hc.lvl], 0, TAU, 64, Color(VELLUM, 0.5), 1.5)
+				draw_arc(hc.pos, game.crew_range(id), 0, TAU, 64, Color(VELLUM, 0.5), 1.5)
 		var hf := {}
 		for f in game.fauna:
 			if f.pos.distance_to(mouse + Vector2(0, 20)) < 32:
@@ -1105,9 +1145,8 @@ func _draw_field() -> void:
 	var ghost := placing if placing != "" else moving
 	if ghost != "":
 		var ok: bool = game.valid_spot(mouse, ghost) and (moving != "" or game.favours >= game.hire_cost(ghost))
-		var L2: int = game.crew[ghost].lvl
-		draw_circle(mouse, D.CREW[ghost].range[L2], Color(0.6, 1.0, 0.6, 0.12) if ok else Color(1.0, 0.4, 0.4, 0.12))
-		draw_arc(mouse, D.CREW[ghost].range[L2], 0, TAU, 64, Color(0.7, 1, 0.7, 0.7) if ok else Color(1, 0.5, 0.5, 0.7), 2.0)
+		draw_circle(mouse, game.crew_range(ghost), Color(0.6, 1.0, 0.6, 0.12) if ok else Color(1.0, 0.4, 0.4, 0.12))
+		draw_arc(mouse, game.crew_range(ghost), 0, TAU, 64, Color(0.7, 1, 0.7, 0.7) if ok else Color(1, 0.5, 0.5, 0.7), 2.0)
 		_draw_crew(ghost, mouse, 0.6)
 	# first-time nudge
 	var anyone := false
@@ -1134,6 +1173,16 @@ func _draw_field() -> void:
 		col.a = clamp(fl.t, 0.0, 1.0)
 		draw_string_outline(f_hand, fl.pos - Vector2(40, 0), fl.text, HORIZONTAL_ALIGNMENT_CENTER, 80 if not fl.big else 400, sz, 5, Color(NIGHT, col.a))
 		draw_string(f_hand, fl.pos - Vector2(40, 0), fl.text, HORIZONTAL_ALIGNMENT_CENTER, 80 if not fl.big else 400, sz, col)
+	for r in rings:
+		var k: float = 1.0 - r.t / 0.6
+		draw_arc(r.pos, 14.0 + 46.0 * k, 0, TAU, 40, Color(GOLD, 1.0 - k), 3.0)
+	if not banner.is_empty():
+		var ba: float = clamp(banner.t * 2.0, 0.0, 1.0)
+		var bsz := fs(54)
+		var by3 := 300.0
+		draw_rect(Rect2(0, by3 - 58, 1280, 80), Color(0.05, 0.04, 0.11, 0.55 * ba))
+		draw_string_outline(f_title, Vector2(0, by3), banner.text, HORIZONTAL_ALIGNMENT_CENTER, 1280, bsz, 8, Color(NIGHT, ba))
+		draw_string(f_title, Vector2(0, by3), banner.text, HORIZONTAL_ALIGNMENT_CENTER, 1280, bsz, Color(GOLD, ba))
 	if paused:
 		draw_string_outline(f_title, Vector2(0, 340), "PAUSED", HORIZONTAL_ALIGNMENT_CENTER, 1280, fs(48), 8, NIGHT)
 		draw_string(f_title, Vector2(0, 340), "PAUSED", HORIZONTAL_ALIGNMENT_CENTER, 1280, fs(48), GOLD)

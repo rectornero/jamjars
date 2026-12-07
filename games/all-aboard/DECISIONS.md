@@ -52,10 +52,18 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - **Speech bubbles**: crew lines now show over the speaker instead of the ticker (on placing, on each coax, and now and then while working). Coax lines are new and written in each crew member's voice; Laura's uses her canon "Logged, of course."
 - **Guest list**: the results card shows who moved in, by kind, with counts.
 
+## v0.4 calls (Claude, 7 Dec ~16:40 UTC, coordinator asked for more: map, creatures, upgrade choices, Double balance, juice)
+
+- **Fourth map, The Pumphouse**, between the Mossway and the Hollow (14 waves now). Backdrop = Starchasers `hollow_s1`, which the Starchasers story already uses as the Pumphouse. Crew chat after it.
+- **Tap Drip**: canon Weary Reach pump foe. Light, quick-ish, comes in puddles; Charlotte's flame only half works on it (fire and water), so she isn't the answer to everything.
+- **Habits**: the last coax is a choice per crew, named in their voice (e.g. Laura: Reading glasses = +20% range, Quick sums = +25% speed). Choices never lock anything else.
+- **Double Shift was unbeatable** (the Leech scaled with the full x1.2). Now the Leech scales by the square root of the shift, and its shine went to 2700 to match the stronger crew (habits, one more map of favours). Sim, 12 runs: Calm 100%, Standard 100%, Double 75% cleared (bot places well; people will find it harder). Shore leave extra favours 100/150/550.
+- **Juice**: wave banners, the Leech gets its own banner and a shake, small shake when a creature barges in, gold sparks when one calms, gold rings at the door when guests board. Shake is off with Reduce motion.
+
 ## Scope (JJ rule)
 
 - **Nero, 7 Dec 12:26:** focused scope; extend only if the jar succeeds.
-- Cut for now: a fourth map, Alfred's party as extra crew, crew talks between maps, a hat preview on the stall cards, a painted stall banner with Jimmy and Jesse, endless mode, gamepad.
+- Cut for now: Alfred's party as extra crew, crew talks between maps, a hat preview on the stall cards, a painted stall banner with Jimmy and Jesse, endless mode, gamepad.
 
 ## Conduct gate
 
