@@ -43,6 +43,7 @@ var _sfx := {}
 var _bark_i := 0
 var _hint_busy := false
 var _shot_mode := false
+var _music: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -67,6 +68,10 @@ func _ready() -> void:
 		p.stream = load("res://assets/sfx/%s.wav" % n)
 		add_child(p)
 		_sfx[n] = p
+	_music = AudioStreamPlayer.new()
+	_music.stream = load("res://assets/sfx/music_road.wav")
+	add_child(_music)
+	_music.finished.connect(_music.play)
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
@@ -80,6 +85,13 @@ func _ready() -> void:
 func _apply_settings() -> void:
 	theme.default_font_size = settings.font_size(20)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(settings.get_value("master_volume")))))
+	if _music:
+		var mv: float = settings.get_value("music_volume")
+		_music.volume_db = linear_to_db(maxf(0.0001, mv * 0.6))
+		if mv <= 0.01:
+			_music.stop()
+		elif not _music.playing and not _shot_mode:
+			_music.play()
 	if view != null:
 		view.reduce_motion = settings.get_value("reduce_motion")
 		view.high_contrast = settings.get_value("high_contrast")
@@ -337,8 +349,8 @@ func _next_line() -> void:
 
 func start_room(i: int, with_intro := false) -> void:
 	room_i = i
-	if with_intro and i < ST.INTROS.size():
-		_talk(ST.INTROS[i], start_room.bind(i, false))
+	if with_intro and ST.INTROS.has(LV.ROOMS[i].name):
+		_talk(ST.INTROS[LV.ROOMS[i].name], start_room.bind(i, false))
 		return
 	screen = "play"
 	_clear()
@@ -521,7 +533,7 @@ func _room_won(idx := -1, which = null) -> void:
 	_label(v, "%d. %s   ·   %d moves (par %d)" % [room_i + 1, LV.ROOMS[room_i].name, board.moves, par], 24, BONE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var h := _hero_pic(v, 8)
 	h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_label(v, "Hornwall: \"%s\"" % ST.OUTROS[room_i % ST.OUTROS.size()], 22, PEACH).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(v, "Hornwall: \"%s\"" % ST.OUTROS.get(LV.ROOMS[room_i].name, "Brave enough."), 22, PEACH).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label(v, "+%d Nerve: %s" % [gain, ", ".join(why)], 22, Color("#bfe3c8")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var card := "Contrary Puzzled · room %d %s · %d moves (par %d) · %s" % [room_i + 1, LV.ROOMS[room_i].name, board.moves, par, stamp]
 	var row := HBoxContainer.new()
@@ -627,6 +639,8 @@ func show_settings() -> void:
 	_button(col, "High contrast: " + ("on" if settings.get_value("high_contrast") else "off"), func(): settings.set_value("high_contrast", not settings.get_value("high_contrast")); show_settings())
 	var mv: float = settings.get_value("master_volume")
 	_button(col, "Volume: %d%%" % int(round(mv * 100)), func(): settings.set_value("master_volume", fmod(snappedf(mv + 0.2, 0.2), 1.2)); show_settings())
+	var muv: float = settings.get_value("music_volume")
+	_button(col, "Music: %d%%" % int(round(muv * 100)), func(): settings.set_value("music_volume", fmod(snappedf(muv + 0.2, 0.2), 1.2)); show_settings())
 	_label(col, "Odds are always shown on every banner. That one isn't a setting.", 18, Color("#5a4466"))
 	_label(col, "No timers anywhere. Undo is free. Hint (H) shows the next step of a real solution.", 18, Color("#5a4466"))
 	_button(col, "Back", show_title)

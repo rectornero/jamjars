@@ -14,31 +14,39 @@ const OPENING := [
 ]
 
 # One intro per room (index matches levels.gd). Short, so the puzzle comes first.
-const INTROS := [
-	[["wellbreaker", "Off to the Altar, champion? Mind the lane, somebody dropped breakfast."], ["hornwall", "...A crumb. Of course. I'll go round. For the exercise."]],
-	[["hornwall", "It's in the gap. The only gap."], ["hornwall", "If I can't see it, it isn't there. That's science."]],
-	[["grimgor", "My ants. Well, not mine. They just won't leave. Like everything I own."], ["hornwall", "They walk in lines. Lines I can read. Lines I can wait for."]],
-	[["vex", "A ladybug! She likes you, Hornwall. She's coming to say hello."], ["hornwall", "Why is there a jar. Why is there a perfect, beautiful jar."]],
-	[["hornwall", "Moths go to the light. Everybody knows that. Please let everybody be right."]],
-	[["grimgor", "Ant traffic at this hour. Hoard your patience, I always do."]],
-	[["hornwall", "The lamp is on. The moth is home. If I turn it off, she comes looking for the next brightest thing."], ["hornwall", "My armour is very shiny."]],
-	[["vex", "Ladybugs come in pairs this time of year. Like vows. Best of seven."]],
-	[["grimgor", "The Picnic Field. Crumbs, buttons, ants. Everything that ever made a grown Skulled One run."], ["hornwall", "I am not running. I am advancing quickly backwards."]],
-	[["vorga", "Bring the Tithe, child. Mind the thimble on my step. I keep my needle in it."], ["hornwall", "The Gods of Death sew."]],
-]
+const INTROS := {
+	"The Crumb": [["wellbreaker", "Off to the Altar, champion? Mind the lane, somebody dropped breakfast."], ["hornwall", "...A crumb. Of course. I'll go round. For the exercise."]],
+	"Out of Sight": [["hornwall", "It's in the gap. The only gap."], ["hornwall", "If I can't see it, it isn't there. That's science."]],
+	"Ant Lane": [["grimgor", "My ants. Well, not mine. They just won't leave. Like everything I own."], ["hornwall", "They walk in lines. Lines I can read. Lines I can wait for."]],
+	"Jam Jar": [["vex", "A ladybug! She likes you, Hornwall. She's coming to say hello."], ["hornwall", "Why is there a jar. Why is there a perfect, beautiful jar."]],
+	"Moth to Flame": [["hornwall", "Moths go to the light. Everybody knows that. Please let everybody be right."]],
+	"The Picnic": [["grimgor", "The Picnic Field. Crumbs, buttons, ants. Everything that ever made a grown Skulled One run."], ["hornwall", "I am not running. I am advancing quickly backwards."]],
+	"Button Hall": [["wellbreaker", "Button Hall. Grandmother's coat lost every button in the duel of '09."], ["hornwall", "Every single one. On this floor. Staring."]],
+	"March of the Ants": [["grimgor", "It's the march. They march twice a year. Or every day. I lose count."], ["hornwall", "Left, right, left, right. I can count that. I'm good at counting from a distance."]],
+	"Ant Traffic": [["grimgor", "Ant traffic at this hour. Hoard your patience, I always do."]],
+	"Lamplighter": [["hornwall", "Two dark lamps, and a moth sitting by the gate. Without a lamp she comes looking for the next brightest thing."], ["hornwall", "My armour is very shiny."]],
+	"Two Moths": [["vex", "Two moths and three lamps. Somebody's been reading poetry in here."], ["hornwall", "Every lamp is a promise. I intend to keep them all lit."]],
+	"The Chase": [["vex", "This one's keen. She chases. It means she likes you."], ["hornwall", "Crates. Big, honest crates. Build me a wall, Hornwall."]],
+	"Ladybugs in Pairs": [["vex", "Ladybugs come in pairs this time of year. Like vows. Best of seven."]],
+	"The Bone Altar": [["vorga", "Bring the Tithe, child. Mind the thimble on my step. I keep my needle in it."], ["hornwall", "The Gods of Death sew."]],
+}
 
-const OUTROS := [
-	"Around. Like a champion.",
-	"Out of sight. Out of mind. Out of the lane.",
-	"Patience is a kind of headbutt.",
-	"She's in the jar. She looks happy. I'm happy.",
-	"Bright lamp. Happy moth. Dry armpits.",
-	"Every ant got where it was going. So did I.",
-	"Shine on, moth. Over there.",
-	"Two jars. Two ladybugs. Zero hugs.",
-	"I advanced quickly backwards through the entire picnic.",
-	"The Tithe is given. The thimble is fine. I am fine.",
-]
+const OUTROS := {
+	"The Crumb": "Around. Like a champion.",
+	"Out of Sight": "Out of sight. Out of mind. Out of the lane.",
+	"Ant Lane": "Patience is a kind of headbutt.",
+	"Jam Jar": "She's in the jar. She looks happy. I'm happy.",
+	"Moth to Flame": "Bright lamp. Happy moth. Dry armpits.",
+	"The Picnic": "I advanced quickly backwards through the entire picnic.",
+	"Button Hall": "Not one button touched. They will tell their children about me.",
+	"March of the Ants": "Every ant got where it was going. So did I.",
+	"Ant Traffic": "Patience is a kind of headbutt. Twice.",
+	"Lamplighter": "Shine on, moth. Over there.",
+	"Two Moths": "Two moths. Three lamps. One very bright champion, standing well back.",
+	"The Chase": "She chased. I built. The crate wall holds.",
+	"Ladybugs in Pairs": "Two jars. Two ladybugs. Zero hugs.",
+	"The Bone Altar": "The Tithe is given. The thimble is fine. I am fine.",
+}
 
 const ENDING := [
 	["vorga", "Three hundred duels, and you walked round a crumb to get here."],

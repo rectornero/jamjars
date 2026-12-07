@@ -42,6 +42,23 @@ func _run() -> void:
 		main.act(d)
 		await _wait(12)
 	await _shot("play")
+	main.start_room(3, false)
+	var juiced := false
+	for ch in "RDDRU.RRDRRRRRDD":
+		var full := 0
+		for k in main.board.jars: full += int(main.board.jars[k] != "")
+		main.act(preload("res://scripts/solver.gd").ACTS[ch])
+		var full2 := 0
+		for k in main.board.jars: full2 += int(main.board.jars[k] != "")
+		if full2 > full and not juiced:
+			juiced = true
+			await _wait(4)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(out.path_join("juice-jar.png"))
+		await _wait(10)
+	await _wait(5)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join("juice-win.png"))
 	for i in [5, 6, 7, 8, 9]:
 		if i < main.LV.ROOMS.size():
 			main.start_room(i, false)

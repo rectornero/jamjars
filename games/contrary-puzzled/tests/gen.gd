@@ -11,6 +11,10 @@ const THEMES := {
 	"pairs": {"w": 13, "h": 8, "walls": 3, "items": "ooJJ"},
 	"picnic": {"w": 15, "h": 9, "walls": 3, "items": "cbb>oCJ"},
 	"altar": {"w": 15, "h": 9, "walls": 3, "items": "tm<oUJJC"},
+	"buttons": {"w": 13, "h": 9, "walls": 2, "items": "bbbCCJ"},
+	"moths": {"w": 14, "h": 9, "walls": 3, "items": "mmUUUJ"},
+	"chase": {"w": 13, "h": 8, "walls": 2, "items": "oCCJp"},
+	"march": {"w": 14, "h": 9, "walls": 2, "items": ">>vvJC"},
 }
 
 func _init() -> void:
@@ -40,6 +44,7 @@ func _init() -> void:
 		if score > best_score:
 			best_score = score; best = rows
 			print("try %d score %d moves %d free %d acts %d" % [t, score, s.path.length(), f.path.length(), acts])
+			print("ROOM " + JSON.stringify(rows))
 	for r in best: print('\t\t\t"%s",' % r)
 	quit()
 

@@ -10,7 +10,7 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 ## Scope (JJ rule)
 
 - **Nero, 2026-12-07:** every Jam Jar keeps a focused, manageable scope and grows only if it succeeds.
-- *provisional:* jam scope = 10 hand-checked rooms on one road, story cards between rooms, one Wardrobe banner. Cut for now: overworld map you walk on, more small things (spiders, snails, dandelion seeds), courage meter, level editor, Ghost run (the solver could replay rooms like Contrary Garden's Ghost Year).
+- *provisional:* jam scope = 14 solver-checked rooms (10 in v0.1) on one road, story cards between rooms, one Wardrobe banner. Cut for now: overworld map you walk on, more small things (spiders, snails, dandelion seeds), courage meter, level editor, Ghost run (the solver could replay rooms like Contrary Garden's Ghost Year).
 
 ## World and hero
 
@@ -31,6 +31,9 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 
 - *provisional:* every room is proven solvable by `tests/solve.gd` (breadth-first over the real rules), and par = that shortest solution. Rooms 1-5 are hand-made tutorials, one idea each. Later rooms were found by `tests/gen.gd` (random rooms of a theme, scored by how much fear lengthens the walk and how many covers, jars, lamps and panics the solution needs) and then named and checked by hand.
 
+- *provisional (v0.2):* 14 rooms, ordered by solution length and the naive bot below. New: Button Hall, March of the Ants, Two Moths, The Chase. Story lines are keyed by room name so rooms can be reordered.
+- *provisional:* `tests/bot.gd` is a naive playtester (walks at the gate, sometimes wanders, never undoes). It wins only the first room and freezes often from room 4 on, which matches the brief ("everything becomes extremely hard"). Free undo, Restart and the solver Hint are what keep that fair. A freeze shows how to undo straight away.
+
 ## Free gacha (from the kit)
 
 - *provisional:* pull resource **Nerve**, earned per finished room only: first clear +4, first time at par +3, replays +1. Never per day, streak or login.
@@ -40,7 +43,8 @@ Every call, newest at the bottom of its section. **Nero** = final. *provisional*
 ## Art and sound
 
 - *provisional:* pixel art drawn as code (16x16 palette grids in `scripts/pix.gd`) in the Pastel Metal palette. Small things are drawn really small, on purpose. No AI images were needed, so no GPT Images lock was taken.
-- *provisional:* chiptune placeholder sounds synthesised in code (`tools/make_sfx.py`). No music in the jam build.
+- *provisional:* chiptune placeholder sounds synthesised in code (`tools/make_sfx.py`). One 17-second chiptune loop (`tools/make_music.py`) that opens with the studio's Dawn horizon motif (LIC-027), then tiptoes; Music volume is in Settings.
+- *provisional (v0.2) juice:* squash on every step, dust when a crate moves, pink sparkles when a jar catches something, sweat spray on panic, lamp sparks, confetti and a ring from the gate on a win, and little hearts over ladybugs when he is near (they like him; that is worse). Reduce motion turns all of it off.
 - *provisional:* fonts Pixelify Sans (OFL) for text, Metal Mania (OFL) for titles.
 
 ## Conduct gate

@@ -19,6 +19,9 @@ var _time := 0.0
 var _shake := 0.0
 var _flash := {}           # Vector2i -> seconds left (refusal flash on a tile)
 var _pops: Array = []      # [{pos: Vector2, text, t}]
+var _parts: Array = []     # particles in screen pixels: {p, v, life, max, col, sz, kind}
+var _squash := 0.0
+var _won_t := -1.0
 
 
 func set_board(nb) -> void:
@@ -29,6 +32,8 @@ func set_board(nb) -> void:
 	_anim = 1.0
 	_flash.clear()
 	_pops.clear()
+	_parts.clear()
+	_won_t = -1.0
 	queue_redraw()
 
 
@@ -58,8 +63,20 @@ func after_step(events: Array) -> void:
 	_anim_len = 0.12
 	for e in events:
 		match e.type:
+			"move":
+				_squash = 1.0
+			"push":
+				var c := _center(Vector2(e.to))
+				_burst(c + Vector2(0, tile * 0.4), 8, Color("#c9bcd6"), 60.0, "dust")
+			"lamp":
+				if e.lit:
+					_burst(_center(Vector2(e.at)) - Vector2(0, tile * 0.25), 14, Color("#ffd86b"), 120.0, "spark")
+			"won":
+				_won_t = 0.0
+				_burst(_center(Vector2(b.exit_pos)), 60, Color("#ff9a3c"), 320.0, "confetti")
 			"panic":
 				_anim_len = 0.28
+				_burst(_center(Vector2(e.path[0])) - Vector2(0, tile * 0.3), 10, Color("#9ec9ff"), 160.0, "sweat")
 				_shake = 0.35
 				_pop(Vector2(b.hero), "EEK!")
 			"refuse":
@@ -71,11 +88,32 @@ func after_step(events: Array) -> void:
 				_pop(Vector2(b.hero), "...!!")
 			"jarred":
 				_pop(Vector2(e.at), "Jarred.")
+				_burst(_center(Vector2(e.at)) - Vector2(0, tile * 0.3), 16, Color("#ff7eb6"), 150.0, "spark")
 			"cover":
 				_pop(Vector2(e.at), "Out of sight.")
 	if reduce_motion:
 		_anim = 1.0
 		_shake = 0.0
+		_squash = 0.0
+		_parts = _parts.filter(func(q): return q.kind == "confetti").slice(0, 12)
+
+
+func _center(g: Vector2) -> Vector2:
+	return _cell(g) + Vector2(tile, tile) * 0.5
+
+
+func _burst(at: Vector2, n: int, col: Color, speed: float, kind: String) -> void:
+	var palette := [Color("#ff9a3c"), Color("#bfe3c8"), Color("#c9a6dc"), Color("#ffd86b"), Color("#c2243b"), Color("#7b3fe4")]
+	for i in n:
+		var a := randf() * TAU
+		var v := Vector2(cos(a), sin(a)) * speed * randf_range(0.3, 1.0)
+		if kind == "dust":
+			v.y = -absf(v.y) * 0.3
+		if kind in ["confetti", "sweat"]:
+			v.y -= speed * 0.6
+		var life := randf_range(0.4, 0.8) if kind != "confetti" else randf_range(1.0, 1.8)
+		_parts.append({"p": at, "v": v, "life": life, "max": life, "kind": kind,
+			"col": palette[i % palette.size()] if kind == "confetti" else col, "sz": tile / 16.0 * (2.0 if kind != "dust" else 3.0)})
 
 
 func _pop(at: Vector2, text: String) -> void:
@@ -93,6 +131,17 @@ func _process(delta: float) -> void:
 			_flash.erase(k)
 	for p in _pops:
 		p.t -= delta
+	_squash = maxf(0.0, _squash - delta * 8.0)
+	if _won_t >= 0:
+		_won_t += delta
+	for q in _parts:
+		q.life -= delta
+		q.p += q.v * delta
+		if q.kind in ["confetti", "sweat"]:
+			q.v.y += 520.0 * delta
+		else:
+			q.v *= 0.9
+	_parts = _parts.filter(func(q): return q.life > 0)
 	_pops = _pops.filter(func(p): return p.t > 0)
 	queue_redraw()
 
@@ -188,7 +237,8 @@ func _draw() -> void:
 			jitter = Vector2(round(sin(_time * 40.0)) * px * (0.5 if dread == 2 else 1.0), 0)
 		else:
 			jitter = Vector2(0, round(sin(_time * 2.5)) * px * 0.5)
-	var hr := Rect2(_cell(hp) + jitter, Vector2(tile, tile))
+	var sq := 0.0 if reduce_motion else _squash * 0.12
+	var hr := Rect2(_cell(hp) + jitter + Vector2(tile * sq * 0.5, tile * sq), Vector2(tile * (1.0 - sq), tile * (1.0 - sq)))
 	draw_rect(Rect2(hr.position + Vector2(3 * px, 15 * px), Vector2(10 * px, 1 * px)), Color(0.11, 0.06, 0.14, 0.25))
 	var tex: Texture2D = PX.hero(scared, look.plate, look.cape, look.horns)
 	if b.facing.x < 0:
@@ -198,6 +248,25 @@ func _draw() -> void:
 	if scared:
 		var sw := Vector2(0, fmod(_time * 6.0, 3.0) * px) if not reduce_motion else Vector2.ZERO
 		draw_texture_rect(PX.tex(PX.SWEAT), Rect2(hr.position + sw, hr.size), false)
+	# ladybugs like him. That is worse.
+	if not reduce_motion:
+		for m in b.smalls:
+			if m.kind == "ladybug" and b.dread(b.hero) <= 4:
+				var ph := fmod(_time * 0.8 + m.id * 0.37, 1.0)
+				var hp2 := _cell(Vector2(m.pos)) + Vector2(tile * 0.55, tile * (0.35 - ph * 0.4))
+				_heart(hp2, px * 0.6, Color(1, 0.49, 0.71, 1.0 - ph))
+	for q in _parts:
+		var al: float = clampf(q.life / q.max * 1.5, 0.0, 1.0)
+		var c: Color = q.col
+		c.a = al
+		var sz: float = q.sz
+		if q.kind == "confetti":
+			draw_rect(Rect2(q.p, Vector2(sz, sz * 1.6)), c)
+		else:
+			draw_rect(Rect2(q.p - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), c)
+	if _won_t >= 0 and not reduce_motion:
+		var r := tile * (0.5 + _won_t * 6.0)
+		draw_arc(_center(Vector2(b.exit_pos)), r, 0, TAU, 48, Color(1, 0.85, 0.42, maxf(0.0, 0.6 - _won_t)), px * 2)
 	# pop words
 	for p in _pops:
 		var at: Vector2 = _cell(p.pos) + Vector2(tile * 0.5, -6 - (1.2 - p.t) * 18.0)
@@ -206,6 +275,18 @@ func _draw() -> void:
 		draw_string_outline(font, at - Vector2(wdt / 2, 0), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color("#1d1024"))
 		draw_string(font, at - Vector2(wdt / 2, 0), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f7e3d7"))
 	draw_set_transform(Vector2.ZERO)
+	if b.state == "frozen":
+		var band := Rect2(0, size.y * 0.5 - 40, size.x, 80)
+		draw_rect(band, Color(0.11, 0.05, 0.14, 0.85))
+		var msg := "FROZEN STIFF  ·  Z to take it back  ·  R to start again"
+		var fs := 30
+		var wd := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2((size.x - wd) / 2, size.y * 0.5 + 10), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#9ec9ff"))
+
+
+func _heart(at: Vector2, s: float, c: Color) -> void:
+	for pt in [Vector2(-1, -1), Vector2(1, -1), Vector2(-2, 0), Vector2(-1, 0), Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1), Vector2(0, 2)]:
+		draw_rect(Rect2(at + pt * s * 2, Vector2(s * 2, s * 2)), c)
 
 
 func _is_void(p: Vector2i) -> bool:
