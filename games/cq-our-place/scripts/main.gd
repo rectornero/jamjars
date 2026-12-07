@@ -249,6 +249,36 @@ func _clear(n: Node) -> void:
 		c.queue_free()
 
 
+## Slow drifting motes (lamp dust indoors, sea sparkle on shore leave). Off with Reduce motion.
+func _motes() -> void:
+	if shot_mode or settings.get_value("reduce_motion"):
+		return
+	var outdoors: bool = room in ["beach", "gardens"]
+	var dot := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	for y in 6:
+		for x in 6:
+			var d := Vector2(x - 2.5, y - 2.5).length() / 3.0
+			dot.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0)))
+	var p := CPUParticles2D.new()
+	p.texture = ImageTexture.create_from_image(dot)
+	p.amount = 44
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(660, 380)
+	p.position = Vector2(640, 360)
+	p.direction = Vector2(0.3, -1)
+	p.spread = 40
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = 4; p.initial_velocity_max = 12
+	p.scale_amount_min = 1.0; p.scale_amount_max = 2.2
+	var ramp := Gradient.new()
+	var tint := Color("#bfe6ff") if outdoors else Color("#ffd98a")
+	ramp.set_color(0, Color(tint, 0.0)); ramp.set_color(1, Color(tint, 0.0)); ramp.add_point(0.5, Color(tint, 0.8))
+	p.color_ramp = ramp
+	layer_room.add_child(p)
+
+
 func _bg(path: String, dim := 0.0) -> void:
 	_clear(layer_room)
 	var t := TextureRect.new()
@@ -407,6 +437,7 @@ func show_ship() -> void:
 	if not shot_mode:
 		_play_music("res://assets/audio/%s.ogg" % Data.ROOM_MUSIC.get(room, "music_home"))
 	_bg(Data.ROOMS[room].tex)
+	_motes()
 	if room == "ourplace":
 		_draw_decor()
 	_draw_crew_in_room()
@@ -787,6 +818,7 @@ var _duo_sprites := {}
 
 func _speaker(id: String) -> void:
 	_talk_id = id
+	_refresh_lamps(id)
 	for k in _duo_sprites:
 		if is_instance_valid(_duo_sprites[k]):
 			_duo_sprites[k].modulate = Color.WHITE if k == id else Color(0.72, 0.7, 0.8)
@@ -828,7 +860,9 @@ func _build_talk_ui(id: String) -> void:
 	_talk_name = _label(Data.CREW[id].name, 20, f_title, Color(Data.CREW[id].color).darkened(0.25))
 	_talk_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(_talk_name)
-	left.add_child(_lantern_row(id, 14, true))
+	_talk_lamps = VBoxContainer.new()
+	left.add_child(_talk_lamps)
+	_refresh_lamps(id)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
 	h.add_child(right)
@@ -1012,15 +1046,28 @@ func _show_keepsake() -> void:
 	_waiting_click = true
 
 
+var _talk_lamps: VBoxContainer
+
+func _refresh_lamps(id: String) -> void:
+	if _talk_lamps == null or not is_instance_valid(_talk_lamps):
+		return
+	_clear(_talk_lamps)
+	var r := _lantern_row(id, 14, true)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	_talk_lamps.add_child(r)
+
+
 func _end_talk(note: String) -> void:
 	_waiting_click = false
 	_save()
 	_clear(_talk_choices)
 	var id := _talk_id
+	_refresh_lamps(id)
 	var lines := []
 	if note != "":
 		lines.append(note)
-	lines.append("Warmth shared: +%d" % _talk_gain)
+	if _talk_gain > 0:
+		lines.append("Warmth shared: +%d" % _talk_gain)
 	var nk: String = st.next_kind(id)
 	if nk == "small" and st.talks_done[id] < 5:
 		lines.append("Next story with %s: %d more warmth (any chat counts)." % [Data.CREW[id].name, st.warmth_to_next(id)])
