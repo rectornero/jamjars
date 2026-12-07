@@ -447,7 +447,7 @@ static func trinket(ci: CanvasItem, id: String, c: Vector2, s: float, seed_value
 ## A tiny hand-drawn snapshot of what happened on an errand: the place, the adventurer,
 ## and the outcome marks (hearts when right, sweat when scared, a "?" when a talent was
 ## missing, a crash when the crossed-out talent showed up).
-static func vignette(ci: CanvasItem, fr: Rect2, place: String, kind: String, look: Dictionary, sd: int) -> void:
+static func vignette(ci: CanvasItem, fr: Rect2, place: String, kind: String, look: Dictionary, sd: int, need := "") -> void:
 	var tint := {"heights": I.SKY, "water": I.SKY, "dark": I.PLUM, "crowds": I.BUTTER,
 		"critters": I.SAGE, "noise": I.TERRA}.get(place, I.BUTTER) as Color
 	I.wash_rect(ci, fr, Color("#fffdf6"), sd, 2.0)
@@ -455,7 +455,7 @@ static func vignette(ci: CanvasItem, fr: Rect2, place: String, kind: String, loo
 	var ink := I.ink()
 	var soft := I.INK_SOFT
 	var ground := fr.end.y - 14
-	var who := Vector2(fr.position.x + fr.size.x * 0.42, ground - 14)
+	var who := Vector2(fr.position.x + fr.size.x * 0.34, ground - 14)
 	match place:
 		"heights":  # a tall tower with a ladder, the adventurer up top
 			var tw := Rect2(fr.end.x - 30, fr.position.y + 14, 20, ground - fr.position.y - 14)
@@ -505,6 +505,12 @@ static func vignette(ci: CanvasItem, fr: Rect2, place: String, kind: String, loo
 	if place != "heights" and place != "water":
 		I.line(ci, Vector2(fr.position.x + 4, ground + 10), Vector2(fr.end.x - 4, ground + 10), soft, 1.0, sd + 60)
 	face(ci, who, 0.36, look, sd, "grin" if kind == "right" else "worried")
+	if need != "":  # what the errand was about, beside them (faint when it was missing)
+		var at := who + Vector2(28, 6)
+		if kind == "missing":
+			icon(ci, need, at, 0.75, sd + 95, true)
+		else:
+			icon(ci, need, at, 0.75, sd + 95)
 	var top := who + Vector2(0, -24)
 	match kind:
 		"right":

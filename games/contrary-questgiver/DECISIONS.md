@@ -68,3 +68,5 @@ Every call, newest at the bottom of its section. **Nero** = final; *provisional*
 - *provisional:* every evening letter has a small drawn snapshot of the errand (the place, the adventurer, hearts when right, sweat when scared, a "?" when a talent was missing, a red crash when the crossed-out talent showed up), so what happens is drawn, not only written (Nero's brief).
 - Fixed: a crossed-out mismatch stamped the wrong icon on its letter.
 - *provisional:* the Unclaimed Drawer screen: buttons get an opaque paper base (they read as grey on the kit's dark wood), pull buttons use ink lettering, and the kit's "The Fence" rail is renamed "Laura's List" from this jar's code (the kit itself is untouched).
+- *provisional:* each snapshot also shows what the errand was about (the first underlined talent beside the adventurer, faint when it was the missing one).
+- Big text (150%) checked on the new screens: Who's Who trims long names (full name in the tooltip), evening letters make room for two-line titles, the evening button row squeezes to stay on screen, the score line drops its explanation.

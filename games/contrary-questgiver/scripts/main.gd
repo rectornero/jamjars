@@ -769,7 +769,7 @@ func _build_evening() -> void:
 		_play("stamp")
 	var label := ("Day %d" % (day_index + 1)) if day_index >= 0 else "Free counter"
 	_label(root, "Evening at the Desk · " + label, Rect2(30, 8, 800, 50), 36, true)
-	_label(root, "The letters come back.", Rect2(34, 54, 600, 28), 18, false, I.INK_SOFT)
+	_label(root, "The letters come back.", Rect2(34 + title_font.get_string_size("Evening at the Desk · " + label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs(36)).x + 24, 8 + fs(36) * 0.55, 400, 28), 18, false, I.INK_SOFT)
 	for i in n:
 		var rid: String = day.reqs[i]
 		var aid: String = assign[rid]
@@ -794,7 +794,7 @@ func _build_evening() -> void:
 		I.rect(ci, r.grow(-6), I.CRIMSON, 1.6, 402, 3))
 	stamp.pivot_offset = Vector2(210, 50)
 	stamp.rotation = deg_to_rad(-4)
-	var vl := _label(stamp, verdict, Rect2(10, 16, 400, 76), 34 if verdict.length() < 16 else 24, true, I.CRIMSON, HORIZONTAL_ALIGNMENT_CENTER)
+	var vl := _label(stamp, verdict, Rect2(10, 16, 400, 76), int((34 if verdict.length() < 16 else 24) / float(settings.get_value("text_scale"))), true, I.CRIMSON, HORIZONTAL_ALIGNMENT_CENTER)
 	vl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if not settings.get_value("reduce_motion"):
 		stamp.scale = Vector2(1.6, 1.6)
@@ -802,7 +802,8 @@ func _build_evening() -> void:
 		var tw := create_tween()
 		tw.tween_property(stamp, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(stamp, "modulate:a", 1.0, 0.15)
-	_label(root, "%d of %d right · +%d thank-you notes (3 per right match, 1 per other, +3 when all are right)" % [rights, n, notes], Rect2(510, 596, 760, 30), 17)
+	var big: bool = float(settings.get_value("text_scale")) > 1.1
+	_label(root, ("%d of %d right · +%d thank-you notes" % [rights, n, notes]) + ("" if big else " (3 per right match, 1 per other, +3 when all are right)"), Rect2(510, 596, 760, 30), 17)
 	var y := 640.0
 	var x := 510.0
 	if day_index >= 0 and day_index + 1 < D.DAYS.size():
@@ -821,6 +822,13 @@ func _build_evening() -> void:
 	var card := "Contrary Questgiver · %s · %s %d/%d · +%d thank-you notes" % [label, verdict, rights, n, notes]
 	var cb = _btn(root, "Copy card", Vector2(x, y), func(): DisplayServer.clipboard_set(card), "chip", 18)
 	cb.tooltip_text = card
+	# big text: squeeze the row so the last button stays on screen
+	var right_edge: float = cb.position.x + cb.size.x
+	if right_edge > 1266.0:
+		var k := (1266.0 - 510.0) / (right_edge - 510.0)
+		for b in [cb, b1] + root.get_children().filter(func(c): return c is IB and c.position.y == y and c != cb and c != b1):
+			b.position.x = 510.0 + (b.position.x - 510.0) * k
+			b.scale = Vector2(k, k)
 	b1.tooltip_text = "Play this day again. Notes are paid for every finished day."
 
 
@@ -862,10 +870,12 @@ func _postcard(aid: String, rid: String, rc: Rect2, i: int) -> Control:
 	vc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hold.add_child(vc)
 	_sketch(vc, Rect2(Vector2.ZERO, vc.size), func(ci):
-		Dd.vignette(ci, Rect2(1, 1, 82, 108), r.place, kind, a.look, 560 + i * 7))
-	_label(hold, r.title, Rect2(100, 10, rc.size.x - 160, 50), 18, true)
-	_label(hold, a.name + " went.", Rect2(100, 58, rc.size.x - 150, 24), 16, false, I.INK_SOFT)
-	_rich(hold, P.outcome(a, r, i) + (("  [i]— " + r.giver + "[/i]") if g == "right" else ""), Rect2(100, 82, rc.size.x - 112, rc.size.y - 90), 15)
+		Dd.vignette(ci, Rect2(1, 1, 82, 108), r.place, kind, a.look, 560 + i * 7, r.needs[0] if kind != "missing" else g.get_slice(":", 1)))
+	var two := title_font.get_string_size(r.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs(18)).x > rc.size.x - 170
+	var th := maxf(48.0, fs(18) * 1.3 * (2 if two else 1) + 8)
+	_label(hold, r.title, Rect2(100, 10, rc.size.x - 160, th), 18, true)
+	_label(hold, a.name + " went.", Rect2(100, 10 + th, rc.size.x - 150, 24), 16, false, I.INK_SOFT)
+	_rich(hold, P.outcome(a, r, i) + (("  [i]— " + r.giver + "[/i]") if g == "right" else ""), Rect2(100, 14 + th + fs(16) * 1.2, rc.size.x - 112, rc.size.y - (22 + th + fs(16) * 1.2)), 15)
 	return hold
 
 
@@ -1050,7 +1060,7 @@ func _build_book() -> void:
 	var book: Dictionary = save.get("book", {})
 	var ids: Array = D.ADVENTURERS.map(func(x): return x.id)
 	_label(root, "Laura's Who's Who", Rect2(40, 12, 700, 64), 46, true)
-	_label(root, "The regulars of the Errand Desk. Met: %d of %d. Laura writes down what you learn; the evening letters fill in the rest." % [book.size(), ids.size()], Rect2(44, 72, 1100, 30), 18, false, I.INK_SOFT)
+	_label(root, "Met %d of %d regulars. Laura writes down what you learn." % [book.size(), ids.size()], Rect2(44, 72, 1100, 30), 18, false, I.INK_SOFT)
 	var cw := 200.0
 	var chh := 172.0
 	for i in ids.size():
@@ -1080,15 +1090,18 @@ func _build_book() -> void:
 				I.circle(ci, Vector2(44, 46), 26, c, 1.4, 780 + i)
 				ci.draw_string(title_font, Vector2(36, 58), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, c))
 		if met:
-			_label(hold, a.name, Rect2(80, 10, cw - 86, 26), 17, true).clip_text = true
-			var role := _label(hold, a.role, Rect2(80, 36, cw - 86, 44), 12, false, I.INK_SOFT)
-			role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var nl := _label(hold, a.name, Rect2(80, 10, cw - 86, 26), 17, true)
+			nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+			nl.clip_text = true
+			nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			var role := _label(hold, a.role, Rect2(80, 38, cw - 86, 56), 12, false, I.INK_SOFT)
+			role.max_lines_visible = 2
+			role.clip_text = true
 			var n := 0
 			for k in a.talents:
 				if known.has(k):
 					n += 1
-			var line := "%d of 3 talents" % n
-			line += " · scared of " + (D.PLACES[a.fear][1].to_lower() if known.has("fear") else "?")
+			var line: String = "%d/3 · fears " % n + (D.PLACES[a.fear][1].to_lower() if known.has("fear") else "?")
 			_label(hold, line, Rect2(10, 140, cw - 16, 22), 12, false, I.CRIMSON if known.has("fear") else I.INK_SOFT).clip_text = true
 			hold.tooltip_text = a.name + ": \"" + a.hello + "\""
 		else:
