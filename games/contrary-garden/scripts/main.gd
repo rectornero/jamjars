@@ -41,7 +41,7 @@ var reduce_motion := false
 var history: Array = []
 var save := {"discovered": {}, "unlocked": D.STARTER_SPECIES.duplicate(), "greenhouse": false, "years": 0, "wins": 0,
 	"best_touches": 0, "devotion": 0, "tends": 0, "rituals": [], "perfect": false, "perfect_grown": false,
-	"latency": 0.0, "assist": false, "shouts_won": 0}
+	"latency": 0.0, "assist": false, "shouts_won": 0, "pixel": true}
 var oath := false             # Oath of Hurt (harder)
 var shout                     # the Shout-Off after the Frost (showdown.gd)
 var ghost := false            # Ghost Year: the bot plays, you watch
@@ -52,6 +52,10 @@ var marks := {}               # Shed planning marks: cell -> 1 skull, 2 heart, 3
 var listen_k := 0
 var herb_sp := "daisy"
 var sil := false              # draw plants as black silhouettes (unknown Herbarium forms)
+var spr := {}                 # sprites.json from the sprites thread (pixel art, faces on)
+var spr_tex := {}             # file -> Texture2D
+var sprite_anim := ""         # forces an animation row (the Shout-Off singer uses "lunge")
+var fury_now := 0             # Fury level of the plant being drawn (pixel crown)
 
 # effects
 var fx: Array = []
@@ -111,6 +115,8 @@ func _ready() -> void:
 	body = load("res://assets/fonts/Inter.ttf")
 	_load_save()
 	_load_audio()
+	_load_sprites()
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_build_ui()
 	_show_title()
 
@@ -352,6 +358,12 @@ func _build_title() -> void:
 	rm.add_theme_color_override("font_color", Color("#e9dcf2"))
 	rm.toggled.connect(func(on): reduce_motion = on)
 	v.add_child(rm)
+	var px := CheckButton.new()
+	px.text = "Pixel-art plants (off: the hand-drawn vector plants)"
+	px.button_pressed = save.get("pixel", true)
+	px.add_theme_color_override("font_color", Color("#e9dcf2"))
+	px.toggled.connect(func(on): save["pixel"] = on; _write_save())
+	v.add_child(px)
 	var how := _rich(v, 14)
 	how.add_theme_color_override("default_color", Color("#e9dcf2"))
 	how.text = "[center]Each day you must make one gesture, and may make two more (Encores) if you cannot help yourself. Every gesture disturbs the squares in its shape, and a disturbed plant loses its [b]stillness[/b]. Plants evolve only when left still long enough. Touching plants fight each night; a plant that loses and lives earns a scar, and only scarred plants reach their final form. On the last night of Winter, the Long Frost kills every seedling. Skip a day with an Abstain: three per season. Flowers never fight: left alone in bloom they play anthems for the plants beside them, and breed them into hybrids. After the Frost, the Gods of Death stage a [b]Shout-Off[/b]: your plants out-shout a Neighbour's, verse by verse.\n[color=#c9a6dc]Keys: 1-6 gestures · Enter end the day · A abstain · L listen · H herbarium · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color][/center]"
@@ -1618,7 +1630,9 @@ func _draw_plot() -> void:
 					var fury_n: int = mini(3, c.get("fury", 0) + c.get("riot", 0))
 					if fury_n > 0 and not GardenT.is_flower(c):
 						_draw_fury_aura(pos, fury_n, x * 7 + y * 3)
+					fury_now = fury_n
 					_draw_plant(pos, c, sc, sway)
+					fury_now = 0
 					snarl = 0.0
 					rage = 0.0
 					_draw_badges(r, c, p)
@@ -1828,7 +1842,75 @@ func _armour(y: float) -> void:
 	_rivet(78, y + 6)
 
 ## The plant itself: every one has a face that means it and a weapon.
+func _load_sprites() -> void:
+	var f := FileAccess.open("res://assets/sprites/sprites.json", FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		spr = d
+
+func _tex(file: String) -> Texture2D:
+	if not spr_tex.has(file):
+		var path := "res://assets/sprites/" + file
+		spr_tex[file] = load(path) if ResourceLoader.exists(path) else null
+	return spr_tex[file]
+
+## Pixel art from the sprites thread: 48x48 frames drawn at 2x, foot at (24, 46).
+## Picks the animation row from what the plant is doing. Returns false to fall back to code art.
+func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
+	if spr.is_empty() or not save.get("pixel", true):
+		return false
+	var flower: bool = D.SPECIES[c.species].kind == "flower"
+	var entry: Dictionary = spr.get("flowers" if flower else "plants", {}).get(c.species, {}).get(c.form, {})
+	if entry.is_empty():
+		return false
+	var tex := _tex(entry.file)
+	if tex == null:
+		return false
+	var anims: Dictionary = entry.anims
+	var an := "idle"
+	if flower:
+		an = "bud_idle" if c.form == "S" else ("silenced" if c.get("touched", false) else "anthem")
+	elif sprite_anim != "":
+		an = sprite_anim
+	elif c.get("wilt", 0) > 0 and not sil:
+		an = "wilt"
+	elif rage > 0.5 and fury_now == 0:
+		an = "lunge"
+	elif fury_now > 0 or c.form == "W" and rage > 0.5:
+		an = "fury"
+	elif snarl > 0.5:
+		an = "hover"
+	if not anims.has(an):
+		an = anims.keys()[0]
+	var a: Dictionary = anims[an]
+	var phase := int(absf(base.x * 0.37 + base.y * 0.11))
+	var fr := int(t_total * float(a.fps)) + phase
+	var nfr := int(a.frames)
+	fr = mini(nfr - 1, int(t_total * float(a.fps)) % (nfr + 4)) if an == "wilt" else fr % nfr
+	if reduce_motion and an in ["idle", "bud_idle", "bloom_idle"]:
+		fr = 0
+	var k := 2.0 * sc
+	var dst := Rect2(base - Vector2(24, 46) * k + Vector2(sway * 12.0, 0), Vector2(48, 48) * k)
+	var mod := Color(0.16, 0.1, 0.2) if sil else Color.WHITE
+	var crown: Dictionary = spr.get("overlays", {}).get("fury_crown", {})
+	if fury_now > 0 and not flower and not crown.is_empty() and not sil:
+		var cb := _tex(crown.back)
+		var cfr := int(t_total * 8.0) % 4
+		if cb:
+			cv.draw_texture_rect_region(cb, Rect2(base - Vector2(24, 46) * k, Vector2(48, 48) * k), Rect2(cfr * 48, (fury_now - 1) * 48, 48, 48))
+	cv.draw_texture_rect_region(tex, dst, Rect2(fr * 48, int(a.row) * 48, 48, 48), mod)
+	if fury_now > 0 and not flower and not crown.is_empty() and not sil:
+		var cf := _tex(crown.front)
+		var cfr2 := int(t_total * 8.0) % 4
+		if cf:
+			cv.draw_texture_rect_region(cf, Rect2(base - Vector2(24, 46) * k, Vector2(48, 48) * k), Rect2(cfr2 * 48, (fury_now - 1) * 48, 48, 48))
+	return true
+
 func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
+	if _draw_sprite(base, c, sc, sway):
+		return
 	var sp: Dictionary = D.SPECIES[c.species]
 	if sp.kind == "flower":
 		_draw_flower(base, c, sc, sway)

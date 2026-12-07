@@ -470,10 +470,12 @@ func _plant(at: Vector2, c: Dictionary, sc: float, flip := false, rage := 0.0) -
 	m.cv = self
 	var keep_rage: float = m.rage
 	m.rage = rage
+	m.sprite_anim = "lunge" if rage >= 1.0 else ""
 	draw_set_transform(at, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
 	m._draw_plant(Vector2.ZERO, c, sc, sin(m.t_total * 2.1 + at.x) * 0.09)
 	draw_set_transform(Vector2.ZERO)
 	m.rage = keep_rage
+	m.sprite_anim = ""
 	m.cv = keep_cv
 
 func _sigil(at: Vector2, c: Dictionary) -> void:
@@ -541,10 +543,10 @@ func _draw_verse() -> void:
 	var lunge_them := 20.0 * bang if singing_them else 0.0
 	_plant(Vector2(330 + lunge_me, 520), a, 2.1, false, 1.0 if singing_me else 0.3)
 	_plant(Vector2(950 - lunge_them, 520), b, 2.1, true, 1.0 if singing_them else 0.3)
-	_text(Vector2(330, 250), GardenT.form_name(a), m.rocker, 20, BONE, true)
-	_text(Vector2(950, 250), GardenT.form_name(b), m.rocker, 20, BONE, true)
-	_sigil(Vector2(330, 276), a)
-	_sigil(Vector2(950, 276), b)
+	_text(Vector2(330, 236), GardenT.form_name(a), m.rocker, 20, BONE, true)
+	_text(Vector2(950, 236), GardenT.form_name(b), m.rocker, 20, BONE, true)
+	_sigil(Vector2(330, 260), a)
+	_sigil(Vector2(950, 260), b)
 	# the lane
 	var ty_me := ShowT.song_type(a)
 	var ty_them := ShowT.song_type(b)
@@ -592,9 +594,9 @@ func _draw_verse() -> void:
 				k = i
 		if k >= 0:
 			var age: float = now() - notes2[k][0]
-			_text(Vector2(sx, 330 - age * 60), w[k % w.size()], m.metal, int(46 + (1.0 - minf(age, 1.0)) * 14), Color(EMBER, clampf(1.2 - age, 0, 1)), true)
+			_text(Vector2(sx, 318 - age * 40), w[k % w.size()], m.metal, int(46 + (1.0 - minf(age, 1.0)) * 14), Color(EMBER, clampf(1.2 - age, 0, 1)), true)
 	for wd in words:
-		_text(Vector2(sx, 330 - wd[1] * 60), wd[0], m.metal, int(46 + (1.0 - minf(wd[1], 1.0)) * 14), Color(EMBER, clampf(1.2 - wd[1], 0, 1)), true)
+		_text(Vector2(sx, 318 - wd[1] * 40), wd[0], m.metal, int(46 + (1.0 - minf(wd[1], 1.0)) * 14), Color(EMBER, clampf(1.2 - wd[1], 0, 1)), true)
 	if state == "intro":
 		_text(Vector2(640, 360), "VERSE %d" % (verse + 1), m.metal, 64, BONE, true)
 		_text(Vector2(640, 400), "Watch the call. Then answer it in your own type's song.", m.body, 16, Color(BONE, 0.8), true)
