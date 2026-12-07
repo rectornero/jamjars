@@ -87,7 +87,7 @@ Game ideas and mechanics are not protected by copyright; specific art, text, sou
 
 Fonts are the game's existing Caveat, Nunito and Cinzel (SIL OFL 1.1, OD-015). No new fonts, images or recordings were added.
 
-### Register rows (continue `LICENSES.md`)
+### Register rows (continue `LICENSES.md`; studio register row LIC-040)
 
 | id | asset | kind | source | license | status | into AI | notes |
 |---|---|---|---|---|---|---|---|
