@@ -140,7 +140,7 @@ const STAGES := [
 		"boss_name": "The Sealed Vault", "gear": ["colour_tabs", "nap_cushion"], "len": 75.0,
 		"intro": "The forecast says forty per cent chance of Creep. The forecast is being modest."},
 	{"id": "raid", "name": "Gold on the Water", "where": "beyond the harbour, under Megistus colours",
-		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth"], "boss": "flagship",
+		"bg": "market", "veil": Color(0.08, 0.05, 0.02, 0.5), "sky": [Color("#120d10"), Color("#3a2a12")], "foes": ["raider", "raider", "moth", "drone"], "boss": "flagship",
 		"boss_name": "A Megimander's flagship", "gear": ["form_7b", "gold_contract"], "len": 80.0, "gold_zones": true,
 		"intro": "Gold water is Megistus property. Fly through it and you pay, in Terasparks."},
 	{"id": "shine", "name": "The Shine", "where": "deep water, where everything has a gold sheen",
@@ -148,7 +148,7 @@ const STAGES := [
 		"boss_name": "Something that drinks the light", "gear": ["vault_keys", "big_wrench"], "len": 85.0,
 		"intro": "The Creep is close here. The gold on every creature is brighter, and hungrier."},
 	{"id": "homeward", "name": "The Long Way Home", "where": "back across the Ocean, toward Sonnet's lights",
-		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider"], "boss": "meter",
+		"bg": "harbour", "veil": Color(0.12, 0.03, 0.12, 0.66), "sky": [Color("#1a0a24"), Color("#3a1240")], "foes": ["eel", "jelly", "drip", "moth", "raider", "drone"], "boss": "meter",
 		"boss_name": "The Tally Engine", "gear": ["spare_biscuit", "pocket_star"], "len": 75.0,
 		"intro": "Everything you met out here wants one more word with you. Something has been counting."},
 ]
@@ -162,6 +162,8 @@ const FOES := {
 	"armadillo": {"tex": "armadillo", "hp": 12.0, "spd": 70.0, "sparks": 3, "move": "drift", "shoot": 2.3, "r": 34.0},
 	"puffer_s": {"tex": "puffer", "hp": 8.0, "spd": 80.0, "sparks": 2, "move": "drift", "shoot": 2.0, "r": 32.0, "ring": true},
 	"raider": {"tex": "", "hp": 6.0, "spd": 170.0, "sparks": 2, "move": "stop", "shoot": 2.4, "r": 26.0},
+	# JJ-only: Megistus tithe drones collect loose Terasparks. Shoot one and it pays back double.
+	"drone": {"tex": "", "hp": 3.0, "spd": 210.0, "sparks": 1, "move": "seek", "shoot": 0.0, "r": 18.0},
 }
 
 const BOSSES := {

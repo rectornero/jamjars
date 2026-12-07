@@ -441,6 +441,9 @@ func _spawn(dt: float) -> void:
 				_foe(kind, Vector2(W + 40 + i * 90, clampf(y0 + (i * 2 - 1) * 90, TOP + 50, H - 50)))
 		"armadillo":
 			_foe(kind, Vector2(W + 50, y0))
+		"drone":
+			for i in 2:
+				_foe(kind, Vector2(W + 30 + i * 50, clampf(y0 + i * 60, TOP + 40, H - 40)), {"stolen": 0})
 		"raider":
 			for i in (2 if heat < 0.5 else 3):
 				_foe(kind, Vector2(W + 40 + i * 40, clampf(y0 + (i - 1) * 70, TOP + 50, H - 50)), {"stop_x": rng.randf_range(820, 1080)})
@@ -513,6 +516,25 @@ func _update_foes(dt: float) -> void:
 			"dive":
 				f.p.x -= spd * dt
 				f.p.y = move_toward(f.p.y, pos.y, 90.0 * dt)
+			"seek":
+				# Fly to the nearest loose Teraspark and take it for Megistus.
+				var tgt = null
+				var bd := 520.0
+				for k in pickups:
+					if k.get("got", false): continue
+					var dd: float = k.p.distance_to(f.p)
+					if dd < bd:
+						bd = dd; tgt = k
+				if tgt != null:
+					f.p = f.p.move_toward(tgt.p, spd * 1.2 * dt)
+					if bd < 18.0:
+						tgt["got"] = true
+						f.stolen = int(f.get("stolen", 0)) + 1
+				else:
+					f.p.x -= spd * 0.7 * dt
+					f.p.y = f.y0 + sin(f.t * 2.0) * 40.0
+					if f.t > 9.0:
+						f.p.x -= spd * dt
 			"stop":
 				if f.p.x > f.get("stop_x", 900.0):
 					f.p.x -= spd * dt
@@ -537,6 +559,9 @@ func _update_foes(dt: float) -> void:
 				_hurt()
 				_damage(f, 3.0)
 	for f in foes.duplicate():
+		if f.p.x < -160 and int(f.get("stolen", 0)) > 0 and f.hp > 0.0:
+			sparks_lost += int(f.stolen)
+			f.stolen = 0
 		if f.get("gone", false) or (f.hp <= 0.0) or f.p.x < -160:
 			foes.erase(f)
 
@@ -621,7 +646,9 @@ func _damage(f: Dictionary, amt: float) -> void:
 	charge = minf(100.0, charge + amt * (0.9 if not gear.has("colour_tabs") else 1.17) * (0.5 if f.boss else 1.0))
 	if f.hp <= 0.0:
 		kills += 1
-		var n: int = f.sparks
+		var n: int = f.sparks + 2 * int(f.get("stolen", 0))
+		if int(f.get("stolen", 0)) > 0:
+			_float(f.p + Vector2(0, -30), "Refund! +%d" % (2 * int(f.stolen)), Color("#ffd36b"))
 		for i in n:
 			pickups.append({"p": f.p + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)), "v": Vector2(rng.randf_range(-60, 60), rng.randf_range(-90, 90)), "t": 0.0})
 		for i in (14 if not f.boss else 80):
@@ -937,6 +964,16 @@ func _draw_foe(f: Dictionary) -> void:
 		col = Color(1, 1, 1).lerp(Color(3, 3, 3), f.hitflash * 0.5)
 	if f.ally:
 		col = Color(0.7, 1.0, 0.7)
+	if f.kind == "drone":
+		var gold := Color("#e3b341").lerp(Color(1, 1, 1), f.hitflash * 0.6)
+		var pts := PackedVector2Array([f.p + Vector2(0, -16), f.p + Vector2(14, 0), f.p + Vector2(0, 16), f.p + Vector2(-14, 0)])
+		draw_colored_polygon(pts, Color("#15121a"))
+		pts.append(pts[0])
+		draw_polyline(pts, gold, 2.5)
+		draw_circle(f.p, 4.0 + sin(f.t * 8.0), Color("#ffd36b"))
+		if int(f.get("stolen", 0)) > 0:
+			draw_string(font, f.p + Vector2(-10, -22), "+%d" % int(f.stolen), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#ffd36b"))
+		return
 	if f.kind == "wing":
 		Art.draw(self, String(f.ship), f.p, 0.8, f.t)
 		return

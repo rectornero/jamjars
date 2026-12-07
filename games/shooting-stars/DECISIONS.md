@@ -83,3 +83,6 @@ Every call, newest at the bottom of its section. **Nero** = Nero's own words (fi
 ## v0.9 (2026-12-07 16:40 UTC)
 - **The Yards**: a codex screen from the title with the six factions, their colours, canon or Jam-Jar-only tag, and their ships (dark until you own them). It makes the canon/invented split visible to players, as the JJ rules ask.
 - Juice: engine trails in each faction's glow colour, a jolt and flash when a boss arrives (flash and shake off with Reduce motion).
+
+## v0.10 (2026-12-07 16:42 UTC)
+- **Tithe drones** (JJ-only Megistus foe, code-drawn black-and-gold diamonds) in Gold on the Water and The Long Way Home. They fly to loose Terasparks and take them, showing a +N count. Shoot one and it pays back double what it took ("Refund!"). If it escapes, its takings show on the result as paid to Megistus. It gives the player a reason to chase, and it fits the canon joke that gold is Megistus property. Sparks per run on stage 3 went from about 110 to 100-200, which is fine at 15 a pull.
