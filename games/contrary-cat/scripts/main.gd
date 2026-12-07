@@ -283,7 +283,9 @@ func _do(action: String, dir := Vector2i.ZERO) -> bool:
 	if house.s.over:
 		walk_queue.clear()
 		_write_save()
-		get_tree().create_timer(0.9).timeout.connect(show_day_result)
+		get_tree().create_timer(0.9).timeout.connect(func():
+			if in_game and house.s.over and overlay.get_child_count() == 0:
+				show_day_result())
 	return true
 
 
@@ -353,7 +355,7 @@ func _handle_events() -> void:
 
 
 func _undo() -> void:
-	if save.proper_cat or undo_stack.is_empty() or overlay.get_child_count() > 0:
+	if save.proper_cat or undo_stack.is_empty() or overlay.get_child_count() > 0 or house.s.over:
 		return
 	house.restore(undo_stack.pop_back())
 	walk_queue.clear()
@@ -1610,8 +1612,10 @@ func show_day_result() -> void:
 		return
 	ui.visible = false
 	var r: Dictionary = house.week.results[-1]
-	if not ghost:
+	# pay once: the card can be shown again (Esc, Continue), the Smug can't
+	if not ghost and not r.get("paid", false):
 		gacha.add_resource("smug", r.smug)
+		r["paid"] = true
 	_write_save()
 	var p := _card(720, 520)
 	var v := _vbox(p, 8)
@@ -1674,7 +1678,10 @@ func _draw_week_days(c: Control) -> void:
 func show_week_end() -> void:
 	ui.visible = false
 	var wt: Dictionary = house.week_total()
-	save.weeks = int(save.weeks) + 1
+	var last: Dictionary = house.week.results[-1] if not house.week.results.is_empty() else {}
+	if not last.get("week_counted", false):
+		save.weeks = int(save.weeks) + 1
+		last["week_counted"] = true
 	save.best = maxi(int(save.best), int(wt.done))
 	_write_save()
 	var p := _card(760, 540)
