@@ -204,13 +204,15 @@ static func outcome(a: Dictionary, r: Dictionary, salt: int) -> String:
 	var name: String = a.name
 	if g == "right":
 		return r.thanks
-	var line := ""
+	var v = null
 	if g == "fear":
-		line = D.FEAR_MISHAP[a.fear]
+		v = D.FEAR_MISHAP[a.fear]
 	elif g.begins_with("avoid:"):
-		line = D.AVOID.get(g.substr(6), D.AVOID["brave"])
+		v = D.AVOID.get(g.substr(6), D.AVOID["brave"])
 	else:
-		line = D.MISSING[g.substr(8)]
+		v = D.MISSING[g.substr(8)]
+	# some letters have two versions; pick one by the adventurer and request, so a replay reads the same
+	var line: String = v[absi(hash(a.id + r.id)) % v.size()] if v is Array else v
 	line = line.replace("{a}", name).replace("{g}", r.giver)
 	return line + " " + D.MISMATCH_END[salt % D.MISMATCH_END.size()].replace("{g}", r.giver)
 

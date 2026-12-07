@@ -45,6 +45,7 @@ var _laura_sketch: Control
 var _send_btn
 var _taught := false
 var _lost_panel: Node
+var _book_page := 0
 var _just := {}          # the pair matched a moment ago, for its little animation
 
 
@@ -1171,10 +1172,20 @@ func _build_book() -> void:
 	_label(root, "Met %d of %d regulars. Laura writes down what you learn." % [book.size(), ids.size()], Rect2(44, 72, 1100, 30), 18, false, I.INK_SOFT)
 	var cw := 200.0
 	var chh := 172.0
-	for i in ids.size():
+	var pages := ceili(ids.size() / 18.0)
+	_book_page = clampi(_book_page, 0, pages - 1)
+	if pages > 1:
+		_label(root, "Page %d of %d" % [_book_page + 1, pages], Rect2(560, 656, 160, 30), 18, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		if _book_page > 0:
+			_btn(root, "Previous page", Vector2(380, 650), func(): _book_page -= 1; _show("book"), "chip", 18)
+		if _book_page < pages - 1:
+			_btn(root, "Next page", Vector2(740, 650), func(): _book_page += 1; _show("book"), "chip", 18)
+	var first := _book_page * 18
+	for i in range(first, mini(first + 18, ids.size())):
 		var aid: String = ids[i]
 		var a := P.adv(aid)
-		var rc := Rect2(40 + (i % 6) * (cw + 3), 108 + (i / 6) * (chh + 4), cw, chh)
+		var slot := i - first
+		var rc := Rect2(40 + (slot % 6) * (cw + 3), 108 + (slot / 6) * (chh + 4), cw, chh)
 		var known: Array = book.get(aid, [])
 		var met := book.has(aid)
 		var hold := Control.new()

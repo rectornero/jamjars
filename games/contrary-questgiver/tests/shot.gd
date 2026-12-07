@@ -70,4 +70,8 @@ func _run() -> void:
 	await _snap("12_title_after")
 	main._show("book")
 	await _snap("16_book")
+	main._book_page = 1
+	main._show("book")
+	await _snap("17_book_p2")
+	main._book_page = 0
 	quit()
