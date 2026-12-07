@@ -30,6 +30,7 @@ var unlocked: Array = []
 var gestures_today: int = 0
 var touches: int = 0                   # every gesture of the year, Encores included (the brag)
 var abstained: int = 0
+var notes: int = 0                     # requisition notes from Armoury sales, this year only
 var oath: bool = false                 # Oath of Hurt: 2 Abstains a season, harsher summer and winter
 const MAX_GESTURES := 3  # 1 required + 2 Encores (Nero 7 Dec; research thread 12:24)
 const MAX_FURY := 3
@@ -48,6 +49,7 @@ func setup(code: int, unlocked_species: Array, oath_of_hurt: bool = false) -> vo
 	over = false
 	won = false
 	touches = 0
+	notes = 0
 	abstained = 0
 	gestures_today = 0
 	log_lines.clear()
@@ -294,6 +296,52 @@ func act(g: String, p: Vector2i, sp: String = "") -> bool:
 	emit_signal("changed")
 	return true
 
+## Sell an evolved plant at the Armoury: it counts as a gesture and a touch, and the collector
+## digs it out like an Uproot (ripples the four diagonals). Returns the price, or 0 if refused.
+func sell(p: Vector2i, price: int) -> int:
+	if price <= 0 or can_do("uproot", p) != "":
+		return 0
+	var c := at(p)
+	var what := form_name(c)
+	cells[_idx(p)] = _empty()
+	notes += price
+	say("You sold the %s to a collector as a weapon: %d requisition notes." % [what, price])
+	_ripple("uproot", p)
+	gestures_today += 1
+	touches += 1
+	emit_signal("changed")
+	return price
+
+## A crate of ammunition: one seed, paid in requisition notes. A species you haven't unlocked
+## joins this year's bag only. Returns false if you can't pay.
+func buy_seed(sp: String, price: int) -> bool:
+	if price > notes:
+		return false
+	notes -= price
+	seeds[sp] = seeds.get(sp, 0) + 1
+	if not sp in unlocked:
+		unlocked.append(sp)
+	say("You bought a crate of %s seeds, stamped AMMUNITION." % D.SPECIES[sp].common)
+	emit_signal("changed")
+	return true
+
+## Neighbour trade (trade.gd): a seed leaves over the fence, or arrives from a friend's code.
+## Neither is a gesture and neither touches the plot.
+func give_seed(sp: String) -> bool:
+	if seeds.get(sp, 0) <= 0:
+		return false
+	seeds[sp] -= 1
+	say("You passed a %s seed over the fence to a friend." % D.seed_label(sp))
+	emit_signal("changed")
+	return true
+
+func take_seed(sp: String) -> void:
+	seeds[sp] = seeds.get(sp, 0) + 1
+	if not "+" in sp and not sp in unlocked:
+		unlocked.append(sp)
+	say("A friend's %s seed came over the fence." % D.seed_label(sp))
+	emit_signal("changed")
+
 ## Ends the day after at least one gesture. Abstain ends a day with none.
 func end_day() -> bool:
 	if over or gestures_today == 0:
@@ -508,6 +556,7 @@ func _night() -> void:
 			c.erase("fury_win")
 			if not c.touched:
 				c.still += 1 + c.get("ballad", 0)
+				c["calm"] = c.get("calm", 0) + 1  # untouched nights, ever (the Shout-Off timing window)
 			_try_evolve(p, c)
 			c.fury = 0  # Fury is spent in tonight's Struggle
 			c.lost = false
@@ -594,8 +643,11 @@ func _try_evolve(p: Vector2i, c: Dictionary) -> void:
 	var name := form_name(c)
 	var first := not discovered.has(name)
 	discovered[name] = true
-	events.append({"pos": p, "species": c.species, "graft": c.get("graft", ""), "form": c.form, "name": name, "before": before, "first": first, "wild": wild})
-	say("%s became %s!" % [before, name])
+	# every evolution shakes out one seed of its own kind (hybrids drop their hybrid seed)
+	var sk: String = c.species + ("+" + c.graft if c.get("graft", "") != "" else "")
+	seeds[sk] = seeds.get(sk, 0) + 1
+	events.append({"pos": p, "species": c.species, "graft": c.get("graft", ""), "form": c.form, "name": name, "before": before, "first": first, "wild": wild, "seed": sk})
+	say("%s became %s! It shook out a seed." % [before, name])
 	if wild:
 		_arrive(p, c)
 
@@ -631,7 +683,7 @@ func _bury(p: Vector2i, cause: String) -> void:
 	var lines: Array = D.EPITAPHS[cause] + L.EPITAPHS_EXTRA.get(cause, [])
 	var ep: String = lines[rng.randi_range(0, lines.size() - 1)]
 	cells[_idx(p)] = {"type": "grave", "name": form_name(c), "epitaph": ep, "species": c.species}
-	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep, "species": c.species})
+	deaths.append({"pos": p, "name": form_name(c), "epitaph": ep, "species": c.species, "cause": cause})
 	say("Here lies the %s. %s" % [form_name(c), ep])
 
 func _frost() -> void:
@@ -843,7 +895,7 @@ func snapshot() -> Dictionary:
 		"day": day, "abstains": abstains, "cells": cells.duplicate(true), "seeds": seeds.duplicate(true),
 		"neighbours": neighbours.duplicate(true), "offer": offer.duplicate(true), "over": over, "won": won,
 		"rng": rng.state, "gestures": gestures_today, "log": log_lines.duplicate(), "unlocked": unlocked.duplicate(),
-		"touches": touches, "abstained": abstained, "oath": oath,
+		"touches": touches, "abstained": abstained, "oath": oath, "notes": notes,
 	}
 
 func restore(s: Dictionary) -> void:
@@ -862,6 +914,7 @@ func restore(s: Dictionary) -> void:
 	touches = s.get("touches", 0)
 	abstained = s.get("abstained", 0)
 	oath = s.get("oath", false)
+	notes = s.get("notes", 0)
 	events.clear()
 	deaths.clear()
 	crosses.clear()
@@ -869,6 +922,36 @@ func restore(s: Dictionary) -> void:
 
 ## What tonight would bring if the day ended after this gesture: used for the
 ## grave forecast. Runs the real rules on a copy, so preview and result agree.
+## Read-only preview of tonight if you end the day now (for the Dusk panel and plant cards).
+## fights: [cell_a, cell_b, favoured cell or (-1,-1) on a tie, border id or ""] (border fights have
+## cell_b (-1,-1)); evolve: cells that evolve; thirsty: cells that die of thirst; deaths: every death
+## as {pos, cause}; anthems: flower cells that will play.
+func night_preview() -> Dictionary:
+	var fights: Array = []
+	for e in contests():
+		var fav := Vector2i(-1, -1)
+		if e.winner == 0:
+			fav = e.a
+		elif e.winner == 1:
+			fav = e.b
+		fights.append([e.a, e.b, fav, e.get("border", "")])
+	var anth: Array = []
+	for y in D.SIZE:
+		for x in D.SIZE:
+			if playing(at(Vector2i(x, y))):
+				anth.append(Vector2i(x, y))
+	var f := forecast("", Vector2i(-1, -1))
+	var evolve: Array = []
+	for ev in f.events:
+		evolve.append(ev.pos)
+	var thirsty: Array = []
+	var died: Array = []
+	for d in f.deaths:
+		died.append({"pos": d.pos, "cause": d.get("cause", "")})
+		if d.get("cause", "") == "thirst":
+			thirsty.append(d.pos)
+	return {"fights": fights, "evolve": evolve, "thirsty": thirsty, "deaths": died, "anthems": anth}
+
 func forecast(g: String, p: Vector2i, sp: String = "") -> Dictionary:
 	var copy = get_script().new()
 	copy.restore(snapshot())

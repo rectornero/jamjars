@@ -67,4 +67,129 @@ Nero was at lunch (7 Dec 2026, 12:23 CET) and asked Claude to work alone, withou
 - **Nero, 14:03:** "the metal types can be plant / flower types". The sub-genre thread's ring (metal-genres.json v3) is built: Pit beats Epic, Epic beats Grim, Grim beats Doom, Doom beats Pit. In each Struggle contest a plant adds matchup(self, foe) to its power: +1 against a type it beats, -1 against a type that beats it, 0 otherwise. Hybrids take the better of their two types. Flowers carry a type only as a label. A type sigil sits on every square, the bolt preview shows +1 or -1, and hover, the Herbarium and hybrid crossover liner notes (for example "epic doom") explain the rule. Bots after the change: 43% careful, 50% greedy, 34% under the Oath.
 - Parked under the JJ rule: type changes, type-favouring anthems, multipliers, more types, and the "SUPER HEAVY" stamp and ring-line flash.
 - **Nero, 14:05:** Fury gets a strong red aura with sparks. It's built to the look spec and Licensing (LIC-031): a crown of curved blood-red thorns from the soil (5, 9 or 13 spikes for 1 to 3 Fury), a ground glow, a faint dome, and grinder sparks from 2 Fury. There's no flame teardrop, no lightning, no gold or blue, and no power numbers. The face's eyes get an ember halo when raging. Wild forms always roar.
-- The Showdown (two-phase idea) is **on hold** until Nero confirms, per the interaction thread.
+- The Showdown (two-phase idea) was on hold until Nero confirmed it. He did at 14:06 (see below).
+
+## The Shout-Off (v0.5; Nero 14:06 to 14:07, interaction thread spec v2.1)
+
+- **Nero:** "Maybe the God of Death make them fight, but the fight is metal songs they shout to each other. And you need to do timed things and whatnot." / "Of course the result still depend on matching, typing, stats, rarity of the plant, etc."
+- **Built:** the morning after the Long Frost, the year goes to the fence, now a stage with a crowd of headbanging Skulled Ones. Grimgor sings on odd year codes and Vex on even ones. Each verse has a call (the Neighbour's plant shouts its song while the notes scroll on a lane) and a response (your plant sings its own type's song, using Space or click, and you hold the long notes). The songs are Pit, 10 fast taps at 180 bpm; Epic, 4 gallop triplets at 160; Grim, 4 tremolo holds at 200; and Doom, 4 huge hits at 60. Each song is synthesised in `tools/make_audio.py`, with a count-in and a backing track.
+- **Volume** = power() without Fury + rarity (seedling 0, adult 1, grand 2, wild 3, hybrid +1) + type edge (-1/0/+1) + timing grade (CRACKED -1, SOLID 0, LOUD +1, PERFECT +2). The Neighbour sings at a fixed SOLID. On a tie, the plant with more scars wins, and if scars are equal too, the Neighbour wins. The line-up shows each pairing's Volume, everything except your timing. You can swap plants, field them from the bench, or let "Best guess" pair them.
+- **Restraint pays:** the timing window comes from a plant's untouched nights over the whole year (a new `calm` counter). Up to 4 nights gives a tight window (60 ms), 5 to 9 normal (100 ms), and 10 or more wide (150 ms).
+- **Grading:** each press matches the nearest open note in the window. A note scores 2 for perfect (within 40% of the window), 1 for a hit, and a hold loses a point if it's released more than 1.5 windows off. Every stray press costs a point, so mashing never reaches LOUD. The grade comes from the share of points: 85% or more is PERFECT, 60% LOUD, 30% SOLID, and anything lower is CRACKED.
+- **Let them sing (Assist):** a button on the stage, saved between years. Your plants sing alone at SOLID, so only the garden decides. It's labelled plainly and never shamed. Ghost Years always use it.
+- **Clock:** time is read from `get_playback_position() + get_time_since_last_mix() - get_output_latency()`, minus a calibration offset. The system clock is the fallback when no audio device runs. "Calibrate timing" plays 2 clicks and 4 drums, takes the median offset of your taps (clamped to -250..+400 ms), and saves it.
+- **Claude's calls (deviations from spec v2.1, open to veto):**
+  1. **The Neighbour brings as many plants as you have, up to 3**, instead of empty slots forfeiting. The sim showed bot gardens usually end with 1 or 2 fighters, so forfeits decided most Shout-Offs. The rule is best of the slots. On an even split, the bigger total margin wins, and if that's tied too, the Neighbour wins. With no fighters at all, it's a forfeit: "You brought nothing. Respect."
+  2. **The rival line-up is scaled to your three strongest**, with fixed offsets from the year code and Grimgor's hoard (+1 on his first plant). There's no randomness. Each rival plant takes the grandest form that fits, and the rest is shown as "hoard" or "pruning".
+  3. **Your plant sings its own type's song** in the response. The call shows the Neighbour's song, so you see and hear the pattern style before your turn. This follows "your plant sings in its own type's style" over "hit the same pattern".
+  4. Rival species: Grimgor brings moss, fern and daisy (Grim, Doom, Epic). Vex brings rose, nightshade and thistle (Epic, Grim, Pit).
+- **Sim (300 years, Assist, best matching):** Grimgor about 32%, Vex about 40%. A LOUD or PERFECT answer lifts both rates. Verdicts: MASTER CARETAKER needs both the commission and the Shout-Off, CARETAKER needs one, and GREENHORN means neither.
+- **Words:** shouts, stage lines and the judges' after-verse lines come from the lore thread (`scripts/shout_lines.gd`). They're original and teen-rated, with no real lyrics. Doom's "..." beats are stripped on screen.
+- **Feel:** shouted words pop on every note. Both plants rage and lunge on beats. A win brings a crowd roar and sparks, plus shake 12 and a flash on a SUPER HEAVY type win. A loss makes a voice crack, with a puff of lilac smoke and "HOARSE". Reduced motion removes the shake and flashes.
+- Not built (JJ scope): the 10-day playtest gate stays open, and there's no Fence PvP and no reduced Showdown v1 fallback.
+
+## v0.6: pixel art and the Merch Stand (14:20 to 14:35)
+
+- **Pixel-art plants** come from the sprites thread (branch claude/project-thread-meuhys, merged). The frames are 48x48, drawn at 2x with nearest filtering, and the foot sits on the soil point. Each plant's row follows what it's doing: idle (a boxer's rock), hover when your hand is near, lunge in a fight or while singing in the Shout-Off, fury (with the red thorn crown in front and behind), and wilt. Flowers use bud, anthem when playing, and silenced when touched. The code-drawn plants stay as the fallback, and a title toggle switches back to them. Herbarium silhouettes tint the sprite.
+- **The Merch Stand** is the Jam Jar kit's parody gacha (branch claude/project-thread-3kjh46, merged, then synced with `tools/sync_kit.py`). It has one banner, "Grimgor's Rusted Merch Stand", with 11 fence pennants: 5 common, 3 rare, 2 epic and 1 legend, all original text. Pennants are cosmetic only: the ones you own hang on the Shout-Off fence. A pull costs 5 Mulch or 1 Lumen. Odds are printed, and there's no pity or spark. Everything can also be taken directly at 1, 3, 10 or 30 pulls, and "Open the greenhouse" shows all of them.
+- **Mulch** is earned only by finishing a year: 70 minus touches, clamped to 5 to 40, plus 10 for a met commission. A careful year gives about 35 to 50, so a Legend taken directly (150 Mulch) costs 3 or 4 good years. There's no daily, streak or login reward, and the game never grants Lumens.
+
+## Seeds from evolution (Nero 14:45: "There's also no way to get new seeds besides of offers: am I wrong?")
+
+- Before this, a year's seeds came only from the starting bag (2 per unlocked plant, 1 per flower, plus 1 daisy), Sister Vex's offers (2 seeds for an Abstain) and flower pollination (hybrid seeds). New species only unlocked between years. So, during a year, plain seeds came only from offers. Nero was right.
+- **Added: every evolution shakes out one seed of its own kind.** That covers adult, final and wild forms and flower blooms. A hybrid drops its hybrid seed. The seed is shown on the evolution show ("+1 seed in your bag") and in the log. It rewards the stillness core (only still plants evolve) and has no chance and no timer. Sim after the change: careful bot 55% (was 43%), greedy 50%. Shout-Off with Assist: about 36% vs Grimgor, 50% vs Vex.
+- Rejected: seeds from deaths, because killing plants for seeds goes against the theme.
+
+## The Armoury: the seed shop (Nero 14:47; the design is the coordinator's, the lines are the lore thread's)
+
+- **Nero:** "We need a way to drop new seeds of different plants: maybe you can sell your plants and go to a seed shop? We need to keep the theme going with this too."
+- **Built:** Madam Kettlebrand, Quartermistress of the Armoury, runs a weapons stall at the fence that's secretly a seed shop. Open it from the Shed (it's free to open) or with the K key.
+- **Selling:** collectors buy evolved plants as weapons. Adults pay 4 Mulch, final forms 10, wild forms 14, and hybrids +3. Seedlings and flowers aren't weapons. A sale uses one gesture and counts as a touch, and the plant is dug out like an Uproot (the diagonals ripple). There's no undo across a deal.
+- **Buying:** seed crates stamped AMMUNITION cost 6 for a plant seed and 8 for a flower seed. A species you haven't unlocked yet is "contraband" for 6 more, and it's yours for this year only. Buying is free and has no gesture cost.
+- **Prices:** fixed, with no chance and no timers. Mulch is the same purse as the Merch Stand.
+- Art is placeholder (a code-drawn stall and crates) until the look thread's spec arrives.
+
+## Audit: no pressure to play daily (Nero 14:54: "What if you feel pressured to play daily? This is against our Studio's values.")
+
+Checked on 7 Dec at 14:56, every script plus the Jam Jar kit:
+- **In-game days are turns, not calendar days.** A day ends only when you end it. Nothing reads the date or the time of day. "Tomorrow" in the dispatches and the Neighbours' plans always means the next turn.
+- **Nothing grows or decays while the game is closed.** A year in progress isn't saved, so it can't rot. The Perfect Plant only grows while you hold the button.
+- **No daily caps, streaks, login rewards or "come back tomorrow" anywhere.** Mulch comes from finished years and minigame grades, with no limit per day. The Armoury's prices are fixed.
+- **Wall-clock uses:** the gacha's random seed on first launch, the timestamps in the Lumens stub's history log, and the minigame timing clocks (milliseconds inside a single play). None of these gates anything. The kit's banner "highlight" window isn't used by Contrary Garden, and the panel shows it only as "a shared spotlight, not a deadline".
+- **Armoury change for the same value:** sales pay **requisition notes** that last for this year only, and crates cost notes, not Mulch. So Mulch, which minigames pay without limit, can never buy power in a run. This follows Nero's 14:52 rule that the gacha and the minigames never affect how well you do.
+- **To watch:** the real Lumens bank plans an "automatic allowance that refills to the cap". If it refills on a timer, that's a time hook, so it needs the same review before it ships.
+
+## v0.7: the Shed, painted art, UI overhaul, trade (14:55 to 15:15)
+
+- **The Shed (Nero 14:51 to 14:53: six simple minigames, played with the plants in your garden; minigames-spec v3).** The "Games" icon or T opens it. You pick a game, then one living plant from your plot. The game gets a copy of the plant, so the run never changes: no stillness lost, no Fury spent, no water used (`tests/shed_shot.gd` checks this). The same three knobs work in every game. Type sets the style and tempo. Stage sets lives (seedling 1, adult 2, grand 3, wild 3). Scars widen the timing window by 15 ms each, up to 2. Wild forms add a twist. Pay is by grade: PERFECT 6 Mulch, LOUD 4, SOLID 2, CRACKED 1. There are no caps, streaks or timers. The Shed returns to the plant picker after a game, so a replay is one click.
+  - **Thorn Duel:** Grimgor's old scarecrow (a code-drawn sack head with goat horns) telegraphs high or low on your plant's type rhythm, for 8 exchanges. Up or Down blocks, and a block dead on time is a counter, named by type: double jab, charged sweep, delayed feint or huge slam. Each hit costs a life. Wild twist: a counter staggers the next attack, which counts as a free block.
+  - **Rehearsal:** the plant's own Shout-Off song. The riff plays, then you sing it back on the backing track, graded by the Shout-Off's own function. A missed note costs a life ("voice gives out"). This is the only game flowers can play. Wild twist: the crowd joins the chorus, and the last bar scores double.
+  - **Headbang:** 20 seconds, one button on every beat while the tempo climbs 35%. It starts at Doom 60, Epic 160, Pit 180 or Grim 200 bpm, and Grim slips in off-beats. A miss costs a life ("the neck gives up"). Wild twist: every 8th beat is free.
+  - Thorn Toss, Crowd Surf and Glass Scream are the minigames thread's. They show as COMING until their scripts land, as the spec allows.
+- **Painted small models and tiles (sprites thread, Nero 14:44 "drop pixel art").** Each form is one painted image, so all motion is code. That covers the boxer rock, lunge, squash and red flash on hits, droop for wilt, a faster rock in Fury and a pulse for flower anthems. The images are drawn as textured quads, so they still work inside the Shout-Off and the Shed transforms. Ground per square: soil or deep soil in a checker, wet after a good watering (water 3 or more), scorched under a scarred plant in Fury, moss beside moss, and frost after the Long Frost. Stones and graves are painted objects. The plot frame is a hedge on the open sides and a thin fence on the Neighbours' sides. The Fury crown stays code-drawn (LIC-031). The "Painted plants" setting switches back to the vector plants.
+- **UI overhaul (UI thread) merged.** I took their side of every layout conflict. Neighbour names now sit inside their strips, and the toast is at y 70.
+- **Merch Stand** uses the template thread's themed panel and pull ceremony, with the look thread's art in `assets/merch/`. I kept it apart from the UI thread's downscaled `assets/ui/`. Grimgor gets 4 rummage lines, the Legend line "I didn't hoard it. It hoarded me.", and existing sounds for each rarity.
+- **Neighbour trade (Nero 14:49: "allow Neighbor trade: it can be fun to do locally via smartphone").** The calls:
+  - The Shed has an "Over the fence" screen. Giving a seed removes it from your pouch and shows an 8-character code (XXXX-XXXX) to read out or paste into a chat. Your friend types it and gets the seed for their year.
+  - Everything works offline: no server, no account, $0.
+  - The code packs the species (hybrids included), a random nonce and a 12-bit check that catches one-letter typos. Input is forgiving about case, dashes, O for 0, and I or L for 1.
+  - The check is not security: it's a single-player game, so a forged code only cheats yourself.
+  - Each code works once per garden, and your own codes are refused.
+  - A gift clears today's undo history, so a seed can't be given and then taken back.
+  - Trading works only during a year. It is not a gesture and doesn't count as a touch.
+  - QR codes are left for later (JJ scope).
+
+## Shed minigames 4 to 6: Thorn Toss, Crowd Surf, Glass Scream
+
+Built 7 Dec 2026 by the minigames thread, from `minigames-spec.md` v3 (Nero 14:52 to 14:53: six
+simple minigames, played with a living plant from your garden, gameplay varies with the plant,
+pays pull currency for cosmetic skins). Games 1 to 3 (Thorn Duel, Rehearsal, Headbang) are the
+build thread's. Fold this into DECISIONS.md when merging.
+
+### Contract (agreed with the build thread, 14:55)
+
+- Files: `scripts/minigames/<id>.gd`, one Control each. Ids: `thorn_toss`, `crowd_surf`, `glass_scream`.
+- Host: `var mg = load("res://scripts/minigames/%s.gd" % id).new(); add_child(mg); mg.setup(main, plant)`.
+  `plant` is the garden cell Dictionary. `mg.finished(result)` gives
+  `{game, grade (-1..2), grade_name, mulch, score, quit}`. The host adds `result.mulch` to the
+  "mulch" resource, saves and frees the node. Quitting (Esc or the Shed chip) pays 0.
+- A minigame never touches the garden: it only reads the plant.
+- `mini_kit.gd`: shared static knobs (type_of, lives, scar_bonus, is_wild, pay, grade_from_ratio,
+  grade_name, form_title, result, plant_seed). Names are stable; the build thread uses them too.
+- `mini_base.gd`: shared screen (header, HUD chips, intro and end card, fx, input). Optional for 1 to 3.
+
+### Calls made (Claude's, provisional; Nero was away)
+
+- **Same knobs everywhere.** Type sets style, stage sets lives (seedling 1, adult 2, final 3,
+  wild 3), scars widen timing by 15 ms each (max 2), wild adds one twist. Grades use the
+  Shout-Off thresholds (0.85 / 0.6 / 0.3) and pay 6 / 4 / 2 / 1 Mulch.
+- **Thorn Toss:** 24 cans in three waves of 8 (the second and third have a sliding lower shelf).
+  Ammo per type keeps types fair: Pit 70 small thorns (hold to spray), Epic 20 lobs that hop on to
+  the next can, Grim 14 piercing bolts, Doom 7 boulder-thorns that knock a whole shelf. "Scars widen
+  timing" becomes +6 px on each can per scar, the aiming version of it. Grimgor's mother's teapot
+  hangs between the shelves in waves 2 and 3: hitting it costs a life (that's what lives mean here).
+  A short dotted preview (a third of a second of flight) helps aim. Wild: thorns ricochet once.
+- **Crowd Surf:** the crowd is laid out from the plant (same plant, same course, no dice), with
+  gaps sized to that type's hop so every gap can be cleared. Points: 1 per new crowd reached, +1 for
+  a last-moment jump off the edge of the hands (scars widen that window). This replaced a
+  "bounce as you land" bonus, which the bot showed was often impossible to take. A drop costs a
+  life and puts you back on the next crowd. Wild: the bouncer catches one drop.
+- **Glass Scream:** five jars, each with its own zone height. The zone is a time window (Doom 170 ms,
+  Epic and Grim 120, Pit 100, plus scars) times the meter speed, so Doom is slow and wide, Pit is
+  fast. Grim's zone drifts. A release outside the zone or screaming past the top costs a life; taps
+  under 8% pitch are ignored. Wild: the next jar shatters too, for the same points plus 1.
+- **Real-time clock**, not the Shout-Off audio clock: none of these three follow a song, so
+  latency calibration doesn't apply.
+- **Chrome** follows the UI overhaul thread's conventions (Grave Velvet header, chips, Shed chip
+  top right, thorn panel end card with the Blood Oath drop shadow) drawn in code, so it works
+  before the theme lands.
+- **Sound** reuses existing samples only (chord, hit_<type>, crack, crowd, riff, slam, growl).
+
+### Tests
+
+- `godot --headless --path . -s tests/minigames_test.gd`: kit knobs, and bots playing every game
+  with every type (all reach PERFECT or LOUD, no gap is impossible, lives and twists work).
+- `xvfb-run godot --path . -s tests/minigames_shot.gd -- out=/tmp`: intro, play and end screens of
+  all three inside the real main scene.
+
+Tune after playtest: ammo counts, course gaps, zone widths.

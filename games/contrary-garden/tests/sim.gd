@@ -5,9 +5,10 @@ extends SceneTree
 const GardenT := preload("res://scripts/garden.gd")
 const BotT := preload("res://scripts/bot.gd")
 const D := preload("res://scripts/data.gd")
+const ShowT := preload("res://scripts/showdown.gd")
 
 func _init() -> void:
-	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0"}
+	var args := {"years": "300", "greedy": "0", "greenhouse": "1", "seed": "7000", "oath": "0", "hard": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		if kv.size() == 2:
@@ -39,6 +40,19 @@ func _init() -> void:
 					if ep in D.EPITAPHS[k] or ep in g.L.EPITAPHS_EXTRA.get(k, []):
 						cause = k
 				st["deaths_" + cause] += 1
+		# the Shout-Off: the bot uses Assist (Solid grade) and the best matching
+		var sh = ShowT.new()
+		sh.setup(g, int(args.hard))
+		sh.best_matching()
+		for i in sh.slots():
+			sh.resolve(i, 0)
+			if sh.decided():
+				break
+		var rk: String = "shout_" + sh.rival_id
+		st[rk] = st.get(rk, 0) + 1
+		if sh.won():
+			st[rk + "_won"] = st.get(rk + "_won", 0) + 1
+		st["verdict " + sh.verdict()] = st.get("verdict " + sh.verdict(), 0) + 1
 		var r: Dictionary = g.result()
 		for k in ["alive", "grand", "wild", "graves", "touches"]:
 			st[k] += r[k]
@@ -65,8 +79,10 @@ func _init() -> void:
 	print("win rate %.0f%%" % (100.0 * st.wins / years))
 	for k in ["alive", "grand", "wild", "graves", "touches", "abstained", "evolutions", "crosses", "blooms", "deaths_thirst", "deaths_struggle", "deaths_frost"]:
 		print("  %-16s %.2f per year" % [k, float(st[k]) / years])
+	for rid in ["grimgor", "vex"]:
+		print("  Shout-Off vs %-8s won %d/%d (Assist, best matching)" % [rid, st.get("shout_" + rid + "_won", 0), st.get("shout_" + rid, 0)])
 	for k in st:
-		if k.begins_with("fate"):
+		if k.begins_with("fate") or k.begins_with("verdict"):
 			print("  %-16s %d" % [k, st[k]])
 	print("  commission wins by species:")
 	for sp in by_sp:
