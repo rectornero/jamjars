@@ -30,7 +30,7 @@ func _run() -> void:
 	await _snap("03_house_morning")
 	# jump to evening with the bot
 	var Bot = load("res://scripts/bot.gd")
-	while main.house.s.turn < 34 and not main.house.s.over:
+	while main.house.s.turn < 46 and not main.house.s.over:
 		var c: Array = Bot.choose(main.house)
 		if not main.house.act(c[0], c[1] if c.size() > 1 else Vector2i.ZERO):
 			main.house.act("loaf")
@@ -40,6 +40,17 @@ func _run() -> void:
 		main.house.act("loaf")
 	main.show_day_result()
 	await _snap("05_result")
+	# week 2, day 1: the vacuum
+	main.house.week.day = 7
+	main.house.start_day()
+	main._snap_draw()
+	while not (main.house.stop_id() == "vacuum" and main.house.s.arrived) and main.house.s.turn < 60:
+		main.house.act("loaf")
+	main.house.s.cat = main.house.s.ines + Vector2i.DOWN
+	main.house.act("loaf")
+	main._close_overlay()
+	main._snap_draw()
+	await _snap("07_week2_vacuum")
 	main.gacha.add_resource("smug", 40)
 	main._show_parcel()
 	await _snap("06_parcel")

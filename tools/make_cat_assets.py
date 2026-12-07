@@ -92,3 +92,78 @@ def sounds():
 
 if __name__ == "__main__":
     banner(); sounds(); print("ok")
+
+
+def music():
+    """Two gentle loops, written as notes and synthesised here: day (F major, music box over soft keys)
+    and night (D minor, slower, with a low pad). Original progressions, no samples."""
+    import array
+    rate = 22050
+
+    def render(path, bpm, chords, melody, wave_mel, pad_gain, bars_per_chord=1):
+        beat = 60.0 / bpm
+        total_beats = len(chords) * 4 * bars_per_chord
+        n = int(total_beats * beat * rate)
+        buf = [0.0] * n
+
+        def add_note(f, start_b, dur_b, gain, kind):
+            s0 = int(start_b * beat * rate)
+            ln = int(dur_b * beat * rate)
+            for i in range(ln):
+                if s0 + i >= n:
+                    break
+                tt = i / rate
+                if kind == "pluck":
+                    env = math.exp(-tt * 4.0) * min(1, i / 60)
+                    v = math.sin(2 * math.pi * f * tt) + 0.3 * math.sin(4 * math.pi * f * tt) * math.exp(-tt * 8)
+                elif kind == "bell":
+                    env = math.exp(-tt * 2.2) * min(1, i / 40)
+                    v = math.sin(2 * math.pi * f * tt) + 0.25 * math.sin(2 * math.pi * f * 2.76 * tt) * math.exp(-tt * 6)
+                else:  # pad
+                    env = min(1, i / (rate * 0.4)) * min(1, (ln - i) / (rate * 0.4))
+                    v = math.sin(2 * math.pi * f * tt) + 0.5 * math.sin(2 * math.pi * f * 1.003 * tt)
+                buf[s0 + i] += v * env * gain
+
+        def hz(m):
+            return 440.0 * 2 ** ((m - 69) / 12)
+
+        b = 0
+        for ch in chords:
+            for bar in range(bars_per_chord):
+                root = ch[0]
+                add_note(hz(root - 12), b, 4, 0.22, "pluck")
+                if pad_gain > 0:
+                    for m in ch:
+                        add_note(hz(m), b, 4, pad_gain, "pad")
+                for k, step in enumerate([0, 1, 2, 1, 0, 1, 2, 1]):
+                    add_note(hz(ch[step]), b + k * 0.5, 0.5, 0.09, "pluck")
+                b += 4
+        for (m, start, dur) in melody:
+            if m:
+                add_note(hz(m), start, dur, 0.16, wave_mel)
+        peak = max(abs(x) for x in buf) or 1
+        data = array.array("h", [int(x / peak * 0.55 * 32767) for x in buf])
+        with wave.open(str(path), "w") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+            w.writeframes(data.tobytes())
+
+    # Day: F  Dm  Bb  C / F  Am  Bb  C  (MIDI notes)
+    F, Dm, Bb, C, Am, Gm = [65, 69, 72], [62, 65, 69], [58, 62, 65], [60, 64, 67], [57, 60, 64], [55, 58, 62]
+    day_chords = [F, Dm, Bb, C, F, Am, Gm, C]
+    mel = []
+    tune = [(77, 0, 1), (76, 1, 0.5), (74, 1.5, 0.5), (72, 2, 2), (74, 4, 1), (77, 5, 1), (76, 6, 2),
+            (74, 8, 1.5), (72, 9.5, 0.5), (70, 10, 2), (72, 12, 1), (74, 13, 1), (72, 14, 2),
+            (77, 16, 1), (79, 17, 1), (81, 18, 2), (79, 20, 1), (76, 21, 1), (72, 22, 2),
+            (74, 24, 1), (70, 25, 1), (69, 26, 2), (72, 28, 3), (None, 31, 1)]
+    mel = [(m + 12 if m else None, s, d) for (m, s, d) in tune]
+    render(OUT / "audio" / "music_day.wav", 92, day_chords, mel, "bell", 0.0)
+    # Night: Dm  Bb  Gm  A
+    A7 = [57, 61, 64]
+    night_chords = [Dm, Bb, Gm, A7, Dm, Bb, Gm, A7]
+    ntune = [(69, 0, 3), (70, 3, 1), (69, 4, 2), (65, 6, 2), (67, 8, 3), (65, 11, 1), (62, 12, 4),
+             (69, 16, 3), (72, 19, 1), (70, 20, 2), (69, 22, 2), (67, 24, 2), (64, 26, 2), (62, 28, 4)]
+    render(OUT / "audio" / "music_night.wav", 70, night_chords, [(m + 12, s, d) for (m, s, d) in ntune], "bell", 0.025)
+
+
+if __name__ == "__main__" and "music" in __import__("sys").argv:
+    music(); print("music ok")

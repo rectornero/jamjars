@@ -695,7 +695,7 @@ func ines_doing() -> String:
 			return "Answering your meow"
 	if s.waypoint.x >= 0:
 		return "Checking on things"
-	if s.ines != stop_at():
+	if s.ines != stop_at() and not (stop_id() == "vacuum" and s.arrived):
 		return "Heading off: " + D.STOPS[stop_id()].say.to_lower()
 	return D.STOPS[stop_id()].say
 

@@ -56,6 +56,12 @@ var ghost := false
 var ghost_timer := 0.0
 var hover := Vector2i(-1, -1)
 var shake := 0.0
+var hop := 0.0          # 1 -> 0 after each step: a little hop
+var carry := 0.0        # > 0 while Ines carries you to the bed
+var fade := 0.0         # day-start fade from dark
+var trail: Array = []   # last paw prints
+var music_day: AudioStreamPlayer
+var music_night: AudioStreamPlayer
 
 var ui: Control        # HUD layer (bottom buttons)
 var overlay: Control   # screens
@@ -76,6 +82,8 @@ func _ready() -> void:
 		p.volume_db = -10.0 if n == "purr" else -4.0
 		add_child(p)
 		audio[n] = p
+	music_day = _music("music_day")
+	music_night = _music("music_night")
 	_apply_volume()
 	gacha = G.new(int(Time.get_unix_time_from_system()) & 0xffff)
 	gacha.wallet = Wallet.open("contrary-cat")
@@ -96,9 +104,41 @@ func _ready() -> void:
 	show_title()
 
 
+func _music(n: String) -> AudioStreamPlayer:
+	var st: AudioStreamWAV = load("res://assets/audio/%s.wav" % n)
+	if st == null:
+		return null
+	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st.loop_begin = 0
+	st.loop_end = int(st.get_length() * st.mix_rate)
+	var p := AudioStreamPlayer.new()
+	p.stream = st
+	p.volume_db = -60.0
+	add_child(p)
+	p.play()
+	return p
+
+
 func _apply_volume() -> void:
 	var v: float = settings.get_value("master_volume")
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.001)))
+
+
+## Day music fades into night music at 18:00; quieter in menus.
+func _update_music(dt: float) -> void:
+	if music_day == null or music_night == null:
+		return
+	var mv: float = settings.get_value("music_volume")
+	var night: bool = in_game and house.evening()
+	var base := -16.0 if in_game else -12.0
+	var tgt_day := base if not night else -60.0
+	var tgt_night := base if night else -60.0
+	if mv <= 0.01:
+		tgt_day = -80.0; tgt_night = -80.0
+	else:
+		tgt_day += linear_to_db(mv); tgt_night += linear_to_db(mv)
+	music_day.volume_db = move_toward(music_day.volume_db, tgt_day, dt * 20.0)
+	music_night.volume_db = move_toward(music_night.volume_db, tgt_night, dt * 20.0)
 
 
 func _play(n: String) -> void:
@@ -207,6 +247,10 @@ func _do(action: String, dir := Vector2i.ZERO) -> bool:
 		cat_face = signf(dir.x)
 	if action == "move" and house.s.cat == before + dir:
 		_play("step")
+		hop = 1.0
+		trail.append({"p": _center(before), "t": t, "f": cat_face})
+		if trail.size() > 6:
+			trail.pop_front()
 	_handle_events()
 	_refresh_hud()
 	queue_redraw()
@@ -236,6 +280,9 @@ func _handle_events() -> void:
 				_float(e.at, "NO!", C_BLOOD, 1.4, 26)
 				walk_queue.clear()
 			"scoop":
+				if not settings.get_value("reduce_motion"):
+					carry = 0.7
+				trail.clear()
 				_play("slam")
 				_float(e.at, "Scooped.", C_VOID, 1.6, 22)
 				walk_queue.clear()
@@ -350,9 +397,17 @@ func _cat_path(from: Vector2i, to: Vector2i) -> Array:
 
 func _process(dt: float) -> void:
 	t += dt
+	_update_music(dt)
+	hop = maxf(0.0, hop - dt * 7.0)
+	fade = maxf(0.0, fade - dt * 1.4)
 	var k := minf(1.0, dt * (30.0 if settings.get_value("reduce_motion") else 14.0))
-	cat_draw = cat_draw.lerp(_center(house.s.cat), k)
-	ines_draw = ines_draw.lerp(_center(house.s.ines), k * 0.8)
+	if carry > 0.0:
+		carry = maxf(0.0, carry - dt)
+		ines_draw = ines_draw.lerp(_center(house.s.ines), minf(1.0, dt * 4.0))
+		cat_draw = ines_draw + Vector2(10, -16)
+	else:
+		cat_draw = cat_draw.lerp(_center(house.s.cat), k)
+		ines_draw = ines_draw.lerp(_center(house.s.ines), k * 0.8)
 	shake = maxf(0.0, shake - dt * 30.0)
 	for f in fx:
 		f.life -= dt
@@ -421,11 +476,14 @@ func _draw() -> void:
 	_draw_house()
 	_draw_marks()
 	_draw_ines()
-	_draw_cat(cat_draw, house.s.cat)
+	_draw_trail()
+	_draw_cat(cat_draw + Vector2(0, -sin(hop * PI) * 7.0), house.s.cat)
 	_draw_dark()
 	_draw_bubble()
 	_draw_fx()
 	draw_set_transform(Vector2.ZERO)
+	if fade > 0.0:
+		draw_rect(Rect2(ORIGIN, Vector2(D.W, D.H) * TILE), Color(0.11, 0.05, 0.14, fade * 0.9))
 	_draw_top()
 	_draw_panel()
 	_draw_log()
@@ -824,6 +882,18 @@ func _draw_cat(p: Vector2, tile: Vector2i, scale := 1.0, face := 0.0) -> void:
 		_txt(p + Vector2(-20, 30), "hidden", 10, C_PAPER)
 
 
+func _draw_trail() -> void:
+	for tr in trail:
+		var age: float = t - tr.t
+		if age > 3.0:
+			continue
+		var a := 0.35 * (1.0 - age / 3.0)
+		var c: Vector2 = tr.p + Vector2(0, 10)
+		draw_circle(c, 3.2, Color(C_INK, a))
+		for i in 3:
+			draw_circle(c + Vector2(-4 + i * 4, -5), 1.5, Color(C_INK, a))
+
+
 func _draw_dark() -> void:
 	if not house.evening():
 		return
@@ -1044,19 +1114,24 @@ func _card(w := 720.0, h := 520.0, dim := true) -> PanelContainer:
 		sb.bg_color = Color.WHITE
 		sb.set_border_width_all(5)
 	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(w, 0)
-	p.size = Vector2(w, 0)
-	p.position = Vector2((1280 - w) * 0.5, 60)
+	p.size = Vector2(w, h)
+	p.position = (Vector2(1280, 720) - p.size) * 0.5
 	overlay.add_child(p)
-	_fit.call_deferred(p, h)
+	_fit(p, w)
 	return p
 
 
-func _fit(p: PanelContainer, h: float) -> void:
+## Shrink the card to its content once the labels have wrapped, and centre it.
+func _fit(p: PanelContainer, w: float) -> void:
+	p.modulate.a = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if not is_instance_valid(p):
 		return
-	p.reset_size()
+	var hh := minf(700.0, p.get_combined_minimum_size().y)
+	p.size = Vector2(w, hh)
 	p.position = (Vector2(1280, 720) - p.size) * 0.5
+	p.modulate.a = 1.0
 
 
 func _label(parent: Control, text: String, size := 16, col := C_INK, font: Font = null, center := false) -> Label:
@@ -1190,7 +1265,7 @@ func show_day_intro() -> void:
 			_label(v, "     The house learned: " + D.TWIST_TEXT[tw[-1]], 12, C_BLOOD)
 	_label(v, "✗ = against the House Rules: more Smug, but if she sees you, she comes to scoop you.", 12, C_SOFT)
 	var r := _row(v)
-	_btn(r, "Start the day", func(): _close_overlay(), true, 240)
+	_btn(r, "Start the day", func(): fade = 1.0; _close_overlay(), true, 240)
 	_btn(r, "How to play", show_help, false, 160)
 
 
@@ -1267,6 +1342,7 @@ func show_help() -> void:
 		"Swatting is loud: she comes to look. Meowing makes her come to you (then she ignores meows for a while). Use both to move her around the house.",
 		"From 18:00 rooms are dark unless she's in them with the lamp on. Knock a lamp over and her room stays dark too. A black cat in the dark is two yellow eyes.",
 		"The house learns: every Want you do, she counters next time (blinds, lids, a shut door, the cup moved back).",
+		"Week 2 adds the vacuum, her warm chair, her lap, doorways and watching her from the shadows. What the house learned in week 1 stays.",
 		"Smug comes from finished days. Spend it in the Mystery Parcel for collars and boxes. Looks only, odds printed, no money, ever.",
 	]:
 		_label(v, "· " + line, 14, C_INK)
@@ -1313,6 +1389,13 @@ func show_settings() -> void:
 	vol.value_changed.connect(func(x): settings.set_value("master_volume", x); _apply_volume())
 	_label(v, "Volume", 14, C_INK)
 	v.add_child(vol)
+	var mus := HSlider.new()
+	mus.min_value = 0.0; mus.max_value = 1.0; mus.step = 0.05
+	mus.value = settings.get_value("music_volume")
+	mus.custom_minimum_size = Vector2(300, 24)
+	mus.value_changed.connect(func(x): settings.set_value("music_volume", x))
+	_label(v, "Music", 14, C_INK)
+	v.add_child(mus)
 	_label(v, "Odds are always printed in the Parcel. That one isn't a setting.", 12, C_SOFT)
 	_btn(v, "Back", show_title if not in_game else _close_overlay, true, 200)
 

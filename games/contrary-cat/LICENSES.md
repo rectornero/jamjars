@@ -9,6 +9,7 @@
 | CC-005 | Gacha cards, sigils, thorn panels, button plates (`assets/ui/`) | Image | JJ kit (`kit/demo/theme`), code-drawn by the Claude look thread | Studio-owned | clear | allowlist | Same as CG-016 / studio LIC-034. |
 | CC-006 | Spiky houseplant (`assets/decor/spiky_plant.png`) | AI image | Contrary Garden painted model `thistle_A.png` (CG-015, studio LIC-035): GPT Images on Nero's account, text prompts only | OpenAI terms: output belongs to the user | clear | yes | Reused unchanged. No new AI images were made for this jar. |
 | CC-007 | meow, mrrp, no, purr, step (.wav) | Sound | Synthesised in code by `tools/make_cat_assets.py` (Claude) | Studio-owned | clear | n/a | No samples. |
+| CC-010 | music_day, music_night (.wav) | Music | Composed as note lists and synthesised by `tools/make_cat_assets.py` (Claude), 2026-12-07 | Studio-owned | clear | n/a | Original progressions and tunes; no samples, not the studio voyage motif. |
 | CC-008 | chord, riff, crack, slam, crowd (.wav) | Sound | Contrary Garden `tools/make_audio.py` (CG-005, CG-014) | Studio-owned | clear | n/a | No samples. |
 | CC-009 | Text: Wants, fridge notes, Ines's lines, item names | Text | Written by Claude for Nero, 2026-12-07 | Studio-owned | clear | allowlist | Original. |
 
