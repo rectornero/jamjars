@@ -172,7 +172,9 @@ func _show_merch() -> void:
 			"Grimgor digs through the crate. \"That's mine. That's also mine. Fine, take that one.\"",
 			"\"I'm not hoarding. I'm curating.\"",
 			"\"Careful, that one's been to three Frosts.\"",
-			"Grimgor sniffs a pennant, nods, and throws it over the fence."],
+			"Grimgor sniffs it, nods, and throws it over the fence.",
+			"\"That one never fit me. Probably fits a rose.\"",
+			"Grimgor holds something up to the light. \"Back-room stock. Don't ask which back room.\""],
 			"legend": "I didn't hoard it. It hoarded me."},
 		"sounds": {"common": snd.call("hit_pit"), "rare": snd.call("chord"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("slam")},
 	})
