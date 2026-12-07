@@ -64,7 +64,7 @@ func setup(main, showdown, ghost_mode := false) -> void:
 	hitp.max_polyphony = 4
 	add_child(hitp)
 	btn_row = HBoxContainer.new()
-	btn_row.position = Vector2(300, 118)
+	btn_row.position = Vector2(470, 26)
 	btn_row.add_theme_constant_override("separation", 10)
 	add_child(btn_row)
 	var bg = m._button(btn_row, "Best guess", 18)
@@ -465,9 +465,9 @@ func _draw_stage() -> void:
 		var px := 24.0 + i * 56.0
 		var pc: Color = load("res://scripts/merch.gd").pennant_color(pens[i].rarity)
 		var sw := sin(m.t_total * 1.7 + i) * 3.0
-		draw_colored_polygon(PackedVector2Array([Vector2(px, 224), Vector2(px + 40, 224), Vector2(px + 20 + sw, 262)]), pc)
-		draw_polyline(PackedVector2Array([Vector2(px, 224), Vector2(px + 20 + sw, 262), Vector2(px + 40, 224)]), INK, 2.0)
-		draw_circle(Vector2(px + 20 + sw * 0.5, 236), 4, INK)
+		draw_colored_polygon(PackedVector2Array([Vector2(px, 222), Vector2(px + 34, 222), Vector2(px + 17 + sw, 254)]), pc)
+		draw_polyline(PackedVector2Array([Vector2(px, 222), Vector2(px + 17 + sw, 254), Vector2(px + 34, 222)]), INK, 2.0)
+		draw_circle(Vector2(px + 17 + sw * 0.5, 232), 3, INK)
 	# header
 	_text(Vector2(28, 62), "THE SHOUT-OFF", m.metal, 52, Color("#f1d6ff"))
 	var rv: Dictionary = ShowT.RIVALS[sh.rival_id]
@@ -522,7 +522,7 @@ func _card(x: float, y: float, c: Dictionary, rival: bool, hl: bool) -> void:
 func _draw_lineup() -> void:
 	if sh.slots() == 0:
 		return
-	_text(Vector2(640, 168), ShowT.stage_line(sh.rival_id, sh.g.seed_code), m.body, 14, Color(BONE, 0.9), true)
+	_text(Vector2(640, 140), ShowT.stage_line(sh.rival_id, sh.g.seed_code), m.body, 15, Color(BONE, 0.95), true)
 	for i in sh.slots():
 		var x: float = _slot_x(i)
 		_card(x, 214, sh.theirs[i], true, false)
@@ -556,10 +556,12 @@ func _draw_verse() -> void:
 	var lunge_them := 20.0 * bang if singing_them else 0.0
 	_plant(Vector2(330 + lunge_me, 520), a, 2.1, false, 1.0 if singing_me else 0.3)
 	_plant(Vector2(950 - lunge_them, 520), b, 2.1, true, 1.0 if singing_them else 0.3)
-	_text(Vector2(330, 236), GardenT.form_name(a), m.rocker, 20, BONE, true)
-	_text(Vector2(950, 236), GardenT.form_name(b), m.rocker, 20, BONE, true)
-	_sigil(Vector2(330, 260), a)
-	_sigil(Vector2(950, 260), b)
+	for side in [[330.0, a], [950.0, b]]:
+		var nm := GardenT.form_name(side[1])
+		var nw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_rect(Rect2(side[0] - nw / 2 - 40, 266, nw + 56, 30), Color(INK, 0.78))
+		_sigil(Vector2(side[0] - nw / 2 - 20, 281), side[1])
+		_text(Vector2(side[0] + 8, 289), nm, m.rocker, 20, BONE, true)
 	# the lane
 	var ty_me := ShowT.song_type(a)
 	var ty_them := ShowT.song_type(b)
@@ -596,7 +598,7 @@ func _draw_verse() -> void:
 				if px > 20:
 					draw_line(Vector2(px, LANE_Y + 20), Vector2(px, LANE_Y + 34), EMBER, 3.0)
 	# shouted words over the singer
-	var sx := 330.0 if state == "response" else 950.0
+	var sx := 540.0 if state == "response" else 740.0   # words fly toward the rival, clear of faces and names
 	if state == "call":
 		var line := ShowT.shout(ty_them, sh.g.seed_code + verse * 5 + 1)
 		var w: PackedStringArray = line.replace("...", " ").split(" ", false)
@@ -607,12 +609,15 @@ func _draw_verse() -> void:
 				k = i
 		if k >= 0:
 			var age: float = now() - notes2[k][0]
-			_text(Vector2(sx, 318 - age * 40), w[k % w.size()], m.metal, int(46 + (1.0 - minf(age, 1.0)) * 14), Color(EMBER, clampf(1.2 - age, 0, 1)), true)
+			_text(Vector2(sx, 420 - age * 40), w[k % w.size()], m.metal, int(46 + (1.0 - minf(age, 1.0)) * 14), Color(EMBER, clampf(1.2 - age, 0, 1)), true)
 	for wd in words:
-		_text(Vector2(sx, 318 - wd[1] * 40), wd[0], m.metal, int(46 + (1.0 - minf(wd[1], 1.0)) * 14), Color(EMBER, clampf(1.2 - wd[1], 0, 1)), true)
+		_text(Vector2(sx, 420 - wd[1] * 40), wd[0], m.metal, int(46 + (1.0 - minf(wd[1], 1.0)) * 14), Color(EMBER, clampf(1.2 - wd[1], 0, 1)), true)
 	if state == "intro":
 		_text(Vector2(640, 360), "VERSE %d" % (verse + 1), m.metal, 64, BONE, true)
 		_text(Vector2(640, 400), "Watch the call. Then answer it in your own type's song.", m.body, 16, Color(BONE, 0.8), true)
+		if verse > 0:
+			var tl := ShowT.stage_line(sh.rival_id + "_taunt", sh.g.seed_code + verse)
+			_text(Vector2(640, 436), "%s: %s" % [ShowT.RIVALS[sh.rival_id].name.split(" ")[0], tl], m.rocker, 17, EMBER, true)
 	if state == "result":
 		_draw_result(a, b)
 
@@ -629,12 +634,14 @@ func _draw_result(a: Dictionary, b: Dictionary) -> void:
 	_text(Vector2(640, 464), me_parts, m.body, 13, Color(BONE, 0.8), true)
 	if not sh.assist and graded.has("notes") and graded.notes > 0:
 		_text(Vector2(640, 484), "%d of %d notes hit, %d perfect%s" % [graded.hits, graded.notes, graded.perfect, (", %d stray" % graded.stray) if graded.stray > 0 else ""], m.body, 13, Color(BONE, 0.7), true)
-	var key := "super_heavy" if last.super_heavy else ("hoarse" if not last.win else "")
+	var key := "super_heavy" if last.super_heavy else ("hoarse" if not last.win else "verse_won")
+	if last.get("forfeit", false):
+		key = "forfeit"
 	if key != "":
 		_text(Vector2(640, 512), ShowT.stage_line(key, sh.g.seed_code + verse), m.body, 13, Color(BONE, 0.85), true)
 	var jid: String = JUDGES[verse % 3]
 	var jn: String = L.SPEAKERS[jid].name
-	_text(Vector2(640, 556), "%s: \"%s\"" % [jn, ShowT.judge_line(jid, last.margin, verse)], m.rocker, 17, LILAC, true)
+	_text(Vector2(640, 556), "%s: \"%s\"" % [jn, ShowT.judge_line(jid, last.margin, sh.g.seed_code / 3 + verse)], m.rocker, 17, LILAC, true)
 	_text(Vector2(640, 610), "Click or Space to go on", m.body, 12, Color(BONE, 0.5), true)
 
 func _draw_verdict() -> void:

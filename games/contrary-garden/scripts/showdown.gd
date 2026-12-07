@@ -26,7 +26,7 @@ const GRADES := {-1: "CRACKED", 0: "SOLID", 1: "LOUD", 2: "PERFECT"}
 
 ## Each Neighbour brings three species (three of the four types) and a voice for the stage.
 const RIVALS := {
-	"grimgor": {"name": "Grimgor the Hoarder", "species": ["moss", "fern", "daisy"], "bonus": "hoard", "lift": [1, 0, 0]},
+	"grimgor": {"name": "Grimgor the Hoarder", "species": ["moss", "fern", "daisy"], "bonus": "hoard", "lift": [1, -1, 0]},
 	"vex": {"name": "Sister Vex", "species": ["rose", "nightshade", "thistle"], "bonus": "pruning", "lift": [0, 0, 0]},
 }
 
@@ -298,4 +298,5 @@ static func stage_line(key: String, k: int) -> String:
 static func judge_line(id: String, margin: int, k: int) -> String:
 	var a: Array = SL.JUDGE_VERSE[id]
 	var lvl := 0 if margin >= 2 else (1 if margin >= 0 else 2)
-	return a[mini(lvl, a.size() - 1)]
+	var tier: Array = a[mini(lvl, a.size() - 1)]
+	return tier[absi(k) % tier.size()]

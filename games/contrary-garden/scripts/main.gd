@@ -1616,7 +1616,8 @@ func _draw_herb() -> void:
 		var known := k == "S" or _known(n)
 		sil = not known
 		var x := left + step * (i + 0.5)
-		_draw_plant(Vector2(x, 220), c, 1.5 if left > 0 else 1.7, sin(t_total * 2.0 + i) * 0.05)
+		var hsc := (2.4 if keys.size() <= 2 else 1.5) if left > 0 else 1.7
+		_draw_plant(Vector2(x, 236), c, hsc, sin(t_total * 2.0 + i) * 0.05)
 		sil = false
 		var label := n if known else "? ? ?"
 		var w := rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15).x
@@ -2149,10 +2150,12 @@ func _draw_top() -> void:
 		cv.draw_string(metal, Vector2(PLOT.x + CELL * 3 - w2 / 2, PLOT.y + CELL * 3 + 20), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a2))
 	if flash > 0:
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(flash_col, flash * 0.6))
-	if toast_t > 0 and toast != "":
-		var maxw := 560.0
+	var covered := (herb_root != null and herb_root.visible) or (end_root != null and end_root.visible) or (inspect_root != null and inspect_root.visible)
+	if toast_t > 0 and toast != "" and not covered:
+		# v0.8: over the bottom of the dispatch panel, so it never hides the plot or a Neighbour strip
+		var maxw := 580.0
 		var sz := body.get_multiline_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16)
-		var r := Rect2(Vector2(PLOT.x + CELL * 3 - minf(sz.x, maxw) / 2 - 14, 70), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
+		var r := Rect2(Vector2(930 - minf(sz.x, maxw) / 2 - 14, 606 - sz.y - 16), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
 		var ta := minf(1.0, toast_t * 2.0)
 		cv.draw_rect(r, Color(C_INK, 0.9 * ta))
 		cv.draw_rect(r, Color(C_LILAC, ta), false, 2.0)
