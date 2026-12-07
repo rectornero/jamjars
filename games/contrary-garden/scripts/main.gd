@@ -130,7 +130,7 @@ func _unlocked() -> Array:
 # ================================================================= audio
 
 func _load_audio() -> void:
-	for n in ["chord", "riff", "ambient", "frost", "slam"]:
+	for n in ["chord", "riff", "ambient", "frost", "slam", "growl"]:
 		var path := "res://assets/audio/%s.wav" % n
 		if ResourceLoader.exists(path):
 			var p := AudioStreamPlayer.new()
@@ -637,6 +637,9 @@ func _gui_input(e: InputEvent) -> void:
 		var p := _cell_at(e.position)
 		if p != hover:
 			hover = p
+			if p.x >= 0 and g.at(p).type == "plant" and not GardenT.is_flower(g.at(p)) and growl_t <= 0.0 and gesture != "listen":
+				_sfx("growl")
+				growl_t = 0.5
 			_refresh()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 		var p := _cell_at(e.position)
@@ -749,6 +752,8 @@ func _after_night() -> void:
 		var a := PLOT + Vector2(e.a) * CELL + Vector2(CELL, CELL) / 2
 		var b := PLOT + Vector2(e.b) * CELL + Vector2(CELL, CELL) / 2
 		_burst(a.lerp(b, 0.5), "spark", 10, C_EMBER)
+		lunges[e.a] = {"t": 0.4, "dir": (b - a).normalized()}
+		lunges[e.b] = {"t": 0.4, "dir": (a - b).normalized()}
 		var loser: Vector2i = e.b if e.winner == 0 else e.a
 		fx.append({"kind": "slash", "pos": PLOT + Vector2(loser) * CELL + Vector2(CELL, CELL) / 2, "vel": Vector2.ZERO, "life": 0.25, "max": 0.25, "size": 22.0, "col": C_BLOOD})
 	if not pending_fights.is_empty():
@@ -1164,6 +1169,33 @@ func _process(dt: float) -> void:
 		toast_t -= dt
 	stamp_t = maxf(0.0, stamp_t - dt)
 	abstain_t = maxf(0.0, abstain_t - dt)
+	if g != null and screen == "play":
+		for y in D.SIZE:
+			for x in D.SIZE:
+				var q := Vector2i(x, y)
+				var want := 1.0 if (hover.x >= 0 and (q == hover or _in_preview(q)) and gesture != "listen") else 0.0
+				var cur: float = snarls.get(q, 0.0)
+				cur = move_toward(cur, want, dt / 0.12)
+				if cur <= 0.0:
+					snarls.erase(q)
+				else:
+					snarls[q] = cur
+	if g != null and screen == "play":
+		for y in D.SIZE:
+			for x in D.SIZE:
+				var q := Vector2i(x, y)
+				var c := g.at(q)
+				var want := 1.0 if (c.type == "plant" and (c.get("fury", 0) + c.get("riot", 0) > 0 or lunges.has(q))) else 0.0
+				var cur: float = move_toward(faces.get(q, 0.0), want, dt / 0.12)
+				if cur <= 0.0:
+					faces.erase(q)
+				else:
+					faces[q] = cur
+	for k in lunges.keys():
+		lunges[k].t -= dt
+		if lunges[k].t <= 0:
+			lunges.erase(k)
+	growl_t = maxf(0.0, growl_t - dt)
 	for k in bang.keys():
 		bang[k] -= dt
 		if bang[k] <= 0:
@@ -1479,9 +1511,13 @@ func _draw_plot() -> void:
 				"grave":
 					_draw_grave(center, c)
 				"plant":
-					var sway := 0.0 if reduce_motion else sin(t_total * 2.0 + x + y * 1.7) * 0.06
-					if _in_preview(p) and not reduce_motion:
-						sway += 0.1 * (1.0 if p.x >= hover.x else -1.0)
+					# a fighter's stance: rocking side to side on the beat, like a boxer
+					var sway := 0.0 if reduce_motion else sin(t_total * 2.1 + float(x * 7 + y * 3)) * 0.09
+					var pos := center + Vector2(0, 30)
+					if lunges.has(p) and not reduce_motion:
+						var lt: float = 1.0 - lunges[p].t / 0.4
+						pos += lunges[p].dir * sin(lt * PI) * 16.0
+						sway += lunges[p].dir.x * sin(lt * PI) * 0.25
 					var sc := 1.0
 					if bang.has(p) and not reduce_motion:
 						sc = 1.0 - absf(sin(bang[p] / 0.35 * PI)) * 0.15
@@ -1489,7 +1525,15 @@ func _draw_plot() -> void:
 						# adults nod on the beat, finals headbang lightly, each with its own offset
 						var beat := sin(t_total * 4.2 + float(x * 7 + y * 3))
 						sc = 1.0 - maxf(0.0, beat) * (0.03 if GardenT.stage(c) == 1 else 0.07)
-					_draw_plant(center + Vector2(0, 16), c, sc, sway)
+					snarl = snarls.get(p, 0.0)
+					if snarl > 0.0 and not reduce_motion and hover.x >= 0 and hover != p:
+						sway += clampf(float(hover.x - p.x), -1.0, 1.0) * 0.18 * snarl  # raises its weapon toward your hand
+					elif snarl > 0.0 and hover == p:
+						sc *= 1.0 + 0.06 * snarl
+					face_a = faces.get(p, 0.0)
+					_draw_plant(pos, c, sc, sway)
+					snarl = 0.0
+					face_a = 0.0
 					_draw_badges(r, c, p)
 			if marks.has(p):
 				var mc := r.position + Vector2(r.size.x - 12, r.size.y - 26)
@@ -1575,10 +1619,115 @@ func _draw_grave(at: Vector2, c: Dictionary) -> void:
 	cv.draw_line(at + Vector2(-8, -5), at + Vector2(-12, -11), C_INK_SOFT, 2)
 	cv.draw_line(at + Vector2(8, -5), at + Vector2(12, -11), C_INK_SOFT, 2)
 
-## The plant itself: spiky, thorned, and grander with every stage.
+# ---- plant look v2 (look thread, 7 Dec 13:37: "built for fighting"). Shapes are ported from the
+# Plant Index SVG sketches: a 140 x 160 box, stem foot at (70, 150), head near (70, 58).
+const C_BONE := Color("#efe3d3")
+const C_BLADE := Color("#3f6b3a")
+const C_CHROME := Color("#c9c4e8")
+var _o := Vector2.ZERO
+var _kk := 0.4
+var _sw := 0.0
+var snarl := 0.0              # 0..1: raises its weapon at the cursor, thorns bristle
+var face_a := 0.0             # 0..1: face visibility for the plant being drawn
+var faces := {}               # cell -> face amount, eased over 120 ms
+var snarls := {}              # cell -> snarl amount, eased over 120 ms
+var lunges := {}              # cell -> {t, dir}: a lunge with the weapon in the Struggle
+var growl_t := 0.0
+
 func _k(col: Color) -> Color:
 	return Color(0.16, 0.1, 0.2, col.a) if sil else col
 
+func _P(x: float, y: float) -> Vector2:
+	return _o + Vector2((x - 70.0) + (150.0 - y) * _sw, y - 150.0) * _kk
+
+func _pts(a: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(0, a.size(), 2):
+		out.append(_P(a[i], a[i + 1]))
+	return out
+
+func _poly(a: Array, fill: Color, line := true) -> void:
+	var p := _pts(a)
+	cv.draw_colored_polygon(p, fill)
+	if line:
+		p.append(p[0])
+		cv.draw_polyline(p, C_INK, maxf(1.0, 2.2 * _kk))
+
+func _circ(x: float, y: float, r: float, fill: Color, line := true) -> void:
+	cv.draw_circle(_P(x, y), r * _kk, fill)
+	if line:
+		cv.draw_arc(_P(x, y), r * _kk, 0, TAU, 20, C_INK, maxf(1.0, 2.2 * _kk))
+
+func _rot(x: float, y: float, cx: float, cy: float, deg: float) -> Array:
+	var v := Vector2(x - cx, y - cy).rotated(deg_to_rad(deg))
+	return [cx + v.x, cy + v.y]
+
+## A shape rotated around (cx, cy), given as flat [x, y, ...].
+func _rpoly(a: Array, cx: float, cy: float, deg: float, fill: Color) -> void:
+	var b: Array = []
+	for i in range(0, a.size(), 2):
+		b.append_array(_rot(a[i], a[i + 1], cx, cy, deg))
+	_poly(b, fill)
+
+## The face: two ember slit eyes and brows angled in. Plants are faceless by default; the
+## face fades in only while a plant holds Fury or fights (look thread 13:41). Wild forms always show it.
+func _face(cx: float, cy: float, s: float, _fangs: int = 2, eye := C_EMBER) -> void:
+	if sil or face_a <= 0.01:
+		return
+	for d in [-1.0, 1.0]:
+		var e := _pts([cx + d * 12 * s, cy - 5 * s, cx + d * 3 * s, cy - 1 * s, cx + d * 11 * s, cy + 1.5 * s])
+		cv.draw_colored_polygon(e, Color(eye, face_a))
+		cv.draw_line(_P(cx + d * 15 * s, cy - 11 * s), _P(cx + d * 3 * s, cy - 4 * s), Color(C_INK, face_a), maxf(1.5, 4.0 * s * _kk))
+
+func _stem(top_y: float, col := C_BLADE, thorns := true) -> void:
+	cv.draw_line(_P(70, 150), _P(70, top_y), _k(col), maxf(2.0, 6.0 * _kk))
+	if not thorns:
+		return
+	var y := 140.0
+	var d := 1.0
+	var tl := 9.0 + snarl * 5.0
+	while y > top_y + 10:
+		_poly([70 + d * 2, y, 70 + d * tl, y - 7, 70 + d * 2, y - 5], _k(C_BONE))
+		d = -d
+		y -= 15.0
+
+func _blade(y: float, d: float, col := C_BLADE) -> void:
+	_poly([70, y, 70 + d * 10, y - 10, 70 + d * 15, y - 6, 70 + d * 23, y - 15, 70 + d * 27, y - 9, 70 + d * 42, y - 20, 70 + d * 26, y - 1, 70 + d * 10, y + 3], _k(col))
+
+func _rivet(x: float, y: float) -> void:
+	_circ(x, y, 3.2, _k(C_CHROME))
+
+func _horns(y: float, big := 1.0) -> void:
+	for d in [-1.0, 1.0]:
+		var g := big if d < 0 else 1.0
+		_poly([70 + d * 14, y, 70 + d * 30 * g, y - 12 * g, 70 + d * 42 * g, y - 40 * g, 70 + d * 38 * g, y - 18 * g, 70 + d * 24, y + 6], _k(C_BONE))
+		if not sil:
+			for r in 3:
+				var t := 0.3 + r * 0.2
+				cv.draw_line(_P(70 + d * (14 + 20 * t * g), y - 14 * t * g), _P(70 + d * (24 + 16 * t * g), y - 10 * t * g + 4), C_INK, maxf(1.0, 1.5 * _kk))
+
+func _chain(y: float) -> void:
+	for i in 3:
+		cv.draw_arc(_P(62 + i * 8, y), 4.0 * _kk, 0, TAU, 10, _k(C_CHROME), maxf(1.0, 2.0 * _kk))
+
+func _aura(col: Color, cy: float = 58.0) -> void:
+	if sil:
+		return
+	var pts := PackedVector2Array()
+	var n := 18
+	var fl := 0.0 if reduce_motion else sin(t_total * 9.0) * 3.0
+	for i in n * 2:
+		var a := float(i) / (n * 2) * TAU + (0.0 if reduce_motion else t_total * 0.4)
+		var r := (60.0 + fl) if i % 2 == 0 else 46.0
+		pts.append(_P(70 + cos(a) * r, cy + sin(a) * r))
+	cv.draw_colored_polygon(pts, Color(col, 0.32))
+
+func _armour(y: float) -> void:
+	_poly([58, y, 82, y, 86, y + 14, 70, y + 20, 54, y + 14], _k(Color("#5a4466")))
+	_rivet(62, y + 6)
+	_rivet(78, y + 6)
+
+## The plant itself: every one has a face that means it and a weapon.
 func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	var sp: Dictionary = D.SPECIES[c.species]
 	if sp.kind == "flower":
@@ -1587,91 +1736,186 @@ func _draw_plant(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	var st := GardenT.stage(c)
 	var petal: Color = sp.petal
 	var heart: Color = sp.heart
-	var leaf: Color = sp.leaf
 	if c.get("graft", "") != "":
 		heart = D.SPECIES[c.graft].petal
-		leaf = leaf.lerp(D.SPECIES[c.graft].leaf, 0.5)
-	var wild: bool = c.form == "W"
-	var a_form: bool = c.form.begins_with("A")
+	var form: String = c.form
+	var wild: bool = form == "W"
+	var a_form: bool = form.begins_with("A")
 	if st >= 1 and a_form:
-		petal = petal.lerp(Color("#c9c4e8"), 0.35)
-	elif st >= 1:
-		petal = petal.lerp(Color("#ffb38a"), 0.25)
+		petal = petal.lerp(C_CHROME, 0.3)
+	elif st >= 1 and not wild:
+		petal = petal.lerp(Color("#ffb38a"), 0.2)
 	if st == 2 and not wild:
-		petal = petal.lerp(Color("#2b1d40") if a_form else C_BLOOD, 0.45)
-	elif wild:
-		petal = petal.lerp(C_SPECTRE, 0.4)
-	if sil:
-		petal = _k(petal)
-		heart = Color(0.3, 0.2, 0.36)
-		leaf = _k(leaf)
-	var hgt := (16.0 + st * 14.0) * sc
-	var top := base + Vector2(sin(sway) * hgt, -hgt)
-	# grand aura: flames or void behind
-	if st == 2 and not sil:
-		var aura := C_LILAC if wild else (C_VOID if a_form else C_EMBER)
-		for i in (11 if wild else 7):
-			var ang := -PI / 2 + (i - 3) * 0.35
-			var flick := 0.0 if reduce_motion else sin(t_total * 9.0 + i) * 3.0
-			var tip := top + Vector2.from_angle(ang) * (30.0 + flick) * sc
-			cv.draw_colored_polygon(PackedVector2Array([top + Vector2.from_angle(ang - 0.3) * 8 * sc, tip, top + Vector2.from_angle(ang + 0.3) * 8 * sc]), Color(aura, 0.55))
-	# stem with thorns
-	cv.draw_line(base, top, leaf.darkened(0.25), (3.0 + st) * sc)
-	for i in 3:
-		var t := 0.3 + i * 0.22
-		var p := base.lerp(top, t)
-		var dir := 1.0 if i % 2 == 0 else -1.0
-		cv.draw_colored_polygon(PackedVector2Array([p, p + Vector2(dir * 6, -2) * sc, p + Vector2(0, -4) * sc]), C_INK)
-	# jagged leaves
-	for dir in [-1.0, 1.0]:
-		var lp := base.lerp(top, 0.35)
-		var tip := lp + Vector2(dir * 18, -8) * sc * (1.0 + st * 0.2)
-		cv.draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(dir * 8, -12) * sc, tip, lp + Vector2(dir * 10, 2) * sc]), leaf)
-	if st == 0:
-		# sprout: two sharp leaves and a tiny bud
-		cv.draw_circle(top, 4 * sc, petal)
-		return
-	# flower: a spiky star of petals
-	var n := 9 if c.species != "thistle" else 14
+		petal = petal.lerp(Color("#2b1d40") if a_form else C_BLOOD, 0.35)
+	var eye := C_EMBER
+	var keep_face := face_a
 	if wild:
-		n += 4
-	var r_out := (12.0 + st * 6.0) * sc
-	var r_in := r_out * 0.45
-	var pts := PackedVector2Array()
-	var spin := 0.0 if reduce_motion else t_total * 0.3 * (1 if st == 2 else 0)
-	for i in n * 2:
-		var ang := spin + float(i) / (n * 2) * TAU
-		var rr := r_out if i % 2 == 0 else r_in
-		pts.append(top + Vector2.from_angle(ang) * rr)
-	cv.draw_colored_polygon(pts, petal)
-	cv.draw_polyline(pts + PackedVector2Array([pts[0]]), C_INK, 1.5)
-	cv.draw_circle(top, r_in * 0.8, heart)
+		face_a = 1.0
+		petal = petal.lerp(Color("#2a1a33"), 0.65)
+		heart = heart.lerp(Color("#2a1a33"), 0.5)
+		eye = C_SPECTRE
+	petal = _k(petal)
+	heart = _k(heart)
+	_o = base
+	_sw = sway
+	_kk = sc * (0.44 if st == 0 else (0.5 if st == 1 else 0.54))
+	if st == 0:
+		# seedling: small, round, scowling. Never cute.
+		# seedling: armed and hunched, no face. Never cute.
+		_sw += 0.12
+		_stem(104, C_BLADE, false)
+		_poly([72, 132, 72 + 16 + snarl * 6, 120, 72, 125], _k(C_BONE))
+		_blade(130, -1.0)
+		_blade(122, 1.0)
+		for i in 5:
+			_rpoly([66, 84, 70, 72 - snarl * 4, 74, 84], 70, 96, -60.0 + i * 30.0, _k(C_BONE))
+		_circ(70, 96, 15, petal)
+		cv.draw_line(_P(62, 96), _P(78, 96), _k(heart.darkened(0.3)), maxf(1.0, 2.0 * _kk))
+		face_a = keep_face
+		return
 	if st == 2:
-		# a void or a sun in the heart, and goat horns
-		if wild:
-			# a single open eye: the wild ones are watching
-			cv.draw_circle(top, r_in * 0.55, _k(Color("#f4f6fb")))
-			cv.draw_circle(top, r_in * 0.28, _k(C_VOID))
-			cv.draw_circle(top, r_in * 0.12, C_INK)
-		else:
-			cv.draw_circle(top, r_in * 0.45, _k(Color("#120a1c") if a_form else Color("#fff0a8")))
-		for dir in [-1.0, 1.0]:
-			var h0 := top + Vector2(dir * r_in * 0.7, -r_in * 0.5)
-			var hl := 1.6 if wild else 1.0
-			cv.draw_colored_polygon(PackedVector2Array([h0, h0 + Vector2(dir * 10, -14) * sc * hl, h0 + Vector2(dir * 3, -4) * sc]), _k(Color("#efe6d6")))
-		# chain of three links under the flower
-		for i in 3:
-			cv.draw_arc(top + Vector2(0, r_out + 4 + i * 6) * Vector2(1, 1), 3.0 * sc, 0, TAU, 8, _k(Color("#c8c2cf")), 1.5)
-	# scars become rivets: armour on the stem
+		_aura(C_LILAC if wild else (C_VOID if a_form else C_EMBER), 58 if c.species != "moss" else 100)
+	var ws := 1.25 if wild else 1.0   # one oversized weapon
+	match c.species:
+		"daisy":
+			_stem(85)
+			_blade(118, -1.0)
+			_blade(104, 1.0)
+			if st == 2:
+				_chain(96)
+				_horns(50, 1.4 if wild else 1.0)
+			var n := 12
+			for i in n:
+				var deg := float(i) * 360.0 / n + (0.0 if reduce_motion or sil else sin(t_total * 3.0) * 4.0)
+				_rpoly([65, 46, 70, 58 - (58 - 4) * ws, 75, 46], 70, 58, deg, petal if i % 2 == 0 else petal.lerp(C_INK, 0.15))
+			_circ(70, 58, 18, _k(Color("#2b1d40")).lerp(heart, 0.2))
+			_face(70, 58, 0.95, 2, eye)
+		"fern":
+			_stem(60)
+			for i in 4:
+				var y := 136.0 - i * 20.0
+				var d := 1.0 if i % 2 == 1 else -1.0
+				var w := (1.35 if wild and i == 1 else 1.0)
+				_poly([70, y, 70 + d * 30 * w, y - 4 * w, 70 + d * 40 * w, y - 28 * w, 70 + d * 34 * w, y - 24 * w, 70 + d * 32 * w, y - 29 * w, 70 + d * 26 * w, y - 24 * w, 70 + d * 23 * w, y - 28 * w, 70 + d * 17 * w, y - 22 * w, 70 + d * 6, y - 8], petal)
+			# the whip curl, with a face in its eye
+			var pts := PackedVector2Array()
+			for i in 16:
+				var a := PI * 0.5 + float(i) / 15.0 * PI * 1.6
+				pts.append(_P(84 + cos(a) * 16 * ws, 52 - sin(a) * 16 * ws))
+			cv.draw_polyline(pts, C_INK, maxf(2.0, 10.0 * _kk))
+			cv.draw_polyline(pts, petal, maxf(1.5, 6.0 * _kk))
+			if st == 2:
+				_chain(110)
+				_horns(36, 1.4 if wild else 1.0)
+				_armour(88)
+			_circ(84, 52, 11 * ws, heart.darkened(0.3))
+			_face(84, 52, 0.6 * ws, 2, eye)
+		"thistle":
+			_stem(60)
+			_blade(132, -1.0)
+			_blade(126, 1.0)
+			_poly([48, 108, 52, 82, 88, 82, 92, 108, 70, 114], _k(C_BLADE))
+			for r in [[56, 90], [70, 88], [84, 90], [58, 104], [82, 104]]:
+				_rivet(r[0], r[1])
+			if st == 2:
+				_horns(48, 1.4 if wild else 1.0)
+			var spikes := 14
+			for i in spikes:
+				var deg := float(i) * 360.0 / spikes + (0.0 if reduce_motion or sil else t_total * 20.0 * (1.0 if st == 2 else 0.0))
+				var reach := 14.0 if not (wild and i < 4) else 2.0
+				_rpoly([70, 58, 64, reach, 76, reach], 70, 58, deg, petal)
+			_circ(70, 58, 22 * ws, _k(C_BLADE))
+			_face(70, 58, 1.05 * ws, 2, eye)
+		"rose":
+			_stem(70)
+			_blade(126, -1.0)
+			_poly([72, 120, 98, 118, 94, 126, 104, 130, 94, 134], _k(C_BLADE))
+			if st == 2:
+				_horns(30, 1.4 if wild else 1.0)
+				_chain(108)
+			_poly([52, 84, 88, 84, 88, 93, 52, 93], C_INK, false)
+			for x in [58.0, 66.0, 74.0, 82.0]:
+				_rivet(x, 88.5)
+			var gape := 4.0 + snarl * 8.0
+			var j := ws
+			# the jaw: two petal lips lined with thorn fangs
+			var upper: Array = []
+			for i in 11:
+				var t := float(i) / 10.0
+				upper.append_array([70 + (t - 0.5) * 72 * j, 58 - gape / 2 - sin(t * PI) * 50 * j])
+			var lower: Array = []
+			for i in 11:
+				var t := float(i) / 10.0
+				lower.append_array([70 + (t - 0.5) * 68 * j, 62 + gape / 2 + sin(t * PI) * 26 * j])
+			_poly(lower, petal.lerp(Color("#ffd6dd"), 0.25))
+			for i in 7:
+				var x := 70 + (float(i) / 6.0 - 0.5) * 56 * j
+				_poly([x - 4, 62 + gape / 2, x + 4, 62 + gape / 2, x, 54 + gape / 2], _k(C_BONE))
+			_poly(upper, petal)
+			for i in 8:
+				var x := 70 + (float(i) / 7.0 - 0.5) * 62 * j
+				_poly([x - 4, 58 - gape / 2, x + 4, 58 - gape / 2, x, 67 - gape / 2], _k(C_BONE))
+			_face(70, 33 * j + 58 * (1 - j) - 3, 1.0, 0, eye)
+		"moss":
+			_poly([8, 146, 132, 146, 120, 154, 20, 154], _k(C_SOIL2), false)
+			var body: Array = []
+			for i in 13:
+				var t := float(i) / 12.0
+				var a := PI + t * PI
+				body.append_array([70 + cos(a) * 50, 146 + sin(a) * 74])
+			_poly(body, petal.lerp(_k(C_BLADE), 0.4))
+			for s in [[44, 110, 9], [96, 104, 8], [62, 132, 7], [88, 132, 6]]:
+				_circ(s[0], s[1], s[2], heart, false)
+			_circ(18 - (6 if wild else 0), 122, 13 * (1.5 if wild else 1.0), heart)
+			_circ(122, 120, 13, heart)
+			for r in [[30, 118], [110, 116]]:
+				_rivet(r[0], r[1])
+			# spiked crown
+			for i in 5:
+				var x := 48.0 + i * 11.0
+				var h := 22.0 if i == 2 else 14.0
+				_poly([x - 5, 76, x, 76 - h * (1.5 if st == 2 else 1.0), x + 5, 76], _k(C_CHROME))
+			if st == 2:
+				_horns(80, 1.4 if wild else 1.0)
+			_face(70, 100, 1.2, 2, eye)
+		"nightshade":
+			var arch := PackedVector2Array()
+			for i in 13:
+				var t := float(i) / 12.0
+				arch.append(_P(24 + t * 92, 46 - sin(t * PI) * 22))
+			cv.draw_line(_P(70, 150), _P(70, 30), _k(C_BLADE), maxf(2.0, 6.0 * _kk))
+			cv.draw_polyline(arch, _k(C_BLADE), maxf(2.0, 6.0 * _kk))
+			_poly([72, 128, 80, 121, 72, 123], _k(C_BONE))
+			_poly([68, 110, 60, 103, 68, 105], _k(C_BONE))
+			if st == 2:
+				_chain(126)
+				_horns(18, 1.4 if wild else 1.0)
+			var bells := [[24.0, 50.0, 1.0], [116.0, 50.0, 1.0], [70.0, 30.0, 1.0]]
+			if wild:
+				bells[0][2] = 1.4
+			for b in bells:
+				var x: float = b[0]
+				var y: float = b[1]
+				var s: float = b[2]
+				var swing := 0.0 if reduce_motion or sil else sin(t_total * 2.5 + x) * 3.0
+				x += swing
+				_poly([x - 16 * s, y + 40 * s, x - 15 * s, y + 18 * s, x - 8 * s, y + 6 * s, x, y + 4 * s, x + 8 * s, y + 6 * s, x + 15 * s, y + 18 * s, x + 16 * s, y + 40 * s, x + 21 * s, y + 46 * s, x - 21 * s, y + 46 * s], petal)
+				for i in 4:
+					_poly([x + (-14 + i * 8) * s, y + 46 * s, x + (-11 + i * 8) * s, y + (53 + snarl * 3) * s, x + (-8 + i * 8) * s, y + 46 * s], _k(C_BONE))
+				if not sil and face_a > 0.01:
+					for d in [-1.0, 1.0]:
+						cv.draw_colored_polygon(_pts([x + d * 9 * s, y + 26 * s, x + d * 2 * s, y + 29 * s, x + d * 8 * s, y + 31 * s]), Color(C_SPECTRE if wild else C_EMBER, face_a))
+	# scars become rivets, armour on the stem
 	for i in mini(c.get("scars", 0), 3):
-		var rp := base.lerp(top, 0.25 + i * 0.18) + Vector2(4 * sc, 0)
-		cv.draw_circle(rp, 2.6 * sc, _k(Color("#c8c2cf")))
-		cv.draw_circle(rp, 1.2 * sc, C_INK)
+		_rivet(74, 140 - i * 12)
 	if frosted and not sil:
-		# corpse paint: white face, black eye marks
-		cv.draw_circle(top, r_in * 0.8, Color("#f4f6fb"))
-		for dir in [-1.0, 1.0]:
-			cv.draw_line(top + Vector2(dir * r_in * 0.35, -r_in * 0.3), top + Vector2(dir * r_in * 0.35, r_in * 0.35), C_INK, 2.0 * sc)
+		_corpse_paint(70, 58 if c.species != "moss" else 100, 1.0)
+	face_a = keep_face
+
+func _corpse_paint(cx: float, cy: float, s: float) -> void:
+	for d in [-1.0, 1.0]:
+		cv.draw_line(_P(cx + d * 7 * s, cy - 14 * s), _P(cx + d * 7 * s, cy + 10 * s), Color("#f4f6fb"), maxf(1.5, 3.0 * _kk))
+	cv.draw_line(_P(cx - 10 * s, cy - 12 * s), _P(cx + 10 * s, cy - 12 * s), Color("#f4f6fb"), maxf(1.5, 2.0 * _kk))
 
 ## Flowers are stage gear disguised as flowers (look thread, flower-look.md).
 func _draw_flower(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
@@ -1690,11 +1934,21 @@ func _draw_flower(base: Vector2, c: Dictionary, sc: float, sway: float) -> void:
 	for dir in [-1.0, 1.0]:
 		var lp := base.lerp(top, 0.3)
 		cv.draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(dir * 12, -10) * sc, lp + Vector2(dir * 4, 2) * sc]), stem)
+	# thorned stems: they don't fight, but they're not soft either
+	for i in 3:
+		var tp := base.lerp(top, 0.2 + i * 0.22)
+		var d := 1.0 if i % 2 == 0 else -1.0
+		cv.draw_colored_polygon(PackedVector2Array([tp, tp + Vector2(d * 6, -4) * sc, tp + Vector2(0, -3) * sc]), _k(Color("#efe3d3")))
 	if not bloom:
 		var dk := petal.lerp(C_INK, 0.3)
 		cv.draw_circle(top, 5.5 * sc, dk)
 		cv.draw_colored_polygon(PackedVector2Array([top + Vector2(-5, -1) * sc, top + Vector2(0, -13) * sc, top + Vector2(5, -1) * sc]), dk)
 		cv.draw_polyline(PackedVector2Array([top + Vector2(-5, 0) * sc, top + Vector2(0, -13) * sc, top + Vector2(5, 0) * sc]), C_INK, 1.5)
+		# a spiked bud
+		for d in [-1.0, 1.0]:
+			for k in 2:
+				var sp0 := top + Vector2(d * 5.0, -2.0 - k * 5.0) * sc
+				cv.draw_colored_polygon(PackedVector2Array([sp0, sp0 + Vector2(d * 5.0, -1.5) * sc, sp0 + Vector2(0, -3.0) * sc]), _k(Color("#efe3d3")))
 		return
 	var fold := 0.6 if silenced else 1.0
 	var pulse := 1.0 if (silenced or reduce_motion or sil) else 1.0 + 0.04 * maxf(0.0, sin(t_total * 4.2))
@@ -1882,11 +2136,13 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 	var before_form: String = "S" if ev.form.length() == 1 else ev.form.substr(0, 1)
 	var before := {"species": ev.species, "form": before_form, "scars": 0}
 	var grow := clampf((t - 0.55) / 0.5, 0, 1)
+	face_a = 1.0
 	if t < 0.55:
 		var quiver := 0.0 if reduce_motion else sin(t * 70.0) * 0.08 * (t / 0.55)
-		_draw_plant(center, before, 3.0, quiver)
+		_draw_plant(center, before, 2.4, quiver)
 	else:
-		_draw_plant(center, fake, 3.0 + (1.0 - grow) * 1.5, 0.0)
+		_draw_plant(center, fake, 2.4 + (1.0 - grow) * 1.2, 0.0)
+	face_a = 0.0
 	if t > 0.6:
 		var a := clampf((t - 0.6) / 0.25, 0, 1) * dim
 		var title: String = ev.name

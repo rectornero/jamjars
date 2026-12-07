@@ -52,3 +52,11 @@ Nero was at lunch (7 Dec 2026, 12:23 CET) and asked Claude to work alone, withou
 
 - Flowers are drawn in code from the look thread's notes (`design/flower-look.md`): speaker-cone lily, studded poppy, veiled tulip, lighter-and-pick iris, skull-lipped orchid. Wild forms get an open eye, longer horns and a lilac aura. Unknown Herbarium forms show as black silhouettes.
 - GPT Images plant ideas go to a sibling thread (coordinator). None are in the build. Every image gets a provenance line and a LICENSES.md row before it's used anywhere.
+
+## Plant look v2: built for fighting (13:37 to 13:41, look thread, from Nero's feedback)
+
+- **Nero:** the plants looked harmless and nice. They must look heavy metal and made for fights, within teen limits and with no gore.
+- Every plant now carries a weapon. The daisy has a ring of blade petals. The fern has sickle fronds and a whip curl. The thistle has a spiked mace on a riveted cuirass. The rose's bloom is a fanged jaw with a studded collar. The moss is a hunched golem with fists and a spiked crown. The nightshade has fanged war bells on a chain.
+- Shared kit: bone thorns along the stem, serrated blade leaves in `#3f6b3a` and chrome rivets. Final forms add ridged horns, a chain, a spiked aura (void for A, flame for B) and armour. Wild forms are dark and asymmetric, with one oversized weapon.
+- **Faceless by default** (look thread correction at 13:41, to match the concept art). Two ember slit eyes and brows fade in over 120 ms only while a plant holds Fury or fights, and during the evolution show. Wild forms always show the face, in Spectre. Seedlings are armed (a big thorn, blade leaves, a spiked bud and a hunched stance) and have no face. Flower buds get spikes.
+- Motion: the idle is a boxer's rock on the beat. On hover, plants raise their weapon toward your hand and their thorns bristle, and you hear a low growl (new synthesised `growl.wav`). In the Struggle, both plants lunge at each other.

@@ -54,4 +54,11 @@ save("ambient", pad * 0.35)
 tt = t(3.0)
 ice = sum(np.sin(2 * np.pi * hz(n) * tt) * np.exp(-tt * (1 + i)) for i, n in enumerate((88, 84, 81, 76, 72))) / 3
 save("frost", ice * 0.6 + np.concatenate([power_chord(28, 3.0, 4.0)]) * 0.5)
+# growl: a low rumble when a plant bares its teeth at your hand
+tt = t(0.45)
+rng = np.random.default_rng(7)
+noise = np.convolve(rng.normal(0, 1, len(tt)), np.ones(40) / 40, mode="same")
+gr = (saw(55, tt) * 0.6 + saw(55.7, tt) * 0.4) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 18 * tt)))
+gr = dist(gr + noise * 3, 4) * np.minimum(1, tt * 20) * np.exp(-tt * 4)
+save("growl", gr * 0.5)
 print("ok")
