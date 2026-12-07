@@ -83,3 +83,90 @@ const NOTES_NEW := [
 	"I took the pack out of the cupboard tonight. I didn't check it. I just sat with it and thought about your door. Leave it unlocked. — M.",
 	"Inventory, updated: two mugs, one coat, one key you're not allowed to lose, one person I'm not going anywhere without. Sign here. — M.",
 ]
+
+## Tone of every 1-2 heart choice (label -> tender / bold / playful), used to pick the coda.
+const TONES := {
+	"I'll watch the door tonight. You watch me": "tender",
+	"Which exit is mine?": "playful",
+	"Say it again, softer": "bold",
+	"At ease, soldier": "bold",
+	"'I'm holding still. You're the one shaking'": "bold",
+	"Focus very hard on the lock": "playful",
+	"If you ever go, take me with you": "tender",
+	"Maybe unpack one thing?": "tender",
+	"Then let's see what comes after": "bold",
+	"I'd have followed you anyway": "tender",
+	"Open your arm for her": "tender",
+	"Which field manual?": "playful",
+	"Stand behind her and guide her wrist": "bold",
+	"Show off a seven-skip throw first": "playful",
+	"Kiss her while she's still grinning": "bold",
+	"Tell her she's beautiful when she wins": "bold",
+	"Sit down on the floor next to her": "tender",
+	"Ask which moon she'd pick": "tender",
+	"Take her hand. 'Then stay'": "tender",
+	"The pigeon would kill for your seat": "playful",
+	"Put it on a string around your neck, very solemnly": "playful",
+	"Kiss her knuckles. 'Received with thanks'": "bold",
+	"Hum it slowly, badly, at her": "playful",
+	"Suggest literally any other song": "playful",
+}
+
+## The last evening when there aren't enough hearts: good friends, no kiss.
+const FRIENDS := {"title": "Back to back", "steps": [
+	["n", "Your cabin door, late. Two knocks, regulation spacing. Matilda is outside with her pack on her shoulder."],
+	["s", "neutral", "Shore leave's over tomorrow. I came to say thanks. Properly. I wrote it down so I wouldn't salute."],
+	["n", "She unfolds a scrap of paper, reads it, and puts it away again."],
+	["s", "flustered", "It says 'thank you for the week.' It took four drafts. The first three had a section on exits."],
+	["y", "It was a good week."],
+	["s", "neutral", "It was. And I've worked out what it was. Not the candlelight thing. The other thing. The one where I'd trust you with my back. That's rarer. Ask the Empire."],
+	["c", [
+		["Agree. 'Best seat on the ship is next to you anyway'", 1, [
+			["s", "bright", "Ha. Flatterer. Friends get the good seat. Facing the door. I'll even share it."]]],
+		["Admit you'd hoped for a bit more", 1, [
+			["s", "neutral", "I know. I could tell. You were decent about it the whole time. That's half of why I trust you."]]],
+		["Offer a handshake, very formally", 0, [
+			["s", "bright", "A handshake. Empire standard. ...Firm grip. Good eye contact. You pass."]]]]],
+	["s", "neutral", "Here's the kind bit. I'm only saying it once. Seven years, nobody asked me what I wanted to do with an evening. You asked every night. Even when I said 'nothing.' Especially then."],
+	["s", "bright", "So you're on my list. Short list. People I'd go back into a burning ship for. You're number two."],
+	["y", "Who's number one?"],
+	["s", "neutral", "Laura. She owes me money."],
+	["n", "Behind her, the Interstellar Pigeon waddles down the corridor, stops, looks at the two of you, and sighs like a disappointed aunt."],
+	["s", "bright", "Don't. Nobody asked you. ...Same beach next shore leave, {name}? Skipping rematch. Bring stones. Leave the bird."],
+]}
+const FRIENDS_NAME := "Back to Back"
+
+## Ending name when the finale ends at her cabin door with a goodnight kiss.
+const NOT_YET := "Tactical Withdrawal"
+
+## Morning-after codas, played after the finale's "after" steps, by the player's dominant tone.
+const CODAS := {
+	"tender": {"name": "Facing the Sea", "steps": [
+		["n", "Breakfast ends up back in bed. Matilda eats toast cross-legged under your blanket, her knee against yours, crumbs everywhere, no plan."],
+		["s", "dozing", "I've been awake an hour. I didn't count anything. I just listened to you breathe. Don't tell anyone. It's classified."],
+		["s", "neutral", "Next shore leave I want the same beach. Same stones. Your coat over both of us. You can pick where we sit. Within reason."],
+		["y", "Within reason?"],
+		["s", "flustered", "Facing the sea. Not the door. ...Next to you. That's the reason."],
+		["n", "She takes your hand and turns it over, like she's memorising a map, then laces her fingers through yours and keeps them there."],
+		["s", "dozing", "I'm staying. Not tactically. Just staying. Wake me when the pigeon starts complaining."],
+	]},
+	"bold": {"name": "No Exit Strategy", "steps": [
+		["n", "Breakfast goes cold. Neither of you is in any hurry to explain why."],
+		["s", "flustered", "For the record, none of that was in any field manual. I'd have read that one. Several times. With notes."],
+		["s", "bright", "You're a menace, {name}. A warm, sneaky, extremely persuasive menace. I'm reporting you. To me. Later. Again."],
+		["n", "She steals your shirt off the floor, puts it on, and makes it very clear you are not getting it back."],
+		["s", "neutral", "Next shore leave we take the room at the end of the pier. Thick walls. One door. For once I'll be locking it from the inside."],
+		["y", "And the exits?"],
+		["s", "flustered", "What exits. Come here. Rations keep for a decade."],
+	]},
+	"playful": {"name": "New Ship Record", "steps": [
+		["n", "Breakfast is two burnt slices and a ration bar cut into a heart. It's a bad heart. It's mostly a rhombus."],
+		["s", "bright", "Don't critique the heart. I had a knife and no references. It's a field heart."],
+		["s", "dozing", "I'm writing last night in the manual. 'Achievements, Useless' is full, so I've opened a new section. 'Achievements, Extremely Useful.' One entry. Long entry."],
+		["n", "The Interstellar Pigeon has got in through the vent and is sitting on your boots, watching you both with total moral disapproval."],
+		["s", "flustered", "Don't look at it. If you look at it, it wins. ...It's looking at my shirt. It's your shirt. It knows."],
+		["y", "Should we say something?"],
+		["s", "bright", "Next shore leave we take it skipping and teach it to lose. Then we come back here and hide from it. Mark it down, {name}. New ship record."],
+		["n", "She laughs into your shoulder until the pigeon leaves in protest. Then she doesn't move for a very long time, and neither do you."],
+	]},
+}

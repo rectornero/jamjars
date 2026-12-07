@@ -80,3 +80,87 @@ const NOTES_NEW := [
 	"Thirty-one crates, nine nets, one forklift, and you. I recounted twice. You're still the only part that matters. Next week. Good collar. — M.",
 	"Left for the nine o'clock. Warm side is yours, tea's on the shelf, and the Pigeon has eaten the house rules. We'll write new ones tonight. — M.",
 ]
+
+## Which way each 1-2 heart choice leans. Feeds the morning-after coda.
+const TONES := {
+	"Those are the same bet": "playful",
+	"Deal me in": "bold",
+	"What did you want, back then?": "tender",
+	"Is that why you became a priest?": "tender",
+	"Then confess something. I'm listening": "bold",
+	"Do you want to?": "tender",
+	"I like the boy. Tell him I said so": "tender",
+	"Both are nice": "playful",
+	"Kiss his cheek. Sixty percent he didn't see it coming": "bold",
+	"Is that bad?": "playful",
+	"Put your hand in his. 'Bet on me'": "bold",
+	"What would you bet?": "playful",
+	"Ring his bell. 'Sure thing'": "playful",
+	"Did you let me win?": "playful",
+	"Kiss him instead of answering": "bold",
+	"Yes. You're allowed to ask a sure thing": "tender",
+	"Sit next to him. Lean on his shoulder": "tender",
+	"Maybe the system's working fine": "tender",
+	"Me too. We can be scared together": "tender",
+	"Then don't look at your cards. Look at me": "bold",
+	"Rule four: you kiss me good morning": "bold",
+	"What do I have to give up?": "playful",
+}
+
+## The last evening, when the hearts didn't add up to "Stay a while?".
+const FRIENDS := {"title": "Good company", "steps": [
+	["n", "The last night of shore leave. Halcyon shore, two moons, and Martin sitting on an upturned crate he has very clearly carried down from the Dock himself."],
+	["s", "bright", "I brought the deck, a flask of barley tea, and a crate. The crate was a mistake. It's heavier than my sins."],
+	["s", "neutral", "I haven't had shore leave like this in twenty years. No confessions. Nobody kneeling. Just sand in places I'll be finding until spring."],
+	["y", "Was it a good one?"],
+	["s", "bright", "The best. I've done the maths. You're most of the reason, {name}."],
+	["s", "flustered", "I'll be honest, since I spent twenty years asking everyone else to be. I wondered if this might turn into something else. I counted the odds. They kept coming out friends. Very good friends. The surest kind."],
+	["c", [
+		["Friends. The best kind of sure thing", 1, [
+			["s", "bright", "There it is. You've stolen my line again. I'm going to have to start charging."]]],
+		["I wondered too. I think this is right", 1, [
+			["s", "neutral", "Me too. It doesn't feel like losing a hand. It feels like being dealt in for good."]]],
+		["Did you count it twice?", 0, [
+			["s", "flustered", "Three times. Then I asked the Pigeon. The Pigeon walked off, which I took as a yes."]]]]],
+	["s", "neutral", "Do you know what you did? Every week you asked me something and then actually waited for the answer. Twenty years hearing everyone, and you're the first person who heard me back."],
+	["s", "flustered", "That's worth more than any hand I've ever won. I'm keeping it. Like a card up my sleeve, only honest."],
+	["n", "He deals two hands on the crate by moonlight. You play until the tide comes in and steals a corner of the crate. He wins. He looks a little sorry about it. You both laugh anyway."],
+	["s", "bright", "Card night. Galley. Thursdays. Standing invitation for life. Now that is a sure thing."],
+	["n", "Back on board, the Interstellar Pigeon is waiting by the airlock. It inspects you both, finds nothing worth gossiping about, and leaves in visible disappointment."],
+	["s", "bright", "Look at that. Even the Pigeon thinks we're boring. Best review I've had all year."],
+]}
+const FRIENDS_NAME := "Dealt In For Good"
+
+## Kissed him goodnight at the door instead of staying.
+const NOT_YET := "Next Week, Sure Thing"
+
+## The morning after, flavoured by how you played him all along. Follows the finale's "after".
+const CODAS := {
+	"tender": {"name": "The Surest Thing", "steps": [
+		["n", "Breakfast does not happen yet. He lies back down instead, as if a higher authority has ruled on it, and finds your hand under the blanket."],
+		["s", "dozing", "Five more minutes. I'm not counting them. I want that on the record."],
+		["n", "His thumb moves over your knuckles, slow, like he's learning them by heart. Twenty years of keeping everyone's secrets, and he's telling you one without a word."],
+		["s", "neutral", "I used to lie awake doing sums. What I owed, what I'd won, who'd lose next. Last night I just listened to you breathe. It's the quietest my head has been since I was a boy behind a card table."],
+		["y", "Stay quiet with me, then."],
+		["s", "flustered", "I'll try. I'm terrible at quiet. ...Next shore leave I want a whole week of this. The beach, the two moons, no deck. Well. A small deck. For emergencies."],
+		["s", "bright", "That's a promise, not a bet. I don't need odds for you. I just need you to keep turning up. You will. I know you will."],
+		["n", "Somewhere down the corridor the Pigeon coos once, disapprovingly. Neither of you moves. Breakfast can wait."]]},
+	"bold": {"name": "Double or Nothing", "steps": [
+		["n", "You take him by the collar before he can get up. The good collar. It's had quite a night already."],
+		["s", "flustered", "Ah. Right. Breakfast is... postponed. Indefinitely. By popular vote."],
+		["s", "bright", "Double or nothing, then. If I lose count again, we stay here all morning. If I don't, we stay here all morning."],
+		["y", "Those are the same bet."],
+		["s", "flustered", "I know. I only bet on sure things."],
+		["n", "At some point the brass bell gets knocked off the shelf. It rings once, very loudly, and nobody goes to pick it up for quite a while."],
+		["s", "dozing", "Next shore leave I'm booking the cabin on the beach. The one with a lock. And a sign on the door: 'Do not disturb. Odds in progress.'"],
+		["n", "Breakfast, when it finally happens, is at lunchtime. He blesses it very briefly. He's starving, and he can't stop smiling at you over the eggs."]]},
+	"playful": {"name": "House Always Wins", "steps": [
+		["n", "He gets as far as sitting up, then reaches under your pillow and pulls out the four of hearts. He holds it up like evidence."],
+		["s", "bright", "Four of hearts. Your side. For the record, I have never once cheated with this card. Last night I wasn't even playing."],
+		["y", "That's exactly what a cheat would say."],
+		["s", "flustered", "It is! I know! I taught the class. ...I'm keeping it. As evidence. Against myself."],
+		["n", "You end up picking cards out of the blanket and out of each other's hair, laughing too hard to sort them. He finds the queen of hearts behind your ear and presents it with a bow, which is difficult lying down."],
+		["s", "bright", "Next shore leave: card night on the beach. You, me, two moons, no Mara, no bun. Loser buys the drinks. I'll lose on purpose. Don't tell anyone."],
+		["n", "A sharp tap at the door. Martin opens it a crack. The Interstellar Pigeon looks past him at the cards on the floor, at you, at him, and walks away with enormous disdain."],
+		["s", "bright", "Judged by the mascot. Worth it. The house always wins, {name}. And for once, I think I'm the house."]]},
+}

@@ -88,3 +88,83 @@ const NOTES_NEW := [
 	"I sent a no and the ship is still flying. I sent a yes to you and the ship is flying even better. Bring the spelling of 'private'. — A.",
 	"You left your cup on my shelf. I'm not washing it. It lives there now, next to mine. They still don't match. That's the point. — A.",
 ]
+
+## Tone of every 1-2 heart choice on the route (base scenes, extra dates, epilogue).
+const TONES := {
+	"Take the clipboard. Gently. Hide it behind your back": "playful",
+	"Say welcome back. Make it a game": "playful",
+	"Tonight somebody did": "tender",
+	"You must be tired": "tender",
+	"Then I'll wait for it. No rush": "tender",
+	"Make a terrible face to set it off": "playful",
+	"Hold out your hand. 'Show me'": "bold",
+	"How did mirror-me do?": "playful",
+	"Good. Stop thinking. Walk with me": "bold",
+	"What do you need, then?": "tender",
+	"Lace your fingers with hers": "bold",
+	"Kiss her knuckles instead": "bold",
+	"Read Wilhelm's instructions out loud, in his voice": "playful",
+	"Turn the heat down. Quietly. Say nothing": "tender",
+	"Tell her it's the best thing you've eaten on the Contrary": "tender",
+	"Steal a bite off her fork instead": "bold",
+	"Sit with her. Send it together, on three": "playful",
+	"Add 'thank you' so it feels softer": "tender",
+	"Tell her you've been wanting the boring days for weeks": "bold",
+	"Pull her in and rest your chin on her head": "bold",
+	"Pull the blanket over both your heads. 'Hall's closed'": "playful",
+	"Ask if she made the barley at dawn": "tender",
+	"Kiss her good morning, properly": "bold",
+	"Six minutes? Who are you?": "playful",
+}
+
+## The last evening when the hearts aren't there: good friends, door open.
+const FRIENDS := {"title": "Open as usual", "steps": [
+	["n", "The Summoning Hall, after hours. The door is open. On it, in Aria's neatest handwriting: BACK IN FIVE MINUTES (REALLY)."],
+	["s", "bright", "You came! I was going to say welcome. I'm saying it. Welcome. It's allowed between friends."],
+	["s", "neutral", "Shore leave ends tomorrow. I took four whole evenings off. Four! Martin thinks I've been replaced by a decoy."],
+	["s", "flustered", "I thought about asking you something tonight. Something with a sign on the door. And then I thought... no. Not because of you. Because what we've got is already good, and I don't want to schedule it into something it isn't."],
+	["y", "Friends, then?"],
+	["s", "bright", "Good friends. The best kind. The kind who know where I hide the good barley."],
+	["c", [
+		["Tell her she's the first person on the ship you'd call at three in the morning", 1, [
+			["s", "flustered", "At three in the morning I'm doing treaty notes, so... yes. I'd pick up. On the first ring. Before the first ring."]]],
+		["Promise to steal her clipboard every shore leave", 1, [
+			["s", "bright", "Deal. Bring a bag. I've got three now. One of them just says 'no' on it. For practice."]]],
+		["Say you'd hoped for more", 0, [
+			["s", "neutral", "I know. Me too, a little. But 'a little' isn't enough to close the Hall for. You'd want the whole thing. So would I."]]]]],
+	["s", "neutral", "Can I tell you something kind? I've been saving it. You're the only person on the Contrary who never once needed anything from me. You just asked how I was. And then you waited for the real answer."],
+	["s", "bright", "So that's what I'm keeping from this leave. The real answer. And the small smile. You've seen it more times than my mirror has."],
+	["n", "She pours two cups of barley. They match. She looks at them for a second, shrugs, and hands you one."],
+	["n", "The Interstellar Pigeon strolls in through the open door, surveys the two of you, and settles on the good banner with the air of someone who expected nothing and is still disappointed."],
+	["s", "bright", "Welcome! ...See? It comes in for the banners. Never for me. Some things never change. Thank goodness."]]}
+
+## Morning-after endings, played after the finale's "after" steps, by how you treated her all along.
+const CODAS := {
+	"tender": {"name": "The Small Smile", "steps": [
+		["n", "She doesn't get up. She tucks herself back under your arm, cold feet first, and sighs like someone putting down a very heavy clipboard."],
+		["s", "dozing", "Can I ask for one more thing? I'm practising. ...Stay like this until the barley goes cold."],
+		["y", "And after that?"],
+		["s", "neutral", "After that you tell me how you are, and I wait for the real answer. And next shore leave we don't plan anything. Not one thing. We find the good rock and sit on it until the moons get bored."],
+		["n", "She traces the back of your hand with one finger, slowly, like she's learning it by heart for a test she fully intends to pass."],
+		["s", "flustered", "I'm not saying welcome. I'm saying I'm glad you're here. Every morning I can have. That's the promise. It's a very small promise. It's the real one."],
+		["n", "Outside, the Hall stays closed. Nobody comes in for a pull. Somebody came in for her."]]},
+	"bold": {"name": "Closed All Day", "steps": [
+		["n", "Aria looks at the door. Then at the CLOSED sign through the gap. Then back at you, with an expression no hostess school ever taught."],
+		["s", "flustered", "The sign says closed for a private event. It doesn't say when the event ends. I wrote it very carefully. Technically, it's still going."],
+		["y", "Then I'd hate to break the rules."],
+		["s", "bright", "You'd never. You're a very law-abiding guest. Come here and abide."],
+		["n", "Some time later the barley is stone cold, the blanket is on the floor, and the rug has somehow moved again. Neither of you can explain the rug."],
+		["s", "dozing", "I've decided. Next shore leave I'm closing the Hall for two days. I'm putting a second sign on the first sign. Pack light. Lighter than that. ...I said that out loud. I'm keeping it."],
+		["n", "Someone knocks on the Hall door. She shouts CLOSED without lifting her head off your shoulder, then laughs into your neck for a full minute."]]},
+	"playful": {"name": "Five Noodles", "steps": [
+		["n", "Aria rolls over, fishes the clipboard off the floor where it landed last night, and writes on it with enormous ceremony."],
+		["s", "bright", "Review. Date with {name}. Service: excellent. Barley: cold. Rug: missing in action. Pigeon rating: pending."],
+		["y", "And my score?"],
+		["s", "flustered", "Five noodles out of five. The Pigeon never gives five noodles. I am not the Pigeon. I'm biased. I'm extremely biased."],
+		["n", "You steal the pen and add a line underneath. She reads it upside down and laughs so hard she has to hide under the blanket, and you have to go in after her."],
+		["s", "dozing", "'Be normal' is off the clipboard forever. Next shore leave we do everything wrong on purpose. Dessert first. Welcome last. And you're doing mirror-you, in the mirror. I want to know if mirror-you still likes my hands."],
+		["s", "bright", "...Welcome back, by the way. I'm allowed one. You earned it."]]},
+}
+
+const NOT_YET := "A Small Heart"
+const FRIENDS_NAME := "The Best Kind"

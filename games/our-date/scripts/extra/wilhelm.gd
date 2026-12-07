@@ -86,3 +86,85 @@ const NOTES_NEW := [
 	"I washed eleven cups and put nine away. Two stay out now. They're waiting for something. So am I. — W.",
 	"Fixed the door. Carried it back. Carried you back. The Pigeon took your hook again. Come and evict it. Bring your face. — W.",
 ]
+
+## Tone of every 1-2 heart choice on the route, dates and epilogue (label -> tender/bold/playful).
+const TONES := {
+	"The table's perfect. Leave it": "tender",
+	"Can you carry me back like that too?": "bold",
+	"Wrap your hands around his on the cup": "tender",
+	"You're gentle with the cup": "tender",
+	"'Are we still talking about the valve?'": "playful",
+	"Lean back against him, just a little": "bold",
+	"Turn it yourself, show off a bit": "playful",
+	"You fixed my week, if that counts": "tender",
+	"Then fix the galley door next": "playful",
+	"Stand on his boots. Let him lead": "playful",
+	"I'll lead, then": "bold",
+	"Put his hand on your waist. 'This is fine'": "bold",
+	"You've never been too much for me": "tender",
+	"Pin it to your collar, right now": "tender",
+	"It's tiny. I love it": "playful",
+	"Step up onto the crate. 'Now you don't have to lean'": "bold",
+	"Pull him down by the collar": "bold",
+	"Take the first cup and drink it, slowly": "tender",
+	"Which other thing?": "playful",
+	"Take his hands off the cup and hold them instead": "tender",
+	"I like your big feelings. Bring the table": "playful",
+	"Kiss him hello over the door": "bold",
+	"Hand him the wrench like a nurse in surgery": "playful",
+	"Stay right where you are and pull him closer": "bold",
+	"Only if you carry me back to the galley after": "playful",
+}
+
+## The last evening when the hearts aren't there: good friends, no kiss.
+const FRIENDS := {"title": "Shore leave", "steps": [
+	["n", "The last evening of shore leave. Wilhelm knocks on your door with two cups of chamomile, a folded blanket under one arm and, after a visible struggle, no table."],
+	["s", "bright", "Shore leave! I slept nine hours. I didn't fix anything for a whole day. Zephir found me staring at a hinge and took my wrench away."],
+	["s", "neutral", "I wanted to say thank you. For the valve. The dance. All the evenings. It's been a good week. A good run of weeks."],
+	["n", "You sit on the step outside the cargo doors. The cups are warm. He holds his like it might hatch."],
+	["s", "flustered", "I think... we're good friends. Very good friends. I mean the big version of the word, not the small one. I'm not good at small. You know that."],
+	["c", [
+		["The best friends. Table-sized friends", 1, [
+			["s", "bright", "Table-sized! Yes. Exactly that size. With a tablecloth. Not on fire."]]],
+		["I'd have liked a bit more, honestly", 1, [
+			["s", "neutral", "I know. I wondered too. I think we'd make a good pair of friends who wondered. That's not nothing. That's quite a lot, actually."]]],
+		["Friends. Good", 0, [
+			["s", "neutral", "Good. Short and clear. You'd make a good mercenary. Don't, though. The hours are terrible."]]]]],
+	["s", "neutral", "Something I noticed. You never once flinched when I picked something up. Crates. Valves. Tables. Twenty years, people flinched. You just handed me the next thing."],
+	["s", "flustered", "That made me feel like a man who carries things, not a man who breaks them. I'm keeping that. I'll hang it up next to my coat."],
+	["n", "He clinks his cup against yours, very gently, the way he does everything."],
+	["s", "bright", "Same time next shore leave? Chamomile's on me. You bring the stories. I'll bring a small table. A friendly table."],
+	["n", "Something lands on the blanket between you with a thump. The Interstellar Pigeon has arrived, and it is looking pointedly at your two cups."],
+	["s", "flustered", "No. These are for friends. ...It's looking at me like I forgot its birthday. Fine. Three cups. Three friends. One of them bites."]]}
+
+## Morning-after codas, played after the finale's "after" steps when you chose Stay.
+const CODAS := {
+	"tender": {"name": "Two Cups, Always", "steps": [
+		["n", "He doesn't get up to make it. Not yet. He tucks the blanket over your shoulder instead, slowly, like he's folding a letter he means to keep."],
+		["s", "neutral", "Can I tell you something? Every time you chose the gentle thing, I noticed. Every cup. Every hand. I kept count. I have a list. It's a long list now."],
+		["n", "His thumb draws small circles on the back of your hand. He's got very good at small."],
+		["y", "Then keep adding to it."],
+		["s", "flustered", "I will. Every morning. Two cups. I'll knock, you'll open, and I won't need a reason. That's the promise. It's not a big gesture. It's a very long small one."],
+		["s", "bright", "Next shore leave I want to take you somewhere with a river. I'll carry you across it whether it needs carrying or not."],
+		["n", "You drift off again before the chamomile happens. When you wake the second time, two cups are steaming on the shelf, and he's perched on the very edge of the bed so as not to tip you, holding your hand like it's the only thing on the ship worth fixing."]]},
+	"bold": {"name": "Kettle Never Boiled", "steps": [
+		["n", "He starts to sit up. You catch his wrist. He stops at once, the way he always does, then looks down at your hand and goes slowly, magnificently red."],
+		["s", "flustered", "Oh. The chamomile can wait. Chamomile is very patient. It's chamomile."],
+		["y", "Your arm's awake now. Let's see about the rest of you."],
+		["s", "flustered", "You can't just— you've been saying things like that for weeks. Crates. Collars. Boots. I'm not made of brass, {name}."],
+		["n", "The kettle never gets switched on. Some time around mid-morning, Captain Nero's voice crackles over the intercom asking whether anyone has seen Wilhelm. You reach over and turn it off."],
+		["s", "bright", "...Was that too much? It wasn't too much. I've decided. Next shore leave I'm booking two whole days. A room with a door that locks and a kettle we won't use."],
+		["n", "When the two of you finally reach the galley, Laura looks up from her log, looks at you both, and writes something down very quickly."]]},
+	"playful": {"name": "The Pigeon Knows", "steps": [
+		["n", "He gets up to make the chamomile and walks straight into your door frame. Gently. He apologises to it."],
+		["s", "bright", "Good morning, door frame. Good morning, {name}. Good morning, arm. The arm is coming back. It's furious. It's full of bees."],
+		["y", "Is the arm seventy percent valve?"],
+		["s", "flustered", "Don't. Don't bring the valve into this. Valve {name} is a respectable valve. It has a reputation."],
+		["n", "He comes back with two cups and finds the Interstellar Pigeon sitting at the foot of the bed, staring at the pair of you with deep and total judgement."],
+		["s", "neutral", "It knows. Look at it. It knows everything. ...I'll make it a tiny brass flower. Hush money."],
+		["s", "bright", "Next shore leave: a picnic. A proper one. You stand on my boots, I dance, and the table comes. The table has earned it. The table started all this."]]},
+}
+
+## Ending names: goodnight kiss at the door, and the friends finale.
+const NOT_YET := "Cups and All"
+const FRIENDS_NAME := "Table-Sized Friends"
