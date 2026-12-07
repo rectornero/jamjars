@@ -1362,10 +1362,14 @@ func _draw_title_bg() -> void:
 	var col_it := Parcel.item(save.equip.get("collar", ""))
 	if not col_it.is_empty():
 		draw_line(Vector2(-7, 2), Vector2(7, 2), Color(col_it.color), 2)
+	if not save.equip.get("crown", "").is_empty():
+		draw_colored_polygon(PackedVector2Array([Vector2(-8, -18), Vector2(-7, -27), Vector2(-3, -22), Vector2(0, -29), Vector2(3, -22), Vector2(7, -27), Vector2(8, -18)]), C_PAPER)
+		draw_line(Vector2(-6, -21), Vector2(6, -21), C_BLOOD, 0.8)
 	draw_set_transform(Vector2.ZERO)
-	# box front over the cat
+	# box front over the cat (the box you wear, if any)
 	var bx := Rect2(c + Vector2(-150, 0), Vector2(300, 170))
-	draw_rect(bx, Color("#d6ac78"))
+	var box_it := Parcel.item(save.equip.get("box", ""))
+	draw_rect(bx, Color("#d6ac78") if box_it.is_empty() else Color(box_it.color))
 	draw_rect(bx, C_INK, false, 4)
 	draw_colored_polygon(PackedVector2Array([bx.position, bx.position + Vector2(-40, -36), bx.position + Vector2(30, -36), bx.position + Vector2(60, 0)]), Color("#c4955f"))
 	draw_colored_polygon(PackedVector2Array([bx.position + Vector2(300, 0), bx.position + Vector2(340, -36), bx.position + Vector2(270, -36), bx.position + Vector2(240, 0)]), Color("#c4955f"))
