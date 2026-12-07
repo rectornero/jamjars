@@ -231,6 +231,20 @@ func _process(delta: float) -> void:
 
 var _pending := ""
 
+## Keys on cards: E/Space/Enter press the card's go-on button, Esc its stay/back button.
+## The hedge choice has no go-on button on purpose: an ending is always picked with a click.
+const CARD_OK := ["Out of the gate", "Go in", "Sleep", "Back to the notebook", "See how the walk went", "Back to the title"]
+const CARD_BACK := ["Keep walking", "Not yet", "Back to the notebook"]
+
+
+func _press_card_button(labels: Array) -> void:
+	if overlay == null:
+		return
+	for b in overlay.find_children("*", "Button", true, false):
+		if b.text in labels and not b.disabled and b.is_visible_in_tree():
+			b.pressed.emit()
+			return
+
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -256,6 +270,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			"pause":
 				if k == KEY_ESCAPE:
 					_close_to_walk()
+			"card", "truth":
+				if k in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+					_press_card_button(CARD_OK)
+				elif k == KEY_ESCAPE:
+					_press_card_button(CARD_BACK)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if mode == "ghost":
