@@ -37,7 +37,9 @@ const ROOM_FLOOR := {
 var house = House.new()
 var settings = Settings.new()
 var gacha
-var save := {"equip": {"collar": "", "box": "", "crown": ""}, "proper_cat": false, "weeks": 0, "best": 0}
+var save := {"equip": {"collar": "", "box": "", "crown": ""}, "proper_cat": false, "weeks": 0, "best": 0, "tips": {}}
+var tip_text := ""
+var tip_life := 0.0
 var undo_stack: Array = []
 
 var title_font: Font
@@ -261,13 +263,30 @@ func _do(action: String, dir := Vector2i.ZERO) -> bool:
 	return true
 
 
+func _tip(key: String) -> void:
+	if not save.has("tips"):
+		save["tips"] = {}
+	if save.tips.get(key, false) or ghost:
+		return
+	save.tips[key] = true
+	tip_text = D.TIPS_ONCE[key]
+	tip_life = 7.0
+
+
 func _handle_events() -> void:
+	var was_evening: bool = house.s.turn - 1 >= D.EVENING
+	if house.evening() and not was_evening:
+		_tip("evening")
+	if house.s.mode == "chase":
+		_tip("chase")
 	for e in house.events:
 		match e.type:
 			"meow":
+				_tip("meow")
 				_play("meow")
 				_float(e.at, "Mrrrow.", C_INK)
 			"crash":
+				_tip("noise")
 				_play("crack")
 				_burst(e.at, C_EMBER)
 				_shake(6)
@@ -280,6 +299,7 @@ func _handle_events() -> void:
 				_float(e.at, "NO!", C_BLOOD, 1.4, 26)
 				walk_queue.clear()
 			"scoop":
+				_tip("scoop")
 				if not settings.get_value("reduce_motion"):
 					carry = 0.7
 				trail.clear()
@@ -400,6 +420,7 @@ func _process(dt: float) -> void:
 	_update_music(dt)
 	hop = maxf(0.0, hop - dt * 7.0)
 	fade = maxf(0.0, fade - dt * 1.4)
+	tip_life = maxf(0.0, tip_life - dt)
 	var k := minf(1.0, dt * (30.0 if settings.get_value("reduce_motion") else 14.0))
 	if carry > 0.0:
 		carry = maxf(0.0, carry - dt)
@@ -484,6 +505,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if fade > 0.0:
 		draw_rect(Rect2(ORIGIN, Vector2(D.W, D.H) * TILE), Color(0.11, 0.05, 0.14, fade * 0.9))
+	if tip_life > 0.0 and tip_text != "":
+		var a := minf(1.0, tip_life)
+		var fs := settings.font_size(14)
+		var w := minf(900.0, body_font.get_string_size(tip_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 32)
+		var r := Rect2(Vector2(ORIGIN.x + (D.W * TILE - w) * 0.5, ORIGIN.y + D.H * TILE - 52), Vector2(w, fs + 18))
+		draw_rect(r, Color(C_VOID, 0.92 * a))
+		draw_string(body_font, r.position + Vector2(16, fs + 5), tip_text, HORIZONTAL_ALIGNMENT_LEFT, w - 24, fs, Color(C_PAPER, a))
 	_draw_top()
 	_draw_panel()
 	_draw_log()
@@ -1264,9 +1292,22 @@ func show_day_intro() -> void:
 		if not tw.is_empty():
 			_label(v, "     The house learned: " + D.TWIST_TEXT[tw[-1]], 12, C_BLOOD)
 	_label(v, "✗ = against the House Rules: more Smug, but if she sees you, she comes to scoop you.", 12, C_SOFT)
+	var tt := []
+	for i in house.s.stops.size():
+		tt.append("%s %s" % [House.clock(D.STOP_TIMES[i]), D.STOPS[house.s.stops[i]].say.to_lower()])
+	_label(v, "Her day:  " + "  ·  ".join(tt), 12, C_VOID)
 	var r := _row(v)
-	_btn(r, "Start the day", func(): fade = 1.0; _close_overlay(), true, 240)
+	_btn(r, "Start the day", _start_the_day, true, 240)
 	_btn(r, "How to play", show_help, false, 160)
+
+
+func _start_the_day() -> void:
+	fade = 1.0
+	_close_overlay()
+	_tip("start")
+	for w in house.s.wants:
+		if not house.twists(w).is_empty():
+			_tip("twist")
 
 
 func show_day_result() -> void:

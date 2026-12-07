@@ -119,6 +119,38 @@ const WANTS := {
 		"twists": ["need"], "blurb": "Stay right next to the roaring thing for two turns. It must learn."},
 }
 
+# What Ines says when she sees you finish a Want (and the narration when she doesn't).
+const WANT_LINES := {
+	"sun": ["Aww. Okay, that one's allowed.", "You melt into the sunbeam. It was always yours."],
+	"box": ["I bought you a BED. It has memory foam.", "The box fits. The box always fits."],
+	"cup": ["...I saw that. You looked at me while you did it.", "Somewhere a cup is on the floor, and the world is right."],
+	"pillow": ["That's my pillow. That's MY pillow.", "Her pillow is now your pillow. Nobody voted."],
+	"laptop": ["I have a deadline, Pumpkin.", "The laptop is warm and now it's furry."],
+	"tap": ["You have a BOWL. It's right THERE.", "Tap water. Fresh, cold, forbidden."],
+	"laundry": ["I just folded that. I JUST folded that.", "The clean laundry is now cat-scented, as nature intended."],
+	"door": ["You wanted out. ...You don't want out.", "The door stands open for nobody."],
+	"keyboard": ["Sorry, everyone. That was the cat. Yes, she's always like this.", "jjjjjjjjjjjjjjjjjjjjjj"],
+	"plant": ["Sorry, little guy. She didn't mean it. She meant it.", "The spiky plant lies down. It looks relieved."],
+	"psst": ["Fine. FINE. It's in the bowl.", "She gave up calling. You'll eat when YOU decide."],
+	"stare": ["What are you looking at? ...What are you LOOKING at?", "There's nothing in the corner. You make sure it stays there."],
+	"chair": ["That's my chair. It's warm because of ME.", "Her chair is yours now. It's still warm."],
+	"shadow": ["I can see your eyes, you know.", "She doesn't know you're there. You know everything."],
+	"doorway": ["Excuse me? EXCUSE me.", "A doorway is a throne if you sit in it."],
+	"lap": ["Oh. Oh, okay. I live here now. I can't move.", "Lap acquired."],
+	"vacuum": ["Did... did you just win against the vacuum?", "The vacuum has learned its place."],
+}
+
+# One-time tips (first time each thing happens; saved).
+const TIPS_ONCE := {
+	"start": "Tip: click a glowing tile to walk there. Footprints show where Ines goes next.",
+	"chase": "She saw you on something forbidden. Hop down and she lets it go, or finish fast and stare her down.",
+	"scoop": "Scooped. She carried you to the bed she bought. Wants in progress reset; your day goes on.",
+	"evening": "18:00. Rooms are dark unless she's in them with the lamp on. A black cat in the dark is two eyes.",
+	"noise": "Loud! She's coming to look. That's also a way to move her out of a room.",
+	"meow": "She's coming to you. After a meow she ignores the next ones for a while.",
+	"twist": "The house learns: a Want you did yesterday has a new counter today (see the card).",
+}
+
 const TWIST_TEXT := {
 	"blinds": "She lowered the blinds at noon.",
 	"need": "She's on to you: it takes one turn longer.",

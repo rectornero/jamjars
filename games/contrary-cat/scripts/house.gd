@@ -400,7 +400,10 @@ func _complete(w: String) -> void:
 	var defiant: bool = s.mode == "chase" or sees()
 	if defiant and rude(w):
 		s.defiant[w] = true
-	_log("WANT: %s. Done.%s" % [D.WANTS[w].name, "  She saw. You held eye contact." if s.defiant.get(w, false) else ""])
+	var lines: Array = D.WANT_LINES.get(w, ["", ""])
+	if sees() and not (stop_id() == "bed" and s.arrived) and lines[0] != "":
+		_say(lines[0])
+	_log("WANT: %s. %s%s" % [D.WANTS[w].name, lines[1], "  She saw. You held eye contact." if s.defiant.get(w, false) else ""])
 	events.append({"type": "done", "want": w, "at": s.cat, "defiant": s.defiant.get(w, false)})
 
 
