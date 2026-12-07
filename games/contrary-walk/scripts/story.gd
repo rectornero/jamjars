@@ -178,12 +178,12 @@ const REACTIONS := {
 
 ## Said when a person has nothing new today. Picked by how dark the Row has become (0 light .. 2 dark).
 const FILLERS := {
-	"pell": [["Lovely morning.", "The aphids are back. Aphids always come back."], ["Still walking, Ned?", "I'd keep to the front of the houses, if I were you."], ["Go home, Ned.", "...No. Keep walking. Someone should."]],
-	"okafor": [["Bun's on the counter.", "Gerald says hello."], ["Bun's on the counter. I didn't bake today. I baked yesterday.", "Lot of people buying bread and not eating it lately."], ["No buns today.", "I keep thinking about that typewriter."]],
-	"rafi": [["Nothing for you, Mr. Lark.", "Lovely day for a round."], ["Nothing for you. Plenty for Mr. Fairweather.", "Heavy bag today."], ["I've stopped delivering to No. 9.", "I just leave it at the gate. Feels wrong to go in."]],
-	"fairweather": [["Lovely day, Ned!", "Have you read Friday's newsletter?"], ["Lovely day, Ned. Lovely.", "You do walk past my house a great deal."], ["Lovely day.", "Lovely, lovely, lovely day."]],
-	"bea": [["I'm drawing the clouds.", "That one's a duck."], ["I'm drawing the windows.", "Some of them watch back."], ["I'm not drawing today.", "Mum says to stay in the front garden."]],
-	"constance": [["Twice round, Ned.", "Pudding says hello. With her whole body."], ["Once round today.", "Pudding won't settle."], ["We're not walking past No. 9 any more.", "Pudding won't. So I won't."]],
+	"pell": [["Lovely morning.", "The aphids are back. Aphids always come back.", "If you see Mr. Fairweather, tell him the roses are perfectly straight, thank you."], ["Still walking, Ned?", "I'd keep to the front of the houses, if I were you.", "I've started locking the side gate. I never used to lock anything."], ["Go home, Ned.", "...No. Keep walking. Someone should."]],
+	"okafor": [["Bun's on the counter.", "Gerald says hello.", "Tried a seeded loaf. The Row didn't like it. Back to plain."], ["Bun's on the counter. I didn't bake today. I baked yesterday.", "Lot of people buying bread and not eating it lately."], ["No buns today.", "I keep thinking about that typewriter."]],
+	"rafi": [["Nothing for you, Mr. Lark.", "Lovely day for a round.", "Seven years on this round and I've never once been rained on. Not natural, is it?"], ["Nothing for you. Plenty for Mr. Fairweather.", "Heavy bag today."], ["I've stopped delivering to No. 9.", "I just leave it at the gate. Feels wrong to go in."]],
+	"fairweather": [["Lovely day, Ned!", "Have you read Friday's newsletter?", "Hedges trimmed to regulation, Ned? Ha! Only joking. Mostly."], ["Lovely day, Ned. Lovely.", "You do walk past my house a great deal."], ["Lovely day.", "Lovely, lovely, lovely day."]],
+	"bea": [["I'm drawing the clouds.", "That one's a duck.", "I drew you. You're the one walking. You're always walking."], ["I'm drawing the windows.", "Some of them watch back."], ["I'm not drawing today.", "Mum says to stay in the front garden."]],
+	"constance": [["Twice round, Ned.", "Pudding says hello. With her whole body.", "We met a squirrel. It went badly for the squirrel's dignity."], ["Once round today.", "Pudding won't settle."], ["We're not walking past No. 9 any more.", "Pudding won't. So I won't."]],
 }
 
 ## What Ned sees at each spot (day and darkness decide).

@@ -134,3 +134,19 @@ t = tt(0.4)
 door = np.sin(2 * np.pi * 90 * t) * np.exp(-t * 14) + 0.3 * noise(len(t)) * np.exp(-t * 40)
 save_wav(os.path.join(OUT, "door.wav"), door, 0.5)
 print("ok", sorted(os.listdir(OUT)))
+
+# voice blips: a short three-syllable mumble per person (pitch and colour differ), played as each line opens
+VOICES = {"ned": (118, 0.9), "pell": (232, 1.1), "okafor": (104, 0.8), "rafi": (150, 1.0),
+          "fairweather": (170, 1.3), "bea": (330, 1.2), "constance": (205, 0.95)}
+for who, (f0, bright) in VOICES.items():
+    parts = []
+    rng = np.random.default_rng(len(who))
+    for i in range(3):
+        d = 0.07 + rng.uniform(0, 0.04)
+        t = tt(d)
+        f = f0 * (1 + rng.uniform(-0.12, 0.12))
+        w = sum((bright ** k) / k * np.sin(2 * np.pi * f * k * t) for k in range(1, 6))
+        env = np.sin(np.pi * t / d) ** 2
+        parts += [w * env, np.zeros(int(SR * 0.025))]
+    save_wav(os.path.join(OUT, "voice_%s.wav" % who), np.concatenate(parts), 0.3)
+print("voices ok")

@@ -11,7 +11,7 @@ const G := preload("res://addons/jj_kit/jj_gacha.gd")
 const W := preload("res://addons/jj_kit/jj_lumens_stub.gd")
 const SET := preload("res://addons/jj_kit/jj_settings.gd")
 const SAVE_PATH := "user://contrary_walk.json"
-const VERSION := "0.4"
+const VERSION := "0.5"
 
 var body_font: Font = preload("res://assets/fonts/PatrickHand-Regular.ttf")
 var title_font: Font = preload("res://assets/fonts/GloriaHallelujah.ttf")
@@ -116,7 +116,8 @@ func _audio() -> void:
 		md.loop = true
 		_music_dark.stream = md
 		_music_dark.play()
-	for n in ["step", "note", "tie", "wrong", "truth", "door", "page"]:
+	for n in ["step", "note", "tie", "wrong", "truth", "door", "page",
+			"voice_ned", "voice_pell", "voice_okafor", "voice_rafi", "voice_fairweather", "voice_bea", "voice_constance"]:
 		var s = _try_load("res://assets/audio/%s.wav" % n)
 		if s:
 			var p := AudioStreamPlayer.new()
@@ -614,6 +615,7 @@ func _show_talk() -> void:
 	var v := _vbox(h, 6)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nm: String = "Ned" if speaker == "ned" else S.PEOPLE[speaker].name
+	_play("voice_" + speaker)
 	v.add_child(_label(nm, 26, true))
 	var txt := _label(line[1], 26)
 	txt.custom_minimum_size.x = 900

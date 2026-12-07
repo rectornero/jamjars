@@ -8,7 +8,7 @@
 | CW-004 | Patrick Hand (`assets/fonts/PatrickHand-Regular.ttf`) | Font | Patrick Wagesreiter, via google/fonts | SIL OFL 1.1 | clear | n/a | Licence text beside the font. Body text. |
 | CW-005 | Gloria Hallelujah (`assets/fonts/GloriaHallelujah.ttf`) | Font | Kimberly Geswein, via google/fonts | SIL OFL 1.1 | clear | n/a | Licence text beside the font. Titles. |
 | CW-006 | Walk music (`walk_light.ogg`, `walk_dark.ogg`) | Music, made in code | `tools/make_audio.py`, Claude, 2026-12-07 | Studio-owned | clear | allowlist | Opens with the studio's "Dawn horizon" motif (F5 C6 Bb5 A5, studio register LIC-027, studio-owned and code-made). The rest of the tune is new. Dark loop = same tune in F minor. |
-| CW-007 | Sounds (`step`, `note`, `page`, `tie`, `wrong`, `truth`, `door`) | SFX, made in code | `tools/make_audio.py` | Studio-owned | clear | allowlist | Synthesised, no samples. |
+| CW-007 | Sounds (`step`, `note`, `page`, `tie`, `wrong`, `truth`, `door`, `voice_*`) | SFX, made in code | `tools/make_audio.py` | Studio-owned | clear | allowlist | Synthesised, no samples. |
 | CW-008 | Story, names and lines (`scripts/story.gd`) | Writing | Claude for Nero, 2026-12-07 | Studio-owned | clear | allowlist | Linden Row and everyone on it are made up. See the originality check below. |
 
 No AI images were used, so no provenance lines were needed. Nothing was sent to any AI tool. No third-party art.
