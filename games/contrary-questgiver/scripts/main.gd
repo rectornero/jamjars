@@ -216,6 +216,7 @@ func _show(s: String) -> void:
 		"credits": _build_credits()
 		"farewell": _build_farewell()
 		"morning": _build_morning()
+		"book": _build_book()
 
 
 func _paper_bg() -> void:
@@ -247,17 +248,18 @@ func _build_title() -> void:
 	_label(root, "Contrary", Rect2(60, 30, 520, 70), 52, true, I.INK_SOFT)
 	_label(root, "Questgiver", Rect2(60, 74, 560, 110), 86, true)
 	_label(root, "Laura's Errand Desk, Dimwick. Give every request the right adventurer.", Rect2(64, 186, 520, 60), 22)
-	var y := 262.0
+	var y := 256.0
 	var rows := [["Open the ledger", func(): _show("ledger"), "primary"],
 		["Free counter", func(): _start_free(), ""],
 		["Unclaimed Drawer", func(): _show("lost"), ""],
 		["Watch Laura work", func(): _watch(), "quiet"],
+		["Laura's Who's Who", func(): _show("book"), ""],
 		["Settings", func(): _show("settings"), ""],
 		["Credits", func(): _show("credits"), ""],
 		["Close the Desk", func(): get_tree().quit(), "quiet"]]
 	for r in rows:
-		_btn(root, r[0], Vector2(70, y), r[1], r[2], 26, 280)
-		y += 52
+		_btn(root, r[0], Vector2(70, y), r[1], r[2], 24, 280)
+		y += 49
 	# The shelf: everything from the Lost & Found box you own sits here (looks only).
 	_shelf(Rect2(600, 470, 470, 120))
 	_label(root, "No timers, no streaks, no money. Odds always on the label.", Rect2(600, 670, 640, 30), 16, false, I.INK_SOFT)
@@ -416,6 +418,7 @@ func _build_desk() -> void:
 	_send_btn = _btn(root, "Send them off", Vector2(1030, 616), _send_off, "primary", 26, 220)
 	_send_btn.disabled = not all_set
 	_just = {}
+	_log_book(false)
 	_label(root, "%d of %d matched" % [assign.size(), n], Rect2(1030, 678, 220, 24), 16, false, I.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -668,6 +671,8 @@ func _chat(aid: String) -> void:
 			if not revealed.has(aid):
 				revealed[aid] = []
 			revealed[aid].append(f)
+			_learn(aid, f)
+			_write_save()
 			var key: String = a.fear if f == "fear" else f
 			var q := "Anything I should log, %s?" % a.name.split(" ")[0]
 			if f == "fear":
@@ -756,6 +761,7 @@ func _build_evening() -> void:
 			var k := str(day_index)
 			save.days[k] = maxi(int(save.days.get(k, -1)), rights)
 		save["matches_right"] = int(save.get("matches_right", 0)) + rights
+		_log_book(true)
 		if day_index == D.DAYS.size() - 1 and not gacha.owned.has("st_gold"):
 			gacha.grant_earned("st_gold")  # a surprise thank-you; earned items keep their seal
 		_write_save()
@@ -972,6 +978,84 @@ Everything else, the interface included, is drawn in code as ink and watercolour
 No timers, no streaks, no money on chance. The Unclaimed Drawer prints its odds and lets you take anything directly."""
 	_rich(root, t, Rect2(80, 100, 1000, 520), 20)
 	_btn(root, "Back", Vector2(80, 640), func(): _show("title"), "quiet", 22)
+
+
+# --- Laura's Who's Who (the regulars you've met, and what you've learned about them) --------
+
+## Notes what the player can see about today's adventurers. all_facts: the evening, when
+## Laura logs everything (the letters tell the rest).
+func _log_book(all_facts: bool) -> void:
+	if day.is_empty():
+		return
+	var changed := false
+	for aid in day.advs:
+		for f in P.adv(aid).talents + ["fear"]:
+			if all_facts or not _is_hidden(aid, f):
+				changed = _learn(aid, f) or changed
+	if changed and not all_facts:  # the evening writes the save itself
+		_write_save()
+
+
+func _learn(aid: String, f: String) -> bool:
+	if not save.has("book"):
+		save["book"] = {}
+	var known: Array = save.book.get(aid, [])
+	if known.has(f):
+		return false
+	known.append(f)
+	save.book[aid] = known
+	return true
+
+
+func _build_book() -> void:
+	_paper_bg()
+	var book: Dictionary = save.get("book", {})
+	var ids: Array = D.ADVENTURERS.map(func(x): return x.id)
+	_label(root, "Laura's Who's Who", Rect2(40, 12, 700, 64), 46, true)
+	_label(root, "The regulars of the Errand Desk. Met: %d of %d. Laura writes down what you learn; the evening letters fill in the rest." % [book.size(), ids.size()], Rect2(44, 72, 1100, 30), 18, false, I.INK_SOFT)
+	var cw := 200.0
+	var chh := 172.0
+	for i in ids.size():
+		var aid: String = ids[i]
+		var a := P.adv(aid)
+		var rc := Rect2(40 + (i % 6) * (cw + 3), 108 + (i / 6) * (chh + 4), cw, chh)
+		var known: Array = book.get(aid, [])
+		var met := book.has(aid)
+		var hold := Control.new()
+		hold.position = rc.position
+		hold.size = rc.size
+		root.add_child(hold)
+		_sketch(hold, Rect2(Vector2.ZERO, rc.size), func(ci):
+			var p := Rect2(Vector2(3, 3), rc.size - Vector2(6, 6))
+			I.wash_rect(ci, p, Color("#fffdf6") if met else Color("#efe6d2"), 700 + i, 2.0)
+			I.rect(ci, p, I.ink() if met else I.INK_SOFT, 1.5, 720 + i, 3)
+			if met:
+				Dd.face(ci, Vector2(44, 50), 0.62, a.look, hash(aid) % 500, "smile")
+				var x := 26.0
+				for k in a.talents:
+					Dd.icon(ci, k, Vector2(x, 118), 0.72, 740 + i, not known.has(k))
+					x += 44
+				Dd.icon(ci, a.fear, Vector2(162, 118), 0.72, 760 + i, not known.has("fear"))
+			else:
+				var c := I.INK_SOFT
+				c.a = 0.5
+				I.circle(ci, Vector2(44, 46), 26, c, 1.4, 780 + i)
+				ci.draw_string(title_font, Vector2(36, 58), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, c))
+		if met:
+			_label(hold, a.name, Rect2(80, 10, cw - 86, 26), 17, true).clip_text = true
+			var role := _label(hold, a.role, Rect2(80, 36, cw - 86, 44), 12, false, I.INK_SOFT)
+			role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var n := 0
+			for k in a.talents:
+				if known.has(k):
+					n += 1
+			var line := "%d of 3 talents" % n
+			line += " · scared of " + (D.PLACES[a.fear][1].to_lower() if known.has("fear") else "?")
+			_label(hold, line, Rect2(10, 140, cw - 16, 22), 12, false, I.CRIMSON if known.has("fear") else I.INK_SOFT).clip_text = true
+			hold.tooltip_text = a.name + ": \"" + a.hello + "\""
+		else:
+			_label(hold, "Not met yet", Rect2(80, 34, cw - 86, 24), 15, false, I.INK_SOFT)
+	_btn(root, "Back", Vector2(44, 650), func(): _show("title"), "quiet", 22)
 
 
 func _unhandled_key_input(e: InputEvent) -> void:

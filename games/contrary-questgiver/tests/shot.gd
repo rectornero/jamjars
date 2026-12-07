@@ -66,4 +66,6 @@ func _run() -> void:
 	await _snap("15_ledger_after")
 	main._show("title")
 	await _snap("12_title_after")
+	main._show("book")
+	await _snap("16_book")
 	quit()
