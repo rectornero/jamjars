@@ -35,7 +35,7 @@ func scene() -> String:
 
 
 func _lay() -> Dictionary:
-	return Scenes.LAYOUT[scene()]
+	return Scenes.layout_of(_id(), scene(), _paint != null or ResourceLoader.exists(Scenes.painting(_id(), scene())))
 
 
 func _ready() -> void:
@@ -103,7 +103,7 @@ func layout(place_count: int) -> Dictionary:
 		for k in lay.get("night_open", {}):
 			out[k] = {"rect": lay.night_open[k], "tilt": 0.0}
 	if not Keep.item(_id(), scene()).is_empty():
-		out["item"] = {"rect": Keep.RECT[scene()], "tilt": 0.0}
+		out["item"] = {"rect": lay.get("item", Keep.RECT[scene()]), "tilt": 0.0}
 	if lay.has("diary") and String(ctx.get("diary", {}).get("mode", "none")) != "none":
 		out["diary"] = {"rect": lay.diary, "tilt": 0.0}
 	if lay.has("go"):
