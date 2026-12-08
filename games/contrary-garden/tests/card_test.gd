@@ -43,8 +43,8 @@ func _init() -> void:
 	var d = r._new_plant("daisy")
 	d.water = 3
 	r.put(Vector2i(0, 0), d)
-	r._grow(Vector2i(0, 0), 2)
-	ok(r.at(Vector2i(0, 0)).form == "B", "daisy grows up after 2 growth (B form away from a well)")
+	r._grow(Vector2i(0, 0), 1)
+	ok(r.at(Vector2i(0, 0)).form == "B", "daisy grows up after 1 growth (B form)")
 	ok(r.fans_of(Vector2i(0, 0)) == 1 + 2, "a grown daisy earns base 1 + stage 2 Fans")
 	var d2 = r._new_plant("rose")
 	d2.water = 1
@@ -57,6 +57,65 @@ func _init() -> void:
 	r._grow(Vector2i(0, 1), 2)
 	ok(r.at(Vector2i(0, 1)).form == "BL" and r.fans_of(Vector2i(0, 0)) == 5, "a blooming Amp Lily adds +1 power beside it")
 	ok(r.fans_of(Vector2i(0, 1)) == 0, "flowers earn no Fans themselves")
+	# plant roles (8 Dec): each plant changes where you sow it
+	r = _run([])
+	var th = r._new_plant("thistle"); th.form = "B"; th.growth = 3
+	r.put(Vector2i(2, 2), th)
+	var nb = r._new_plant("fern")
+	r.put(Vector2i(2, 3), nb)
+	ok(r.thirst(Vector2i(2, 3)) == 2, "thistle: the plant beside it drinks 1 more")
+	ok(r.power(Vector2i(2, 2)) == 6, "thistle: base 4 + grown 2")
+	var ns = r._new_plant("nightshade"); ns.form = "B"; ns.growth = 4
+	r.put(Vector2i(5, 5), ns)
+	ok(r.power(Vector2i(5, 5)) == 2 + 2 + 3, "nightshade: +3 alone")
+	var vic = r._new_plant("fern"); vic.water = 3
+	r.put(Vector2i(5, 4), vic)
+	ok(r.power(Vector2i(5, 5)) == 4, "nightshade: no bonus with a neighbour")
+	r._night_only()
+	ok(r.at(Vector2i(5, 4)).water == 1, "nightshade poison: its neighbour loses 1 water, then drinks 1")
+	r = _run([])
+	var fe = r._new_plant("fern"); fe.form = "B"; fe.growth = 4; fe.water = 0
+	r.put(Vector2i(0, 0), fe)
+	r._night_only(); r._night_only()
+	ok(r.at(Vector2i(0, 0)).type == "plant" and r.at(Vector2i(0, 0)).held == 2 and r.power(Vector2i(0, 0)) == 1 + 2 + 2, "fern: grown, drinks nothing, +1 power a night grown")
+	r = _run(["sow_moss", "baptise", "well"])
+	r.put(Vector2i(1, 1), {"type": "grave", "species": "daisy"})
+	ok(r.can_target("sow_moss", Vector2i(1, 1)) and not r.can_target("sow_daisy", Vector2i(1, 1)), "only moss sows on a grave")
+	r = _run([])
+	var da = r._new_plant("daisy"); da.water = 0; da.wilt = 1
+	r.put(Vector2i(3, 3), da)
+	var th2 = r._new_plant("thistle"); th2.water = 3
+	r.put(Vector2i(4, 3), th2)
+	var dying = r._new_plant("fern"); dying.water = 0; dying.wilt = 1
+	r.put(Vector2i(0, 0), dying)
+	var ro = r._new_plant("rose"); ro.form = "B"; ro.growth = 3; ro.water = 3
+	r.put(Vector2i(1, 0), ro)
+	r._night_only()
+	ok(r.at(Vector2i(3, 3)).type == "grave" and r.at(Vector2i(4, 3)).scars == 1, "daisy martyr: the plant beside it takes a scar")
+	ok(r.at(Vector2i(0, 0)).type == "grave" and r.at(Vector2i(1, 0)).scars == 1, "rose: a death beside it is a scar")
+	# typed bands
+	r = _run([])
+	var t1 = r._new_plant("thistle"); t1.form = "B"; t1.growth = 3
+	var t2 = r._new_plant("thistle"); t2.form = "B"; t2.growth = 3
+	r.put(Vector2i(0, 0), t1); r.put(Vector2i(1, 0), t2)
+	ok(r.power(Vector2i(0, 0)) == 4 + 2 + 2, "Pit band: +2 per bandmate")
+	var f1 = r._new_plant("fern"); f1.water = 1
+	var f2 = r._new_plant("fern"); f2.water = 1
+	r.put(Vector2i(4, 4), f1); r.put(Vector2i(4, 5), f2)
+	ok(r.thirst(Vector2i(4, 4)) == 0, "Doom band: drinks 1 less")
+	var m1 = r._new_plant("moss"); var m2 = r._new_plant("moss")
+	r.put(Vector2i(0, 4), m1); r.put(Vector2i(0, 5), m2)
+	var e1 = r._new_plant("rose"); e1.water = 0
+	var e2 = r._new_plant("daisy"); e2.water = 3
+	r.put(Vector2i(3, 0), e1); r.put(Vector2i(3, 1), e2)
+	r._night_only()
+	ok(r.at(Vector2i(0, 4)).growth == 2, "Grim band: grows 1 extra")
+	ok(r.at(Vector2i(3, 0)).wilt == 0, "Epic band: the dry rose drinks from the wet daisy")
+	r = _run([])
+	for x in 4:
+		var e = r._new_plant("daisy"); e.form = "B"; e.growth = 1; e.water = 3
+		r.put(Vector2i(x, 0), e)
+	ok(r.bandmates(Vector2i(0, 0)) == 3 and r.power(Vector2i(0, 0)) == 1 + 2 + 3, "Epic choir: the end of a 4-chain counts all 3 others")
 	# wilting and death
 	r = _run([])
 	var t = r._new_plant("thistle")

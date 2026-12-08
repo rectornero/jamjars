@@ -19,7 +19,7 @@ const WATER := Color("#7fc8ff")
 const GOLD := Color("#ffd36b")
 const RARITY_COL := {"base": BONE, "common": MINT, "rare": Color("#ff9a3c")}
 const TARGET_WORDS := {"soil": "on empty soil", "plant": "on a plant", "grown": "on a grown plant",
-	"grave_or_plant": "on a grave or a plant", "any": "on any square", "none": "no square needed"}
+	"grave_or_plant": "on a grave or a plant", "soil_or_grave": "on soil or a grave", "any": "on any square", "none": "no square needed"}
 
 const PLOT := Vector2(30, 128)
 const CELL := 82.0
@@ -560,7 +560,7 @@ func _hover_text() -> String:
 					bits.append("grand form in %d" % maxi(1, s.grand - c.growth))
 				bits.append("%d Fans a night%s" % [run.power(hover, true), " once grown" if st == 0 else ""])
 				if run.bandmates(hover) > 0:
-					bits.append("band of %d %s" % [run.bandmates(hover) + 1, D.TYPES[D.SPECIES[c.species].type].name])
+					bits.append("band of %d. %s" % [run.bandmates(hover) + 1, RunT.BAND_HELP[D.SPECIES[c.species].type]])
 				bits.append(s.perk_help)
 			return " · ".join(bits)
 	return ""
@@ -648,7 +648,10 @@ func _draw_card(r: Rect2, id: String, picked: bool, dead: bool, key: int) -> voi
 		m._draw_plant(art.position + Vector2(art.size.x * 0.8, art.size.y - 4), grown, 0.8, 0.0)
 		m.cv = keep
 		var tp: String = D.SPECIES[cd.species].type
+		var role: String = RunT.SP[cd.species].get("role", "")
 		_text(art.position + Vector2(6, 16), D.TYPES[tp].name.to_upper(), m.body, 11, D.TYPES[tp].tint)
+		if role != "":
+			_text(art.position + Vector2(6, 31), role, m.body, 11, Color(BONE, 0.8 * a))
 		_text(art.position + Vector2(art.size.x - 6, 16), "grows into", m.body, 10, Color(BONE, 0.6), false, Color(0, 0, 0, 0), true)
 	else:
 		_icon(art.get_center(), id, a)
@@ -800,7 +803,7 @@ func _draw_help() -> void:
 		"Sow cards carry their own seed. A seedling grows each night it had enough water, then grows up, then reaches its grand form.",
 		"Plants drink each night. A dry plant wilts; two wilts in a row and it dies. Plants beside a Well are filled up every night.",
 		"Every grown plant plays for the crowd each night: it earns its power in Fans (the gold number on it).",
-		"Power grows with its stage, scars, bands (same metal type side by side, linked by a coloured stud) and flower anthems.",
+		"Power grows with its stage, scars, perks and flower anthems. Same metal type side by side makes a band (a coloured stud): +1 power per bandmate, and Pit bands hit harder, Doom bands drink less, Grim bands grow faster, and Epic is a choir: the whole linked chain counts and shares water.",
 		"After each night, add one new card to your deck, or skip. Your deck reshuffles when the draw pile runs out.",
 		"A week is 5 days. On Friday the Garden Band plays a gig: earn the Fans it needs that week to hold the stage and pick a passive.",
 		"Hold all 3 gigs to headline. Gold rings show the best squares for a card; turn them off with H if you want the garden to yourself.",

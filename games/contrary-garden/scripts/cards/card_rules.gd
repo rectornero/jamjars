@@ -21,24 +21,40 @@ const MAX_WATER := 3
 const SOW_WATER := 2
 const STAGE_POWER := [0, 2, 5]   # seedling, grown, grand
 # Fans the band must earn in a week to hold the stage (tuned with tests/card_sim.gd).
-const WEEK_TARGET := [30, 180, 450]
+const WEEK_TARGET := [60, 330, 800]
 const GIGS := ["Sister Vex's chapel steps", "Grimgor's back bar", "the Marrow Country festival"]
 const STARTER_DECK := ["sow_daisy", "sow_daisy", "sow_fern", "sow_fern", "sow_thistle", "sow_thistle", "sow_amp_lily",
 	"baptise", "baptise", "baptise", "well", "shovel"]
 
 ## Card-run numbers per species. Types come from data.gd (the metal ring); only bands use them here.
 const SP := {
-	"daisy": {"power": 1, "thirst": 1, "grow": 2, "grand": 5, "perk": "fast", "perk_help": "Grows up fast."},
-	"fern": {"power": 1, "thirst": 1, "grow": 3, "grand": 6, "perk": "hardy", "perk_help": "Once grown, it drinks nothing."},
-	"thistle": {"power": 2, "thirst": 1, "grow": 3, "grand": 7, "perk": "", "perk_help": "Hits hard, nothing fancy."},
-	"rose": {"power": 2, "thirst": 2, "grow": 3, "grand": 6, "perk": "diva", "perk_help": "+2 power while it holds 2 or more water."},
-	"moss": {"power": 0, "thirst": 0, "grow": 2, "grand": 5, "perk": "carpet", "perk_help": "Never drinks. +1 power for each plant beside it."},
-	"nightshade": {"power": 3, "thirst": 1, "grow": 4, "grand": 7, "perk": "loner", "perk_help": "+2 power with no other plant beside it."},
+	# Roles (Nero 8 Dec 10:54: "make them as distinct as possible"): each plant changes where you sow it.
+	"daisy": {"power": 1, "thirst": 1, "grow": 1, "grand": 4, "perk": "martyr", "role": "The Sacrifice",
+		"perk_help": "Grows up after one night. When it dies, each plant beside it takes a scar (+1 power)."},
+	"fern": {"power": 1, "thirst": 1, "grow": 4, "grand": 8, "perk": "slow", "role": "The Slow Burn",
+		"perk_help": "Slow to grow. Once grown it drinks nothing and gains +1 power every night (up to +5)."},
+	"thistle": {"power": 4, "thirst": 1, "grow": 3, "grand": 7, "perk": "sweaty", "role": "The Bruiser",
+		"perk_help": "The strongest plant. Its pit is sweaty: plants beside it drink 1 more."},
+	"rose": {"power": 2, "thirst": 2, "grow": 3, "grand": 6, "perk": "diva", "role": "The Diva",
+		"perk_help": "Drinks 2. +2 power while it holds 2+ water. When a plant beside it dies, it takes a scar."},
+	"moss": {"power": 0, "thirst": 0, "grow": 2, "grand": 5, "perk": "carpet", "role": "The Floor",
+		"perk_help": "Never drinks. +1 power for each plant beside it. The only seed you can sow on a grave."},
+	"nightshade": {"power": 2, "thirst": 1, "grow": 4, "grand": 7, "perk": "loner", "role": "The Loner",
+		"perk_help": "+3 power with nothing beside it. Its poison drains 1 water a night from each plant beside it."},
 	"amp_lily": {"power": 0, "thirst": 1, "grow": 2, "anthem": "power", "perk_help": "In bloom: plants beside it get +1 power."},
 	"riot_poppy": {"power": 0, "thirst": 1, "grow": 2, "anthem": "riot", "perk_help": "In bloom: plants beside it get +2 power but drink 1 more."},
 	"hush_tulip": {"power": 0, "thirst": 0, "grow": 3, "anthem": "shade", "perk_help": "In bloom: plants beside it drink 1 less."},
 	"ballad_iris": {"power": 0, "thirst": 1, "grow": 3, "anthem": "grow", "perk_help": "In bloom: plants beside it grow 1 extra each night."},
 	"requiem_orchid": {"power": 0, "thirst": 1, "grow": 3, "anthem": "ward", "perk_help": "In bloom: plants beside it can wilt but never die."},
+}
+
+## Typed bands (Nero's classic pick "Bands of the same type", 7 Dec): every bandmate gives +1 power,
+## and each metal type adds its own bonus.
+const BAND_HELP := {
+	"pit": "Pit band: +1 more power for each bandmate.",
+	"doom": "Doom band: drinks 1 less.",
+	"grim": "Grim band: grows 1 extra each night.",
+	"epic": "Epic choir: every Epic plant in the whole linked chain counts as a bandmate, and they share water.",
 }
 
 ## Every card. kind "active" goes in the deck; "passive" stays on your table for the whole run.
@@ -63,7 +79,7 @@ const BASE_CARDS := {
 	"thick_roots": {"kind": "passive", "name": "Thick Roots", "rarity": "rare",
 		"text": "Grown plants drink 1 less each night."},
 	"mosh_pit": {"kind": "passive", "name": "Mosh Pit", "rarity": "rare",
-		"text": "Bands hit harder: +2 power for each bandmate instead of +1."},
+		"text": "Bands hit harder: +1 more power for each bandmate."},
 	"roadie": {"kind": "passive", "name": "Roadie", "rarity": "rare",
 		"text": "See 4 cards each touch instead of 3."},
 	"fan_club": {"kind": "passive", "name": "Fan Club", "rarity": "rare",
@@ -85,7 +101,7 @@ static func cards() -> Dictionary:
 		_cards = BASE_CARDS.duplicate(true)
 		for sp in SP.keys():
 			var flower: bool = D.SPECIES[sp].kind == "flower"
-			_cards["sow_" + sp] = {"kind": "active", "name": "Sow " + D.SPECIES[sp].common.capitalize(), "target": "soil",
+			_cards["sow_" + sp] = {"kind": "active", "name": "Sow " + D.SPECIES[sp].common.capitalize(), "target": "soil_or_grave" if sp == "moss" else "soil",
 				"species": sp, "rarity": "base" if sp in D.STARTER_SPECIES else "common",
 				"text": ("Plant %s %s %s (%d water). %s") % ["an" if D.SPECIES[sp].common[0] in "aeiou" else "a", D.SPECIES[sp].common,
 					"bud" if flower else "seedling", SOW_WATER, SP[sp].perk_help]}
@@ -250,7 +266,27 @@ func anthems(p: Vector2i) -> Array:
 	return out
 
 ## Plants beside p that share its metal type (its band). Flowers never band.
+## Epic is the choir (Nero 10:56 "Epic is a bit weak"): it counts its whole connected chain.
 func bandmates(p: Vector2i) -> int:
+	var c0 := at(p)
+	if is_plant(c0) and not is_flower(c0) and D.SPECIES[c0.species].type == "epic":
+		return chain(p).size() - 1
+	return _near_mates(p)
+
+## Every Epic plant linked to p through Epic neighbours (p included).
+func chain(p: Vector2i) -> Array:
+	var seen := {p: true}
+	var todo: Array = [p]
+	while not todo.is_empty():
+		var q: Vector2i = todo.pop_back()
+		for r in around(q):
+			var o := at(r)
+			if not seen.has(r) and is_plant(o) and not is_flower(o) and D.SPECIES[o.species].type == "epic":
+				seen[r] = true
+				todo.append(r)
+	return seen.keys()
+
+func _near_mates(p: Vector2i) -> int:
 	var c := at(p)
 	if not is_plant(c) or is_flower(c):
 		return 0
@@ -258,6 +294,18 @@ func bandmates(p: Vector2i) -> int:
 	for q in around(p):
 		var o := at(q)
 		if is_plant(o) and not is_flower(o) and D.SPECIES[o.species].type == D.SPECIES[c.species].type:
+			n += 1
+	return n
+
+func type_of(p: Vector2i) -> String:
+	var c := at(p)
+	return D.SPECIES[c.species].type if is_plant(c) else ""
+
+func has_beside(p: Vector2i, perk: String, grown_only := true) -> int:
+	var n := 0
+	for q in around(p):
+		var o := at(q)
+		if is_plant(o) and not is_flower(o) and SP[o.species].get("perk", "") == perk and (not grown_only or stage(o) >= 1):
 			n += 1
 	return n
 
@@ -274,8 +322,11 @@ func power(p: Vector2i, as_grown := false) -> int:
 		return 0
 	var s: Dictionary = SP[c.species]
 	var pw: int = s.power + STAGE_POWER[st] + mini(3, c.get("scars", 0))
-	pw += bandmates(p) * (2 if has("mosh_pit") else 1)
+	var mates := bandmates(p)
+	pw += mates * (1 + (1 if has("mosh_pit") else 0) + (1 if D.SPECIES[c.species].type == "pit" else 0))
 	match s.perk:
+		"slow":
+			pw += mini(5, c.get("held", 0))
 		"diva":
 			if c.get("water", 0) >= 2:
 				pw += 2
@@ -289,7 +340,7 @@ func power(p: Vector2i, as_grown := false) -> int:
 				if is_plant(at(q)):
 					alone = false
 			if alone:
-				pw += 2
+				pw += 3
 	for a in anthems(p):
 		if a == "power":
 			pw += 1
@@ -301,8 +352,11 @@ func thirst(p: Vector2i) -> int:
 	var c := at(p)
 	var s: Dictionary = SP[c.species]
 	var t: int = s.thirst
-	if s.get("perk", "") == "hardy" and stage(c) >= 1:
+	if s.get("perk", "") == "slow" and stage(c) >= 1:
 		t = 0
+	t += has_beside(p, "sweaty")
+	if not is_flower(c) and bandmates(p) > 0 and D.SPECIES[c.species].type == "doom":
+		t -= 1
 	if has("thick_roots") and stage(c) >= 1:
 		t -= 1
 	for a in anthems(p):
@@ -341,6 +395,8 @@ func can_target(id: String, p: Vector2i) -> bool:
 	match card(id).get("target", "none"):
 		"soil":
 			return c.type == "soil"
+		"soil_or_grave":
+			return c.type == "soil" or c.type == "grave"
 		"plant":
 			return is_plant(c)
 		"grown":
@@ -447,7 +503,7 @@ func _grow(p: Vector2i, n: int) -> void:
 		if c.form == "S" and c.growth >= s.grow:
 			c.form = "BL"
 		return
-	var a := "A" if near_well(p) else "B"   # looks only: the A form grows beside a well
+	var a := "B"   # the Card Run paints only the B line (art desk, 8 Dec)
 	if c.form == "S" and c.growth >= s.grow:
 		c.form = a
 	if stage(c) == 1 and c.growth >= s.grand:
@@ -463,6 +519,30 @@ func night() -> void:
 		ps.sort_custom(func(a, b): return at(a).water < at(b).water if at(a).water != at(b).water else (a.y * SIZE + a.x) < (b.y * SIZE + b.x))
 		for k in mini(2, ps.size()):
 			_water(ps[k], 1)
+	# 1b. Nightshade poison: plants beside a grown nightshade lose 1 water
+	for p in cells():
+		var c := at(p)
+		if is_plant(c) and not near_well(p) and not (not is_flower(c) and c.species == "nightshade"):
+			for k in has_beside(p, "loner"):
+				c.water = maxi(0, c.water - 1)
+	# 1c. Epic bands share water: a member short of a drink takes it from a wet bandmate
+	for p in cells():
+		var c := at(p)
+		if not is_plant(c) or is_flower(c) or type_of(p) != "epic" or near_well(p):
+			continue
+		var need := thirst(p) - int(c.water)
+		for q in around(p):
+			if need <= 0:
+				break
+			var o := at(q)
+			if is_plant(o) and not is_flower(o) and type_of(q) == "epic":
+				var spare: int = need if near_well(q) else mini(need, int(o.water) - thirst(q))
+				if spare <= 0:
+					continue
+				if not near_well(q):
+					o.water -= spare
+				c.water += spare
+				need -= spare
 	# 2. drink, read from the evening's garden (anthems and wells as they stand at dusk)
 	var plan := {}
 	for p in cells():
@@ -481,6 +561,8 @@ func night() -> void:
 				extra += 1
 		if has("grow_lamp") and stage(c) == 0:
 			extra += 1
+		if not is_flower(c) and bandmates(p) > 0 and type_of(p) == "grim":
+			extra += 1
 		plan[p] = {"t": t, "ok": ok, "extra": extra, "ward": "ward" in anthems(p)}
 	var dead: Array = []
 	for p in plan.keys():
@@ -497,6 +579,8 @@ func night() -> void:
 			_grow(p, 1 + pl.extra)
 			if c.form != before:
 				log.grew.append(p)
+			elif stage(c) >= 1:
+				c.held = c.get("held", 0) + 1   # nights spent grown (the fern's slow burn)
 		else:
 			c.wilt = c.get("wilt", 0) + 1
 			if c.wilt >= wilt_limit() and not pl.ward:
@@ -504,9 +588,17 @@ func night() -> void:
 			else:
 				log.wilted.append(p)
 	for p in dead:
-		put(p, {"type": "grave", "species": at(p).species})
+		var sp: String = at(p).species
+		put(p, {"type": "grave", "species": sp})
 		deaths += 1
 		log.died.append(p)
+		for q in around(p):
+			var o := at(q)
+			if not is_plant(o) or is_flower(o):
+				continue
+			# a daisy dies for the plants beside it; a rose feeds on any death beside it
+			if (sp == "daisy" or o.species == "rose") and o.get("scars", 0) < 3:
+				o.scars = o.get("scars", 0) + 1
 	if has("compost_heap"):
 		for p in dead:
 			for q in around(p):
