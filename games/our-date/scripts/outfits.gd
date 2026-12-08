@@ -36,8 +36,14 @@ static func list(id: String) -> Array:
 	return out
 
 
+## Display names for the art desk's outfit keys; anything else is capitalised.
+const NAMES := {"lanternmarket": "Lantern market", "offduty": "Off duty", "galley": "Galley apron",
+	"stargazing": "Stargazing coat", "workshop": "Workshop overalls", "rainy": "Rainy-day coat",
+	"deck": "Deck jacket", "cosyknit": "Cosy knit", "festival": "Festival best"}
+
+
 static func label(outfit: String) -> String:
-	return outfit.replace("-", " ").capitalize()
+	return String(NAMES.get(outfit, outfit.replace("-", " ").capitalize()))
 
 
 ## The pajama variant for a night, or "" when none exists or the person isn't a verified adult date.
