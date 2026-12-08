@@ -68,6 +68,29 @@ var market_clock := 0.0
 ## v0.12 deeper gardening: compost comes from pruning, weeding and lifting grown plants; feeding a
 ## plant with it gives a burst of growth. Free to make, never needed.
 var compost := 0
+## v0.13 (Nero 17:16): seeds are limited outside dev mode. They come as 3★ seed packets from the
+## Merch Stand (3 seeds each), from requests (2), from selling grown plants (1), and a lifted
+## seedling gives its seed back. unlimited = dev mode or "Open the greenhouse".
+var seeds := {}                 # species -> seeds in the bag
+var packets := {}               # species -> seed packets already counted from the gacha
+var unlimited := true           # the screen sets it (dev mode or the greenhouse); rules-only tests keep seeds free
+var dev_seeds := false
+const STARTER := {"daisy": 3, "thistle": 3, "fern": 2, "amp_lily": 2, "riot_poppy": 2}
+const PACKET := 3
+## v0.13 merge ladder (Nero 17:16-17:17 "bigger and bigger and BIGGER... up to PLANT GODS OF
+## DESTRUCTION"): drag a plant onto an identical one (same species, same level) and they become one
+## at the next level. Levels: 0 seedling, 1 grown, 2 final (a flower's bloom counts as 2), then
+## 3 Titan (1 tile, drawn big), 4 Colossus (2x2 tiles), 5 Plant God of Destruction (3x3 tiles).
+## Big ones lift the plants around them (aura) and sell for a fortune.
+const TIER_NAME := {3: "Titan", 4: "Colossus", 5: "Plant God of Destruction"}
+const TIER_FOOT := {3: 1, 4: 2, 5: 3}
+const TIER_AURA := {3: [1, 0.25], 4: [2, 0.5], 5: [3, 1.0]}
+const LVL_PRICE := [0, 4, 10, 30, 90, 300]
+## Nero 17:18: reaching a God "must take years". A Titan must ripen 14 days of growth and a Colossus
+## a full year of growth before they can merge again (growth points: 1 a minute at full speed, so
+## care and auras shorten it; nothing is lost if you stop). A God needs 2 Colossi = 4 Titans = 8
+## final forms, and 9 free squares. Time away counts, so it's patience, never pressure.
+const RIPE_G := {3: 14.0 * 1440.0, 4: 365.0 * 1440.0}
 const COMPOST_MAX := 30
 const FEED_G := 8.0
 
@@ -149,17 +172,31 @@ func to_next(c: Dictionary) -> float:
 # ------------------------------------------------------------------ actions (all free, all undoable by hand)
 
 func can_sow(p: Vector2i) -> bool:
-	return inside(p) and at(p).t == "soil" and at(p).p.is_empty()
+	return inside(p) and at(p).t == "soil" and at(p).p.is_empty() and not at(p).has("under")
+
+## True while a plain seed of this species is in the bag (always, in dev mode or the greenhouse).
+func has_seed(seed: String) -> bool:
+	if "+" in seed:
+		return pouch.get(seed, 0) > 0
+	return unlimited or dev_seeds or int(seeds.get(seed, 0)) > 0
+
+func seed_count(seed: String) -> int:
+	if "+" in seed:
+		return int(pouch.get(seed, 0))
+	return int(seeds.get(seed, 0))
+
+func add_seeds(sp: String, n: int) -> void:
+	seeds[sp] = int(seeds.get(sp, 0)) + n
 
 func sow(p: Vector2i, seed: String) -> bool:
-	if not can_sow(p):
+	if not can_sow(p) or not has_seed(seed):
 		return false
 	if "+" in seed:
-		if pouch.get(seed, 0) <= 0:
-			return false
 		pouch[seed] -= 1
 		if pouch[seed] <= 0:
 			pouch.erase(seed)
+	elif not (unlimited or dev_seeds):
+		seeds[seed] = int(seeds.get(seed, 0)) - 1
 	at(p).p = new_plant(seed)
 	return true
 
@@ -173,6 +210,9 @@ func dig(p: Vector2i) -> bool:
 		pouch[k] = pouch.get(k, 0) + 1
 	if stage(c) >= 1:
 		add_compost(2)
+	elif c.graft == "":
+		add_seeds(c.species, 1)
+	_clear_foot(p)
 	at(p).p = {}
 	return true
 
@@ -214,6 +254,8 @@ func pond_limit() -> int:
 	return 1 + tier
 
 func toggle_pond(p: Vector2i) -> String:
+	if inside(p) and at(p).has("under"):
+		return "occupied"
 	if not inside(p):
 		return "outside"
 	var cl: Dictionary = at(p)
@@ -323,6 +365,20 @@ func rate(q: Vector2i, tl: Dictionary = {}, epic_wet: Dictionary = {}, band_of: 
 	if fb_boost > 0:
 		r *= 1.0 + 0.25 * fb_boost
 		why.append("beside a flower band: +%d%%" % (25 * fb_boost))
+	var aura := 0.0
+	for a in squares():
+		var big := plant(a)
+		if big.is_empty() or lvl(big) < 3 or a == q:
+			continue
+		var ar: Array = TIER_AURA[lvl(big)]
+		var k := foot(big)
+		var dx := maxi(0, maxi(a.x - q.x, q.x - (a.x + k - 1)))
+		var dy := maxi(0, maxi(a.y - q.y, q.y - (a.y + k - 1)))
+		if maxi(dx, dy) <= int(ar[0]):
+			aura = maxf(aura, float(ar[1]))
+	if aura > 0.0:
+		r *= 1.0 + aura
+		why.append("a giant's aura: +%d%%" % roundi(aura * 100.0))
 	if not c.is_empty() and is_flower(c) and c.form == "BL":
 		why.append("in bloom")
 	return {"rate": r, "why": why}
@@ -368,6 +424,8 @@ func _step(dt: float, live: bool) -> void:
 		var r: float = rate(q, tl, info.epic_wet, info.band_of).rate
 		var before := stage(c)
 		c.g += r * dt / 60.0
+		if lvl(c) >= 3:
+			c["rg"] = float(c.get("rg", 0.0)) + r * dt / 60.0
 		c.water_t = maxf(0.0, c.water_t - dt)
 		if hold and due(c) > 0:
 			c["wait"] = true
@@ -661,7 +719,9 @@ const ACHIEVEMENTS := [
 	["full_size", "Estate", "Extend the plot to full size."],
 	["first_sale", "Market day", "Sell a grown plant over the fence."],
 	["first_merge", "Supergroup", "Merge two grown plants of one kind."],
-	["three_stars", "Headliner", "Raise a plant to three stars."],
+	["titan", "Titan", "Merge two final forms into a Titan."],
+	["god", "Plant God of Destruction", "Merge your way to the top of the ladder. (A long, long road.)"],
+	["god_legend", "Legend Among Gods", "Raise a plant to Plant God of Destruction while it wears a Legend skin from the Wardrobe."],
 	["encore", "Encore", "Watch a plant perform on stage."],
 ]
 
@@ -682,18 +742,12 @@ func check_achievements() -> void:
 		"wild": stats.wild >= 1, "look": stats.looks >= 1, "requests_3": collected >= 3,
 		"four_types": bt.size() >= 4, "flower_bands_5": found_bands.size() >= 5, "full_size": tier >= SIZES.size() - 1,
 		"first_sale": int(stats.get("sold", 0)) >= 1, "first_merge": int(stats.get("merges", 0)) >= 1,
-		"three_stars": _max_stars() >= 3, "encore": int(stats.get("performs", 0)) >= 1,
+		"titan": int(stats.get("top_tier", 0)) >= 3, "god": int(stats.get("top_tier", 0)) >= 5, "god_legend": bool(stats.get("god_legend", false)), "encore": int(stats.get("performs", 0)) >= 1,
 	}
 	for a in ACHIEVEMENTS:
 		if met.get(a[0], false) and not achieved.has(a[0]):
 			achieved[a[0]] = true
 			events.append({"kind": "achievement", "id": a[0], "name": a[1]})
-
-func _max_stars() -> int:
-	var best := 0
-	for q in squares():
-		best = maxi(best, int(plant(q).get("stars", 0)))
-	return best
 
 ## How many Band Book hints are open: one per Merch Stand pull and one per achievement.
 func hints_open(pulls: int) -> int:
@@ -764,6 +818,188 @@ func heard(song: Dictionary) -> void:
 	check_requests()
 	check_achievements()
 
+# ------------------------------------------------------------------ the merge ladder (v0.13)
+
+## A plant's level on the merge ladder.
+static func lvl(c: Dictionary) -> int:
+	if c.is_empty():
+		return -1
+	if c.has("tier"):
+		return int(c.tier)
+	if D.is_flower(c.get("species", "")):
+		return 2 if c.form == "BL" else 0
+	return stage(c)
+
+static func foot(c: Dictionary) -> int:
+	return int(TIER_FOOT.get(lvl(c), 1))
+
+## The square that holds the plant covering p (p itself, or the corner of a big one).
+func anchor(p: Vector2i) -> Vector2i:
+	if inside(p) and at(p).has("under"):
+		var u = at(p).under
+		return u if u is Vector2i else Vector2i(int(u[0]), int(u[1]))
+	return p
+
+## Every square a plant at anchor a covers.
+func foot_cells(a: Vector2i) -> Array:
+	var k := foot(plant(a))
+	var out: Array = []
+	for y in k:
+		for x in k:
+			out.append(a + Vector2i(x, y))
+	return out
+
+func _clear_foot(a: Vector2i) -> void:
+	for q in squares():
+		if at(q).has("under") and anchor(q) == a:
+			at(q).erase("under")
+
+func is_free(p: Vector2i) -> bool:
+	return inside(p) and at(p).t == "soil" and at(p).p.is_empty() and not at(p).has("under")
+
+## Has this giant ripened enough to merge again? (Seedlings to finals always can.)
+static func ripe(c: Dictionary) -> bool:
+	return float(c.get("rg", 0.0)) >= float(RIPE_G.get(lvl(c), 0.0))
+
+## Growth points still to ripen (0 when ready).
+static func to_ripe(c: Dictionary) -> float:
+	return maxf(0.0, float(RIPE_G.get(lvl(c), 0.0)) - float(c.get("rg", 0.0)))
+
+static func ladder_name(c: Dictionary) -> String:
+	var l := lvl(c)
+	if l < 3:
+		return form_name(c)
+	var common: String = D.SPECIES[c.species].common
+	match l:
+		3: return "%s Titan" % common.capitalize()
+		4: return "Colossal %s" % common.capitalize()
+	return "%s, Plant God of Destruction" % common.to_upper()
+
+## Where the plant at a could stand at size k: a k x k block containing a whose squares are a's own
+## or free soil (no pond, no other plant). Returns the block's corner, or (-1,-1).
+func _room(a: Vector2i, k: int, also_free: Array) -> Vector2i:
+	var mine := foot_cells(a)
+	for oy in range(k - 1, -1, -1):
+		for ox in range(k - 1, -1, -1):
+			var c0 := a - Vector2i(ox, oy)
+			var ok := true
+			for y in k:
+				for x in k:
+					var q := c0 + Vector2i(x, y)
+					if not (q in mine or q in also_free or is_free(q)):
+						ok = false
+			if ok:
+				return c0
+	return Vector2i(-1, -1)
+
+## Can the plant at b be merged into the one at a? "ok", "room" (needs space to grow), or "no".
+func can_merge(a: Vector2i, b: Vector2i) -> String:
+	a = anchor(a)
+	b = anchor(b)
+	var c := plant(a)
+	var o := plant(b)
+	if a == b or c.is_empty() or o.is_empty() or c.species != o.species or lvl(c) != lvl(o) or lvl(c) >= 5:
+		return "no"
+	# Nero 17:32: merging only once fully grown (a final form, or a flower in bloom), so growing
+	# has a purpose and the ladder starts where growing ends
+	if lvl(c) < 2:
+		return "young"
+	if c.get("wait", false) or o.get("wait", false):
+		return "no"
+	if not ripe(c) or not ripe(o):
+		return "ripen"
+	var nl := lvl(c) + 1
+	var k: int = TIER_FOOT.get(nl, 1)
+	if k > 1 and _room(a, k, foot_cells(b)).x < 0:
+		return "room"
+	return "ok"
+
+## Merges b into a: one plant at the next level, bigger. Returns can_merge's answer.
+func merge_into(a: Vector2i, b: Vector2i) -> String:
+	a = anchor(a)
+	b = anchor(b)
+	var res := can_merge(a, b)
+	if res != "ok":
+		return res
+	var c := plant(a)
+	var o := plant(b)
+	var l := lvl(c)
+	var b_foot := foot_cells(b)
+	_clear_foot(b)
+	at(b).p = {}
+	var tl := tiles()
+	if l == 0:
+		c.g = maxf(c.g, ADULT_G)
+		if is_flower(c):
+			c.form = "BL"
+		else:
+			var calm := false
+			for d in N8:
+				if tl.get(a + d, "") == "pond":
+					calm = true
+			c.form = "A" if calm else "B"
+	elif l == 1:
+		c.g = maxf(c.g, FINAL_G)
+		c.form = c.form + "F" if c.form in ["A", "B"] else c.form
+	else:
+		c.tier = l + 1
+		c["rg"] = 0.0
+		if o.form == "W":
+			c.form = "W"
+	if c.look == "":
+		c.look = o.look
+	c.erase("stars")
+	var nl := lvl(c)
+	var k: int = TIER_FOOT.get(nl, 1)
+	var at_q := a
+	if k > 1:
+		var c0 := _room(a, k, b_foot)
+		_clear_foot(a)
+		at(a).p = {}
+		at(c0).p = c
+		at_q = c0
+		for y in k:
+			for x in k:
+				if Vector2i(x, y) != Vector2i.ZERO:
+					at(c0 + Vector2i(x, y))["under"] = c0
+	stats["merges"] = int(stats.get("merges", 0)) + 1
+	stats["top_tier"] = maxi(int(stats.get("top_tier", 0)), nl)
+	var key := "%s:L%d" % [c.species, nl]
+	var first := not seen_forms.has(key)
+	seen_forms[key] = true
+	events.append({"kind": "merge", "at": at_q, "lvl": nl, "first": first})
+	_check_flower_bands()
+	check_achievements()
+	return "ok"
+
+## The closest identical plant (same species and level) to merge into the one at a, or (-1,-1).
+func twin(a: Vector2i) -> Vector2i:
+	a = anchor(a)
+	var c := plant(a)
+	var best := Vector2i(-1, -1)
+	var bd := 9999
+	for q in squares():
+		if q == a or at(q).has("under"):
+			continue
+		var o := plant(q)
+		if o.is_empty() or o.species != c.species or lvl(o) != lvl(c):
+			continue
+		var d := absi(q.x - a.x) + absi(q.y - a.y)
+		if d < bd and can_merge(a, q) in ["ok", "room", "ripen"]:
+			bd = d
+			best = q
+	return best
+
+## Moves a plant (up to Titan size) to free soil. Bands and bonuses follow where it stands.
+func move(a: Vector2i, to: Vector2i) -> bool:
+	a = anchor(a)
+	var c := plant(a)
+	if c.is_empty() or foot(c) > 1 or not is_free(to):
+		return false
+	at(to).p = c
+	at(a).p = {}
+	return true
+
 # ------------------------------------------------------------------ market day and merging (v0.12)
 
 const TRADERS := {
@@ -790,21 +1026,21 @@ func price(q: Vector2i) -> int:
 	var c := plant(q)
 	if c.is_empty() or stage(c) == 0:
 		return 0
-	var base := 4.0
-	if is_flower(c):
-		base = 5.0
-	elif c.form == "W":
+	var l := lvl(c)
+	var base := float(LVL_PRICE[l])
+	if is_flower(c) and l == 2:
+		base = 6.0
+	elif c.form == "W" and l == 2:
 		base = 16.0
-	elif stage(c) == 2:
-		base = 10.0
 	if c.get("graft", "") != "":
 		base *= 1.5
 	if c.look != "":
 		base += 3.0
-	base *= 1.0 + int(c.get("stars", 0))
 	return maxi(1, roundi(base * float(market.get(c.species, 1.0))))
 
 func _likes(tr: String, c: Dictionary) -> bool:
+	if lvl(c) >= 3 and "final" in TRADERS[tr].likes:
+		return true
 	var likes: Array = TRADERS[tr].likes
 	return (D.SPECIES[c.species].type in likes) or (is_flower(c) and "flower" in likes) \
 		or (c.get("graft", "") != "" and "hybrid" in likes) or (stage(c) == 2 and "final" in likes) or (c.form == "W" and "wild" in likes)
@@ -834,44 +1070,15 @@ func sell(q: Vector2i, pay: int) -> int:
 	var c := plant(q)
 	if c.is_empty() or stage(c) == 0:
 		return 0
+	if c.get("graft", "") == "":
+		add_seeds(c.species, 1)
+	_clear_foot(q)
 	cells[_i(q)].p = {}
 	stats["sold"] = int(stats.get("sold", 0)) + 1
 	market[c.species] = clampf(float(market.get(c.species, 1.0)) - 0.05, 0.6, 1.6)
 	check_requests()
 	check_achievements()
 	return pay
-
-## A grown plant of the same species touching q, to merge into it (or -1,-1).
-func merge_partner(q: Vector2i) -> Vector2i:
-	var c := plant(q)
-	if c.is_empty() or stage(c) == 0 or int(c.get("stars", 0)) >= 3:
-		return Vector2i(-1, -1)
-	for d in N4:
-		if not inside(q + d):
-			continue
-		var o := plant(q + d)
-		if not o.is_empty() and o.species == c.species and stage(o) >= 1 and o.get("graft", "") == c.get("graft", ""):
-			return q + d
-	return Vector2i(-1, -1)
-
-## Two grown plants of one species become one with a star (max 3): it takes the better form, sings
-## for more and sells for more, and a square comes free.
-func merge(q: Vector2i) -> bool:
-	var o_at := merge_partner(q)
-	if o_at.x < 0:
-		return false
-	var c := plant(q)
-	var o := plant(o_at)
-	c["stars"] = mini(3, int(c.get("stars", 0)) + 1 + int(o.get("stars", 0)))
-	if stage(o) > stage(c) or o.form == "W":
-		c.form = o.form
-	c.g = maxf(c.g, o.g)
-	if c.look == "":
-		c.look = o.look
-	cells[_i(o_at)].p = {}
-	stats["merges"] = int(stats.get("merges", 0)) + 1
-	check_achievements()
-	return true
 
 # ------------------------------------------------------------------ requests over the fence
 
@@ -962,6 +1169,7 @@ func collect(id: int) -> int:
 	for i in requests.size():
 		if requests[i].id == id and requests[i].done:
 			var pay: int = requests[i].reward
+			add_seeds(D.SPECIES_ORDER[requests[i].id % D.SPECIES_ORDER.size()], 2)
 			requests.remove_at(i)
 			collected += 1
 			check_achievements()
@@ -980,17 +1188,23 @@ func toss(id: int) -> void:
 func to_dict() -> Dictionary:
 	var cs: Array = []
 	for c in cells:
-		cs.append({"t": c.t, "p": c.p.duplicate(true)})
+		var e := {"t": c.t, "p": c.p.duplicate(true)}
+		if c.has("under"):
+			e["under"] = [c.under.x, c.under.y]
+		cs.append(e)
 	return {"v": 1, "tier": tier, "cells": cs, "weather": weather, "weather_left": weather_left, "pouch": pouch.duplicate(),
 		"requests": requests.duplicate(true), "req_clock": req_clock, "req_serial": req_serial, "stats": stats.duplicate(true),
 		"seen": seen_forms.duplicate(), "found_bands": found_bands.duplicate(), "achieved": achieved.duplicate(), "collected": collected,
-		"market": market.duplicate(), "market_prev": market_prev.duplicate(), "market_clock": market_clock, "compost": compost}
+		"market": market.duplicate(), "market_prev": market_prev.duplicate(), "market_clock": market_clock, "compost": compost,
+		"seeds": seeds.duplicate(), "packets": packets.duplicate(), "dev_seeds": dev_seeds}
 
 func from_dict(d: Dictionary) -> void:
 	tier = int(d.get("tier", 0))
 	var cs: Array = d.get("cells", [])
 	for i in mini(cs.size(), cells.size()):
 		cells[i] = {"t": str(cs[i].get("t", "soil")), "p": cs[i].get("p", {})}
+		if cs[i].has("under"):
+			cells[i]["under"] = cs[i].under
 		var c: Dictionary = cells[i].p
 		if not c.is_empty():
 			for k in ["g", "pollen", "water_t"]:
@@ -1027,3 +1241,31 @@ func from_dict(d: Dictionary) -> void:
 		market_prev[k] = float(mp[k])
 	market_clock = float(d.get("market_clock", 0.0))
 	compost = int(d.get("compost", 0))
+	seeds = {}
+	var sd: Dictionary = d.get("seeds", STARTER)
+	for k in sd:
+		seeds[k] = int(sd[k])
+	packets = {}
+	var pk: Dictionary = d.get("packets", {})
+	for k in pk:
+		packets[k] = int(pk[k])
+	dev_seeds = bool(d.get("dev_seeds", false))
+	for i in cells.size():
+		var cl: Dictionary = cells[i]
+		if not cl.p.is_empty() and cl.p.has("rg"):
+			cl.p["rg"] = float(cl.p.rg)
+		if cl.has("under") and not (cl.under is Vector2i):
+			var u = cl.under
+			if u is String:
+				u = str_to_var("Vector2i" + u) if not u.begins_with("Vector2i") else str_to_var(u)
+			elif u is Array:
+				u = Vector2i(int(u[0]), int(u[1]))
+			cl["under"] = u
+		var pc: Dictionary = cl.p
+		if pc.has("stars"):
+			if int(pc.stars) > 0 and stage(pc) >= 1:
+				pc["form"] = pc.form if stage(pc) == 2 or is_flower(pc) else pc.form + "F"
+				pc["tier"] = 3
+			pc.erase("stars")
+		if pc.has("tier"):
+			pc["tier"] = int(pc.tier)

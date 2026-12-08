@@ -850,7 +850,12 @@ func _build_title() -> void:
 	bq.custom_minimum_size = Vector2(300, 70)
 	bq.tooltip_text = "A slow garden with no hurry: plants grow by the minute, even while you're away, bands sing on their own, nothing can die."
 	bq.pressed.connect(show_quiet)
+	# v0.13 (Nero 17:27 "Drop the classic year, we keep the roguelite"): the classic year, its
+	# tutorial and the Ghost Year leave the title. The code stays; Dev tools in the Quiet Plot can
+	# bring the buttons back (save key dev_classic).
+	var classic: bool = save.get("dev_classic", false)
 	var b1 := _button(grid, "Classic year (the puzzle)", 19)
+	b1.visible = classic
 	b1.custom_minimum_size = Vector2(300, 70)
 	b1.tooltip_text = "The original 40-day garden: stillness, ripples, the Struggle and the Shout-Off. Hard."
 	b1.pressed.connect(_begin_from_title)
@@ -858,17 +863,19 @@ func _build_title() -> void:
 	fw.custom_minimum_size = Vector2(300, 70)
 	fw.tooltip_text = "Sister Vex teaches you the classic year over the fence, a few days at a time. About five minutes, skippable."
 	fw.pressed.connect(func(): _start(true); tut.begin())
+	fw.visible = classic
 	var gy := _button(grid, "Watch a Ghost Year", 18)
 	gy.custom_minimum_size = Vector2(340, 54)
 	gy.tooltip_text = "A careful ghost gardener plays a whole year in about a minute. Press F for faster, click to stop. Nothing it finds is saved."
 	gy.pressed.connect(_start_ghost)
+	gy.visible = classic
 	var sh := _button(grid, "The Shed (minigames)", 18)
 	sh.custom_minimum_size = Vector2(300, 54)
 	sh.tooltip_text = "Six quick games with a plant from your plot, and the Wardrobe. They pay Mulch and never touch a garden."
 	sh.pressed.connect(show_shed)
 	var ms := _button(grid, "Merch Stand", 18)
 	ms.custom_minimum_size = Vector2(300, 54)
-	ms.tooltip_text = "A free parody gacha: fence pennants for the Shout-Off. Odds printed, everything also takeable directly. Pay with Mulch from finished years."
+	ms.tooltip_text = "A free parody gacha: seed packets for the Quiet Plot and fence pennants. Odds printed, everything also takeable directly. Pay with Mulch from your gardens."
 	ms.pressed.connect(_show_merch)
 	var pp := _button(grid, "The Perfect Plant", 18)
 	pp.custom_minimum_size = Vector2(340, 54)
@@ -888,6 +895,7 @@ func _build_title() -> void:
 	gentle_check.position = Vector2(60, 650)
 	gentle_check.toggled.connect(func(on): save["gentle"] = on; _write_save())
 	title_root.add_child(gentle_check)
+	gentle_check.visible = classic
 
 ## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
 ## (inspect, help, settings) don't count, so their own keys still close them.
@@ -1351,6 +1359,13 @@ func _draw_perfect() -> void:
 func _show_title() -> void:
 	screen = "title"
 	title_root.visible = true
+	var classic: bool = save.get("dev_classic", false)
+	if title_grid != null:
+		for b in title_grid.get_children():
+			if b is Button and b.text in ["Classic year (the puzzle)", "The First Week (tutorial)", "Watch a Ghost Year"]:
+				b.visible = classic
+	if gentle_check != null:
+		gentle_check.visible = classic
 	end_root.visible = false
 	herb_root.visible = false
 	ui_root.visible = false

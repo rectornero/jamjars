@@ -194,10 +194,11 @@ func _fill(tex: Texture2D) -> TextureRect:
 
 
 ## A card: the rarity art (or a plain coloured card) with the item name on the pennant.
-func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD) -> Control:
+func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD, item_id: String = "") -> Control:
 	var root := Control.new()
 	root.custom_minimum_size = sz
 	root.size = sz
+	var art: Texture2D = _item_art(item_id) if known else null
 	var tex = look.get("cards" if known else "cards_unknown", {}).get(r)
 	if tex != null:
 		root.add_child(_fill(tex))
@@ -217,17 +218,38 @@ func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD) -> Cont
 		sh.size = Vector2(sz.x, sz.y * 0.22)
 		sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(sh)
+	if art != null:
+		# an item with its own picture (a jar's "art" key on the pool item), drawn on the card
+		var tr := TextureRect.new()
+		tr.texture = art
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2(sz.x * 0.12, sz.y * 0.06)
+		tr.size = Vector2(sz.x * 0.76, sz.y * 0.4)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(tr)
 	if known and name_txt != "":
 		var dark := r == "epic"
 		var nl := _label(name_txt, maxi(10, int(sz.y * 0.075)), "title", style.bone if dark else style.ink)
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nl.position = Vector2(sz.x * 0.17, sz.y * 0.37)
+		nl.position = Vector2(sz.x * 0.17, sz.y * (0.5 if art != null else 0.37))
 		nl.size = Vector2(sz.x * 0.66, sz.y * 0.3)
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(nl)
 	return root
+
+
+var _art_cache := {}
+## An item's own picture: the pool item's "art" path (res://...), loaded once; null when it has none.
+func _item_art(item_id: String) -> Texture2D:
+	if item_id == "" or gacha == null:
+		return null
+	if not _art_cache.has(item_id):
+		var path := str(gacha.item(item_id).get("art", ""))
+		_art_cache[item_id] = load(path) if path != "" and ResourceLoader.exists(path) else null
+	return _art_cache[item_id]
 
 
 ## The face-down card for the ceremony, with its TRUE rarity ribbon and sigil already showing.
@@ -542,7 +564,7 @@ func _build_fence() -> void:
 		rail.custom_minimum_size = Vector2(CARD.x, 5)
 		cell.add_child(rail)
 		var owned: bool = gacha.owns(it.id)
-		var card := _card(it.rarity, it.name, owned)
+		var card := _card(it.rarity, it.name, owned, CARD, it.id)
 		card.tooltip_text = "%s · %s%s" % [it.name if owned else "Not yours yet", G.RARITIES[it.rarity].word, ("\n" + it.blurb) if owned and it.has("blurb") else ""]
 		cell.add_child(card)
 		if gacha.owned.has(it.id):
@@ -782,7 +804,7 @@ func _card_input(e: InputEvent, i: int) -> void:
 func _open_card(i: int) -> Control:
 	var old: Control = _cards[i]
 	var r: Dictionary = _results[i]
-	var c := _card(r.rarity, r.name, true, old.size)
+	var c := _card(r.rarity, r.name, true, old.size, r.id)
 	c.position = old.position
 	c.set_meta("open", true)
 	if r.new:
@@ -880,7 +902,7 @@ func _showcase() -> void:
 			r = x
 	var o := _overlay_base(0.92)
 	var box := _centered_box(o)
-	var card := _card("legend", r.name, true, Vector2(200, 300))
+	var card := _card("legend", r.name, true, Vector2(200, 300), r.id)
 	box.add_child(_center(card))
 	var line := _label(look.get("lines", {}).get("legend", "I didn't hoard it. It hoarded me."), 26, "accent", style.gold)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -905,7 +927,7 @@ func _show_results() -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 22)
 	for r in _results:
-		var c := _card(r.rarity, r.name, true, Vector2(110, 165))
+		var c := _card(r.rarity, r.name, true, Vector2(110, 165), r.id)
 		if r.new:
 			c.add_child(_new_tag(Vector2(62, -8)))
 		else:

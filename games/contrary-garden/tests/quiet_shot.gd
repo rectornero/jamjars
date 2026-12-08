@@ -129,5 +129,40 @@ func _process(_d: float) -> bool:
 		q.panel = "help"
 	if f == 222:
 		_save("help2")
+		q.panel = ""
+		var R = q.R
+		for x in R.squares():
+			R._clear_foot(x)
+			if x.y >= 3:
+				R.at(x).p = {}
+				R.at(x).t = "soil"
+		var big := {"type": "plant", "species": "thistle", "graft": "", "form": "BF", "g": 60.0, "look": "", "pollen": 0.0, "water_t": 0.0, "tier": 4, "rg": 0.0}
+		R.at(Vector2i(0, 3)).p = big
+		for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			R.at(Vector2i(0, 3) + d)["under"] = Vector2i(0, 3)
+		R.at(Vector2i(3, 4)).p = {"type": "plant", "species": "rose", "graft": "", "form": "AF", "g": 60.0, "look": "", "pollen": 0.0, "water_t": 0.0, "tier": 3, "rg": 0.0}
+		q.sel = Vector2i(0, 3)
+		q.critters.clear()
+		q.reveal = {}
+		q.reveal_q.clear()
+	if f == 230:
+		_save("giants")
+		q.reveal = {"species": "thistle", "form": "BF", "lvl": 4, "new": true, "t": 2.0, "at": Vector2i(0, 3)}
+	if f == 236:
+		_save("reveal")
+		q.reveal = {}
+		q.reveal_q.clear()
+		main.save.greenhouse = false
+		q.R.unlimited = false
+		q.R.dev_seeds = false
+		q.R.seeds = {"daisy": 2, "thistle": 0, "fern": 5}
+		q.panel = "seeds"
+	if f == 242:
+		_save("seeds_limited")
+		q.panel = ""
+		q.drag_from = Vector2i(3, 4)
+		q.drag_pos = q._cell_center(Vector2i(4, 3))
+	if f == 248:
+		_save("drag")
 		quit()
 	return false

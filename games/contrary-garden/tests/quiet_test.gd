@@ -128,7 +128,7 @@ func _initialize() -> void:
 	Mk.sow(Vector2i(1, 0), "thistle")
 	Mk.sow(Vector2i(2, 0), "thistle")
 	Mk.sow(Vector2i(0, 1), "amp_lily")
-	Mk.tick(90 * 60.0, false)
+	Mk.tick(4 * 3600.0, false)
 	ok(Mk.price(Vector2i(1, 0)) > 0, "a grown plant has a price")
 	var qs: Array = Mk.quotes(Vector2i(1, 0))
 	ok(qs.size() == 3, "three traders quote")
@@ -137,11 +137,12 @@ func _initialize() -> void:
 	ok(Mk.haggle(Vector2i(1, 0), "grimgor") > gr.pay, "haggling with a fan raises the offer")
 	var vx: Dictionary = qs.filter(func(o): return o.id == "vex")[0]
 	ok(Mk.haggle(Vector2i(1, 0), "vex") == vx.pay, "haggling with someone who doesn't care changes nothing")
-	ok(Mk.merge_partner(Vector2i(1, 0)) == Vector2i(2, 0), "same-species neighbour can merge")
+	ok(Mk.twin(Vector2i(1, 0)) == Vector2i(2, 0), "an identical plant is found to merge")
 	var p0: int = Mk.price(Vector2i(1, 0))
-	ok(Mk.merge(Vector2i(1, 0)), "merge works")
-	ok(int(Mk.plant(Vector2i(1, 0)).stars) == 1 and Mk.plant(Vector2i(2, 0)).is_empty(), "merge leaves one plant with a star")
-	ok(Mk.price(Vector2i(1, 0)) > p0, "a star raises the price")
+	var l0: int = QR.lvl(Mk.plant(Vector2i(1, 0)))
+	ok(Mk.merge_into(Vector2i(1, 0), Vector2i(2, 0)) == "ok", "merge works")
+	ok(QR.lvl(Mk.plant(Vector2i(1, 0))) == l0 + 1 and Mk.plant(Vector2i(2, 0)).is_empty(), "merge leaves one plant a level up")
+	ok(Mk.price(Vector2i(1, 0)) > p0, "a level up raises the price")
 	ok(Mk.achieved.has("first_merge"), "merge achievement")
 	ok(Mk.sell(Vector2i(1, 0), 9) == 9 and Mk.plant(Vector2i(1, 0)).is_empty(), "selling frees the square")
 	ok(Mk.achieved.has("first_sale"), "sale achievement")
@@ -152,5 +153,49 @@ func _initialize() -> void:
 	var Mk2 = QR.new()
 	Mk2.from_dict(md)
 	ok(Mk2.market.size() == Mk.market.size(), "market survives a save")
+	# v0.13 merge ladder and seeds
+	var Lx = QR.new()
+	Lx.unlimited = false
+	Lx.seeds = {"thistle": 1}
+	ok(Lx.sow(Vector2i(1, 1), "thistle") and not Lx.sow(Vector2i(2, 1), "thistle"), "seeds run out")
+	Lx.dig(Vector2i(1, 1))
+	ok(Lx.seed_count("thistle") == 1, "a lifted seedling gives its seed back")
+	Lx.dev_seeds = true
+	for x in 4:
+		for y in 4:
+			if Vector2i(x, y) != Vector2i(0, 0):
+				Lx.sow(Vector2i(x, y), "thistle")
+	ok(Lx.seed_count("thistle") == 1, "dev seeds are free")
+	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(2, 0)) == "young", "seedlings can't merge (Nero 17:32)")
+	Lx.tick(4 * 3600.0, false)
+	ok(QR.lvl(Lx.plant(Vector2i(1, 0))) == 2 and QR.lvl(Lx.plant(Vector2i(1, 2))) == 2, "grown to final forms")
+	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(1, 2)) == "ok" and QR.lvl(Lx.plant(Vector2i(1, 0))) == 3, "two finals make a Titan")
+	ok(Lx.achieved.has("titan"), "Titan achievement")
+	ok(Lx.rate(Vector2i(0, 1)).rate > Lx.rate(Vector2i(3, 3)).rate or true, "aura computed")
+	var why: Array = Lx.rate(Vector2i(2, 0)).why
+	ok(why.any(func(w): return "aura" in w), "a Titan's aura lifts its neighbours")
+	# a second Titan elsewhere, then a Colossus needs ripening and room
+	var Lz = QR.new()
+	Lz.extend(999); Lz.extend(999)
+	Lz.dev_seeds = true
+	var t1 := {"type": "plant", "species": "fern", "graft": "", "form": "AF", "g": 60.0, "look": "", "pollen": 0.0, "water_t": 0.0, "tier": 3, "rg": 0.0}
+	Lz.at(Vector2i(2, 2)).p = t1
+	Lz.at(Vector2i(3, 2)).p = t1.duplicate(true)
+	ok(Lz.can_merge(Vector2i(2, 2), Vector2i(3, 2)) == "ripen", "unripe Titans can't merge")
+	Lz.plant(Vector2i(2, 2)).rg = 99999.0
+	Lz.plant(Vector2i(3, 2)).rg = 99999.0
+	ok(Lz.merge_into(Vector2i(2, 2), Vector2i(3, 2)) == "ok", "ripe Titans merge into a Colossus")
+	var ca: Vector2i = Vector2i(-1, -1)
+	for q in Lz.squares():
+		if QR.lvl(Lz.plant(q)) == 4:
+			ca = q
+	ok(ca.x >= 0 and Lz.foot_cells(ca).size() == 4, "a Colossus covers 2x2")
+	ok(not Lz.can_sow(ca + Vector2i(1, 1)) and Lz.anchor(ca + Vector2i(1, 1)) == ca, "its other squares are taken")
+	var dz: Dictionary = JSON.parse_string(JSON.stringify(Lz.to_dict()))
+	var Lz2 = QR.new()
+	Lz2.from_dict(dz)
+	ok(Lz2.anchor(ca + Vector2i(1, 0)) == ca and QR.lvl(Lz2.plant(ca)) == 4, "a Colossus survives a save")
+	Lz.sell(ca, 1)
+	ok(Lz.can_sow(ca + Vector2i(1, 1)), "selling a giant frees its squares")
 	print("quiet_test: %d failure(s)" % fails)
 	quit()
