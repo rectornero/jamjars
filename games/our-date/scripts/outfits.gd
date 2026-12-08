@@ -39,7 +39,9 @@ static func list(id: String) -> Array:
 ## Display names for the art desk's outfit keys; anything else is capitalised.
 const NAMES := {"lanternmarket": "Lantern market", "offduty": "Off duty", "galley": "Galley apron",
 	"stargazing": "Stargazing coat", "workshop": "Workshop overalls", "rainy": "Rainy-day coat",
-	"deck": "Deck jacket", "cosyknit": "Cosy knit", "festival": "Festival best"}
+	"deck": "Deck jacket", "cosyknit": "Cosy knit", "festival": "Festival best",
+	"cafe": "Café wrap dress", "seaside": "Seaside", "beach": "Beach day", "gown": "Evening gown", "nightout": "Night out",
+	"springs": "Hot-spring robe", "boardwalk": "Boardwalk", "docks": "Docks", "training": "Training"}
 
 
 static func label(outfit: String) -> String:
