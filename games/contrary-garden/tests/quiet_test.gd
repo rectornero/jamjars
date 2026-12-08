@@ -1,0 +1,107 @@
+extends SceneTree
+## Quiet Plot rules: growth, never dying, bands and tiles, flower bands and the Band Book,
+## breeding, extensions, requests, achievements, save round trip, a long away tick.
+const QR := preload("res://scripts/quiet/quiet_rules.gd")
+var fails := 0
+func ok(c: bool, what: String) -> void:
+	if not c:
+		fails += 1
+		print("FAIL: ", what)
+func _initialize() -> void:
+	var R = QR.new()
+	R.rng.seed = 7
+	ok(R.size() == Vector2i(4, 4), "starts 4x4")
+	ok(R.ponds() == 1, "one pond to start")
+	ok(QR.all_patterns().size() == 295, "295 band patterns, got %d" % QR.all_patterns().size())
+	var uniq := {}
+	for k in QR.all_patterns():
+		uniq[k] = true
+	ok(uniq.size() == 295, "patterns unique")
+	ok(QR.hint_order().size() == 295 and Dictionary(QR.hint_order().reduce(func(a, k): a[k] = true; return a, {})).size() == 295, "hint order covers every pattern once")
+	# sow beside the pond and far from it
+	ok(R.sow(Vector2i(1, 0), "thistle"), "sow")
+	ok(not R.sow(Vector2i(0, 0), "daisy"), "no sowing on a pond")
+	ok(R.sow(Vector2i(3, 3), "fern"), "sow far")
+	var wet: float = R.rate(Vector2i(1, 0)).rate
+	var dry: float = R.rate(Vector2i(3, 3)).rate
+	ok(wet == 1.0 and dry == 0.5, "wet 1.0 dry 0.5 (%s %s)" % [wet, dry])
+	R.tick(13 * 60.0, false)
+	ok(R.plant(Vector2i(1, 0)).form == "A", "grew up calm beside the pond: %s" % R.plant(Vector2i(1, 0)).form)
+	ok(R.plant(Vector2i(3, 3)).form == "S", "dry fern still small")
+	R.tick(30 * 24 * 3600.0, false)
+	ok(not R.plant(Vector2i(3, 3)).is_empty(), "a month away: nothing died")
+	ok(QR.stage(R.plant(Vector2i(3, 3))) == 2, "a month away: final form")
+	# bands repaint tiles
+	var B = QR.new()
+	B.sow(Vector2i(1, 1), "thistle")
+	B.sow(Vector2i(2, 1), "thistle")
+	B.tick(30 * 60.0, false)
+	ok(B.bands().size() == 1, "two grown thistles band")
+	ok(B.tiles()[Vector2i(1, 1)] == "gravel", "pit band repaints to gravel")
+	ok(B.rate(Vector2i(1, 1)).rate > 1.0, "band speeds growth")
+	# flower bands: shape + counts matter
+	var F = QR.new()
+	F.sow(Vector2i(1, 1), "amp_lily")
+	F.sow(Vector2i(2, 1), "amp_lily")
+	F.sow(Vector2i(3, 1), "riot_poppy")
+	F.tick(40 * 60.0, false)
+	var fb: Array = F.flower_bands()
+	ok(fb.size() == 1 and fb[0].key == "line3:amp_lily+amp_lily+riot_poppy", "line of three flower band: %s" % str(fb))
+	ok(F.found_bands.has("line3:amp_lily+amp_lily+riot_poppy"), "found in the Band Book")
+	var named := false
+	for e in F.events:
+		if e.kind == "flower_band":
+			named = true
+	ok(named, "flower band event for the ceremony")
+	F.dig(Vector2i(3, 1))
+	F.sow(Vector2i(2, 2), "riot_poppy")
+	F.tick(40 * 60.0, false)
+	ok(F.flower_bands()[0].key == "corner:amp_lily+amp_lily+riot_poppy", "same flowers in a corner = another band")
+	ok(QR.band_name("corner:amp_lily+amp_lily+riot_poppy") != QR.band_name("line3:amp_lily+amp_lily+riot_poppy"), "different names")
+	ok(QR.shape_of([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]) == "square", "square")
+	ok(QR.shape_of([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(1, 1)]) == "bent", "T is bent")
+	# breeding
+	var H = QR.new()
+	H.sow(Vector2i(1, 1), "ballad_iris")
+	H.sow(Vector2i(0, 1), "daisy")
+	H.sow(Vector2i(2, 1), "fern")
+	H.tick(3 * 3600.0, false)
+	ok(H.pouch.get("daisy+fern", 0) >= 1, "flower bred daisy+fern: %s" % str(H.pouch))
+	ok(H.sow(Vector2i(3, 3), "daisy+fern"), "sow a hybrid seed")
+	ok(H.dig(Vector2i(3, 3)) and H.pouch.has("daisy+fern"), "lifting a hybrid returns its seed")
+	# ponds and extensions
+	ok(H.toggle_pond(Vector2i(3, 0)) == "limit", "pond limit at tier 0")
+	ok(H.extend(5) == -1, "can't extend without Mulch")
+	ok(H.extend(12) == 12 and H.size() == Vector2i(5, 5), "extend to 5x5")
+	ok(H.toggle_pond(Vector2i(4, 4)) == "dug", "a second pond after extending")
+	# requests never expire; toss is free
+	var Q = QR.new()
+	Q.add_request(); Q.add_request()
+	var n0: int = Q.requests.size()
+	Q.tick(10 * 24 * 3600.0, false)
+	ok(Q.requests.size() == 3, "requests pile up to three, none expire (%d)" % Q.requests.size())
+	Q.toss(Q.requests[0].id)
+	ok(Q.requests.size() == 2, "set aside")
+	Q.sow(Vector2i(1, 1), "amp_lily")
+	Q.tick(20 * 60.0, false)
+	Q.requests.append({"id": 99, "kind": "flower_bloom", "who": "x", "done": false, "base": 0, "reward": 3})
+	Q.check_requests()
+	ok(Q.collect(99) == 3, "collect a met request")
+	# songs and achievements
+	var S = QR.new()
+	S.sow(Vector2i(1, 0), "daisy"); S.sow(Vector2i(2, 0), "daisy")
+	S.tick(30 * 60.0, false)
+	var song: Dictionary = S.pick_song()
+	ok(not song.is_empty(), "someone can sing")
+	S.heard(song)
+	ok(S.achieved.has("first_song"), "first song achievement")
+	ok(S.hinted(0).size() == S.achieved.size(), "one hint per achievement")
+	ok(S.hinted(5).size() == S.achieved.size() + 5, "one hint per pull")
+	# save round trip
+	var d: Dictionary = JSON.parse_string(JSON.stringify(F.to_dict()))
+	var G = QR.new()
+	G.from_dict(d)
+	ok(G.flower_bands().size() == F.flower_bands().size() and G.found_bands.size() == F.found_bands.size(), "save round trip")
+	G.tick(3600.0, false)
+	print("quiet_test: %d failure(s)" % fails)
+	quit()

@@ -818,14 +818,14 @@ func _layout_title() -> void:
 	if title_grid == null:
 		return
 	title_grid.columns = 2 if portrait else 3
-	title_grid.position = Vector2(44, 700) if portrait else Vector2(56, 440)
-	var big := [Vector2(340, 70), Vector2(300, 70), Vector2(300, 70), Vector2(340, 54), Vector2(300, 54), Vector2(340, 54), Vector2(300, 54)]
+	title_grid.position = Vector2(44, 660) if portrait else Vector2(56, 430)
+	var big := [Vector2(340, 70), Vector2(300, 70), Vector2(300, 70), Vector2(340, 54), Vector2(300, 54), Vector2(300, 54), Vector2(340, 54), Vector2(300, 54), Vector2(340, 54), Vector2(300, 54)]
 	var kids := title_grid.get_children()
 	for i in kids.size():
 		kids[i].custom_minimum_size = Vector2(308, 74 if i < 2 else 62) if portrait else big[mini(i, big.size() - 1)]
 	title_grid.size = Vector2.ZERO
 	if gentle_check != null:
-		gentle_check.position = Vector2(48, 1030) if portrait else Vector2(60, 650)
+		gentle_check.position = Vector2(48, 1060) if portrait else Vector2(60, 656)
 
 func _build_title() -> void:
 	title_root = Control.new()
@@ -846,6 +846,10 @@ func _build_title() -> void:
 	b0.custom_minimum_size = Vector2(340, 70)
 	b0.tooltip_text = "Pick one of three cards each touch, build your deck, keep a rich garden alive for three weekly gigs."
 	b0.pressed.connect(show_cards)
+	var bq := _button(grid, "The Quiet Plot", 26, "primary")
+	bq.custom_minimum_size = Vector2(300, 70)
+	bq.tooltip_text = "A slow garden with no hurry: plants grow by the minute, even while you're away, bands sing on their own, nothing can die."
+	bq.pressed.connect(show_quiet)
 	var b1 := _button(grid, "Classic year (the puzzle)", 19)
 	b1.custom_minimum_size = Vector2(300, 70)
 	b1.tooltip_text = "The original 40-day garden: stillness, ripples, the Struggle and the Shout-Off. Hard."
@@ -858,6 +862,10 @@ func _build_title() -> void:
 	gy.custom_minimum_size = Vector2(340, 54)
 	gy.tooltip_text = "A careful ghost gardener plays a whole year in about a minute. Press F for faster, click to stop. Nothing it finds is saved."
 	gy.pressed.connect(_start_ghost)
+	var sh := _button(grid, "The Shed (minigames)", 18)
+	sh.custom_minimum_size = Vector2(300, 54)
+	sh.tooltip_text = "Six quick games with a plant from your plot, and the Wardrobe. They pay Mulch and never touch a garden."
+	sh.pressed.connect(show_shed)
 	var ms := _button(grid, "Merch Stand", 18)
 	ms.custom_minimum_size = Vector2(300, 54)
 	ms.tooltip_text = "A free parody gacha: fence pennants for the Shout-Off. Odds printed, everything also takeable directly. Pay with Mulch from finished years."
@@ -1922,6 +1930,20 @@ func show_cards() -> void:
 	title_root.visible = false
 	ui_root.visible = false
 	cards_root.open()
+	queue_redraw()
+
+## v0.11: the Quiet Plot (scripts/quiet/), the slow peaceful garden (Nero 8 Dec 13:16).
+var quiet_root: Control
+func show_quiet() -> void:
+	if quiet_root == null:
+		quiet_root = load("res://scripts/quiet/quiet_screen.gd").new()
+		add_child(quiet_root)
+		quiet_root.setup(self)
+	move_child(quiet_root, get_child_count() - 1)
+	screen = "quiet"
+	title_root.visible = false
+	ui_root.visible = false
+	quiet_root.open()
 	queue_redraw()
 
 ## Kept for callers from before the Shed (UI thread, title): opens the Shed.
