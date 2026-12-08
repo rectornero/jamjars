@@ -389,7 +389,7 @@ func _select(i: int) -> void:
 	if cd.get("target", "none") == "none":
 		log_line = "%s: click it again (or Enter) to play it." % cd.name
 	else:
-		log_line = "%s: now pick a square %s.%s" % [cd.name, TARGET_WORDS[cd.target], " Gold rings are the best spots." if hints and not best.is_empty() else ""]
+		log_line = "%s: now pick where it goes (%s).%s" % [cd.name, TARGET_WORDS[cd.target], " Gold rings are the best spots." if hints and not best.is_empty() else ""]
 	queue_redraw()
 
 func _turn(d: int) -> void:
@@ -906,7 +906,13 @@ func _draw_card(r: Rect2, id: String, picked: bool, dead: bool, key: int) -> voi
 	# the art
 	var art := Rect2(r.position + Vector2(12, 42), Vector2(r.size.x - 24, 118))
 	draw_rect(art, Color(0.08, 0.04, 0.1, a))
-	if cd.has("species"):
+	var painted := card_art(id)
+	if painted != null:
+		# the painting's middle band, cropped to the art box
+		var tw := float(painted.get_width())
+		var th := tw * art.size.y / art.size.x
+		draw_texture_rect_region(painted, art, Rect2(0, float(painted.get_height()) * 0.42 - th / 2.0, tw, th), Color(1, 1, 1, a))
+	elif cd.has("species"):
 		var keep = m.cv
 		m.cv = self
 		var flower: bool = D.SPECIES[cd.species].kind == "flower"
@@ -916,7 +922,7 @@ func _draw_card(r: Rect2, id: String, picked: bool, dead: bool, key: int) -> voi
 		m.cv = keep
 		var tp: String = D.SPECIES[cd.species].type
 		_text(art.position + Vector2(6, 16), D.TYPES[tp].name.to_upper(), m.body, 11, D.TYPES[tp].tint)
-	else:
+	elif painted == null:
 		_icon(art.get_center(), id, a)
 	_wrap(Vector2(r.position.x + 12, art.end.y + 18), cd.text, m.body, 12 if r.size.x > 180 else 11, Color(BONE, 0.92 * a), r.size.x - 24)
 	var foot: String = "PASSIVE · whole run" if passive else ("ACTIVE · " + str(TARGET_WORDS[cd.get("target", "none")]))

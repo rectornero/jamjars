@@ -40,6 +40,9 @@ func _process(_d: float) -> bool:
 	if f == 12:
 		_save("/tmp/cg_card_help.png")
 		cs.help_open = false
+	if f == 14:
+		cs.run.hand = ["baptise", "mosh", "shovel"]
+		cs.view = 0
 	if f == 16:
 		_save("/tmp/cg_card_picker.png")
 		cs._turn(1)
@@ -48,6 +51,7 @@ func _process(_d: float) -> bool:
 		_save("/tmp/cg_card_swipe.png")
 		cs.drag_dx = 0.0
 		cs.view = 0
+		cs.run.hand = ["baptise", "shovel", "sow_daisy"]
 		cs._button("select")
 	if f == 24:
 		_save("/tmp/cg_card_placing.png")
@@ -96,6 +100,7 @@ func _process(_d: float) -> bool:
 		cs.deck_open = false
 		cs.new_run()
 		cs.help_open = false
+		cs.run.hand = ["downpour", "fertilise", "well"]
 		root.get_window().size = Vector2i(720, 1280)
 	if f == 64:
 		_save("/tmp/cg_card_phone.png")
