@@ -341,6 +341,17 @@ func _make_plan() -> void:
 		for k in own:
 			if ResourceLoader.exists(own[k]):
 				_art[k] = load(own[k])
+		# more cosy pictures (<id>_before_2.png, _before_3.png, ... and the same for after): one each night, in turn
+		for k in ["before", "after"]:
+			var pool: Array = []
+			if _art.has(k):
+				pool.append(_art[k])
+			for n in range(2, 9):
+				var pth := "res://assets/night/%s_%s_%d.png" % [who_id, k, n]
+				if ResourceLoader.exists(pth):
+					pool.append(load(pth))
+			if pool.size() > 1:
+				_art[k] = pool[(night_no + (1 if k == "after" else 0)) % pool.size()]
 	fullness = clampf(fullness, 0.0, 1.0)
 	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
 	var count := 2 + int(round(fullness * 3.0))

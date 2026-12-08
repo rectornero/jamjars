@@ -10,7 +10,7 @@ ART = "/mnt/project-files/jamjars/cq-our-place/art"
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 WHO = {"aria", "delia", "clem"} | {a for a in sys.argv[1:] if not a.startswith("--")}
 SCENE = re.compile(r"([a-z]+)_(life|together|rest|seaside|springs)\.png")
-NIGHT = re.compile(r"([a-z]+)_([a-z_]+)\.png")
+NIGHT = re.compile(r"([a-z]+)_([a-z0-9_]+)\.png")
 n = 0
 for sub, rx, dst in [("scenes", SCENE, "assets/scenes"), ("night", NIGHT, "assets/night")]:
     src = os.path.join(ART, sub)
