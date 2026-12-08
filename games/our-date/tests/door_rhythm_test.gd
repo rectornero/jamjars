@@ -77,6 +77,25 @@ func _initialize() -> void:
 		check(lo._done, "%s: a second skip ends it, and a third does nothing" % id)
 		lo.queue_free()
 	check(DN.RHYTHM.aria.tempo[1] < DN.RHYTHM.mara.tempo[0], "Aria is slower than Mara")
+	# Nero 22:56-22:57: no passer-by; a soft bounce; a sign that only sways a little; a beat to hang a sound on
+	check(not DN.PASSER_BY, "nobody passes the door")
+	var bd := _make("aria", 0.8)
+	var beats := [0, 0.0, 0.0]
+	bd.beat.connect(func(st: float, tp: float, _fin: bool): beats[0] += 1; beats[1] = maxf(beats[1], st); beats[2] = maxf(beats[2], tp))
+	var most_sign := 0.0
+	var jump := 0.0
+	var last_w := 0.0
+	bd.t = 0.0
+	for i in 1200:
+		bd._process(1.0 / 60.0)
+		if bd._done:
+			break
+		most_sign = maxf(most_sign, absf(bd._sg))
+		jump = maxf(jump, absf(bd._wave - last_w))
+		last_w = bd._wave
+	check(beats[0] > 5 and beats[1] > 0.5 and beats[2] > 0.0, "every bump sends a beat (%d, strength %.2f)" % [beats[0], beats[1]])
+	check(most_sign > 0.005 and most_sign <= 0.09, "the sign sways a little and never flaps (%.3f rad)" % most_sign)
+	check(jump < 0.25, "the up and down never jumps (%.3f per frame)" % jump)
 	check(DN.RHYTHM.clem.lift > DN.RHYTHM.delia.lift, "Clem bounces higher than Delia")
 	var r := _make("clem", 0.9, true)
 	check(r.t == 2.0, "reduced motion still starts past the opening line")

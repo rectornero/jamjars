@@ -15,6 +15,9 @@ extends Control
 ## from where they are hidden, so they show the way to them. Nothing behind any cover is ever drawn.
 
 signal finished
+## Every bump of the night, for a sound (Nero 22:57: the night needs at least a bounce sound; his pick comes from the
+## build thread). strength 0..1 = how big this bump is, tempo = beats per second now, final = the shared last phase.
+signal beat(strength: float, tempo: float, final: bool)
 
 var reduced := false
 var who := ""          # the date's display name
@@ -269,6 +272,14 @@ var _hearts: Array = []
 var _next_puff := 0.0
 var _beat_t := 0.0
 var _beat := 0.0
+var _soft := 0.0            # how much the room is moving: eases in and out, so a phase never stops dead (Nero 22:56)
+var _wave := 0.0            # the soft up-and-down, 0..1, once per beat
+var _last_tempo := 1.0
+var _sg := 0.0              # the sign: a small pendulum, its angle and speed
+var _sgv := 0.0
+var _sfx: Node = null       # the warm sound kit (main's, or our own when the night runs alone)
+## Nero 8 Dec 22:56: someone passing the door "breaks immersion and makes it a joke instead of warm". Off.
+const PASSER_BY := false
 var _rng := RandomNumberGenerator.new()
 var _passer := ""
 var _passer_tex: Texture2D
@@ -407,8 +418,18 @@ func _ready() -> void:
 	var react: Dictionary = DOOR_REACT.get(who_id, {})
 	if react.has(_passer) and round_no % 2 == 0:
 		_line = String(react[_passer])
-	_passer_tex = _load_fig(_passer, "neutral")
-	_passer_tex2 = _load_fig(_passer, "flustered")
+	if PASSER_BY:
+		_passer_tex = _load_fig(_passer, "neutral")
+		_passer_tex2 = _load_fig(_passer, "flustered")
+	var n: Node = get_parent()
+	while n != null and _sfx == null:
+		if "warm" in n and n.get("warm") != null and n.warm.get("sfx") != null:
+			_sfx = n.warm.sfx
+		n = n.get_parent()
+	if _sfx == null:
+		_sfx = preload("res://scripts/warm/warm_sfx.gd").new()
+		add_child(_sfx)
+		_sfx.setup(-4.0)
 	var cs := "res://assets/place/audio/amb_chime.wav"
 	if ResourceLoader.exists(cs):
 		_chime = AudioStreamPlayer.new()
@@ -456,14 +477,27 @@ func _process(delta: float) -> void:
 	t += delta
 	var tempo := _tempo()
 	if tempo > 0.0:
-		_beat_t += delta * tempo
+		_last_tempo = tempo
+	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
+	_soft = lerpf(_soft, 1.0 if tempo > 0.0 else 0.0, 1.0 - exp(-delta / 0.45))
+	if tempo > 0.0 or _soft > 0.01:
+		_beat_t += delta * (tempo if tempo > 0.0 else _last_tempo * 0.8)
 		if _beat_t >= 1.0:
 			_beat_t -= 1.0
-			_beat = 1.0
-			_puff(int(round((2.0 + tempo) * (0.6 + 0.8 * fullness))))
-			if String(_ry.get("move", "")) == "jab" and not _in_final():
-				_beat_t = maxf(_beat_t, 0.55) if _rng.randf() < 0.5 else _beat_t   # quick doubles
-	_beat = maxf(0.0, _beat - delta * 5.0)
+			if tempo > 0.0:
+				_beat = 1.0
+				_puff(int(round((2.0 + tempo) * (0.6 + 0.8 * fullness))))
+				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
+				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
+				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
+				beat.emit(st, tempo, _in_final())
+				_bounce_sound(st, tempo)
+	_wave = (0.5 - 0.5 * cos(TAU * _beat_t)) * _soft
+	_beat = maxf(0.0, _beat - delta * 3.0)
+	# the sign hangs from its hook: a light, damped pendulum with its own slow swing, whatever the rhythm
+	var w0 := TAU * 0.8
+	_sgv += (-w0 * w0 * _sg - 2.0 * 0.16 * w0 * _sgv) * delta
+	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
 	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
 		_puff(int(10 + 14 * fullness))   # the last big one
 	for h in _hearts:
@@ -483,6 +517,18 @@ func _process(delta: float) -> void:
 	if t >= _dur:
 		_finish()
 	queue_redraw()
+
+
+## Nero 22:59 ("soft thud + spring creak"): a muffled thump through the cover and, most bumps, a gentle creak,
+## pitched to the tempo and scaled by the bump and how full tonight is. Lulls are silent (no beats in them).
+## Levels are modest and unheard in the cloud: Nero checks the volume on his PC.
+func _bounce_sound(st: float, tempo: float) -> void:
+	if _sfx == null:
+		return
+	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness), 0.05, 1.0))
+	_sfx.play("bump", 0.92 + 0.05 * tempo + _rng.randf_range(-0.03, 0.03), g)
+	if _rng.randf() < 0.45 + 0.4 * st:
+		_sfx.play("creak", 0.9 + 0.06 * tempo + _rng.randf_range(-0.05, 0.05), g - 1.5)
 
 
 func _puff(n: int) -> void:
@@ -582,13 +628,12 @@ func _draw() -> void:
 	if _in_final():         # the same ending for everyone: fast, medium bounces
 		lift = 1.0
 		move = "high"
-	var bounce := 0.0 if reduced else -_beat * (6.0 + 6.0 * grow) * lift
+	# bigger and softer (Nero 22:56): one smooth rise and fall per beat, never a jolt
+	var bounce := 0.0 if reduced else -_wave * (12.0 + 10.0 * grow) * (0.6 + 0.4 * lift)
 	var side := 0.0
-	if not reduced:
-		match move:
-			"sway": side = sin(t * PI * maxf(_tempo(), 0.6)) * 7.0 * lift * (0.4 + _beat)
-			"drill": bounce = -(1.0 if _beat > 0.5 else 0.0) * 8.0 * lift * (1.0 - 0.5 * grow) - _beat * 4.0 * grow
-	var squash := 1.0 if reduced else 1.0 + _beat * (0.024 if move == "low" else 0.012)
+	if not reduced and move == "sway":
+		side = sin(PI * _beat_t) * 6.0 * lift * _soft
+	var squash := 1.0 if reduced else 1.0 + _wave * (0.016 if move == "low" else 0.008)
 	var shift := Vector2(640 * (1.0 - squash) + side, 360 * (1.0 - squash) + bounce)
 	draw_set_transform(shift, 0.0, Vector2(squash, squash))
 	_draw_set(morning)
@@ -602,7 +647,7 @@ func _draw() -> void:
 		_draw_bit(bt)
 	# the passer-by: walks in during the second phase, freezes, backs away (before the lull's talk)
 	var p0 := _passer_at()
-	if _passer_tex and t > p0 and t < p0 + 3.8:
+	if PASSER_BY and _passer_tex and t > p0 and t < p0 + 3.8:
 		var x := 0.0
 		var flustered := false
 		var u := t - p0
@@ -748,7 +793,7 @@ func _draw_cover(morning: float, shift: Vector2, squash: float) -> void:
 		var fit: Dictionary = NIGHT_FIT.get("%s_%s" % [who_id, place], {})
 		_draw_sign(morning, shift, squash, fit.get("hook", cr.position + Vector2(cr.size.x - 40, 240)), true)
 		return
-	var rattle := 0.0 if reduced else sin(t * 60.0) * 2.5 * _beat
+	var rattle := 0.0 if reduced else sin(t * 40.0) * 0.8 * _beat
 	var d := Rect2(DOOR.position + Vector2(rattle, 0), DOOR.size)
 	var tint := Color(String(_v.get("tint", "#6b4630")))
 	var glow := Color(1.0, 0.72, 0.42, 0.55 + 0.45 * _beat)
@@ -819,7 +864,7 @@ func _draw_sign(morning: float, shift: Vector2, squash: float, knob: Vector2, pa
 	var lines: Array = _v.get("sign", []) if morning < 0.5 else _v.get("morning", [])
 	if lines.is_empty():
 		return
-	var swing := 0.0 if reduced else sin(t * (2.0 + _tempo() * 2.0)) * (0.10 + 0.35 * _beat)
+	var swing := 0.0 if reduced else _sg
 	draw_set_transform(shift + knob * squash, swing, Vector2(squash, squash))
 	var classic: bool = (_v.get("sign", []) as Array) == ["DO NOT", "DISTURB"]
 	var face: String = "dnd" if morning < 0.5 else "gm"
