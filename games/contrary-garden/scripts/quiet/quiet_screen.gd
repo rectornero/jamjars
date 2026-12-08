@@ -141,8 +141,11 @@ func _summarise_away(sec: float) -> void:
 	if ready > 0:
 		away_lines.append("%d %s over the fence %s ready to collect." % [ready, "request" if ready == 1 else "requests", "is" if ready == 1 else "are"])
 
+## v0.11.1 (Nero 15:38 "I only see a few seeds"): every species is open in the Quiet Plot from the
+## start. It used to follow the classic year's unlocks (4 starters), which also hid 3 of the 5 flowers
+## the flower bands need. The collection here is the Band Book, not the seed list.
 func _seeds_plain() -> Array:
-	return m._unlocked().filter(func(s): return D.SPECIES.has(s))
+	return D.SPECIES_ORDER.duplicate()
 
 func _seeds() -> Array:
 	var out: Array = _seeds_plain().duplicate()

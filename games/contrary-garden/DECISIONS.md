@@ -351,3 +351,4 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Title: the Shed now has a button (it only had the T key).
 - Kit: jj_gacha_panel tween lambdas hold weak refs (the monkey test caught "Lambda capture freed" when leaving mid-ceremony).
 - Tests: tests/quiet_test.gd (rules), tests/quiet_sim.gd (two weeks of a casual bot), tests/monkey_test.gd (random input on 13 screens, both orientations).
+- v0.11.1 (Nero 15:38): all 11 species are free seeds in the Quiet Plot from the start (it had followed the classic year's unlocks: 4 starters, only 2 of the 5 flowers).
