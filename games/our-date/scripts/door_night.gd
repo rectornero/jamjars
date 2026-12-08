@@ -32,6 +32,7 @@ const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little
 const LULL := 2.3       # the quiet between two phases, when the talk balloons drift out
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
 const WHITE := 2.6      # the slow fade to white after the last beat
+const BLACK := 3.6      # then down to black, where they say good night (Nero 8 Dec 23:07), before the morning
 ## Their rhythm: beats per second from the first phase to the last, how high the bounce goes, and how it moves.
 ##   sway = a slow side-to-side, high = tall bounces, low = small heavy ones, jab = quick doubles,
 ##   drill = crisp and even, then loosening, flicker = uneven, then steady.
@@ -419,7 +420,7 @@ func _make_plan() -> void:
 	_plan.append({"a": at, "b": at + PHASE * 0.9, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
 	at += PHASE * 0.9
 	_end_beat = at
-	_morning = _end_beat + WHITE
+	_morning = _end_beat + WHITE + BLACK
 	_dur = _morning + 2.6
 
 
@@ -690,7 +691,13 @@ func _draw() -> void:
 	if white > 0.0:
 		white = white * white * (3.0 - 2.0 * white)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
-		_draw_white_words(white, morning)
+		_draw_moment_words(white, t - _end_beat - WHITE)
+	# then down to black: their good night, before the morning comes up
+	var black := clampf((t - _end_beat - WHITE) / 1.1, 0.0, 1.0)
+	if black > 0.0:
+		black = black * black * (3.0 - 2.0 * black)
+		draw_rect(Rect2(0, 0, 1280, 720), Color(0.03, 0.02, 0.04, black * (1.0 - morning)))
+		_draw_white_words(black, morning)
 	# morning: warm light and the Ship's Log line
 	if morning > 0.0:
 		if _art.has("after"):   # their pajama "after" picture: morning light, asleep under the quilt
@@ -706,7 +713,22 @@ func _draw() -> void:
 
 
 ## Between two phases: their line drifts up out of the gap under the door, then yours.
-## Whispered in the white, after the last beat (Nero 8 Dec 23:06): their line, then yours. One pair a night, in turn.
+## In the moment, as it all goes white (Nero 8 Dec 23:07): close, shy and never explicit. One pair a night, in turn.
+const MOMENT_LINES := {
+	"aria": [["...Don't let go.", "I won't."], ["I'm not hosting. I'm just... here.", "Me too."],
+		["Your name. I only wanted to say it.", "Say it again."]],
+	"delia": [["...Listen. That's us.", "I hear it."], ["Stay. Right there. Don't move.", "I'm here."],
+		["Everything's quiet. Except you.", "Except you."]],
+	"clem": [["No jokes. Just... this.", "Just this."], ["Don't let go. That's not a bit.", "I know."],
+		["I'm not hiding anything. Not one thing.", "I see you."]],
+	"charlotte": [["...Hold on to me.", "Always."], ["Small flame. ...No. Not small.", "I know."],
+		["Too warm? Tell me if it's too—", "It's perfect."]],
+	"mara": [["Don't let go. I'm... I'm still.", "I've got you."], ["Say my name. Quietly.", "Mara."],
+		["This. This is the quiet.", "Stay in it."]],
+}
+
+
+## Their good night, on the black after the white, before the morning (Nero 23:06-23:07). One pair a night, in turn.
 const WHITE_LINES := {
 	"aria": [["...Good night, then. Properly, this time.", "Good night, Aria."], ["Don't let me set an alarm.", "I hid it."],
 		["Thank you for staying. I mean it.", "I know."]],
@@ -721,15 +743,33 @@ const WHITE_LINES := {
 }
 
 
-func _draw_white_words(white: float, morning: float) -> void:
+## The good-night pair on the black: theirs once the black has settled, yours a beat later; both go with the morning.
+func _draw_white_words(black: float, morning: float) -> void:
 	var lines: Array = WHITE_LINES.get(who_id, [])
+	if lines.is_empty() or black < 0.9:
+		return
+	var pair: Array = lines[night_no % lines.size()]
+	var f := _f(font_hand)
+	var s := t - _end_beat - WHITE - 1.1      # seconds on black
+	var fade := 1.0 - clampf(morning / 0.5, 0.0, 1.0)
+	for j in 2:
+		var a := clampf((s - (0.2 if j == 0 else 1.2)) / 0.5, 0.0, 1.0) * fade
+		if a <= 0.0:
+			continue
+		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).lightened(0.25) if j == 0 else Color("#b8c6e0")
+		draw_string(f, Vector2(0, 330 + j * 64), String(pair[j]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 34, Color(col, a))
+
+
+## The in-the-moment pair over the white: theirs as it begins, yours halfway; both melt as the black comes.
+func _draw_moment_words(white: float, after_white: float) -> void:
+	var lines: Array = MOMENT_LINES.get(who_id, [])
 	if lines.is_empty():
 		return
 	var pair: Array = lines[night_no % lines.size()]
 	var f := _f(font_hand)
-	var fade := 1.0 - clampf(morning / 0.5, 0.0, 1.0)
+	var gone := 1.0 - clampf(after_white / 0.6, 0.0, 1.0)
 	for j in 2:
-		var a := clampf((white - (0.08 if j == 0 else 0.42)) / 0.2, 0.0, 1.0) * fade
+		var a := clampf((white - (0.08 if j == 0 else 0.42)) / 0.2, 0.0, 1.0) * gone
 		if a <= 0.0:
 			continue
 		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45) if j == 0 else Color("#5a6a8a")
