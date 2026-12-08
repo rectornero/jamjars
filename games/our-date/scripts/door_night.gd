@@ -729,7 +729,7 @@ func _draw_white_words(white: float, morning: float) -> void:
 	var f := _f(font_hand)
 	var fade := 1.0 - clampf(morning / 0.5, 0.0, 1.0)
 	for j in 2:
-		var a := clampf((white - (0.3 if j == 0 else 0.62)) / 0.25, 0.0, 1.0) * fade
+		var a := clampf((white - (0.08 if j == 0 else 0.42)) / 0.2, 0.0, 1.0) * fade
 		if a <= 0.0:
 			continue
 		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45) if j == 0 else Color("#5a6a8a")
