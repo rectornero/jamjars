@@ -25,6 +25,13 @@ const Milestones := preload("res://scripts/features/milestones.gd")  # first kis
 const Callbacks := preload("res://scripts/features/callbacks.gd")    # quotes your earlier choices back
 const Album := preload("res://scripts/features/album.gd")            # moments album page on the shelf
 const Profile := preload("res://scripts/features/profile.gd")        # your guest card: questions at the start, personal lines later
+## v1.5 closeness (see DECISIONS.md "v1.5 closeness: messages, calls, notes, questions, glimpses, photos")
+const Pocket := preload("res://scripts/features/pocket.gd")          # messages between evenings: the crew's Pier Post and private notes
+const Calls := preload("res://scripts/features/calls.gd")            # late calls: a date rings your bunk some nights
+const Notes := preload("res://scripts/features/notes.gd")            # notes under your door, some mornings
+const Asks := preload("res://scripts/features/asks.gd")              # they ask about you; weeks later they remember
+const Glimpses := preload("res://scripts/features/glimpses.gd")      # someone doing their own thing, seen from the date picker
+const Photos := preload("res://scripts/features/photos.gd")          # photos they send after some evenings and milestones
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -50,7 +57,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.4"
+const VERSION := "1.5"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
@@ -96,6 +103,7 @@ var _earned: Array = []
 var _new_leave_armed := false
 var _gift_found := ""   # found on tonight's way back, shown on the result card
 var _personal := false   # this scene already had its one personal line (a callback or a guest-card line)
+var _photo: Dictionary = {}   # a photo sent tonight (Photos.after_evening), shown on the result card
 
 
 func _ready() -> void:
@@ -430,6 +438,17 @@ func _guest_card(first: bool, nudge := false) -> void:
 			_shelf())
 
 
+## Messages between evenings (scripts/features/pocket.gd): the crew's Pier Post and private notes from the dates.
+func _pocket() -> void:
+	_clear()
+	_music("home")
+	var ps: Control = Pocket.make(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+	root.add_child(ps)
+	ps.finished.connect(func():
+		_save()
+		_pick_date())
+
+
 # --- Pick a date ------------------------------------------------------------
 
 func _pick_date() -> void:
@@ -441,9 +460,32 @@ func _pick_date() -> void:
 	if ev > LN.LEAVE_NIGHTS and not unch:
 		_leave_over()
 		return
+	# the morning, in order: a late call (the night before), a note under the door, breakfast, then the picker
+	var late := Calls.due(save)   # some nights a date rings before the morning (pick up, or let it ring for a voicemail)
+	if late != "":
+		var lc: Control = Calls.make(save, late, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+		root.add_child(lc)
+		lc.finished.connect(func(_answered: bool):
+			_save()
+			_pick_date())
+		return
+	var note := Notes.morning(save)   # some mornings a note under your door (at most one a morning, before breakfast)
+	if not note.is_empty():
+		var nv: Control = Notes.make(save, note, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+		root.add_child(nv)
+		nv.finished.connect(func():
+			_save()
+			_pick_date())
+		return
 	if Breakfast.due(save):   # once a day, before the evening is picked (skippable)
 		var bf: Control = Breakfast.make(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
 		bf.plan_d.lines.append_array(Profile.lines(save, "", "breakfast"))   # the crew mention your guest card, every other morning
+		# one closeness line at most a breakfast: last night's caller first (it's about last night), else someone
+		# you left to it on an earlier day smiles (that one keeps for a later breakfast)
+		var close_l: Array = Calls.breakfast_steps(save)
+		if close_l.is_empty():
+			close_l = Glimpses.breakfast_line(save)
+		bf.plan_d.lines.append_array(close_l)
 		root.add_child(bf)
 		bf.finished.connect(func():
 			_save()
@@ -487,20 +529,58 @@ func _pick_date() -> void:
 	root.add_child(grid)
 	for id in D.ORDER:
 		grid.add_child(_date_card(id))
+	_bottom_bar()
+
+
+## The date picker's bottom bar, laid out left to right so nothing overlaps at any text size:
+## [Back to title] [In your pocket: ...] ........ [glimpse chips] [Pocket slate] [Postcards · Lumens]
+## The right-hand group is placed first; the keepsake line takes what is left and trims (full text in its tooltip).
+func _bottom_bar() -> void:
+	const Y := 682.0
+	const GAP := 12.0
 	var back := _button("Back to title", _title, false, 14)
-	back.position = Vector2(30, 682)
+	back.position = Vector2(30, Y)
 	root.add_child(back)
+	var postc := _label("Postcards: %d   ·   Lumens: %d" % [gacha.balance("postcards"), gacha.balance("lumens")], 16, f_body, C_SOFT)
+	postc.autowrap_mode = TextServer.AUTOWRAP_OFF
+	root.add_child(postc)
+	var right := 1240.0 - postc.get_combined_minimum_size().x
+	postc.position = Vector2(right, Y + 6)
+	if Pocket.has_any(save):   # messages between evenings (scripts/features/pocket.gd): optional, they wait
+		var slate: Button = Pocket.button(save, _fs(100) / 100.0)
+		slate.name = "PocketSlate"
+		slate.pressed.connect(_pocket)
+		root.add_child(slate)
+		right -= GAP + slate.get_combined_minimum_size().x
+		slate.position = Vector2(right, Y)
+	var gl := Glimpses.make_strip(save, _glimpse, _fs(100) / 100.0)   # today's glimpses: an eye and a name each (title in the tooltip)
+	root.add_child(gl)
+	if gl.visible:
+		right -= GAP + gl.get_combined_minimum_size().x
+		gl.position = Vector2(right, Y)
 	var pk: Dictionary = save.get("pocket", {})
 	if not pk.is_empty() and int(pk.get("evening", -1)) == int(save.evenings):
-		var pl := _label("In your pocket: %s, from last night with %s." % [pk.item, D.CAST[pk.id].name], 17, f_hand, C_ROSE.lightened(0.3))
+		var full := "In your pocket: %s, from last night with %s." % [pk.item, D.CAST[pk.id].name]
+		var pl := _label(full, 17, f_hand, C_ROSE.lightened(0.3))
+		pl.name = "PocketLine"
 		pl.autowrap_mode = TextServer.AUTOWRAP_OFF
-		pl.position = Vector2(200, 688)
+		pl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		pl.clip_text = true
+		pl.tooltip_text = full
+		pl.mouse_filter = Control.MOUSE_FILTER_PASS
+		var x0 := 30.0 + back.get_combined_minimum_size().x + 2.0 * GAP
+		pl.position = Vector2(x0, Y + 4)
+		pl.size = Vector2(maxf(0.0, right - GAP - x0), pl.get_combined_minimum_size().y)
 		root.add_child(pl)
-	var postc := _label("Postcards: %d   ·   Lumens: %d" % [gacha.balance("postcards"), gacha.balance("lumens")], 16, f_body, C_SOFT)
-	postc.position = Vector2(820, 688)
-	postc.size = Vector2(420, 30)
-	postc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	root.add_child(postc)
+
+
+## Glimpses (scripts/features/glimpses.gd): join in (closeness +4) or leave them to it. Neither uses up the evening.
+func _glimpse(g: Dictionary) -> void:
+	var gv: Control = Glimpses.make(save, g, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+	root.add_child(gv)
+	gv.finished.connect(func(_joined: bool):
+		_save()
+		_pick_date())
 
 
 func _leave_over() -> void:
@@ -877,6 +957,8 @@ func _mini_done(id: String, score: int) -> void:
 	save.hearts[id] = hearts(id) + _gained
 	_earned = N.evening(save, id, "game")
 	save.evenings = int(save.evenings) + 1
+	_photo = Photos.after_evening(save, id, "game")
+	Pocket.after_evening(save, {"id": id, "act": "game", "game": _mini_title})
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
 	_save()
@@ -890,7 +972,9 @@ func _mini_done(id: String, score: int) -> void:
 ## One personal line per scene, at most: a callback to an earlier choice if one fits, otherwise a line about
 ## your guest card (scripts/features/profile.gd). Sets _personal so a later moment in the same scene (the gift) stays quiet.
 func _personal_line(id: String, context: String, callbacks := true, profile := true) -> Array:
-	var out: Array = Callbacks.extra_steps(save, id, context) if callbacks else []
+	var out: Array = Asks.remember_steps(save, id) if profile and (context.begins_with("date") or context.begins_with("night")) else []   # they bring your answer back, 6+ evenings later
+	if out.is_empty() and callbacks:
+		out = Callbacks.extra_steps(save, id, context)
 	if out.is_empty() and profile:
 		out = Profile.lines(save, id, context)
 	_personal = not out.is_empty()
@@ -929,6 +1013,8 @@ func _start_date(id: String, place: String) -> void:
 	# extra steps, in order: calendar beat, (arrival), mystery clue, one personal line, the evening, milestone
 	_queue.append_array(Mysteries.extra_steps(save, id, "date", N.nights(save, id)))
 	_queue.append_array(_personal_line(id, "date:%d" % step(id), _kind in ["route", "epilogue"], _kind != "friends"))
+	if _kind in ["quiet", "epilogue"] or (_kind == "route" and not _scene.get("finale", false)):
+		_queue.append_array(Asks.steps(save, id, int(save.evenings)))   # now and then they ask about you (no hearts, no wrong answer)
 	_queue.append_array(_scene.steps)
 	var ms_steps: Array = Milestones.check(save, id, "date").get("steps", [])
 	_queue = Calendar.wrap(save, id, _queue) + ms_steps
@@ -1113,6 +1199,8 @@ func _choose(o: Array) -> void:
 	_waiting_choice = false
 	if not _replay:
 		Callbacks.record(save, _date_id, Callbacks.scene_key(_kind, step(_date_id), N.nights(save, _date_id)), o[0])
+	if not _replay and o.size() > 3 and o[3] is Dictionary and o[3].has("ask"):
+		Asks.answer(save, _date_id, str(o[3].ask), str(o[3].opt))   # they'll bring it up again weeks later
 	_add_hearts(int(o[1]))
 	if int(o[1]) > 0 and not _replay:
 		var tn: String = D.EXTRA[_date_id].TONES.get(o[0], "")
@@ -1309,7 +1397,9 @@ func _end_date() -> void:
 		Album.add(save, id, "first_night")
 	if _story_end != "":
 		Album.add(save, id, "story_end", "%s: %s" % [D.CAST[id].name, ending_name(id, "story_" + _story_end)])
+	_photo = Photos.after_evening(save, id, act)   # after the milestone is in the album, so a first kiss can bring the springs photo
 	save.dates = int(save.dates) + 1
+	Pocket.after_evening(save, {"id": id, "act": act, "place": warm.place(id, _place).name, "finale": _finale_choice, "story": _story_end})
 	var pc := D.POSTCARDS_BASE + _gained
 	gacha.add_resource("postcards", pc)
 	_save()
@@ -1402,6 +1492,11 @@ func _result_card(id: String, pc: int) -> void:
 	if _gift_found != "":
 		rp.add_child(_ink(Gifts.found_text(_gift_found), 17, f_hand, C_PLUM))
 		_gift_found = ""
+	if not _photo.is_empty():
+		rp.add_child(Photos.make_note(_photo, _fs(100) / 100.0))   # "Mara sent you a photo: ...", their line, and Look at it
+		_photo = {}
+	if Pocket.has_new(save):
+		rp.add_child(_ink(Pocket.lit_text(save), 17, f_hand, C_PLUM))
 	if _kind == "night":
 		rp.add_child(_ink("Opportunity %d of %d spent. Look after their rest and their life to earn the next." % [N.nights(save, id), N.STORY_NIGHTS], 16, f_body, Color(C_INK, 0.75)))
 	if was_note_for(id):
@@ -1547,21 +1642,83 @@ func _shelf() -> void:
 		_title(), false, 16)
 	back.position = Vector2(30, 682)
 	root.add_child(back)
-	# Log pages (v1.4 features), one tidy row beside Back
-	var pages := HBoxContainer.new()
-	pages.add_theme_constant_override("separation", 10)
-	pages.position = Vector2(130, 682)
-	root.add_child(pages)
-	var pl := _label("Log pages:", 16, f_hand, C_PAPER)
-	pl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	pages.add_child(pl)
-	pages.add_child(_button("Clues", _clues, false, 16))
-	pages.add_child(_button("What they like", _gift_page, false, 16))
+	# Log pages (v1.4 and v1.5 features) beside Back: one row when it fits, else a second row above it
+	var items: Array = [_label("Log pages:", 16, f_hand, C_PAPER)]
+	items[0].autowrap_mode = TextServer.AUTOWRAP_OFF
+	items.append(_button("Notes (%d)" % Notes.kept(save).size(), _notes, false, 16))
+	items.append(_button(Calls.log_label(save), func():
+		var vp: Control = Calls.make_voicemail_page(save, {"text_scale": _fs(100) / 100.0, "reduced": _reduced()})
+		root.add_child(vp)
+		vp.closed.connect(func():
+			_save()
+			_shelf()), false, 16))
+	items.append(_button("Clues", _clues, false, 16))
+	items.append(_button("What they like", _gift_page, false, 16))
 	var cal_b := _button("Calendar", func(): root.add_child(Calendar.make_page(save)), false, 16)
 	cal_b.tooltip_text = Calendar.button_tooltip(save)
-	pages.add_child(cal_b)
-	pages.add_child(_button("Moments album (%d)" % Album.moments(save).size(), _album, false, 16))
-	pages.add_child(_button("Guest card", func(): _guest_card(false), false, 16))
+	items.append(cal_b)
+	items.append(_button("Moments album (%d)" % Album.moments(save).size(), _album, false, 16))
+	items.append(_button("Guest card", func(): _guest_card(false), false, 16))
+	var rows := _flow_rows(items, Vector2(130, 682), 1250.0, 10.0, 6.0)
+	if rows < 682.0:
+		items[0].add_theme_color_override("font_color", C_INK)   # the first row sits on the log's paper
+	scr.size.y = minf(scr.size.y, rows - 8.0 - scr.position.y)   # the memories end above the rows
+	grid.size.y = minf(grid.size.y, rows - 8.0 - grid.position.y)
+
+
+## Lays controls out left to right in rows that end at max_x, the last row's top at bottom_left.y; more rows go
+## above it. Rows are HBoxContainers named "Row0", "Row1" (top first). Returns the top of the first row.
+func _flow_rows(items: Array, bottom_left: Vector2, max_x: float, sep: float, row_gap: float) -> float:
+	for it in items:   # measured in the tree, with their fonts
+		root.add_child(it)
+	var lines := _wrap_rows(items, max_x - bottom_left.x, sep)
+	if lines.size() > 1:   # balance the rows: the narrowest width that still needs no more rows
+		var total := 0.0
+		for it in items:
+			total += (it as Control).get_combined_minimum_size().x + sep
+		var w := total / lines.size()
+		while w < max_x - bottom_left.x:
+			var try_l := _wrap_rows(items, w, sep)
+			if try_l.size() <= lines.size():
+				lines = try_l
+				break
+			w += 8.0
+	var hs: Array = []
+	for ln in lines:
+		var h := 0.0
+		for it in ln:
+			h = maxf(h, (it as Control).get_combined_minimum_size().y)
+		hs.append(h)
+	var y := bottom_left.y
+	var tops: Array = []
+	for i in range(lines.size() - 1, -1, -1):
+		tops.push_front(y)
+		if i > 0:
+			y -= float(hs[i - 1]) + row_gap
+	for i in lines.size():
+		var row := HBoxContainer.new()
+		row.name = "Row%d" % i
+		row.add_theme_constant_override("separation", int(sep))
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		row.position = Vector2(bottom_left.x, float(tops[i]))
+		root.add_child(row)
+		for it in lines[i]:
+			(it as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			it.reparent(row, false)
+	return float(tops[0])
+
+
+func _wrap_rows(items: Array, width: float, sep: float) -> Array:
+	var lines: Array = [[]]
+	var x := 0.0
+	for it in items:
+		var w: float = (it as Control).get_combined_minimum_size().x
+		if not (lines[-1] as Array).is_empty() and x + w > width:
+			lines.append([])
+			x = 0.0
+		(lines[-1] as Array).append(it)
+		x += w + sep
+	return lines
 
 
 ## Clues page (scripts/features/mysteries.gd): it draws its own log book.
@@ -1587,6 +1744,16 @@ func _album() -> void:
 	_clear()
 	_bg("res://assets/bg/galley.jpg", 0.65)
 	root.add_child(Album.make_page(save, 0, _fs(100) / 100.0))
+	var back := _button("Back", _shelf, false, 16)
+	back.position = Vector2(30, 682)
+	root.add_child(back)
+
+
+## Notes under your door (scripts/features/notes.gd): four to a spread, newest first, its own Earlier / Later.
+func _notes() -> void:
+	_clear()
+	_bg("res://assets/bg/galley.jpg", 0.65)
+	root.add_child(Notes.make_page(save, {"text_scale": _fs(100) / 100.0}))
 	var back := _button("Back", _shelf, false, 16)
 	back.position = Vector2(30, 682)
 	root.add_child(back)

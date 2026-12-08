@@ -2,6 +2,8 @@ extends SceneTree
 ## A whole shore leave through main.gd with the v1.4 features on: breakfast every morning, dates, help, rest,
 ## nights, games, gifts given and kept, calendar beats, clues, callbacks, milestones, then the last night, the shelf's
 ## log pages and a new shore leave. The save goes through JSON every evening, like the real save file.
+## v1.5: late calls (picked up or left to ring), notes under the door, the pocket slate (replies), glimpses (joined or
+## left), questions they ask, photos they send, and the shelf's Notes and Voicemails pages.
 ## Run: XDG_DATA_HOME=/tmp/xdg godot --headless --path . -s tests/leave_sim_test.gd   (exit 0 = PASS)
 const D := preload("res://scripts/data.gd")
 const N := preload("res://scripts/needs.gd")
@@ -12,6 +14,12 @@ const Mysteries := preload("res://scripts/features/mysteries.gd")
 const Calendar := preload("res://scripts/features/calendar.gd")
 const Album := preload("res://scripts/features/album.gd")
 const Diary := preload("res://scripts/warm/diary.gd")
+const Calls := preload("res://scripts/features/calls.gd")
+const Notes := preload("res://scripts/features/notes.gd")
+const Pocket := preload("res://scripts/features/pocket.gd")
+const Glimpses := preload("res://scripts/features/glimpses.gd")
+const Asks := preload("res://scripts/features/asks.gd")
+const Photos := preload("res://scripts/features/photos.gd")
 
 var main
 var f := 0
@@ -20,6 +28,7 @@ var pick := 0
 var gifts_given := 0
 var breakfasts := 0
 var kinds := {}
+var v15 := {"call_up": 0, "call_rang": 0, "note": 0, "slate": 0, "reply": 0, "glimpse_join": 0, "glimpse_left": 0}
 
 
 func ok(c: bool, what: String) -> void:
@@ -95,6 +104,75 @@ func breakfast() -> void:
 	bf._finish()
 
 
+## The night and the morning before breakfast: a late call (pick up and talk it through, or let it ring), then a note
+## under the door. Each one reopens the picker, as main.gd does.
+func morning() -> void:
+	for guard in 6:
+		var cl = live(func(c): return c.get_script() == Calls and not c._done)
+		if cl != null:
+			if (v15.call_up + v15.call_rang) % 2 == 0:
+				cl.pick_up()
+				var n := 0
+				while cl.state != "end" and n < 60:
+					n += 1
+					if cl.state in ["ask", "ask2"]:
+						cl.choose(n % 2)
+					else:
+						cl.next_line()
+				ok(cl.state == "end", "the call ends")
+				v15.call_up += 1
+			else:
+				cl.let_ring()
+				v15.call_rang += 1
+			cl._close()
+			continue
+		var nt = live(func(c): return c.get_script() == Notes and not c._done)
+		if nt != null:
+			v15.note += 1
+			nt._finish()
+			continue
+		return
+
+
+## On the date picker, before asking someone out: read the slate (answer what waits), then look at a glimpse.
+func picker_extras(ev: int) -> void:
+	var slate = null
+	for b in main.root.find_children("*", "Button", true, false):
+		if not b.is_queued_for_deletion() and String(b.tooltip_text).begins_with("Messages between evenings"):
+			slate = b
+	ok((slate != null) == Pocket.has_any(main.save), "the slate shows when something arrived (evening %d)" % ev)
+	if slate != null and ev % 3 != 2:
+		slate.emit_signal("pressed")
+		var ps = live(func(c): return c.get_script() == Pocket)
+		ok(ps != null, "the slate opens")
+		if ps != null:
+			v15.slate += 1
+			var inbox: Array = main.save.pocket_chat.inbox
+			for i in inbox.size():
+				if inbox[i].t == "dm" and int(inbox[i].get("pick", -1)) < 0:
+					ps._reply(i, i % 2)
+					v15.reply += 1
+			ps._finish()
+			ok(live(func(c): return c.get_script() == Pocket and not c.is_queued_for_deletion()) == null, "the slate closes")
+	var chips: Array = main.root.find_children("Glimpse_*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion())
+	if not chips.is_empty():
+		chips[0].emit_signal("pressed")
+		var gv = live(func(c): return c.get_script() == Glimpses and not c._done)
+		ok(gv != null, "a glimpse opens")
+		if gv != null:
+			if ev % 2 == 0:
+				gv._join()
+				var n := 0
+				while not gv._queue.is_empty() and n < 40:
+					n += 1
+					gv._next()
+				v15.glimpse_join += 1
+			else:
+				gv._leave()
+				v15.glimpse_left += 1
+			gv._finish()
+
+
 func roundtrip() -> void:
 	main.save = JSON.parse_string(JSON.stringify(main.save))
 
@@ -108,9 +186,12 @@ func _process(_d: float) -> bool:
 	for ev in LN.LEAVE_NIGHTS:
 		roundtrip()
 		main._pick_date()
+		morning()
 		ok(BF.due(main.save) == (live(func(c): return c.get_script() == BF) != null), "breakfast shows when due")
 		breakfast()
 		ok(not BF.due(main.save), "breakfast done for the day %d" % ev)
+		ok(Calls.due(main.save) == "" and Notes.morning(main.save).is_empty(), "no call or note after breakfast (day %d)" % ev)
+		picker_extras(ev)
 		var id: String = order[ev % order.size()]
 		var kind := "date"
 		if ev in [9, 17, 25]:   # look after them well enough that a night opens up (as tests/night_test.gd does)
@@ -160,6 +241,17 @@ func _process(_d: float) -> bool:
 	main._shelf()
 	main._album()
 	main._shelf()
+	for want in ["Notes (", "Voicemails ("]:
+		ok(main.root.find_children("*", "Button", true, false).any(func(b): return String(b.text).begins_with(want)), "shelf has " + want)
+	main._notes()
+	main._shelf()
+	for b in main.root.find_children("*", "Button", true, false):
+		if String(b.text).begins_with("Voicemails (") and not b.is_queued_for_deletion():
+			b.emit_signal("pressed")
+	var vp = live(func(c): return c.has_signal("closed") and c.has_method("_close"))
+	ok(vp != null, "voicemail page opens")
+	if vp != null:
+		vp._close()
 	main.root.add_child(Calendar.make_page(main.save))
 	var cal_seen: int = (main.save.get("cal_seen", []) as Array).size()
 	var clues := 0
@@ -171,10 +263,24 @@ func _process(_d: float) -> bool:
 	ok(clues >= 1, "clues found")
 	ok(Album.moments(main.save).size() >= 5, "album moments")
 	ok(int(kinds.get("night", 0)) >= 2, "nights together played")
+	var asked := 0
+	var photos := 0
+	for k in order:
+		asked += Asks.answered(main.save, k)
+		photos += (Photos.sent(main.save, k) as Array).size()
+	print("leave_sim v1.5: %s, %d questions answered, %d photos, %d notes kept, %d voicemails" % [str(v15), asked, photos, Notes.kept(main.save).size(), Calls.voicemails(main.save).size()])
+	ok(v15.call_up >= 1 and v15.call_rang >= 1, "calls picked up and left to ring")
+	ok(Calls.voicemails(main.save).size() == v15.call_rang, "a voicemail for every call left to ring")
+	ok(v15.note >= 1 and Notes.kept(main.save).size() == v15.note, "notes under the door, all kept")
+	ok(v15.slate >= 1 and v15.reply >= 1, "the slate read and answered")
+	ok(v15.glimpse_join >= 1 and v15.glimpse_left >= 1, "glimpses joined and left")
+	ok(asked >= 1, "questions answered")
+	ok(photos >= 1, "photos sent")
 	# a new shore leave starts with a welcome breakfast
 	main._new_leave_armed = true
 	main._new_leave()
 	ok(int(main.save.leaves) == 2 and int(main.save.evenings) == 0, "new shore leave")
+	morning()
 	ok(live(func(c): return c.get_script() == BF) != null, "new leave opens with breakfast")
 	breakfast()
 	print("leave_sim_test: ", "PASS" if fails == 0 else "FAIL %d" % fails)

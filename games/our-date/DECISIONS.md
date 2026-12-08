@@ -291,3 +291,51 @@ Nero (23:11 UTC): "they are all on vacation on a seaside resort, that also has h
 | `tests/warm_hub_stub.gd` | Its copy of the Bridge and Dock lines follows data.gd. |
 
 Left as they are: lines about work on holiday (Aria's shifts, Matilda's duty roster) are character, not setting; "the night shift has gone to bed" works for a harbour watch; epilogues set after the leave can fly.
+
+## v1.5 closeness: messages, calls, notes, questions, glimpses, photos
+
+Six modules in `scripts/features/` (Nero approved, 8 Dec), wired into `scripts/main.gd` (VERSION 1.5): the pocket slate (`pocket.gd`), late calls (`calls.gd`), notes under your door (`notes.gd`), they ask about you (`asks.gd`), glimpses (`glimpses.gd`) and photos they send (`photos.gd`). Words live in each `*_data.gd`; tests are `tests/<module>_test.gd`, plus `tests/leave_sim_test.gd` (a whole shore leave that now also picks up and lets ring calls, reads notes, answers the slate and joins or leaves glimpses) and `tests/bar_layout_test.gd` (the bottom bars below). The four hook notes (`hooks/*.md`, each written against 7d87027 on its own) are folded in here and in main.gd, and `hooks/` is gone.
+
+Rules for all six:
+
+- **No real clock.** Everything counts `save.leaves` and `save.evenings`; there are no timestamps, timers or polling. A message, call, note or glimpse arrives because an evening ended or a morning came, never because time passed outside the game.
+- **Nothing expires.** Unread messages wait on the slate (caps of 5 unread Pier Post evenings and 4 private threads stop new ones from starting; nothing already sent is lost). A call you let ring leaves a voicemail that keeps. Notes are all kept on their log page. A glimpse you don't open comes round again. A question you left before answering is asked again later.
+- **Nothing punishes.** Picking up a call gives closeness +3; letting it ring costs nothing. A slate reply only nudges a need up (+2 to +4, never negative). Joining a glimpse gives closeness +4 and does not use up the evening; leaving them to it is a kind line and a smile at a later breakfast. A question has no wrong answer and no hearts.
+- **Our own look.** The phone-dating-sim idea (messages, calls between evenings) is borrowed as a genre; the screens are not Mystic Messenger's. Everything is drawn in code in the Ship's Log style: a sea-glass slate with a brass rim, wax-seal dots and paper slips (dated by evening, not by time); a bedside phone with a paper name tag on the cradle and the caller's voice as a soft line in their colour; notes on each person's own paper in their own ink and hand; glimpses as small vignette cards; photos as prints that go into the Moments album.
+
+### Where they hook in main.gd
+
+| Place | Calls (in this order) |
+|---|---|
+| Preloads | `Pocket`, `Calls`, `Notes`, `Asks`, `Glimpses`, `Photos`, after `Profile`. State `_photo` (tonight's photo for the result card). |
+| `_pick_date`, the morning | After the leave-over check, in order: **late call** (`Calls.due` -> `Calls.make`; it rang the night before) -> **note under the door** (`Notes.morning` -> `Notes.make`, at most one a morning) -> **breakfast** -> the guest-card nudge -> the picker. Each screen saves and calls `_pick_date()` again on `finished`. |
+| Breakfast lines | After the crew's guest-card line: **one closeness line at most** a breakfast. Last night's caller (`Calls.breakfast_steps`, only good for that morning) wins; otherwise someone you left to a glimpse smiles (`Glimpses.breakfast_line`), and a smile that had to wait keeps for a later breakfast. |
+| `_pick_date`, the bottom bar (`_bottom_bar`) | Left to right: Back to title, the keepsake line ("In your pocket: ..."), glimpse chips (`Glimpses.make_strip`, an eye and a name each), the pocket slate button (`Pocket.button`, only once something has arrived), Postcards · Lumens. The right-hand group is placed first from the right edge; the keepsake line gets the room left and trims with an ellipsis (full text in its tooltip). The hook notes placed the slate and chips at fixed offsets, so the slate could cover the keepsake line and the chips touch it at text 1.5; `bar_layout_test` checks every pair apart at text 1.0, 1.25 and 1.5. |
+| `_glimpse(g)`, `_pocket()` | New. `Glimpses.make` over the picker; `Pocket.make` full screen. Both save and go back to `_pick_date()`. |
+| `_personal_line` | **One personal line per scene, still.** On date and night scenes a remembered answer comes first (`Asks.remember_steps`, 6+ evenings after you gave it), else a callback, else a guest-card line. Gift and ending contexts are unchanged. |
+| `_start_date` | After the personal line, on quiet evenings, epilogues and route scenes that are not a finale: `Asks.steps(save, id, evenings)` (usually `[]`; at most once every 3 evenings a person, never the evening an old answer came back). |
+| `_choose` | A choice with `{"ask", "opt"}` as its 4th element stores the answer (`Asks.answer`), not on replays. |
+| `_end_date` | After the album entries: `_photo = Photos.after_evening(save, id, act)` (so a first kiss can bring the springs photo). After `save.dates` goes up: `Pocket.after_evening(save, {id, act, place, finale, story})`. |
+| `_mini_done` | After the evening is counted: `Photos.after_evening(save, id, "game")` and `Pocket.after_evening(save, {id, "game", game})`. |
+| `_result_card` | After the gift found: the photo note (`Photos.make_note`, with "Look at it") and, when the slate lit up, `Pocket.lit_text`. |
+| `_shelf` | "Log pages:" now holds Notes (n) (`_notes`, `Notes.make_page`), Voicemails (`Calls.make_voicemail_page`, closes itself), Clues, What they like, Calendar, Moments album (n), Guest card. They flow left to right from beside Back; when they don't fit (text 1.5) they wrap into two balanced rows, the upper one on the log's paper (its label turns to ink), and the memories list ends above them. |
+| Not wired, on purpose | `_leave_date`, replays and the last night send no messages or photos (only counted evenings do). `_new_leave` needs nothing: each module reads `save.leaves`; `Callbacks.reset` already clears the slate's `pocket:<thread>` picks. |
+
+### The modules
+
+- **Pocket slate** (`pocket.gd`, save key `pocket_chat`; `save.pocket`, the night keepsake, is untouched): after every counted evening one Pier Post entry (crew banter: breakfast, a calendar beat, where you went, an ending, then 68 rotating beats) and 1-2 private threads (tonight's date about tonight, or a kind "haven't seen you" after 3+ evenings apart). 6 threads a date, 48 in all, 2-3 replies each; replies are remembered and later threads recall them. Nights are only hinted at, and only by the eight verified adults.
+- **Late calls** (`calls.gd`, key `calls`): only between an evening's end and the next breakfast, from evening 2, never two nights running, never after a night together, at most one a night. Caller: tonight's date if a milestone happened tonight, else the date you're closest to (closeness 60+) on an evening spent with someone else; hearts 2/5/8/11/14 for their 1st-5th call; never after a friends ending. Five calls a date, in order, kept across shore leaves. **Pick up: closeness +3** and their line at the next breakfast ("Say goodnight" ends early and still counts). **Let it ring: costs nothing**, a voicemail in the log.
+- **Notes under your door** (`notes.gd`, key `notes`): 64 notes, 8 a person, each once ever, set off by something that happened (birthday tomorrow, the morning after a night, a gift they loved, a game, an evening together, a clue, 12+ hearts, 5+ evenings apart). At most one every 3 mornings, except a birthday or a morning after a night.
+- **They ask about you** (`asks.gd`, key `asks`): a small question on a date (no hearts, no wrong answer); weeks later the same person brings the answer back in their own voice, as that scene's personal line. The answers live in the guest card's answers as `ask_<id>_<key>`: `Profile.set_answer` only takes the card's own 40 questions, so `Asks.answer` writes them into `save.profile.a` directly and reads them back through `Profile.answer`. The card's counts and pages (`Profile.answered`, `page_answered`) only count its own 40, so the asks never change them. Leaving a date keeps an answer already given (it's about you).
+- **Glimpses** (`glimpses.gd`, key `glimpses`): 48 vignettes (6 a date) of someone doing their own thing around the resort, 1-2 a day from day two, deterministic from the save. Join in: a short scene, closeness +4, the evening is still yours. Leave them to it: a kind line, a smile at a later breakfast. Closing with Esc before answering records nothing and the chip stays.
+- **Photos they send** (`photos.gd`, key `photos`): 32 (4 a date) after the 2nd evening with them, a help or rest evening (3rd+), the first kiss (a shoulders-up hot-springs selfie) and the 7th evening; at most one an evening, each once per shore leave. They go into the Moments album as `photo_<key>` with `res://assets/album/<id>_photo_<key>.png` when the art desk draws it (add a LICENSES row per batch), else the album's placeholder card.
+
+### Calls made while wiring (provisional, Claude)
+
+| Call | Choice |
+|---|---|
+| Morning order | Call, note, breakfast, picker: the call rang in the night, the note was there when you woke, then the crew. |
+| One line at breakfast | The call's line is only good the morning after, so it goes first; a glimpse smile waits rather than stacking two closeness lines on one breakfast. |
+| Bottom bar | Laid out from the right edge with measured widths instead of the notes' fixed offsets; the keepsake line trims rather than wraps (the cards end just above the bar). |
+| `glimpses.gd` | The deferred `grab_focus` on its buttons now checks the button is still in the tree (two quick steps in one frame used to log an error). No other module code changed. |
+| Tests | `leave_sim_test` closes the new screens (call, note, slate, glimpse) and checks they all came up in 30 evenings; new `bar_layout_test`. |
