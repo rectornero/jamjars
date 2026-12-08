@@ -387,3 +387,8 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Stories (Nero 17:26): 10 Skulled Ones vignettes unlocked by milestones (text now; art slot assets/quiet/stories/<id>.png).
 - Friends (Nero 17:36: offline codes only): gift codes reuse the 8-character trade code; a gift is 2 seeds of a kind (or 1 hybrid seed), each code opens once per garden.
 - Mulch (Nero 17:36: "by time going on, or tending the garden"): 1 Mulch per 3 hours of plot time, open or away, never capped; 1 per 5 thirsty plants watered; the Card Run, requests and garden events pay as before; Lumens at the Merch Stand.
+
+## v0.14.1 (8 Dec): merge sparkle and evolution clues (Nero 20:11)
+- Sparkle (Nero "the more you merge, the more they should be sparky, or show some other looping animations"): a merged bud shows orbiting motes at +2, a pulsing glow at +6, more motes and rising sparks at +14, a halo at +26, gold crackle from +34 (close to a Titan at +40). Colour runs lilac to gold with the bonus. Reduce motion freezes them.
+- Clues (Nero "I need clues on how close they are on evolution"): growth bar under each plant (gold, blinking and "ALMOST" past 80%); a second bar toward a Titan (+p of 40) for merged plants; giants show their ripening bar. With a plant selected, every twin pulses gold with what the merge would give ("+18", or "TITAN!"), and every fusion partner pulses lilac with the result's name (or "FUSE: ???" before it is found).
+- Fusion art hooks: assets/quiet/fusions/<id>_model.png (plot model) and <id>.png (reveal art); request list for the art desk in project files art-requests/quiet-plot-fusions-and-merges.md.

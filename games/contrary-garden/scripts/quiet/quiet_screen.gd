@@ -1275,7 +1275,10 @@ func _draw_plot() -> void:
 			for j in 6:
 				var dv := Vector2.from_angle(-PI / 2.0 + (j - 2.5) * 0.4)
 				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color("#9ec9ff", 1.0 - spl / 1.2))
+		_draw_merge_fx(base, c, q, false)
 		var gtex: Texture2D = _qtex("tiers/%s_t%d.png" % [c.species, lv]) if lv >= 3 else null
+		if gtex == null and lv < 3:
+			gtex = _fusion_model(c)
 		if gtex != null:
 			var gw := CELL * QR.foot(c) * 1.15
 			var gh := gw * gtex.get_size().y / gtex.get_size().x
@@ -1284,18 +1287,15 @@ func _draw_plot() -> void:
 			m._draw_plant(base, c, sc, 0.0 if m.reduce_motion else sw * 0.05 + sin(m.t_total * 0.9 + q.x * 1.7 + q.y) * 0.04)
 		m.cv = keep
 		m.rage = 0.0
+		_draw_merge_fx(base, c, q, true)
 		if c.look == "frost":
 			for i in 5:
 				var a: Vector2 = base + Vector2(-CELL * 0.3 + i * CELL * 0.15, -CELL * 0.7 + (i % 2) * 10)
 				draw_line(a + Vector2(-4, 0), a + Vector2(4, 0), Color(0.85, 0.95, 1.0, 0.9), 2.0)
 				draw_line(a + Vector2(0, -4), a + Vector2(0, 4), Color(0.85, 0.95, 1.0, 0.9), 2.0)
 		# a thin growth line under it: how far to the next stage
-		var nxt_g := QR.ADULT_G if QR.stage(c) == 0 else QR.FINAL_G
-		if R.to_next(c) > 0.0:
-			var r := _cell_rect(q)
-			var u := clampf(c.g / nxt_g, 0.0, 1.0)
-			draw_rect(Rect2(r.position + Vector2(8, CELL - 9), Vector2(CELL - 16, 4)), Color(INK, 0.6))
-			draw_rect(Rect2(r.position + Vector2(8, CELL - 9), Vector2((CELL - 16) * u, 4)), MINT)
+		_draw_clues(q, c)
+	_draw_twin_hints()
 
 func _draw_weather() -> void:
 	var a := Rect2(ORG, Vector2(R.size()) * CELL)
@@ -1409,7 +1409,8 @@ func _draw_card() -> void:
 			extra = "Plays in %s (%s) while they stand together. Band show watches them as they are." % [QR.band_name(fb.key), QR.band_genre(fb.key)]
 		elif QR.lvl(c) < 3 and R.twin(sel).x >= 0:
 			var tw := R.plant(R.twin(sel))
-			extra = "Merge it with the other %s (drag one onto the other): a +%d bud.%s" % [QR.form_name(c), QR.merge_plus(c, tw), " That's past +%d: a TITAN!" % QR.TITAN_AT if QR.merge_plus(c, tw) >= QR.TITAN_AT else ""]
+			var mp := QR.merge_plus(c, tw)
+			extra = ("Merge it with the other %s (drag one onto the other): +%d, past +%d, so it becomes a TITAN!" % [QR.form_name(c), mp, QR.TITAN_AT]) if mp >= QR.TITAN_AT else ("Merge it with the other %s (drag one onto the other): a +%d bud." % [QR.form_name(c), mp])
 		elif QR.lvl(c) < 5 and R.twin(sel).x >= 0:
 			extra = "An identical giant stands on the plot: once both are ripe, merge them for the next size up."
 		elif R.fuse_partner(sel).x >= 0:
@@ -2903,3 +2904,141 @@ func _draw_shouts() -> void:
 		draw_rect(br, Color(INK, a), false, 2.0)
 		draw_colored_polygon(PackedVector2Array([tip + Vector2(-6, -3), tip + Vector2(6, -3), tip + Vector2(0, 8)]), Color(BONE, 0.95 * a))
 		_t(br.position + Vector2(10, 20), txt, m.rocker, fs, Color(INK, a))
+
+
+# ------------------------------------------------------------------ merge sparkle and evolution clues (Nero 20:11)
+
+## The more a plant carries from merges, the more it shines: motes at +2, a glow at +6, rising sparks at
+## +14, a halo at +26, and gold lightning once it's close to a Titan (+34). Giants keep their own fx.
+## behind = drawn under the plant (glows), else over it (motes and sparks).
+func _draw_merge_fx(base: Vector2, c: Dictionary, q: Vector2i, front: bool) -> void:
+	var p := int(c.get("plus", 0))
+	if p < 2 or QR.lvl(c) >= 3:
+		return
+	var t: float = 0.0 if m.reduce_motion else m.t_total
+	var ph := float(q.x * 1.3 + q.y * 2.1)
+	var u := clampf(float(p) / QR.TITAN_AT, 0.0, 1.0)
+	var col: Color = LILAC.lerp(Color("#ffd36a"), u)
+	var mid := base + Vector2(0, -CELL * 0.42)
+	if not front:
+		if p >= 6:
+			var pulse := 0.5 + 0.5 * sin(t * 2.2 + ph)
+			for i in 3:
+				draw_circle(mid, CELL * (0.30 + 0.08 * i + 0.04 * pulse), Color(col, (0.07 + 0.08 * u) * (1.0 - i * 0.25)))
+			draw_colored_polygon(_oval(base + Vector2(0, -2), CELL * 0.36, CELL * 0.1), Color(col, 0.25 + 0.2 * pulse))
+		if p >= 26:
+			var hr := CELL * (0.48 + 0.03 * sin(t * 3.0 + ph))
+			draw_arc(mid, hr, 0, TAU, 40, Color(col, 0.55), 2.0)
+			draw_arc(mid, hr + 5.0, t * 1.5, t * 1.5 + PI * 0.6, 14, Color(Color("#ffd36a"), 0.8), 2.0)
+		return
+	# orbiting motes: more of them as the bonus grows
+	var n := 3 if p < 6 else (6 if p < 14 else 9)
+	for i in n:
+		var a := t * (1.2 + 0.1 * i) + i * TAU / n + ph
+		var off := Vector2(cos(a) * CELL * 0.38, sin(a) * CELL * 0.14 - CELL * 0.05 * sin(a * 0.5))
+		var tw := 0.6 + 0.4 * sin(t * 6.0 + i)
+		_sparkle(mid + off, 3.0 + 2.0 * u, Color(col, tw))
+	# rising sparks
+	if p >= 14:
+		for i in 4:
+			var k := fmod(t * 0.7 + i * 0.25 + ph * 0.1, 1.0)
+			var sp := base + Vector2(sin(i * 2.4 + ph) * CELL * 0.3, -CELL * (0.1 + 0.9 * k))
+			draw_circle(sp, 2.5 * (1.0 - k) + 1.0, Color(Color("#ffd36a"), 1.0 - k))
+	# close to a Titan: gold crackle
+	if p >= 34 and int(t * 3.0 + ph) % 3 == 0:
+		var z0 := mid + Vector2(-CELL * 0.3, -CELL * 0.35)
+		var pts := PackedVector2Array([z0])
+		for j in 5:
+			pts.append(z0 + Vector2(CELL * 0.12 * (j + 1), (CELL * 0.08) * (1 if j % 2 == 0 else -1)))
+		draw_polyline(pts, Color("#ffd36a", 0.9), 2.0)
+
+func _sparkle(c: Vector2, r: float, col: Color) -> void:
+	draw_line(c + Vector2(-r, 0), c + Vector2(r, 0), col, 1.5)
+	draw_line(c + Vector2(0, -r), c + Vector2(0, r), col, 1.5)
+	draw_circle(c, r * 0.35, col)
+
+## Under each plant: the growth bar to its next stage (gold and blinking when nearly there), and for
+## merged plants a second bar toward a Titan, with "+p/40".
+func _draw_clues(q: Vector2i, c: Dictionary) -> void:
+	var r := _cell_rect(q)
+	var x0 := r.position.x + 8
+	var w := CELL - 16
+	if QR.lvl(c) < 3:
+		var nx := R.to_next(c)
+		if nx > 0.0:
+			var u := 0.0
+			if QR.stage(c) == 0:
+				u = clampf(c.g / QR.ADULT_G, 0.0, 1.0)
+			else:
+				u = clampf((c.g - QR.ADULT_G) / (QR.FINAL_G - QR.ADULT_G), 0.0, 1.0)
+			var near := u >= 0.8
+			var bc: Color = Color("#ffd36a") if near else MINT
+			if near and not m.reduce_motion:
+				bc = Color(bc, 0.6 + 0.4 * sin(m.t_total * 6.0))
+			draw_rect(Rect2(x0, r.position.y + CELL - 10, w, 5), Color(INK, 0.65))
+			draw_rect(Rect2(x0, r.position.y + CELL - 10, w * u, 5), bc)
+			if near:
+				_t(Vector2(r.get_center().x, r.position.y + CELL - 13), "ALMOST", m.rocker, 11, Color("#ffd36a"), true)
+		var p := int(c.get("plus", 0))
+		if p > 0:
+			var v := clampf(float(p) / QR.TITAN_AT, 0.0, 1.0)
+			draw_rect(Rect2(x0, r.position.y + CELL - 4, w, 3), Color(INK, 0.65))
+			draw_rect(Rect2(x0, r.position.y + CELL - 4, w * v, 3), LILAC.lerp(Color("#ffd36a"), v))
+			for k in [0.25, 0.5, 0.75]:
+				draw_rect(Rect2(x0 + w * k, r.position.y + CELL - 4, 1, 3), Color(INK, 0.8))
+	else:
+		# giants: ripening toward their next merge
+		if QR.lvl(c) < 5:
+			var need: float = QR.RIPE_G.get(QR.lvl(c), 1.0)
+			var v2 := clampf(float(c.get("rg", 0.0)) / need, 0.0, 1.0)
+			var fr := _foot_rect(q)
+			draw_rect(Rect2(fr.position.x + 8, fr.end.y - 6, fr.size.x - 16, 4), Color(INK, 0.65))
+			draw_rect(Rect2(fr.position.x + 8, fr.end.y - 6, (fr.size.x - 16) * v2, 4), Color("#ffd36a"))
+
+## When a plant is selected: its twins pulse gold with what a merge would give (a crown when it makes
+## a Titan), and fusion partners pulse lilac with what they'd make (or ??? before it's discovered).
+func _draw_twin_hints() -> void:
+	if sel.x < 0 or not R.inside(sel):
+		return
+	var c := R.plant(sel)
+	if c.is_empty():
+		return
+	var pulse := 1.0 if m.reduce_motion else 0.55 + 0.45 * sin(m.t_total * 4.0)
+	for q in R.squares():
+		if q == sel or R.at(q).has("under"):
+			continue
+		var o := R.plant(q)
+		if o.is_empty():
+			continue
+		var fr := _foot_rect(q)
+		var cm := R.can_merge(sel, q)
+		if cm in ["ok", "ripen", "room"]:
+			draw_rect(fr.grow(-3), Color("#ffd36a", pulse), false, 3.0)
+			var lab := "MERGE"
+			if QR.lvl(c) < 3:
+				var tot := QR.merge_plus(c, o)
+				lab = "TITAN!" if tot >= QR.TITAN_AT else "+%d" % tot
+			elif cm == "ripen":
+				lab = "RIPENING"
+			_tag(Vector2(fr.get_center().x, fr.get_center().y + 6), lab, Color("#ffd36a"))
+		elif R.can_fuse(sel, q) == "ok":
+			draw_rect(fr.grow(-3), Color(LILAC, pulse), false, 3.0)
+			var id := QR.fuse_result(c, o)
+			_tag(Vector2(fr.get_center().x, fr.get_center().y + 6), QR.fusion_name(id) if R.fusions_found.has(id) else "FUSE: ???", LILAC)
+
+func _tag(at: Vector2, s: String, col: Color) -> void:
+	var fs := 12
+	var tw: float = m.rocker.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
+	var br := Rect2(at.x - tw / 2.0, at.y - 10, tw, 18)
+	draw_rect(br, Color(INK, 0.9))
+	draw_rect(br, col, false, 1.5)
+	_t(br.position + Vector2(5, 13), s, m.rocker, fs, col)
+
+## A fusion's own painted model (art desk: assets/quiet/fusions/<id>_model.png), or null.
+func _fusion_model(c: Dictionary) -> Texture2D:
+	var id := ""
+	if c.has("fusion"):
+		id = str(c.fusion)
+	elif c.get("graft", "") != "":
+		id = c.species + "_" + c.graft
+	return _qtex("fusions/%s_model.png" % id) if id != "" else null
