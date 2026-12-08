@@ -86,6 +86,12 @@ const LAYOUT := {
 		"needs": {"rest": Rect2(110, 170, 90, 190), "intimacy": Rect2(250, 200, 230, 70)},
 	},
 }
+## A painting can place things a little differently from LAYOUT: its own boxes (1280 x 720 frame), used only while
+## that painting exists. Keys: a prop/option/need key ("lamp", "keep", "bed", "night", "door", ...), "diary", "item".
+const FIT := {
+	"aria_rest": {"lamp": Rect2(60, 78, 150, 262), "keep": Rect2(476, 152, 132, 66), "night": Rect2(1084, 22, 182, 540),
+		"diary": Rect2(446, 388, 104, 40), "item": Rect2(980, 180, 88, 154)},
+}
 const EXIT_LEFT := Rect2(6, 240, 70, 300)
 const EXIT_RIGHT := Rect2(1204, 240, 70, 300)
 
@@ -111,6 +117,26 @@ static func exits(scene: String) -> Array:
 	if i >= 0 and i < ORDER.size() - 1:
 		out.append({"scene": ORDER[i + 1], "rect": EXIT_RIGHT, "side": 1})
 	return out
+
+
+## The layout of one person's place: LAYOUT, with the painting's own boxes when it has them.
+static func layout_of(id: String, scene: String, painted: bool) -> Dictionary:
+	var lay: Dictionary = LAYOUT[scene]
+	var fit: Dictionary = FIT.get("%s_%s" % [id, scene], {})
+	if not painted or fit.is_empty():
+		return lay
+	lay = lay.duplicate(true)
+	for k in fit:
+		var r: Rect2 = fit[k]
+		if k == "diary" or k == "item" or k == "toy":
+			lay[k] = r
+		for pr in lay.get("props", []) + lay.get("front", []):
+			if pr[0] == k:
+				pr[1] = r
+		for part in ["options", "needs", "night_open"]:
+			if (lay.get(part, {}) as Dictionary).has(k):
+				lay[part][k] = r
+	return lay
 
 
 static func painting(id: String, scene: String) -> String:
