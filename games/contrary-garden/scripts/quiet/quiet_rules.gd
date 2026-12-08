@@ -13,11 +13,12 @@ const MAXW := 7
 const MAXH := 8
 ## Plot sizes by extension tier, and the Mulch each extension costs.
 const SIZES := [Vector2i(4, 4), Vector2i(5, 5), Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 8)]
-const EXT_COST := [0, 12, 30, 60, 100]
+const EXT_COST := [0, 20, 60, 150, 300]
 ## Growth points (1 a minute at the base rate) to grow up and to reach the final form.
 const ADULT_G := 12.0
 const FINAL_G := 60.0
-const POLLEN_G := 20.0         # a flower's growth points per hybrid seed
+const POLLEN_G := 180.0        # a flower's growth points per hybrid seed (about 3 hours)
+const POUCH_MAX := 5           # hybrid seeds kept of one kind; past that the flower just rests
 const TYPE_TILE := {"pit": "gravel", "doom": "moss", "grim": "fog", "epic": "stage"}
 const TILE_NAME := {"gravel": "Mosh gravel", "moss": "Doom moss", "fog": "Grim fog", "stage": "Epic stage", "soil": "Soil", "pond": "Pond"}
 const TILE_HELP := {
@@ -396,7 +397,7 @@ func _reached(q: Vector2i, c: Dictionary, kind: String, tl: Dictionary) -> void:
 ## A flower in bloom between two different grown plant species slowly seeds their hybrid.
 func _pollinate(q: Vector2i, c: Dictionary, g: float) -> void:
 	var pair := cross_pair(q)
-	if pair.is_empty():
+	if pair.is_empty() or pouch.get(D.cross_key(pair[0], pair[1]), 0) >= POUCH_MAX:
 		return
 	c.pollen += g
 	if c.pollen >= POLLEN_G:

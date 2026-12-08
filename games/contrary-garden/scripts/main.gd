@@ -825,7 +825,7 @@ func _layout_title() -> void:
 		kids[i].custom_minimum_size = Vector2(308, 74 if i < 2 else 62) if portrait else big[mini(i, big.size() - 1)]
 	title_grid.size = Vector2.ZERO
 	if gentle_check != null:
-		gentle_check.position = Vector2(48, 1060) if portrait else Vector2(60, 656)
+		gentle_check.position = Vector2(392, 996) if portrait else Vector2(60, 656)
 
 func _build_title() -> void:
 	title_root = Control.new()
@@ -966,8 +966,6 @@ func _draw_title_bg() -> void:
 			var nxt := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[(idx + 1) % D.SPECIES_ORDER.size()])
 			if nxt != null:
 				c.draw_texture_rect(nxt, r, false, Color(1, 1, 1, fade))
-	if not portrait:
-		c.draw_string(rocker, Vector2(420, 670), "T: the Shed's games · W: the Wardrobe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
 	# v0.8: your grandest known form of each plant, rocking on the soil (silhouettes until met)
 	var keep_cv = cv
 	cv = c

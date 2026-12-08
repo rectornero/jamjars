@@ -337,3 +337,17 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Armoury, Grimgor's Back-Room Wardrobe, the Merch Stand and the Perfect Plant have portrait layouts, so main._want_portrait() is now simply "on a phone" (PC stays landscape; `-- --portrait` tests it).
 - Merch Stand: the shared kit panel (jj_gacha_panel.gd) gained `portrait` + set_portrait(): rail across the top, stage in the middle, the Fence below in 6 columns; the pull ceremony follows the stage. Same file copied to kit/ so the template stays in step (the game's jj_lumens_stub web fix is not in kit/ yet, so don't run sync_kit.py over the game).
 - Phones have no hover: a tap on an Armoury crate buys it, a tap on a Wardrobe skin tries it on and wears it if it's yours.
+
+## v0.11.0 (8 Dec): The Quiet Plot (Nero 13:16-13:24)
+- New mode on the title, beside the Card Run: a slow real-time garden. Rules in scripts/quiet/quiet_rules.gd, screen quiet_screen.gd. Growth points: 1 a minute at full speed, adult at 12, final at 60; dry (no pond within one step, no rain, no watering) = half speed. Plants keep growing while you're away; nothing dies, wilts or is lost (long absences tick in coarser steps).
+- Plant bands (2+ grown, same type, touching) repaint the ground: Pit gravel (+25% to neighbours), Doom moss (holds water), Grim fog (weather marks twice as often), Epic stage (double song pay; an Epic band shares water). Bands +50% growth.
+- Songs while the screen is open, every 22-48 s: band (likelier) or solo; pay 1-6 Mulch. Weather turns every 4-7 min while open: rain waters all; frost/blood moon may leave a cosmetic look; thunder/blood moon may turn a final form wild (W).
+- Breeding: a blooming flower touching two different grown plants seeds their hybrid every ~3 hours (max 5 of one kind in the pouch). Plain seeds are free and endless.
+- Extensions 4x4 -> 5x5 -> 6x6 -> 6x7 -> 7x8 for 20/60/150/300 Mulch; one more pond each.
+- Requests over the fence (Hay Day order board / Stardew help-wanted, without timers): up to 3 wait, a new one every 6 min of real time while fewer wait, never expire, "Set aside" is free.
+- FLOWER BANDS (Nero 13:21-13:23): blooming flowers touching in a pattern = shape (duo; line/corner; line/square/bent) + how many of each flower = 295 bands. First time: they slide together, flash, full-screen band card (code-drawn from the painted models for now), then the joined small version (shared stage + name plate) stays on the plot. Band Book lists all 295; one hint opens per Merch Stand pull and per achievement (14 plain milestones, no dates or streaks).
+- Dev tools (Nero 13:24): Dev button / F9 in the Quiet Plot: skip 10 min, 1 h, 6 h, 1 day, 1 week; next weather; sing now; +50 Mulch; new request; reset plot.
+- Left out on purpose (studio rule): timed shop restocks, events you can miss, paid speed-ups, friend-gated expansion permits, crops that die at season's end, energy.
+- Title: the Shed now has a button (it only had the T key).
+- Kit: jj_gacha_panel tween lambdas hold weak refs (the monkey test caught "Lambda capture freed" when leaving mid-ceremony).
+- Tests: tests/quiet_test.gd (rules), tests/quiet_sim.gd (two weeks of a casual bot), tests/monkey_test.gd (random input on 13 screens, both orientations).

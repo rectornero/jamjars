@@ -65,14 +65,14 @@ func _initialize() -> void:
 	H.sow(Vector2i(1, 1), "ballad_iris")
 	H.sow(Vector2i(0, 1), "daisy")
 	H.sow(Vector2i(2, 1), "fern")
-	H.tick(3 * 3600.0, false)
+	H.tick(6 * 3600.0, false)
 	ok(H.pouch.get("daisy+fern", 0) >= 1, "flower bred daisy+fern: %s" % str(H.pouch))
 	ok(H.sow(Vector2i(3, 3), "daisy+fern"), "sow a hybrid seed")
 	ok(H.dig(Vector2i(3, 3)) and H.pouch.has("daisy+fern"), "lifting a hybrid returns its seed")
 	# ponds and extensions
 	ok(H.toggle_pond(Vector2i(3, 0)) == "limit", "pond limit at tier 0")
 	ok(H.extend(5) == -1, "can't extend without Mulch")
-	ok(H.extend(12) == 12 and H.size() == Vector2i(5, 5), "extend to 5x5")
+	ok(H.extend(20) == 20 and H.size() == Vector2i(5, 5), "extend to 5x5")
 	ok(H.toggle_pond(Vector2i(4, 4)) == "dug", "a second pond after extending")
 	# requests never expire; toss is free
 	var Q = QR.new()
