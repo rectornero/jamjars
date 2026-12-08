@@ -1,6 +1,6 @@
 extends Control
 ## One thing you can choose on the evening page, drawn as an object from that person's life:
-## chalk on Clem's board, a bread tag in Delia's bakery, a scorched page in Charlotte's spell room,
+## chalk on Clem's board, a tag on Delia's dock garden, a scorched page in Charlotte's spell room,
 ## a strip of wrap tape on Mara's training deck. Mouse, keyboard and number keys all work.
 ## Owner: the warm UI thread.
 

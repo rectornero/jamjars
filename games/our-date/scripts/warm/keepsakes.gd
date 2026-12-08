@@ -50,44 +50,44 @@ const ITEMS := {
 			["n", "She sings it very low, eyes on the stone. It's a song about someone waiting at a harbour wall, and it ends before she wants it to."]]},
 	},
 	"clem": {
-		"life": {"name": "The joke board, wiped clean", "steps": [
-			["n", "Behind the counter hangs a slate wiped so clean it shines, with a faint ghost of chalk underneath."],
-			["s", "neutral", "That's the jokes I never used. You write them, you look at them, you wipe them. Some jokes are better as a ghost."],
-			["s", "bright", "My mum had forty-one jokes and one of them was about a goose. You've heard it. Everyone's heard it. It's the inn's oldest resident."],
-			["y", "What's on the ghost board?"],
-			["s", "flustered", "Things I'd say if I didn't say them as jokes. Wiped. All of them. ...Mostly. Squint and you'll see one with your name on it. Don't squint."]]},
-		"together": {"name": "A little slate: HERS and YOURS", "steps": [
-			["n", "A pocket slate hangs by the bar door, chalk on a string, with two columns: HERS and YOURS."],
-			["s", "bright", "Marks for every laugh. Mine for yours, yours for mine. It's the fairest scoreboard in the Constellation."],
-			["s", "neutral", "At home it was just one column. Me, scoring everyone else. Nobody scores the innkeeper. Innkeepers are furniture with opinions."],
-			["y", "Who's winning?"],
-			["s", "flustered", "Neither. It's the first board I've ever kept where I don't care who wins. Very bad for business. Give me the chalk back."]]},
-		"rest": {"name": "The eleven-colour quilt", "steps": [
-			["n", "A quilt in eleven colours is folded over the back of the booth, a packet of letters tucked into the fold."],
-			["s", "neutral", "Every winter at The Long Sit, someone left something behind. A scarf, a coat, a sleeve. I sewed them in. Eleven winters, eleven colours."],
-			["s", "bright", "The letters are from Hedda. She's minding the inn. Every one says 'don't worry about the inn, dear' and then four pages about the inn."],
-			["y", "Do you miss it?"],
-			["s", "neutral", "Twenty-three years in one building. I miss the chairs. ...I don't miss being the only one who stays up to put them on the tables."]]},
+		"life": {"name": "The first letters down the board", "steps": [
+			["n", "On the specials board behind the bar, the first letters of each line run down the left side. Tonight they spell nothing at all: T, B, S, F, O."],
+			["s", "neutral", "Old habit. For three years those first letters spelled a report. Who drank with whom, which ship came in late. Somebody read the menu very carefully every week."],
+			["s", "bright", "Now it spells whatever the specials start with. TBSFO. It's gibberish. It's the most beautiful gibberish I've ever written."],
+			["y", "Did anyone ever notice?"],
+			["s", "flustered", "One person. Laura. She ordered the soup, frowned at the board, and never said a word. She still frowns the same way. I owe her a drink forever."]]},
+		"together": {"name": "A coaster with the sun crossed out", "steps": [
+			["n", "Under her mug on the terrace rail is a coaster with a little sun drawn on it in ink, crossed out twice."],
+			["s", "neutral", "Their sign. They gave me a silver pin with that sun on it. I don't wear it now. The coaster's for practice."],
+			["y", "Practice at what?"],
+			["s", "bright", "Crossing it out. First time my hand shook. Second time I gave it a moustache. Third time I'm going to put my drink on it and forget it's there."],
+			["s", "flustered", "That's how you put something down. You stop noticing you put it down. ...Stop watching me notice."]]},
+		"rest": {"name": "The curtain quilt", "steps": [
+			["n", "Folded on the bench is a patchwork quilt sewn from heavy old curtains, deep red and plum, a dozen colours."],
+			["s", "neutral", "The back rooms' curtains. They changed them every winter, because curtains hear things. I kept the old ones. Somebody had to."],
+			["s", "bright", "I sewed them together on slow nights. Every square heard a secret. Now they keep each other warm and nobody's listening."],
+			["y", "And the report you never sent?"],
+			["s", "flustered", "...In the lining, where nobody can read it. One day I'll use it to light the stove in my own bar. Little sign over the door. Good end for a report."]]},
 	},
 	"delia": {
-		"life": {"name": "Rosa's recipe tin", "steps": [
-			["n", "Rosa's recipe tin sits on the resort kitchen's floured table, lid open. Every card has two handwritings on it, arguing in the margins."],
-			["s", "bright", "That's Rosa: LESS SUGAR. That's me underneath: MORE. That's Rosa again: NO. We kept that up for twelve years."],
-			["y", "What did Rosa's mistakes taste like?"],
-			["s", "neutral", "...Nobody's ever asked me that. Burnt caraway. A plum cake she forgot to sugar. She sold it anyway as 'the honest cake'. It sold out."],
-			["s", "flustered", "I still make the honest cake on her birthday. Don't tell anyone it's on purpose."]]},
-		"together": {"name": "The wheat pin on its saucer", "steps": [
-			["n", "A small brass pin shaped like an ear of wheat rests on a saucer by the kitchen door."],
-			["s", "neutral", "The baker's guild gives you one when you take over a bakery. Rosa pinned it on me herself. I was nineteen and covered in flour."],
-			["s", "neutral", "I don't wear it on holiday. Here I'm not the baker of the Half-Batch. I'm just Delia, up at four to make the whole crew's breakfast, for no reason."],
-			["y", "Who pins it on, when you go home?"],
-			["s", "flustered", "...I hadn't thought. You could. If you wanted. If your hands are clean. Bakers are very particular about hands."]]},
-		"rest": {"name": "Rosa's apron", "steps": [
-			["n", "An apron hangs on the hook by the stairs, a little too long, the hem soft with years."],
-			["s", "neutral", "It's Rosa's. It comes down past my knees. I kept meaning to take it up."],
-			["s", "bright", "Then one day I noticed I'd stopped meaning to. It fits the way she fitted the bakery. A bit big. Room to grow into."],
-			["y", "It suits you."],
-			["s", "flustered", "It's an apron. ...Thank you. Rosa would have said it suits the flour. She'd have meant me."]]},
+		"life": {"name": "The velvet case of nine forks", "steps": [
+			["n", "On the potting bench lies a velvet case: nine forks in nine slots, and one slot worn deeper than the rest."],
+			["s", "bright", "Nine. Just in case. In case of what, Mara asked. In case something goes flat, I said. She said it's a holiday. Things are allowed to go flat on holiday."],
+			["y", "Why is one slot worn deeper?"],
+			["s", "neutral", "That one's a low E. My father's travelling fork, not the hall's. He said a fork in your pocket is a friend who only knows one word."],
+			["s", "flustered", "I haven't struck it since. I take it out and hold it, and I put it back. Don't tell the apprentices. They think I'm very sensible."]]},
+		"together": {"name": "The apprentices' list", "steps": [
+			["n", "A thick fold of paper sits on the fountain rim under a stone: fourteen pages, both sides, in six different hands."],
+			["s", "bright", "The apprentices' list, for the holiday. Page one: rest. Page two: rest, underlined. Page nine is a drawing of me asleep. Very unflattering. Very accurate."],
+			["y", "What's on page fourteen?"],
+			["s", "neutral", "...'Let somebody else listen for a while.' Signed by all six. I read that one at night."],
+			["s", "flustered", "I've been trying. You're the somebody. I hadn't told you that. Now I have."]]},
+		"rest": {"name": "The little brass fork", "steps": [
+			["n", "A little brass fork hangs on a ribbon by her bunk and turns slowly in the draught from the window."],
+			["s", "neutral", "I tuned it to the Contrary's hum before we came ashore. A quarter-tone flat, the way she runs."],
+			["s", "bright", "When I can't sleep in a strange room, I strike it, and it's the ship, and I'm home. That's silly. It's a very good silly."],
+			["n", "She strikes it on her knee and holds it by your ear: a low, slightly wrong note, like a cat purring in another room."],
+			["s", "flustered", "That's home. ...You're in it now. You were in it before I tuned it. I just hadn't noticed."]]},
 	},
 	"charlotte": {
 		"life": {"name": "The scorched page", "steps": [

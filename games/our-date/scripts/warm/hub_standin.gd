@@ -212,7 +212,7 @@ static func draw(ci: CanvasItem, feet: Vector2, h: float, s: Dictionary, breath 
 			fill(ci, smooth(cap, true, 5), tone, "beret")
 			ci.draw_line(bt * (Vector2(0.004, -0.034) * h), bt * (Vector2(0.01, -0.048) * h), tone, 0.006 * h, true)
 			ci.draw_polyline(smooth([bt * (Vector2(-0.062, 0.012) * h), bt * (Vector2(0.0, 0.02) * h), bt * (Vector2(0.066, 0.01) * h)], false, 4), Color(accent, accent.a * 0.75), 0.005 * h, true)
-		"pinned":     # pinned up for work, one loose strand, a wheat-ear pin
+		"pinned":     # pinned up for work, one loose strand, a small brass pin
 			_poly(ci, hf, [Vector2(0.0, 1.008), Vector2(0.036, 1.0), Vector2(0.052, 0.968), Vector2(0.052, 0.936), Vector2(0.046, 0.918), Vector2(0.0, 0.95)], tone, true, 6, "hair pinned")
 			var bun: Vector2 = hf * Vector2(-side * 0.032, 0.994)
 			fill(ci, smooth([bun + Vector2(-0.034, 0.004) * h, bun + Vector2(-0.024, -0.024) * h, bun + Vector2(0.002, -0.034) * h, bun + Vector2(0.03, -0.02) * h, bun + Vector2(0.034, 0.008) * h, bun + Vector2(0.0, 0.024) * h], true, 5), tone, "pinned bun")

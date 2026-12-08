@@ -289,7 +289,7 @@ const PAINTED_HOOK := Vector2(0.5, 0.165)
 var _art: Dictionary = {}
 const BIT_COL := {"paper": Color("#f3ead6"), "feather": Color("#ffffff"), "chalk": Color("#f4f1ea"), "flour": Color("#fbf6ec"),
 	"smoke": Color("#cfc6d6"), "sparks": Color("#ffb347"), "sand": Color("#e8c98a"), "steam": Color("#ffffff"),
-	"spray": Color("#cfe8f4"), "shavings": Color("#d9a866")}
+	"spray": Color("#cfe8f4"), "shavings": Color("#d9a866"), "notes": Color("#f2c86a")}
 
 
 ## How full tonight is, from the game's own save: closeness counts most, then their rest and own life, then intimacy.
@@ -474,7 +474,7 @@ func _puff(n: int) -> void:
 	if kind != "" and not reduced:
 		for i in maxi(1, n / 2):
 			var o := _opening()
-			var up := -40.0 if kind in ["smoke", "steam", "sparks"] else 20.0
+			var up := -40.0 if kind in ["smoke", "steam", "sparks", "notes"] else 20.0
 			_bits.append({"p": o[0], "v": o[1] + Vector2(0, up), "age": 0.0, "life": _rng.randf_range(0.9, 1.8),
 				"s": _rng.randf_range(3, 8) * (2.4 if kind in ["smoke", "steam"] else 1.0), "r": _rng.randf_range(0, TAU), "k": kind})
 
@@ -823,5 +823,11 @@ func _draw_bit(b: Dictionary) -> void:
 			draw_arc(p, b.s, b.r, b.r + 3.0, 8, Color(c, a), 2.0)
 		"chalk":
 			draw_rect(Rect2(p, Vector2(3, 3)), Color(c, a))
+		"notes":    # a little music note: Delia's chimes and forks
+			draw_set_transform(p, sin(b.r + b.age * 3.0) * 0.25, Vector2.ONE)
+			draw_circle(Vector2.ZERO, 3.6, Color(c, a))
+			draw_line(Vector2(3.2, 0), Vector2(3.2, -13), Color(c, a), 1.6)
+			draw_line(Vector2(3.2, -13), Vector2(8, -9), Color(c, a), 1.6)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		_:
 			draw_circle(p, b.s * 0.5, Color(c, 0.8 * a))

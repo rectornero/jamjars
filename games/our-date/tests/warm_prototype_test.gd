@@ -146,7 +146,7 @@ func _process(_d: float) -> bool:
 			if hub == null:
 				return _done()
 			var it := _opt(hub, "item")
-			check(it != null and it.title == Keep.item("clem", "life").name, "clem: the joke board is there to ask about")
+			check(it != null and it.title == Keep.item("clem", "life").name, "clem: the first letters on the board are there to ask about")
 			it.choose()
 			var tc: Node = _child(hub, Talk)
 			check(tc != null, "clem: the talk opens")

@@ -1,31 +1,36 @@
 extends "res://scripts/warm/hub_room.gd"
-## Delia's table, before the first batch. Everything in a bakery wears a tag, so the evening hangs on
-## bread tags: five loaves for the places you could go, the plait in front of her, the tins, the oven.
-## From Starchasers: the Half-Batch Bakery, Rosa's table and apron, "Over, under, breathe", the end crust,
-## morning rolls with a star pressed in, the lamp she lit and moved three times.
+## Delia, warden-conductor of Sonnet's resonance hall, on holiday with the crew after the tour (Our Place canon,
+## scripts/extra/delia.gd, v1.7). Her three places come from scenes.gd (the dock garden at dawn, the fountain court,
+## her room by the sea wall); this file gives them her lines, palette, toy line and stand-in.
+## Her own needs: the forks (something to keep in tune) and the Gardens (somewhere green that listens back).
+## The drawing below is her earlier room (a table with tags). It is no longer shown, because every person now
+## opens in their three places; it stays only as a fallback for a save that lacks scenes.
 
 const TABLE_Y := 520.0
 const EDGE_Y := 604.0
 const LOAF_X := [690.0, 815.0, 940.0, 1065.0, 1190.0, 590.0]
 
 var _sway := 9.0
+var _touches := 0
 
 
 func look() -> Dictionary:
 	return {
-		"title": "Delia's table, before the first batch",
+		"title": "Delia's dock garden, at dawn",
 		"style": "tag", "font": "title", "size": 16, "small": 10,
-		"own": [["batch", "loaves", "bread"], ["table", "plait", "rosa"]],
+		"own": [["forks", "fork", "tune"], ["gardens", "garden", "chime"]],
 		"heart": Vector2(34, 618),
-		"pal": {"note": "#8a3b22", "wall_top": "#242b3b", "wall": "#161a25", "wood": "#7c6753", "wood_dark": "#43362b", "flour": "#ece5d6", "brick": "#6a4435",
-			"brick_dark": "#3a251e", "light": "#f0934a", "paper": "#caa878", "ink": "#3a2a20", "dim": "#8e8272", "shadow": "#10131b",
-			"accent": "#8a4a22", "wheat": "#d9b25a", "sky": "#2a3d63", "crust": "#a8733f", "dough": "#e3c9a0", "card": "#12141b", "card_ink": "#efe6d6"},
+		"pal": {"note": "#8a3b22", "wall_top": "#2a3a52", "wall": "#1a2433", "wood": "#7c6753", "wood_dark": "#43362b", "flour": "#e6ecdf", "brick": "#55654c",
+			"brick_dark": "#2f3a2b", "light": "#f2b45a", "paper": "#caa878", "ink": "#3a2a20", "dim": "#8e8a7a", "shadow": "#10131b",
+			"accent": "#b08a3a", "wheat": "#c9a24a", "sky": "#4a6a8f", "crust": "#a8733f", "dough": "#e3c9a0", "card": "#12141b", "card_ink": "#efe6d6"},
 		"lines": {
-			"hello": ["Mind the flour. It gets everywhere.", "Thanks for sitting. People don't sit with bakers.", "I put one by for you. The end crust is for people you like."],
-			"open": "I lit the lamp upstairs. Then I moved it three times.",
-			"closed": "Not tonight. I'm up at four. Sit with me while it proves?",
-			"caught": ["Is there flour in my eyebrows? There's always flour in my eyebrows.", "Don't watch my hands. ...You can watch my hands.", "I was counting loaves. I've lost count. Your fault."],
-			"still": "Over, under, breathe. ...You're breathing with me. Don't stop.",
+			"hello": ["Good morning. I said it to the sea first. You're second. Second is very high.", "Sit. Mind the pots. That one's in A.",
+				"You came out before the round. ...There's no round. I keep forgetting. Sit anyway."],
+			"open": "I checked my door twice tonight. Both times I left it open.",
+			"closed": "Not tonight. I'm still listening to the hull. Sit with me until it stops?",
+			"caught": ["You're watching my hands. Everyone watches my hands. ...You can.", "Is something flat? You've got the face people make when something's flat.",
+				"I was counting chimes. I've lost count. Your fault."],
+			"still": "Strike, listen, let it ring. ...You're doing it. You're listening.",
 		},
 	}
 
@@ -59,7 +64,9 @@ func toy_rect() -> Rect2:
 
 func touch(_at: Vector2) -> String:
 	_sway = 0.0
-	return "That's Rosa's apron. I wear mine. Hers keeps the hook warm."
+	_touches += 1
+	return ["That one's a little sharp. On purpose. You'll know which.", "Don't fix it. I know. I want to. Don't let me.",
+		"Every chime on this dock is tuned to the ship. The ship's a quarter-tone flat. So is the dock. So am I, a bit."][(_touches - 1) % 3]
 
 
 func _process(delta: float) -> void:
@@ -205,7 +212,7 @@ func paint_front(ci: CanvasItem) -> void:
 
 func paint_person(ci: CanvasItem, feet: Vector2, h: float, breath: float, lean: float) -> void:
 	silhouette(ci, feet, h, {"tone": Color("#1e1f29"), "accent": pal("wheat"), "side": 1.0,
-		"pose": "table", "hair_style": "pinned", "wear": "bib", "sw": 0.102, "ww": 0.07, "hw": 0.1}, breath, lean)
+		"pose": "table", "hair_style": "pinned", "wear": "coat", "sw": 0.102, "ww": 0.07, "hw": 0.1}, breath, lean)
 
 
 func person_lights(is_painted: bool) -> Array:

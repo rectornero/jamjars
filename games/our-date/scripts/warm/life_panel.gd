@@ -35,8 +35,8 @@ const CHAR_COL := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb49a"),
 const NAMES := {"aria": "Aria", "matilda": "Matilda", "wilhelm": "Wilhelm", "martin": "Martin", "clem": "Clem",
 	"delia": "Delia", "charlotte": "Charlotte", "mara": "Mara"}
 const PLACES := {"wilhelm": "the workbench, after hours", "martin": "the little chapel shelf",
-	"matilda": "the duty desk", "aria": "the Summoning Hall counter", "clem": "the galley counter",
-	"delia": "the Half-Batch, before dawn", "charlotte": "the spell room", "mara": "the training deck, after lights-out"}
+	"matilda": "the duty desk", "aria": "the Summoning Hall counter", "clem": "the bar after closing",
+	"delia": "the dock garden at dawn", "charlotte": "the spell room", "mara": "the training deck, after lights-out"}
 
 const SCENE := Rect2(20, 58, 480, 200)
 const BASE := 214.0        # top of the bench / shelf / desk / counter
@@ -239,9 +239,9 @@ static func default_needs(p_id: String) -> Array:
 		"aria": [{"key": "time_off", "label": "Time off", "shared": false},
 			{"key": "seen", "label": "Being seen, not just useful", "shared": false}],
 		"clem": [{"key": "board", "label": "The board", "shared": false},
-			{"key": "places", "label": "New places", "shared": false}],
-		"delia": [{"key": "batch", "label": "The batch", "shared": false},
-			{"key": "table", "label": "Rosa's table", "shared": false}],
+			{"key": "job", "label": "The last job", "shared": false}],
+		"delia": [{"key": "forks", "label": "The forks", "shared": false},
+			{"key": "gardens", "label": "The Gardens", "shared": false}],
 		"charlotte": [{"key": "mana", "label": "A bit of mana", "shared": false},
 			{"key": "flame", "label": "The small flame", "shared": false}],
 		"mara": [{"key": "still", "label": "Still minutes", "shared": false},

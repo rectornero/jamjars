@@ -1,7 +1,10 @@
 extends "res://scripts/warm/hub_room.gd"
-## Clem's counter, after last orders. She keeps score of everything in chalk, so the evening is chalked
-## on her board: where you could go, what you could do, and a box that is yours when she is ready.
-## From Starchasers: The Long Sit, the board ("Bad ones go on the board"), lamp 3, "Innkeeper's tax".
+## Clem, barkeeper of Sonnet's back rooms (and, until the gala, the Constellation's spy), on holiday with the crew
+## after the tour (Our Place canon, scripts/extra/clem.gd, v1.7). Her three places come from scenes.gd (the bar after
+## closing, the bar terrace, the back room two steps down); this file gives them her lines, palette, toy line and stand-in.
+## Her own needs: the board (a room that heckles back) and the last job (putting it down).
+## The drawing below is her earlier room (a counter and a chalk board). It is no longer shown, because every person
+## now opens in their three places; it stays only as a fallback for a save that lacks scenes.
 
 const BOARD := Rect2(64, 90, 548, 388)
 const BAR_Y := 520.0
@@ -12,19 +15,20 @@ var _rings := 0
 
 func look() -> Dictionary:
 	return {
-		"title": "Clem's counter, after last orders",
+		"title": "Clem's bar, after closing",
 		"style": "chalk", "font": "hand", "size": 25, "small": 11,
-		"own": [["board", "jokes", "marks"], ["places", "pot", "stew"]],
+		"own": [["board", "jokes", "marks"], ["job", "pin", "report"]],
 		"heart": Vector2(1176, 610),
 		"pal": {"wall_top": "#2a1f1b", "wall": "#1b1411", "wainscot": "#2f221c", "trim": "#4a3528", "slate": "#1d2726", "frame": "#5b3e2c",
 			"wood": "#7b563a", "wood_dark": "#3c281d", "ink": "#ece6da", "dim": "#9aa39c", "accent": "#e8a54b", "light": "#e8a54b",
-			"her": "#c0584a", "brass": "#b08a4a", "shadow": "#0d0908", "card": "#141010", "card_ink": "#efe6d6", "night": "#101a2c"},
+			"her": "#7a4a8a", "brass": "#b08a4a", "shadow": "#0d0908", "card": "#141010", "card_ink": "#efe6d6", "night": "#101a2c"},
 		"lines": {
-			"hello": ["Sit, drink, tell me a joke. Bad ones go on the board.", "Your stool's free. It's always your stool now.", "First one's on the board. The board doesn't pay for anything."],
-			"open": "I called last orders early. Don't read anything into that. Read everything into that.",
-			"closed": "Not tonight. Sit anyway. The stool's yours.",
-			"caught": ["That counts as staring. One mark.", "What? Is there chalk on my nose?", "You're looking. I'm scoring it."],
-			"still": "You've gone quiet. I can fix that. Tell me a bad one.",
+			"hello": ["Sit. Same thing, said early. I'll pour it before you ask.", "Your stool's free. It's been free all night. I've been guarding it.",
+				"Barkeep's tax: one joke, any quality. Bad ones go on the board."],
+			"open": "I put the chairs up early. Don't read anything into that. Read everything into that.",
+			"closed": "Not tonight. Sit anyway. The stool's yours, and I'm not listening for the stairs.",
+			"caught": ["That counts as staring. One mark.", "What? Is there chalk on my nose?", "You're reading me. I used to do that for a living. ...Carry on."],
+			"still": "You've gone quiet. In my old line of work, quiet meant something. Now it just means you're comfy.",
 		},
 	}
 
@@ -54,7 +58,8 @@ func toy_rect() -> Rect2:
 func touch(_at: Vector2) -> String:
 	_ring = 0.0
 	_rings += 1
-	return ["Last orders was an hour ago. ...Fine. One more.", "Ring it again and you're washing up.", "That bell's older than me. Be nice to it."][(_rings - 1) % 3]
+	return ["Last orders was an hour ago. ...Fine. One more.", "Ring it again and you're washing up.",
+		"In the back rooms that bell meant something else. Here it just means last orders. I like it better."][(_rings - 1) % 3]
 
 
 func _process(delta: float) -> void:
