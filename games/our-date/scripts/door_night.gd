@@ -690,6 +690,7 @@ func _draw() -> void:
 	if white > 0.0:
 		white = white * white * (3.0 - 2.0 * white)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
+		_draw_white_words(white, morning)
 	# morning: warm light and the Ship's Log line
 	if morning > 0.0:
 		if _art.has("after"):   # their pajama "after" picture: morning light, asleep under the quilt
@@ -705,6 +706,36 @@ func _draw() -> void:
 
 
 ## Between two phases: their line drifts up out of the gap under the door, then yours.
+## Whispered in the white, after the last beat (Nero 8 Dec 23:06): their line, then yours. One pair a night, in turn.
+const WHITE_LINES := {
+	"aria": [["...Good night, then. Properly, this time.", "Good night, Aria."], ["Don't let me set an alarm.", "I hid it."],
+		["Thank you for staying. I mean it.", "I know."]],
+	"delia": [["Listen. ...Nothing. Just us.", "Just us."], ["Wake me for the dawn round. ...Or don't.", "I won't."],
+		["You're in tune. I checked.", "Go to sleep."]],
+	"clem": [["That's not going on the board.", "Promise."], ["Same time tomorrow? ...I'm asking properly.", "Same time."],
+		["Don't tell anyone I'm happy. Ruins my cover.", "Your secret."]],
+	"charlotte": [["The candle's out. I didn't do that. ...Did you?", "Good night."], ["Don't move. You're warm. I mean— stay.", "Staying."],
+		["Tell me in the morning if I snore. Gently.", "Gently."]],
+	"mara": [["I'm smiling. In the dark. You can't see it. I am.", "I can tell."], ["Rule four: stay.", "Best rule yet."],
+		["Wake me if I steal the blanket.", "You will."]],
+}
+
+
+func _draw_white_words(white: float, morning: float) -> void:
+	var lines: Array = WHITE_LINES.get(who_id, [])
+	if lines.is_empty():
+		return
+	var pair: Array = lines[night_no % lines.size()]
+	var f := _f(font_hand)
+	var fade := 1.0 - clampf(morning / 0.5, 0.0, 1.0)
+	for j in 2:
+		var a := clampf((white - (0.3 if j == 0 else 0.62)) / 0.25, 0.0, 1.0) * fade
+		if a <= 0.0:
+			continue
+		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45) if j == 0 else Color("#5a6a8a")
+		draw_string(f, Vector2(0, 318 + j * 64), String(pair[j]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 34, Color(col, a))
+
+
 ## The pair for the i-th quiet of the night: the first quiet shy, the last one warmest, the rest in between.
 func _lull_pair(i: int) -> Array:
 	var src = LULL_LINES.get(who_id, [["...Hi.", "Hi."]])
