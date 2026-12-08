@@ -67,7 +67,9 @@ const LULL_LINES := {
 const DOOR := Rect2(500, 150, 280, 450)
 ## A painted night (assets/night/<id>_<place>.png, 1920 x 1080) shows its cover inside DOOR unless it says otherwise
 ## here (1280 x 720 frame): "cover" = where the cover is, "hook" = where the sign hangs (default: its handle).
-const NIGHT_FIT := {}
+const NIGHT_FIT := {
+	"aria_rest": {"cover": Rect2(513, 87, 257, 503), "hook": Vector2(750, 200)},   # her door off the corridor; the sign hangs on its brass hook
+}
 const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem", "delia", "charlotte", "mara"]
 const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a"),
 	"delia": Color("#c9944f"), "charlotte": Color("#f2743a"), "mara": Color("#7fae6a")}

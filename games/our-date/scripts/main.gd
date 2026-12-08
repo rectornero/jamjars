@@ -1083,12 +1083,20 @@ func _outfit_of(id: String) -> String:
 	return o if O.has(id, o) else ""
 
 
+## On their own seaside or hot-spring date they dress for the place when a set for it exists.
+const SHORE_WEAR := {"seaside": ["beach", "seaside"], "springs": ["springs"]}
+
+
 ## What they wear right now: a pajama set around a night together, else the chosen outfit.
 func _wearing(id: String) -> String:
 	if _kind == "night":
 		var pj := O.pajama(id, false, N.nights(save, id))
 		if pj != "":
 			return pj
+	if _kind != "night" and _date_id == id and SHORE_WEAR.has(_place):   # barefoot by the water (Nero 8 Dec 10:46)
+		for o in SHORE_WEAR[_place]:
+			if O.has(id, o):
+				return o
 	return _outfit_of(id)
 
 
