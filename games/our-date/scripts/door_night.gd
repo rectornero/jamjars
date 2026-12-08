@@ -53,7 +53,7 @@ const LULL_LINES := {
 	"aria": {
 		"first": [["Welcome to— oh no. Reflex. Please forget that.", "I'll sign the guest book later."],
 			["I tidied for an hour, then messed it up so it wouldn't look tidied.", "It looks perfect."],
-			["Is it always this warm in here?", "Should I open the window?"]],
+			["Is it always this warm in here?", "Not a good time to open the window."]],
 		"middle": [["The service bell's downstairs. Nobody can ring it. I checked. Twice.", "Good."],
 			["You're looking after me. I don't know what to do with my hands.", "Right here's fine."],
 			["Don't laugh. My hair's doing a thing.", "I like the thing."],
