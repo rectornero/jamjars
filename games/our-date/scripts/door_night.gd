@@ -32,7 +32,7 @@ var font_hand: Font
 const DUR := 11.0       # the classic length (fullness 0.5 with the default rhythm comes close to it)
 const MORNING := 8.4
 const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
-const LULL := 3.2       # between two phases, when the talk balloons drift out (Nero 23:03: a little longer)
+const LULL := 5.0       # between two phases, when the talk balloons drift out (Nero 23:03, 23:39: longer, readable)
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
 const WHITE := 6.0      # the slow fade to white after the last beat (Nero 23:25: slower), with three waves of hearts
 const BLACK := 3.6      # then down to black, where they say good night (Nero 8 Dec 23:07), before the morning
@@ -536,16 +536,23 @@ func _process(delta: float) -> void:
 		_last_tempo = tempo
 	# the lulls keep moving too (Nero 23:03: "the bounce doesn't need to stop during balloons"): slower and gentler
 	var in_lull := tempo == 0.0 and t > 1.0 and t < _end_beat
-	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else 0.0)   # same pace under the balloons (Nero 23:25)
+	# into the white the bounce carries on, slowing and settling, so the heart waves can land on its low points (23:39)
+	var wu := (t - _end_beat) / WHITE
+	var in_white := wu >= 0.0 and wu < 0.8
+	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else (_last_tempo * lerpf(1.0, 0.55, wu) if in_white else 0.0))
 	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
-	_soft = lerpf(_soft, 1.0 if tempo > 0.0 else (0.85 if in_lull else 0.0), 1.0 - exp(-delta / 0.45))
+	var aim := 1.0 if tempo > 0.0 else (0.85 if in_lull else (lerpf(0.9, 0.0, wu / 0.8) if in_white else 0.0))
+	_soft = lerpf(_soft, aim, 1.0 - exp(-delta / 0.45))
 	if move_t > 0.0 or _soft > 0.01:
 		_beat_t += delta * (move_t if move_t > 0.0 else _last_tempo * 0.8)
-		if _beat_t >= 1.0:
+		if _beat_t >= 1.0:   # the screen is at its lowest here: the hearts come out on it
 			_beat_t -= 1.0
 			if move_t > 0.0:
 				_beat = 1.0 if tempo > 0.0 else 0.8
-				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.7))))
+				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3)), in_white)
+				if _waves < WAVES.size() and in_white and wu >= WAVES[_waves]:
+					_waves += 1      # three waves of many hearts while it all goes white (Nero 23:25), on a low point
+					_puff(int(18 + 16 * fullness), true)
 				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
@@ -559,10 +566,10 @@ func _process(delta: float) -> void:
 	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
 	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
 		_puff(int(10 + 14 * fullness))   # the last big one
-	# three more waves of many hearts while it all goes white (Nero 23:25), drawn over the white so they show
-	while _waves < WAVES.size() and t >= _end_beat + WHITE * WAVES[_waves]:
+	# a wave that found no low point in time still comes (reduced motion, a very slow bounce)
+	while _waves < WAVES.size() and wu >= WAVES[_waves] + 0.12:
 		_waves += 1
-		_puff(int(14 + 14 * fullness), true)
+		_puff(int(18 + 16 * fullness), true)
 	for h in _hearts:
 		h.age += delta
 		h.p += h.v * delta
@@ -582,19 +589,24 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## The bounce's sound (Nero 22:59, reworked 23:25): a soft "pof" on every bump and, most bumps, a kind little
-## "flick!" that steps along a five-note scale so a run of them sounds like a tune, not a machine. Scaled by the
-## bump and how full tonight is. Code-made (warm_sfx), modest levels; Nero checks the volume on his PC.
-const FLICK_STEPS := [1.0, 1.125, 1.25, 1.5, 1.667, 1.5, 1.25, 1.125]
-var _flicks := 0
+## The bounce's sound (Nero 22:59, reworked 23:25 and 23:39): on every bump a warm, muffled "bend" (a bed part
+## giving under weight) and a soft "flick" that starts low, repeats on one note through a phase, and steps up a
+## little each phase. Scaled by the bump and how full tonight is. Code-made (warm_sfx), modest levels; Nero
+## checks the volume on his PC.
+func _phase_no() -> int:
+	var k := 0
+	for p in _plan:
+		if t >= float(p.a):
+			k = int(p.k)
+	return k
+
+
 func _bounce_sound(st: float, tempo: float) -> void:
 	if _sfx == null:
 		return
 	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness), 0.05, 1.0))
-	_sfx.play("bump", 1.0 + 0.04 * tempo + _rng.randf_range(-0.04, 0.04), g)
-	if _rng.randf() < 0.55 + 0.35 * st:
-		_flicks += 1
-		_sfx.play("flick", float(FLICK_STEPS[_flicks % FLICK_STEPS.size()]) * (0.95 + 0.03 * tempo), g - 1.0)
+	_sfx.play("bump", 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
+	_sfx.play("flick", 0.8 * pow(1.12, float(_phase_no())), g - 2.0)
 
 
 func _puff(n: int, over := false) -> void:
@@ -862,25 +874,29 @@ func _draw_lull() -> void:
 	var k := float(l[1])
 	var bf := _f(font_hand)
 	for j in 2:
-		var start := 0.3 + 0.25 * j
-		var a := clampf((k - start) / 0.15, 0.0, 1.0) * (1.0 - clampf((k - 0.85) / 0.15, 0.0, 1.0))
+		# up for most of the quiet, theirs first, yours after (Nero 23:39: longer, and easy to read)
+		var start := 0.06 + 0.24 * j
+		var a := clampf((k - start) / 0.08, 0.0, 1.0) * (1.0 - clampf((k - 0.9) / 0.1, 0.0, 1.0))
 		if a <= 0.0:
 			continue
-		var rise := (0.0 if reduced else (k - start) * 70.0)
+		var rise := (0.0 if reduced else (k - start) * 22.0)
 		var s := String(pair[j])
-		var w := minf(bf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 36.0, 420.0)
-		var lines_n := 1 if w < 420.0 else 2
-		var hh := 26.0 * lines_n + 22.0
+		var fs := 28
+		var w := minf(bf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 40.0, 470.0)
+		var lines_n := 1 if w < 470.0 else 2
+		var hh := 31.0 * lines_n + 24.0
 		var x := DOOR.get_center().x - w * 0.5 + (-70.0 if j == 0 else 70.0)
-		var y := 300.0 - j * 74.0 - rise
+		var y := 300.0 - j * 86.0 - rise
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1, 0.97, 0.94, 0.94 * a)
+		sb.shadow_color = Color(0.2, 0.08, 0.15, 0.25 * a)
+		sb.shadow_size = 6
+		sb.bg_color = Color(1, 0.98, 0.96, 0.98 * a)
 		sb.set_corner_radius_all(int(hh * 0.5))
 		sb.border_color = Color(COLORS.get(who_id, Color("#e46b8a")) if j == 0 else Color("#8fa6c9"), a)
 		sb.set_border_width_all(2)
 		sb.anti_aliasing = true
 		draw_style_box(sb, Rect2(x, y, w, hh))
-		draw_multiline_string(bf, Vector2(x + 18, y + 30), s, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0, 24, 2, Color(0.17, 0.11, 0.18, a))
+		draw_multiline_string(bf, Vector2(x + 20, y + 35), s, HORIZONTAL_ALIGNMENT_LEFT, w - 40.0, fs, 2, Color(0.14, 0.08, 0.14, a))
 		# a little blush mark beside their balloon
 		if j == 0:
 			draw_circle(Vector2(x + w - 10, y + 8), 5.0, Color(0.95, 0.55, 0.6, 0.7 * a))

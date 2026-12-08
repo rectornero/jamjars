@@ -1,13 +1,13 @@
 extends Node
 ## Small warm sound kit, synthesised once at runtime (16-bit mono 22050 Hz) and cached.
 ## play("thump" | "chime" | "rustle" | "pop" | "hum" | "seal" | "bump" | "flick", pitch, gain_db)
-## bump and flick are the door night's bounce (Nero 23:25): a soft pillowy "pof" and a kind, playful "flick!".
+## bump and flick are the door night's bounce (Nero 23:39): a warm muffled "bend" and a soft flick.
 ## All made here from sine and noise: no recorded or borrowed sounds (licence note in WARM-UI.md, OD-047).
 
 const RATE := 22050
 const POOL := 6
 const NAMES := ["thump", "chime", "rustle", "pop", "hum", "seal", "bump", "flick"]
-const VOL := {"thump": -9.0, "chime": -12.0, "rustle": -14.0, "pop": -12.0, "hum": -13.0, "seal": -9.0, "bump": -13.0, "flick": -19.0}
+const VOL := {"thump": -9.0, "chime": -12.0, "rustle": -14.0, "pop": -12.0, "hum": -13.0, "seal": -9.0, "bump": -12.0, "flick": -21.0}
 
 var _cache: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -184,33 +184,33 @@ func _seal() -> PackedFloat32Array:
 	return b
 
 
-# A soft "pof", like a cushion landing: a short warm body and a puff of muffled air. No pitch slide (that hooted).
+# A warm, muffled "bend": a bed part giving under weight, heard through a door. Slow attack (no chop), a low
+# body that sags a little in pitch, a soft wooden resonance above it, and air that is muffled almost away.
 func _bump_thud() -> PackedFloat32Array:
-	var b := _buf(0.18)
+	var b := _buf(0.34)
 	var lp := 0.0
+	var lp2 := 0.0
 	var ph := 0.0
+	var ph2 := 0.0
 	for i in b.size():
 		var t := float(i) / RATE
-		var att := minf(1.0, t / 0.003)
-		ph += TAU * 118.0 / RATE
-		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.09
-		b[i] = (sin(ph) * 0.7 * exp(-t * 38.0) + lp * 2.4 * exp(-t * 46.0)) * att
-	_tail(b, 0.02)
+		var att := 0.5 - 0.5 * cos(PI * minf(1.0, t / 0.022))
+		var bend := 1.0 - 0.09 * minf(1.0, t / 0.18)
+		ph += TAU * 92.0 * bend / RATE
+		ph2 += TAU * 205.0 * bend / RATE
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.03
+		lp2 += (lp - lp2) * 0.05
+		b[i] = (sin(ph) * exp(-t * 13.0) + 0.28 * sin(ph2) * exp(-t * 18.0) + lp2 * 3.0 * exp(-t * 16.0)) * att
+	_tail(b, 0.04)
 	return b
 
-# A kind, playful "flick!": a tiny tick of air and a bright little tone that pips up and fades fast.
+# A soft "flick": a round little tone with a gentle start, no chirp. The night steps its pitch up phase by phase.
 func _flick() -> PackedFloat32Array:
-	var b := _buf(0.14)
+	var b := _buf(0.16)
 	var ph := 0.0
-	var prev := 0.0
 	for i in b.size():
 		var t := float(i) / RATE
-		var f := lerpf(1350.0, 1950.0, minf(1.0, t / 0.018))
-		ph += TAU * f / RATE
-		var tone := (sin(ph) + 0.18 * sin(2.0 * ph)) * exp(-t * 30.0) * minf(1.0, t / 0.002)
-		var n := _rng.randf_range(-1.0, 1.0)
-		var tick := (n - prev) * 0.25 * exp(-t * 600.0)
-		prev = n
-		b[i] = tone * 0.8 + tick
-	_tail(b, 0.015)
+		ph += TAU * 880.0 / RATE
+		b[i] = (sin(ph) + 0.1 * sin(2.0 * ph)) * exp(-t * 24.0) * minf(1.0, t / 0.006)
+	_tail(b, 0.02)
 	return b
