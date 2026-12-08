@@ -1,7 +1,8 @@
 extends Node
 ## Small warm sound kit, synthesised once at runtime (16-bit mono 22050 Hz) and cached.
 ## play("thump" | "chime" | "rustle" | "pop" | "hum" | "seal" | "bump" | "flick", pitch, gain_db)
-## bump and flick are the door night's bounce (Nero 23:39): a warm muffled "bend" and a soft flick.
+## bump is the door night's bounce (Nero 23:39: a warm muffled "bend"; the flick was dropped at 23:47).
+## loop_stream("sea"): a very quiet sea outside the window for the night (Nero 23:47).
 ## All made here from sine and noise: no recorded or borrowed sounds (licence note in WARM-UI.md, OD-047).
 
 const RATE := 22050
@@ -214,3 +215,36 @@ func _flick() -> PackedFloat32Array:
 		b[i] = (sin(ph) + 0.1 * sin(2.0 * ph)) * exp(-t * 24.0) * minf(1.0, t / 0.006)
 	_tail(b, 0.02)
 	return b
+
+
+# A seamless 16-second loop of a calm sea far off: soft, low noise that swells and settles twice, like small waves.
+var _loops: Dictionary = {}
+func loop_stream(n: String) -> AudioStreamWAV:
+	if _loops.has(n):
+		return _loops[n]
+	if n != "sea":
+		return null
+	var dur := 16.0
+	var b := _buf(dur)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.06
+		lp2 += (lp - lp2) * 0.12
+		var u := t / dur
+		var swell := 0.35 + 0.65 * pow(0.5 - 0.5 * cos(TAU * 2.0 * u + 0.4 * sin(TAU * u)), 1.6)
+		b[i] = lp2 * swell
+	# crossfade the ends so the loop never clicks
+	var xf := int(0.5 * RATE)
+	for i in xf:
+		var k := float(i) / xf
+		var j := b.size() - xf + i
+		b[i] = b[i] * k + b[j] * (1.0 - k)
+	b.resize(b.size() - xf)
+	var st := _to_wav(b)
+	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st.loop_begin = 0
+	st.loop_end = b.size()
+	_loops[n] = st
+	return st

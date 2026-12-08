@@ -332,7 +332,10 @@ var _last_tempo := 1.0
 var _sg := 0.0              # the sign: a small pendulum, its angle and speed
 var _sgv := 0.0
 var _waves := 0
-const WAVES := [0.14, 0.38, 0.62]   # when each wave of hearts comes, as a fraction of the fade to white
+const WAVES := [0.3, 0.5, 0.7]   # when each wave comes, as a fraction of the fade to white (Nero 23:47: later, apart)
+## Each wave its own: her colour, then warm gold, then the biggest, mixed. Nothing else puffs in the white between them.
+const WAVE_LOOK := [{"n": 16, "s": [10.0, 16.0], "mix": 1.0, "up": 1.2}, {"n": 22, "s": [12.0, 19.0], "mix": 0.0, "up": 1.35},
+	{"n": 32, "s": [13.0, 23.0], "mix": 0.5, "up": 1.5}]
 var _sfx: Node = null       # the warm sound kit (main's, or our own when the night runs alone)
 ## Nero 8 Dec 22:56: someone passing the door "breaks immersion and makes it a joke instead of warm". Off.
 const PASSER_BY := false
@@ -486,6 +489,13 @@ func _ready() -> void:
 		_sfx = preload("res://scripts/warm/warm_sfx.gd").new()
 		add_child(_sfx)
 		_sfx.setup(-4.0)
+	if _sfx.has_method("loop_stream"):
+		_sea = AudioStreamPlayer.new()
+		_sea.stream = _sfx.loop_stream("sea")
+		_sea_base = -30.0 + float(_sfx.get("_bus_db"))
+		_sea.volume_db = _sea_base - 60.0
+		add_child(_sea)
+		_sea.play()
 	var cs := "res://assets/place/audio/amb_chime.wav"
 	if ResourceLoader.exists(cs):
 		_chime = AudioStreamPlayer.new()
@@ -549,10 +559,10 @@ func _process(delta: float) -> void:
 			_beat_t -= 1.0
 			if move_t > 0.0:
 				_beat = 1.0 if tempo > 0.0 else 0.8
-				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3)), in_white)
+				if not in_white:
+					_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3)))
 				if _waves < WAVES.size() and in_white and wu >= WAVES[_waves]:
-					_waves += 1      # three waves of many hearts while it all goes white (Nero 23:25), on a low point
-					_puff(int(18 + 16 * fullness), true)
+					_wave_burst()    # three waves of many hearts while it all goes white (Nero 23:25), on a low point
 				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
@@ -567,9 +577,9 @@ func _process(delta: float) -> void:
 	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
 		_puff(int(10 + 14 * fullness))   # the last big one
 	# a wave that found no low point in time still comes (reduced motion, a very slow bounce)
-	while _waves < WAVES.size() and wu >= WAVES[_waves] + 0.12:
-		_waves += 1
-		_puff(int(18 + 16 * fullness), true)
+	while _waves < WAVES.size() and wu >= WAVES[_waves] + 0.08:
+		_wave_burst()
+	_sea_level(delta)
 	for h in _hearts:
 		h.age += delta
 		h.p += h.v * delta
@@ -606,7 +616,34 @@ func _bounce_sound(st: float, tempo: float) -> void:
 		return
 	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness), 0.05, 1.0))
 	_sfx.play("bump", 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
-	_sfx.play("flick", 0.8 * pow(1.12, float(_phase_no())), g - 2.0)
+	# Nero 23:47: the flick goes; the thud alone, so the words can be read
+
+
+## One wave: all at once, from where they are, a little bigger and faster each time, so the three read as three.
+func _wave_burst() -> void:
+	var look: Dictionary = WAVE_LOOK[mini(_waves, WAVE_LOOK.size() - 1)]
+	_waves += 1
+	var own: Color = COLORS.get(who_id, Color("#e46b8a"))
+	for i in int(float(look.n) * (0.8 + 0.4 * fullness)):
+		var o := _opening()
+		var col := own if _rng.randf() < float(look.mix) else Color(1.0, 0.78, 0.45)
+		_hearts.append({"p": o[0], "v": o[1] * float(look.up) + Vector2(0, -40), "age": 0.0, "life": _rng.randf_range(1.3, 1.9),
+			"s": _rng.randf_range(look.s[0], look.s[1]), "c": col, "over": true})
+
+
+## Nero 23:47 (idea 3): a very quiet sea outside, under the whole night, so the pauses feel warm. Code-made loop.
+var _sea: AudioStreamPlayer = null
+func _sea_level(delta: float) -> void:
+	if _sea == null:
+		return
+	var aim := 1.0
+	if t < 1.5:
+		aim = t / 1.5
+	elif t > _morning:
+		aim = maxf(0.0, 1.0 - (t - _morning) / 2.0)
+	var cur := db_to_linear(_sea.volume_db - _sea_base)
+	_sea.volume_db = _sea_base + linear_to_db(maxf(lerpf(cur, aim, 1.0 - exp(-delta / 0.4)), 0.0001))
+var _sea_base := -30.0
 
 
 func _puff(n: int, over := false) -> void:
