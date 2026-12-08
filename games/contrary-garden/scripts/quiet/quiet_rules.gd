@@ -75,6 +75,18 @@ var seeds := {}                 # species -> seeds in the bag
 var packets := {}               # species -> seed packets already counted from the gacha
 var unlimited := true           # the screen sets it (dev mode or the greenhouse); rules-only tests keep seeds free
 var dev_seeds := false
+## Nero 17:35 (first Quiet Plot version = grow + merge + fusion): the later systems stay in the code
+## behind these switches, off. Tests turn them on to keep them honest.
+var feat := {"market": false, "bands": false, "aura": false}
+var fusions_found := {}         # fusion id -> true (the Fusion Tree book)
+var mulch_due := 0              # Mulch earned in the plot (merge bonus, time, tending); the screen pays it out
+var trickle := 0.0              # seconds of plot time toward the next Mulch from time passing
+var tended := 0                 # thirsty plants watered, toward the next Mulch from tending
+var stories := {}               # Skulled Ones vignette id -> true (unlocked)
+var gifts_in := {}              # friend codes already taken (code -> true)
+var gift_serial := 0
+const TRICKLE_S := 3.0 * 3600.0 # one Mulch per three hours of plot time, open or away, never capped
+const TEND_N := 5               # five thirsty plants watered = one Mulch
 const STARTER := {"daisy": 3, "thistle": 3, "fern": 2, "amp_lily": 2, "riot_poppy": 2}
 const PACKET := 3
 ## v0.13 merge ladder (Nero 17:16-17:17 "bigger and bigger and BIGGER... up to PLANT GODS OF
@@ -90,6 +102,7 @@ const LVL_PRICE := [0, 4, 10, 30, 90, 300]
 ## a full year of growth before they can merge again (growth points: 1 a minute at full speed, so
 ## care and auras shorten it; nothing is lost if you stop). A God needs 2 Colossi = 4 Titans = 8
 ## final forms, and 9 free squares. Time away counts, so it's patience, never pressure.
+const TITAN_AT := 40
 const RIPE_G := {3: 14.0 * 1440.0, 4: 365.0 * 1440.0}
 const COMPOST_MAX := 30
 const FEED_G := 8.0
@@ -152,6 +165,8 @@ static func stage(c: Dictionary) -> int:
 	return 2
 
 static func form_name(c: Dictionary) -> String:
+	if c.has("fusion"):
+		return str(FUSIONS[c.fusion].name)
 	var nm: String = D.SPECIES[c.species].forms.get(c.form, c.species)
 	if c.get("graft", "") != "":
 		nm += " (" + D.cross_name(c.species + "+" + c.graft) + ")"
@@ -192,12 +207,16 @@ func sow(p: Vector2i, seed: String) -> bool:
 	if not can_sow(p) or not has_seed(seed):
 		return false
 	if "+" in seed:
+		fusions_found[seed] = true
 		pouch[seed] -= 1
 		if pouch[seed] <= 0:
 			pouch.erase(seed)
 	elif not (unlimited or dev_seeds):
 		seeds[seed] = int(seeds.get(seed, 0)) - 1
 	at(p).p = new_plant(seed)
+	var sw: Dictionary = stats.get("sown", {})
+	sw[seed] = true
+	stats["sown"] = sw
 	return true
 
 ## Lift a plant out. A hybrid goes back in the pouch as a seed; nothing else is lost or paid.
@@ -240,6 +259,11 @@ func water(p: Vector2i) -> bool:
 	var c := plant(p)
 	if c.is_empty():
 		return false
+	if c.water_t <= 0.0 and not _wet(p, tiles(), {}):
+		tended += 1
+		if tended >= TEND_N:
+			tended = 0
+			mulch_due += 1
 	c.water_t = maxf(c.water_t, 20.0 * 60.0)
 	return true
 
@@ -285,6 +309,8 @@ func extend(mulch: int) -> int:
 
 ## Bands: grown non-flower plants of one type touching edge to edge, two or more.
 func bands() -> Array:
+	if not feat.bands:
+		return []
 	var seen := {}
 	var out: Array = []
 	for q in squares():
@@ -376,7 +402,7 @@ func rate(q: Vector2i, tl: Dictionary = {}, epic_wet: Dictionary = {}, band_of: 
 		var dy := maxi(0, maxi(a.y - q.y, q.y - (a.y + k - 1)))
 		if maxi(dx, dy) <= int(ar[0]):
 			aura = maxf(aura, float(ar[1]))
-	if aura > 0.0:
+	if aura > 0.0 and feat.aura:
 		r *= 1.0 + aura
 		why.append("a giant's aura: +%d%%" % roundi(aura * 100.0))
 	if not c.is_empty() and is_flower(c) and c.form == "BL":
@@ -439,10 +465,15 @@ func _step(dt: float, live: bool) -> void:
 			_turn_weather()
 	_check_flower_bands()
 	check_achievements()
+	check_stories()
 	market_clock += dt
 	while market_clock >= 600.0:
 		market_clock -= 600.0
 		_drift_market()
+	trickle += dt
+	while trickle >= TRICKLE_S:
+		trickle -= TRICKLE_S
+		mulch_due += 1
 	req_clock += dt
 	if req_clock >= 360.0:
 		req_clock = 0.0
@@ -669,6 +700,8 @@ static func band_help(key: String) -> String:
 
 ## Flower bands standing now: [{key, cells}]. A group outside the book's patterns is just flowers.
 func flower_bands() -> Array:
+	if not feat.bands:
+		return []
 	var seen := {}
 	var out: Array = []
 	for q in squares():
@@ -722,8 +755,17 @@ const ACHIEVEMENTS := [
 	["titan", "Titan", "Merge two final forms into a Titan."],
 	["god", "Plant God of Destruction", "Merge your way to the top of the ladder. (A long, long road.)"],
 	["god_legend", "Legend Among Gods", "Raise a plant to Plant God of Destruction while it wears a Legend skin from the Wardrobe."],
-	["encore", "Encore", "Watch a plant perform on stage."],
+	["encore", "Encore", "Watch a plant sing on stage."],
+	["first_fusion", "Crossover", "Fuse two different grown plants."],
+	["fusions_5", "Family tree", "Find 5 fusions."],
+	["second_ring", "Concept album", "Find a fusion of the second ring."],
+	["plus_20", "Heavy bud", "Grow a bud that carries +20 or more."],
 ]
+const LATER_ACH := ["first_band", "first_flower_band", "four_types", "flower_bands_5", "first_sale"]
+
+## The achievements this version can reach (band and market ones wait with their systems).
+func achievements_live() -> Array:
+	return ACHIEVEMENTS.filter(func(a): return feat.bands or not a[0] in LATER_ACH)
 
 func check_achievements() -> void:
 	var bt: Dictionary = stats.get("band_types", {})
@@ -743,6 +785,8 @@ func check_achievements() -> void:
 		"four_types": bt.size() >= 4, "flower_bands_5": found_bands.size() >= 5, "full_size": tier >= SIZES.size() - 1,
 		"first_sale": int(stats.get("sold", 0)) >= 1, "first_merge": int(stats.get("merges", 0)) >= 1,
 		"titan": int(stats.get("top_tier", 0)) >= 3, "god": int(stats.get("top_tier", 0)) >= 5, "god_legend": bool(stats.get("god_legend", false)), "encore": int(stats.get("performs", 0)) >= 1,
+		"first_fusion": int(stats.get("fusions", 0)) >= 1, "fusions_5": fusions_found.size() >= 5,
+		"second_ring": path_rank("collector") >= 4, "plus_20": _max_plus() >= 20,
 	}
 	for a in ACHIEVEMENTS:
 		if met.get(a[0], false) and not achieved.has(a[0]):
@@ -870,6 +914,10 @@ static func ladder_name(c: Dictionary) -> String:
 	if l < 3:
 		return form_name(c)
 	var common: String = D.SPECIES[c.species].common
+	if c.has("fusion"):
+		common = str(FUSIONS[c.fusion].name)
+	elif c.get("graft", "") != "":
+		common = D.cross_name(c.species + "+" + c.graft)
 	match l:
 		3: return "%s Titan" % common.capitalize()
 		4: return "Colossal %s" % common.capitalize()
@@ -898,17 +946,18 @@ func can_merge(a: Vector2i, b: Vector2i) -> String:
 	b = anchor(b)
 	var c := plant(a)
 	var o := plant(b)
-	if a == b or c.is_empty() or o.is_empty() or c.species != o.species or lvl(c) != lvl(o) or lvl(c) >= 5:
+	if a == b or c.is_empty() or o.is_empty() or ident(c) != ident(o) or lvl(c) >= 5:
 		return "no"
-	# Nero 17:32: merging only once fully grown (a final form, or a flower in bloom), so growing
-	# has a purpose and the ladder starts where growing ends
-	if lvl(c) < 2:
-		return "young"
+	# Nero 17:38/17:43: quick merge at any stage below the giants; the two make a fresh bud that
+	# carries both stages plus what they carried ("3 + 3" = two finals give a +6 bud), and once
+	# that passes TITAN_AT the merge makes a Titan instead
+	if (lvl(c) >= 3 or lvl(o) >= 3) and lvl(c) != lvl(o):
+		return "no"
 	if c.get("wait", false) or o.get("wait", false):
 		return "no"
 	if not ripe(c) or not ripe(o):
 		return "ripen"
-	var nl := lvl(c) + 1
+	var nl := lvl(c) + 1 if lvl(c) >= 3 else (3 if merge_plus(c, o) >= TITAN_AT else 0)
 	var k: int = TIER_FOOT.get(nl, 1)
 	if k > 1 and _room(a, k, foot_cells(b)).x < 0:
 		return "room"
@@ -927,20 +976,24 @@ func merge_into(a: Vector2i, b: Vector2i) -> String:
 	var b_foot := foot_cells(b)
 	_clear_foot(b)
 	at(b).p = {}
-	var tl := tiles()
-	if l == 0:
-		c.g = maxf(c.g, ADULT_G)
-		if is_flower(c):
-			c.form = "BL"
+	var bonus := 0
+	if l < 3:
+		var tot := merge_plus(c, o)
+		bonus = tot
+		if tot >= TITAN_AT:
+			c.tier = 3
+			c["rg"] = 0.0
+			c.g = maxf(c.g, FINAL_G)
+			if is_flower(c):
+				c.form = "BL"
+			elif not c.form in ["AF", "BF", "W"]:
+				c.form = ("A" if c.form.begins_with("A") else "B") + "F"
 		else:
-			var calm := false
-			for d in N8:
-				if tl.get(a + d, "") == "pond":
-					calm = true
-			c.form = "A" if calm else "B"
-	elif l == 1:
-		c.g = maxf(c.g, FINAL_G)
-		c.form = c.form + "F" if c.form in ["A", "B"] else c.form
+			c.form = "S"
+			c.g = 0.0
+			c.pollen = 0.0
+		c["plus"] = tot
+		c.erase("wait")
 	else:
 		c.tier = l + 1
 		c["rg"] = 0.0
@@ -964,10 +1017,12 @@ func merge_into(a: Vector2i, b: Vector2i) -> String:
 					at(c0 + Vector2i(x, y))["under"] = c0
 	stats["merges"] = int(stats.get("merges", 0)) + 1
 	stats["top_tier"] = maxi(int(stats.get("top_tier", 0)), nl)
-	var key := "%s:L%d" % [c.species, nl]
-	var first := not seen_forms.has(key)
-	seen_forms[key] = true
-	events.append({"kind": "merge", "at": at_q, "lvl": nl, "first": first})
+	var first := false
+	if nl >= 3:
+		var key := "%s:L%d" % [c.species, nl]
+		first = not seen_forms.has(key)
+		seen_forms[key] = true
+	events.append({"kind": "merge", "at": at_q, "lvl": nl, "first": first, "bonus": bonus})
 	_check_flower_bands()
 	check_achievements()
 	return "ok"
@@ -982,7 +1037,7 @@ func twin(a: Vector2i) -> Vector2i:
 		if q == a or at(q).has("under"):
 			continue
 		var o := plant(q)
-		if o.is_empty() or o.species != c.species or lvl(o) != lvl(c):
+		if o.is_empty() or ident(o) != ident(c) or (lvl(o) != lvl(c) and (lvl(o) >= 3 or lvl(c) >= 3)):
 			continue
 		var d := absi(q.x - a.x) + absi(q.y - a.y)
 		if d < bd and can_merge(a, q) in ["ok", "room", "ripen"]:
@@ -1087,7 +1142,11 @@ const KINDS := ["band_song", "final", "grown", "hybrid", "stage_song", "flower_b
 
 func add_request() -> void:
 	req_serial += 1
-	var kind: String = KINDS[rng.randi() % KINDS.size()]
+	var kinds: Array = []
+	for k in KINDS:
+		if feat.bands or not k in ["band_song", "stage_song"]:
+			kinds.append(k)
+	var kind: String = kinds[rng.randi() % kinds.size()]
 	var r := {"id": req_serial, "kind": kind, "who": ASKERS[rng.randi() % ASKERS.size()], "done": false, "base": 0}
 	match kind:
 		"band_song":
@@ -1196,7 +1255,9 @@ func to_dict() -> Dictionary:
 		"requests": requests.duplicate(true), "req_clock": req_clock, "req_serial": req_serial, "stats": stats.duplicate(true),
 		"seen": seen_forms.duplicate(), "found_bands": found_bands.duplicate(), "achieved": achieved.duplicate(), "collected": collected,
 		"market": market.duplicate(), "market_prev": market_prev.duplicate(), "market_clock": market_clock, "compost": compost,
-		"seeds": seeds.duplicate(), "packets": packets.duplicate(), "dev_seeds": dev_seeds}
+		"seeds": seeds.duplicate(), "packets": packets.duplicate(), "dev_seeds": dev_seeds,
+		"fusions_found": fusions_found.duplicate(), "mulch_due": mulch_due, "trickle": trickle, "tended": tended,
+		"stories": stories.duplicate(), "gifts_in": gifts_in.duplicate(), "gift_serial": gift_serial}
 
 func from_dict(d: Dictionary) -> void:
 	tier = int(d.get("tier", 0))
@@ -1250,6 +1311,13 @@ func from_dict(d: Dictionary) -> void:
 	for k in pk:
 		packets[k] = int(pk[k])
 	dev_seeds = bool(d.get("dev_seeds", false))
+	fusions_found = d.get("fusions_found", {})
+	mulch_due = int(d.get("mulch_due", 0))
+	trickle = float(d.get("trickle", 0.0))
+	tended = int(d.get("tended", 0))
+	stories = d.get("stories", {})
+	gifts_in = d.get("gifts_in", {})
+	gift_serial = int(d.get("gift_serial", 0))
 	for i in cells.size():
 		var cl: Dictionary = cells[i]
 		if not cl.p.is_empty() and cl.p.has("rg"):
@@ -1269,3 +1337,318 @@ func from_dict(d: Dictionary) -> void:
 			pc.erase("stars")
 		if pc.has("tier"):
 			pc["tier"] = int(pc.tier)
+
+# ------------------------------------------------------------------ quick merge bonus, fusion tree (v0.14)
+
+## Which plants count as identical twins: the species, plus the hybrid or fusion it carries.
+static func ident(c: Dictionary) -> String:
+	if c.is_empty():
+		return ""
+	if c.has("fusion"):
+		return "F:" + str(c.fusion)
+	if c.get("graft", "") != "":
+		return c.species + "+" + c.graft
+	return c.species
+
+## Nero 17:43: "a stage 3 plant merged with a stage 3 plant of the same type gives you a +6 bud of
+## the same plant. They transform via merge when a threshold is hit." Two finals: +6; two +6
+## finals: +18; two +18 finals: +42, past TITAN_AT, so eight finals (or 32 seedlings) make a Titan.
+## Stage points: seedling 1, grown 2, final (or a flower in bloom) 3.
+static func stage_pts(c: Dictionary) -> int:
+	return clampi(lvl(c), 0, 2) + 1
+
+## What a merge of these two below the giants carries: both stages plus both carried bonuses.
+static func merge_plus(c: Dictionary, o: Dictionary) -> int:
+	return stage_pts(c) + stage_pts(o) + int(c.get("plus", 0)) + int(o.get("plus", 0))
+
+## The fusion tree past the 15 hybrids (two different grown plants fuse into their hybrid; see
+## can_fuse). Each later fusion takes two SPECIFIC fusions. Hosts pick the painted model it wears.
+const FUSIONS := {
+	"choir": {"name": "The Choir Invasive", "gen": 2, "of": ["daisy+rose", "fern+moss"], "host": "rose",
+		"hint": "A hybrid with a daisy's cheer and a rose's ego, fused with one that is half fern, half moss."},
+	"lullaby": {"name": "Iron Lullaby", "gen": 2, "of": ["thistle+nightshade", "daisy+fern"], "host": "thistle",
+		"hint": "Something thorny crossed with something poisonous, fused with the gentlest hybrid on the plot."},
+	"splinter": {"name": "Saint Splinter", "gen": 2, "of": ["thistle+rose", "moss+nightshade"], "host": "nightshade",
+		"hint": "Two prickly show-offs in one hybrid, fused with the hybrid that grows in the dark and the damp."},
+	"weeping_amp": {"name": "The Weeping Amp", "gen": 2, "of": ["fern+thistle", "daisy+nightshade"], "host": "fern",
+		"hint": "A slow fern crossed with a fast thistle, fused with a daisy that went somewhere dark."},
+	"bramble": {"name": "Bramble Requiem", "gen": 2, "of": ["rose+moss", "fern+nightshade"], "host": "moss",
+		"hint": "A rose sunk in moss, fused with a fern that met the nightshade."},
+	"hymn": {"name": "Hymn of the Whole Plot", "gen": 3, "of": ["choir", "lullaby"], "host": "daisy",
+		"hint": "The Choir Invasive and Iron Lullaby, on one square."},
+	"ruin": {"name": "The Gentle Ruin", "gen": 3, "of": ["splinter", "bramble"], "host": "nightshade",
+		"hint": "Saint Splinter and Bramble Requiem, on one square."},
+	"feedback": {"name": "Feedback Saint", "gen": 3, "of": ["weeping_amp", "splinter"], "host": "thistle",
+		"hint": "The Weeping Amp and Saint Splinter, on one square."},
+	"first_garden": {"name": "The First Garden", "gen": 4, "of": ["hymn", "ruin"], "host": "fern",
+		"hint": "The Hymn and the Ruin. Nobody has seen it. The Gods of Destruction have a word for it and won't say it."},
+}
+
+## Every entry of the tree, in book order: the 15 hybrids, then the later fusions.
+static func fusion_ids() -> Array:
+	var out: Array = []
+	for i in D.PLANTS.size():
+		for j in range(i + 1, D.PLANTS.size()):
+			out.append(D.cross_key(D.PLANTS[i], D.PLANTS[j]))
+	for k in FUSIONS:
+		out.append(k)
+	return out
+
+static func fusion_name(id: String) -> String:
+	return str(FUSIONS[id].name) if FUSIONS.has(id) else D.cross_name(id)
+
+static func fusion_parents(id: String) -> Array:
+	return FUSIONS[id].of if FUSIONS.has(id) else id.split("+")
+
+static func fusion_gen(id: String) -> int:
+	return int(FUSIONS[id].gen) if FUSIONS.has(id) else 1
+
+## What two plants make together, or "" when nothing.
+static func fuse_result(c: Dictionary, o: Dictionary) -> String:
+	var a := ident(c)
+	var b := ident(o)
+	if a == b:
+		return ""
+	if not ("+" in a or a.begins_with("F:")) and not ("+" in b or b.begins_with("F:")):
+		if D.is_flower(a) or D.is_flower(b):
+			return ""
+		return D.cross_key(a, b)
+	a = a.trim_prefix("F:")
+	b = b.trim_prefix("F:")
+	for k in FUSIONS:
+		var of: Array = FUSIONS[k].of
+		if (of[0] == a and of[1] == b) or (of[0] == b and of[1] == a):
+			return k
+	return ""
+
+## Can the plant at b fuse into the one at a? "ok", "young" (both must be grown), "giant",
+## "flower", "nomatch" (these two make nothing), or "no".
+func can_fuse(a: Vector2i, b: Vector2i) -> String:
+	a = anchor(a)
+	b = anchor(b)
+	var c := plant(a)
+	var o := plant(b)
+	if a == b or c.is_empty() or o.is_empty() or ident(c) == ident(o):
+		return "no"
+	if is_flower(c) or is_flower(o):
+		return "flower"
+	if c.get("wait", false) or o.get("wait", false):
+		return "no"
+	if lvl(c) < 1 or lvl(o) < 1:
+		return "young"
+	if lvl(c) > 2 or lvl(o) > 2:
+		return "giant"
+	return "ok" if fuse_result(c, o) != "" else "nomatch"
+
+## Fuses b into a. The new plant stands on a, as grown as the younger of the two.
+func fuse_into(a: Vector2i, b: Vector2i) -> String:
+	a = anchor(a)
+	b = anchor(b)
+	var res := can_fuse(a, b)
+	if res != "ok":
+		return res
+	var c := plant(a)
+	var o := plant(b)
+	var id := fuse_result(c, o)
+	var l := mini(lvl(c), lvl(o))
+	var line := "A" if c.form.begins_with("A") else "B"
+	var n := {}
+	if FUSIONS.has(id):
+		n = new_plant(str(FUSIONS[id].host))
+		n["fusion"] = id
+	else:
+		n = new_plant(id)
+	n.form = line + ("F" if l >= 2 else "")
+	n.g = FINAL_G if l >= 2 else ADULT_G
+	n.look = c.look if c.look != "" else o.look
+	at(b).p = {}
+	at(a).p = n
+	var first := not fusions_found.has(id)
+	fusions_found[id] = true
+	stats["fusions"] = int(stats.get("fusions", 0)) + 1
+	seen_forms["%s:%s" % [ident(n), n.form]] = true
+	events.append({"kind": "fusion", "at": a, "id": id, "first": first, "gen": fusion_gen(id)})
+	check_achievements()
+	return "ok"
+
+## The book's line for an entry not found yet: the hint once a parent is known, else sealed.
+func fusion_hint(id: String) -> String:
+	if fusions_found.has(id):
+		return ""
+	if not FUSIONS.has(id):
+		var p := id.split("+")
+		return "Fuse a grown %s with a grown %s." % [D.SPECIES[p[0]].common, D.SPECIES[p[1]].common] \
+			if seen_forms.has(p[0] + ":A") or seen_forms.has(p[0] + ":B") or seen_forms.has(p[1] + ":A") or seen_forms.has(p[1] + ":B") \
+			else "Two different grown plants. Which two? Grow more and find out."
+	for par in FUSIONS[id].of:
+		if fusions_found.has(par):
+			return str(FUSIONS[id].hint)
+	return "Sealed. Find one of the fusions it is made from first."
+
+# ------------------------------------------------------------------ paths: Merger and Collector (v0.14)
+
+## Nero 17:36: two play styles in the first version. Ranks are plain milestones; nothing expires.
+const PATHS := {
+	"merger": {"name": "Merger", "titles": ["Greenhorn", "Twin-Toucher", "Stacker", "Titan-Maker", "Colossus Keeper", "God-Raiser"],
+		"how": ["", "Merge once.", "Merge 10 times.", "Raise a Titan.", "Raise a Colossus.", "Raise a Plant God of Destruction."]},
+	"collector": {"name": "Collector", "titles": ["Greenhorn", "Seed Hoarder", "Pressed-Flower Clerk", "Herbarium Warden", "Keeper of the Tree", "Archivist of Everything"],
+		"how": ["", "See 5 forms.", "See 15 forms.", "Find 5 fusions.", "Find a fusion of the second ring.", "Find The First Garden."]},
+}
+
+func forms_seen() -> int:
+	return seen_forms.size()
+
+## Is step j (1..5) of a path met?
+func path_met(id: String, j: int) -> bool:
+	if id == "merger":
+		var m := int(stats.get("merges", 0))
+		var t := int(stats.get("top_tier", 0))
+		return [false, m >= 1, m >= 10, t >= 3, t >= 4, t >= 5][j]
+	var best := 0
+	for k in fusions_found:
+		best = maxi(best, fusion_gen(k))
+	return [false, forms_seen() >= 5, forms_seen() >= 15, fusions_found.size() >= 5, best >= 2, fusions_found.has("first_garden")][j]
+
+## The rank: the highest step met (steps can be met out of order).
+func path_rank(id: String) -> int:
+	var r := 0
+	for j in range(1, 6):
+		if path_met(id, j):
+			r = j
+	return r
+
+func path_title(id: String) -> String:
+	return str(PATHS[id].titles[path_rank(id)])
+
+# ------------------------------------------------------------------ Skulled Ones vignettes (v0.14)
+
+## Unlock rules for the story pieces (texts in quiet_stories.gd). Checked with the achievements.
+func check_stories() -> void:
+	var met := {
+		"vorga_ladle": int(stats.get("merges", 0)) >= 1,
+		"hush_name": stats.finals.size() >= 1,
+		"grimgor_tarp": int(stats.get("fusions", 0)) >= 1,
+		"vex_quince": tier >= 1,
+		"seldom_titan": int(stats.get("top_tier", 0)) >= 3,
+		"kettlebrand_ledger": forms_seen() >= 15,
+		"vigil": fusions_found.size() >= 5,
+		"gift": gifts_in.size() + int(stats.get("gifts_out", 0)) >= 1,
+		"second_ring": path_rank("collector") >= 4,
+		"gods_letter": int(stats.get("top_tier", 0)) >= 4,
+	}
+	for k in met:
+		if met[k] and not stories.has(k):
+			stories[k] = true
+			events.append({"kind": "story", "id": k})
+
+# ------------------------------------------------------------------ songs per form (Nero 17:41: "Everything")
+
+## Song slot of a plant: song_<species>_<s|g|f|t3|t4|t5>, fuse_<id> for a fusion of any ring.
+static func song_slot(c: Dictionary) -> String:
+	if c.has("fusion"):
+		return "fuse_" + str(c.fusion)
+	if c.get("graft", "") != "":
+		return "fuse_" + c.species + "_" + c.graft
+	return "song_%s_%s" % [c.species, tier_code(lvl(c), D.is_flower(c.species))]
+
+static func tier_code(l: int, flower: bool) -> String:
+	if l >= 3:
+		return "t%d" % l
+	if flower:
+		return "s" if l <= 0 else "f"
+	return ["s", "g", "f"][maxi(0, l)]
+
+## Every song slot in the game (species tiers, then fusions), for the Songbook.
+static func all_song_slots() -> Array:
+	var out: Array = []
+	for sp in D.SPECIES_ORDER:
+		var tiers: Array = ["s", "f", "t3", "t4", "t5"] if D.is_flower(sp) else ["s", "g", "f", "t3", "t4", "t5"]
+		for t in tiers:
+			out.append("song_%s_%s" % [sp, t])
+	for id in fusion_ids():
+		out.append("fuse_" + str(id).replace("+", "_"))
+	return out
+
+## Has the player earned this song (reached the plant it belongs to)?
+func song_open(slot: String) -> bool:
+	if slot.begins_with("fuse_"):
+		var id := slot.trim_prefix("fuse_")
+		if FUSIONS.has(id):
+			return fusions_found.has(id)
+		for k in fusion_ids():
+			if str(k).replace("+", "_") == id:
+				return fusions_found.has(k)
+		return false
+	var parts := slot.trim_prefix("song_").rsplit("_", true, 1)
+	var sp: String = parts[0]
+	var t: String = parts[1]
+	match t:
+		"s": return seen_forms.has(sp + ":S") or _ever_sown(sp)
+		"g": return seen_forms.has(sp + ":A") or seen_forms.has(sp + ":B")
+		"f":
+			if D.is_flower(sp):
+				return seen_forms.has(sp + ":BL")
+			return seen_forms.has(sp + ":AF") or seen_forms.has(sp + ":BF") or seen_forms.has(sp + ":W")
+	return seen_forms.has("%s:L%s" % [sp, t.trim_prefix("t")])
+
+func _ever_sown(sp: String) -> bool:
+	return stats.get("sown", {}).has(sp)
+
+# ------------------------------------------------------------------ friends: gift codes (v0.14)
+
+const TR := preload("res://scripts/trade.gd")
+const GIFT_N := 2               # a plain gift is two seeds; a hybrid gift is one hybrid seed
+
+## Wraps seeds of one kind into an offline code for a friend (no server, no accounts). The seeds
+## leave your bag. Returns the code, or "" when you don't have enough.
+func make_gift(seed: String) -> String:
+	if "+" in seed:
+		if int(pouch.get(seed, 0)) < 1:
+			return ""
+		pouch[seed] -= 1
+		if pouch[seed] <= 0:
+			pouch.erase(seed)
+	elif not (unlimited or dev_seeds):
+		if int(seeds.get(seed, 0)) < GIFT_N:
+			return ""
+		seeds[seed] = int(seeds[seed]) - GIFT_N
+	gift_serial += 1
+	stats["gifts_out"] = int(stats.get("gifts_out", 0)) + 1
+	check_stories()
+	return TR.encode(seed, (gift_serial * 7919 + int(Time.get_unix_time_from_system())) & 0xfffff)
+
+## Opens a friend's code once. {ok, seed, n, why}.
+func take_gift(code: String) -> Dictionary:
+	var d := TR.decode(code)
+	if not d.ok:
+		return d
+	if gifts_in.has(d.key):
+		return {"ok": false, "why": "This garden already opened that code."}
+	gifts_in[d.key] = true
+	var n := 1 if "+" in d.seed else GIFT_N
+	if "+" in d.seed:
+		pouch[d.seed] = int(pouch.get(d.seed, 0)) + 1
+	else:
+		add_seeds(d.seed, n)
+	check_stories()
+	return {"ok": true, "seed": d.seed, "n": n, "why": ""}
+
+## The closest plant the one at a can fuse with right now, or (-1,-1).
+func fuse_partner(a: Vector2i) -> Vector2i:
+	a = anchor(a)
+	var best := Vector2i(-1, -1)
+	var bd := 9999
+	for q in squares():
+		if q == a or at(q).has("under") or plant(q).is_empty():
+			continue
+		var d := absi(q.x - a.x) + absi(q.y - a.y)
+		if d < bd and can_fuse(a, q) == "ok":
+			bd = d
+			best = q
+	return best
+
+func _max_plus() -> int:
+	var best := 0
+	for q in squares():
+		best = maxi(best, int(plant(q).get("plus", 0)))
+	return best

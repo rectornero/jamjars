@@ -74,6 +74,13 @@ var cer := {}                   # the flower-band merge ceremony playing now: {k
 var cer_q: Array = []
 var book_page := 0
 var book_filter := 2            # 2, 3 or 4 flowers
+var shouts: Array = []          # [square, text, seconds]: what a plant yells when it grows, merges or fuses
+var code_edit: LineEdit         # the friend-code box (Friends panel only)
+var gift_code := ""             # the last code you made
+var gift_seed := ""             # the seed picked to give
+var list_page := 0              # page of the Songbook / Fusion Tree / Stories
+var story_id := ""              # the vignette being read
+const QS := preload("res://scripts/quiet/quiet_stories.gd")
 const CER_SLIDE := 1.4
 const CER_FLASH := 2.0
 
@@ -92,6 +99,12 @@ func setup(main) -> void:
 	perf_player.finished.connect(func():
 		if not perf.is_empty():
 			perf_player.play())
+	code_edit = LineEdit.new()
+	code_edit.placeholder_text = "XXXX-XXXX"
+	code_edit.max_length = 12
+	code_edit.add_theme_font_size_override("font_size", 26)
+	code_edit.visible = false
+	add_child(code_edit)
 
 func open() -> void:
 	R = QR.new()
@@ -99,6 +112,9 @@ func open() -> void:
 	var fresh := d.is_empty()
 	if not fresh:
 		R.from_dict(d)
+	var later: bool = m.save.get("dev_later", false)
+	for k in R.feat:
+		R.feat[k] = later
 	if fresh:
 		R.add_request()
 		R.add_request()
@@ -259,6 +275,10 @@ func _process(dt: float) -> void:
 		return
 	R.tick(dt, true)
 	_take_events()
+	_pay_due()
+	for sh in shouts:
+		sh[2] += dt
+	shouts = shouts.filter(func(sh): return sh[2] < 3.2)
 	ring_t += dt
 	for k in pops.keys():
 		pops[k] += dt
@@ -320,10 +340,11 @@ func _take_events() -> void:
 				if c.is_empty():
 					continue
 				rings.append([e.at, 0.0, EMBER if e.kind == "final" else MINT])
-				if e.first and QR.lvl(c) >= 2 and reveal_q.size() < 4:
-					reveal_q.append({"species": c.species, "form": c.form, "lvl": QR.lvl(c), "new": true, "t": 0.0, "at": e.at})
+				_shout(e.at, "grow")
+				if _want_reveal("%s:%s" % [QR.ident(c), c.form], e.first):
+					_queue_reveal(e.at, true)
 				elif e.first:
-					_toast("New form: %s" % QR.form_name(c))
+					_toast("New form: %s. Its song is in the Songbook." % QR.form_name(c))
 				m._sfx("chord")
 			"wild":
 				rings.append([e.at, 0.0, Color("#9ec9ff")])
@@ -343,11 +364,61 @@ func _take_events() -> void:
 				cer_q.append({"key": e.key, "cells": e.cells, "t": 0.0, "done": false})
 			"merge":
 				var mc := R.plant(e.at)
-				if e.first and not mc.is_empty():
-					reveal_q.append({"species": mc.species, "form": mc.form, "lvl": e.lvl, "new": true, "t": 0.0, "at": e.at})
+				_shout(e.at, "merge")
+				if not mc.is_empty() and e.lvl >= 3 and _want_reveal("%s:L%d" % [QR.ident(mc), e.lvl], e.first):
+					_queue_reveal(e.at, true)
+			"fusion":
+				_shout(e.at, "fusion")
+				var fc := R.plant(e.at)
+				if not fc.is_empty() and _want_reveal("F:" + str(e.id), e.first):
+					_queue_reveal(e.at, true, "fusion")
+			"story":
+				var st := QS.by_id(e.id)
+				_toast("A story unlocked: %s. Read it under More > Stories." % st.get("title", "?"))
 			"achievement":
-				_toast("Achievement: %s. A Band Book hint opens." % e.name)
+				_toast("Achievement: %s." % e.name)
 	R.events.clear()
+
+## Mulch earned in the plot (time passing, tending) goes to the Merch Stand's purse.
+func _pay_due() -> void:
+	if R.mulch_due > 0 and m.gacha != null:
+		m.gacha.add_resource("mulch", R.mulch_due)
+		R.mulch_due = 0
+
+func _shout(q: Vector2i, kind: String) -> void:
+	var c := R.plant(q)
+	if c.is_empty():
+		return
+	shouts = shouts.filter(func(sh): return sh[0] != q)
+	if shouts.size() >= 2:
+		shouts.pop_front()
+	shouts.append([q, QS.shout(kind, R.ptype(c), int(R.stats.get("merges", 0)) + q.x * 3 + q.y + randi() % 3), 0.0])
+
+## Nero 17:32: evolution animations settable to always, once a day (per form) or the first time only.
+func _want_reveal(key: String, first: bool) -> bool:
+	var mode: String = m.save.get("evo_anim", "first")
+	if mode == "always":
+		return reveal_q.size() < 6
+	if mode == "day":
+		var day := Time.get_date_string_from_system()
+		var seen: Dictionary = m.save.get("evo_days", {})
+		if seen.get(key, "") == day:
+			return false
+		seen[key] = day
+		m.save["evo_days"] = seen
+		return reveal_q.size() < 6
+	return first and reveal_q.size() < 6
+
+func _queue_reveal(q: Vector2i, new: bool, why := "") -> void:
+	var c := R.plant(q)
+	if c.is_empty():
+		return
+	var rv := {"species": c.species, "form": c.form, "lvl": QR.lvl(c), "new": new, "t": 0.0, "at": q, "why": why, "plus": int(c.get("plus", 0))}
+	if c.has("fusion"):
+		rv["fusion"] = c.fusion
+	if c.get("graft", "") != "":
+		rv["graft"] = c.graft
+	reveal_q.append(rv)
 
 func _start_song() -> void:
 	song = R.pick_song()
@@ -644,6 +715,7 @@ func _act(a: String, arg) -> void:
 		"panel":
 			panel = arg if panel != arg else ""
 			ring = Vector2i(-1, -1)
+			list_page = 0
 		"close_panel":
 			panel = ""
 		"dev_skip":
@@ -669,6 +741,48 @@ func _act(a: String, arg) -> void:
 		"dev_seeds":
 			R.dev_seeds = not R.dev_seeds
 			_save()
+		"dev_later":
+			var on: bool = not R.feat.bands
+			for k in R.feat:
+				R.feat[k] = on
+			m.save["dev_later"] = on
+			_save()
+		"dev_plus":
+			if sel.x >= 0 and not R.plant(sel).is_empty() and QR.lvl(R.plant(sel)) < 3:
+				R.plant(sel)["plus"] = int(R.plant(sel).get("plus", 0)) + 30
+				_toast("Dev: +30 on that plant.")
+			else:
+				_toast("Dev: select a plant below Titan first.")
+		"evo":
+			m.save["evo_anim"] = str(arg)
+			m._write_save()
+		"page":
+			list_page = maxi(0, list_page + int(arg))
+		"listen":
+			_listen(str(arg))
+		"read":
+			story_id = str(arg)
+			panel = "story"
+		"gift_seed":
+			gift_seed = str(arg)
+			gift_code = ""
+		"make_gift":
+			gift_code = R.make_gift(gift_seed)
+			if gift_code == "":
+				_toast("Not enough %s seeds to give (a gift is %d seeds, or one hybrid seed)." % [D.seed_label(gift_seed), QR.GIFT_N])
+			else:
+				DisplayServer.clipboard_set(gift_code)
+				_take_events()
+				_save()
+		"take_gift":
+			var res := R.take_gift(code_edit.text if code_edit != null else "")
+			if res.ok:
+				_toast("A gift from a friend: %d %s seed%s." % [res.n, D.seed_label(res.seed), "" if res.n == 1 else "s"])
+				code_edit.text = ""
+				_take_events()
+				_save()
+			else:
+				_toast(res.why)
 		"dev_mulch":
 			if m.gacha != null:
 				m.gacha.add_resource("mulch", 50)
@@ -755,18 +869,45 @@ func _do_merge(a: Vector2i, b: Vector2i) -> void:
 				if sk != "" and m.gacha != null and m.gacha.item(sk).get("rarity", "") == "legend":
 					R.stats["god_legend"] = true
 					R.check_achievements()
-			_toast("Merged: %s%s." % [QR.ladder_name(nc), "" if QR.lvl(nc) < 3 else ". It lifts the plants around it"])
+			if QR.lvl(nc) < 3:
+				_toast("Merged into a +%d %s bud. Grow it and merge again: past +%d a merge makes a Titan." % [int(nc.get("plus", 0)), QR.form_name(nc), QR.TITAN_AT])
+			else:
+				_toast("Merged: %s!" % QR.ladder_name(nc))
 			sel = na
 			_take_events()
 			_save()
 		"room":
 			_toast("It needs room to grow: clear a %dx%d patch of plain soil around it (no ponds) first." % [QR.TIER_FOOT[QR.lvl(c) + 1], QR.TIER_FOOT[QR.lvl(c) + 1]])
-		"young":
-			_toast("Only fully grown plants merge: let them reach their final form (or bloom) first.")
 		"ripen":
 			_toast("Giants must ripen before they merge again. Tap one to see how long; time away counts.")
 		_:
-			_toast("Only two identical plants merge: same kind, same stage.")
+			_toast("Only two plants of the same kind merge (a giant only with a giant of its size).")
+
+## Fuses the plant at b into the one at a: a new plant from the fusion tree.
+func _do_fuse(a: Vector2i, b: Vector2i) -> void:
+	if a.x < 0 or b.x < 0:
+		return
+	var res := R.fuse_into(a, b)
+	match res:
+		"ok":
+			var q := R.anchor(a)
+			pops[q] = 0.0
+			rings.append([q, 0.0, LILAC])
+			m._sfx("slam")
+			_toast("Fused: %s!" % QR.form_name(R.plant(q)))
+			sel = q
+			_take_events()
+			_save()
+		"young":
+			_toast("Only grown plants fuse. Let both grow up first.")
+		"giant":
+			_toast("Giants are too proud to fuse. They only merge with their own kind.")
+		"flower":
+			_toast("Flowers don't fuse. They breed hybrid seeds when they bloom between two grown plants.")
+		"nomatch":
+			_toast("Those two make nothing together. The Fusion Tree (the book up top) has hints.")
+		_:
+			_toast("Drag a grown plant onto a different grown plant to fuse them.")
 
 ## After a merge the plant may have moved to a new corner: find it again by identity.
 func _find_plant_like(c: Dictionary) -> Vector2i:
@@ -792,17 +933,19 @@ func _ring_actions() -> Array:
 		var out: Array = [["look", "Look", "look", true]]
 		if QR.lvl(c) < 2 or R.to_next(c) > 0.0:
 			out.append(["water", "Water", "water", true])
-		out.append(["perform", "Perform", "perform", true])
-		if not _fband_at(ring).is_empty():
+		out.append(["perform", "Sing", "perform", true])
+		if R.feat.bands and not _fband_at(ring).is_empty():
 			out.append(["perform_fband", "Band show", "band", true])
-		elif not _band_at(ring).is_empty():
+		elif R.feat.bands and not _band_at(ring).is_empty():
 			out.append(["perform_band", "Band show", "band", true])
 		var tw := R.twin(ring)
 		if tw.x >= 0:
 			out.append(["merge", "Merge", "merge", true])
+		if R.fuse_partner(ring).x >= 0:
+			out.append(["fuse", "Fuse", "band", true])
 		if R.to_next(c) > 0.0 and R.compost > 0 and not c.get("wait", false):
 			out.append(["feed", "Feed · %d" % R.compost, "feed", true])
-		if QR.stage(c) >= 1:
+		if R.feat.market and QR.stage(c) >= 1:
 			out.append(["sell", "Sell · %d" % R.price(ring), "market", true])
 		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
 		return out
@@ -854,9 +997,12 @@ func _ring_act(id: String) -> void:
 		"merge":
 			_do_merge(q, R.twin(q))
 			ring = Vector2i(-1, -1)
+		"fuse":
+			_do_fuse(q, R.fuse_partner(q))
+			ring = Vector2i(-1, -1)
 		"look":
-			var c := R.plant(q)
-			reveal_q.push_front({"species": c.species, "form": c.form, "lvl": QR.lvl(c), "new": false, "t": 0.0, "at": q})
+			_queue_reveal(q, false)
+			reveal_q.push_front(reveal_q.pop_back())
 			ring = Vector2i(-1, -1)
 		"perform":
 			_perform("solo")
@@ -910,6 +1056,8 @@ func _draw() -> void:
 	if R == null:
 		return
 	btns.clear()
+	if code_edit != null:
+		code_edit.visible = panel == "friends" and perf.is_empty() and reveal.is_empty()
 	_lay()
 	var W := size.x
 	if not perf.is_empty():
@@ -929,6 +1077,7 @@ func _draw() -> void:
 	_sky(Rect2(0, a.position.y, a.position.x, a.size.y))
 	_sky(Rect2(a.end.x, a.position.y, W - a.end.x, a.size.y))
 	_draw_song()
+	_draw_shouts()
 	_draw_header(W)
 	_draw_card()
 	_draw_zoom()
@@ -967,14 +1116,14 @@ func _draw_header(W: float) -> void:
 	var tx := 30 + rad * 2
 	_t(Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, 34 if PT else 34, SPECTRE)
 	var wn: String = QR.WEATHER_NAME[R.weather]
-	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · Compost %d · %s" % [m._mulch(), R.compost, wn], m.rocker, 16, MINT)
+	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, 16, MINT)
 	var ready := 0
 	for r in R.requests:
 		if r.done:
 			ready += 1
 	var bx := W - 14 - rad
 	_round(Vector2(bx, cy), rad, "more", "", "panel", "more", true, panel == "more")
-	_round(Vector2(bx - rad * 2 - 12, cy), rad, "book", "", "panel", "book", true, panel == "book")
+	_round(Vector2(bx - rad * 2 - 12, cy), rad, "book", "", "panel", "tree", true, panel == "tree")
 	_round(Vector2(bx - rad * 4 - 24, cy), rad, "fence", "", "panel", "requests", true, panel == "requests")
 	if ready > 0 or R.requests.size() > 0:
 		var bc := Vector2(bx - rad * 4 - 24 + rad * 0.7, cy - rad * 0.7)
@@ -1102,6 +1251,19 @@ func _draw_plot() -> void:
 		if lv >= 3:
 			for j in lv - 2:
 				_star(base + Vector2((j - (lv - 3) / 2.0) * 16.0, 6), 7.0, Color("#ffd36a"))
+		var plus := int(c.get("plus", 0))
+		if plus > 0 and lv < 3:
+			var pr0 := _cell_rect(q)
+			var ptxt := "+%d" % plus
+			var pw: float = m.rocker.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10
+			var pbr := Rect2(pr0.end.x - pw - 4, pr0.position.y + 4, pw, 20)
+			draw_rect(pbr, Color(INK, 0.85))
+			draw_rect(pbr, Color("#ffd36a"), false, 1.5)
+			_t(pbr.position + Vector2(5, 15), ptxt, m.rocker, 14, Color("#ffd36a"))
+		if c.has("fusion") or c.get("graft", "") != "":
+			var fr0 := _cell_rect(q)
+			var dc := fr0.position + Vector2(14, 14)
+			draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -8), dc + Vector2(8, 0), dc + Vector2(0, 8), dc + Vector2(-8, 0)]), LILAC if c.has("fusion") else Color(LILAC, 0.6))
 		if c.get("wait", false):
 			# ready to change: a slow twinkle over it until its turn comes
 			var tw := 0.5 + 0.5 * sin(m.t_total * 3.0 + q.x * 2.0 + q.y)
@@ -1209,7 +1371,7 @@ func _draw_card() -> void:
 	if not c.is_empty():
 		var ty := R.ptype(c)
 		_t(Vector2(x, y), QR.ladder_name(c), m.rocker, 22, Color("#ffd36a") if QR.lvl(c) >= 3 else SPECTRE)
-		if QR.stage(c) >= 1:
+		if R.feat.market and QR.stage(c) >= 1:
 			var ws := "Worth about %d Mulch" % R.price(sel)
 			_t(Vector2(r.end.x - 18 - m.body.get_string_size(ws, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, y + 26), ws, m.body, 14, Color(EMBER, 0.9))
 		_t(Vector2(x, y + 26), "%s · %s%s" % [D.TYPES[ty].name, D.SPECIES[c.species].genre, " · flower" if QR.is_flower(c) else ""], m.body, 15, D.TYPES[ty].tint.lightened(0.3))
@@ -1245,8 +1407,15 @@ func _draw_card() -> void:
 			extra = "\"%s\"" % pool[(sel.x * 7 + sel.y * 3) % pool.size()]
 		if not fb.is_empty():
 			extra = "Plays in %s (%s) while they stand together. Band show watches them as they are." % [QR.band_name(fb.key), QR.band_genre(fb.key)]
+		elif QR.lvl(c) < 3 and R.twin(sel).x >= 0:
+			var tw := R.plant(R.twin(sel))
+			extra = "Merge it with the other %s (drag one onto the other): a +%d bud.%s" % [QR.form_name(c), QR.merge_plus(c, tw), " That's past +%d: a TITAN!" % QR.TITAN_AT if QR.merge_plus(c, tw) >= QR.TITAN_AT else ""]
 		elif QR.lvl(c) < 5 and R.twin(sel).x >= 0:
-			extra = "An identical %s stands on the plot: Merge them, or drag one onto the other, for a bigger one." % D.SPECIES[c.species].common
+			extra = "An identical giant stands on the plot: once both are ripe, merge them for the next size up."
+		elif R.fuse_partner(sel).x >= 0:
+			extra = "It can fuse with the %s: drag one onto the other." % QR.form_name(R.plant(R.fuse_partner(sel)))
+		if int(c.get("plus", 0)) > 0 and QR.lvl(c) < 3:
+			extra = "Carries +%d from its merges (a Titan at +%d). " % [int(c.plus), QR.TITAN_AT] + extra
 		if extra != "":
 			_wrap(Vector2(x, y + 130), extra, 15, Color(BONE, 0.85), w, 3 if PT else 8)
 		return
@@ -1464,9 +1633,16 @@ func _draw_panel() -> void:
 			_draw_seeds(pr)
 		"more":
 			_t(Vector2(x, y), "MORE", m.metal, 34, SPECTRE)
-			var it := [["market", null, "Market prices"], ["merch", null, "The Merch Stand"], ["panel", "achievements", "Achievements"], ["panel", "help", "How it works"], ["panel", "dev", "Dev tools"], ["back", null, "Back to the title"]]
+			var it := [["panel", "songs", "Songbook"], ["panel", "tree", "Fusion Tree"], ["panel", "paths", "Your paths"], ["panel", "stories", "Stories"],
+				["panel", "friends", "Friends"], ["merch", null, "The Merch Stand"], ["panel", "achievements", "Achievements"], ["panel", "settings", "Settings"],
+				["panel", "help", "How it works"], ["panel", "dev", "Dev tools"], ["back", null, "Back to the title"]]
+			if R.feat.market:
+				it.insert(5, ["market", null, "Market prices"])
+			if R.feat.bands:
+				it.insert(2, ["panel", "book", "Band Book"])
+			var bw := (w - 12) / 2.0
 			for i in it.size():
-				_button(Rect2(x, y + 30 + i * 88, w, 74), it[i][2], it[i][0], it[i][1], false, true, 24)
+				_button(Rect2(x + (i % 2) * (bw + 12), y + 30 + (i / 2) * 84, bw, 72), it[i][2], it[i][0], it[i][1], false, true, 21)
 			_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
 		"book":
 			_draw_book(pr)
@@ -1476,24 +1652,37 @@ func _draw_panel() -> void:
 			var skips := [[600, "+10 min"], [3600, "+1 hour"], [6 * 3600, "+6 hours"], [86400, "+1 day"], [7 * 86400, "+1 week"]]
 			for i in skips.size():
 				_button(Rect2(x + (i % 3) * ((w - 16) / 3 + 8), y + 90 + (i / 3) * 70, (w - 16) / 3, 58), skips[i][1], "dev_skip", skips[i][0], false, true, 20)
-			var more := [["dev_seeds", "Seeds: " + ("unlimited" if R.dev_seeds else "limited")], ["dev_weather", "Next weather"], ["dev_song", "Sing now"], ["dev_mulch", "+50 Mulch"], ["dev_request", "New request"], ["dev_classic", "Classic year: " + ("shown" if m.save.get("dev_classic", false) else "hidden")], ["dev_reset", "Reset plot"]]
+			var more := [["dev_seeds", "Seeds: " + ("unlimited" if R.dev_seeds else "limited")], ["dev_weather", "Next weather"], ["dev_song", "Sing now"], ["dev_mulch", "+50 Mulch"], ["dev_request", "New request"], ["dev_classic", "Classic year: " + ("shown" if m.save.get("dev_classic", false) else "hidden")], ["dev_later", "Later systems: " + ("on" if R.feat.bands else "off")], ["dev_plus", "Bud +30"], ["dev_reset", "Reset plot"]]
 			for i in more.size():
 				_button(Rect2(x + (i % 3) * ((w - 16) / 3 + 8), y + 250 + (i / 3) * 70, (w - 16) / 3, 58), more[i][1], more[i][0], null, false, true, 18)
 			_button(Rect2(pr.end.x - 200, pr.end.y - 76, 176, 56), "Close", "close_panel")
 		"achievements":
 			_draw_achievements(pr)
+		"songs":
+			_draw_songs(pr)
+		"tree":
+			_draw_tree(pr)
+		"paths":
+			_draw_paths(pr)
+		"stories":
+			_draw_stories(pr)
+		"story":
+			_draw_story(pr)
+		"friends":
+			_draw_friends(pr)
+		"settings":
+			_draw_settings(pr)
 		"help":
 			_t(Vector2(x, y), "THE QUIET PLOT", m.metal, 40, SPECTRE)
 			var lines := [
 				"Plants grow by the minute, even while you're away. Nothing wilts, nothing dies, nothing is lost.",
 				"Sow seeds for free. A plant within one step of a pond grows at full speed; a dry one at half.",
-				"Two or more grown plants of one type touching form a BAND. The ground under a band changes: mosh gravel (Pit) speeds its neighbours, doom moss (Doom) holds water, grim fog (Grim) draws the weather, an Epic stage doubles song pay.",
-				"Bands and grown plants sing on their own now and then. A song you hear pays a little Mulch for the Merch Stand.",
-				"A blooming flower between two different grown plants slowly breeds a hybrid seed.",
-				"Weather turns while you watch: frost and the blood moon can leave a look, a storm can turn a final form wild.",
-				"Requests come over the fence. They never expire and you can set any aside. Extend the plot with Mulch.",
-				"Grown plants can be sold at the market (three traders, prices drift) or merged with a touching twin into one plant with a star.",
-				"Little things turn up and wait for you: dead leaves and weeds (compost), a crow, a snail, fan mail, a mosh pit. Feed compost to a growing plant. Tap a song's bubble to hype it.",
+				"MERGE: drag a plant onto another of the same kind, at any stage. They become a fresh bud that keeps their stages as a bonus (seedling 1, grown 2, final 3): two finals make a +6 bud. Past +%d a merge makes a TITAN; two ripe Titans make a Colossus, and so on up to the Plant God of Destruction." % QR.TITAN_AT,
+				"FUSE: drag a grown plant onto a different grown plant. Two kinds make a hybrid; higher fusions take two specific fusions. The Fusion Tree (the book up top) keeps hints.",
+				"Every plant you reach unlocks its song in the Songbook. Tap Sing on a plant to watch it perform.",
+				"Seeds come in packets from the Merch Stand. Mulch for it comes from the Card Run, from time passing here, from watering thirsty plants, requests and little garden events, or Lumens.",
+				"A blooming flower between two different grown plants slowly breeds a hybrid seed. Weather turns while you watch: frost and the blood moon can leave a look, a storm can turn a final form wild.",
+				"Requests come over the fence. They never expire and you can set any aside. Little things turn up and wait for you: leaves, weeds, a crow, a snail, fan mail.",
 			]
 			var yy := y + 30
 			for s in lines:
@@ -1576,6 +1765,10 @@ func _draw_drag() -> void:
 	if over.x >= 0:
 		var oa := R.anchor(over)
 		var ok := R.can_merge(oa, drag_from) == "ok"
+		var fz := not ok and R.can_fuse(oa, drag_from) == "ok"
+		if fz:
+			draw_rect(_foot_rect(oa), Color(LILAC, 0.95), false, 4.0)
+			_t(_foot_rect(oa).get_center() - Vector2(0, CELL * 0.6), "FUSE!", m.metal, 22, LILAC, true)
 		var free := R.is_free(over) and QR.foot(c) == 1
 		draw_rect(_foot_rect(oa) if not R.plant(oa).is_empty() else _cell_rect(over), Color(MINT, 0.9) if ok else (Color(LILAC, 0.8) if free else Color("#c2243b", 0.6)), false, 4.0)
 		if ok:
@@ -1598,7 +1791,10 @@ func _drop(p: Vector2) -> void:
 	if oa == from:
 		return
 	if not R.plant(oa).is_empty():
-		_do_merge(oa, from)
+		if QR.ident(R.plant(oa)) == QR.ident(R.plant(from)):
+			_do_merge(oa, from)
+		else:
+			_do_fuse(oa, from)
 		return
 	if R.move(from, over):
 		sel = over
@@ -1882,11 +2078,11 @@ func _draw_achievements(pr: Rect2) -> void:
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
 	_t(Vector2(x, y), "ACHIEVEMENTS", m.metal, 34, SPECTRE)
-	_t(Vector2(x, y + 28), "%d of %d · each one opens a Band Book hint. No dates, no streaks." % [R.achieved.size(), QR.ACHIEVEMENTS.size()], m.body, 13, Color(BONE, 0.8))
+	_t(Vector2(x, y + 28), "%d of %d · no dates, no streaks." % [R.achieved.size(), R.achievements_live().size()], m.body, 13, Color(BONE, 0.8))
 	var yy := y + 52
 	var two := not PT
-	for i in QR.ACHIEVEMENTS.size():
-		var ac: Array = QR.ACHIEVEMENTS[i]
+	for i in R.achievements_live().size():
+		var ac: Array = R.achievements_live()[i]
 		var got := R.achieved.has(ac[0])
 		var cw := (w - 12) / 2.0 if two else w
 		var rr := Rect2(x + (i % 2) * (cw + 12) if two else x, yy + (i / 2 if two else i) * (52 if not two else 56), cw, 46 if not two else 50)
@@ -1894,7 +2090,6 @@ func _draw_achievements(pr: Rect2) -> void:
 		draw_rect(rr, EMBER if got else Color(LILAC, 0.3), false, 1.5)
 		_t(rr.position + Vector2(12, 20), ("★ " if got else "☆ ") + ac[1], m.rocker, 15, SPECTRE if got else Color(BONE, 0.6))
 		_t(rr.position + Vector2(12, 39), ac[2], m.body, 12, Color(MINT, 0.85) if got else Color(BONE, 0.45))
-	_button(Rect2(x, pr.end.y - 66, 180, 44), "Band Book", "panel", "book", false, true, 15)
 	_button(Rect2(pr.end.x - 200, pr.end.y - 66, 176, 44), "Close", "close_panel")
 
 
@@ -1913,6 +2108,25 @@ func _song_file(slot: String) -> String:
 			return p
 	return ""
 
+## The plant's own song slot if its file exists, else the nearest song of its species (the tier below,
+## then above), else the old per-species solo, else "" (the type's demo riff plays).
+func _song_for(c: Dictionary) -> String:
+	var own := QR.song_slot(c)
+	if _song_file(own) != "":
+		return own
+	var fl := QR.is_flower(c)
+	var tiers: Array = ["s", "f", "t3", "t4", "t5"] if fl else ["s", "g", "f", "t3", "t4", "t5"]
+	var here := tiers.find(QR.tier_code(QR.lvl(c), fl))
+	for d in range(1, tiers.size()):
+		for j in [here - d, here + d]:
+			if j >= 0 and j < tiers.size():
+				var sl := "song_%s_%s" % [c.species, tiers[j]]
+				if _song_file(sl) != "":
+					return sl
+	if _song_file("solo_" + c.species) != "":
+		return "solo_" + c.species
+	return own
+
 func _perform(kind: String) -> void:
 	var q := sel if sel.x >= 0 else ring
 	var c := R.plant(q)
@@ -1922,7 +2136,7 @@ func _perform(kind: String) -> void:
 	var ty := R.ptype(c)
 	var nm := QR.form_name(c)
 	var genre: String = D.SPECIES[c.species].genre
-	var slot := "solo_%s" % c.species
+	var slot := _song_for(c)
 	var lead: String = c.species
 	if kind == "fband":
 		var fb := _fband_at(q)
@@ -2409,7 +2623,10 @@ func _draw_reveal() -> void:
 		var L := maxf(W, Hh)
 		draw_colored_polygon(PackedVector2Array([Vector2(cx, cy), Vector2(cx, cy) + Vector2.from_angle(a0) * L, Vector2(cx, cy) + Vector2.from_angle(a0 + 0.1) * L]), Color(tint, 0.13 * a))
 	var art: Texture2D = _qtex("tiers/%s_t%d.png" % [sp, lv]) if lv >= 3 else null
-	if art == null:
+	if reveal.has("fusion") or reveal.get("graft", "") != "":
+		# fusion art waits on the art desk: assets/quiet/fusions/<id>.png
+		art = _qtex("fusions/%s.png" % (reveal.fusion if reveal.has("fusion") else sp + "_" + reveal.graft))
+	elif art == null:
 		art = m._paint("res://assets/concept/sheet_%s.webp" % sp)
 	var sa := clampf((t - 0.15) / 0.4, 0.0, 1.0)
 	if art != null:
@@ -2422,9 +2639,11 @@ func _draw_reveal() -> void:
 		draw_texture_rect(art, r, false, Color(1, 1, 1, sa))
 		draw_rect(r.grow(8), Color("#ffd36a", sa) if lv >= 3 else Color(EMBER, sa), false, 3.0)
 		cy = r.end.y
-	var c := {"type": "plant", "species": sp, "form": reveal.form, "graft": "", "g": 0.0, "look": ""}
+	var c := {"type": "plant", "species": sp, "form": reveal.form, "graft": reveal.get("graft", ""), "g": 0.0, "look": ""}
 	if lv >= 3:
 		c["tier"] = lv
+	if reveal.has("fusion"):
+		c["fusion"] = reveal.fusion
 	var keep = m.cv
 	m.cv = self
 	m.rage = 0.4
@@ -2441,6 +2660,8 @@ func _draw_reveal() -> void:
 	var head := "IN YOUR GARDEN"
 	if reveal.new:
 		head = ["NEW FORM", "GROWN UP", "FINAL FORM", "TITAN!", "COLOSSUS!", "PLANT GOD OF DESTRUCTION"][clampi(lv, 0, 5)]
+		if reveal.get("why", "") == "fusion":
+			head = "FUSION!"
 	var fs := 40 if PT else 44
 	while fs > 20 and m.metal.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 40:
 		fs -= 2
@@ -2448,6 +2669,237 @@ func _draw_reveal() -> void:
 	_t(Vector2(cx, 60), head, m.metal, fs, Color("#ffd36a" if lv >= 3 else SPECTRE, a), true)
 	var nm := QR.ladder_name(c) if lv >= 3 else QR.form_name(c)
 	_t(Vector2(cx, 96), nm + "  ·  " + D.SPECIES[sp].genre, m.rocker, 18, Color(EMBER, a), true)
+	var sh_lines: Dictionary = QS.SHOUTS.get("fusion" if reveal.get("why", "") == "fusion" else ("merge" if lv >= 3 else "grow"), {})
+	var sl: Array = sh_lines.get(D.SPECIES[sp].type, [])
+	if reveal.new and not sl.is_empty() and t > 0.5:
+		_t(Vector2(cx, Hh - 70), "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()], m.rocker, 20, Color(BONE, clampf((t - 0.5) * 3.0, 0.0, 1.0)), true)
 	if t > 0.7:
 		var pulse := 1.0 if m.reduce_motion else 0.7 + 0.3 * sin(m.t_total * 4.0)
 		_t(Vector2(cx, Hh - 30), "Tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)
+
+
+# ------------------------------------------------------------------ v0.14 panels: Songbook, Fusion Tree, paths, stories, friends, settings
+
+func _close_btn(pr: Rect2) -> void:
+	_button(Rect2(pr.end.x - 200, pr.end.y - 76, 176, 56), "Close", "close_panel")
+
+func _pager(pr: Rect2, pages: int) -> void:
+	list_page = clampi(list_page, 0, maxi(0, pages - 1))
+	var x := pr.position.x + 24
+	_t(Vector2(x, pr.end.y - 40), "%d / %d" % [list_page + 1, maxi(1, pages)], m.body, 15, Color(BONE, 0.7))
+	_button(Rect2(x + 70, pr.end.y - 76, 110, 56), "Prev", "page", -1, false, list_page > 0, 18)
+	_button(Rect2(x + 190, pr.end.y - 76, 110, 56), "Next", "page", 1, false, list_page < pages - 1, 18)
+
+## A readable name for a song slot.
+func _slot_name(slot: String) -> String:
+	if slot.begins_with("fuse_"):
+		var id := slot.trim_prefix("fuse_")
+		if QR.FUSIONS.has(id):
+			return str(QR.FUSIONS[id].name)
+		var p := id.split("_")
+		for i in range(1, p.size()):
+			var a := "_".join(p.slice(0, i))
+			var b := "_".join(p.slice(i))
+			if D.SPECIES.has(a) and D.SPECIES.has(b):
+				return D.cross_name(a + "+" + b)
+		return id
+	var parts := slot.trim_prefix("song_").rsplit("_", true, 1)
+	var sp: String = parts[0]
+	var nm: String = D.SPECIES[sp].common.capitalize()
+	return nm + " · " + {"s": "seedling", "g": "grown", "f": "in bloom" if D.is_flower(sp) else "final form", "t3": "Titan", "t4": "Colossus", "t5": "Plant God"}[parts[1]]
+
+func _listen(slot: String) -> void:
+	var path := _song_file(slot)
+	if path == "":
+		_toast("That song isn't recorded yet. It joins the game as the songs are made.")
+		return
+	if m.save.get("mute", false):
+		_toast("Sound is off in Settings.")
+		return
+	player.stop()
+	perf_player.stream = load(path)
+	perf_player.play()
+	_toast("Playing: %s." % _slot_name(slot))
+
+func _draw_songs(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	var all := QR.all_song_slots()
+	var open := 0
+	var made := 0
+	for sl in all:
+		if R.song_open(sl):
+			open += 1
+		if _song_file(sl) != "":
+			made += 1
+	_t(Vector2(x, y), "THE SONGBOOK", m.metal, 34, SPECTRE)
+	_wrap(Vector2(x, y + 24), "Every plant you reach unlocks its song: each stage of each kind, and every fusion. %d of %d unlocked · %d recorded so far. Tap Sing on a plant to watch it perform." % [open, all.size(), made], 14, Color(BONE, 0.8), w, 3)
+	var rows := 11 if PT else 7
+	var pages := ceili(all.size() / float(rows))
+	list_page = clampi(list_page, 0, pages - 1)
+	var yy := y + 84
+	for i in range(list_page * rows, mini(all.size(), (list_page + 1) * rows)):
+		var sl: String = all[i]
+		var op := R.song_open(sl)
+		var has := _song_file(sl) != ""
+		var rr := Rect2(x, yy, w, 56)
+		draw_rect(rr, Color(INK, 0.9))
+		draw_rect(rr, EMBER if op and has else (Color(MINT, 0.6) if op else Color(LILAC, 0.25)), false, 1.5)
+		_t(rr.position + Vector2(14, 24), _slot_name(sl) if op else "??? · locked", m.rocker, 16, SPECTRE if op else Color(BONE, 0.45))
+		_t(rr.position + Vector2(14, 45), (sl + (" · recorded" if has else " · not recorded yet")) if op else "Reach this plant to unlock its song.", m.body, 12, Color(MINT, 0.8) if op else Color(BONE, 0.35))
+		if op:
+			_button(Rect2(rr.end.x - 120, rr.position.y + 6, 110, 44), "Listen", "listen", sl, has, has, 16)
+		yy += 62
+	_pager(pr, pages)
+	_close_btn(pr)
+
+func _draw_tree(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	var ids := QR.fusion_ids()
+	_t(Vector2(x, y), "THE FUSION TREE", m.metal, 34, SPECTRE)
+	_wrap(Vector2(x, y + 24), "Drag a grown plant onto a different grown plant to fuse them. Two different kinds make a hybrid; the higher rings take two SPECIFIC fusions. %d of %d found." % [R.fusions_found.size(), ids.size()], 14, Color(BONE, 0.8), w, 3)
+	var rows := 9 if PT else 6
+	var pages := ceili(ids.size() / float(rows))
+	list_page = clampi(list_page, 0, pages - 1)
+	var yy := y + 84
+	var ring_name := ["", "First ring", "Second ring", "Third ring", "The top"]
+	for i in range(list_page * rows, mini(ids.size(), (list_page + 1) * rows)):
+		var id: String = ids[i]
+		var got := R.fusions_found.has(id)
+		var g := QR.fusion_gen(id)
+		var rr := Rect2(x, yy, w, 68)
+		draw_rect(rr, Color(INK, 0.9))
+		draw_rect(rr, (Color("#ffd36a") if g >= 3 else EMBER) if got else Color(LILAC, 0.3), false, 1.5)
+		var par: Array = QR.fusion_parents(id)
+		var pn: Array = []
+		for p2 in par:
+			pn.append(QR.fusion_name(p2) if (QR.FUSIONS.has(p2) or "+" in p2) else D.SPECIES[p2].common)
+		_t(rr.position + Vector2(14, 24), (QR.fusion_name(id) if got else "???") + "  ·  " + ring_name[g], m.rocker, 16, SPECTRE if got else Color(BONE, 0.55))
+		_wrap(rr.position + Vector2(14, 46), (" + ".join(pn)) if got else R.fusion_hint(id), 12, Color(MINT, 0.85) if got else Color(BONE, 0.5), w - 28, 2)
+		yy += 74
+	_pager(pr, pages)
+	_close_btn(pr)
+
+func _draw_paths(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	_t(Vector2(x, y), "YOUR PATHS", m.metal, 34, SPECTRE)
+	_wrap(Vector2(x, y + 24), "Two ways to garden, and you walk both at once. Ranks never expire and nobody is ahead of you.", 14, Color(BONE, 0.8), w, 2)
+	var yy := y + 76
+	for id in ["merger", "collector"]:
+		var pth: Dictionary = QR.PATHS[id]
+		var rk := R.path_rank(id)
+		var rr := Rect2(x, yy, w, 300 if PT else 220)
+		draw_rect(rr, Color(INK, 0.9))
+		draw_rect(rr, EMBER, false, 2.0)
+		_t(rr.position + Vector2(16, 34), "%s · %s" % [pth.name.to_upper(), pth.titles[rk]], m.metal, 24, SPECTRE)
+		_t(rr.position + Vector2(16, 60), "Rank %d of 5" % rk, m.rocker, 15, MINT)
+		for j in range(1, 6):
+			var done := R.path_met(id, j)
+			var ly := rr.position.y + 70 + j * (36 if PT else 26)
+			_t(Vector2(rr.position.x + 16, ly), ("★ " if done else "☆ ") + "%s: %s" % [pth.titles[j], pth.how[j]], m.body, 15 if PT else 13, BONE if done else Color(BONE, 0.5))
+		yy += rr.size.y + 14
+	_close_btn(pr)
+
+func _draw_stories(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	_t(Vector2(x, y), "STORIES", m.metal, 34, SPECTRE)
+	_wrap(Vector2(x, y + 24), "The Skulled Ones garden in secret. These are the bits that got out. %d of %d unlocked." % [R.stories.size(), QS.STORIES.size()], 14, Color(BONE, 0.8), w, 2)
+	var yy := y + 70
+	var hh := 60.0 if PT else 44.0
+	for st in QS.STORIES:
+		var got := R.stories.has(st.id)
+		var rr := Rect2(x, yy, w, hh)
+		draw_rect(rr, Color(INK, 0.9))
+		draw_rect(rr, EMBER if got else Color(LILAC, 0.25), false, 1.5)
+		_t(rr.position + Vector2(14, 26 if PT else 20), st.title if got else "??? (locked)", m.rocker, 16, SPECTRE if got else Color(BONE, 0.5))
+		_t(rr.position + Vector2(14, 50 if PT else 38), "Tap to read." if got else "Unlock: " + str(st.unlock), m.body, 12, Color(MINT, 0.8) if got else Color(BONE, 0.45))
+		if got:
+			btns.append([rr, "read", st.id])
+		yy += hh + 8
+	_close_btn(pr)
+
+func _draw_story(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	var st := QS.by_id(story_id)
+	if st.is_empty():
+		return
+	var art := _qtex("stories/%s.png" % story_id)
+	var ty := y + 30
+	if art != null:
+		var k := minf(w / art.get_size().x, (360.0 if PT else 220.0) / art.get_size().y)
+		draw_texture_rect(art, Rect2(x, y + 20, art.get_size().x * k, art.get_size().y * k), false)
+		ty += art.get_size().y * k + 10
+	_t(Vector2(x, y), str(st.title).to_upper(), m.metal, 28, SPECTRE)
+	_wrap(Vector2(x, ty + 20), str(st.text), 19 if PT else 17, BONE, w)
+	_button(Rect2(x, pr.end.y - 76, 200, 56), "All stories", "panel", "stories")
+	_close_btn(pr)
+
+func _draw_friends(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	_t(Vector2(x, y), "FRIENDS", m.metal, 34, SPECTRE)
+	_wrap(Vector2(x, y + 24), "No servers, no accounts. Give seeds as a code your friend types in; type theirs below. A gift is %d seeds of one kind, or one hybrid seed. Each code opens once per garden." % QR.GIFT_N, 14, Color(BONE, 0.8), w, 3)
+	var yy := y + 92
+	_t(Vector2(x, yy), "GIVE", m.rocker, 18, EMBER)
+	var ss := _seeds()
+	var cols := 4 if PT else 6
+	var cw := (w - (cols - 1) * 8) / cols
+	for i in mini(ss.size(), cols * 4):
+		var k: String = ss[i]
+		var br := Rect2(x + (i % cols) * (cw + 8), yy + 14 + (i / cols) * 54, cw, 46)
+		var lbl := D.seed_label(k).capitalize()
+		_button(br, lbl + ("" if R.unlimited or R.dev_seeds else " ×%d" % R.seed_count(k)), "gift_seed", k, gift_seed == k, true, 13)
+	yy += 14 + ceili(mini(ss.size(), cols * 4) / float(cols)) * 54 + 6
+	_button(Rect2(x, yy, 300, 56), "Make a gift code", "make_gift", null, true, gift_seed != "", 18)
+	if gift_code != "":
+		_t(Vector2(x + 320, yy + 38), gift_code, m.metal, 30, MINT)
+		_t(Vector2(x, yy + 80), "Copied. Send it to your friend any way you like.", m.body, 14, Color(BONE, 0.8))
+	yy += 120
+	_t(Vector2(x, yy), "OPEN A FRIEND'S CODE", m.rocker, 18, EMBER)
+	if code_edit != null:
+		code_edit.position = Vector2(x, yy + 14)
+		code_edit.size = Vector2(minf(320.0, w - 220), 56)
+	_button(Rect2(x + minf(320.0, w - 220) + 16, yy + 14, 180, 56), "Open", "take_gift", null, true, true, 18)
+	_t(Vector2(x, yy + 100), "Opened so far: %d · given: %d" % [R.gifts_in.size(), int(R.stats.get("gifts_out", 0))], m.body, 14, Color(BONE, 0.7))
+	_close_btn(pr)
+
+func _draw_settings(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	_t(Vector2(x, y), "SETTINGS", m.metal, 34, SPECTRE)
+	_t(Vector2(x, y + 50), "Evolution animations (the full-screen reveal)", m.rocker, 18, EMBER)
+	var mode: String = m.save.get("evo_anim", "first")
+	var opts := [["always", "Every time"], ["day", "Once a day per form"], ["first", "First time only"]]
+	for i in opts.size():
+		_button(Rect2(x, y + 70 + i * 74, w, 62), opts[i][1], "evo", opts[i][0], mode == opts[i][0], true, 20)
+	_wrap(Vector2(x, y + 310), "Plants still shout when they grow, merge or fuse, whatever you pick. Look on a plant's ring always shows its full art.", 15, Color(BONE, 0.8), w)
+	_close_btn(pr)
+
+func _draw_shouts() -> void:
+	for sh in shouts:
+		var q: Vector2i = sh[0]
+		if R.plant(q).is_empty():
+			continue
+		var a := clampf(minf(sh[2] * 4.0, (3.2 - sh[2]) * 2.0), 0.0, 1.0)
+		var fr := _foot_rect(q)
+		var tip := Vector2(fr.get_center().x, maxf(_plot_area().position.y + 34.0, fr.position.y - CELL * 0.35 - sh[2] * 6.0))
+		var txt: String = sh[1]
+		var fs := 15
+		var tw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var br := Rect2(tip.x - tw / 2.0 - 10, tip.y - 30, tw + 20, 28)
+		br.position.x = clampf(br.position.x, 4.0, size.x - br.size.x - 4.0)
+		draw_rect(br, Color(BONE, 0.95 * a))
+		draw_rect(br, Color(INK, a), false, 2.0)
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(-6, -3), tip + Vector2(6, -3), tip + Vector2(0, 8)]), Color(BONE, 0.95 * a))
+		_t(br.position + Vector2(10, 20), txt, m.rocker, fs, Color(INK, a))

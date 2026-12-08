@@ -34,6 +34,7 @@ func _initialize() -> void:
 	ok(QR.stage(R.plant(Vector2i(3, 3))) == 2, "a month away: final form")
 	# bands repaint tiles
 	var B = QR.new()
+	B.feat.bands = true
 	B.sow(Vector2i(1, 1), "thistle")
 	B.sow(Vector2i(2, 1), "thistle")
 	B.tick(30 * 60.0, false)
@@ -42,6 +43,7 @@ func _initialize() -> void:
 	ok(B.rate(Vector2i(1, 1)).rate > 1.0, "band speeds growth")
 	# flower bands: shape + counts matter
 	var F = QR.new()
+	F.feat.bands = true
 	F.sow(Vector2i(1, 1), "amp_lily")
 	F.sow(Vector2i(2, 1), "amp_lily")
 	F.sow(Vector2i(3, 1), "riot_poppy")
@@ -101,6 +103,7 @@ func _initialize() -> void:
 	# save round trip
 	var d: Dictionary = JSON.parse_string(JSON.stringify(F.to_dict()))
 	var G = QR.new()
+	G.feat.bands = true
 	G.from_dict(d)
 	ok(G.flower_bands().size() == F.flower_bands().size() and G.found_bands.size() == F.found_bands.size(), "save round trip")
 	G.tick(3600.0, false)
@@ -125,6 +128,7 @@ func _initialize() -> void:
 	ok(Hd2.waiting().size() == 1, "waiting survives a save")
 	# v0.12 market and merging
 	var Mk = QR.new()
+	Mk.feat.market = true
 	Mk.sow(Vector2i(1, 0), "thistle")
 	Mk.sow(Vector2i(2, 0), "thistle")
 	Mk.sow(Vector2i(0, 1), "amp_lily")
@@ -138,12 +142,10 @@ func _initialize() -> void:
 	var vx: Dictionary = qs.filter(func(o): return o.id == "vex")[0]
 	ok(Mk.haggle(Vector2i(1, 0), "vex") == vx.pay, "haggling with someone who doesn't care changes nothing")
 	ok(Mk.twin(Vector2i(1, 0)) == Vector2i(2, 0), "an identical plant is found to merge")
-	var p0: int = Mk.price(Vector2i(1, 0))
-	var l0: int = QR.lvl(Mk.plant(Vector2i(1, 0)))
 	ok(Mk.merge_into(Vector2i(1, 0), Vector2i(2, 0)) == "ok", "merge works")
-	ok(QR.lvl(Mk.plant(Vector2i(1, 0))) == l0 + 1 and Mk.plant(Vector2i(2, 0)).is_empty(), "merge leaves one plant a level up")
-	ok(Mk.price(Vector2i(1, 0)) > p0, "a level up raises the price")
+	ok(QR.lvl(Mk.plant(Vector2i(1, 0))) == 0 and int(Mk.plant(Vector2i(1, 0)).plus) == 6 and Mk.plant(Vector2i(2, 0)).is_empty(), "two finals make a +6 bud (Nero 17:43)")
 	ok(Mk.achieved.has("first_merge"), "merge achievement")
+	Mk.tick(3600.0, false)
 	ok(Mk.sell(Vector2i(1, 0), 9) == 9 and Mk.plant(Vector2i(1, 0)).is_empty(), "selling frees the square")
 	ok(Mk.achieved.has("first_sale"), "sale achievement")
 	Mk.tick(3 * 3600.0, false)
@@ -166,10 +168,14 @@ func _initialize() -> void:
 			if Vector2i(x, y) != Vector2i(0, 0):
 				Lx.sow(Vector2i(x, y), "thistle")
 	ok(Lx.seed_count("thistle") == 1, "dev seeds are free")
-	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(2, 0)) == "young", "seedlings can't merge (Nero 17:32)")
+	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(2, 0)) == "ok" and int(Lx.plant(Vector2i(1, 0)).plus) == 2, "quick merge: two seedlings make a +2 bud")
+	Lx.sow(Vector2i(2, 0), "thistle")
 	Lx.tick(4 * 3600.0, false)
 	ok(QR.lvl(Lx.plant(Vector2i(1, 0))) == 2 and QR.lvl(Lx.plant(Vector2i(1, 2))) == 2, "grown to final forms")
-	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(1, 2)) == "ok" and QR.lvl(Lx.plant(Vector2i(1, 0))) == 3, "two finals make a Titan")
+	Lx.plant(Vector2i(1, 0)).plus = 20
+	Lx.plant(Vector2i(1, 2))["plus"] = 20
+	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(1, 2)) == "ok" and QR.lvl(Lx.plant(Vector2i(1, 0))) == 3, "past +40 the merge makes a Titan")
+	Lx.feat.aura = true
 	ok(Lx.achieved.has("titan"), "Titan achievement")
 	ok(Lx.rate(Vector2i(0, 1)).rate > Lx.rate(Vector2i(3, 3)).rate or true, "aura computed")
 	var why: Array = Lx.rate(Vector2i(2, 0)).why
@@ -197,5 +203,58 @@ func _initialize() -> void:
 	ok(Lz2.anchor(ca + Vector2i(1, 0)) == ca and QR.lvl(Lz2.plant(ca)) == 4, "a Colossus survives a save")
 	Lz.sell(ca, 1)
 	ok(Lz.can_sow(ca + Vector2i(1, 1)), "selling a giant frees its squares")
+	# v0.14: the +9 bud, fusions, songs, gifts, stories, Mulch from time and tending
+	var V = QR.new()
+	V.dev_seeds = true
+	V.sow(Vector2i(1, 1), "daisy")
+	V.sow(Vector2i(2, 1), "daisy")
+	V.tick(40 * 60.0, false)
+	V.at(Vector2i(1, 1)).p = QR.new_plant("daisy")
+	V.plant(Vector2i(1, 1))["plus"] = 6
+	ok(QR.stage(V.plant(Vector2i(2, 1))) == 1, "a grown daisy")
+	ok(V.merge_into(Vector2i(1, 1), Vector2i(2, 1)) == "ok" and int(V.plant(Vector2i(1, 1)).plus) == 9, "a +6 bud with a grown plant makes a +9 bud (Nero 17:44)")
+	ok(not V.bands().size() and V.flower_bands().is_empty(), "bands are off in this version")
+	var Fu = QR.new()
+	Fu.dev_seeds = true
+	Fu.sow(Vector2i(1, 1), "daisy")
+	Fu.sow(Vector2i(2, 1), "rose")
+	Fu.sow(Vector2i(3, 1), "fern")
+	Fu.sow(Vector2i(3, 2), "moss")
+	Fu.sow(Vector2i(1, 2), "amp_lily")
+	ok(Fu.can_fuse(Vector2i(1, 1), Vector2i(2, 1)) == "young", "seedlings don't fuse")
+	Fu.tick(60 * 60.0, false)
+	ok(Fu.can_fuse(Vector2i(1, 1), Vector2i(1, 2)) == "flower", "flowers don't fuse")
+	ok(Fu.fuse_partner(Vector2i(1, 1)).x >= 0, "a fusion partner is found")
+	ok(Fu.fuse_into(Vector2i(1, 1), Vector2i(2, 1)) == "ok" and Fu.plant(Vector2i(1, 1)).graft == "rose", "daisy + rose fuse into their hybrid")
+	ok(Fu.fuse_into(Vector2i(3, 1), Vector2i(3, 2)) == "ok", "fern + moss fuse")
+	ok(Fu.can_fuse(Vector2i(1, 1), Vector2i(3, 1)) == "ok", "the right two hybrids fuse further")
+	ok(Fu.fuse_into(Vector2i(1, 1), Vector2i(3, 1)) == "ok" and Fu.plant(Vector2i(1, 1)).get("fusion", "") == "choir", "they make The Choir Invasive")
+	ok(Fu.fusions_found.size() == 3 and Fu.achieved.has("first_fusion"), "found in the tree")
+	ok(Fu.song_open("fuse_choir") and Fu.song_open("fuse_daisy_rose") and not Fu.song_open("fuse_hymn"), "fusion songs unlock")
+	ok(Fu.fusion_hint("hymn") != "" and "Sealed" in Fu.fusion_hint("ruin"), "hints open once a parent is found")
+	Fu.sow(Vector2i(0, 3), "thistle")
+	Fu.sow(Vector2i(1, 3), "nightshade")
+	Fu.tick(60 * 60.0, false)
+	Fu.fuse_into(Vector2i(0, 3), Vector2i(1, 3))
+	ok(Fu.can_fuse(Vector2i(1, 1), Vector2i(0, 3)) == "nomatch", "a fusion only matches its specific partner")
+	ok(QR.all_song_slots().size() == 61 + 24, "85 song slots: species tiers and fusions")
+	ok(Fu.song_open("song_daisy_s") and Fu.song_open("song_daisy_g") and not Fu.song_open("song_daisy_t3"), "species songs unlock by stage")
+	var Gf = QR.new()
+	Gf.unlimited = false
+	Gf.seeds = {"fern": 3}
+	var code: String = Gf.make_gift("fern")
+	ok(code.length() == 9 and Gf.seed_count("fern") == 1, "a gift code takes 2 seeds: %s" % code)
+	ok(Gf.make_gift("fern") == "", "not enough seeds, no code")
+	var Gt = QR.new()
+	ok(Gt.take_gift(code).ok and Gt.seed_count("fern") == 2, "a friend opens it")
+	ok(not Gt.take_gift(code).ok, "a code opens once per garden")
+	ok(Gt.stories.has("gift") and Gf.stories.has("gift"), "the gift story unlocks for both")
+	Gt.tick(7 * 3600.0, false)
+	ok(Gt.mulch_due == 2, "time passing pays Mulch: %d" % Gt.mulch_due)
+	var gd: Dictionary = JSON.parse_string(JSON.stringify(Fu.to_dict()))
+	var Fu2 = QR.new()
+	Fu2.from_dict(gd)
+	ok(Fu2.fusions_found.size() == Fu.fusions_found.size() and Fu2.plant(Vector2i(1, 1)).get("fusion", "") == "choir", "fusions survive a save")
+	ok(Fu.path_rank("collector") >= 1 and V.path_rank("merger") >= 1, "path ranks count")
 	print("quiet_test: %d failure(s)" % fails)
 	quit()
