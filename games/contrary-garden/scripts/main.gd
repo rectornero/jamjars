@@ -780,6 +780,12 @@ func _want_portrait() -> bool:
 		return true
 	if screen == "shout":
 		return true
+	if screen == "end":
+		return true
+	if screen == "play" and herb_root != null and herb_root.visible and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible) \
+			and not (arm_root != null and is_instance_valid(arm_root) and arm_root.visible) and not (ward_root != null and is_instance_valid(ward_root) and ward_root.visible) \
+			and not (merch_root != null and is_instance_valid(merch_root) and merch_root.visible) and not (perfect_root != null and perfect_root.visible):
+		return true
 	return screen == "title" and title_root != null and title_root.visible and not _overlay_open() \
 		and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible)
 
@@ -805,6 +811,10 @@ func _apply_portrait(on: bool) -> void:
 		iv.size = Vector2(672, 600) if on else Vector2(370, 600)
 		inspect_name.custom_minimum_size.x = 672.0 if on else 370.0
 		inspect_lbl.custom_minimum_size.x = 630.0 if on else 330.0
+	if herb_draw != null:
+		herb_draw.custom_minimum_size = Vector2(640, 600) if on else Vector2(1180, 300)
+		herb_text.custom_minimum_size.x = 620.0 if on else 1100.0
+	_fit_gallery()
 
 func _layout_title() -> void:
 	if title_grid == null:
@@ -1149,6 +1159,7 @@ func _build_herbarium() -> void:
 		b.pressed.connect(func(): herb_sp = sp; _fill_herbarium())
 	herb_draw = Control.new()
 	herb_draw.custom_minimum_size = Vector2(1180, 300)
+	overlay_w[v] = 1180.0
 	herb_draw.draw.connect(_draw_herb)
 	v.add_child(herb_draw)
 	herb_text = _rich(v, 15)
@@ -1409,15 +1420,41 @@ func _show_gallery() -> void:
 		gallery_root.gui_input.connect(func(e):
 			if e is InputEventMouseButton and e.pressed:
 				gallery_root.visible = false)
-		gallery_root.draw.connect(func(): _draw_gallery())
-	gallery_root.set_meta("plants", alive)
-	gallery_root.set_meta("t0", t_total)
+		# the stage is drawn at 1280 x 720 on a child; on a portrait phone it is scaled to the width
+		gallery_view = Control.new()
+		gallery_view.size = Vector2(1280, 720)
+		gallery_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gallery_root.add_child(gallery_view)
+		gallery_view.draw.connect(func(): _draw_gallery())
+		gallery_root.draw.connect(_draw_gallery_bg)
+	_fit_gallery()
+	gallery_view.set_meta("plants", alive)
+	gallery_view.set_meta("t0", t_total)
 	move_child(gallery_root, get_child_count() - 1)
 	gallery_root.visible = true
 	gallery_root.queue_redraw()
+	gallery_view.queue_redraw()
+
+var gallery_view: Control
+
+func _draw_gallery_bg() -> void:
+	if portrait:
+		gallery_root.draw_rect(Rect2(Vector2.ZERO, gallery_root.size), Color("#0d0712"))
+
+## Portrait: show the middle 1180 px of the 1280-wide gallery stage across the phone's width.
+func _fit_gallery() -> void:
+	if gallery_view == null:
+		return
+	if portrait:
+		var k := 720.0 / 1180.0
+		gallery_view.scale = Vector2(k, k)
+		gallery_view.position = Vector2(-50.0 * k, (get_viewport_rect().size.y - 720.0 * k) / 2.0)
+	else:
+		gallery_view.scale = Vector2.ONE
+		gallery_view.position = Vector2.ZERO
 
 func _draw_gallery() -> void:
-	var gc := gallery_root
+	var gc := gallery_view
 	var plants: Array = gc.get_meta("plants", [])
 	if plants.is_empty():
 		return
@@ -1781,7 +1818,8 @@ func _show_end() -> void:
 	for ch in end_root.get_child(0).get_child(0).get_children():
 		ch.queue_free()
 	var v: VBoxContainer = end_root.get_child(0).get_child(0)
-	v.custom_minimum_size = Vector2(1000, 0)
+	v.custom_minimum_size = Vector2(640 if portrait else 1000, 0)
+	overlay_w[v] = 1000.0
 	var head := "The Commission Stands" if g.won else "The Frost Has Spoken"
 	if ghost:
 		head = "The Ghost's Year Ends"
@@ -1957,11 +1995,12 @@ func _draw_herb() -> void:
 			var parts := key.split("+")
 			var c := {"species": parts[0], "graft": parts[1], "form": "BF", "scars": 1, "still": 0, "type": "plant"}
 			sil = not _known(D.cross_name(key))
-			_draw_plant(Vector2(110 + i * 190, 190), c, 1.6, 0.0)
+			var cp := Vector2(110 + i * 190, 190) if not portrait else Vector2(110 + (i % 3) * 210, 200 + (i / 3) * 280)
+			_draw_plant(cp, c, 1.6, 0.0)
 			sil = false
 			var nm: String = D.cross_name(key) if _known(D.cross_name(key)) else "? ? ?"
 			var w := rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(rocker, Vector2(110 + i * 190 - w / 2, 222), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff"))
+			cv.draw_string(rocker, Vector2(cp.x - w / 2, cp.y + 32), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff"))
 			i += 1
 		return
 	var sp: Dictionary = D.SPECIES[herb_sp]
@@ -1974,11 +2013,12 @@ func _draw_herb() -> void:
 		for k in keys:
 			if k == "S" or _known(sp.forms[k]):
 				any_known = true
-		var sr := Rect2(0, 4, 438, 292)
+		var sr := Rect2(0, 4, 438, 292) if not portrait else Rect2(20, 4, 600, 400)
 		cv.draw_texture_rect(sheet, sr, false, Color.WHITE if any_known else Color(0.12, 0.08, 0.16))
 		cv.draw_rect(sr, Color("#c9a6dc"), false, 2.0)
-		left = 452.0
-	var step := (1180.0 - left) / keys.size()
+		left = 452.0 if not portrait else 0.0
+	var step := ((1180.0 - left) if not portrait else 640.0) / keys.size()
+	var fy := 236.0 if not portrait else 540.0
 	for i in keys.size():
 		var k: String = keys[i]
 		var n: String = sp.forms[k]
@@ -1987,11 +2027,13 @@ func _draw_herb() -> void:
 		sil = not known
 		var x := left + step * (i + 0.5)
 		var hsc := (2.4 if keys.size() <= 2 else 1.5) if left > 0 else 1.7
-		_draw_plant(Vector2(x, 236), c, hsc, sin(t_total * 2.0 + i) * 0.05)
+		if portrait:
+			hsc = 1.6 if keys.size() <= 2 else 0.95
+		_draw_plant(Vector2(x, fy), c, hsc, sin(t_total * 2.0 + i) * 0.05)
 		sil = false
 		var label := n if known else "? ? ?"
 		var w := rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15).x
-		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, 262), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15, Color("#f1d6ff") if known else Color("#8a7a96"))
+		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, fy + 26), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15 if not portrait else 12, Color("#f1d6ff") if known else Color("#8a7a96"))
 
 func _react(event: String) -> void:
 	var r := g.reaction(event)
@@ -2342,6 +2384,7 @@ func _process(dt: float) -> void:
 		top.queue_redraw()
 	if gallery_root != null and gallery_root.visible:
 		gallery_root.queue_redraw()
+		gallery_view.queue_redraw()
 
 func _hit(sec: float) -> void:
 	hitstop = minf(sec, 0.06) if reduce_motion else sec
