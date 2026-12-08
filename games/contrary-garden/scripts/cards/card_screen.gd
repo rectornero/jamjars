@@ -718,16 +718,14 @@ func _draw_big_card(r: Rect2, id: String, a: float) -> void:
 			var keep = m.cv
 			m.cv = self
 			var flower: bool = D.SPECIES[cd.species].kind == "flower"
-			var grown := {"type": "plant", "species": cd.species, "form": "BL" if flower else "B", "graft": "", "scars": 0, "water": 2, "wilt": 0}
 			var sprout := {"type": "plant", "species": cd.species, "form": "S", "graft": "", "scars": 0, "water": 2, "wilt": 0}
-			var big := plant_art(grown, false)
+			var big := plant_art(sprout, false)
 			if big != null:
 				var hgt := r.size.y * 0.42
 				var wid := hgt * float(big.get_width()) / float(big.get_height())
 				draw_texture_rect(big, Rect2(mid + Vector2(-wid / 2.0, -hgt * 0.62), Vector2(wid, hgt)), false, Color(1, 1, 1, a))
 			else:
-				m._draw_plant(mid + Vector2(r.size.x * 0.12, r.size.y * 0.16), grown, 2.2 * k, 0.0 if m.reduce_motion else sin(m.t_total * 2.0) * 0.05)
-				m._draw_plant(mid + Vector2(-r.size.x * 0.26, r.size.y * 0.16), sprout, 1.4 * k, 0.0)
+				m._draw_plant(mid + Vector2(0, r.size.y * 0.2), sprout, 3.6 * k, 0.0 if m.reduce_motion else sin(m.t_total * 2.0) * 0.05)
 			m.cv = keep
 		else:
 			draw_set_transform(mid, 0.0, Vector2(1.9, 1.9) * k)
@@ -913,13 +911,11 @@ func _draw_card(r: Rect2, id: String, picked: bool, dead: bool, key: int) -> voi
 		m.cv = self
 		var flower: bool = D.SPECIES[cd.species].kind == "flower"
 		var sprout := {"type": "plant", "species": cd.species, "form": "S", "graft": "", "scars": 0, "water": 2, "wilt": 0}
-		var grown := {"type": "plant", "species": cd.species, "form": "BL" if flower else "B", "graft": "", "scars": 0, "water": 2, "wilt": 0}
-		m._draw_plant(art.position + Vector2(art.size.x * 0.34, art.size.y - 4), sprout, 1.4, 0.0 if m.reduce_motion else sin(m.t_total * 2.0 + key) * 0.06)
-		m._draw_plant(art.position + Vector2(art.size.x * 0.8, art.size.y - 4), grown, 0.8, 0.0)
+		# Nero 11:19: Sow cards show the base version (the seedling you sow), never the evolved one
+		m._draw_plant(art.position + Vector2(art.size.x * 0.5, art.size.y - 4), sprout, 1.4, 0.0 if m.reduce_motion else sin(m.t_total * 2.0 + key) * 0.06)
 		m.cv = keep
 		var tp: String = D.SPECIES[cd.species].type
 		_text(art.position + Vector2(6, 16), D.TYPES[tp].name.to_upper(), m.body, 11, D.TYPES[tp].tint)
-		_text(art.position + Vector2(art.size.x - 6, 16), "grows into", m.body, 10, Color(BONE, 0.6), false, Color(0, 0, 0, 0), true)
 	else:
 		_icon(art.get_center(), id, a)
 	_wrap(Vector2(r.position.x + 12, art.end.y + 18), cd.text, m.body, 12 if r.size.x > 180 else 11, Color(BONE, 0.92 * a), r.size.x - 24)
