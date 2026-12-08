@@ -706,6 +706,7 @@ func _overlay_root(with_panel := true) -> Control:
 	v.add_theme_constant_override("separation", 14)
 	v.custom_minimum_size = Vector2(760, 0)
 	cc.add_child(v)
+	overlay_vs.append(v)
 	if with_panel:
 		# the thorn panel sits behind the content and follows its size
 		var pnl := Panel.new()
@@ -713,13 +714,15 @@ func _overlay_root(with_panel := true) -> Control:
 		pnl.show_behind_parent = true
 		pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cc.add_child(pnl)
-		v.resized.connect(func(): pnl.custom_minimum_size = (v.size + Vector2(72, 60)).min(Vector2(1276, 716)))
+		v.resized.connect(func(): pnl.custom_minimum_size = (v.size + Vector2(72, 60)).min(get_viewport_rect().size - Vector2(4, 4)))
 	return r
 
 # ================================================================= title
 var title_grid: GridContainer
 var shed_bar: HBoxContainer
 var slot_btn: Button
+var overlay_vs: Array = []     # every _overlay_root content box, narrowed to the phone in portrait
+var overlay_w := {}            # its designed min width
 var slot_card := true         # portrait: show the plant card (true) or the fence letter in the slot
 
 ## Classic year layout: landscape as designed (1280 x 720), or portrait on phones (720 wide).
@@ -787,6 +790,21 @@ func _apply_portrait(on: bool) -> void:
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT if on else DisplayServer.SCREEN_LANDSCAPE)
 	_layout_title()
 	_layout_play()
+	for v in overlay_vs:
+		if not is_instance_valid(v):
+			continue
+		if not overlay_w.has(v):
+			overlay_w[v] = v.custom_minimum_size.x
+		v.custom_minimum_size.x = minf(overlay_w[v], 640.0) if on else overlay_w[v]
+		v.size = Vector2.ZERO
+	if inspect_tex != null:
+		inspect_tex.position = Vector2(24, 76)
+		inspect_tex.size = Vector2(672, 448) if on else Vector2(840, 560)
+		var iv: Control = inspect_name.get_parent()
+		iv.position = Vector2(24, 540) if on else Vector2(888, 76)
+		iv.size = Vector2(672, 600) if on else Vector2(370, 600)
+		inspect_name.custom_minimum_size.x = 672.0 if on else 370.0
+		inspect_lbl.custom_minimum_size.x = 630.0 if on else 330.0
 
 func _layout_title() -> void:
 	if title_grid == null:
