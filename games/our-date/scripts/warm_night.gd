@@ -73,7 +73,7 @@ const TOUCH_LINES := {
 	"wilhelm": "The kettle, left on low, lets out one slow breath.",
 	"martin": "The bell won't ring tonight. Its ribbon ties itself a bow.",
 	"clem": "A stub of chalk rolls off the shelf and leaves one small mark on the floor.",
-	"delia": "Under its cloth on the shelf, the dough goes on rising all by itself, and nobody checks it.",
+	"delia": "In its case on the shelf, a tuning fork goes on humming all by itself, and nobody checks it.",
 	"charlotte": "The little flame on the shelf leans towards the bunk, and stays small.",
 	"mara": "Two pairs of hand-wraps on one hook slide together until they're a single tangle.",
 }
@@ -84,7 +84,7 @@ const LOG_LINES := {
 	"wilhelm": "Ship's log: cabin lights out late. Back on early. Kettle cold. Nobody minded.",
 	"martin": "Ship's log: cabin lights out late. Back on early. One bell, tied in a bow.",
 	"clem": "Ship's log: cabin lights out late. Back on early. One chalk mark, nobody counting.",
-	"delia": "Ship's log: cabin lights out late. Back on early. Dough left to prove. Nobody checked it.",
+	"delia": "Ship's log: cabin lights out late. Back on early. One fork left ringing. Nobody checked it.",
 	"charlotte": "Ship's log: cabin lights out late. Back on early. One small flame, never checked.",
 	"mara": "Ship's log: cabin lights out late. Back on early. One sandbag under a towel. Nobody asked.",
 }

@@ -73,24 +73,24 @@ const BEATS := {
 				"No odds. No count. No bell. Just... yes. Sure thing. Very sure thing."]],
 		"end": "The lamp is very far away. Martin reaches it anyway, and the last thing you hear is a whole deck of cards hitting the floor."},
 	"clem": {
-		"intro": "Her bunk over the galley. A quilt in eleven colours brought from home, a little chalkboard on the wall, wiped clean, and Clem, who has run out of jokes.",
+		"intro": "Her bunk over the galley. A patchwork quilt made of the back rooms' old curtains, a little chalkboard on the wall, wiped clean, and Clem, who has run out of jokes.",
 		"g": [
 			["Take {who}'s hand", "You take her hand. There's chalk dust in the creases and a bar-towel callus she is very proud of.", "flustered",
 				"That's my pouring hand. Nobody holds the pouring hand. ...Keep holding it."],
 			["Pull the ribbon from her ponytail", "You tug the ribbon loose. Her hair comes down, red-brown and everywhere, and she lets it.", "bright",
-				"Hedda would say I look like a haystack. Hedda isn't here. Good."],
+				"The band would say I look like a haystack. The band isn't here. Good."],
 			["Lean in", "You lean in. She takes hold of your collar like she's about to throw you out of the bar, and doesn't.", "flustered",
 				"No joke. No board. Just me. ...Come here and say something where I can see your face."]],
 		"end": "The lamp is across the bunk. Clem reaches it, and the little board on the wall stays blank till morning. One mark. Nobody adds another."},
 	"delia": {
-		"intro": "Her bunk under the galley. A shelf of recipe tins in Rosa's order, one lamp she has moved three times, and Delia, who has run out of things to tidy.",
+		"intro": "Her bunk under the galley. A velvet case of nine forks in the order they came, one lamp she has moved three times, and Delia, who has run out of things to tidy.",
 		"g": [
-			["Take {who}'s hand", "You take her hand. There's flour in the creases and a little oven-door burn on the thumb, which she is very proud of.", "flustered",
-				"That's my plaiting hand. Nobody holds the plaiting hand. ...Keep holding it."],
-			["Take the wheat pin out of her hair", "You slide the wheat pin out and set it on the shelf by the tins, as if it might mind. Her hair comes down past her shoulders.", "bright",
+			["Take {who}'s hand", "You take her hand. There's a little callus where the fork stems rest, and the faint hum of the last one she struck, which she is very proud of.", "flustered",
+				"That's my conducting hand. Nobody holds the conducting hand. ...Keep holding it."],
+			["Take the pin out of her hair", "You slide the silver pin out and set it on the shelf by the fork case, as if it might mind. Her hair comes down past her shoulders.", "bright",
 				"It's long. It's always been long. It's just usually being sensible."],
 			["Lean in", "You lean in. She takes hold of your collar the way she'd straighten it, and doesn't straighten it.", "flustered",
-				"Over. Under. ...Breathe. I always forget that bit when it matters."]],
+				"Strike. Listen. ...Let it ring. I always forget that bit when it matters."]],
 		"end": "The lamp is across the bunk. Delia leaves it lit, and it burns down on its own a little after midnight. Nobody gets up to trim it."},
 	"charlotte": {
 		"intro": "Her cabin. The beret on its hook, the giant match leaning in the corner, a bucket with a red ribbon by the bunk, and Charlotte, who has stopped yelling.",

@@ -1,6 +1,6 @@
 # Contrary Quest: Our Date
 
-A Jam Jar by Artache. An 18+ dating sim with eight grown-ups aboard the Contrary: six of the crew (Aria, Matilda, Wilhelm, Martin, Charlotte, Mara), and Clem and Delia from Dimwick, aboard for shore leave. The Contrary is tied up at Halcyon Springs, a seaside resort with hot springs, and shore leave is the crew's holiday. Godot 4.5.1, GL Compatibility, 1280x720.
+A Jam Jar by Artache. An 18+ dating sim with eight grown-ups aboard the Contrary: six of the crew (Aria, Matilda, Wilhelm, Martin, Charlotte, Mara), and Clem and Delia from Sonnet (the back-rooms barkeep and the warden of the resonance hall), aboard for shore leave. The Contrary is tied up at Halcyon Springs, a seaside resort with hot springs, and shore leave is the crew's holiday. Godot 4.5.1, GL Compatibility, 1280x720.
 
 **Pitch**
 1. Shore leave at a seaside resort with hot springs, and you've finally got the nerve to ask someone out.

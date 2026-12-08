@@ -42,14 +42,14 @@ const CREW_SCENES := {
 	"lantern": [
 		["n", "The resort's Lantern Festival. Paper lanterns all the way down the boardwalk, and a thousand more on the sand, waiting to be sent out over the water."],
 		["n", "Captain Nero sets the shore rules: one lantern each, one wish each, and nobody sets fire to the pier. He looks at Charlotte for the last one. Charlotte looks at the sea."],
-		["n", "Wilhelm carries everyone's lanterns down to the waterline in one trip. Delia has baked lantern-shaped buns. Clem is taking bets on whose lantern goes furthest. Martin is not allowed to bet, by popular vote."],
+		["n", "Wilhelm carries everyone's lanterns down to the waterline in one trip. Delia has tuned a little bell to each lantern, so they ring as they float. Clem is taking bets on whose lantern goes furthest. Martin is not allowed to bet, by popular vote."],
 		["n", "Mara launches hers with a shove that nearly reaches the next island. Aria writes her wish very small so nobody can read it. Matilda sends hers off from the end of the pier, where she can see everyone."],
 		["n", "Out on the water the lanterns drift together, as if they'd arranged to meet. The Interstellar Pigeon watches them go from the last post of the pier. It's the closest it gets to sentiment."],
 	],
 	"storm": [
 		["n", "A storm rolls in off the sea at teatime and doesn't leave. The ferry's off, the boardwalk's shut, and the whole crew is stuck in the resort's big lounge with one fire, two decks of cards and every blanket in the building."],
 		["n", "The lights flicker. Laura announces that she is not scared, then sits very close to Wilhelm, who was about to suggest it anyway."],
-		["n", "Clem has found the lounge piano and plays the only song she knows, four times, with a different sad ending each time. Delia toasts bread over the fire on a fork. Charlotte offers to help the fire along. Several people say 'no, thank you' at once, kindly."],
+		["n", "Clem has found the lounge piano and plays the only song she knows, four times, with a different sad ending each time. Delia toasts bread over the fire on a toasting fork, and keeps flicking it to hear what note it makes. Charlotte offers to help the fire along. Several people say 'no, thank you' at once, kindly."],
 		["n", "Martin deals. Mara wins every hand by not understanding the rules, very confidently. Matilda has the armchair that faces every door, and for once she's asleep in it."],
 		["n", "Aria writes down everyone's tea order without being asked, catches herself, and hands the list to Nero. Nero makes the tea. It's terrible. Everyone drinks it."],
 		["n", "Thunder walks across the roof. The rain can stay as long as it likes."],
@@ -57,7 +57,7 @@ const CREW_SCENES := {
 	"springs": [
 		["n", "Hot-springs night. The resort has closed the springs to everyone but the crew of the Contrary. The staff call it 'a booking'. The crew call it a miracle."],
 		["n", "Steam over the rocks, lamps along the path, warm water to the shoulders and the sea hushing just past the wall. Everyone is in robes or swimwear and pretending that's completely normal."],
-		["n", "Wilhelm lowers himself in so slowly the water barely notices. Delia claims the hottest pool and calls it 'proving temperature'. Mara cannonballs, is asked not to cannonball, and asks very politely if she can do one more."],
+		["n", "Wilhelm lowers himself in so slowly the water barely notices. Delia claims the hottest pool and announces that it hums in F. Mara cannonballs, is asked not to cannonball, and asks very politely if she can do one more."],
 		["n", "Aria floats with her eyes shut, and nobody asks her for anything for a whole hour. Martin bets her she can't manage two. She manages two. He pays up in grapes."],
 		["n", "Charlotte lights the lamps on the rocks with a flame the size of a fingertip. It stays small and steady, and everyone very carefully doesn't make a fuss, which is the biggest fuss of all."],
 		["n", "Clem chalks a scoreboard on a dry rock: BEST SOAK. Everybody gets a mark. The Pigeon, on the towel rail, gets two."],
@@ -75,7 +75,7 @@ const BIRTHDAY_SCENES := {
 		["n", "Matilda's birthday. She'd hoped nobody would find out. Seven years in uniform teaches you how to keep a date off the books."],
 		["n", "There's no surprise party. Aria made sure of that: surprises mean people jumping out from behind doors, and Matilda has opinions about doors."],
 		["n", "Instead, a card under her door the night before: TERRACE, SEVEN O'CLOCK. EVERYONE WILL ALREADY BE THERE. NOBODY WILL BE BEHIND YOU. EXITS MARKED ON THE BACK."],
-		["n", "She comes. Everyone's already there, in plain sight, with a cake. Delia has iced the exits on it too. Matilda laughs so hard she has to sit down, back to the wall, facing the cake."],
+		["n", "She comes. Everyone's already there, in plain sight, with a cake. Delia has iced the exits on it too, and tuned the party horns to one chord. Matilda laughs so hard she has to sit down, back to the wall, facing the cake."],
 	],
 	"wilhelm": [
 		["n", "Wilhelm's birthday. He spends the morning making chamomile for everyone, because it's his birthday and that's what he'd like to do with it."],
@@ -85,20 +85,20 @@ const BIRTHDAY_SCENES := {
 	],
 	"martin": [
 		["n", "Martin's birthday. He bets the crew they can't throw him a surprise party. It's the first bet of his life he's hoping to lose."],
-		["n", "He loses. They hold it in the resort's card room, and every table is set for a game he can't possibly win: snap with Mara, dominoes with Wilhelm, and Clem's 'Guess the Punchline', where the answer is always the goose."],
+		["n", "He loses. They hold it in the resort's card room, and every table is set for a game he can't possibly win: snap with Mara, dominoes with Wilhelm, and Clem's 'Guess the Punchline', where the answer is always 'the forecaster saw it coming'."],
 		["n", "He loses all of them, badly and gloriously. He pays his debts in grapes and says a blessing over the cake that's mostly about how good it is to be wrong now and then."],
 	],
 	"clem": [
 		["n", "Clem's birthday. She's put it on the chalkboard herself, in big letters, with an arrow: PRESENTS HERE."],
-		["n", "The crew's present is an evening she doesn't spend behind a counter. Delia runs the bar. Delia does not know how to run a bar. Clem sits on the customers' side for the first time in her life and heckles."],
+		["n", "The crew's present is an evening she doesn't spend behind a counter. Delia runs the bar. Delia does not know how to run a bar, but every glass she sets down rings in tune. Clem sits on the customers' side for the first time in her life and heckles."],
 		["n", "Then everyone tells her one joke each, and she scores them on the board. Wilhelm's is so bad it gets a new column all to itself: BRAVE."],
-		["n", "Hedda's card comes on the evening ferry: 'Happy birthday, love. Don't let them tidy the board.' Clem pins it up and doesn't let anyone tidy the board."],
+		["n", "The band's card comes on the evening ferry, signed by everyone two flights down: 'Happy birthday. Don't let them tidy the board.' Clem pins it up and doesn't let anyone tidy the board. Laura reads it over her shoulder, frowning, delighted."],
 	],
 	"delia": [
-		["n", "Delia's birthday. She's up at four anyway, and she finds the resort kitchen already lit, with the whole crew inside it, covered in flour."],
-		["n", "They've tried to bake for her. There's a loaf that's mostly crater, a cake that leans, and something of Mara's that's either a pie or a fortification."],
-		["n", "Delia looks at it all for a long moment. Then she ties on her apron and says, 'Right. Again. Properly. All of you.' It's the best baking lesson the resort has ever seen."],
-		["n", "By noon there's one perfect birthday cake, made by everyone's hands but hers. She eats a slice standing up, the way bakers do, and says it's the best she's ever had. She's being polite. She also means it."],
+		["n", "Delia's birthday. She's up at five anyway, and she finds the dock already full, with the whole crew on it, each holding something that can make a noise."],
+		["n", "They've tried to play for her. There's a kettle, a saucepan, Wilhelm's very low hum, Charlotte on a wine glass, and something of Mara's that's either a drum or a crate she has decided is a drum."],
+		["n", "Delia listens to all of it for a long moment. Then she picks up a spoon like a baton and says, 'Right. Again. Properly. All of you.' It's the best rehearsal the resort has ever heard."],
+		["n", "By noon the crew can play her one song, the one the fountain in the Gardens plays, a little flat in places. She doesn't fix a single note. She says it's the best she's ever heard. She's being polite. She also means it."],
 	],
 	"charlotte": [
 		["n", "Charlotte's birthday. There are candles on the cake. Everybody looks at the candles. Everybody looks at Charlotte."],
@@ -241,7 +241,7 @@ const WITH := {
 				["Tell her a lantern joke", 1, [["s", "bright", "That's terrible! That's the worst lantern joke I've ever heard! Half a mark! Light reading!"]]]]],
 		],
 		"storm": [
-			["s", "bright", "Four songs, four sad endings. Fifth one's yours. Choose: tragedy, tragedy, or the goose."],
+			["s", "bright", "Four songs, four sad endings. Fifth one's yours. Choose: tragedy, tragedy, or the forecaster."],
 			["c", [
 				["Sit on the piano stool with her", 1, [["s", "flustered", "Duet. Right. You do the low bit. There's only a low bit. Lean in so you can reach. ...Yeah, like that."]]],
 				["'Happy ending. Just this once.'", 1, [["s", "neutral", "Happy ending. Fine. ...Huh. I've never played one. It's quite nice. Don't tell anyone."]]]]],
@@ -253,10 +253,10 @@ const WITH := {
 				["Float beside her and say nothing", 1, [["s", "neutral", "No jokes. Just steam. ...That's the quietest I've been in years. You're a bad influence. Keep it up."]]]]],
 		],
 		"own": [
-			["s", "bright", "PRESENTS HERE, I wrote. With an arrow. Subtle as a goose. Did you see the arrow? You saw the arrow."],
+			["s", "bright", "PRESENTS HERE, I wrote. With an arrow. No code. Just an arrow. Did you see the arrow? You saw the arrow."],
 			["c", [
 				["Give her a stick of new chalk, still in its wrapper", 1, [["s", "flustered", "Brand new chalk. First mark goes to you. Then I'll put it somewhere safe. Then I'll take it back out to look at it."]]],
-				["Tell her the goose joke, properly", 1, [["s", "bright", "You did the pause! You did Mum's pause! That's three marks and a hug, and I'm not discussing it."]]]]],
+				["Tell her the forecaster joke, all the way to the end", 1, [["s", "bright", "You finished it! Nobody finishes it! You did the pause and everything! That's three marks and a hug, and I'm not discussing it."]]]]],
 		],
 		"other": [
 			["s", "bright", "It's {who}'s birthday, so the house rule is: everyone gets a mark just for clapping. Clap. There. You're on the board."],
@@ -264,31 +264,31 @@ const WITH := {
 	},
 	"delia": {
 		"lantern": [
-			["s", "bright", "Lantern buns! There's a star pressed in one of them. You'll know which. Don't make that face. Eat it first."],
+			["s", "bright", "I've tuned a bell to every lantern. They'll ring all the way out. One of them's in the same key as you. You'll know which. Don't make that face."],
 			["c", [
-				["Save half of the star bun for her", 1, [["s", "flustered", "You're splitting the star bun. With me. That's... Rosa used to do that. Half for you, half for whoever made the morning worth it."]]],
-				["Help her carry the tray", 1, [["s", "neutral", "Two hands under, keep it level. ...Look at you. Baker's carry. I'll make something of you yet."]]]]],
+				["Let your lantern go together with hers", 1, [["s", "flustered", "Together. Both bells. ...That's a chord. You've made a chord with me. On the water. In front of everyone."]]],
+				["Help her carry the bells down", 1, [["s", "neutral", "Two hands, keep them still, or they'll start without us. ...Look at you. Warden's carry. I'll make something of you yet."]]]]],
 		],
 		"storm": [
-			["s", "dozing", "Toast over a fire. It isn't baking. It's better than baking, tonight. Don't tell my oven."],
+			["s", "dozing", "Toast over a fire. The rain's in E flat. The fire's crackling in no key at all. It's lovely. I'm not fixing any of it."],
 			["c", [
-				["Hold the fork while she rests her eyes", 1, [["s", "dozing", "Turn it at gold, not brown. Gold. ...I trust you. I'm going to close my eyes. Don't let it go brown."]]],
-				["Tell her it smells like the bakery", 1, [["s", "neutral", "It does, doesn't it. Warm bread and rain on the window. That's home. ...You're in it now, a bit."]]]]],
+				["Hold the toasting fork while she rests her eyes", 1, [["s", "dozing", "Turn it at gold, not brown. Gold. ...I trust you. I'm going to close my eyes. Don't let it go brown."]]],
+				["Tell her it sounds like the Gardens at night", 1, [["s", "neutral", "It does, doesn't it. Rain on the beds and the fountain under it. That's home. ...You're in it now, a bit."]]]]],
 		],
 		"springs": [
-			["s", "bright", "This pool's exactly proving temperature. I could rise a loaf in here. I could rise myself in here. I'm a loaf. I'm rising."],
+			["s", "bright", "This pool hums in F. The one next door's in G. If we all moved one pool to the left, the whole spring would be a chord. ...I'm not organising it. I'm off duty."],
 			["c", [
-				["'You're a very good loaf'", 1, [["s", "flustered", "Lopsided. Loved. ...Stop smiling like that. I'll go pink, and everyone will think it's the water."]]],
-				["Bring her a cold cup of water", 1, [["s", "bright", "You thought of that. You thought of me getting too warm. That's baker's sense. That's half the job."]]]]],
+				["'Then just hum along'", 1, [["s", "flustered", "Hum along. In front of everyone. ...Stop smiling like that. I'll go pink, and everyone will think it's the water."]]],
+				["Bring her a cold cup of water", 1, [["s", "bright", "You thought of that. You thought of me getting too warm. That's warden's sense. That's half the job."]]]]],
 		],
 		"own": [
-			["s", "flustered", "Everyone, covered in flour, at four in the morning. For me. I nearly cried in the dough. You can't cry in the dough, it's bad for the salt."],
+			["s", "flustered", "Everyone, on the dock, at five in the morning, playing saucepans. For me. I nearly cried into the kettle. You can't cry into a kettle, it goes flat."],
 			["c", [
-				["Give her a new apron with pockets everywhere", 1, [["s", "bright", "Pockets! Hedda's going to be furious. She'll have nowhere left to hide the buns. ...I'm wearing it now."]]],
-				["Give her the end crust", 1, [["s", "flustered", "The end crust. You know what that means. The end crust's for the people you... yes. You know what it means."]]]]],
+				["Give her a new coat with pockets for every fork", 1, [["s", "bright", "Nine pockets! One for each fork! The apprentices are going to be so jealous. ...I'm wearing it now."]]],
+				["Give her a chime tuned to her own hum", 1, [["s", "flustered", "That's my note. The one I hum when I'm thinking. You noticed. You listened... yes. You know what it means."]]]]],
 		],
 		"other": [
-			["s", "neutral", "{who}'s cake has a crack in it. I didn't make it. I want to fix it so badly. Distract me. Hold my hands. That works."],
+			["s", "neutral", "Everyone's singing to {who} a quarter-tone flat. I want to fix it so badly. Distract me. Hold my hands. That works."],
 		],
 	},
 	"charlotte": {

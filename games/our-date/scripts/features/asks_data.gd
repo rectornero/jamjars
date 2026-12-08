@@ -260,9 +260,9 @@ const QUESTIONS := {
 	"clem": [
 		["joke", "bright", "Market research for the board. What's the worst kind of joke?", [
 			["pun", "Puns. I love them. That's the problem", "You love the worst kind. Perfect. You'll never get a mark from me. You'll get two.", "puns, which you love"],
-			["long", "The long ones that end on a pun", "The long ones! Mum told one for forty-one minutes. You'd have loved her.", "the long ones that end on a pun"],
+			["long", "The long ones that end on a pun", "The long ones! A cellist told one for forty-one minutes once. The band stood up at the end. Out of relief.", "the long ones that end on a pun"],
 			["knock", "Knock-knock jokes", "Knock-knock. Who's there? A mark on the board. For honesty.", "knock-knock jokes"]],
-			"bright", "I've started a new column on the board: '{name}'s favourite worst'. You said {a}. It's already the busiest column. Hedda keeps adding to it."],
+			"bright", "I've started a new column on the board: '{name}'s favourite worst'. You said {a}. It's already the busiest column. Laura keeps adding to it."],
 		["laugh", "neutral", "How do you laugh? Snort, cackle, or wheeze? I need to know what I'm aiming for.", [
 			["snort", "Snort. Unfortunately", "A snort! That's the jackpot. One snort's worth three laughs.", "snort"],
 			["silent", "Silent shake", "The silent shake. Hard to score. I'll watch your shoulders.", "do the silent shake"],
@@ -272,47 +272,47 @@ const QUESTIONS := {
 			["groan", "A good groan", "A good groan. Proper. You get the job.", "a good groan"],
 			["surprise", "One that surprises me", "Surprises you. Hard. Fine. I'll aim higher.", "one that surprises you"],
 			["mine", "Any of mine", "Any of yours? That's not how marks work. ...Fine, one mark.", "any of yours"]],
-			"neutral", "You said a mark goes for {a}. I've changed the rules on the board. Hedda's furious. The board's never been so honest."],
-		["drink", "neutral", "Innkeeper's question. Walk in out of the rain: what do you order?", [
+			"neutral", "You said a mark goes for {a}. I've changed the rules on the board. Laura's frowning. The board's never been so honest."],
+		["drink", "neutral", "Barkeep's question. Walk in out of the rain: what do you order?", [
 			["cocoa", "Hot chocolate, cream on top", "Cream on top. You're a customer I'd keep.", "hot chocolate with cream on top"],
 			["usual", "'The usual,' even on my first visit", "'The usual,' first time. Bold. I'd give you the usual. I'd make one up.", "'the usual', even on your first visit"],
 			["tea", "A pot of tea for one, and a second cup in case", "A second cup in case. In case of who? ...I'll sit with you.", "a pot of tea for one, and a second cup in case"]],
 			"bright", "There's a cup on your end of the galley counter. You said when you come in out of the rain you'd want {a}. It's not raining. I made it anyway. Your tab's open."],
-		["table", "neutral", "At an inn, which table's yours?", [
-			["fire", "The one by the fire", "By the fire. Mum's favourite. You've good taste.", "the one by the fire"],
-			["six", "Table six. Even with the leak", "Table six, with the leak. You've been talking to Hedda.", "table six, even with the leak"],
-			["bar", "The bar. I like to watch you work", "Watching me work. ...Fine. Sit there. Don't watch too closely.", "the bar, to watch the innkeeper work"]],
-			"flustered", "I've been thinking about when you come to Dimwick. You'll sit at {a}. I've already chalked a reserved sign. It's been up all week. Nobody's argued."],
+		["stool", "neutral", "Two flights down, in my old bar. Which stool's yours?", [
+			["stairs", "The one facing the stairs", "Facing the stairs. That was my habit. You'd have made a good... never mind. Good stool.", "the one facing the stairs"],
+			["end", "The end one. Even with the wobble", "The end one, with the wobble. You've been talking to the cellist.", "the end stool, even with the wobble"],
+			["bar", "Right at the bar. I like to watch you work", "Watching me work. ...Fine. Sit there. Don't watch too closely. I used to be the one watching.", "right at the bar, to watch the barkeep work"]],
+			"flustered", "I've been thinking about when you come down the two flights. You'll sit at {a}. I've already chalked a reserved sign. It's been up all week. Nobody's argued."],
 		["board", "neutral", "If you got one line on my chalkboard, what would you write?", [
 			["hello", "'Hello, Clem'", "'Hello, Clem.' That's the best line the board's ever had. Don't tell the regulars.", "'Hello, Clem'"],
 			["score", "The score. Always the score", "The score. A serious person. Good.", "the score"],
-			["goose", "A goose. Just a drawing of a goose", "A goose. The goose joke. You've heard about the goose. Mum would love you.", "a drawing of a goose"]],
-			"bright", "There's something new on the board: {a}. Done the way you'd do it. I copied your handwriting off the guest book. It took me ages. Your l's are very strange."],
-		["tip", "neutral", "What would you leave as a tip at The Long Sit?", [
-			["cap", "A bottle cap", "A bottle cap. The 1st TIP's got company.", "a bottle cap"],
-			["joke", "A joke on a napkin", "A joke on a napkin. That's real money in Dimwick.", "a joke on a napkin"],
-			["sock", "A pair of knitted socks", "Knitted socks! You've met my mum's socks. Nobody beats those.", "a pair of knitted socks"]],
-			"bright", "I found {a} on the galley counter this morning. Was that you? ...It was you. It's going on the shelf, next to the 1st TIP."],
+			["code", "Something in a code only we can read", "A code. ...Laura told you about the specials board. Fine. I'll teach you one letter. One.", "a line in a code only we can read"]],
+			"bright", "There's something new on the board: {a}. Done the way you'd do it. I copied your handwriting off the crew list. Old skills. Your l's are very strange."],
+		["tip", "neutral", "What would you leave as a tip, two flights down?", [
+			["coin", "One coin, polished till it shines", "A polished coin. Somebody cares. I'd keep it.", "one coin, polished till it shines"],
+			["joke", "A joke on a napkin", "A joke on a napkin. That's real money in the back rooms.", "a joke on a napkin"],
+			["sock", "One odd sock, for lost property", "An odd sock! For the box! You've heard about the lost-property box. Nobody beats that box.", "one odd sock, for lost property"]],
+			"bright", "I found {a} on the galley counter this morning. Was that you? ...It was you. It's going on the shelf, next to the chalk."],
 		["song", "neutral", "Closing time song. What do you play to empty a room nicely?", [
 			["slow", "Something slow, so everyone sways out", "Sways out. Gentle. They'd leave smiling.", "something slow, so everyone sways out"],
 			["loud", "Something loud, so they're glad to go", "Glad to go! Wicked. I love it.", "something loud, so they're glad to go"],
-			["hum", "No song. Just hum and turn the lights down", "Hum and lights down. That's how Mum did it. Exactly that.", "no song, just a hum and the lights going down"]],
+			["hum", "No song. Just hum and turn the lights down", "Hum and lights down. That's how the band did it, every night. Exactly that.", "no song, just a hum and the lights going down"]],
 			"neutral", "Last night I closed up the galley the way you said: {a}. It worked. Delia went to bed and Mara stayed and swayed. Even she was nice about it."],
-		["first", "bright", "I've never been anywhere. If you'd never been anywhere either, where would you go first?", [
+		["first", "bright", "I've never been anywhere just for fun. If you'd never been anywhere either, where would you go first?", [
 			["sea", "The sea. Just to see it", "The sea. We're on it. ...I keep looking at it. You're right.", "the sea, just to see it"],
 			["mountain", "Up a mountain, to see everything", "Up a mountain. Everything all at once. I'd need a sit-down at the top.", "up a mountain, to see everything"],
 			["market", "A market in a town I can't spell", "A market in a town I can't spell. That's every town for me.", "a market in a town you can't spell"]],
-			"bright", "I've started my places column. You said the first place you'd go is {a}. I've written it first on mine too. Above Dimwick. Hedda won't like it."],
+			"bright", "I've started a places column. Places I've been for fun. You said the first place you'd go is {a}. I've written it first on mine too. Above Sonnet. Laura says that's disloyal."],
 		["heckle", "neutral", "Somebody heckles you. What do you do?", [
 			["back", "Heckle back, louder", "Louder! A natural. You'd run the room in a week.", "heckle back, louder"],
 			["laugh", "Laugh. They might be right", "They might be right. Honest. Bad for business. Good for you.", "laugh, because they might be right"],
-			["leave", "Leave. With dignity. And a pudding", "Leave with a pudding. That's the best exit.", "leave with dignity and a pudding"]],
+			["leave", "Leave. With dignity. And a pudding", "Leave with a pudding. That's the best exit. I know exits.", "leave with dignity and a pudding"]],
 			"bright", "Somebody heckled me tonight. I did what you'd do: {a}. It worked. They bought a round. I'm crediting you."],
-		["name", "neutral", "If you had an inn, what would you call it?", [
+		["name", "neutral", "If you had a bar, what would you call it?", [
 			["sit", "The Long Lie-Down", "The Long Lie-Down. Next door to mine. We'd do a deal.", "The Long Lie-Down"],
 			["kettle", "The Kettle and Crumpet", "The Kettle and Crumpet. Cosy. You'd be booked out.", "The Kettle and Crumpet"],
-			["goose", "The Goose's Return", "The Goose's Return. Mum's joke has its own inn. I might cry. I won't.", "The Goose's Return"]],
-			"flustered", "I drew you a sign. For your inn. {a}. It's chalk on a bit of board. It's leaning against my door. ...Not my door. The galley door."],
+			["noise", "Noise", "Noise. ...How did you know? That one's on my list. Twice. I might cry. I won't.", "Noise"]],
+			"flustered", "I drew you a sign. For your bar. {a}. It's chalk on a bit of board. It's leaning against my door. ...Not my door. The galley door."],
 		["morning", "dozing", "Up early or sleeping in? I need to know when to put the kettle on.", [
 			["early", "Early. I like the quiet", "Early. You and Delia. You'll be friends.", "up early, for the quiet"],
 			["late", "Late. Very late", "Very late. Good. More time for jokes.", "very late"],
@@ -320,66 +320,66 @@ const QUESTIONS := {
 			"bright", "Kettle's on. You said you're {a}. I timed it to you. Then I timed it again. I'm a professional."],
 	],
 	"delia": [
-		["bread", "bright", "Baker's question. What's the best bread there is? Choose wisely. I'll know.", [
-			["sourdough", "Sourdough. Chewy and loud", "Chewy and loud. That's how bread should be.", "sourdough, chewy and loud"],
-			["white", "Soft white. Squishy", "Squishy. That's a children's bread. I mean that kindly. It's a happy bread.", "soft white, squishy"],
-			["rye", "Dark rye. Seeds in it", "Rye. Rosa's favourite. You've won a loaf.", "dark rye with seeds in it"]],
-			"bright", "There's a loaf under the cloth for you: {a}. You said that's the best. I made it on my day off. I'm on my day off. I'm still baking."],
-		["crust", "neutral", "The end of the loaf. Do you eat it?", [
-			["yes", "Always. It's the best bit", "It's the best bit. Finally. Someone who understands.", "always, because it's the best bit"],
-			["no", "I give it to someone who wants it", "You give it away. Generous. Wrong. But generous.", "give it to someone who wants it"],
-			["fight", "I fight for it", "Fight for it. I'll fight you. I'll lose.", "fight for it"]],
-			"bright", "I saved you the end of the loaf. You said you {a}. I got there before Mara. I had to run."],
-		["bun", "neutral", "What goes inside the best bun?", [
-			["jam", "Jam. Too much jam", "Too much jam. Is there another amount?", "too much jam"],
-			["custard", "Custard", "Custard. A serious bun. You've thought about this.", "custard"],
-			["nothing", "Nothing. Let the bun speak", "Let the bun speak. Oh. You're a purist. I think I love you a little. The bun. I mean the bun.", "nothing, so the bun can speak"]],
-			"flustered", "Lamp buns, new batch. One of them is filled with {a}. Guess which. ...It's the one with the star on top. You knew."],
-		["smell", "neutral", "Which smell would you bottle if you could?", [
-			["bread", "Bread baking. Obviously", "Obviously. I'm wearing it. I'll stand closer.", "bread baking"],
-			["rain", "Rain on hot stones", "Rain on hot stones. Lovely. You can't bake that. I've tried.", "rain on hot stones"],
-			["sea", "The sea in the morning", "The sea in the morning. I smell it at four. It's my secret.", "the sea in the morning"]],
-			"neutral", "I was up at four, and I smelt {a}. I stood in the galley doorway and thought about you for a whole minute. The dough didn't mind."],
-		["early", "dozing", "Could you get up at four? Honestly.", [
-			["yes", "Yes, if there's bread at the end of it", "Bread at the end of it. That's why I do it. Same reason.", "yes, if there's bread at the end of it"],
+		["note", "bright", "Warden's question. What's your note? Everyone has one. Hum something. I'll know.", [
+			["low", "Something low and steady", "Low and steady. Like a cello. Like the ship. I'll tune a fork to you.", "something low and steady"],
+			["high", "Something high and a bit wobbly", "High and wobbly. That's a happy note. I mean that kindly.", "something high and a bit wobbly"],
+			["flat", "Something flat, on purpose", "Flat on purpose. ...That's a very old trick. I like you a lot for knowing it.", "something flat, on purpose"]],
+			"bright", "There's a fork in the case for you now, tuned to {a}. You hummed it once. I remembered. I'm a warden. I remember notes."],
+		["quiet", "neutral", "What's the best kind of quiet there is?", [
+			["snow", "Snow falling", "Snow falling. It hums, you know. Very low. Nobody believes me.", "snow falling"],
+			["after", "The second after a concert ends", "Right after, before the clapping. That's the best second in the world. You've been listening.", "the second after a concert ends"],
+			["kettle", "A kettle, just before it sings", "Just before it sings. Oh. That's my favourite one too. Don't tell the kettle.", "a kettle just before it sings"]],
+			"neutral", "Last night the ship went quiet, like {a}. I stood in the corridor and thought about you for a whole minute. Nothing needed tuning."],
+		["sound", "neutral", "Which sound would you keep in a jar, if you could?", [
+			["rain", "Rain on a roof, while I'm inside", "Rain on a roof. Lovely. You can't tune rain. I've tried.", "rain on a roof while you're inside"],
+			["laugh", "Somebody laughing in the next room", "In the next room. So you hear the laugh and not the joke. Oh. That's a good one.", "somebody laughing in the next room"],
+			["sea", "The sea in the morning", "The sea in the morning. It's in D. I say good morning to it. That's my secret.", "the sea in the morning"]],
+			"neutral", "I was up at five, and I heard {a}. I stood on the dock and thought about you for a whole minute. The sea didn't mind."],
+		["early", "dozing", "Could you get up at five? Honestly.", [
+			["yes", "Yes, if there's something to hear at the end of it", "Something to hear at the end of it. That's why I do it. Same reason.", "yes, if there's something to hear at the end of it"],
 			["no", "Absolutely not. Never", "Never. Good. Somebody has to sleep for both of us.", "absolutely not, never"],
-			["once", "Once. To see what it's like", "Once. Then you'll know. It's dark and quiet and lovely.", "once, to see what it's like"]],
-			"bright", "I thought about you at four this morning. You said {a}. I didn't wake you. I kept a roll warm instead."],
-		["knead", "neutral", "Are you a kneader? Some people love it. Some people punch it.", [
-			["gentle", "Gentle. Like it's asleep", "Like it's asleep. Oh. That's lovely. That's how Rosa did it.", "knead it gently, like it's asleep"],
-			["punch", "Punch. It started it", "It started it. That's Mara's method. The bread's never been the same.", "punch it, because it started it"],
+			["once", "Once. To see what it's like", "Once. Then you'll know. It's dark and quiet and the whole sea hums.", "once, to see what it's like"]],
+			"bright", "I thought about you at five this morning. You said {a}. I didn't wake you. I kept the tea warm instead."],
+		["grip", "neutral", "How do you hold a tuning fork? Some people hold it like a bird. Some like a hammer.", [
+			["bird", "Like a bird. Very gently", "Like a bird. Oh. That's how the hall teaches it, and nobody ever listens. That's exactly it.", "hold it like a bird"],
+			["hammer", "Like a hammer. It started it", "It started it. That's Mara's method. The fork's never been the same.", "hold it like a hammer, because it started it"],
 			["watch", "I watch someone else do it", "Watch. Fine. Watch my hands. I'll be slower.", "watch someone else do it"]],
-			"flustered", "I gave you a bit of dough today. You {a}. You were right. It came up beautiful. I'll tell everyone it was mine. It was yours."],
-		["sandwich", "neutral", "Sandwich question. What's the best one?", [
-			["cheese", "Cheese and pickle", "Cheese and pickle. Classic. Rosa'd approve.", "cheese and pickle"],
-			["jam", "Jam. Just jam", "Just jam. Honest. Good bread does the rest.", "just jam"],
-			["chips", "Chips. In bread. Yes", "Chips in bread. A proper sandwich. A dangerous one.", "chips in bread"]],
-			"bright", "Lunch: {a}. You said that's the best sandwich. I made two. One for you. One for the second time you're hungry."],
-		["burnt", "neutral", "Burnt bits on toast. Yes or no?", [
-			["yes", "Yes. That's flavour", "That's flavour! Right. Burnt is just extra toast.", "burnt bits and all, that's flavour"],
-			["no", "No. Scrape them off", "Scrape them off. Fussy. I'll do yours perfectly.", "no burnt bits, scraped off"],
-			["only", "Only the edges", "Only the edges. Precise. Like a baker.", "burnt only on the edges"]],
-			"bright", "Toast, done your way: {a}. I did it on purpose. Usually I do it by accident."],
-		["starter", "bright", "If you kept a sourdough starter, what would you name it? Mine's called Brian.", [
-			["dough", "Doughlores", "Doughlores! Brian and Doughlores. They'd get on.", "Doughlores"],
-			["bubble", "Bubbles", "Bubbles. Cheerful. Brian's very serious. He needs a friend.", "Bubbles"],
-			["brian2", "Brian Two", "Brian Two. Respectful. A tribute starter.", "Brian Two"]],
-			"bright", "I split Brian. There's a new jar in the galley. It's yours. I've labelled it {a}, like you said. It's bubbling already. It likes you."],
-		["jam", "neutral", "Favourite jam?", [
-			["straw", "Strawberry", "Strawberry. Never wrong.", "strawberry"],
-			["apricot", "Apricot", "Apricot. Clever. The jam people forget.", "apricot"],
-			["marm", "Marmalade, with the bits", "With the bits. A proper adult. I mean that as a compliment.", "marmalade, with the bits"]],
-			"neutral", "I found a jar of {a} at the resort market. I paid too much. Don't tell Rosa. I mean, don't write and tell Rosa."],
-		["top", "bright", "Sugar on top of the bun, or not?", [
-			["yes", "Yes. A lot", "A lot. The sugar is the point.", "a lot of sugar"],
-			["no", "No. Clean bun", "A clean bun. A serious person.", "no sugar at all"],
-			["seeds", "Seeds, not sugar", "Seeds. Interesting. I'll try it.", "seeds instead of sugar"]],
-			"bright", "This bun's got {a} on top. Like you said. I tried it on six. You'll want all six."],
-		["shape", "neutral", "Best shape for a bun?", [
-			["round", "Round. Like a bun should be", "Like a bun should be. Honest.", "round, like a bun should be"],
-			["plait", "A plait", "A plait. Over, under, breathe. You'd be good at it.", "a plait"],
-			["star", "A star", "A star. ...I'll make you one.", "a star"]],
-			"flustered", "You said the best shape for a bun is {a}. I've made them all that shape this week. People are starting to ask. I've told them it's a secret."],
+			"flustered", "I gave you a fork today. You {a}. It rang beautifully. I'll tell everyone it was me. It was you."],
+		["play", "neutral", "If you could play anything tomorrow, without learning, what would it be?", [
+			["cello", "The cello", "The cello. You'd sit like someone hugging a very tall friend.", "the cello"],
+			["drum", "A big drum", "A big drum! Mara will want it. You'll have to fight her.", "a big drum"],
+			["kazoo", "A kazoo", "A kazoo. Honest. Underrated. Nobody can play a kazoo sadly.", "a kazoo"]],
+			"bright", "I found {a} at the resort market. Well. A picture of one. I bought the picture. You'll learn. I'll tune it."],
+		["grow", "neutral", "Garden question. What should grow by a fountain?", [
+			["roses", "Roses. Too many roses", "Too many roses. Is there another amount?", "too many roses"],
+			["moss", "Moss. Soft, quiet moss", "Moss. Oh. Moss listens. Most people don't know that.", "soft, quiet moss"],
+			["herbs", "Herbs, so it smells nice when you sit", "Herbs. Clever. You'd sit longer. Everybody would.", "herbs, so it smells nice when you sit"]],
+			"bright", "There's a new pot on the dock: {a}. You said that's what grows by a fountain. I've put it nearest the bucket. It's the best spot."],
+		["tea", "neutral", "Tea question. How do you take it?", [
+			["milk", "Milk, no sugar", "Milk, no sugar. Steady. A very in-tune cup.", "milk, no sugar"],
+			["sweet", "Very sweet", "Very sweet. A cheerful cup. I'll stop judging. I'm not judging.", "very sweet"],
+			["black", "Black, and strong", "Black and strong. A serious person. I'll put the kettle on early.", "black and strong"]],
+			"bright", "Tea, done your way: {a}. I made it on purpose. The kettle sang flat the whole time. I didn't fix it."],
+		["fork", "bright", "If you had your own fork, what would you call it? My low E is called Tuesday.", [
+			["hum", "Hum", "Hum! Hum and Tuesday. They'd get on.", "Hum"],
+			["bob", "Bob", "Bob. Cheerful. Tuesday's very serious. She needs a friend.", "Bob"],
+			["tues2", "Tuesday Two", "Tuesday Two. Respectful. A tribute fork.", "Tuesday Two"]],
+			"bright", "I tuned you a fork. It's in the case. I've labelled it {a}, like you said. It's ringing already. It likes you."],
+		["hum", "neutral", "What do you hum when nobody's listening?", [
+			["nothing", "Nothing. I'm not a hummer", "Everybody's a hummer. You just haven't caught yourself. I'll catch you.", "nothing at all"],
+			["shanty", "Something from the ship. A shanty", "A shanty. In what key? ...Never mind. Don't tell me. I'll find out.", "a sea shanty"],
+			["made", "Something I made up", "Something you made up. Oh. Hum it to me one day. I won't fix it.", "something you made up"]],
+			"flustered", "Somebody hummed {a} in the corridor last night. I knew it was you before I knew I knew. I didn't fix a single note."],
+		["morning", "dozing", "How should a morning start?", [
+			["slow", "Slowly. Nobody talks", "Slowly. Nobody talks. You'd like the hall at dawn.", "slowly, with nobody talking"],
+			["loud", "With music, loud", "Loud! I'll warn the sea.", "with loud music"],
+			["hello", "By saying good morning to something", "Saying good morning to something. ...You've seen me at the rail. Haven't you. Don't tell anyone.", "by saying good morning to something"]],
+			"bright", "This morning started the way you said: {a}. I tried it on the dock. I'm trying it again tomorrow."],
+		["shape", "neutral", "Best shape for a garden?", [
+			["rings", "Rings, round a fountain", "Rings. Like home. Oh. You'd love the Gardens.", "rings round a fountain"],
+			["wild", "No shape. Let it go wild", "Wild. ...I'd have to stop checking it. I could try. I could try.", "no shape at all, just wild"],
+			["path", "A path that goes somewhere secret", "A secret path. I know a bench at the end of one. I'll show you.", "a path that goes somewhere secret"]],
+			"flustered", "You said the best shape for a garden is {a}. I've moved every pot on the dock. People are starting to ask. I've told them it's a secret."],
 	],
 	"charlotte": [
 		["light", "neutral", "What's the nicest light? Not fire. I mean, not just fire. Any light.", [

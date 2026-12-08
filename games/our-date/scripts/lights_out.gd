@@ -53,8 +53,8 @@ const LOG_LINES := {
 	"matilda": "Cabin door: locked from the inside. Exits counted: none.",
 	"wilhelm": "Chamomile: two cups, gone cold. Nobody minded.",
 	"martin": "Bell rung: once. Odds: not calculated.",
-	"clem": "Galley board: CLOSED FOR A LONG SIT. Marks: one.",
-	"delia": "Galley oven: on at four. Baker: back by five. Star rolls: one.",
+	"clem": "Galley board: CLOSED. NOTHING TO REPORT. Marks: one.",
+	"delia": "Dawn round: at five. Warden: back by six. Notes struck: one.",
 	"charlotte": "Spell room lamp: small. Checked: never. Bucket: not needed.",
 	"mara": "Gerald: towel on. Minutes still: not counted.",
 }
