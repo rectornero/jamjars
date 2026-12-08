@@ -59,6 +59,17 @@ var events: Array = []          # filled by tick(): {"kind": "grow"/"final"/"wil
 ## reaches a new stage does not change yet: it is marked "wait" and keeps growing. The screen plays
 ## the waiting stage-ups one by one after you come back (catch_up), spread out over a minute or two.
 var hold := false
+## v0.12 market day (Nero 15:47 "grown plants must be sold or combined"): every species has a price
+## mood that drifts a little every 10 minutes (open or away) and leans back toward normal. Three
+## traders quote for a grown plant, each with tastes. Selling pays Mulch; nothing is bought on chance.
+var market := {}                # species -> price mood 0.6..1.6
+var market_prev := {}           # the mood before the last drift (for the up/down arrows)
+var market_clock := 0.0
+## v0.12 deeper gardening: compost comes from pruning, weeding and lifting grown plants; feeding a
+## plant with it gives a burst of growth. Free to make, never needed.
+var compost := 0
+const COMPOST_MAX := 30
+const FEED_G := 8.0
 
 func _init() -> void:
 	rng.randomize()
@@ -160,8 +171,29 @@ func dig(p: Vector2i) -> bool:
 	if c.graft != "":
 		var k: String = c.species + "+" + c.graft
 		pouch[k] = pouch.get(k, 0) + 1
+	if stage(c) >= 1:
+		add_compost(2)
 	at(p).p = {}
 	return true
+
+func add_compost(n: int) -> void:
+	compost = clampi(compost + n, 0, COMPOST_MAX)
+
+## Feeds a growing plant one compost: FEED_G growth points at once (the stage-up follows as usual).
+func feed(p: Vector2i) -> bool:
+	var c := plant(p)
+	if c.is_empty() or compost <= 0 or to_next(c) <= 0.0 or c.get("wait", false):
+		return false
+	compost -= 1
+	c.g += FEED_G
+	stats["fed"] = int(stats.get("fed", 0)) + 1
+	return true
+
+## Growth points from a garden event (a mosh, a pruning), same as feeding but free.
+func boost(p: Vector2i, pts: float) -> void:
+	var c := plant(p)
+	if not c.is_empty() and to_next(c) > 0.0 and not c.get("wait", false):
+		c.g += pts
 
 ## A splash from the can: full speed for 20 minutes, wherever it stands.
 func water(p: Vector2i) -> bool:
@@ -349,6 +381,10 @@ func _step(dt: float, live: bool) -> void:
 			_turn_weather()
 	_check_flower_bands()
 	check_achievements()
+	market_clock += dt
+	while market_clock >= 600.0:
+		market_clock -= 600.0
+		_drift_market()
 	req_clock += dt
 	if req_clock >= 360.0:
 		req_clock = 0.0
@@ -623,6 +659,10 @@ const ACHIEVEMENTS := [
 	["four_types", "Full lineup", "Hear a band of each of the four types."],
 	["flower_bands_5", "Festival", "Find 5 flower bands."],
 	["full_size", "Estate", "Extend the plot to full size."],
+	["first_sale", "Market day", "Sell a grown plant over the fence."],
+	["first_merge", "Supergroup", "Merge two grown plants of one kind."],
+	["three_stars", "Headliner", "Raise a plant to three stars."],
+	["encore", "Encore", "Watch a plant perform on stage."],
 ]
 
 func check_achievements() -> void:
@@ -641,11 +681,19 @@ func check_achievements() -> void:
 		"first_flower_band": found_bands.size() >= 1, "extend": tier >= 1, "songs_25": stats.songs >= 25,
 		"wild": stats.wild >= 1, "look": stats.looks >= 1, "requests_3": collected >= 3,
 		"four_types": bt.size() >= 4, "flower_bands_5": found_bands.size() >= 5, "full_size": tier >= SIZES.size() - 1,
+		"first_sale": int(stats.get("sold", 0)) >= 1, "first_merge": int(stats.get("merges", 0)) >= 1,
+		"three_stars": _max_stars() >= 3, "encore": int(stats.get("performs", 0)) >= 1,
 	}
 	for a in ACHIEVEMENTS:
 		if met.get(a[0], false) and not achieved.has(a[0]):
 			achieved[a[0]] = true
 			events.append({"kind": "achievement", "id": a[0], "name": a[1]})
+
+func _max_stars() -> int:
+	var best := 0
+	for q in squares():
+		best = maxi(best, int(plant(q).get("stars", 0)))
+	return best
 
 ## How many Band Book hints are open: one per Merch Stand pull and one per achievement.
 func hints_open(pulls: int) -> int:
@@ -715,6 +763,115 @@ func heard(song: Dictionary) -> void:
 		stats.stage_songs += 1
 	check_requests()
 	check_achievements()
+
+# ------------------------------------------------------------------ market day and merging (v0.12)
+
+const TRADERS := {
+	"grimgor": {"name": "Grimgor the Hoarder", "likes": ["pit", "grim"], "bonus": 0.25, "col": "#8a6a4a",
+		"hi": ["Bring me the loud ones. I keep them in a shed. For reasons.", "Hmm. Thorny. I like thorny.", "Everything is worth something to a hoarder. Some things more."],
+		"haggle_yes": "Fine! FINE. You drive a hard bargain for a weed.", "haggle_no": "That one? Not my kind of noise. Price stands."},
+	"vex": {"name": "Sister Vex", "likes": ["flower", "hybrid"], "bonus": 0.3, "col": "#b08ad0",
+		"hi": ["A bloom! Don't tell the Inquiry I said it's pretty.", "I pay well for what grows from two parents.", "Flowers first, questions never."],
+		"haggle_yes": "Oh, go on then. For the petals.", "haggle_no": "I like you, but not THAT much. Price stands."},
+	"kettlebrand": {"name": "Madam Kettlebrand", "likes": ["final", "wild"], "bonus": 0.2, "col": "#7fb89a",
+		"hi": ["Stamp, stamp. Final forms only fetch the full requisition.", "The Armoury needs specimens. Properly grown ones.", "Form B-7, a plant, fully grown. Sign here."],
+		"haggle_yes": "Irregular. Highly irregular. Approved.", "haggle_no": "The form does not have a box for that. Price stands."},
+}
+
+func _drift_market() -> void:
+	for sp in D.SPECIES_ORDER:
+		var mood: float = market.get(sp, 1.0)
+		market_prev[sp] = mood
+		mood += rng.randf_range(-0.09, 0.09) + (1.0 - mood) * 0.08
+		market[sp] = clampf(mood, 0.6, 1.6)
+
+## The plain price of a grown plant: its stage, form, stars, look and hybrid, times the species' mood.
+func price(q: Vector2i) -> int:
+	var c := plant(q)
+	if c.is_empty() or stage(c) == 0:
+		return 0
+	var base := 4.0
+	if is_flower(c):
+		base = 5.0
+	elif c.form == "W":
+		base = 16.0
+	elif stage(c) == 2:
+		base = 10.0
+	if c.get("graft", "") != "":
+		base *= 1.5
+	if c.look != "":
+		base += 3.0
+	base *= 1.0 + int(c.get("stars", 0))
+	return maxi(1, roundi(base * float(market.get(c.species, 1.0))))
+
+func _likes(tr: String, c: Dictionary) -> bool:
+	var likes: Array = TRADERS[tr].likes
+	return (D.SPECIES[c.species].type in likes) or (is_flower(c) and "flower" in likes) \
+		or (c.get("graft", "") != "" and "hybrid" in likes) or (stage(c) == 2 and "final" in likes) or (c.form == "W" and "wild" in likes)
+
+## Each trader's offer for the plant at q: {id, name, pay, likes}.
+func quotes(q: Vector2i) -> Array:
+	var c := plant(q)
+	var out: Array = []
+	if c.is_empty() or stage(c) == 0:
+		return out
+	var p := price(q)
+	for tr in TRADERS:
+		var lk := _likes(tr, c)
+		out.append({"id": tr, "name": TRADERS[tr].name, "pay": maxi(1, roundi(p * (1.0 + (TRADERS[tr].bonus if lk else 0.0)))), "likes": lk})
+	return out
+
+## Haggling is never a gamble: a trader who likes the plant adds 20% once; one who doesn't says no
+## and the offer stays. Returns the new offer.
+func haggle(q: Vector2i, tr: String) -> int:
+	for o in quotes(q):
+		if o.id == tr:
+			return roundi(o.pay * 1.2) if o.likes else o.pay
+	return 0
+
+## Sells the plant at q to a trader for pay Mulch (the screen passes the quote it showed). Returns pay.
+func sell(q: Vector2i, pay: int) -> int:
+	var c := plant(q)
+	if c.is_empty() or stage(c) == 0:
+		return 0
+	cells[_i(q)].p = {}
+	stats["sold"] = int(stats.get("sold", 0)) + 1
+	market[c.species] = clampf(float(market.get(c.species, 1.0)) - 0.05, 0.6, 1.6)
+	check_requests()
+	check_achievements()
+	return pay
+
+## A grown plant of the same species touching q, to merge into it (or -1,-1).
+func merge_partner(q: Vector2i) -> Vector2i:
+	var c := plant(q)
+	if c.is_empty() or stage(c) == 0 or int(c.get("stars", 0)) >= 3:
+		return Vector2i(-1, -1)
+	for d in N4:
+		if not inside(q + d):
+			continue
+		var o := plant(q + d)
+		if not o.is_empty() and o.species == c.species and stage(o) >= 1 and o.get("graft", "") == c.get("graft", ""):
+			return q + d
+	return Vector2i(-1, -1)
+
+## Two grown plants of one species become one with a star (max 3): it takes the better form, sings
+## for more and sells for more, and a square comes free.
+func merge(q: Vector2i) -> bool:
+	var o_at := merge_partner(q)
+	if o_at.x < 0:
+		return false
+	var c := plant(q)
+	var o := plant(o_at)
+	c["stars"] = mini(3, int(c.get("stars", 0)) + 1 + int(o.get("stars", 0)))
+	if stage(o) > stage(c) or o.form == "W":
+		c.form = o.form
+	c.g = maxf(c.g, o.g)
+	if c.look == "":
+		c.look = o.look
+	cells[_i(o_at)].p = {}
+	stats["merges"] = int(stats.get("merges", 0)) + 1
+	check_achievements()
+	return true
 
 # ------------------------------------------------------------------ requests over the fence
 
@@ -826,7 +983,8 @@ func to_dict() -> Dictionary:
 		cs.append({"t": c.t, "p": c.p.duplicate(true)})
 	return {"v": 1, "tier": tier, "cells": cs, "weather": weather, "weather_left": weather_left, "pouch": pouch.duplicate(),
 		"requests": requests.duplicate(true), "req_clock": req_clock, "req_serial": req_serial, "stats": stats.duplicate(true),
-		"seen": seen_forms.duplicate(), "found_bands": found_bands.duplicate(), "achieved": achieved.duplicate(), "collected": collected}
+		"seen": seen_forms.duplicate(), "found_bands": found_bands.duplicate(), "achieved": achieved.duplicate(), "collected": collected,
+		"market": market.duplicate(), "market_prev": market_prev.duplicate(), "market_clock": market_clock, "compost": compost}
 
 func from_dict(d: Dictionary) -> void:
 	tier = int(d.get("tier", 0))
@@ -859,3 +1017,13 @@ func from_dict(d: Dictionary) -> void:
 	found_bands = d.get("found_bands", {})
 	achieved = d.get("achieved", {})
 	collected = int(d.get("collected", 0))
+	market = {}
+	var mk: Dictionary = d.get("market", {})
+	for k in mk:
+		market[k] = float(mk[k])
+	market_prev = {}
+	var mp: Dictionary = d.get("market_prev", {})
+	for k in mp:
+		market_prev[k] = float(mp[k])
+	market_clock = float(d.get("market_clock", 0.0))
+	compost = int(d.get("compost", 0))

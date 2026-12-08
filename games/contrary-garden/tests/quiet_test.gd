@@ -2,6 +2,7 @@ extends SceneTree
 ## Quiet Plot rules: growth, never dying, bands and tiles, flower bands and the Band Book,
 ## breeding, extensions, requests, achievements, save round trip, a long away tick.
 const QR := preload("res://scripts/quiet/quiet_rules.gd")
+const D := preload("res://scripts/data.gd")
 var fails := 0
 func ok(c: bool, what: String) -> void:
 	if not c:
@@ -122,5 +123,34 @@ func _initialize() -> void:
 	var Hd2 = QR.new()
 	Hd2.from_dict(dd)
 	ok(Hd2.waiting().size() == 1, "waiting survives a save")
+	# v0.12 market and merging
+	var Mk = QR.new()
+	Mk.sow(Vector2i(1, 0), "thistle")
+	Mk.sow(Vector2i(2, 0), "thistle")
+	Mk.sow(Vector2i(0, 1), "amp_lily")
+	Mk.tick(90 * 60.0, false)
+	ok(Mk.price(Vector2i(1, 0)) > 0, "a grown plant has a price")
+	var qs: Array = Mk.quotes(Vector2i(1, 0))
+	ok(qs.size() == 3, "three traders quote")
+	var gr: Dictionary = qs.filter(func(o): return o.id == "grimgor")[0]
+	ok(gr.likes and gr.pay > Mk.price(Vector2i(1, 0)), "Grimgor likes thistles and pays more")
+	ok(Mk.haggle(Vector2i(1, 0), "grimgor") > gr.pay, "haggling with a fan raises the offer")
+	var vx: Dictionary = qs.filter(func(o): return o.id == "vex")[0]
+	ok(Mk.haggle(Vector2i(1, 0), "vex") == vx.pay, "haggling with someone who doesn't care changes nothing")
+	ok(Mk.merge_partner(Vector2i(1, 0)) == Vector2i(2, 0), "same-species neighbour can merge")
+	var p0: int = Mk.price(Vector2i(1, 0))
+	ok(Mk.merge(Vector2i(1, 0)), "merge works")
+	ok(int(Mk.plant(Vector2i(1, 0)).stars) == 1 and Mk.plant(Vector2i(2, 0)).is_empty(), "merge leaves one plant with a star")
+	ok(Mk.price(Vector2i(1, 0)) > p0, "a star raises the price")
+	ok(Mk.achieved.has("first_merge"), "merge achievement")
+	ok(Mk.sell(Vector2i(1, 0), 9) == 9 and Mk.plant(Vector2i(1, 0)).is_empty(), "selling frees the square")
+	ok(Mk.achieved.has("first_sale"), "sale achievement")
+	Mk.tick(3 * 3600.0, false)
+	var moods: Array = Mk.market.values()
+	ok(moods.size() == D.SPECIES_ORDER.size() and moods.all(func(v): return v >= 0.6 and v <= 1.6), "market moods drift within bounds")
+	var md: Dictionary = JSON.parse_string(JSON.stringify(Mk.to_dict()))
+	var Mk2 = QR.new()
+	Mk2.from_dict(md)
+	ok(Mk2.market.size() == Mk.market.size(), "market survives a save")
 	print("quiet_test: %d failure(s)" % fails)
 	quit()

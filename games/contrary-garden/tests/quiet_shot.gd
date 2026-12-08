@@ -104,5 +104,30 @@ func _process(_d: float) -> bool:
 		q.panel = "more"
 	if f == 186:
 		_save("more")
+		q.market_q = Vector2i(1, 0)
+		q.panel = "market"
+	if f == 192:
+		_save("market")
+		q.panel = ""
+		q.sel = Vector2i(1, 0)
+		q.ring = Vector2i(1, 0)
+	if f == 198:
+		_save("ring_sell")
+		q.ring = Vector2i(-1, -1)
+		q.cer = {}
+		q.cer_q.clear()
+		q.R.stats["sold"] = 1
+		for i in 12:
+			q._spawn_critter()
+	if f == 210:
+		_save("critters")
+		q._critter_tap(0)
+		q.letter = q.L.DISPATCHES[0]
+		q.panel = "letter"
+	if f == 216:
+		_save("letter")
+		q.panel = "help"
+	if f == 222:
+		_save("help2")
 		quit()
 	return false

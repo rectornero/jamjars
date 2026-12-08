@@ -54,6 +54,14 @@ var ring_t := 0.0
 var pops := {}                  # square -> seconds since it changed (sow, stage-up)
 var splash := {}                # square -> seconds since it was watered
 var evo_q: Array = []           # [square, seconds left] stage-ups waiting to play after time away
+var market_q := Vector2i(-1, -1)  # the plant the market panel quotes for
+var haggled := {}               # trader -> raised offer (or the same offer when they said no)
+var market_line := {}           # trader -> what they said last
+var critters: Array = []        # {kind, q, t, x}: garden events waiting to be tapped
+var critter_t := 20.0
+var letter: Array = []          # the fan mail being read: [who, text]
+var song_rect := Rect2()
+var hype := 0                   # taps on the song bubble while it plays (up to +3 Mulch)
 var perf := {}                  # the performance on stage now
 var perf_parts: Array = []      # [pos, vel, t, life, kind, colour]
 var perf_player: AudioStreamPlayer
@@ -233,6 +241,7 @@ func _process(dt: float) -> void:
 		_perf_tick(dt)
 		queue_redraw()
 		return
+	_critter_tick(dt)
 	if panel == "" and not evo_q.is_empty():
 		var e: Array = evo_q[0]
 		e[1] -= dt
@@ -303,6 +312,7 @@ func _take_events() -> void:
 
 func _start_song() -> void:
 	song = R.pick_song()
+	hype = 0
 	next_song = randf_range(22.0, 48.0)
 	if song.is_empty():
 		return
@@ -494,6 +504,16 @@ func _click(p: Vector2) -> void:
 		panel = ""
 		return
 	if _plot_area().has_point(p):
+		if not song.is_empty() and song_rect.has_point(p) and hype < 3:
+			hype += 1
+			song.pay = int(song.pay) + 1
+			m._sfx("chord")
+			_toast("Hyped! This song pays %d Mulch.%s" % [song.pay, "" if hype < 3 else " The crowd can't get louder."])
+			return
+		var ci := _critter_hit(p)
+		if ci >= 0:
+			_critter_tap(ci)
+			return
 		var q := _cell_at(p)
 		if q.x >= 0:
 			_tap(q)
@@ -620,6 +640,31 @@ func _act(a: String, arg) -> void:
 				_save()
 			else:
 				_toast("Extending costs %d Mulch; you have %d. Songs and requests pay Mulch." % [R.next_cost(), m._mulch()])
+		"haggle":
+			haggled[arg] = R.haggle(market_q, arg)
+			var tr: Dictionary = QR.TRADERS[arg]
+			var liked := false
+			for o in R.quotes(market_q):
+				if o.id == arg:
+					liked = o.likes
+			market_line[arg] = tr.haggle_yes if liked else tr.haggle_no
+		"sell_to":
+			var off := _offer(arg)
+			var pay := R.sell(market_q, off)
+			if pay > 0:
+				if m.gacha != null:
+					m.gacha.add_resource("mulch", pay)
+				m._sfx("riff")
+				_toast("Sold to %s for %d Mulch. The square is free again." % [QR.TRADERS[arg].name, pay])
+				rings.append([market_q, 0.0, MINT])
+				_take_events()
+				_save()
+			market_q = Vector2i(-1, -1)
+			sel = Vector2i(-1, -1)
+			panel = ""
+		"market":
+			market_q = Vector2i(-1, -1)
+			panel = "market"
 		"back":
 			close()
 		"merch":
@@ -642,6 +687,12 @@ func _ring_actions() -> Array:
 			out.append(["perform", "Perform", "perform", true])
 			if not _band_at(ring).is_empty():
 				out.append(["perform_band", "Band show", "band", true])
+		if R.to_next(c) > 0.0 and R.compost > 0 and not c.get("wait", false):
+			out.append(["feed", "Feed · %d" % R.compost, "feed", true])
+		if QR.stage(c) >= 1:
+			out.append(["sell", "Sell · %d" % R.price(ring), "market", true])
+			if R.merge_partner(ring).x >= 0:
+				out.append(["merge", "Merge ★", "merge", true])
 		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
 		return out
 	if R.at(ring).t == "pond":
@@ -675,6 +726,28 @@ func _ring_act(id: String) -> void:
 				rings.append([q, 0.0, Color("#9ec9ff")])
 				splash[q] = 0.0
 				_toast("Watered: full speed for the next 20 minutes, wherever it stands.")
+			ring = Vector2i(-1, -1)
+		"sell":
+			market_q = q
+			haggled.clear()
+			market_line.clear()
+			panel = "market"
+		"feed":
+			if R.feed(q):
+				pops[q] = 0.0
+				m._sfx("chord")
+				_toast("Fed. It gulps the compost down and grows a little. Compost %d." % R.compost)
+				_save()
+			ring = Vector2i(-1, -1)
+		"merge":
+			var o := R.merge_partner(q)
+			if R.merge(q):
+				pops[q] = 0.0
+				rings.append([o, 0.0, EMBER])
+				m._sfx("slam")
+				_toast("Two became one: %s %s. It sings louder and sells for more." % [QR.form_name(R.plant(q)), "★".repeat(int(R.plant(q).get("stars", 0)))])
+				_take_events()
+				_save()
 			ring = Vector2i(-1, -1)
 		"perform":
 			_perform("solo")
@@ -734,6 +807,7 @@ func _draw() -> void:
 		return
 	_sky(Rect2(Vector2.ZERO, size))
 	_draw_plot()
+	_draw_critters()
 	_draw_weather()
 	for r in rings:
 		var u: float = r[1] / 2.4
@@ -780,7 +854,7 @@ func _draw_header(W: float) -> void:
 	var tx := 30 + rad * 2
 	_t(Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, 34 if PT else 34, SPECTRE)
 	var wn: String = QR.WEATHER_NAME[R.weather]
-	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · %s" % [m._mulch(), wn], m.rocker, 16, MINT)
+	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · Compost %d · %s" % [m._mulch(), R.compost, wn], m.rocker, 16, MINT)
 	var ready := 0
 	for r in R.requests:
 		if r.done:
@@ -910,6 +984,9 @@ func _draw_plot() -> void:
 				var an := j * TAU / 10.0 + pt
 				draw_circle(base + Vector2(0, -CELL * 0.45) + Vector2.from_angle(an) * CELL * (0.2 + u * 0.8), 3.0, Color(SPECTRE, 1.0 - u))
 			sc *= 1.0 + sin(clampf(pt / 0.7, 0.0, 1.0) * PI) * 0.3
+		var stars := int(c.get("stars", 0))
+		for j in stars:
+			_star(base + Vector2((j - (stars - 1) / 2.0) * 14.0, 2), 6.0, Color("#ffd36a"))
 		if c.get("wait", false):
 			# ready to change: a slow twinkle over it until its turn comes
 			var tw := 0.5 + 0.5 * sin(m.t_total * 3.0 + q.x * 2.0 + q.y)
@@ -972,7 +1049,10 @@ func _draw_song() -> void:
 	r.position.x = clampf(r.position.x, 8, size.x - w - 8)
 	var pa := _plot_area()
 	r.position.y = clampf(r.position.y, pa.position.y + 4, pa.end.y - 40)
+	song_rect = r.grow(18)
 	var a := clampf(song_t * 3.0, 0, 1) * clampf((5.0 - song_t) * 2.0, 0, 1)
+	if hype < 3:
+		_t(Vector2(r.get_center().x, r.end.y + 16), "tap to hype! %s" % ("+" .repeat(hype)), m.rocker, 13, Color(EMBER, a), true)
 	draw_rect(r, Color(INK, 0.9 * a))
 	draw_rect(r, Color(D.TYPES[song.type].tint, a), false, 2.0)
 	_t(r.position + Vector2(14, 24), s, m.metal, fs, Color(SPECTRE, a))
@@ -1013,7 +1093,10 @@ func _draw_card() -> void:
 	var c := R.plant(sel) if sel.x >= 0 else {}
 	if not c.is_empty():
 		var ty := R.ptype(c)
-		_t(Vector2(x, y), QR.form_name(c), m.rocker, 22, SPECTRE)
+		_t(Vector2(x, y), QR.form_name(c) + (" " + "★".repeat(int(c.get("stars", 0))) if int(c.get("stars", 0)) > 0 else ""), m.rocker, 22, SPECTRE)
+		if QR.stage(c) >= 1:
+			var ws := "Worth about %d Mulch" % R.price(sel)
+			_t(Vector2(r.end.x - 18 - m.body.get_string_size(ws, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, y + 26), ws, m.body, 14, Color(EMBER, 0.9))
 		_t(Vector2(x, y + 26), "%s · %s%s" % [D.TYPES[ty].name, D.SPECIES[c.species].genre, " · flower" if QR.is_flower(c) else ""], m.body, 15, D.TYPES[ty].tint.lightened(0.3))
 		var rt: Dictionary = R.rate(sel)
 		var nx := R.to_next(c)
@@ -1075,18 +1158,36 @@ func _draw_ring() -> void:
 	var acts := _ring_actions()
 	if acts.is_empty():
 		return
-	var c := _cell_center(ring)
+	var cell := _cell_center(ring)
 	var a := _plot_area()
 	var rad := 44.0 if PT else 34.0
 	var k := clampf(ring_t / 0.14, 0.0, 1.0)
-	var dist := CELL * 0.5 + rad + 22.0
-	var up := c.y - dist - rad > a.position.y
-	draw_rect(_cell_rect(ring).grow(-2), Color(EMBER, 0.9), false, 4.0)
 	var n := acts.size()
-	var spread := deg_to_rad(42.0 if PT else 46.0)
+	draw_rect(_cell_rect(ring).grow(-2), Color(EMBER, 0.9), false, 4.0)
+	var pos: Array = []
+	if n <= 3:
+		# a short arc over (or under) the square
+		var dist := CELL * 0.5 + rad + 22.0
+		var up := cell.y - dist - rad > a.position.y
+		var spread := deg_to_rad(42.0 if PT else 46.0)
+		for i in n:
+			var ang := (-PI / 2.0 if up else PI / 2.0) + (i - (n - 1) / 2.0) * spread
+			pos.append(cell + Vector2.from_angle(ang) * dist * (0.6 + 0.4 * k))
+	else:
+		# a full ring round the square, wide enough that buttons and labels never touch,
+		# moved inward as a whole when the square is near an edge
+		var dist := maxf(CELL * 0.5 + rad + 14.0, (rad + 30.0) / sin(PI / n))
+		var c := cell
+		c.x = clampf(c.x, a.position.x + dist + rad, a.end.x - dist - rad)
+		c.y = clampf(c.y, a.position.y + dist + rad, a.end.y - dist - rad - 24)
+		if c.distance_to(cell) > 2.0:
+			draw_line(c, cell, Color(EMBER, 0.6), 3.0)
+		draw_circle(c, dist * 0.35, Color(INK, 0.35))
+		for i in n:
+			var ang := -PI / 2.0 + i * TAU / n
+			pos.append(c + Vector2.from_angle(ang) * dist * (0.6 + 0.4 * k))
 	for i in n:
-		var ang := (-PI / 2.0 if up else PI / 2.0) + (i - (n - 1) / 2.0) * spread
-		var p := c + Vector2.from_angle(ang) * dist * (0.6 + 0.4 * k)
+		var p: Vector2 = pos[i]
 		p.x = clampf(p.x, rad + 6, size.x - rad - 6)
 		p.y = clampf(p.y, a.position.y + rad, a.end.y - rad - 24)
 		var ac: Array = acts[i]
@@ -1184,11 +1285,24 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 			draw_line(c + Vector2(0, -s * 0.7), c + Vector2(0, s * 0.7), col, w * 1.2)
 		"minus":
 			draw_line(c + Vector2(-s * 0.7, 0), c + Vector2(s * 0.7, 0), col, w * 1.2)
+		"feed":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.8, -s * 0.2), c + Vector2(s * 0.8, -s * 0.2), c + Vector2(s * 0.55, s * 0.85), c + Vector2(-s * 0.55, s * 0.85)]), col)
+			draw_circle(c + Vector2(-s * 0.3, -s * 0.4), s * 0.25, col)
+			draw_circle(c + Vector2(s * 0.2, -s * 0.5), s * 0.3, col)
 		"fit":
 			for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 				var cn: Vector2 = c + d * s * 0.75
 				draw_line(cn, cn - Vector2(d.x * s * 0.5, 0), col, w)
 				draw_line(cn, cn - Vector2(0, d.y * s * 0.5), col, w)
+		"market":
+			draw_circle(c + Vector2(0, s * 0.1), s * 0.75, col)
+			draw_circle(c + Vector2(0, s * 0.1), s * 0.5, Color(INK, 0.6))
+			_t(c + Vector2(0, s * 0.45), "M", m.rocker, int(s * 1.0), col, true)
+		"merge":
+			draw_line(c + Vector2(-s * 0.9, -s * 0.7), c + Vector2(0, 0), col, w)
+			draw_line(c + Vector2(s * 0.9, -s * 0.7), c + Vector2(0, 0), col, w)
+			draw_line(c, c + Vector2(0, s * 0.5), col, w)
+			_star(c + Vector2(0, s * 0.6), s * 0.45, col)
 		"stop":
 			draw_rect(Rect2(c - Vector2(s, s) * 0.6, Vector2(s, s) * 1.2), col)
 		"next":
@@ -1207,13 +1321,24 @@ func _draw_panel() -> void:
 	var y := pr.position.y + 56
 	var w := pr.size.x - 48
 	match panel:
+		"letter":
+			_t(Vector2(x, y), "FAN MAIL", m.metal, 34, SPECTRE)
+			if letter.size() >= 2:
+				var who: String = str(letter[0])
+				var names := {"grimgor": "Grimgor the Hoarder", "vex": "Sister Vex"}
+				_t(Vector2(x, y + 32), "From " + names.get(who, who.capitalize()), m.rocker, 18, EMBER)
+				_wrap(Vector2(x, y + 70), str(letter[1]), 18, BONE, w)
+			_t(Vector2(x, pr.end.y - 110), "+1 Mulch for reading it.", m.body, 15, MINT)
+			_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
+		"market":
+			_draw_market(pr)
 		"seeds":
 			_draw_seeds(pr)
 		"more":
 			_t(Vector2(x, y), "MORE", m.metal, 34, SPECTRE)
-			var it := [["merch", null, "The Merch Stand"], ["panel", "achievements", "Achievements"], ["panel", "help", "How it works"], ["panel", "dev", "Dev tools"], ["back", null, "Back to the title"]]
+			var it := [["market", null, "Market prices"], ["merch", null, "The Merch Stand"], ["panel", "achievements", "Achievements"], ["panel", "help", "How it works"], ["panel", "dev", "Dev tools"], ["back", null, "Back to the title"]]
 			for i in it.size():
-				_button(Rect2(x, y + 30 + i * 92, w, 78), it[i][2], it[i][0], it[i][1], false, true, 24)
+				_button(Rect2(x, y + 30 + i * 88, w, 74), it[i][2], it[i][0], it[i][1], false, true, 24)
 			_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
 		"book":
 			_draw_book(pr)
@@ -1239,11 +1364,13 @@ func _draw_panel() -> void:
 				"A blooming flower between two different grown plants slowly breeds a hybrid seed.",
 				"Weather turns while you watch: frost and the blood moon can leave a look, a storm can turn a final form wild.",
 				"Requests come over the fence. They never expire and you can set any aside. Extend the plot with Mulch.",
+				"Grown plants can be sold at the market (three traders, prices drift) or merged with a touching twin into one plant with a star.",
+				"Little things turn up and wait for you: dead leaves and weeds (compost), a crow, a snail, fan mail, a mosh pit. Feed compost to a growing plant. Tap a song's bubble to hype it.",
 			]
 			var yy := y + 30
 			for s in lines:
-				_wrap(Vector2(x, yy), s, 16, BONE, w)
-				yy += 22 * ceilf(m.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x / w) + 16
+				_wrap(Vector2(x, yy), s, 15 if PT else 14, BONE, w)
+				yy += (21 if PT else 19) * ceilf(m.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if PT else 14).x / w) + (12 if PT else 8)
 			_button(Rect2(pr.get_center().x - 110, pr.end.y - 76, 220, 56), "Start gardening", "close_panel", null, true)
 		"away":
 			_t(Vector2(x, y), "WHILE YOU WERE AWAY", m.metal, 34, SPECTRE)
@@ -1291,6 +1418,93 @@ func _oval(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 		var a := float(i) / 24 * TAU
 		out.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return out
+
+func _star(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI / 2.0 + i * PI / 5.0
+		pts.append(c + Vector2.from_angle(a) * (r if i % 2 == 0 else r * 0.45))
+	draw_colored_polygon(pts, col)
+
+func _offer(tr: String) -> int:
+	if haggled.has(tr):
+		return haggled[tr]
+	for o in R.quotes(market_q):
+		if o.id == tr:
+			return o.pay
+	return 0
+
+## Market day at the fence: three traders quote for the plant you brought, and the price board.
+func _draw_market(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	_t(Vector2(x, y), "MARKET DAY", m.metal, 34, SPECTRE)
+	_t(Vector2(x, y + 26), "Prices drift every few minutes and lean back to normal. Selling one lowers its price a little.", m.body, 13, Color(BONE, 0.8))
+	var yy := y + 44
+	var c := R.plant(market_q) if market_q.x >= 0 else {}
+	if not c.is_empty() and QR.stage(c) >= 1:
+		var keep = m.cv
+		m.cv = self
+		m.rage = 0.0
+		m.sprite_anim = ""
+		m._draw_plant(Vector2(x + 60, yy + 118), c, 1.5, sin(m.t_total) * 0.04)
+		m.cv = keep
+		_t(Vector2(x + 140, yy + 30), QR.form_name(c) + " " + "★".repeat(int(c.get("stars", 0))), m.rocker, 20, SPECTRE)
+		_t(Vector2(x + 140, yy + 56), "Market price %d Mulch" % R.price(market_q), m.body, 15, EMBER)
+		_wrap(Vector2(x + 140, yy + 80), "Each trader has tastes. Haggle once: one who likes it adds a fifth, one who doesn't just says no.", 13, Color(BONE, 0.75), w - 140, 3)
+		yy += 140
+		var qs := R.quotes(market_q)
+		var ch := 128.0 if PT else 112.0
+		for i in qs.size():
+			var o: Dictionary = qs[i]
+			var tr: Dictionary = QR.TRADERS[o.id]
+			var cr := Rect2(x, yy, w, ch)
+			draw_rect(cr, Color(INK, 0.92))
+			draw_rect(cr, Color(MINT, 0.8) if o.likes else Color(LILAC, 0.4), false, 2.0)
+			_trader(cr.position + Vector2(48, ch / 2.0 + 6), o.id, 30.0)
+			_t(cr.position + Vector2(96, 26), tr.name + ("  ♥ likes this" if o.likes else ""), m.rocker, 16, EMBER if o.likes else SPECTRE)
+			var said: String = market_line.get(o.id, tr.hi[(market_q.x * 3 + market_q.y + i) % tr.hi.size()])
+			_wrap(cr.position + Vector2(96, 50), "\"%s\"" % said, 14, BONE, cr.size.x - 96 - 190, 3)
+			var off := _offer(o.id)
+			_button(Rect2(cr.end.x - 182, cr.position.y + 12, 168, 54), "Sell · %d" % off, "sell_to", o.id, true, true, 20)
+			_button(Rect2(cr.end.x - 182, cr.position.y + 72, 168, 44 if PT else 34), "Haggle", "haggle", o.id, false, not haggled.has(o.id), 16)
+			yy += ch + 10
+	else:
+		_wrap(Vector2(x, yy + 20), "Bring a grown plant: tap it on the plot, then Sell. Two grown plants of one kind touching can Merge into one with a star instead: it sings for more and sells for more.", 16, BONE, w, 4)
+		yy += 110
+	# the price board
+	_t(Vector2(x, yy + 22), "Today's moods at the fence", m.rocker, 17, SPECTRE)
+	yy += 34
+	var cols := 2 if PT else 3
+	var cw := (w - (cols - 1) * 10) / cols
+	for i in D.SPECIES_ORDER.size():
+		var sp: String = D.SPECIES_ORDER[i]
+		var mood: float = R.market.get(sp, 1.0)
+		var prev: float = R.market_prev.get(sp, mood)
+		var rr := Rect2(x + (i % cols) * (cw + 10), yy + (i / cols) * 30, cw, 26)
+		if rr.end.y > pr.end.y - 90:
+			break
+		var arrow := "▲" if mood > prev + 0.005 else ("▼" if mood < prev - 0.005 else "·")
+		_t(rr.position + Vector2(4, 19), D.SPECIES[sp].common.capitalize(), m.body, 14, BONE)
+		var ms := "%d%% %s" % [roundi(mood * 100.0), arrow]
+		_t(Vector2(rr.end.x - 8 - m.body.get_string_size(ms, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, rr.position.y + 19), ms, m.body, 14, MINT if mood >= 1.0 else Color("#ff8a8a"))
+	_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
+
+## A trader's face: the painted portrait from assets/quiet/market/ when it lands, else horns and a skull.
+func _trader(c: Vector2, id: String, r: float) -> void:
+	var tex: Texture2D = _qtex("market/trader_%s.png" % id)
+	if tex != null:
+		draw_texture_rect(tex, Rect2(c - Vector2(r, r) * 1.3, Vector2(r, r) * 2.6), false)
+		return
+	var col := Color(QR.TRADERS[id].col)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 0.5), c + Vector2(-r * 1.2, -r * 1.4), c + Vector2(-r * 0.2, -r * 0.8)]), BONE.darkened(0.2))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.6, -r * 0.5), c + Vector2(r * 1.2, -r * 1.4), c + Vector2(r * 0.2, -r * 0.8)]), BONE.darkened(0.2))
+	draw_circle(c, r * 0.85, BONE)
+	draw_circle(c + Vector2(-r * 0.3, -r * 0.05), r * 0.2, INK)
+	draw_circle(c + Vector2(r * 0.3, -r * 0.05), r * 0.2, INK)
+	draw_rect(Rect2(c + Vector2(-r * 0.3, r * 0.35), Vector2(r * 0.6, r * 0.12)), INK)
+	draw_rect(Rect2(c + Vector2(-r, r * 0.8), Vector2(r * 2, r * 0.5)), col)
 
 ## The seed picker: big cards with the seedling drawn, a tap sows it on the square you touched.
 func _draw_seeds(pr: Rect2) -> void:
@@ -1385,6 +1599,8 @@ func _draw_cg(key: String, a: float, t: float) -> void:
 	var keep = m.cv
 	m.cv = self
 	for q in order:
+		if a < 0.99:
+			break       # painted models can't fade, so they leave with the first frame of the fade
 		var rel := Vector2(0.5, 0.5)
 		if mx.x > mn.x:
 			rel.x = (q.x - mn.x) / (mx.x - mn.x)
@@ -1779,3 +1995,195 @@ func _draw_perform() -> void:
 	var by := Hh - rad - (36.0 if PT else 20.0)
 	_round(Vector2(W / 2.0 - rad * 1.8, by), rad, "stop", "Stop", "perf_stop")
 	_round(Vector2(W / 2.0 + rad * 1.8, by), rad, "next", "Next act", "perf_next")
+
+# ------------------------------------------------------------------ garden events (Nero 15:47 "too still")
+
+## Little things turn up while the plot is open: dead leaves to prune, weeds to pull, the Inquiry's
+## crow, a groupie snail, fan mail, a ghost, a mosh pit. They wait until you tap them (nothing is
+## missed by looking away), at most 4 at once, a new one every 35-80 s.
+const L := preload("res://scripts/lines.gd")
+const CRITTER_HELP := {
+	"leaf": "A dead leaf. Tap to prune it: a little growth and 1 compost.",
+	"weed": "An Inquiry weed, regulation beige. Tap to pull it: 1 compost.",
+	"crow": "The Inquiry's crow, taking notes. Tap to shoo it.",
+	"snail": "A groupie snail on tour. Tap it and it waters its whole row.",
+	"letter": "Fan mail over the fence. Tap to read it.",
+	"ghost": "The ghost of a plant you sold or lifted, humming. Tap and it starts a song.",
+	"mosh": "A mosh pit broke out. Tap to join in: both plants grow.",
+}
+
+func _spawn_critter() -> void:
+	var grown: Array = []
+	var growing: Array = []
+	var empty: Array = []
+	var taken := {}
+	for cr in critters:
+		taken[cr.q] = true
+	for q in R.squares():
+		if taken.has(q):
+			continue
+		var c := R.plant(q)
+		if c.is_empty():
+			if R.at(q).t != "pond":
+				empty.append(q)
+		else:
+			if QR.stage(c) >= 1:
+				grown.append(q)
+			if R.to_next(c) > 0.0:
+				growing.append(q)
+	var pool: Array = []
+	if not growing.is_empty():
+		pool.append_array(["leaf", "leaf", "leaf"])
+	if not empty.is_empty():
+		pool.append_array(["weed", "weed", "letter"])
+	if not grown.is_empty():
+		pool.append_array(["crow", "snail"])
+	if int(R.stats.get("sold", 0)) > 0 or int(R.stats.get("merges", 0)) > 0:
+		pool.append("ghost")
+	var pits: Array = []
+	for b in R.bands():
+		if b.type == "pit":
+			pits.append(b)
+	if not pits.is_empty():
+		pool.append("mosh")
+	if pool.is_empty():
+		return
+	var kind: String = pool[randi() % pool.size()]
+	var q := Vector2i(-1, -1)
+	match kind:
+		"leaf": q = growing[randi() % growing.size()]
+		"weed", "letter": q = empty[randi() % empty.size()]
+		"crow", "ghost": q = (grown + empty)[randi() % (grown.size() + empty.size())] if not (grown + empty).is_empty() else Vector2i(-1, -1)
+		"snail": q = grown[randi() % grown.size()]
+		"mosh":
+			var b: Dictionary = pits[randi() % pits.size()]
+			q = b.cells[0]
+	if q.x < 0:
+		return
+	critters.append({"kind": kind, "q": q, "t": 0.0, "x": -0.5})
+
+func _critter_pos(cr: Dictionary) -> Vector2:
+	var c := _cell_center(cr.q)
+	var t: float = cr.t
+	match cr.kind:
+		"leaf": return c + Vector2(CELL * 0.26, -CELL * 0.1 + sin(t * 2.0) * 2.0)
+		"weed": return c + Vector2(0, CELL * 0.18)
+		"crow": return c + Vector2(-CELL * 0.22, -CELL * 0.62 + absf(sin(t * 3.0)) * -3.0)
+		"snail": return ORG + Vector2((fposmod(cr.x, R.size().x + 1.0) - 0.5) * CELL, (cr.q.y + 0.85) * CELL)
+		"letter": return c + Vector2(0, CELL * 0.1)
+		"ghost": return c + Vector2(sin(t * 0.8) * CELL * 0.3, -CELL * 0.5 + sin(t * 1.3) * 6.0)
+		"mosh": return c + Vector2(0, -CELL * 0.85)
+	return c
+
+func _critter_hit(p: Vector2) -> int:
+	for i in range(critters.size() - 1, -1, -1):
+		if _critter_pos(critters[i]).distance_to(p) < maxf(34.0, CELL * 0.3):
+			return i
+	return -1
+
+func _critter_tap(i: int) -> void:
+	var cr: Dictionary = critters[i]
+	critters.remove_at(i)
+	var q: Vector2i = cr.q
+	rings.append([q, 0.0, MINT])
+	match cr.kind:
+		"leaf":
+			R.boost(q, 3.0)
+			R.add_compost(1)
+			m._sfx("crack")
+			_toast("Pruned. The plant perks up. Compost %d." % R.compost)
+		"weed":
+			R.add_compost(1)
+			m._sfx("crack")
+			_toast(["Pulled. It was filing a complaint about you.", "Out it comes. It had no opinions at all.", "Weed pulled. It smelled of paperwork."][randi() % 3] + " Compost %d." % R.compost)
+		"crow":
+			if m.gacha != null:
+				m.gacha.add_resource("mulch", 2)
+			m._sfx("growl")
+			_toast("The crow flaps off with nothing to report. It dropped 2 Mulch.")
+		"snail":
+			var n := 0
+			for x in R.size().x:
+				if R.water(Vector2i(x, q.y)):
+					splash[Vector2i(x, q.y)] = 0.0
+					n += 1
+			_toast("The snail waters its whole row on the way out (%d %s). Rock and roll." % [n, "plant" if n == 1 else "plants"])
+		"letter":
+			letter = L.DISPATCHES[randi() % L.DISPATCHES.size()]
+			if m.gacha != null:
+				m.gacha.add_resource("mulch", 1)
+			panel = "letter"
+		"ghost":
+			next_song = 0.0
+			_toast("The ghost hums a few bars. Somebody picks up the tune.")
+		"mosh":
+			var b := _band_at(q)
+			for x in (b.cells if not b.is_empty() else [q]):
+				R.boost(x, 4.0)
+				pops[x] = 0.0
+			m._sfx("slam")
+			_toast("You join the pit. Everyone in the band grows a little.")
+	R.stats["critters"] = int(R.stats.get("critters", 0)) + 1
+	_save()
+
+func _critter_tick(dt: float) -> void:
+	for cr in critters:
+		cr.t += dt
+		if cr.kind == "snail":
+			cr.x += dt * 0.08
+	# a critter whose square changed under it goes away quietly (the leaf of a lifted plant...)
+	critters = critters.filter(func(cr): return R.inside(cr.q) and (cr.kind in ["weed", "letter", "ghost", "crow"] or not R.plant(cr.q).is_empty()))
+	if panel != "" or not cer.is_empty():
+		return
+	critter_t -= dt
+	if critter_t <= 0.0:
+		critter_t = randf_range(35.0, 80.0)
+		if critters.size() < 4:
+			_spawn_critter()
+
+func _draw_critters() -> void:
+	for cr in critters:
+		var p := _critter_pos(cr)
+		var s := CELL / 100.0
+		var t: float = cr.t
+		var bob := absf(sin(m.t_total * 2.5 + p.x)) * 3.0
+		draw_circle(p, 26.0 * s + 4.0, Color(1, 1, 1, 0.08 + 0.06 * sin(m.t_total * 3.0)))
+		match cr.kind:
+			"leaf":
+				draw_set_transform(p, 0.6 + sin(t * 2.0) * 0.15, Vector2(1, 0.5))
+				draw_circle(Vector2.ZERO, 14 * s, Color("#8a5a2a"))
+				draw_set_transform(Vector2.ZERO)
+				draw_line(p + Vector2(-12, -8) * s, p + Vector2(12, 8) * s, Color("#4a2e14"), 2.0)
+			"weed":
+				for j in 5:
+					var bx := p.x + (j - 2) * 6 * s
+					draw_line(Vector2(bx, p.y), Vector2(bx + sin(m.t_total + j) * 4 * s, p.y - (16 + (j % 2) * 8) * s), Color("#b9ad94"), 3.0 * s + 1.0)
+			"crow":
+				var bp := p - Vector2(0, bob)
+				draw_colored_polygon(_oval(bp, 16 * s, 11 * s), Color("#141018"))
+				draw_circle(bp + Vector2(12, -8) * s, 8 * s, Color("#141018"))
+				draw_colored_polygon(PackedVector2Array([bp + Vector2(18, -9) * s, bp + Vector2(28, -6) * s, bp + Vector2(18, -4) * s]), Color("#e0b040"))
+				draw_circle(bp + Vector2(14, -10) * s, 2 * s + 0.5, Color.WHITE)
+				draw_colored_polygon(PackedVector2Array([bp + Vector2(-4, -4) * s, bp + Vector2(-22, -16 - absf(sin(t * 8.0)) * 6) * s, bp + Vector2(-14, 2) * s]), Color("#241c2a"))
+			"snail":
+				draw_colored_polygon(_oval(p + Vector2(4, 4) * s, 18 * s, 6 * s), Color("#c9b39a"))
+				draw_circle(p + Vector2(-2, -6) * s, 12 * s, Color("#7b3fe4"))
+				draw_arc(p + Vector2(-2, -6) * s, 6 * s, 0, TAU * 0.8, 16, Color("#f1d6ff"), 2.0)
+				draw_line(p + Vector2(18, 0) * s, p + Vector2(24, -12) * s, Color("#c9b39a"), 2.0)
+				draw_line(p + Vector2(20, 0) * s, p + Vector2(30, -10) * s, Color("#c9b39a"), 2.0)
+			"letter":
+				var lp := p - Vector2(0, bob)
+				draw_rect(Rect2(lp - Vector2(18, 12) * s, Vector2(36, 24) * s), BONE)
+				draw_polyline(PackedVector2Array([lp + Vector2(-18, -12) * s, lp + Vector2(0, 2) * s, lp + Vector2(18, -12) * s]), Color("#8a6a4a"), 2.0)
+				draw_circle(lp + Vector2(0, 2) * s, 4 * s, Color("#c2243b"))
+			"ghost":
+				var gc := Color(0.9, 0.92, 1.0, 0.55 + 0.2 * sin(t * 2.0))
+				draw_circle(p, 14 * s, gc)
+				draw_rect(Rect2(p + Vector2(-14, 0) * s, Vector2(28, 16) * s), gc)
+				draw_circle(p + Vector2(-5, -2) * s, 2.5 * s, INK)
+				draw_circle(p + Vector2(5, -2) * s, 2.5 * s, INK)
+				_note(p + Vector2(18, -10) * s, 5 * s, gc)
+			"mosh":
+				for j in 3:
+					_note(p + Vector2((j - 1) * 16, -absf(sin(m.t_total * 6.0 + j)) * 10.0), 6.0, EMBER, j == 1)
+				_t(p + Vector2(0, 18), "MOSH!", m.metal, 16, EMBER, true)
