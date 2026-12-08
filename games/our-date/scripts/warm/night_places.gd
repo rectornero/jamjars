@@ -47,15 +47,11 @@ const NIGHT := {
 		"rest": {"cover": "cloth", "sign": [], "bits": "chalk", "tint": "#8a3a30", "open": "The back booth, its curtain drawn. Behind it, the chairs come down off the tables, in time."},
 		"life": {"cover": "shutter", "sign": ["LAST ORDERS", "...CLOSED"], "bits": "chalk", "tint": "#5a4030", "open": "The resort bar. The LAST ORDERS board flips to CLOSED."},
 		"together": {"cover": "door", "sign": ["BACK", "TOMORROW"], "bits": "chalk", "tint": "#4a3528", "open": "The bar door. On the chalkboard beside it, the tally climbs on its own."},
-		"seaside": {"cover": "shutter", "sign": ["BACK", "TOMORROW"], "bits": "sand", "tint": "#9a7050", "set": "beach", "open": "The boardwalk bar, shutter down. The bottles on the shelf clink in time."},
-		"springs": {"cover": "door", "sign": ["CLOSED FOR", "CLEANING"], "bits": "steam", "tint": "#7a6050", "set": "hills", "open": "The bathhouse counter. The towel stack wobbles. Then it topples."},
 	},
 	"delia": {
 		"rest": {"cover": "door", "sign": ["DO NOT", "DISTURB"], "bits": "flour", "tint": "#7c6753", "open": "The room above the kitchen. Downstairs, the oven timer rings, and nobody answers it."},
 		"life": {"cover": "door", "sign": ["PROOFING", "DO NOT OPEN"], "bits": "flour", "tint": "#8a7058", "open": "The resort kitchen. Flour puffs out from under the door."},
 		"together": {"cover": "cloth", "sign": [], "bits": "flour", "tint": "#c8a878", "open": "The kitchen door, curtain drawn. The end-crust plate clatters on the shelf."},
-		"seaside": {"cover": "cloth", "sign": [], "bits": "sand", "tint": "#d8b060", "set": "beach", "open": "A hollow in the dunes behind a striped windbreak. Her straw hat spins on its post."},
-		"springs": {"cover": "steam", "sign": [], "bits": "steam", "tint": "#8a7a6a", "set": "hills", "open": "The steam kitchen by the egg spring. The egg basket swings on its rope."},
 	},
 	"charlotte": {
 		"rest": {"cover": "cloth", "sign": [], "bits": "paper", "tint": "#5a3a5a", "open": "The reading nook, curtain drawn. The books on the sill fall over one by one."},
@@ -74,6 +70,7 @@ const NIGHT := {
 }
 
 const PLACES := ["rest", "life", "together", "seaside", "springs"]
+## Delia and Clem: no seaside or hot spring nights (Starchasers brief, Nero 8 Dec 10:37 UTC).
 
 
 ## The variation for a person and a place, with every field filled ("rest" or unknown = the original door).

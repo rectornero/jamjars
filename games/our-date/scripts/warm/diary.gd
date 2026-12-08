@@ -108,7 +108,7 @@ static func write(sv: Dictionary, pid: String, act: String) -> Array:
 	var out: Array = []
 	var ev := int(sv.get("evenings", 0))
 	out.append({"e": ev, "k": kind, "t": String(words.get(kind, words.date))})
-	if act == "night":
+	if act == "night" and words.has("night"):
 		out.append({"e": ev, "k": "night", "t": String(words.night)})
 	for x in out:
 		(st.entries as Array).append(x)
