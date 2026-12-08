@@ -546,7 +546,7 @@ func _process(delta: float) -> void:
 			if move_t > 0.0:
 				_beat = 1.0 if tempo > 0.0 else 0.8
 				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.7))))
-				_sgv += _rng.randf_range(-1.0, 1.0) * 0.55 * (0.5 + 0.5 * _soft)   # each bump nudges the sign (Nero 23:25: a bit more)
+				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
 				beat.emit(st, move_t, _in_final())
@@ -555,8 +555,8 @@ func _process(delta: float) -> void:
 	_beat = maxf(0.0, _beat - delta * 3.0)
 	# the sign hangs from its hook: a light, damped pendulum with its own slow swing, whatever the rhythm
 	var w0 := TAU * 0.8
-	_sgv += (-w0 * w0 * _sg - 2.0 * 0.12 * w0 * _sgv) * delta
-	_sg = clampf(_sg + _sgv * delta, -0.15, 0.15)
+	_sgv += (-w0 * w0 * _sg - 2.0 * 0.16 * w0 * _sgv) * delta
+	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
 	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
 		_puff(int(10 + 14 * fullness))   # the last big one
 	# three more waves of many hearts while it all goes white (Nero 23:25), drawn over the white so they show
@@ -702,7 +702,7 @@ func _draw() -> void:
 		lift = 1.0
 		move = "high"
 	# bigger and softer (Nero 22:56): one smooth rise and fall per beat, never a jolt
-	var bounce := 0.0 if reduced else -_wave * (12.0 + 10.0 * grow) * (0.6 + 0.4 * lift)
+	var bounce := 0.0 if reduced else -_wave * (18.0 + 14.0 * grow) * (0.6 + 0.4 * lift)   # Nero 23:28: a bit more bounce
 	var side := 0.0
 	if not reduced and move == "sway":
 		side = sin(PI * _beat_t) * 6.0 * lift * _soft

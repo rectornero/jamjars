@@ -94,7 +94,7 @@ func _initialize() -> void:
 		jump = maxf(jump, absf(bd._wave - last_w))
 		last_w = bd._wave
 	check(beats[0] > 5 and beats[1] > 0.5 and beats[2] > 0.0, "every bump sends a beat (%d, strength %.2f)" % [beats[0], beats[1]])
-	check(most_sign > 0.03 and most_sign <= 0.15, "the sign sways, gently, and never flaps (%.3f rad)" % most_sign)
+	check(most_sign > 0.005 and most_sign <= 0.09, "the sign sways a little and never flaps (%.3f rad)" % most_sign)
 	check(jump < 0.25, "the up and down never jumps (%.3f per frame)" % jump)
 	var ld := _make("aria", 0.8)
 	ld.t = 0.0
