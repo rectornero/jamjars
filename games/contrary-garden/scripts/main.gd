@@ -774,6 +774,9 @@ var portrait_ok := OS.has_feature("mobile") or "--portrait" in OS.get_cmdline_us
 func _want_portrait() -> bool:
 	if not portrait_ok:
 		return false
+	# v0.10.5: the Shed hub and its minigames have a portrait frame (shed_hub.gd)
+	if _vis(shed_root) and not _vis(ward_root) and not _vis(merch_root) and not _vis(arm_root) and not _vis(perfect_root):
+		return true
 	if screen == "cards" and cards_root != null and cards_root.visible:
 		return true
 	if screen == "play" and not _overlay_open(true) and not ghost:
@@ -788,6 +791,9 @@ func _want_portrait() -> bool:
 		return true
 	return screen == "title" and title_root != null and title_root.visible and not _overlay_open() \
 		and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible)
+
+func _vis(r) -> bool:
+	return r != null and is_instance_valid(r) and r.visible
 
 func _apply_portrait(on: bool) -> void:
 	portrait = on
