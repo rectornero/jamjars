@@ -332,3 +332,8 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - The Shed hub, its plant picker and the seed trade have a portrait layout (2-wide game cards, 5-wide plant cards, give/take stacked).
 - The six minigames keep their 1280x720 stage, shown at full phone width in the middle; above it a big caption with the state (tap to start, grade and Mulch at the end), under it a thumb pad (HIGH/LOW for Thorn Duel) and a Leave button. Tapping the stage still works, so Thorn Toss aims where you tap. Claude's call: rebuilding six action games for a tall screen would change how they play; the frame keeps the games exact.
 - Herbarium, year's end and the Year's Gallery are portrait (the gallery shows its middle 1180 px; all five survivors fit).
+
+## v0.10.6 (8 Dec): the whole game stands upright on phones
+- Armoury, Grimgor's Back-Room Wardrobe, the Merch Stand and the Perfect Plant have portrait layouts, so main._want_portrait() is now simply "on a phone" (PC stays landscape; `-- --portrait` tests it).
+- Merch Stand: the shared kit panel (jj_gacha_panel.gd) gained `portrait` + set_portrait(): rail across the top, stage in the middle, the Fence below in 6 columns; the pull ceremony follows the stage. Same file copied to kit/ so the template stays in step (the game's jj_lumens_stub web fix is not in kit/ yet, so don't run sync_kit.py over the game).
+- Phones have no hover: a tap on an Armoury crate buys it, a tap on a Wardrobe skin tries it on and wears it if it's yours.

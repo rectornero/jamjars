@@ -48,16 +48,31 @@ func _skins() -> Array:
 	out.append_array(WardT.BANNER.pool)
 	return out
 
+## v0.10.5: portrait on phones (main.portrait): species chips on top, the plant, then the skins.
+func _pt() -> bool:
+	return m != null and m.portrait
+
+func _stand() -> Vector2:
+	return Vector2(360, 628) if _pt() else Vector2(510, 560)
+
 func _sp_rect(i: int) -> Rect2:
+	if _pt():
+		return Rect2(24 + (i % 4) * 170, 200 + (i / 4) * 62, 162, 54)
 	return Rect2(36 + (i % 2) * 150, 140 + (i / 2) * 64, 142, 56)
 
 func _sk_rect(i: int) -> Rect2:
+	if _pt():
+		return Rect2(24 + (i % 2) * 340, 738 + (i / 2) * 74, 332, 68)
 	return Rect2(720 + (i % 2) * 272, 132 + (i / 2) * 84, 262, 76)
 
 func _back_rect() -> Rect2:
+	if _pt():
+		return Rect2(456, 1196, 240, 60)
 	return Rect2(1080, 652, 150, 46)
 
 func _merch_rect() -> Rect2:
+	if _pt():
+		return Rect2(24, 1196, 420, 60)
 	return Rect2(800, 652, 260, 46)
 
 func _gui_input(e: InputEvent) -> void:
@@ -100,6 +115,12 @@ func _gui_input(e: InputEvent) -> void:
 		var sk := _skins()
 		for i in sk.size():
 			if _sk_rect(i).has_point(e.position):
+				# a tap tries it on too (phones have no hover)
+				hover_sk = i
+				if i == 0:
+					m.skin_preview = "none"
+				else:
+					m.skin_preview = sk[i].id if WardT.fits(sk[i].id, species) else ""
 				_wear(sk[i].id)
 				return
 	accept_event()
@@ -138,14 +159,21 @@ func _process(_dt: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
+	var pt := _pt()
+	var ly := 186.0 if pt else 112.0
 	for i in 20:
 		var t := float(i) / 20
-		draw_rect(Rect2(0, 720 * t, 1280, 37), Color("#2c1a3a").lerp(Color("#0d0712"), t))
-	for i in 40:
-		draw_colored_polygon(PackedVector2Array([Vector2(i * 33, 112), Vector2(i * 33 + 6, 100), Vector2(i * 33 + 12, 112)]), Color("#160b1d"))
-	draw_rect(Rect2(0, 112, 1280, 3), Color("#160b1d"))
-	_text(Vector2(36, 66), "GRIMGOR'S BACK-ROOM WARDROBE", m.metal, 46, Color("#f1d6ff"))
-	_text(Vector2(38, 94), "Looks only: a skin never changes a number, and Neighbours' plants never wear yours. Hover a skin to try it on.", m.body, 14, Color(BONE, 0.85))
+		draw_rect(Rect2(0, size.y * t, size.x, size.y / 20.0 + 1.0), Color("#2c1a3a").lerp(Color("#0d0712"), t))
+	for i in int(size.x / 33.0) + 1:
+		draw_colored_polygon(PackedVector2Array([Vector2(i * 33, ly), Vector2(i * 33 + 6, ly - 12), Vector2(i * 33 + 12, ly)]), Color("#160b1d"))
+	draw_rect(Rect2(0, ly, size.x, 3), Color("#160b1d"))
+	if pt:
+		_text(Vector2(24, 52), "GRIMGOR'S", m.metal, 32, Color("#f1d6ff"))
+		_text(Vector2(24, 96), "BACK-ROOM WARDROBE", m.metal, 44, Color("#f1d6ff"))
+		_wrap(Vector2(24, 126), "Looks only: a skin never changes a number, and Neighbours' plants never wear yours. Tap a skin to try it on.", m.body, 15, Color(BONE, 0.85), 672)
+	else:
+		_text(Vector2(36, 66), "GRIMGOR'S BACK-ROOM WARDROBE", m.metal, 46, Color("#f1d6ff"))
+		_text(Vector2(38, 94), "Looks only: a skin never changes a number, and Neighbours' plants never wear yours. Hover a skin to try it on.", m.body, 14, Color(BONE, 0.85))
 	# species list
 	var sp := _species()
 	for i in sp.size():
@@ -157,19 +185,19 @@ func _draw() -> void:
 		_text(r.position + Vector2(10, 26), D.SPECIES[sp[i]].common.capitalize(), m.rocker, 17, Color("#f1d6ff") if on else BONE)
 		_text(r.position + Vector2(10, 46), WardT.item(worn).name if worn != "" and m.gacha.owns(worn) else "-", m.body, 12, Color(MINT, 0.85))
 	# the model, at its grandest
-	var stand := Vector2(510, 560)
+	var stand := _stand()
 	draw_colored_polygon(_oval(stand + Vector2(0, 4), 150, 26), Color("#140b1a"))
 	draw_colored_polygon(_oval(stand, 140, 22), Color("#3a2a44"))
 	var c := {"type": "plant", "species": species, "form": "AF" if D.SPECIES[species].kind != "flower" else "BL", "graft": "", "scars": 2, "water": 1, "still": 3, "calm": 3}
 	var keep = m.cv
 	m.cv = self
-	m._draw_plant(stand, c, 2.5, 0.0 if m.reduce_motion else sin(m.t_total * 1.6) * 0.04)
+	m._draw_plant(stand, c, 2.0 if pt else 2.5, 0.0 if m.reduce_motion else sin(m.t_total * 1.6) * 0.04)
 	m.cv = keep
-	_text(Vector2(510, 612), D.SPECIES[species].common.to_upper(), m.metal, 30, Color("#f1d6ff"), true)
+	_text(Vector2(stand.x, stand.y + 52), D.SPECIES[species].common.to_upper(), m.metal, 30, Color("#f1d6ff"), true)
 	if m.skin_preview not in ["", "none"] and not m.gacha.owns(m.skin_preview):
-		_text(Vector2(510, 640), "Trying on: %s (not yours yet)" % WardT.item(m.skin_preview).name, m.body, 14, Color(EMBER, 0.9), true)
+		_text(Vector2(stand.x, stand.y + 80), "Trying on: %s (not yours yet)" % WardT.item(m.skin_preview).name, m.body, 14, Color(EMBER, 0.9), true)
 	elif msg != "":
-		_text(Vector2(510, 640), msg, m.body, 14, Color(MINT, 0.95), true)
+		_text(Vector2(stand.x, stand.y + 80), msg, m.body, 14, Color(MINT, 0.95), true)
 	# skins
 	var sk := _skins()
 	var worn_now: String = m.save.get("skins", {}).get(species, "")
@@ -190,7 +218,10 @@ func _draw() -> void:
 		if not fits:
 			tag = D.SPECIES[it.species].common + " only"
 		_text(r.end - Vector2(10, 52), tag, m.body, 11, Color(EMBER if wearing else LILAC, a), false, true)
-		_wrap(r.position + Vector2(12, 46), it.blurb, m.body, 11, Color(BONE, 0.7 * a), r.size.x - 22)
+		if pt:
+			draw_multiline_string(m.body, r.position + Vector2(12, 48), it.blurb, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 12, 1, Color(BONE, 0.7 * a))
+		else:
+			_wrap(r.position + Vector2(12, 46), it.blurb, m.body, 11, Color(BONE, 0.7 * a), r.size.x - 22)
 	var mr := _merch_rect()
 	draw_rect(mr, Color(INK, 0.9))
 	draw_rect(mr, MINT, false, 2.0)
@@ -198,7 +229,7 @@ func _draw() -> void:
 	var br := _back_rect()
 	draw_rect(br, Color(INK, 0.9))
 	draw_rect(br, LILAC, false, 2.0)
-	_text(br.get_center() + Vector2(0, 7), "Back (Esc)", m.rocker, 18, BONE, true)
+	_text(br.get_center() + Vector2(0, 7), "Back" if pt else "Back (Esc)", m.rocker, 18, BONE, true)
 
 func _sigil(p: Vector2, rarity: String, a: float) -> void:
 	var col: Color = Color(RARITY_COL.get(rarity, BONE), a)

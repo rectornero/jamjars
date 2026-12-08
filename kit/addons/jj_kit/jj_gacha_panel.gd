@@ -26,7 +26,7 @@ var names := {}
 var look := {}
 var current := ""
 
-var _tabs: VBoxContainer
+var _tabs: BoxContainer
 var _wallet: VBoxContainer
 var _stage: Control
 var _banner_rect: TextureRect
@@ -40,6 +40,45 @@ var _cards: Array = []  # ceremony cards
 var _results: Array = []
 var _legend_pending := false
 var _hold := false      # keeps the Fence and wallet still until the reveal is over (no spoilers)
+var portrait := false   # phone held upright: rail on top, stage in the middle, the Fence below
+var _rail: PanelContainer
+var _lv: BoxContainer
+var _rail_title: Label
+var _fence_panel: PanelContainer
+var _back_btn: Button
+const PT_RAIL_H := 136.0
+const PT_FENCE_TOP := 0.66
+
+## The stage's left edge (the rail sits left of it in landscape, above it in portrait).
+func _sl() -> float:
+	return 0.0 if portrait else RAIL_W
+
+## Turn the phone layout on or off (the host calls this when the screen turns).
+func set_portrait(on: bool) -> void:
+	portrait = on
+	if _stage == null:
+		return
+	if on:
+		_stage.offset_left = 0; _stage.offset_right = 0
+		_stage.anchor_bottom = PT_FENCE_TOP; _stage.offset_top = PT_RAIL_H; _stage.offset_bottom = 0
+		_rail.anchor_right = 1.0; _rail.anchor_bottom = 0.0
+		_rail.offset_right = 0; _rail.offset_bottom = PT_RAIL_H
+		_fence_panel.anchor_left = 0.0; _fence_panel.anchor_top = PT_FENCE_TOP
+		_fence_panel.offset_left = 0
+		_fence.columns = 6
+	else:
+		_stage.offset_left = RAIL_W; _stage.offset_right = -FENCE_W
+		_stage.anchor_bottom = 1.0; _stage.offset_top = 0; _stage.offset_bottom = 0
+		_rail.anchor_right = 0.0; _rail.anchor_bottom = 1.0
+		_rail.offset_right = RAIL_W; _rail.offset_bottom = 0
+		_fence_panel.anchor_left = 1.0; _fence_panel.anchor_top = 0.0
+		_fence_panel.offset_left = -FENCE_W
+		_fence.columns = 3
+	_lv.vertical = not on
+	_tabs.vertical = not on
+	_rail_title.visible = not on
+	_back_btn.custom_minimum_size.x = 96.0 if on else 0.0
+	_wallet.custom_minimum_size.x = 176.0 if on else 0.0
 
 
 func setup(g, s = null, st: Dictionary = {}, currency_names: Dictionary = {}, theme: Dictionary = {}) -> void:
@@ -276,14 +315,19 @@ func _ready() -> void:
 
 	# Left rail.
 	var rail := _panel("dark")
+	_rail = rail
 	rail.anchor_bottom = 1.0
 	rail.offset_right = RAIL_W
 	add_child(rail)
-	var lv := VBoxContainer.new()
+	var lv := BoxContainer.new()
+	lv.vertical = true
 	lv.add_theme_constant_override("separation", 10)
 	rail.add_child(lv)
-	lv.add_child(_label("Banners", 26, "title", style.spectre))
-	_tabs = VBoxContainer.new()
+	_lv = lv
+	_rail_title = _label("Banners", 26, "title", style.spectre)
+	lv.add_child(_rail_title)
+	_tabs = BoxContainer.new()
+	_tabs.vertical = true
 	_tabs.add_theme_constant_override("separation", 6)
 	lv.add_child(_tabs)
 	var gap := Control.new(); gap.custom_minimum_size.y = 10
@@ -293,10 +337,12 @@ func _ready() -> void:
 	lv.add_child(_wallet)
 	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(sp)
-	lv.add_child(_button("Back", func(): closed.emit()))
+	_back_btn = _button("Back", func(): closed.emit())
+	lv.add_child(_back_btn)
 
 	# Right: The Fence.
 	var fence := _panel("paper")
+	_fence_panel = fence
 	fence.anchor_left = 1.0; fence.anchor_right = 1.0; fence.anchor_bottom = 1.0
 	fence.offset_left = -FENCE_W
 	add_child(fence)
@@ -315,6 +361,7 @@ func _ready() -> void:
 	fs.add_child(_fence)
 
 	gacha.changed.connect(_refresh)
+	set_portrait(portrait)
 	_select(current)
 
 
@@ -371,6 +418,8 @@ func _build_tabs() -> void:
 		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bt.clip_text = true
 		row.add_child(bt)
+		if portrait:
+			row.custom_minimum_size.x = 200
 		_tabs.add_child(row)
 
 
@@ -558,7 +607,7 @@ func _close_overlay(release := true) -> void:
 		_overlay.queue_free()
 		_overlay = null
 	if _stage != null:
-		_stage.position.x = RAIL_W
+		_stage.position.x = _sl()
 	if _hold and release:
 		_hold = false
 		_refresh()
@@ -642,28 +691,28 @@ func _ceremony(results: Array, taken := false) -> void:
 	var o := _overlay_base(0.0)
 	var run := _run
 	var skip := _button("Skip", _skip, false, 14)
-	skip.position = Vector2(size.x - FENCE_W - 110, 14)
+	skip.position = Vector2(_sl() + _stage.size.x - 110, _stage.position.y + 14)
 	skip.size = Vector2(96, 40)
 	o.add_child(skip)
 	var n := results.size()
 	var cs := Vector2(116, 174) if n > 1 else Vector2(170, 255)
-	var area := Rect2(Vector2(RAIL_W, 60), Vector2(size.x - RAIL_W - FENCE_W, size.y - 90))
+	var area := Rect2(Vector2(_sl(), _stage.position.y + 60), Vector2(_stage.size.x, _stage.size.y - 90))
 	var slots := _slots(n, area, cs)
-	var from := Vector2(RAIL_W + _stage.size.x * 0.5, _stage.size.y * 0.4) - cs * 0.5
+	var from := Vector2(_sl() + _stage.size.x * 0.5, _stage.position.y + _stage.size.y * 0.4) - cs * 0.5
 	var calm := _reduced() or taken
 
 	# 1. Rummage: the stall shakes, a puff of smoke, a grumble.
 	if not calm:
 		var lines: Array = look.get("lines", {}).get("rummage", ["Mine. Mine. ...Fine."])
 		var said := _label(lines[gacha.pulls_total % lines.size()], 24, "accent", style.bone)
-		said.position = Vector2(RAIL_W + 20, _stage.size.y * 0.6 + 10)
+		said.position = Vector2(_sl() + 20, _stage.position.y + _stage.size.y * 0.6 + 10)
 		said.size = Vector2(_stage.size.x - 40, 34)
 		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		o.add_child(said)
 		var tw := create_tween()
 		for i in 8:
-			tw.tween_property(_stage, "position:x", RAIL_W + (5.0 if i % 2 == 0 else -5.0), 0.08)
-		tw.tween_property(_stage, "position:x", RAIL_W, 0.08)
+			tw.tween_property(_stage, "position:x", _sl() + (5.0 if i % 2 == 0 else -5.0), 0.08)
+		tw.tween_property(_stage, "position:x", _sl(), 0.08)
 		for i in 6:
 			var puff := ColorRect.new()
 			puff.color = Color(style.bone, 0.5)
@@ -782,8 +831,8 @@ func _flame_columns() -> void:
 		col.texture = gt
 		col.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		col.stretch_mode = TextureRect.STRETCH_SCALE
-		col.size = Vector2(90, size.y)
-		col.position = Vector2(RAIL_W if side == 0 else size.x - FENCE_W - 90, 0)
+		col.size = Vector2(90, _stage.size.y)
+		col.position = Vector2(_sl() if side == 0 else _sl() + _stage.size.x - 90, _stage.position.y)
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.modulate.a = 0.0
 		_overlay.add_child(col)
@@ -803,7 +852,7 @@ func _skip() -> void:
 	_run += 1
 	if _overlay != null:
 		_overlay.position = Vector2.ZERO
-	_stage.position.x = RAIL_W
+	_stage.position.x = _sl()
 	for i in _cards.size():
 		if is_instance_valid(_cards[i]) and not _cards[i].has_meta("open"):
 			_open_card(i)

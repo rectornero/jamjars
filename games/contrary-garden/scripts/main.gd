@@ -213,6 +213,7 @@ func _show_merch() -> void:
 	st.set_value("reduce_motion", reduce_motion)
 	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
 	p.setup(gacha, st, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"}, th)
+	p.portrait = portrait_ok   # v0.10.5: the stand turns upright on phones
 	add_child(p)
 	merch_root = p
 	p.closed.connect(func():
@@ -772,25 +773,9 @@ var portrait := false
 var portrait_ok := OS.has_feature("mobile") or "--portrait" in OS.get_cmdline_user_args()
 
 func _want_portrait() -> bool:
-	if not portrait_ok:
-		return false
-	# v0.10.5: the Shed hub and its minigames have a portrait frame (shed_hub.gd)
-	if _vis(shed_root) and not _vis(ward_root) and not _vis(merch_root) and not _vis(arm_root) and not _vis(perfect_root):
-		return true
-	if screen == "cards" and cards_root != null and cards_root.visible:
-		return true
-	if screen == "play" and not _overlay_open(true) and not ghost:
-		return true
-	if screen == "shout":
-		return true
-	if screen == "end":
-		return true
-	if screen == "play" and herb_root != null and herb_root.visible and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible) \
-			and not (arm_root != null and is_instance_valid(arm_root) and arm_root.visible) and not (ward_root != null and is_instance_valid(ward_root) and ward_root.visible) \
-			and not (merch_root != null and is_instance_valid(merch_root) and merch_root.visible) and not (perfect_root != null and perfect_root.visible):
-		return true
-	return screen == "title" and title_root != null and title_root.visible and not _overlay_open() \
-		and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible)
+	# v0.10.5: every screen has a portrait layout now, so a phone stays upright for the whole game
+	# (Nero 12:11: "For the entire game", "On mobile"). PC stays landscape unless run with --portrait.
+	return portrait_ok
 
 func _vis(r) -> bool:
 	return r != null and is_instance_valid(r) and r.visible
@@ -820,6 +805,13 @@ func _apply_portrait(on: bool) -> void:
 	if herb_draw != null:
 		herb_draw.custom_minimum_size = Vector2(640, 600) if on else Vector2(1180, 300)
 		herb_text.custom_minimum_size.x = 620.0 if on else 1100.0
+	if _vis(merch_root) and merch_root.has_method("set_portrait"):
+		merch_root.set_portrait(on)
+	if perfect_row != null:
+		perfect_row.vertical = on
+		perfect_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		perfect_lbl.custom_minimum_size.x = 640.0 if on else 1100.0
+		perfect_draw.custom_minimum_size = Vector2(600, 420)
 	_fit_gallery()
 
 func _layout_title() -> void:
@@ -1192,6 +1184,8 @@ const RITUALS := [
 ]
 const PERFECTION := 1000000000
 
+var perfect_row: BoxContainer   # v0.10.5: plant beside the rituals, or above them in portrait
+
 func _build_perfect() -> void:
 	perfect_root = _overlay_root()
 	perfect_root.visible = false
@@ -1199,9 +1193,10 @@ func _build_perfect() -> void:
 	v.custom_minimum_size = Vector2(1100, 0)
 	var t := _label(v, "The Perfect Plant", metal, 52, Color("#f1d6ff"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	v.add_child(row)
+	perfect_row = row
 	perfect_draw = Control.new()
 	perfect_draw.custom_minimum_size = Vector2(600, 420)
 	perfect_draw.mouse_filter = Control.MOUSE_FILTER_STOP
