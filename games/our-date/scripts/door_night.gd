@@ -46,19 +46,72 @@ const RHYTHM := {
 	"martin": {"tempo": [1.4, 2.7], "lift": 1.0, "move": "high"},
 }
 ## Between phases: one soft line from them, then yours. Fluffy and a little embarrassed, never explicit.
+## What drifts out in the quiet between phases: their line, then yours. Warm, shy and about the two of you, never
+## explicit (Nero 8 Dec 23:01). The five women's lines go first -> middle -> last through a night, a different pair
+## each night; the paused crew keep one list.
 const LULL_LINES := {
-	"aria": [["Is it always this warm in here?", "Only when you're in it."], ["I forgot to say welcome.", "Say it now."],
-		["Don't laugh. My hair's doing a thing.", "I like the thing."], ["Two cups was a visit. ...What's this?", "Home, I think."]],
+	"aria": {
+		"first": [["Welcome to— oh no. Reflex. Please forget that.", "Never. It was lovely."],
+			["I tidied for an hour, then messed it up so it wouldn't look tidied.", "It looks perfect."],
+			["Is it always this warm in here?", "Only when you're in it."]],
+		"middle": [["The service bell's downstairs. Nobody can ring it. I checked. Twice.", "Good."],
+			["You're looking after me. I don't know what to do with my hands.", "Right here's fine."],
+			["Don't laugh. My hair's doing a thing.", "I like the thing."],
+			["I keep wanting to ask if you're comfortable.", "Ask me in the morning."]],
+		"last": [["Two cups was a visit. ...What's this?", "Home, I think."],
+			["I'm off the clock. Completely. I didn't know I could be.", "You can, with me."],
+			["Say my name. Not the title. Just my name.", "Aria."]],
+	},
+	"delia": {
+		"first": [["You hum flat. Don't stop. I like it flat.", "Flat it is."],
+			["I put the forks away. All of them. In a drawer. Shut.", "Even the brass one?"],
+			["I'm not listening for anything. Just you.", "Good."]],
+		"middle": [["Your heart's a little fast. I'm not tuning it. I'm only noticing.", "So is yours."],
+			["Your hands are warm. Like a fork that's just rung. That's a compliment.", "I'll take it."],
+			["The chimes outside went quiet. I think they're giving us a moment.", "Kind of them."],
+			["Say something. I want to hear what key you're in tonight.", "Yours, I hope."]],
+		"last": [["Five more minutes before the dawn round?", "Ten."],
+			["Someone else has the song tonight. I'm not on watch.", "Then rest. I've got you."],
+			["First quiet in years I haven't had to guard.", "I'll guard it for you."]],
+	},
+	"clem": {
+		"first": [["Knock knock. ...No, I forgot the rest.", "Best one yet."],
+			["I had a line ready. A good one. It's gone. You took it.", "I'll give it back later."],
+			["Don't make me laugh, I'll snort.", "Snort, then."]],
+		"middle": [["That's a mark. On the back. You know which column.", "Mine?"],
+			["No notes, no cover, no exit. Off the record. It's terrifying.", "You're doing fine."],
+			["Stop looking at me like that. ...No. Don't stop.", "Wasn't going to."],
+			["Nothing to report. Nothing at all. Nothing.", "Report noted."]],
+		"last": [["Last job's done. This isn't a job. ...Is it?", "Never."],
+			["You just found the only secret I had left.", "I'll keep it."],
+			["Stay till the chairs come down?", "Till they go up again."]],
+	},
+	"charlotte": {
+		"first": [["Is this all right? ...Sorry. My turn to ask.", "It's all right."],
+			["I'm warm. That's normal. For me. It's not because of you. ...It's because of you.", "I know."],
+			["The candle's still lit. I'm not doing that. I think.", "It's lovely."]],
+		"middle": [["Say something insufferable so I can stop blushing.", "You're beautiful."],
+			["You're looking at me. I can feel it. It's very warm.", "Sorry. Not sorry."],
+			["Small flame. On purpose. I'm in control. Mostly.", "Mostly's perfect."],
+			["My beret's on your head again.", "It's mine now."]],
+		"last": [["Nothing caught fire. Except me. A bit.", "Me too."],
+			["Stay. I'll keep the room warm. I'm good at that.", "The best."],
+			["Don't tell Mara. She'll make it a whole thing.", "Our secret."]],
+	},
+	"mara": {
+		"first": [["Twenty minutes. I counted. Don't tell me I counted.", "You counted."],
+			["I'm not nervous. I did forty push-ups for no reason.", "Of course."],
+			["You get the side by the wall. Rule three.", "Rule three."]],
+		"middle": [["Am I being too much? Say if I'm too much.", "You're just right."],
+			["Look. I'm sitting still. I'm doing it. With you.", "You're doing great."],
+			["I'm not loud. I'm happy-loud. It's different.", "I know."],
+			["THE LIST has a new line. Don't read it. It's you.", "Good list."]],
+		"last": [["Nadir's going to underline this. In his head.", "Let him."],
+			["Quietest I've ever been. Don't tell anyone. Don't go anywhere.", "I won't."],
+			["Stay. That's not a rule. I'm just asking.", "I'm staying."]],
+	},
 	"matilda": [["Status report: fine. Very fine. Extremely—", "Breathe, soldier."], ["I didn't check the lock. Not once.", "I noticed."],
 		["You're humming. ...Is that my song?", "Your gran's song."], ["Stay on watch with me a bit.", "All night, if you like."]],
-	"clem": [["Knock knock. ...No, I forgot the rest.", "Best one yet."], ["That's a mark. On the back. You know which column.", "Mine?"],
-		["Nothing to report. Nothing at all. Nothing.", "Report noted."], ["Don't make me laugh, I'll snort.", "Snort, then."]],
-	"delia": [["You hum flat. Don't stop. I like it flat.", "Flat it is."], ["I'm not listening for anything. Just you.", "Good."],
-		["Your hands are warm. Like a fork that's just rung. That's a compliment.", "I'll take it."], ["Five more minutes before the round?", "Ten."]],
-	"charlotte": [["Is this all right? ...Sorry. My turn to ask.", "It's all right."], ["The candle's still lit. I'm not doing that. I think.", "It's lovely."],
-		["I'm out of mana. Completely. Don't go anywhere.", "Not going anywhere."], ["My beret's on your head again.", "It's mine now."]],
-	"mara": [["Twenty minutes. I counted. Don't tell me I counted.", "You counted."], ["You get the side by the wall. Rule three.", "Rule three."],
-		["I'm not loud. I'm happy-loud. It's different.", "I know."], ["Nadir's going to underline this. In his head.", "Let him."]],
 	"wilhelm": [["My hands are too big for— oh. They're fine.", "They're perfect."], ["The kettle's whistling. Let it.", "Let it."],
 		["I used to be very frightening. Ask anyone.", "You're a bear."], ["Gently. I underlined it three times.", "I read it."]],
 	"martin": [["Odds I say something foolish? One in one.", "Say it anyway."], ["Bless this... no. Not appropriate. Is it?", "Probably not."],
@@ -652,13 +705,23 @@ func _draw() -> void:
 
 
 ## Between two phases: their line drifts up out of the gap under the door, then yours.
+## The pair for the i-th quiet of the night: the first quiet shy, the last one warmest, the rest in between.
+func _lull_pair(i: int) -> Array:
+	var src = LULL_LINES.get(who_id, [["...Hi.", "Hi."]])
+	if src is Array:
+		return (src as Array)[(night_no + i) % (src as Array).size()]
+	var last := maxi(1, _plan.size() - 2)
+	var stage := "first" if i == 0 else ("last" if i >= last else "middle")
+	var lines: Array = src[stage]
+	return lines[(night_no + (i if stage == "middle" else 0)) % lines.size()]
+
+
 func _draw_lull() -> void:
 	var l := _lull()
 	var i := int(l[0])
 	if i < 0 or t >= _morning:
 		return
-	var lines: Array = LULL_LINES.get(who_id, [["...Hi.", "Hi."]])
-	var pair: Array = lines[(night_no + i) % lines.size()]
+	var pair: Array = _lull_pair(i)
 	var k := float(l[1])
 	var bf := _f(font_hand)
 	for j in 2:
