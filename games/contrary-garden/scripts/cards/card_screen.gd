@@ -451,6 +451,8 @@ func _night_show() -> void:
 	night_t = 0.6 if m.reduce_motion else 1.8
 	for p in ln.fans.keys():
 		_float(_cell_rect(p).get_center() + Vector2(0, -26), "+%d" % ln.fans[p], GOLD)
+		for k in 3:
+			floaters.append({"pos": _cell_rect(p).get_center() + Vector2(-20 + k * 20, -10), "text": "", "note": true, "col": D.TYPES[D.SPECIES[run.at(p).species].type].tint.lightened(0.35), "t": -0.15 * k})
 	for p in ln.wilted:
 		_float(_cell_rect(p).get_center(), "wilts", LILAC)
 	for p in ln.died:
@@ -524,6 +526,10 @@ func _draw() -> void:
 	_draw_side()
 	for f in floaters:
 		var a: float = clampf(1.6 - f.t, 0.0, 1.0)
+		if f.get("note", false):
+			if f.t > 0.0:
+				_note(f.pos + Vector2(sin(f.t * 6.0) * 8.0, -f.t * 60.0), 5.0, Color(f.col, a), int(f.pos.x) % 2 == 0)
+			continue
 		_text(f.pos + Vector2(0, -f.t * 30.0), f.text, m.metal, 26, Color(f.col, a), true, Color(INK, a))
 	if night_t > 0.0:
 		draw_rect(Rect2(PLOT, Vector2(CELL, CELL) * RunT.SIZE), Color(0.05, 0.02, 0.12, 0.35 * minf(1.0, night_t)))
@@ -616,6 +622,24 @@ func _draw_garden() -> void:
 			_text(r.position + Vector2(r.size.x / 2.0, 14), "BEST", m.body, 11, GOLD, true, INK)
 	if hover.x >= 0:
 		draw_rect(_cell_rect(hover).grow(-2), Color(BONE, 0.9), false, 2.0)
+	# singing: every plant earning Fans tonight lets notes rise, in its metal type's colour
+	for p in run.cells():
+		var c: Dictionary = run.at(p)
+		var sings: bool = run.fans_of(p) > 0 or run.bloomed(c)
+		if not sings:
+			continue
+		var col: Color = D.TYPES[D.SPECIES[c.species].type].tint.lightened(0.35)
+		var base := _cell_rect(p).position + Vector2(CELL * 0.7, 18)
+		if m.reduce_motion:
+			_note(base, 4.0, Color(col, 0.8))
+			continue
+		for k in 2:
+			var ph := fmod(m.t_total * 0.45 + float(p.x) * 0.37 + float(p.y) * 0.61 + k * 0.5, 1.0)
+			var at := base + Vector2(sin(ph * TAU + k) * 7.0 - k * 22.0, -ph * 34.0)
+			_note(at, 3.6 + k * 0.6, Color(col, sin(ph * PI) * 0.9), k == 1)
+	# what the picked card would change on the hovered square (Nero 11:37: easy to read)
+	if sel_id != "" and hover.x >= 0 and run.can_target(sel_id, hover) and night_t <= 0.0:
+		_draw_preview(sel, hover)
 	m.cv = keep
 	# the line under the garden: what the hovered square is, or what the card would do there
 	_wrap(Vector2(30, 652), _hover_text(), m.body, 14, BONE, 520)
@@ -740,15 +764,118 @@ func _draw_big_card(r: Rect2, id: String, a: float) -> void:
 		var role: String = RunT.SP[cd.species].get("role", "")
 		_text(Vector2(r.position.x + 12, top.end.y + 18 * k), D.TYPES[tp].name.to_upper() + ("  ·  " + role if role != "" else ""), m.body, int(13 * k), Color(D.TYPES[tp].tint.lightened(0.3), a), false, Color(INK, a))
 	# rules band
-	var band := Rect2(r.position.x, r.end.y - r.size.y * 0.34, r.size.x, r.size.y * 0.34)
+	var band := Rect2(r.position.x, r.end.y - r.size.y * 0.4, r.size.x, r.size.y * 0.4)
 	for i in 8:
 		var t := float(i) / 8
 		draw_rect(Rect2(band.position.x, band.position.y + band.size.y * t * 0.25, band.size.x, band.size.y * 0.25 / 8 + 1), Color(INK, (0.15 + 0.65 * t) * a))
 	draw_rect(Rect2(band.position + Vector2(0, band.size.y * 0.25), band.size * Vector2(1, 0.75)), Color(INK, 0.85 * a))
-	_wrap(band.position + Vector2(16 * k, band.size.y * 0.3 + 6 * k), cd.text, m.body, int(16 * k), Color(BONE, a), band.size.x - 32 * k)
+	# Nero 11:37: effects must read at a glance. A gold headline in plain words, a diagram of the
+	# squares it changes (when it has one), then the detail.
+	var hy := band.position.y + band.size.y * 0.22 + 4 * k
+	_wrap(Vector2(band.position.x + 16 * k, hy), str(cd.get("short", "")), m.rocker, int(19 * k), Color(GOLD, a), band.size.x - 32 * k)
+	var tx := band.position.x + 16 * k
+	var hh: float = m.rocker.get_multiline_string_size(str(cd.get("short", "")), HORIZONTAL_ALIGNMENT_LEFT, band.size.x - 32 * k, int(19 * k)).y
+	var ty := hy + hh + 8 * k
+	if DIAG.has(id):
+		_draw_diagram(Vector2(tx, ty - 10 * k), 21.0 * k, id, a)
+		tx += 21.0 * k * 3 + 12 * k
+	_wrap(Vector2(tx, ty), cd.text, m.body, int(13 * k), Color(BONE, 0.92 * a), band.position.x + band.size.x - 16 * k - tx)
 	var foot: String = "PASSIVE · works the whole run" if passive else ("ACTIVE · " + str(TARGET_WORDS[cd.get("target", "none")]))
 	_text(Vector2(r.get_center().x, r.end.y - 14 * k), foot, m.body, int(13 * k), Color(edge, a), true)
 	draw_rect(r, Color(edge, a), false, 3.0)
+
+## What a card does to the squares around where you play it. Colours: blue drops, green growth,
+## gold Fans, red thirst or theft. The middle square is the one you pick.
+const C_DROP := Color("#7fc8ff")
+const C_GROW := Color("#9be37f")
+const C_FAN := Color("#ffd36b")
+const C_BAD := Color("#ff8a8a")
+const PLUS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const DIAG := {
+	"baptise": {"c": ["+2", "drop"], "plus": ["+1", "drop"]},
+	"downpour": {"c": ["+1", "drop"], "plus": ["+1", "drop"], "corner": ["+1", "drop"]},
+	"well": {"c": ["W", "drop"], "plus": ["full", "drop"]},
+	"shovel": {"c": ["X", "bad"], "plus": ["+1", "grow"]},
+	"fertilise": {"c": ["+2", "grow"]},
+	"mosh": {"c": ["+1", "fan"]},
+	"sow_thistle": {"c": ["4+", "fan"], "plus": ["+1", "bad"]},
+	"sow_nightshade": {"c": ["+3", "fan"], "plus": ["-1", "bad"]},
+	"sow_moss": {"c": ["+1", "fan"], "plus": ["+1", "fan"]},
+	"sow_daisy": {"c": ["dies", "bad"], "plus": ["+1", "fan"]},
+	"sow_amp_lily": {"c": ["", "fan"], "plus": ["+1", "fan"]},
+	"sow_riot_poppy": {"c": ["", "fan"], "plus": ["+2", "fan"]},
+	"sow_hush_tulip": {"c": ["", "drop"], "plus": ["-1", "drop"]},
+	"sow_ballad_iris": {"c": ["", "grow"], "plus": ["+1", "grow"]},
+	"sow_requiem_orchid": {"c": ["", "fan"], "plus": ["safe", "grow"]},
+}
+
+func _diag_col(kind: String) -> Color:
+	return {"drop": C_DROP, "grow": C_GROW, "fan": C_FAN, "bad": C_BAD}.get(kind, BONE)
+
+func _draw_diagram(at: Vector2, cs: float, id: String, a: float) -> void:
+	var dg: Dictionary = DIAG[id]
+	for y in 3:
+		for x in 3:
+			var o := Vector2i(x - 1, y - 1)
+			var r := Rect2(at + Vector2(x, y) * cs, Vector2(cs, cs)).grow(-1)
+			var e: Array = []
+			if o == Vector2i.ZERO:
+				e = dg.get("c", [])
+			elif o in PLUS:
+				e = dg.get("plus", [])
+			else:
+				e = dg.get("corner", [])
+			draw_rect(r, Color(0.2, 0.12, 0.24, a) if e.is_empty() else Color(_diag_col(e[1]).darkened(0.55), a))
+			draw_rect(r, Color(BONE, (0.9 if o == Vector2i.ZERO else 0.3) * a), false, 1.5 if o == Vector2i.ZERO else 1.0)
+			if not e.is_empty():
+				_text(r.get_center() + Vector2(0, cs * 0.18), e[0], m.body, int(cs * (0.42 if e[0].length() > 2 else 0.55)), Color(_diag_col(e[1]), a), true)
+
+## Plays the card on a copy and labels every square it would change: drops, growth, scars, a new
+## well or plant, a cleared square. Shown while the card hovers over a legal square.
+func _draw_preview(i: int, p: Vector2i) -> void:
+	var r = run.copy()
+	r.touch = 0
+	if r.play(i, p) == "":
+		return
+	for q in run.cells():
+		var a: Dictionary = run.at(q)
+		var b: Dictionary = r.at(q)
+		var bits: Array = []
+		if a.type != b.type:
+			match b.type:
+				"well": bits.append(["WELL", C_DROP])
+				"plant": bits.append(["SOWN", C_GROW])
+				"soil": bits.append(["CLEARED", C_BAD])
+		elif b.type == "plant":
+			var dw: int = int(b.water) - int(a.water)
+			var dg: int = int(b.growth) - int(a.growth)
+			var ds: int = int(b.get("scars", 0)) - int(a.get("scars", 0))
+			if dw != 0:
+				bits.append(["%+d drop%s" % [dw, "" if absi(dw) == 1 else "s"], C_DROP])
+			if dg != 0:
+				bits.append(["+%d grow" % dg, C_GROW])
+			if ds != 0:
+				bits.append(["+%d Fan" % ds, C_FAN])
+		if bits.is_empty():
+			continue
+		var rr := _cell_rect(q)
+		draw_rect(rr.grow(-2), Color(0.05, 0.02, 0.1, 0.45))
+		draw_rect(rr.grow(-2), Color(bits[0][1], 0.95), false, 3.0)
+		for k in bits.size():
+			_text(rr.position + Vector2(rr.size.x / 2.0, rr.size.y / 2.0 - 6 + k * 18 - (bits.size() - 1) * 9), bits[k][0], m.rocker, 16, bits[k][1], true, INK)
+
+## A music note (Nero 11:39: plants need notes to show they are singing).
+func _note(at: Vector2, sz: float, col: Color, double := false) -> void:
+	draw_set_transform(at, -0.35, Vector2(1.0, 0.75))
+	draw_circle(Vector2.ZERO, sz, col)
+	draw_set_transform(Vector2.ZERO)
+	draw_line(at + Vector2(sz * 0.85, 0), at + Vector2(sz * 0.85, -sz * 3.2), col, maxf(1.5, sz * 0.32))
+	if double:
+		draw_circle(at + Vector2(sz * 2.4, -sz * 0.5), sz * 0.9, col)
+		draw_line(at + Vector2(sz * 3.2, -sz * 0.5), at + Vector2(sz * 3.2, -sz * 3.6), col, maxf(1.5, sz * 0.32))
+		draw_line(at + Vector2(sz * 0.85, -sz * 3.2), at + Vector2(sz * 3.2, -sz * 3.6), col, maxf(2.0, sz * 0.6))
+	else:
+		draw_line(at + Vector2(sz * 0.85, -sz * 3.2), at + Vector2(sz * 2.0, -sz * 2.2), col, maxf(1.5, sz * 0.4))
 
 func _draw_well(at: Vector2) -> void:
 	draw_circle(at + Vector2(0, 6), 30, Color("#6b6478"))
@@ -801,7 +928,7 @@ func _hover_text() -> String:
 				if run.is_plant(run.at(q)) and not run.is_flower(run.at(q)):
 					n += 1
 			return "Sow here: in bloom, its anthem reaches %d plant%s beside it. %s" % [n, "" if n == 1 else "s", RunT.SP[cd.species].perk_help]
-		return "Play %s here." % cd.name
+		return "%s here: %s. The squares it changes are marked." % [cd.name, cd.get("short", "")]
 	match c.type:
 		"soil":
 			return "Empty soil.%s" % (" A well keeps it wet." if run.near_well(hover) else "")
@@ -924,7 +1051,7 @@ func _draw_card(r: Rect2, id: String, picked: bool, dead: bool, key: int) -> voi
 		_text(art.position + Vector2(6, 16), D.TYPES[tp].name.to_upper(), m.body, 11, D.TYPES[tp].tint)
 	elif painted == null:
 		_icon(art.get_center(), id, a)
-	_wrap(Vector2(r.position.x + 12, art.end.y + 18), cd.text, m.body, 12 if r.size.x > 180 else 11, Color(BONE, 0.92 * a), r.size.x - 24)
+	_wrap(Vector2(r.position.x + 12, art.end.y + 18), str(cd.get("short", "")), m.rocker, 14 if r.size.x > 180 else 12, Color(GOLD, a), r.size.x - 24)
 	var foot: String = "PASSIVE · whole run" if passive else ("ACTIVE · " + str(TARGET_WORDS[cd.get("target", "none")]))
 	if dead:
 		foot = "nowhere to play it"

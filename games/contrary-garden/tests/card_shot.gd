@@ -56,8 +56,9 @@ func _process(_d: float) -> bool:
 	if f == 24:
 		_save("/tmp/cg_card_placing.png")
 		_grow_garden(cs.run)
-		cs.sel = -1
-		cs.peek = true
+		cs.run.hand = ["baptise", "downpour", "sow_thistle"]
+		cs.sel = 0
+		cs.peek = false
 		cs.hover = Vector2i(2, 2)
 	if f == 30:
 		_save("/tmp/cg_card_garden.png")
