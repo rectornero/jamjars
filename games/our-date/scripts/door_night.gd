@@ -34,7 +34,7 @@ const MORNING := 8.4
 const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
 const LULL := 3.2       # between two phases, when the talk balloons drift out (Nero 23:03: a little longer)
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
-const WHITE := 2.6      # the slow fade to white after the last beat
+const WHITE := 4.0      # the slow fade to white after the last beat
 ## Their rhythm: beats per second from the first phase to the last, how high the bounce goes, and how it moves.
 ##   sway = a slow side-to-side, high = tall bounces, low = small heavy ones, jab = quick doubles,
 ##   drill = crisp and even, then loosening, flicker = uneven, then steady.
