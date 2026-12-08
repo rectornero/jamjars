@@ -717,17 +717,23 @@ func _build_title() -> void:
 	title_root.draw.connect(_draw_title_bg)
 	add_child(title_root)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 12)
 	grid.position = Vector2(56, 440)
 	title_root.add_child(grid)
-	var b1 := _button(grid, "Begin the year", 30, "primary")
-	b1.custom_minimum_size = Vector2(340, 70)
+	# v0.10 (Nero 8 Dec 2026): the Card Run is the main mode; the classic year stays as it was
+	var b0 := _button(grid, "Play the Card Run", 30, "primary")
+	b0.custom_minimum_size = Vector2(340, 70)
+	b0.tooltip_text = "Pick one of three cards each touch, build your deck, keep a rich garden alive for three weekly gigs."
+	b0.pressed.connect(show_cards)
+	var b1 := _button(grid, "Classic year (the puzzle)", 19)
+	b1.custom_minimum_size = Vector2(300, 70)
+	b1.tooltip_text = "The original 40-day garden: stillness, ripples, the Struggle and the Shout-Off. Hard."
 	b1.pressed.connect(_begin_from_title)
 	var fw := _button(grid, "The First Week (tutorial)", 19)
 	fw.custom_minimum_size = Vector2(300, 70)
-	fw.tooltip_text = "Sister Vex teaches you over the fence, a few days at a time. About five minutes, skippable."
+	fw.tooltip_text = "Sister Vex teaches you the classic year over the fence, a few days at a time. About five minutes, skippable."
 	fw.pressed.connect(func(): _start(true); tut.begin())
 	var gy := _button(grid, "Watch a Ghost Year", 18)
 	gy.custom_minimum_size = Vector2(340, 54)
@@ -1752,6 +1758,20 @@ func show_wardrobe() -> void:
 	move_child(ward_root, get_child_count() - 1)
 	ward_root.open()
 
+## v0.10: the Card Run (scripts/cards/), the main mode since Nero's patch plan of 8 Dec 2026.
+var cards_root: Control
+func show_cards() -> void:
+	if cards_root == null:
+		cards_root = load("res://scripts/cards/card_screen.gd").new()
+		add_child(cards_root)
+		cards_root.setup(self)
+	move_child(cards_root, get_child_count() - 1)
+	screen = "cards"
+	title_root.visible = false
+	ui_root.visible = false
+	cards_root.open()
+	queue_redraw()
+
 ## Kept for callers from before the Shed (UI thread, title): opens the Shed.
 func show_duel() -> void:
 	show_shed()
@@ -2364,7 +2384,7 @@ func _draw() -> void:
 	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0 else Vector2.ZERO
 	cv.draw_set_transform(off)
 	_draw_backdrop()
-	if g != null and screen != "title":
+	if g != null and screen not in ["title", "cards"]:
 		_draw_header()
 		_draw_neighbours()
 		_draw_plot()

@@ -1,0 +1,135 @@
+extends SceneTree
+## Card Run rules (scripts/cards/card_rules.gd). Run: godot --headless --path . -s tests/card_test.gd
+const RunT := preload("res://scripts/cards/card_rules.gd")
+const CardSim := preload("res://tests/card_sim.gd")
+var fails := 0
+func ok(cond: bool, what: String) -> void:
+	if cond:
+		print("ok   " + what)
+	else:
+		fails += 1
+		print("FAIL " + what)
+func _run(hand: Array) -> Variant:
+	var r = RunT.new()
+	r.setup(7)
+	r.hand = hand.duplicate()
+	return r
+func _init() -> void:
+	var r = RunT.new()
+	r.setup(1)
+	ok(r.deck.size() == RunT.STARTER_DECK.size() and r.hand.size() == 3, "starts with the starter deck and a hand of 3")
+	ok(r.draw_pile.size() + r.hand.size() == r.deck.size(), "hand comes out of the draw pile")
+	# sowing carries its own seed
+	r = _run(["sow_daisy", "baptise", "well"])
+	ok(r.play(0, Vector2i(2, 2)) != "", "Sow Daisy plays on soil")
+	ok(r.at(Vector2i(2, 2)).type == "plant" and r.at(Vector2i(2, 2)).species == "daisy" and r.at(Vector2i(2, 2)).water == RunT.SOW_WATER, "a daisy seedling with 2 water")
+	ok(r.touch == 1 and r.hand.size() == 3 and r.discard.size() == 3, "touch 2: the old hand is discarded, a new one dealt")
+	r.hand = ["sow_fern", "baptise", "well"]
+	ok(r.play(0, Vector2i(2, 2)) == "", "Sow can't go on a plant")
+	ok(r.play(2, Vector2i(2, 3)) != "", "a well goes on soil")
+	ok(r.near_well(Vector2i(2, 2)) and not r.near_well(Vector2i(4, 4)), "well reach is 1 step")
+	# third touch brings the night
+	r.hand = ["baptise", "sow_fern", "well"]
+	r.play(1, Vector2i(5, 5))
+	ok(r.phase == "offer" and r.day == 1 and r.touch == 0, "the third touch brings the night, then a card offer")
+	ok(r.at(Vector2i(2, 2)).water == RunT.MAX_WATER, "the well fills the daisy beside it")
+	ok(r.at(Vector2i(5, 5)).water == RunT.SOW_WATER - 1 and r.at(Vector2i(5, 5)).growth == 1, "a watered fern drinks 1 and grows")
+	ok(r.offer.size() == 3, "3 cards on offer after a night")
+	var n_deck: int = r.deck.size()
+	r.take(0)
+	ok(r.deck.size() == n_deck + (1 if RunT.card(r.deck[-1]).kind == "active" else 0) and r.phase == "touch", "taking a card adds it and starts the day")
+	# growth and fans
+	r = _run([])
+	var d = r._new_plant("daisy")
+	d.water = 3
+	r.put(Vector2i(0, 0), d)
+	r._grow(Vector2i(0, 0), 2)
+	ok(r.at(Vector2i(0, 0)).form == "B", "daisy grows up after 2 growth (B form away from a well)")
+	ok(r.fans_of(Vector2i(0, 0)) == 1 + 2, "a grown daisy earns base 1 + stage 2 Fans")
+	var d2 = r._new_plant("rose")
+	d2.water = 1
+	r.put(Vector2i(1, 0), d2)
+	r._grow(Vector2i(1, 0), 3)
+	ok(r.bandmates(Vector2i(0, 0)) == 1, "daisy and rose (both Epic) band")
+	ok(r.fans_of(Vector2i(0, 0)) == 4, "band +1")
+	var lily = r._new_plant("amp_lily")
+	r.put(Vector2i(0, 1), lily)
+	r._grow(Vector2i(0, 1), 2)
+	ok(r.at(Vector2i(0, 1)).form == "BL" and r.fans_of(Vector2i(0, 0)) == 5, "a blooming Amp Lily adds +1 power beside it")
+	ok(r.fans_of(Vector2i(0, 1)) == 0, "flowers earn no Fans themselves")
+	# wilting and death
+	r = _run([])
+	var t = r._new_plant("thistle")
+	t.water = 0
+	r.put(Vector2i(3, 3), t)
+	r._night_only()
+	ok(r.at(Vector2i(3, 3)).wilt == 1, "a dry plant wilts")
+	r._night_only()
+	ok(r.at(Vector2i(3, 3)).type == "grave" and r.deaths == 1, "two wilts in a row and it dies")
+	r = _run([])
+	t = r._new_plant("thistle")
+	t.water = 0
+	r.put(Vector2i(3, 3), t)
+	var o = r._new_plant("requiem_orchid")
+	o.form = "BL"
+	o.water = 3
+	r.put(Vector2i(3, 2), o)
+	r._night_only()
+	r._night_only()
+	ok(r.at(Vector2i(3, 3)).type == "plant", "a blooming Requiem Orchid keeps the plant beside it alive")
+	r.passives.append("second_wind")
+	ok(r.wilt_limit() == 3, "Second Wind: 3 wilts to die")
+	# shovel feeds
+	r = _run(["shovel", "baptise", "well"])
+	r.put(Vector2i(1, 1), {"type": "grave", "species": "daisy"})
+	var f = r._new_plant("fern")
+	r.put(Vector2i(1, 2), f)
+	r.play(0, Vector2i(1, 1))
+	ok(r.at(Vector2i(1, 1)).type == "soil" and r.at(Vector2i(1, 2)).growth == 1, "Shovel clears a grave and feeds the plant beside it")
+	# encore is a free touch
+	r = _run(["encore", "baptise", "well"])
+	r.play(0)
+	ok(r.touch == 0 and r.hand.size() == 3, "Encore: the touch count does not move, a new hand is dealt")
+	# passives
+	r = _run([])
+	r.passives.append("roadie")
+	r.deal()
+	ok(r.hand.size() == 4, "Roadie: 4 cards a touch")
+	r.passives.append("drip_line")
+	r.put(Vector2i(0, 0), {"type": "well"})
+	ok(r.near_well(Vector2i(2, 0)) and not r.near_well(Vector2i(2, 1)), "Drip Line: wells reach 2 steps (diamond)")
+	# the hint
+	r = _run(["sow_thistle", "baptise", "well"])
+	var a = r._new_plant("thistle"); a.form = "B"; a.growth = 3; a.water = 3
+	r.put(Vector2i(2, 2), a)
+	var best: Array = r.best_targets(0)
+	var by_band := false
+	for p in best:
+		if p in [Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 1), Vector2i(2, 3)]:
+			by_band = true
+	ok(by_band and best.size() <= 8, "the hint puts a second thistle beside the first (band): %s" % str(best))
+	ok(r.hand == ["sow_thistle", "baptise", "well"] and r.at(Vector2i(1, 2)).type == "soil", "the hint never changes the run")
+	# a whole run with the greedy bot ends, deterministic per seed
+	var fans: Array = []
+	for k in 2:
+		r = RunT.new()
+		r.setup(99)
+		var guard := 0
+		while not r.over and guard < 400:
+			guard += 1
+			match r.phase:
+				"touch": CardSim.greedy_touch(r)
+				"offer": r.take(0)
+				"gig": r.next_week()
+		fans.append(r.total_fans)
+		ok(r.over and guard < 400, "a greedy run ends (%s, %d Fans, %d gigs)" % ["won" if r.won else "lost", r.total_fans, r.weeks_held])
+	ok(fans[0] == fans[1], "same seed, same run")
+	# a lost gig ends the run
+	r = RunT.new()
+	r.setup(3)
+	r.day = RunT.DAYS_PER_WEEK - 1
+	r.touch = RunT.TOUCHES - 1
+	r.pass_touch()
+	ok(r.over and not r.won and r.phase == "done", "0 Fans at the first gig: the crowd walks out")
+	print("card_test: %d failure(s)" % fails)
+	quit(1 if fails > 0 else 0)
