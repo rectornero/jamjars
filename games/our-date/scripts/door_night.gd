@@ -65,6 +65,9 @@ const LULL_LINES := {
 		["Heads, you stay. ...It's always heads.", "I know."], ["The flock can wait till morning. Can't it?", "It can."]],
 }
 const DOOR := Rect2(500, 150, 280, 450)
+## A painted night (assets/night/<id>_<place>.png, 1920 x 1080) shows its cover inside DOOR unless it says otherwise
+## here (1280 x 720 frame): "cover" = where the cover is, "hook" = where the sign hangs (default: its handle).
+const NIGHT_FIT := {}
 const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem", "delia", "charlotte", "mara"]
 const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a"),
 	"delia": Color("#c9944f"), "charlotte": Color("#f2743a"), "mara": Color("#7fae6a")}
@@ -330,6 +333,12 @@ func _make_plan() -> void:
 		for k in ART:
 			if ResourceLoader.exists(ART[k]):
 				_art[k] = load(ART[k])
+		# their own painted night (art desk): the whole place with its cover closed, and the pajama before/after
+		var own := {"scene": "res://assets/night/%s_%s.png" % [who_id, place], "before": "res://assets/night/%s_before.png" % who_id,
+			"after": "res://assets/night/%s_after.png" % who_id}
+		for k in own:
+			if ResourceLoader.exists(own[k]):
+				_art[k] = load(own[k])
 	fullness = clampf(fullness, 0.0, 1.0)
 	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
 	var count := 2 + int(round(fullness * 3.0))
@@ -481,29 +490,36 @@ func _puff(n: int) -> void:
 
 ## Where things come out of the cover: [position, velocity]. Hearts always come from where they are (Nero 22:35):
 ## the gap at the bottom, a small opening (the keyhole, a seam, the vent) and the side.
+func _cover_rect() -> Rect2:
+	if _art.has("scene"):
+		return NIGHT_FIT.get("%s_%s" % [who_id, place], {}).get("cover", DOOR)
+	return DOOR
+
+
 func _opening() -> Array:
+	var dr := _cover_rect()
 	var cover := String(_v.get("cover", "door"))
 	var roll := _rng.randf()
-	var at := Vector2(_rng.randf_range(DOOR.position.x + 20, DOOR.end.x - 20), DOOR.end.y + 2)
+	var at := Vector2(_rng.randf_range(dr.position.x + 20, dr.end.x - 20), dr.end.y + 2)
 	var v := Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-40, -110))
 	match cover:
 		"steam", "water":   # out of the top of the cloud, or through the spray at the foot of the falls
 			if roll > 0.5:
-				at = Vector2(_rng.randf_range(DOOR.position.x + 30, DOOR.end.x - 30), DOOR.position.y + _rng.randf_range(10, 80))
+				at = Vector2(_rng.randf_range(dr.position.x + 30, dr.end.x - 30), dr.position.y + _rng.randf_range(10, 80))
 				v = Vector2(_rng.randf_range(-50, 50), _rng.randf_range(-120, -60))
 			return [at, v]
 		"cloth":            # under the hem, and out of the seam down the middle
 			if roll > 0.7:
-				at = Vector2(DOOR.get_center().x + _rng.randf_range(-6, 6), _rng.randf_range(DOOR.position.y + 120, DOOR.end.y - 40))
+				at = Vector2(dr.get_center().x + _rng.randf_range(-6, 6), _rng.randf_range(dr.position.y + 120, dr.end.y - 40))
 				v = Vector2(_rng.randf_range(-70, 70), _rng.randf_range(-60, 0))
 			return [at, v]
 	if roll > 0.82:       # the keyhole, under the handle (a slat gap on a shutter)
-		at = DOOR.position + Vector2(DOOR.size.x - 40, 262)
-		if cover == "door" and _art.has("door"):
+		at = dr.position + Vector2(dr.size.x - 40, 262)
+		if cover == "door" and _art.has("door") and not _art.has("scene"):
 			at = PAINTED_DOOR.position + PAINTED_DOOR.size * PAINTED_KNOB + Vector2(0, 16)
 		v = Vector2(_rng.randf_range(10, 80), _rng.randf_range(-60, 10))
 	elif roll > 0.64:     # the crack on the hinge side
-		at = Vector2(DOOR.position.x - 2, _rng.randf_range(DOOR.position.y + 40, DOOR.end.y - 60))
+		at = Vector2(dr.position.x - 2, _rng.randf_range(dr.position.y + 40, dr.end.y - 60))
 		v = Vector2(_rng.randf_range(-80, -20), _rng.randf_range(-50, 10))
 	return [at, v]
 
@@ -599,6 +615,9 @@ func _draw() -> void:
 			if u < 1.6:
 				draw_string(_f(font_title), Vector2(x + w * 0.5, 86), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#e46b8a"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# their pajama "before" picture holds for a moment, then the door closes on it (art desk, modest, optional)
+	if _art.has("before") and t < 1.6:
+		draw_texture_rect(_art.before, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, 1.0 - clampf((t - 0.9) / 0.7, 0.0, 1.0)))
 	_draw_lull()
 	# the slow fade to white after the last beat, easing back into a warm morning
 	var white := clampf((t - _end_beat) / WHITE, 0.0, 1.0)
@@ -607,6 +626,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
 	# morning: warm light and the Ship's Log line
 	if morning > 0.0:
+		if _art.has("after"):   # their pajama "after" picture: morning light, asleep under the quilt
+			draw_texture_rect(_art.after, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, morning))
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1.0, 0.85, 0.55, 0.18 * morning))
 		var card := Rect2(240, 560, 800, 120)
 		draw_rect(card, Color(0.96, 0.91, 0.83, 0.95 * morning))
@@ -655,6 +676,9 @@ func _draw_lull() -> void:
 # --- the place: where they are, and what hides them (scripts/warm/night_places.gd) -------------------------
 
 func _draw_set(morning: float) -> void:
+	if _art.has("scene"):     # their own painted place, cover closed: a little oversize so the bounce never shows an edge
+		draw_texture_rect(_art.scene, Rect2(-40, -22.5, 1360, 765), false, Color(1, 1, 1).lerp(Color(1.0, 0.92, 0.82), morning))
+		return
 	match String(_v.get("set", "ship")):
 		"beach":
 			var sky := Color("#1d2440").lerp(Color("#f0b890"), morning * 0.7)
@@ -704,6 +728,13 @@ func _draw_set(morning: float) -> void:
 
 
 func _draw_cover(morning: float, shift: Vector2, squash: float) -> void:
+	if _art.has("scene"):     # the cover is in the painting: only the warm light at its foot and the sign
+		var cr := _cover_rect()
+		for i in 4:
+			draw_rect(Rect2(cr.position.x - i * 14, cr.end.y + i * 6 - 4, cr.size.x + i * 28, 6), Color(1.0, 0.7, 0.4, (0.16 - i * 0.03) * (0.6 + _beat)))
+		var fit: Dictionary = NIGHT_FIT.get("%s_%s" % [who_id, place], {})
+		_draw_sign(morning, shift, squash, fit.get("hook", cr.position + Vector2(cr.size.x - 40, 240)), true)
+		return
 	var rattle := 0.0 if reduced else sin(t * 60.0) * 2.5 * _beat
 	var d := Rect2(DOOR.position + Vector2(rattle, 0), DOOR.size)
 	var tint := Color(String(_v.get("tint", "#6b4630")))
