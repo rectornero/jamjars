@@ -80,7 +80,7 @@ func _process(_d: float) -> bool:
 			for o in hub.options:
 				if o.kind == "go":
 					gos += 1
-			check(gos == main.D.PLACE_ORDER.size(), "clem: one option per place, and no beach or hot spring for her (Starchasers brief) (%d)" % gos)
+			check(gos == main.D.PLACE_ORDER.size() + 2, "clem: one option per place, plus her seaside spot and hot spring (%d)" % gos)
 			for k in ["move", "back", "list"]:
 				check(_opt(hub, k) != null, "clem: has %s" % k)
 			var nums: Array = []

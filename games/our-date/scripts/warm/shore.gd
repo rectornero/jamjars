@@ -7,9 +7,6 @@ extends RefCounted
 ## Owner: the warm UI thread.
 
 const IDS := ["seaside", "springs"]
-## Starchasers brief for Delia and Clem (Nero, 8 Dec 10:37 UTC): no romance, no hot spring or beach scenes for them.
-## Their spots are kept below for reference but never offered. Bringing them back is Nero's call.
-const NOT_FOR := ["delia", "clem"]
 const GREYBOX := {"seaside": "res://assets/scenes/greybox_seaside.png", "springs": "res://assets/scenes/greybox_springs.png"}
 
 const SPOTS := {
@@ -69,13 +66,13 @@ static func is_shore(place: String) -> bool:
 
 
 static func has(id: String) -> bool:
-	return SPOTS.has(id) and not (id in NOT_FOR)
+	return SPOTS.has(id)
 
 
 ## A place dictionary in the game's own shape (name, bg, line) plus their first line ("say").
 static func place(id: String, place_id: String) -> Dictionary:
 	var s: Dictionary = SPOTS.get(id, {}).get(place_id, {})
-	if s.is_empty() or id in NOT_FOR:
+	if s.is_empty():
 		return {}
 	var paint := "res://assets/scenes/%s_%s.png" % [id, place_id]
 	var bg: String = paint if ResourceLoader.exists(paint) else String(GREYBOX[place_id])

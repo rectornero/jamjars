@@ -2,7 +2,7 @@ extends RefCounted
 ## The diary's words (Nero, 7 Dec 22:15 "Sneak first, then they share it"; 22:41-22:42 they write in it at the end of
 ## each day, and again after the night if there is one). One entry is written per day with them, from what you did
 ## together; an extra one after a night. A need left frayed (15 or less) or overflowing (90 or more) colours the entry.
-## Women first, as Nero asked. Delia and Clem have no night entries: no romance for them (Starchasers brief, Nero 8 Dec 10:37 UTC). Their voices follow scripts/extra/<id>.gd. Nothing explicit, ever: nights are written
+## Women first, as Nero asked. Their voices follow scripts/extra/<id>.gd. Nothing explicit, ever: nights are written
 ## the morning after, shy and warm. {name} is the player.
 ## Owner: the warm UI thread.
 
@@ -55,6 +55,7 @@ const DIARY := {
 			"rest": "Chairs up by nine. Nobody needed me. I didn't need anybody either, except a bit. Slept like the cellar cat.",
 			"date": "Out with {name}. They told a joke so bad I had to give it a mark out of pity. Then another out of love. Don't tell them about the second one.",
 			"game": "Last Orders. They poured like a goose. I scored it anyway. HERS: 4. YOURS: 4. Honest draw. First one ever.",
+			"night": "Didn't open the bar till noon. First time in twenty-three years. Hedda would have a fit. Hedda would also want details. Hedda gets none.",
 			"fray": "Ran the whole bar alone and joked through all of it. Nobody noticed I wasn't laughing. Hm.",
 			"overflow": "Two columns full. HERS and YOURS. I had to start a third. It just says: us.",
 			"coping": "Closed early. Wrote CLOSED, GONE FISHING. Didn't go fishing. Sat on the floor eating chips. Best evening this week.",
@@ -74,6 +75,7 @@ const DIARY := {
 			"rest": "In bed by seven. A baker's hours. {name} tucked the blanket in all wrong. I left it wrong on purpose.",
 			"date": "Out with {name}. I brought buns. They brought nothing and ate two. That's correct. That's what buns are for.",
 			"game": "Over, Under, Breathe. The festival loaf came out lopsided and perfect. Rosa would've sold it as 'the honest one'.",
+			"night": "Up at four as always. Didn't get up till six. The dough waited. I've never let dough wait in my life.",
 			"fray": "Forgot to feed the starter. First time ever. I'm not sure what's wrong with me. Probably nothing. Probably everything a little.",
 			"overflow": "Everything rose. Every single tin. I cried a bit over the oven, the good kind.",
 			"coping": "Made the honest cake, no sugar, on purpose. Ate it with {name}. Terrible. Lovely.",
