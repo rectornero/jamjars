@@ -1,6 +1,6 @@
 extends RefCounted
 ## Milestones: per date, a first kiss, a first small tiff with its make-up, and a ten-evening anniversary.
-## Words: milestones_data.gd. Hooks: hooks/calendar.md. Counts in-game evenings only (save.evenings).
+## Words: milestones_data.gd. Wiring: DECISIONS.md, v1.4. Counts in-game evenings only (save.evenings).
 ##
 ##   check(save, id, activity) -> {"key", "title", "steps"} or {}   call once per evening when the steps are built;
 ##                                 a hit is recorded at once (ms_done)

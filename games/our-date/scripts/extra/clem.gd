@@ -189,7 +189,7 @@ const CARE := {
 				["s", "flustered", "Stop it. You're putting me off. ...Don't stop it."]]]]],
 		["n", "When the rush is over she takes your hand and pulls you out of the galley."],
 		["s", "bright", "Show me somewhere. Anywhere. Somewhere on this ship I haven't been. I want a new place for the board."],
-		["n", "You take her down to the cargo lift and up the maintenance ladder to the little observation blister over the engines, where the hull hums and the stars go past underneath your feet."],
+		["n", "You take her down to the cargo lift and up the maintenance ladder to the little observation blister over the engines, where the hull hums and the lights of the resort spread out underneath your feet."],
 		["s", "neutral", "...That's going in a column. 'Places I've been.' It's a new column. You're in all of it."]]},
 	"rest": {"title": "Chairs up", "steps": [
 		["n", "The galley, late. Clem is wiping a counter that's already clean, in long slow circles, and her eyes keep closing halfway through a circle."],
@@ -232,7 +232,7 @@ const NIGHTS := [
 		["s", "flustered", "It's about a goose. ...The goose is you. Go back to sleep, I'm not finished."],
 	],
 	[
-		["n", "Grey early light through the porthole. Clem is lying on her side, wide awake, watching the stars slide past instead of you, which you suspect is a lie."],
+		["n", "Grey early light through the porthole. Clem is lying on her side, wide awake, watching the gulls on the pier rail instead of you, which you suspect is a lie."],
 		["s", "neutral", "I sleep better up here. At home the inn's old. There's a back stair that goes down further than you'd think, and Mum's rule was you don't go down it after dark."],
 		["s", "bright", "Up here there's nothing under the bunk but stars. ...And your socks. Which are under the bunk. Somehow."],
 	],

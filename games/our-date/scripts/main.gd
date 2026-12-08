@@ -24,6 +24,7 @@ const Calendar := preload("res://scripts/features/calendar.gd")      # resort ca
 const Milestones := preload("res://scripts/features/milestones.gd")  # first kiss, small tiff, ten evenings
 const Callbacks := preload("res://scripts/features/callbacks.gd")    # quotes your earlier choices back
 const Album := preload("res://scripts/features/album.gd")            # moments album page on the shelf
+const Profile := preload("res://scripts/features/profile.gd")        # your guest card: questions at the start, personal lines later
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
 	"aria": ["In Step", "Dance with Aria on the shore", preload("res://scripts/minigames/aria.gd")],
@@ -94,6 +95,7 @@ var _story_coda := ""
 var _earned: Array = []
 var _new_leave_armed := false
 var _gift_found := ""   # found on tonight's way back, shown on the result card
+var _personal := false   # this scene already had its one personal line (a callback or a guest-card line)
 
 
 func _ready() -> void:
@@ -350,7 +352,7 @@ func _title() -> void:
 	t2.add_theme_color_override("font_outline_color", C_ROSE)
 	t2.add_theme_constant_override("outline_size", 6)
 	v.add_child(t2)
-	var sub := _label("Shore leave on the Contrary. Make friends. Somebody might say yes.", 22, f_hand, C_PAPER)
+	var sub := _label("Shore leave at a seaside resort with hot springs. Make friends. Somebody might say yes.", 22, f_hand, C_PAPER)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var started: bool = int(save.get("evenings", 0)) > 0
@@ -386,6 +388,8 @@ func _crew_evenings() -> void:
 func _begin() -> void:
 	if save.get("name", "") == "":
 		_name_entry()
+	elif Profile.due(save) and int(save.get("evenings", 0)) == 0:
+		_guest_card(true)
 	else:
 		_pick_date()
 
@@ -394,7 +398,7 @@ func _name_entry() -> void:
 	_clear()
 	_bg("res://assets/bg/galley.jpg", 0.55)
 	var v := _center_column(560)
-	v.add_child(_label("You're the newest crewmate aboard the Contrary, signed on just in time for shore leave.\nWhat does the crew call you?", 22))
+	v.add_child(_label("You're the newest crewmate aboard the Contrary, signed on just in time for shore leave: the ship is tied up at the pier of Halcyon Springs, a seaside resort with hot springs, and the whole crew is on holiday.\nWhat does the crew call you?", 22))
 	var le := LineEdit.new()
 	le.placeholder_text = "Stargazer"
 	le.max_length = 16
@@ -406,10 +410,24 @@ func _name_entry() -> void:
 			for it in b.pool:
 				it.name = it.name.replace("Stargazer", save.name)
 		_save()
-		_pick_date()
+		_guest_card(true)
 	le.text_submitted.connect(func(_t): go.call())
 	v.add_child(_button("Sign the crew roster", go, true))
 	le.grab_focus.call_deferred()
+
+
+## Your guest card (scripts/features/profile.gd). first: the new-game questionnaire; otherwise opened from the log.
+func _guest_card(first: bool, nudge := false) -> void:
+	_clear()
+	_music("home")
+	var gc: Control = Profile.make(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced(), "edit": not first, "nudge": nudge})
+	root.add_child(gc)
+	gc.finished.connect(func():
+		_save()
+		if first or nudge:
+			_pick_date()
+		else:
+			_shelf())
 
 
 # --- Pick a date ------------------------------------------------------------
@@ -425,10 +443,14 @@ func _pick_date() -> void:
 		return
 	if Breakfast.due(save):   # once a day, before the evening is picked (skippable)
 		var bf: Control = Breakfast.make(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+		bf.plan_d.lines.append_array(Profile.lines(save, "", "breakfast"))   # the crew mention your guest card, every other morning
 		root.add_child(bf)
 		bf.finished.connect(func():
 			_save()
 			_pick_date())
+		return
+	if Profile.nudge_due(save):   # once, from evening 3, if guest-card pages were left for later
+		_guest_card(false, true)
 		return
 	var book := LogBook.new()
 	book.font_hand = f_hand
@@ -793,6 +815,7 @@ func _start_care(id: String, which: String) -> void:
 	_gained = 0
 	_finale_choice = ""
 	_kind = which
+	_personal = false
 	_scene = D.EXTRA[id].CARE[which]
 	# extra steps, in order: calendar beat, mystery clue, the evening, milestone
 	_queue = Mysteries.extra_steps(save, id, which, N.nights(save, id)) + _scene.steps.duplicate()
@@ -818,8 +841,8 @@ func _start_night(id: String) -> void:
 		if st[0] == "c":
 			for o in st[1]:
 				o[1] = 0   # the night itself is the bond; asking can't be farmed for hearts
-	# extra steps, in order: calendar beat (no hearts on a night), mystery clue, callback, the ask
-	_scene = {"title": "Opportunity %d of %d" % [n + 1, N.STORY_NIGHTS], "steps": Mysteries.extra_steps(save, id, "night", n) + Callbacks.extra_steps(save, id, "night:%d" % n) + ask + [["night"]]}
+	# extra steps, in order: calendar beat (no hearts on a night), mystery clue, one personal line, the ask
+	_scene = {"title": "Opportunity %d of %d" % [n + 1, N.STORY_NIGHTS], "steps": Mysteries.extra_steps(save, id, "night", n) + _personal_line(id, "night:%d" % n) + ask + [["night"]]}
 	_queue = _scene.steps.duplicate()
 	_queue = Calendar.wrap(save, id, _queue, false)
 	_build_date_screen()
@@ -864,6 +887,16 @@ func _mini_done(id: String, score: int) -> void:
 	_mini_title = ""
 
 
+## One personal line per scene, at most: a callback to an earlier choice if one fits, otherwise a line about
+## your guest card (scripts/features/profile.gd). Sets _personal so a later moment in the same scene (the gift) stays quiet.
+func _personal_line(id: String, context: String, callbacks := true, profile := true) -> Array:
+	var out: Array = Callbacks.extra_steps(save, id, context) if callbacks else []
+	if out.is_empty() and profile:
+		out = Profile.lines(save, id, context)
+	_personal = not out.is_empty()
+	return out
+
+
 # --- The date ---------------------------------------------------------------
 
 func _start_date(id: String, place: String) -> void:
@@ -893,10 +926,9 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append(["s", "neutral", warm.place_line(id, place)])
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
-	# extra steps, in order: calendar beat, (arrival), mystery clue, callback, the evening, milestone
+	# extra steps, in order: calendar beat, (arrival), mystery clue, one personal line, the evening, milestone
 	_queue.append_array(Mysteries.extra_steps(save, id, "date", N.nights(save, id)))
-	if _kind in ["route", "epilogue"]:
-		_queue.append_array(Callbacks.extra_steps(save, id, "date:%d" % step(id)))
+	_queue.append_array(_personal_line(id, "date:%d" % step(id), _kind in ["route", "epilogue"], _kind != "friends"))
 	_queue.append_array(_scene.steps)
 	var ms_steps: Array = Milestones.check(save, id, "date").get("steps", [])
 	_queue = Calendar.wrap(save, id, _queue) + ms_steps
@@ -1178,7 +1210,7 @@ func _lights_out() -> void:
 				_story_coda = se.coda
 				var E2 = D.EXTRA[_date_id]
 				var fe: Dictionary = E2.PLAIN_ENDING if _story_end == "plain" else E2.FOCUS_ENDINGS[_story_end]
-				_queue += [["n", "— %s —" % fe.name]] + (fe.steps as Array).duplicate() + Callbacks.extra_steps(save, _date_id, "ending")
+				_queue += [["n", "— %s —" % fe.name]] + (fe.steps as Array).duplicate() + _personal_line(_date_id, "ending")
 				_queue += Mysteries.ending_beat(save, _date_id)
 				if _story_coda != "":
 					var cd: Dictionary = E2.CONTRARY_CODAS[_story_coda]
@@ -1190,7 +1222,7 @@ func _lights_out() -> void:
 			var ek: String = save.ending.get(_date_id, "stay_tender")
 			tn = ek.substr(5) if ek.begins_with("stay_") else "tender"
 		var coda: Dictionary = D.EXTRA[_date_id].CODAS[tn]
-		_queue = _scene.after.duplicate() + ([] if _replay else Callbacks.extra_steps(save, _date_id, "ending")) + [["n", "— %s —" % coda.name]] + coda.steps.duplicate()
+		_queue = _scene.after.duplicate() + ([] if _replay else _personal_line(_date_id, "ending")) + [["n", "— %s —" % coda.name]] + coda.steps.duplicate()
 		_advance())
 
 
@@ -1403,7 +1435,7 @@ func _gift_offer() -> bool:
 			return
 		var r: Dictionary = Gifts.give(save, _date_id, item, false)
 		_add_hearts(int(r.hearts), "A gift they love")
-		_queue = (r.steps as Array).duplicate()
+		_queue = (r.steps as Array).duplicate() + ([] if _personal else _personal_line(_date_id, "gift", false))   # they give one back, if tonight had no personal line yet
 		_advance())
 	return true
 
@@ -1529,6 +1561,7 @@ func _shelf() -> void:
 	cal_b.tooltip_text = Calendar.button_tooltip(save)
 	pages.add_child(cal_b)
 	pages.add_child(_button("Moments album (%d)" % Album.moments(save).size(), _album, false, 16))
+	pages.add_child(_button("Guest card", func(): _guest_card(false), false, 16))
 
 
 ## Clues page (scripts/features/mysteries.gd): it draws its own log book.

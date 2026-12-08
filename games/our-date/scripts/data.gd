@@ -16,7 +16,7 @@ const PULL_COST := 5
 ## Only characters with canon evidence of adulthood are here. Evidence: DECISIONS.md, "Who can be dated".
 const CAST := {
 	"aria": {"name": "Aria", "title": "Hostess of the Hall", "fav": "shore", "color": "#c9a0dc", "age": 24,
-		"pitch": "24, a new worker for the Constellation. Runs the Summoning Hall and writes treaty notes. Never takes a day off.",
+		"pitch": "24, a new worker for the Constellation. Runs the Summoning Hall and writes treaty notes. Never takes a day off, not even on holiday.",
 		"banner": "res://assets/art/banner_aria.jpg"},
 	"matilda": {"name": "Matilda", "title": "Off Duty", "fav": "shore", "color": "#7fb49a",
 		"pitch": "Seven years in the Empire's colours, then she walked out. Always sits facing the door.",
@@ -43,8 +43,8 @@ const CAST := {
 const ORDER := ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]
 
 const PLACES := {
-	"bridge": {"name": "The Bridge", "bg": "res://assets/bg/bridge.jpg", "line": "Night shift on autopilot. The stars do all the work."},
-	"dock": {"name": "The Dock", "bg": "res://assets/bg/dock.jpg", "line": "Cargo lights on their night setting. Somebody left barley on a crate."},
+	"bridge": {"name": "The Bridge", "bg": "res://assets/bg/bridge.jpg", "line": "Moored at the resort pier for the night. The stars do all the work."},
+	"dock": {"name": "The Dock", "bg": "res://assets/bg/dock.jpg", "line": "Loading doors open onto the pier. Somebody left barley on a crate."},
 	"shore": {"name": "Halcyon Shore", "bg": "res://assets/bg/beach_night.jpg", "line": "Two moons, warm sand, no shifts."},
 	"hall": {"name": "The Summoning Hall", "bg": "res://assets/bg/hall.jpg", "line": "After hours. The banners hum low."},
 	"galley": {"name": "The Galley", "bg": "res://assets/bg/galley.jpg", "line": "One lamp on. The kettle is still warm."},
@@ -629,7 +629,7 @@ const ROUTES := {
 					["s", "neutral", "The galley is up. Everything nice on this ship is up. Down is me."]]]]],
 			["s", "flustered", "Come back tomorrow, if you want. Not that I want you to. Bring the barley. That's the part I want."]]},
 		{"title": "A letter with a silver sun", "steps": [
-			["n", "The Bridge, night shift on autopilot. A letter with a silver sun seal lies open on the console. Charlotte isn't reading it. She's glaring at it as if it might catch fire on its own and save her the trouble."],
+			["n", "The Bridge, moored for the night. A letter with a silver sun seal lies open on the console. Charlotte isn't reading it. She's glaring at it as if it might catch fire on its own and save her the trouble."],
 			["s", "flustered", "The Seventh Star Academy wants me to teach. A real post. A salary, a little room, and a robe with sleeves I'd set on fire by Tuesday."],
 			["s", "neutral", "Teaching first-years. The small flame. The one spell I can't do. It's like asking a fish to run a class on stairs."],
 			["y", "Why you, then?"],

@@ -5,7 +5,7 @@ extends RefCounted
 ## A moment shows res://assets/album/<id>_<key>.png when that picture exists; otherwise a code-drawn placeholder card
 ## with its title and "evening n". The art desk can drop pictures in later with no code change.
 ## Save key "album": an Array of {id, key, title, evening, leave}. Moments stay across shore leaves, like endings.
-## Keys main.gd records (hooks/callbacks.md): first_date, first_night, story_end. Other features add first_kiss and
+## Keys main.gd records (see DECISIONS.md, v1.4): first_date, first_night, story_end. Other features add first_kiss and
 ## anniversary with the same call.
 
 const D := preload("res://scripts/data.gd")

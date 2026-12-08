@@ -252,3 +252,42 @@ Seven modules in `scripts/features/` (Nero approved, 7 Dec), wired into `scripts
 | Shelf | The four new pages share one "Log pages:" row at the bottom instead of four loose buttons on the same spot. The calendar also stays on the date picker. |
 | Tests | `gifts_test` now checks the gift lines in main.gd itself (it used to patch them in from the hook note) and closes the warm diary before reading the result card. `calendar_test`, `milestones_test`, `night_test` and `play_test` keep the gift when the pocket opens, since it now opens at the end of evenings. |
 | Not wired | The warm UI's rooms showing favourite gifts belong to the warm thread (`scripts/warm/`). |
+
+## v1.4 guest card and resort
+
+### Your guest card (player profile)
+
+Nero (23:13 UTC): "make the player make their own profile, so that many things will come up personalized, from each character." `scripts/features/profile.gd` (API and the code-drawn screen) and `profile_data.gd` (all words); test `tests/profile_test.gd`. After the name entry on a new game, before the first breakfast, the Halcyon Springs guest card opens inside the Ship's Log: 7 short pages, 40 questions (chips, 4 typed answers, 3 questions borrowed from the crew evenings), pronouns she/he/they (default they; old lines are not rewritten). Every page has "Ask me later"; once, from evening 3, the desk asks again about pages left for later. The card opens again from the shelf ("Guest card" in the "Log pages:" row). Personal lines: 64 for the dates (5 on dates, 1 before a night, 1 after a gift, 1 at an ending, per person) and 12 for the crew at breakfast, each tied to one answer, each once per shore leave; the typed private wish is never quoted. No clock, no randomness. Save key `profile`; a new shore leave keeps the card and the used lines reset by themselves. The hook note (`hooks/profile.md`) is folded in here and the `hooks/` folder is gone.
+
+| Place in main.gd | Call |
+|---|---|
+| Preload | `Profile` after `Album`. |
+| `_name_entry` | After saving the name: `_guest_card(true)` instead of `_pick_date()`. |
+| `_begin` | A save with a name, no evenings yet and the card not through (`Profile.due`) opens the card first. Older saves find it on the shelf. |
+| `_guest_card(first, nudge)` | New. `Profile.make(save, {text_scale, reduced, edit, nudge})`; on `finished` save, then `_pick_date()` (first or nudge) or `_shelf()`. |
+| `_pick_date` | Breakfast: `bf.plan_d.lines.append_array(Profile.lines(save, "", "breakfast"))` before it is added (the crew's line, every other morning). Breakfast.gd itself is unchanged: `make()` fills `plan_d` and `_ready()` reads it. After breakfast: `Profile.nudge_due` opens the card once with `nudge`. |
+| `_personal_line(id, context, callbacks, profile)` | New. **One personal line per scene, at most**: a callback if one fits, otherwise a guest-card line, never both. Used by `_start_date` (callbacks on route and epilogue only, guest-card lines on everything but the friends finale), `_start_night`, and both endings in `_lights_out` (not on replays). Sets `_personal`. |
+| `_gift_offer` | After the gift's own steps, `Profile.lines(save, id, "gift")` (they give one back), only if the evening had no personal line yet (`_personal`, reset in `_start_care`). |
+| `_shelf` | "Guest card" button after the Moments album. |
+
+Order of extra steps is now: calendar beat (wraps the whole evening), arrival, mystery clue, one personal line (callback or guest card), the evening, milestone. Calendar beats, clues and milestones are story beats, not personal lines, so they are not limited by the one-line rule.
+
+### Resort setting text pass
+
+Nero (23:11 UTC): "they are all on vacation on a seaside resort, that also has hot springs." The Contrary is tied up at the pier of Halcyon Springs; shore leave is the crew's holiday; Halcyon Shore is the resort's beach. The Ship's Log frame stays. Place ids and every choice label are unchanged (callbacks_test quotes labels), and `warm.place` still passes `D.PLACES` through, so the edits below show in the warm UI too.
+
+| File | Edit |
+|---|---|
+| `main.gd` title | "Shore leave on the Contrary." -> "Shore leave at a seaside resort with hot springs." |
+| `main.gd` name entry | Adds: the ship is tied up at the pier of Halcyon Springs, a seaside resort with hot springs, and the whole crew is on holiday. |
+| `data.gd` Aria's pitch | "Never takes a day off, not even on holiday." |
+| `data.gd` PLACES | Bridge: "Moored at the resort pier for the night. The stars do all the work." (was night shift on autopilot). Dock: "Loading doors open onto the pier. Somebody left barley on a crate." Names unchanged. |
+| `data.gd` Charlotte's Bridge evening | "The Bridge, moored for the night." (was night shift on autopilot). |
+| `last_night.gd` | Steam rising off the springs up the hill; the farewell dinner is on the resort terrace; the Pigeon's bench is on the boardwalk. |
+| `extra/clem.gd` | The engine blister looks down on the lights of the resort (the stars no longer go past underneath); morning after, she watches the gulls on the pier rail (not stars sliding past). |
+| `extra/aria.gd` note | "the ship is still flying" -> "the sky didn't fall ... the sky got bigger". |
+| `extra/wilhelm.gd` | "the ship's still flying" -> "the ship's still in one piece". |
+| `README.md` | Intro and pitch 1 name the resort. |
+| `tests/warm_hub_stub.gd` | Its copy of the Bridge and Dock lines follows data.gd. |
+
+Left as they are: lines about work on holiday (Aria's shifts, Matilda's duty roster) are character, not setting; "the night shift has gone to bed" works for a harbour watch; epilogues set after the leave can fly.

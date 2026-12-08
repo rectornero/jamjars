@@ -283,7 +283,7 @@ const ASKS := [
 			["Kneel and start unlacing his boots", 0, [
 				["n", "He goes very still, then laughs, a low helpless sound, and lets you."],
 				["s", "flustered", "The left one sticks. It's always stuck. Nobody's ever... right. Yes. Thank you."]]]]],
-		["s", "neutral", "There. I said it out loud and the ship's still flying. ...Stay with me tonight? Not for anything big. For the boots. For waking up and you're still there."],
+		["s", "neutral", "There. I said it out loud and the ship's still in one piece. ...Stay with me tonight? Not for anything big. For the boots. For waking up and you're still there."],
 		["y", "I'm staying."],
 		["n", "He turns the lamp down with great care, as if it might startle, and at last leaves his boots by the door. Both of them."],
 	],

@@ -22,7 +22,7 @@ const HINTS := {
 }
 
 const OPEN := [
-	["n", "The last night of shore leave. Lanterns all along Halcyon Shore, and the whole crew pretending very hard not to watch anyone."],
+	["n", "The last night of shore leave. Lanterns all along Halcyon Shore, steam rising off the springs up the hill, and the whole crew pretending very hard not to watch anyone."],
 	["n", "Tomorrow the Contrary lifts off. Tonight nobody is on duty, not even the Pigeon."],
 ]
 
@@ -50,7 +50,7 @@ const STEPS := {
 		["n", "The ship's log for the last night has one line in it, in two different handwritings: 'Shore leave over. Not the rest.'"],
 	],
 	"busy": [
-		["n", "The crew's farewell dinner. Someone has arranged the seating. Someone has arranged it so that everyone you stayed the night with is at your table."],
+		["n", "The crew's farewell dinner on the resort terrace. Someone has arranged the seating. Someone has arranged it so that everyone you stayed the night with is at your table."],
 		["s", "neutral", "So. Lovely evening. Lovely shore leave. Pass the salt, {name}."],
 		["n", "Several people reach for the salt at once. Nobody lets go."],
 		["n", "The Interstellar Pigeon lands in the middle of the table and drops a tiny ship's log in front of you. On the cover, in surprisingly neat handwriting: COMPLICATIONS, VOL. 1."],
@@ -80,7 +80,7 @@ const STEPS := {
 		["n", "Ship's log, last night of shore leave: 'Good company. Ten out of ten. Would dock again.'"],
 	],
 	"pigeon": [
-		["n", "The last night of shore leave. Everyone has somewhere to be. You have a bench, a bag of crumbs, and a visitor."],
+		["n", "The last night of shore leave. Everyone has somewhere to be. You have a bench on the boardwalk, a bag of crumbs, and a visitor."],
 		["n", "The Interstellar Pigeon lands beside you. It looks at the crumbs. It looks at you. It looks back at the crumbs."],
 		["c", [
 			["Share the crumbs", 0, [["n", "The Pigeon accepts. It sits closer. It is, against all odds, a lovely evening."]]],

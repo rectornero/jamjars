@@ -1,6 +1,6 @@
 extends RefCounted
 ## The resort calendar: crew nights (lanterns, storm, hot springs) and a birthday for each date, on in-game evenings.
-## Counts evenings only (save.evenings), never the real clock. Words: calendar_data.gd. Hooks: hooks/calendar.md.
+## Counts evenings only (save.evenings), never the real clock. Words: calendar_data.gd. Wiring: DECISIONS.md, v1.4.
 ##
 ##   beat(save) -> Dictionary        tonight's beat, or {}. A beat whose evening went by unplayed (a game evening,
 ##                                   a date left half-way) comes on the next evening instead: nothing is missed.

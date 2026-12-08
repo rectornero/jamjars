@@ -43,8 +43,8 @@ static func ctx(id: String, open: bool, values: Dictionary = {}) -> Dictionary:
 		"id": id, "room": id, "name": NAMES[id], "color": "#c0584a", "player": "Robin", "hearts": 13 if open else 6,
 		"places": [
 			{"id": "galley", "name": "The Galley", "line": "One lamp on. The kettle is still warm.", "fav": id == "clem"},
-			{"id": "bridge", "name": "The Bridge", "line": "Night shift on autopilot. The stars do all the work.", "fav": false},
-			{"id": "dock", "name": "The Dock", "line": "Cargo lights on their night setting. Somebody left barley on a crate.", "fav": id == "mara"},
+			{"id": "bridge", "name": "The Bridge", "line": "Moored at the resort pier for the night. The stars do all the work.", "fav": false},
+			{"id": "dock", "name": "The Dock", "line": "Loading doors open onto the pier. Somebody left barley on a crate.", "fav": id == "mara"},
 			{"id": "hall", "name": "The Summoning Hall", "line": "After hours. The banners hum low.", "fav": id == "charlotte"},
 			{"id": "shore", "name": "Halcyon Shore", "line": "Two moons, warm sand, no shifts.", "fav": id == "delia"}],
 		"help": CARE[id][0], "rest": CARE[id][1],

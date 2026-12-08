@@ -2,7 +2,7 @@ extends RefCounted
 ## Gifts with tastes you discover (Nero approved, 7 Dec). Things are FOUND on dates, walks and quiet evenings in at the
 ## seaside resort, kept in a pocket, and given one per evening per person. Tastes start unknown and are learned by
 ## giving; "What they like" is a code-drawn log page. Nothing is bought, nothing is on chance with money, no real clock,
-## and nothing punishes: a shrug still gets a kind line. Words live in gifts_data.gd. Hooks for main.gd: hooks/gifts.md.
+## and nothing punishes: a shrug still gets a kind line. Words live in gifts_data.gd. Wiring in main.gd: DECISIONS.md, v1.4.
 ##
 ## Save keys (all "gift_"):
 ##   gift_pocket  {item: count}           what you carry

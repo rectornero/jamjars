@@ -1,6 +1,6 @@
 extends RefCounted
 ## Mysteries: one small mystery per date (8), set at the resort on Halcyon Shore. Words: mysteries_data.gd.
-## Nero approved the feature (7 Dec). Hook lines for scripts/main.gd: hooks/mysteries.md. Test: tests/mystery_test.gd.
+## Nero approved the feature (7 Dec). Wiring in scripts/main.gd: DECISIONS.md, v1.4. Test: tests/mystery_test.gd.
 ##
 ## THE RULE (also printed on the Clues page). Clues are found in order. At the start of an evening with someone,
 ## their next clue turns up as a few extra steps when the evening is the clue's kind (a date, a help evening, a rest

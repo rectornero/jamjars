@@ -4,7 +4,7 @@ extends Control
 ## Short (4-8 lines), skippable, drawn in code inside the Ship's Log frame: a long breakfast table on the left page
 ## (dates as head crops of their figures, friends as their crew faces), the conversation on the right page.
 ##
-## API (see hooks/breakfast.md):
+## API (wiring in main.gd: DECISIONS.md, v1.4):
 ##   Breakfast.due(save) -> bool                       true once per day (day = shore leave + evening count)
 ##   Breakfast.make(save, opts) -> Control             full-rect screen; signals finished(), chose(id)
 ##   Breakfast.note_evening(save, id, kind, finale)    remember who last evening was with (call when an evening ends)

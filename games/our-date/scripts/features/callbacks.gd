@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## Save keys (all prefixed cb_): cb_picks {id: {scene_key: [labels]}}, cb_used {id: [callback keys]}.
 ## Each callback plays once per shore leave; at most one plays per context call. No clock, no randomness.
-## Hook lines for scripts/main.gd: hooks/callbacks.md.
+## Wiring in scripts/main.gd: DECISIONS.md, v1.4.
 
 const CD := preload("res://scripts/features/callbacks_data.gd")
 const PICKS := "cb_picks"

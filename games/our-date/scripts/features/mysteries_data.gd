@@ -1,6 +1,6 @@
 extends RefCounted
 ## Mysteries: one small mystery per date, at the resort on Halcyon Shore (hot springs, bathhouse, promenade, pier).
-## Logic: scripts/features/mysteries.gd. Hook lines for scripts/main.gd: hooks/mysteries.md.
+## Logic: scripts/features/mysteries.gd. Wiring in scripts/main.gd: DECISIONS.md, v1.4.
 ##
 ## Each mystery:
 ##   title     the mystery's name on the Clues page

@@ -85,7 +85,7 @@ const EPILOGUE := {"title": "Do not disturb (mostly)", "steps": [
 
 const NOTES_NEW := [
 	"I turned the apron back inside out and hung it on my door. Wilhelm saw it. He smiled at me all through breakfast. I didn't burn the toast. Much. — A.",
-	"I sent a no and the ship is still flying. I sent a yes to you and the ship is flying even better. Bring the spelling of 'private'. — A.",
+	"I sent a no and the sky didn't fall. I sent a yes to you and the sky got bigger. Bring the spelling of 'private'. — A.",
 	"You left your cup on my shelf. I'm not washing it. It lives there now, next to mine. They still don't match. That's the point. — A.",
 ]
 
