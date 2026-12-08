@@ -279,6 +279,14 @@ var _v: Dictionary = {}           # tonight's variation (night_places.gd)
 var _bits: Array = []             # the place's own particles, on top of the hearts
 
 const NightPlaces := preload("res://scripts/warm/night_places.gd")
+## The art desk's painted door night (LIC-044, assets/night/PROVENANCE.md). Used when present; the code-drawn
+## corridor, door and sign stay as the fallback, and every cover variation still draws on top of the painted wall.
+const ART := {"wall": "res://assets/night/wall.png", "door": "res://assets/night/door.png",
+	"dnd": "res://assets/night/sign_do_not_disturb.png", "gm": "res://assets/night/sign_good_morning.png"}
+const PAINTED_DOOR := Rect2(486, 54, 308, 558)    # the painted door (frame included) over DOOR; its glow sits on the floor line
+const PAINTED_KNOB := Vector2(0.847, 0.571)        # knob and sign hook, as fractions of door.png
+const PAINTED_HOOK := Vector2(0.5, 0.165)
+var _art: Dictionary = {}
 const BIT_COL := {"paper": Color("#f3ead6"), "feather": Color("#ffffff"), "chalk": Color("#f4f1ea"), "flour": Color("#fbf6ec"),
 	"smoke": Color("#cfc6d6"), "sparks": Color("#ffb347"), "sand": Color("#e8c98a"), "steam": Color("#ffffff"),
 	"spray": Color("#cfe8f4"), "shavings": Color("#d9a866")}
@@ -318,6 +326,10 @@ func _make_plan() -> void:
 			var np = sv.get("night_place", {})
 			place = String((np as Dictionary).get(who_id, "rest")) if np is Dictionary else "rest"
 	_v = NightPlaces.of(who_id, place)
+	if _art.is_empty():
+		for k in ART:
+			if ResourceLoader.exists(ART[k]):
+				_art[k] = load(ART[k])
 	fullness = clampf(fullness, 0.0, 1.0)
 	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
 	var count := 2 + int(round(fullness * 3.0))
@@ -487,6 +499,8 @@ func _opening() -> Array:
 			return [at, v]
 	if roll > 0.82:       # the keyhole, under the handle (a slat gap on a shutter)
 		at = DOOR.position + Vector2(DOOR.size.x - 40, 262)
+		if cover == "door" and _art.has("door"):
+			at = PAINTED_DOOR.position + PAINTED_DOOR.size * PAINTED_KNOB + Vector2(0, 16)
 		v = Vector2(_rng.randf_range(10, 80), _rng.randf_range(-60, 10))
 	elif roll > 0.64:     # the crack on the hinge side
 		at = Vector2(DOOR.position.x - 2, _rng.randf_range(DOOR.position.y + 40, DOOR.end.y - 60))
@@ -665,6 +679,14 @@ func _draw_set(morning: float) -> void:
 			for i in 5:    # warm steam over the pools
 				draw_circle(Vector2(120 + i * 260, 600 + sin(t * 0.8 + i) * 6.0), 60.0, Color(1, 1, 1, 0.06))
 		_:
+			if _art.has("wall"):
+				# the painted corridor: its skirting top (87% down) on the floor line, its own lamp on the right
+				var wt: Texture2D = _art.wall
+				var hd := 830.0   # just enough to reach the bottom edge, so the lamp stays in view
+				var wd := hd * wt.get_width() / wt.get_height()
+				draw_rect(Rect2(-60, 600, 1400, 200), Color("#2a1018"))
+				draw_texture_rect(wt, Rect2(1300.0 - wd, 612.0 - 0.868 * hd, wd, hd), false, Color(1, 1, 1).lerp(Color(1.0, 0.92, 0.82), morning))
+				return
 			# corridor: warm wood planks, a skirting board, the floor
 			var night := Color("#3b2430").lerp(Color("#8a6a52"), morning * 0.6)
 			draw_rect(Rect2(-40, -40, 1360, 800), night)
@@ -728,6 +750,14 @@ func _draw_cover(morning: float, shift: Vector2, squash: float) -> void:
 			for i in 10:
 				draw_circle(Vector2(d.position.x + i * d.size.x / 9.0, d.end.y - 10), 18.0 + _beat * 8.0, Color(1, 1, 1, 0.8))
 		_:           # the door
+			if _art.has("door"):
+				var pd := Rect2(PAINTED_DOOR.position + Vector2(rattle, 0), PAINTED_DOOR.size)
+				draw_texture_rect(_art.door, pd, false)
+				draw_rect(Rect2(pd.position.x + 22, pd.end.y - 8, pd.size.x - 44, 6), Color(1.0, 0.72, 0.42, 0.25 + 0.55 * _beat))
+				for i in 4:
+					draw_rect(Rect2(pd.position.x - i * 14, pd.end.y + i * 6, pd.size.x + i * 28, 6), Color(1.0, 0.7, 0.4, (0.12 - i * 0.025) * (0.6 + _beat)))
+				_draw_sign(morning, shift, squash, pd.position + pd.size * PAINTED_HOOK, true)
+				return
 			draw_rect(d.grow(14), Color("#2a1a14"))
 			draw_rect(d, tint)
 			draw_rect(Rect2(d.position + Vector2(24, 26), Vector2(d.size.x - 48, 170)), tint.lightened(0.08))
@@ -736,13 +766,26 @@ func _draw_cover(morning: float, shift: Vector2, squash: float) -> void:
 			for i in 4:
 				draw_rect(Rect2(d.position.x - 10 - i * 14, d.end.y + 2 + i * 6, d.size.x + 20 + i * 28, 6), Color(1.0, 0.7, 0.4, (0.12 - i * 0.025) * (0.6 + _beat)))
 			draw_circle(d.position + Vector2(d.size.x - 40, 240), 11.0, Color("#d9b46a"))
-	# the sign, swinging from the handle (or the frame)
+	_draw_sign(morning, shift, squash, d.position + Vector2(d.size.x - 40, 240), false)
+
+
+## The sign, swinging from the handle (code-drawn door) or the brass hook (painted door). The painted card is used
+## for the classic DO NOT DISTURB / GOOD MORNING; any other words go on the code-drawn card.
+func _draw_sign(morning: float, shift: Vector2, squash: float, knob: Vector2, painted: bool) -> void:
 	var lines: Array = _v.get("sign", []) if morning < 0.5 else _v.get("morning", [])
 	if lines.is_empty():
 		return
-	var knob := d.position + Vector2(d.size.x - 40, 240)
 	var swing := 0.0 if reduced else sin(t * (2.0 + _tempo() * 2.0)) * (0.10 + 0.35 * _beat)
 	draw_set_transform(shift + knob * squash, swing, Vector2(squash, squash))
+	var classic: bool = (_v.get("sign", []) as Array) == ["DO NOT", "DISTURB"]
+	var face: String = "dnd" if morning < 0.5 else "gm"
+	if painted and classic and _art.has(face):
+		var st: Texture2D = _art[face]
+		var sw := 172.0
+		var sh := sw * st.get_height() / st.get_width()
+		draw_texture_rect(st, Rect2(-sw / 2.0, -8.0, sw, sh), false)
+		draw_set_transform(shift, 0.0, Vector2(squash, squash))
+		return
 	draw_line(Vector2.ZERO, Vector2(-34, 36), Color("#d9c7a0"), 2.0)
 	draw_line(Vector2.ZERO, Vector2(34, 36), Color("#d9c7a0"), 2.0)
 	var tf := _f(font_title)
