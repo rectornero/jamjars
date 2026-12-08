@@ -629,8 +629,8 @@ func _draw() -> void:
 				draw_string(_f(font_title), Vector2(x + w * 0.5, 86), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#e46b8a"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# their pajama "before" picture holds for a moment, then the door closes on it (art desk, modest, optional)
-	if _art.has("before") and t < 1.6:
-		draw_texture_rect(_art.before, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, 1.0 - clampf((t - 0.9) / 0.7, 0.0, 1.0)))
+	if _art.has("before") and t < 2.6 and not reduced:
+		draw_texture_rect(_art.before, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, 1.0 - clampf((t - 1.8) / 0.8, 0.0, 1.0)))
 	_draw_lull()
 	# the slow fade to white after the last beat, easing back into a warm morning
 	var white := clampf((t - _end_beat) / WHITE, 0.0, 1.0)
