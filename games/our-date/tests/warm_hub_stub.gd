@@ -2,8 +2,8 @@ extends RefCounted
 ## Stand-in evening data for the hub tests, so a room can be drawn before its person is in the game.
 
 const OWN := {
-	"clem": [["board", "The board", "A room that heckles back: bad jokes, fresh chalk, the marks going up."], ["places", "New places", "Somewhere she's never been. On a ship, that can be the next corridor."]],
-	"delia": [["batch", "The batch", "A full batch, started and finished."], ["table", "Rosa's table", "Over, under, breathe. The plait she stopped making."]],
+	"clem": [["board", "The board", "The bar's chalk board, and a room that heckles back."], ["job", "The last job", "It's over. She keeps checking that it is."]],
+	"delia": [["forks", "The forks", "Something to keep in tune. The ship hums a quarter-tone flat."], ["gardens", "The Gardens", "Somewhere green that listens back."]],
 	"charlotte": [["mana", "Mana", "She runs out halfway through a sentence."], ["flame", "The small flame", "Small. On purpose. It takes a calm evening."]],
 	"mara": [["still", "Still minutes", "Sitting still without it getting crowded."], ["letters", "Letters to Nadir", "She writes every port. Two straight lines come back."]],
 	"wilhelm": [["hands", "Useful hands", "A hinge, a valve, a crate."], ["gentle", "Gentleness", "Big hands holding something small."]],
@@ -12,11 +12,11 @@ const OWN := {
 	"aria": [["timeoff", "Time off", "An evening the Hall doesn't get."], ["notes", "Treaty notes", "Four hours of paperwork a night."]],
 }
 const NAMES := {"clem": "Clem", "delia": "Delia", "charlotte": "Charlotte", "mara": "Mara", "wilhelm": "Wilhelm", "martin": "Martin", "matilda": "Matilda", "aria": "Aria"}
-const MINI := {"clem": ["Last Orders", "Pour the crew's drinks with Clem at the galley counter"], "delia": ["Over, Under", "Plait the festival loaf with Delia"],
+const MINI := {"clem": ["Last Orders", "Pour the crew's drinks with Clem at the galley counter"], "delia": ["Let It Ring", "Keep a tuning fork steady with Delia"],
 	"charlotte": ["Small On Purpose", "Keep a small flame steady with Charlotte"], "mara": ["Gerald's Rhythm", "Find the sandbag's swing with Mara"],
 	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm"], "martin": ["Sure Things", "Play Martin at higher-or-lower"],
 	"matilda": ["Hold Still", "Let Matilda teach you to pick a lock"], "aria": ["In Step", "Dance with Aria on the shore"]}
-const CARE := {"clem": ["The galley rush", "Chairs up"], "delia": ["Rosa's order", "No second rise"], "charlotte": ["The flickering ward", "Charging"], "mara": ["Patch day", "Between punches"],
+const CARE := {"clem": ["The galley rush", "Chairs up"], "delia": ["The tuning round", "Off duty, warden"], "charlotte": ["The flickering ward", "Charging"], "mara": ["Patch day", "Between punches"],
 	"wilhelm": ["The squeaky hinge list", "Sit, Wilhelm"], "martin": ["Sermon by lamplight", "House rules: sit"], "matilda": ["Kit inspection", "Stand down"], "aria": ["Two pens, one pile", "Sit. Stay."]}
 
 

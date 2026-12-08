@@ -8,7 +8,7 @@ const ND := preload("res://scripts/features/notes_data.gd")
 const CalData := preload("res://scripts/features/calendar_data.gd")
 const GD := preload("res://scripts/features/gifts_data.gd")
 const HEAVY := ["trauma", "therapy", "illness", "hospital", "funeral", "died", "death", "grief", "drunk", "abuse", "panic", "naked", "sex", "debt"]
-const KINDS := ["stationery", "grid", "tag", "card", "chalk", "greaseproof", "singed", "notebook"]
+const KINDS := ["stationery", "grid", "tag", "card", "chalk", "staff", "singed", "notebook"]
 
 var fails := 0
 var checks := 0

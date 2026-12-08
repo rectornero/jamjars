@@ -32,8 +32,8 @@ const TOGETHER_LINE := {
 	"matilda": "Seven years, I always knew where the exits were. I've stopped checking. That's your fault. Keep it your fault.",
 	"wilhelm": "I bought a third cup. In case. ...No. Not in case. For the morning. For all the mornings, if you want them.",
 	"martin": "Twenty years of everyone else's secrets. Here's mine: I'd have bet everything on you. I did, actually. Sure thing.",
-	"clem": "Your tab's open. I'm not closing it. I'm never closing it. Come home with me, {name}. The ship, the inn, wherever there's a stool with your name on it. You know what I mean.",
-	"delia": "Thirty-nine for the crew, and one extra. The extra one was always you. Come home with me, {name}. The ship, the bakery, wherever there's an oven and a table with room at it. You know what I mean.",
+	"clem": "Your tab's open. I'm not closing it. I'm never closing it. Come home with me, {name}. The ship, the back rooms, a little bar with a little sign, wherever there's a stool with your name on it. You know what I mean.",
+	"delia": "Thirty-nine chimes for the crew, and one extra. The extra one was always you. Come home with me, {name}. The ship, the Gardens, wherever there's a bench by a fountain with room on it. You know what I mean.",
 	"charlotte": "It's still lit. I didn't check it once. Come with me, {name}, the ship, the hill, a classroom with a bucket in it. Wherever I'm exactly the right size. You know what I mean.",
 	"mara": "I asked first. I always ask first. So, {name}: come home with me? The ship, Dimwick, a gym with a leaky roof, wherever there's a mat next to mine. You know what I mean.",
 }

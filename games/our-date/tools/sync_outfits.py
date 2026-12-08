@@ -4,7 +4,14 @@ Pajama sheets <id>_pajama_<variant>.png (neutral only) become <id>_pajamas-<vari
 import os, re, shutil, sys
 SRC = "/mnt/project-files/jamjars/cq-our-place/outfits"
 DST = os.path.join(os.path.dirname(__file__), "..", "assets", "figures", "outfits")
+# Only sets that passed the art desk gate (gate/nero_ok.txt: "<id> <outfit>") or were accepted before the gate (8 Dec).
+PREGATE = {"lanternmarket", "offduty", "galley", "stargazing", "workshop", "rainy", "festival", "deck", "cosyknit", "seaside", "pajama"}
+OK_FILE = "/mnt/project-files/jamjars/_art-desk/gate/nero_ok.txt"
+ok = set()
+if os.path.exists(OK_FILE):
+    ok = {l.strip() for l in open(OK_FILE) if l.strip()}
 n = 0
+skipped = set()
 for pid in sorted(os.listdir(SRC)):
     d = os.path.join(SRC, pid)
     if not os.path.isdir(d):
@@ -12,9 +19,13 @@ for pid in sorted(os.listdir(SRC)):
     for f in sorted(os.listdir(d)):
         if not f.endswith(".png"):
             continue
+        outfit = f[len(pid) + 1:].split("_")[0]
+        if outfit not in PREGATE and f"{pid} {outfit}" not in ok:
+            skipped.add(f"{pid} {outfit}")
+            continue
         m = re.fullmatch(pid + r"_pajama_([a-z]+)\.png", f)
         out = f"{pid}_pajamas-{m.group(1)}_neutral.png" if m else f
         os.makedirs(os.path.join(DST, pid), exist_ok=True)
         shutil.copy2(os.path.join(d, f), os.path.join(DST, pid, out))
         n += 1
-print("copied", n)
+print("copied", n, "held until gated:", sorted(skipped))

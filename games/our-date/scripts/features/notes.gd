@@ -367,18 +367,21 @@ class NotePaper extends Control:
 					tx += 52 * k
 				for m in 2:
 					draw_line(Vector2(tx + m * 9 * k, ty), Vector2(tx + m * 9 * k, ty + 22 * k), Color(ink, 0.75), 2.5 * k)
-			"greaseproof":
-				draw_rect(r, Color(paper, 0.94))
-				for s in 4:
-					var a := Vector2(r.size.x * (0.1 + 0.23 * s), 0)
-					draw_line(a, a + Vector2(30 * k, r.size.y), Color(1, 1, 1, 0.35), 1.5 * k)
-				draw_line(Vector2(0, r.size.y * 0.55), Vector2(r.size.x, r.size.y * 0.48), Color(1, 1, 1, 0.3), 1.5 * k)
-				# a flour smudge and a floury thumbprint
-				for s in 7:
-					draw_circle(Vector2(r.size.x - (70 + s * 11) * k, (40 + (s % 3) * 12) * k), (14 + (s % 3) * 6) * k, Color(1, 1, 1, 0.22))
-				var tp := Vector2(58 * k, r.size.y - 52 * k)
-				for ring in 5:
-					draw_arc(tp, (6 + ring * 4) * k, PI * 1.1, TAU * 1.05, 18, Color(1, 1, 1, 0.55), 1.6 * k)
+			"staff":
+				draw_rect(r, paper)
+				# staves of five faint lines, the words written across them
+				var sy := 40.0 * k
+				while sy + 40 * k < r.size.y - 30 * k:
+					for ln in 5:
+						draw_line(Vector2(20 * k, sy + ln * 8 * k), Vector2(r.size.x - 20 * k, sy + ln * 8 * k), Color(acc, 0.32), 1.0)
+					sy += 72.0 * k
+				# a little tuning fork in the corner, and a ruled margin
+				var fb := Vector2(r.size.x - 40 * k, r.size.y - 22 * k)
+				draw_line(fb, fb + Vector2(0, -18 * k), acc, 2.5 * k)
+				draw_line(fb + Vector2(-6 * k, -18 * k), fb + Vector2(6 * k, -18 * k), acc, 2.5 * k)
+				for side in [-1, 1]:
+					draw_line(fb + Vector2(side * 6 * k, -18 * k), fb + Vector2(side * 6 * k, -46 * k), acc, 2.5 * k)
+				draw_line(Vector2(14 * k, 0), Vector2(14 * k, r.size.y), Color(acc, 0.5), 1.0)
 				draw_rect(r, paper.darkened(0.15), false, 1.0)
 			"singed":
 				var burn := PackedVector2Array([Vector2(0, 0), Vector2(r.size.x - 70 * k, 0), Vector2(r.size.x - 52 * k, 10 * k), Vector2(r.size.x - 30 * k, 4 * k), Vector2(r.size.x - 18 * k, 26 * k), Vector2(r.size.x, 40 * k), Vector2(r.size.x, r.size.y), Vector2(0, r.size.y)])
@@ -426,7 +429,7 @@ class NotePaper extends Control:
 				return r.grow_individual(-62 * k, -34 * k, -62 * k, -34 * k)
 			"chalk":
 				return r.grow_individual(-34 * k, -30 * k, -34 * k, -56 * k)
-			"greaseproof":
+			"staff":
 				return r.grow_individual(-34 * k, -30 * k, -40 * k, -44 * k)
 			"singed":
 				return r.grow_individual(-30 * k, -40 * k, -40 * k, -30 * k)

@@ -1,8 +1,8 @@
 extends Control
-## DELIA - "Over, Under, Breathe": plaiting with Delia at the galley table before the ship wakes.
-## Each fold, a strand of dough sweeps across from its side. Press Space or click to lay it down on the flour mark.
-## Late or early just makes the plait lopsided ("lopsided, loved"); a strand nobody lays down lays itself down.
-## Between folds Delia says "breathe", and the game breathes too. Three bakes take turns (play counter, local only).
+## DELIA - "Let It Ring": keeping a tuning fork's note steady with Delia on the dock, among her pots and chimes.
+## Each note, the pitch swings across from one side. Press Space or click to settle it on the true mark.
+## Early or late just leaves it wobbly ("wobbly, warm"); a note nobody settles settles itself.
+## Between notes Delia says "let it ring", and the game rings too. Three rounds take turns (play counter, local only).
 
 signal finished(score: int)
 
@@ -19,99 +19,99 @@ const C_INK := Color("#2b1d2e")
 const C_ROSE := Color("#e46b8a")
 const C_GOLD := Color("#e8b45a")
 const C_SOFT := Color("#cdb8de")
-const C_DOUGH := Color("#ecd3a2")
-const C_CRUST := Color("#c98a42")
-const C_GLAZE := Color("#e0a54e")
-const C_FLOUR := Color("#f7f1e4")
-const C_TABLE := Color("#8a6444")
-const C_CARD := Color("#f3e6c8")
+const C_BRASS := Color("#e2c27a")
+const C_BRONZE := Color("#9c7436")
+const C_SHINE := Color("#f6dc8e")
+const C_RING := Color("#f4f1fa")
+const C_VELVET := Color("#2f3654")
+const C_CARD := Color("#f1ead8")
 
 const CFG_PATH := "user://our_date_games.cfg"   # local only: play counter per game
-const PLAIT_X := 470.0                           # centre line of the plait
-const PLAIT_TOP := 196.0                         # first crossing
-const REACH := 130.0                             # how far a strand sweeps either side of the centre
-const WIN_PERFECT := 0.05                        # how close to the flour mark, as a share of the sweep
+const PLAIT_X := 470.0                           # centre line of the ringing column
+const PLAIT_TOP := 196.0                         # first note
+const REACH := 130.0                             # how far the pitch swings either side of the centre
+const WIN_PERFECT := 0.05                        # how close to the true mark, as a share of the swing
 const WIN_GOOD := 0.13
-const BREATHE := 1.1                             # seconds of "breathe" between folds; input waits
+const BREATHE := 1.1                             # seconds of "let it ring" between notes; input waits
 
-# Three bakes. Each fold: [label on the card, where the flour mark sits along the sweep 0..1, Delia's call]
+# Three rounds. Each note: [label on the log, where the true mark sits along the swing 0..1, Delia's call]
 const VARIANTS := [
-	{"name": "The Festival Plait", "sub": "three strands, eight folds, %s's hands over yours", "speed": 0.42,
-	 "intro": "Three strands. Over, under, breathe. Press when the strand reaches the flour. Don't rush. The bread can tell.",
+	{"name": "The Morning Round", "sub": "eight forks, one note each, %s's hand over yours", "speed": 0.42,
+	 "intro": "Strike, listen, let it ring. Press when the note sits on the true mark. Don't grip. The fork can tell.",
 	 "orders": [
-		["over", 0.5, "Over. Left strand to the middle. Gently."],
-		["under", 0.5, "Under. Right one, now. Lay it down, don't throw it."],
-		["over", 0.5, "Over. You're doing it. Don't look so surprised."],
-		["under", 0.5, "Under. Rosa would say 'breathe' here. So: breathe."],
-		["over", 0.48, "Over. Nearly halfway. The middle's where it gets fat."],
-		["under", 0.52, "Under. Lovely. Keep your hands soft."],
-		["over", 0.5, "Over. Two to go."],
-		["under", 0.5, "Last one. Under, and tuck. ...And breathe."]]},
-	{"name": "Rolls for the Crew", "sub": "a knot for everyone at breakfast, and %s counting them out", "speed": 0.56,
-	 "intro": "Breakfast rolls! A knot each. Everyone likes theirs a bit different. I know all of them.",
+		["A", 0.5, "A first. Everything tunes to the A. Gently."],
+		["C", 0.5, "C. Hold it by the stem. Let it sing, don't squeeze it."],
+		["E", 0.5, "E. You're doing it. Don't look so surprised."],
+		["G", 0.5, "G. My father would say 'let it ring' here. So: let it ring."],
+		["low E", 0.48, "The low E. It's tired. It's always tired on Tuesdays. Be kind."],
+		["B", 0.52, "B. Lovely. Keep your hands soft."],
+		["D", 0.5, "D. Two to go. That's the sea's note, by the way."],
+		["high A", 0.5, "Last one. The high A, and let go. ...And let it ring."]]},
+	{"name": "A Chime for Everyone", "sub": "one shell chime for each of the crew, and %s naming the notes", "speed": 0.56,
+	 "intro": "Chimes for the dock! One each. Everyone's in a slightly different key. I know all of them.",
 	 "orders": [
-		["Wilhelm", 0.45, "Wilhelm's. A small one. He'll say he's not hungry. He's hungry."],
-		["Mara", 0.62, "Mara's. A big loose knot. She'll eat it in two bites anyway."],
-		["Charlotte", 0.4, "Charlotte's. Tight. She'll say she doesn't want one and then eat it in secret."],
+		["Wilhelm", 0.45, "Wilhelm's. Low and kind. He'll say he doesn't need one. He needs one."],
+		["Mara", 0.62, "Mara's. Loud and bright. She'll ring it in two seconds anyway."],
+		["Charlotte", 0.4, "Charlotte's. Warm, a bit sharp. She'll say she hates it and keep it by her bunk."],
 		["Martin", 0.5, "Martin's. Exactly in the middle. He'll check."],
-		["Aria", 0.55, "Aria's. Neat as a form. She'll thank the roll."],
-		["Matilda", 0.42, "Matilda's. Small and tight, travels well. She'll keep half for later."],
-		["Clem", 0.58, "Clem's. She'll eat half of yours too. Innkeeper's tax, she calls it."],
-		["{name}", 0.5, "And yours. With a star in it. ...Don't tell the others."]]},
-	{"name": "Rosa's Lamp Night Loaf", "sub": "the big plait, ten folds, the way %s learned it", "speed": 0.48,
-	 "intro": "Rosa's Lamp Night loaf. The big one. Ten folds. It's long, so it wanders. Follow the flour.",
+		["Aria", 0.55, "Aria's. Neat as a form. She'll say thank you to the chime."],
+		["Matilda", 0.42, "Matilda's. Small and steady, by the door. She'll know exactly where it is."],
+		["Clem", 0.58, "Clem's. Two keys at once. She'll ring yours too. Barkeep's tax, she calls it."],
+		["{name}", 0.5, "And yours. In tune with the ship. ...Don't tell the others."]]},
+	{"name": "The Fountain Song", "sub": "the tune the fountain in the Gardens plays, ten notes, the way %s learned it", "speed": 0.48,
+	 "intro": "The Gardens' fountain song. The long one. Ten notes. It wanders, so follow the mark.",
 	 "orders": [
-		["over", 0.5, "Over. Start in the middle. Always the middle."],
-		["under", 0.46, "Under. It's pulling left. Let it."],
-		["over", 0.42, "Over. Further left. That's where the dough wants to go."],
-		["under", 0.5, "Under. Back to the middle."],
-		["over", 0.56, "Over. Now it leans right. Rosa's always leaned right."],
-		["under", 0.6, "Under. Further. Trust the flour."],
-		["over", 0.52, "Over. Back again."],
-		["under", 0.45, "Under. Nearly. You're breathing. I can hear you breathing."],
-		["over", 0.5, "Over. Straight down the middle."],
-		["under", 0.5, "Last fold. Under, tuck, and press a star in. ...There."]]},
+		["one", 0.5, "Start in the middle. Always the middle."],
+		["two", 0.46, "It's drifting left. Let it."],
+		["three", 0.42, "Further left. That's where the tune wants to go."],
+		["four", 0.5, "Back to the middle."],
+		["five", 0.56, "Now it leans right. The fountain always leans right here."],
+		["six", 0.6, "Further. Trust the mark."],
+		["seven", 0.52, "Back again."],
+		["eight", 0.45, "Nearly. You're not gripping. I can hear you not gripping."],
+		["nine", 0.5, "Straight down the middle."],
+		["ten", 0.5, "Last note. Let go, and let it ring. ...There."]]},
 ]
 
 const PERFECT_LINES := [
-	"Right on the flour. Look at that. Tight hands, soft crumb.",
-	"Perfect fold. Rosa would have made a noise. A good noise.",
-	"That's a baker's fold. Don't let it go to your head. Let it go a little bit to your head.",
+	"Right on the note. Listen to that. Soft hands, clear tone.",
+	"True. The hall would have gone very quiet for that. A good quiet.",
+	"That's a warden's note. Don't let it go to your head. Let it go a little bit to your head.",
 	"On the mark. I'm going to stop correcting you. I'm not. But I'll think about it.",
 ]
 const GOOD_LINES := [
-	"Near enough. It'll rise into place. Bread forgives.",
-	"A touch off. Nobody will ever know. I'll know. I don't mind.",
+	"Near enough. It'll settle. Forks forgive.",
+	"A hair off. Nobody will ever hear it. I'll hear it. I don't mind.",
 	"That'll do. That's a family resemblance.",
 ]
 const EARLY_LINES := [
-	"Early! You let go too soon. It's a short fold. Short folds are lovely too.",
-	"Bit quick. You're holding your breath. The bread can tell.",
+	"Early! You let go too soon. A short note. Short notes are lovely too.",
+	"Bit quick. You're gripping. The fork can tell.",
 ]
 const LATE_LINES := [
-	"Bit late. That strand went for a little walk. Lopsided. Loved.",
-	"Long fold! It'll bulge there. Rosa's always bulged there.",
+	"Bit late. That one went for a little walk. Wobbly. Warm.",
+	"Long note! It'll waver there. The low E always wavers there.",
 ]
 const SELF_LINES := [
-	"It laid itself down. That happens. Dough's patient. I'm patient. Next one.",
-	"Missed it! That's all right. That's a lopsided bit. Every good plait has one.",
+	"It settled on its own. That happens. Forks are patient. I'm patient. Next one.",
+	"Missed it! That's all right. That's a wobbly bit. Every good chord has one.",
 	"There it goes on its own. Fine. It knows the way. Next one's yours.",
 ]
 const STREAK_LINES := [
-	"Three in a row! Are you sure you've never worked in a bakery?",
-	"Six on the flour! If you ever get tired of the stars, there's a table at the Half-Batch with room at it.",
+	"Three in a row! Are you sure you've never worked in a resonance hall?",
+	"Six true! If you ever get tired of the stars, the hall has a fork with your name on it.",
 ]
 
 var state := "title"            # title, play, results
 var variant := 0
 var folds: Array = []
 var speed := 0.45
-var cur := 0                    # which fold is being made
-var beat := 0.0                 # how far the strand has swept, 0..1 (1 = the far side)
-var active := false             # a strand is sweeping and can be laid down
-var cool := 0.0                 # "breathe" between folds; input waits
-var marks: Array[int] = []      # per fold: 0 lopsided, 1 near enough, 2 on the flour
-var offs: Array[float] = []     # per fold: where it landed relative to the mark, for drawing the lopsided bits
+var cur := 0                    # which note is being tuned
+var beat := 0.0                 # how far the pitch has swung, 0..1 (1 = the far side)
+var active := false             # a note is swinging and can be settled
+var cool := 0.0                 # "let it ring" between notes; input waits
+var marks: Array[int] = []      # per note: 0 wobbly, 1 near enough, 2 true
+var offs: Array[float] = []     # per note: where it landed relative to the mark, for drawing the wobbly bits
 var points := 0
 var streak := 0
 var best_streak := 0
@@ -192,8 +192,8 @@ func _ready() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/bg/galley.jpg"):
-		bg.texture = load("res://assets/bg/galley.jpg")
+	if ResourceLoader.exists("res://assets/bg/dock.jpg"):
+		bg.texture = load("res://assets/bg/dock.jpg")
 	add_child(bg)
 
 	var shade := ColorRect.new()
@@ -217,7 +217,7 @@ func _ready() -> void:
 	stage.draw.connect(_draw_stage)
 	add_child(stage)
 
-	var head := _label("Over, Under, Breathe: %s" % VARIANTS[variant]["name"], font_title, 34, C_GOLD)
+	var head := _label("Let It Ring: %s" % VARIANTS[variant]["name"], font_title, 34, C_GOLD)
 	head.position = Vector2(40, 24)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(head)
@@ -226,7 +226,7 @@ func _ready() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(sub)
 
-	hint_label = _label("Press Space or click when the strand reaches the flour mark.", font_body, 17, Color(C_SOFT, 0.85))
+	hint_label = _label("Press Space or click when the note reaches the true mark.", font_body, 17, Color(C_SOFT, 0.85))
 	hint_label.position = Vector2(PLAIT_X - 330, 660)
 	hint_label.size = Vector2(660, 30)
 	hint_label.visible = false
@@ -281,10 +281,10 @@ func _build_title() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 16)
 	title_panel.add_child(v)
-	v.add_child(_label("Over, Under, Breathe", font_title, 52, C_GOLD))
-	v.add_child(_label("Today: %s, %d folds" % [VARIANTS[variant]["name"], folds.size()], font_hand, 28, C_SOFT))
-	v.add_child(_label("A strand sweeps across. Press Space or click to lay it on the flour mark.\nEarly or late just makes it lopsided. Lopsided is loved.", font_body, 20, C_PAPER))
-	v.add_child(_label("(A different bake each time you play.)", font_body, 15, Color(C_SOFT, 0.8)))
+	v.add_child(_label("Let It Ring", font_title, 52, C_GOLD))
+	v.add_child(_label("Today: %s, %d notes" % [VARIANTS[variant]["name"], folds.size()], font_hand, 28, C_SOFT))
+	v.add_child(_label("The pitch swings across. Press Space or click to settle it on the true mark.\nEarly or late just leaves it wobbly. Wobbly is warm.", font_body, 20, C_PAPER))
+	v.add_child(_label("(A different round each time you play.)", font_body, 15, Color(C_SOFT, 0.8)))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	var start := _button("Start", true)
@@ -354,7 +354,7 @@ func _fold_y(i: int) -> float:
 	return PLAIT_TOP + i * step
 
 
-## Screen x of a strand end at sweep position u (0 = its own side, 1 = the far side).
+## Screen x of the pitch needle at sweep position u (0 = its own side, 1 = the far side).
 func _sweep_x(i: int, u: float) -> float:
 	return PLAIT_X + _side(i) * REACH * (1.0 - 2.0 * u)
 
@@ -380,7 +380,7 @@ func _press() -> void:
 	_fold()
 
 
-## Lay the current strand down at `beat` and judge it. Tests call this directly after setting `beat`.
+## Settle the current note at `beat` and judge it. Tests call this directly after setting `beat`.
 func _fold() -> void:
 	if state != "play" or cur >= folds.size():
 		return
@@ -401,7 +401,7 @@ func _fold() -> void:
 		2:
 			streak += 1
 			best_streak = maxi(best_streak, streak)
-			popups.append([pos, "On the flour!", C_GOLD, 0.0])
+			popups.append([pos, "True!", C_GOLD, 0.0])
 			_burst(8)
 			_set_mood("bright", 1.6)
 			if streak == 3 or streak == 6:
@@ -416,11 +416,11 @@ func _fold() -> void:
 		_:
 			streak = 0
 			if beat >= 1.0:
-				popups.append([pos, "It found its own way", C_SOFT, 0.0])
+				popups.append([pos, "It settled on its own", C_SOFT, 0.0])
 				_set_mood("neutral", 1.2)
 				_say(SELF_LINES[n % SELF_LINES.size()], 2.6)
 			else:
-				popups.append([pos, "Lopsided, loved", C_ROSE, 0.0])
+				popups.append([pos, "Wobbly, warm", C_ROSE, 0.0])
 				_set_mood("flustered" if d > 0.0 else "neutral", 1.2)
 				var pool: Array = EARLY_LINES if d < 0.0 else LATE_LINES
 				_say(pool[n % pool.size()], 2.4)
@@ -447,7 +447,7 @@ func _process(delta: float) -> void:
 			if cool <= 0.0 and cur < folds.size():
 				_next_fold()
 		elif active and cur < folds.size():
-			# the strand sweeps a little slower through the middle, the way hands slow down where it matters
+			# the pitch swings a little slower through the middle, the way hands slow down where it matters
 			beat += speed * delta * (0.75 + 0.5 * absf(beat - 0.5) * 2.0)
 			if beat >= 1.0:
 				beat = 1.0
@@ -497,19 +497,20 @@ func _star(c: Vector2, rad: float, col: Color) -> void:
 	stage.draw_colored_polygon(p, col)
 
 
-## A rope of dough from `a` to `b`, slightly bowed, with a floury highlight.
+## A ringing line from `a` to `b`: slightly bowed, trembling, with a bright highlight.
 func _strand(a: Vector2, b: Vector2, bow: float, alpha: float) -> void:
 	var p := PackedVector2Array()
 	for j in 13:
 		var u := j / 12.0
-		p.append(a.lerp(b, u) + Vector2(0, -sin(u * PI) * bow))
-	stage.draw_polyline(p, Color(C_CRUST.darkened(0.1), 0.9 * alpha), 17.0, true)
-	stage.draw_polyline(p, Color(C_DOUGH, alpha), 13.0, true)
+		var shiver := 0.0 if reduced else sin(u * 18.0 + sway * 14.0) * 3.0 * sin(u * PI)
+		p.append(a.lerp(b, u) + Vector2(0, -sin(u * PI) * bow + shiver))
+	stage.draw_polyline(p, Color(C_BRONZE.darkened(0.1), 0.9 * alpha), 9.0, true)
+	stage.draw_polyline(p, Color(C_BRASS, alpha), 6.0, true)
 	var q := PackedVector2Array()
 	for v in p:
 		q.append(v + Vector2(0, -3))
-	stage.draw_polyline(q, Color(C_FLOUR, 0.45 * alpha), 3.0, true)
-	stage.draw_circle(b, 7.5, Color(C_DOUGH, alpha))
+	stage.draw_polyline(q, Color(C_RING, 0.45 * alpha), 3.0, true)
+	stage.draw_circle(b, 7.5, Color(C_BRASS, alpha))
 
 
 func _draw_stage() -> void:
@@ -517,57 +518,59 @@ func _draw_stage() -> void:
 		return
 	var fb := _f(font_body)
 	var fh := _f(font_hand)
-	# Rosa's table: floured edge to edge
+	# the open fork case: velvet edge to edge
 	var table := Rect2(PLAIT_X - 300, 150, 600, 470)
-	stage.draw_rect(table.grow(6), C_TABLE.darkened(0.3))
-	stage.draw_rect(table, C_TABLE)
+	stage.draw_rect(table.grow(6), C_VELVET.darkened(0.3))
+	stage.draw_rect(table, C_VELVET)
 	for j in 7:
 		var gy := table.position.y + 30 + j * 66.0
 		stage.draw_line(Vector2(table.position.x, gy), Vector2(table.end.x, gy), Color(0, 0, 0, 0.1), 2.0)
 	for j in 14:
 		var fp := Vector2(table.position.x + 40 + fposmod(j * 157.0, 520.0), table.position.y + 30 + fposmod(j * 97.0, 400.0))
-		_ellipse(fp, 34, 10, 0.2 * float(j % 3), Color(C_FLOUR, 0.12))
-	# the three strands waiting at the top
+		_ellipse(fp, 34, 10, 0.2 * float(j % 3), Color(C_RING, 0.12))
+	# the fork waiting at the top
 	var crown := Vector2(PLAIT_X, PLAIT_TOP - 40)
-	for s: float in [-1.0, 0.0, 1.0]:
-		_strand(crown + Vector2(s * 26.0, -10), crown + Vector2(s * 9.0, 22), 0.0, 1.0)
-	# the plait so far: one crossing per fold, lopsided where it landed off the mark
+	for s: float in [-1.0, 1.0]:
+		stage.draw_line(crown + Vector2(s * 9.0, -34), crown + Vector2(s * 9.0, 8), C_BRASS, 6.0, true)
+	stage.draw_arc(crown + Vector2(0, 8), 9.0, 0.0, PI, 12, C_BRASS, 6.0, true)
+	stage.draw_line(crown + Vector2(0, 17), crown + Vector2(0, 40), C_BRONZE, 6.0, true)
+	# the notes so far: one ring per note, wobbly where it landed off the mark
 	for i in marks.size():
 		var y := _fold_y(i)
 		var lop := offs[i] * 40.0 * -_side(i)
 		var lean := 0.6 * -_side(i)
 		var glaze := marks[i] == 2
-		_ellipse(Vector2(PLAIT_X + lop, y), 29.0 + absf(offs[i]) * 14.0, 17.0, lean, C_CRUST.darkened(0.08))
-		_ellipse(Vector2(PLAIT_X + lop, y - 1), 26.0 + absf(offs[i]) * 14.0, 14.0, lean, C_GLAZE if glaze else C_DOUGH)
-		_ellipse(Vector2(PLAIT_X + lop - 5, y - 5), 11.0, 3.5, lean, Color(C_FLOUR, 0.5))
-	# the strand being folded, and the flour mark it's aiming for
+		_ellipse(Vector2(PLAIT_X + lop, y), 29.0 + absf(offs[i]) * 14.0, 17.0, lean, C_BRONZE.darkened(0.08))
+		_ellipse(Vector2(PLAIT_X + lop, y - 1), 26.0 + absf(offs[i]) * 14.0, 14.0, lean, C_SHINE if glaze else C_BRASS)
+		_ellipse(Vector2(PLAIT_X + lop - 5, y - 5), 11.0, 3.5, lean, Color(C_RING, 0.5))
+	# the note being tuned, and the true mark it's aiming for
 	if state == "play" and cur < folds.size():
 		var y := _fold_y(cur)
 		var target: float = float(folds[cur][1])
 		var tx := _sweep_x(cur, target)
 		var ring := 18.0 + (0.0 if reduced else sin(sway * 3.0) * 1.5)
-		_ellipse(Vector2(tx, y), 26, 13, 0.0, Color(C_FLOUR, 0.35))
-		stage.draw_arc(Vector2(tx, y), ring, 0, TAU, 28, Color(C_FLOUR, 0.95), 2.0, true)
-		stage.draw_string(fh, Vector2(tx + 24, y + 7), "here", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(C_FLOUR, 0.9))
+		_ellipse(Vector2(tx, y), 26, 13, 0.0, Color(C_RING, 0.35))
+		stage.draw_arc(Vector2(tx, y), ring, 0, TAU, 28, Color(C_RING, 0.95), 2.0, true)
+		stage.draw_string(fh, Vector2(tx + 24, y + 7), "true", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(C_RING, 0.9))
 		if active and cool <= 0.0:
 			var root := Vector2(PLAIT_X + _side(cur) * 30.0, y - 30.0)
 			var tip := Vector2(_sweep_x(cur, beat), y)
 			_strand(root, tip, 16.0 * (1.0 - absf(beat - 0.5) * 2.0) + 6.0, 1.0)
 		var lw := fh.get_string_size(_label_of(cur), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		stage.draw_string(fh, Vector2(PLAIT_X - lw / 2.0, 640), _label_of(cur), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, C_PAPER)
-	# between folds, the table breathes
+	# between notes, the case rings
 	if state == "play" and cool > 0.0:
 		var k := cool / BREATHE
 		var grow := 0.0 if reduced else sin((1.0 - k) * PI) * 26.0
 		var c := Vector2(PLAIT_X, _fold_y(maxi(0, cur - 1)))
-		stage.draw_arc(c, 60.0 + grow, 0, TAU, 40, Color(C_FLOUR, 0.25 * k), 3.0, true)
-		var bw := fh.get_string_size("breathe", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		stage.draw_string(fh, Vector2(PLAIT_X - bw / 2.0 - 150, c.y + 10), "breathe", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(C_FLOUR, 0.9 * k))
-	# Rosa's recipe card: one line per fold, a star on the flour, a dot near enough, a little wave for lopsided
+		stage.draw_arc(c, 60.0 + grow, 0, TAU, 40, Color(C_RING, 0.25 * k), 3.0, true)
+		var bw := fh.get_string_size("let it ring", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		stage.draw_string(fh, Vector2(PLAIT_X - bw / 2.0 - 150, c.y + 10), "let it ring", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(C_RING, 0.9 * k))
+	# the tuning log: one line per note, a star when true, a dot near enough, a little wave for wobbly
 	var card := Rect2(30, 150, 200, 300)
-	stage.draw_rect(card.grow(3), C_CRUST.darkened(0.3))
+	stage.draw_rect(card.grow(3), C_BRONZE.darkened(0.3))
 	stage.draw_rect(card, C_CARD)
-	stage.draw_string(fh, card.position + Vector2(14, 30), "Today", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, C_INK)
+	stage.draw_string(fh, card.position + Vector2(14, 30), "Tuning log", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, C_INK)
 	stage.draw_line(card.position + Vector2(12, 38), card.position + Vector2(card.size.x - 12, 38), Color(C_ROSE, 0.6), 1.5)
 	var step := minf(24.0, (card.size.y - 60.0) / maxf(1.0, float(folds.size())))
 	for i in folds.size():
@@ -578,9 +581,9 @@ func _draw_stage() -> void:
 		if i < marks.size():
 			match marks[i]:
 				2:
-					_star(Vector2(mx, y), 8.0, C_CRUST)
+					_star(Vector2(mx, y), 8.0, C_BRONZE)
 				1:
-					stage.draw_circle(Vector2(mx, y), 4.0, C_CRUST)
+					stage.draw_circle(Vector2(mx, y), 4.0, C_BRONZE)
 				_:
 					var w := PackedVector2Array()
 					for j in 7:
@@ -589,7 +592,7 @@ func _draw_stage() -> void:
 		elif i == cur and state == "play":
 			stage.draw_string(fh, Vector2(mx - 6, y + 6), "<", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C_ROSE)
 	if state == "play" and streak >= 2:
-		stage.draw_string(fb, Vector2(PLAIT_X + 150, 180), "On the flour x%d" % streak, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, C_GOLD if streak >= 3 else C_SOFT)
+		stage.draw_string(fb, Vector2(PLAIT_X + 150, 180), "True x%d" % streak, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, C_GOLD if streak >= 3 else C_SOFT)
 	for p in popups:
 		var age: float = p[3]
 		var pp: Vector2 = p[0] + Vector2(0, -age * 40.0)
@@ -614,7 +617,7 @@ func _score() -> int:
 		s = 2
 	elif ratio >= 0.2:
 		s = 1
-	# stopping early can't be a whole plait yet
+	# stopping early can't be a whole round yet
 	if marks.size() < 3:
 		s = mini(s, 1)
 	return s
@@ -640,12 +643,12 @@ func _show_results() -> void:
 	var perfect := marks.count(2)
 	var good := marks.count(1)
 	var flawless := marks.size() == folds.size() and perfect == folds.size()
-	var words := ["Lopsided, loved", "Family resemblance", "A proper plait", "Rosa's own"]
+	var words := ["Wobbly, warm", "Family resemblance", "In tune", "Hall standard"]
 	var closers := [
-		"Lopsided. Loved. It'll be the first one eaten, you watch. It always is.",
-		"A family resemblance! That's what Rosa said about my first ones. She ate them anyway.",
-		"A proper plait. I'd put that on the counter at home. Front of the counter. Where people see.",
-		"Look at it. That's Rosa's plait. That's her plait, from your hands. ...Give me a minute. It's the flour.",
+		"Wobbly. Warm. That's the one I'll hang nearest the door, you watch. It always is.",
+		"A family resemblance! That's what my father said about my first forks. He kept them anyway.",
+		"In tune. I'd put that in the hall at home. Front row. Where people hear.",
+		"Listen to it. That's the hall's own chord. From your hands. ...Give me a minute. It's the sea air.",
 	]
 	_set_mood("bright" if s >= 2 else "neutral", 0.0)
 	results_panel = PanelContainer.new()
@@ -658,12 +661,12 @@ func _show_results() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	results_panel.add_child(v)
-	v.add_child(_label("Not a strand out" if flawless else words[s], font_title, 46, C_GOLD if flawless else C_ROSE))
+	v.add_child(_label("Not a note out" if flawless else words[s], font_title, 46, C_GOLD if flawless else C_ROSE))
 	v.add_child(_label(VARIANTS[variant]["name"], font_hand, 22, C_PLUM))
-	v.add_child(_label("On the flour %d   -   near enough %d   -   of %d folds   -   best run %d" % [perfect, good, folds.size(), best_streak], font_body, 18, C_INK))
+	v.add_child(_label("True %d   -   near enough %d   -   of %d notes   -   best run %d" % [perfect, good, folds.size(), best_streak], font_body, 18, C_INK))
 	var said: String = closers[s]
 	if flawless:
-		said = "Every fold on the flour. Not a strand out. ...Rosa would have put that one in the window. I'm putting it in the window."
+		said = "Every note true. Not one out. ...The hall would have stood up for that. I'm standing up for that."
 		_burst(24)
 	var closer := _label("%s: \"%s\"" % [who_name, said], font_hand, 24, C_PLUM)
 	closer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

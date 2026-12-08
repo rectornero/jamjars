@@ -14,8 +14,8 @@ extends RefCounted
 ## Steps use the shapes in scripts/data.gd. Choices give 1 heart each way: nothing here punishes.
 ## Canon (read only, rectornero/starchasers): Aria's list of faces and the Hall banners; Matilda's seven years in the
 ## Empire's colours and the ready pack; Wilhelm's "big hands should learn small work" and his mother; Martin's father's
-## gambling house and sure things; Clem's board, Mum's goose joke and Mum's rule about the stair (a light hint, no more);
-## Delia's Rosa, the tin in Rosa's order, end crusts, LESS / MORE cards; Charlotte's feelings that leak as heat and the
+## gambling house and sure things; Clem's board, her old specials-board code and the final report she never sent (Laura
+## files it); Delia's tuning forks and her father's last score, played with company (light, no grief beat); Charlotte's feelings that leak as heat and the
 ## academy jar; Mara's Gerald the Third, Nadir's underlines, twenty minutes still and the pie ribbon.
 
 const MYSTERIES := {
@@ -43,7 +43,7 @@ const MYSTERIES := {
 		"reveal": [
 			["n", "Before anything else tonight, Aria marches you to the front desk with the slip, the sign and the receipt laid out like evidence in a trade dispute."],
 			["s", "neutral", "Ledger columns: Laura. Tiny stitching: Wilhelm. Postcards counted to the last one, with a note that says 'odds she says yes, one in three': Martin."],
-			["s", "bright", "And flour on the receipt. And chalk. And a small scorch mark. And four sugars' worth of sticky fingerprints."],
+			["s", "bright", "And a pencilled stave in the margin. And chalk. And a small scorch mark. And four sugars' worth of sticky fingerprints."],
 			["y", "So that's... everyone."],
 			["n", "The clerk slides a card across the desk. On it, in eight hands: 'You say welcome to everyone who comes in. This is everyone, saying it back.'"],
 			["s", "flustered", "Oh. Oh, that's unfair. I can't host my way out of this. There's nobody to greet. It's addressed to me."],
@@ -184,81 +184,86 @@ const MYSTERIES := {
 		],
 	},
 	"clem": {
-		"title": "The Door Behind the Ice Chest",
-		"question": "Behind the ice chest in the old bathhouse bar there's a small door that goes down. Clem keeps looking at it. Clem never looks at doors.",
-		"solved": "A Door That Stops",
+		"title": "The Final Report",
+		"question": "Clem's last report for the Constellation was written, sealed and never sent. Now it's gone from her coat lining, and Clem is pretending that's fine.",
+		"solved": "Filed Under Crew",
 		"clues": [
-			{"ctx": "date", "from": 0, "note": "A low green door behind the ice chest, and a draught going down. Mum's rule: not after dark.", "steps": [
-				["n", "The old bathhouse bar, after hours. Clem has borrowed it, naturally. Behind the ice chest is a low door painted the same green as the wall, as if it hoped nobody would mention it."],
-				["s", "neutral", "There's a door. Behind the ice. And it goes down, I can tell from the draught. Every inn I know has a door that goes down."],
-				["s", "bright", "Don't worry, I'm not opening it. Mum's rule: no cellars after dark. Mum had a lot of rules. That one she underlined."]]},
-			{"ctx": "rest", "from": 1, "note": "Old chalk tally marks on the door: somebody kept a board here before Clem.", "steps": [
-				["n", "You walk Clem back from the bar early. Passing the ice chest, she stops. On the green door, faint and old, are chalk marks. Tally marks. A whole column."],
-				["s", "flustered", "Chalk. Somebody kept a board on a door. That's either a very lonely barkeep or a very good one. I can't tell which in this light."]]},
-			{"ctx": "night", "from": 3, "note": "The door is warm as a teapot and smells of boiled eggs: the springs run behind it.", "steps": [
-				["s", "neutral", "The door's warm. I touched it today. In daylight, I'm not daft. Warm like a teapot. And it smells of eggs. Not rotten. Boiled. Seaside eggs."],
-				["y", "That's the springs. Sulphur."],
-				["s", "bright", "So my spooky cellar is a kettle. That's the least haunted thing I've ever heard. I'm almost disappointed. Almost."]]},
-			{"ctx": "help", "from": 4, "note": "A key under the counter, tagged SIX in faded chalk.", "steps": [
-				["n", "In the middle of the rush at the bathhouse bar, Clem finds a key on a nail under the counter. Its tag says SIX in faded chalk."],
-				["s", "bright", "Six. Table six. Every bar in the world has a table six with a problem. Ours leaks. This one's got a key."]]},
+			{"ctx": "date", "from": 0, "note": "Clem's final report, sealed and never sent, is gone from her coat lining.", "steps": [
+				["n", "The end of the pier, the wind coming in cold. Clem pats the lining of her coat out of habit, then pats it again, harder."],
+				["s", "neutral", "It's gone. My last report. Wrote it the night of the gala, sealed it, never sent it. I've carried it two months like a stone in a shoe."],
+				["s", "flustered", "Now the shoe's empty and I miss the stone. That's not a sentence a sane person says. Forget I said it."]]},
+			{"ctx": "help", "from": 1, "note": "Someone chalked the galley board overnight. First letters down the side: ALL CLEAR.", "steps": [
+				["n", "The galley rush, first thing. Clem stops dead in front of the specials board. Somebody has chalked it in the night: Apple, Lentils, Lemon, Cocoa, Leeks, Eggs, Anchovies, Rye."],
+				["s", "flustered", "First letters down the side. ALL CLEAR. That's my old trick. Someone's using my code on my own board, and they can't spell anchovies."]]},
+			{"ctx": "night", "from": 2, "note": "A coded reply under her door, the pen pressed hard enough to frown.", "steps": [
+				["s", "neutral", "There was a note under my door. Proper old-style, code in the margins. It says: 'Report received. Contents: nothing to report. Filed.'"],
+				["y", "Who writes like that?"],
+				["s", "bright", "Somebody who presses so hard the paper's got a dent. You can feel the frown through it. I'm narrowing it down. To one."]]},
+			{"ctx": "rest", "from": 3, "note": "Chalk dust on the cover of the ship's log, which only Laura writes in.", "steps": [
+				["n", "You walk Clem back early. Passing the chart room, she stops at the ship's log on its shelf. There's a white thumbprint of chalk on the cover."],
+				["s", "dozing", "Chalk on the log. Only one person writes in the log. ...I'll deal with her tomorrow. Tonight I'm being walked home. Don't rush it."]]},
 		],
 		"reveal": [
-			["n", "Before the evening starts, Clem drags you to the bathhouse bar in broad daylight, holding the key up like a trophy."],
-			["s", "neutral", "Daylight. Mum's rule. I'm not breaking it. I'm keeping it very loudly."],
-			["n", "The key turns. Nine stone steps go down into warm air and stop at a little room, where spring water runs along a channel in the floor and fogs the lamp."],
-			["n", "On the wall hangs a chalkboard. At the top, in old capitals: JOKES THAT WORKED. One long column of marks, and at the bottom a single joke, written out in full."],
-			["s", "flustered", "It's the goose joke. It's Mum's goose joke. Different words, same goose. Somebody down here told it, and it got... forty-one marks."],
-			["s", "bright", "There's a cellar in the world where the goose joke works. I've found the one room that laughs."],
+			["n", "Before the evening starts, Clem marches you to the chart room. Laura is at the table with the ship's log open, and does not look up."],
+			["s", "neutral", "Chalk dust. A pen pressed hard enough to dent. Someone who reads everything somewhere. I have one suspect, and she's frowning."],
+			["n", "Laura slides the envelope across the table. It has been opened, read, and stuck shut again with a strip of the log's own binding tape."],
+			["n", "Inside is one page in Clem's quick block capitals: LAST JOB. SUBJECT: THE CREW OF THE CONTRARY. FINDINGS: BAD AT LYING. KIND ANYWAY. AGENT WILL NOT BE RETURNING."],
+			["s", "flustered", "I couldn't send it. Sending it made it a job. Not sending it meant I didn't know what it was. So I just... wore it."],
+			["n", "'It fell out of your coat in the wash,' says Laura. 'I read the first line by accident and the rest on purpose.' She turns the log round. The report is pasted in, on the page for the gala night, under CREW."],
+			["s", "bright", "She filed me under crew. In ink. Laura doesn't put anything in ink unless she's sure."],
 			["c", [
-				["Pick up the chalk and give the board one more mark", 1, [
-					["s", "flustered", "Forty-two. Oh, you menace. Forty-two. Mum would've charged you innkeeper's tax for that."]]],
-				["Tell her a new joke, right there in the warm", 1, [
-					["n", "It is a terrible joke. The steam takes it, and the old board seems to wait."],
-					["s", "bright", "...One mark. One. Because I'm generous and it's warm down here."]]]]],
-			["s", "neutral", "Mum's stair at home goes further than this one. I don't go down it. That's fine. This one stops. I like a door that stops."],
-			["n", "She locks up, hangs the key back on its nail, and chalks on the outside of the door, under the old marks: DAYTIME ONLY. GOOD ROOM."],
+				["Sign the bottom of the report as a witness", 1, [
+					["s", "bright", "Witnessed. Now it's binding. I am officially nobody's spy. That's the best paperwork I've ever had."]]],
+				["Ask Laura why she chalked ALL CLEAR on the board", 1, [
+					["n", "Laura goes pink at the ears. 'You check that board every morning as if it might bite. I wanted one morning where it said so.'"],
+					["s", "flustered", "...She learned my code to tell me I'm fine. I'm going to cry in the chart room. Nobody's to mention it."]]]]],
+			["n", "Clem takes the chalk from behind her ear and puts one small mark on the cover of the log. Laura lets it stay."],
+			["s", "neutral", "Report sent, then. To the right people. It only took two months and a laundry day."],
 		],
 		"beat": [
-			["s", "bright", "I wrote to Hedda about the cellar with the board. She wrote back: 'Good. Daytime only.' Underlined. She's met Mum's rules."],
-			["n", "Somewhere under a bathhouse bar on Halcyon Shore, the goose joke stands at forty-two."],
+			["s", "bright", "My report's in the ship's log now, under CREW. Laura checks it's still there when she thinks I'm not looking. Same frown."],
+			["n", "The chalk mark on the log's cover has never been rubbed off. Nobody is allowed to."],
 		],
 	},
 	"delia": {
-		"title": "The Card Between Rye and Twist",
-		"question": "Rosa's recipe tin goes everywhere with Delia, in Rosa's order. One card has always been missing. Delia has never known which.",
-		"solved": "On Loan to the Sea",
+		"title": "For the Springs. Not Yet.",
+		"question": "Among the hall papers Delia brought on holiday is a score in her father's hand, marked 'For the springs. Not yet.' It has no notes, only numbers. Nobody has ever played it.",
+		"solved": "Not Yet, Not Alone",
 		"clues": [
-			{"ctx": "help", "from": 0, "note": "A gap in Rosa's tin between RYE and TWIST. Rosa said 'that one's on loan'.", "steps": [
-				["n", "The resort kitchen before dawn. Delia has set out Rosa's recipe tin on the counter, in Rosa's order, and is frowning at a gap between RYE and TWIST."],
-				["s", "neutral", "There's always been a gap here. Since I was twelve. Rosa said 'that one's on loan'. I thought she meant to Dot. Dot says she's never borrowed anything except my good whisk."]]},
-			{"ctx": "date", "from": 1, "note": "The resort's salt rolls taste like Rosa's, with the end crust left thick.", "steps": [
-				["n", "On the promenade you buy two salt-topped rolls from the resort bakery's window. Delia takes one bite and stops walking."],
-				["s", "flustered", "That's a Rosa roll. With salt on. The crumb, the lean, the end crust left thick for people you like. Who taught a seaside bakery to do that?"]]},
-			{"ctx": "night", "from": 2, "note": "Rosa came to the seaside once 'for her knees', and called her oven 'the sea' ever after.", "steps": [
-				["s", "neutral", "I remembered something today. Rosa went to the seaside once, before my time. 'For her knees,' she said. She came back with very good knees and a new name for the oven. She called it 'the sea'."],
-				["s", "bright", "When it ran hot she'd say 'the sea's in a mood'. I thought it was nonsense. Rosa liked nonsense, if it had flour on."]]},
-			{"ctx": "rest", "from": 3, "note": "Rosa in the old guest book: 'Left a card with the cook, took one of hers. A fair swap.'", "steps": [
-				["n", "You talk Delia into an early night. In the lobby she leafs through the resort's old guest book, and stops at a page gone soft with years."],
-				["s", "flustered", "That's her hand. 'Rosa, Dimwick. Knees much better. Left a card with the cook, took one of hers. A fair swap.' ...A swap. It was never lost. It was traded."]]},
+			{"ctx": "help", "from": 0, "note": "A score in her father's hand: 'For the springs. Not yet.' Numbers where the notes should be.", "steps": [
+				["n", "The morning round on the dock. Between two pages of fork readings, Delia's folder holds an older sheet of staff paper, soft at the folds."],
+				["s", "neutral", "My father's hand. 'For the springs. Not yet.' Twelve, forty, seven, nine. No notes at all. He wrote music like a man doing his accounts."],
+				["s", "bright", "I've had it in the hall's drawer for years. I packed it on a whim. I don't do whims, so I'm treating it as evidence."]]},
+			{"ctx": "date", "from": 1, "note": "The bathhouse pools are numbered, and every copper spout hums its own note.", "steps": [
+				["n", "At the springs, Delia stops in front of the brass plate on the nearest pool. POOL 12. The copper spout above it hums as the water runs."],
+				["s", "flustered", "Hums. It hums! Every spout's a different note. Somebody built a whole bathhouse in tune and just... let people wash in it."]]},
+			{"ctx": "night", "from": 2, "note": "Delia came here at six. Her father spent the holiday tapping pipes with a spoon. 'Research.'", "steps": [
+				["s", "neutral", "I remembered tonight. I've been here. I was six. I fell asleep on his coat by the pools and he spent the whole afternoon tapping pipes with a teaspoon."],
+				["s", "bright", "Mother called it the worst holiday of her life. He called it research. I think they were both right."]]},
+			{"ctx": "rest", "from": 3, "note": "The bathhouse ledger, years back: a request that the pipes never be retuned.", "steps": [
+				["n", "You coax Delia into an early night. On the way through the lobby she borrows the bathhouse ledger, purely to look at the handwriting, and finds a line from years back."],
+				["s", "dozing", "'Governor's party. Paid in full. Requests the pipes are never retuned, please, not even pool nine.' ...He asked them to leave it. He was saving it."]]},
 		],
 		"reveal": [
-			["n", "Before anything else this evening, Delia knocks on the resort kitchen door with the tin under her arm and a face like a loaf that might not rise."],
-			["n", "The cook is a tiny woman with a sailor's forearms. Pinned above her oven, brown at the edges, is a card in Rosa's hand: SALT ROLLS. Under it, another hand: LESS SALT. Under that, Rosa's again: MORE."],
-			["s", "bright", "She argued with you! On your own card! On your own wall! That's so her."],
-			["n", "'Every summer for years,' says the cook. 'She'd write MORE and post it back. I kept her card, she kept mine. Where's mine got to, then?'"],
-			["s", "neutral", "...It's in the tin. Under S. She filed your card under S for Sea. I never read it. I thought S was for scones."],
+			["n", "As the springs empty for supper, Delia walks you from pool to pool with a tuning fork in one hand and the score flat against her chest."],
+			["s", "neutral", "Twelve, then forty, then seven. If I'm right, the pipes are the instrument. If I'm wrong, we've just hit a lot of plumbing in front of the staff."],
+			["n", "She strikes the first spout. It hums. The second answers a fifth above, and the steam shivers on the water."],
+			["n", "Halfway down the page the score splits into two lines. The top one is marked D. The second is marked only: 'whoever she brings'."],
+			["s", "flustered", "He left half of it for somebody he'd never met. He planned for you anyway. He did that with benches, too. Always one spare."],
 			["c", [
-				["'Bake them both, hers and the cook's, side by side'", 1, [
-					["s", "bright", "A bake-off. On holiday. With an expert. That's the best bad idea anyone's had. Warm water, not hot. Don't wake the yeast angry."]]],
-				["'Write your own line on her card'", 1, [
-					["n", "Under Rosa's MORE, Delia writes, very small: 'Both. Lopsided. Loved.' The cook reads it and nods, as if it settles a long case."]]]]],
-			["n", "The two of them bake until the kitchen windows steam. Rosa's rolls come out salty; the cook's come out sensible. Delia gives you an end crust from each."],
-			["s", "neutral", "She wasn't lost to me here. She was on loan. She'd like that. She always wanted a second opinion on the salt."],
+				["Take the fork and play the second line", 1, [
+					["n", "You miss the first spout and hit a towel rail. Delia laughs so hard she has to sit on the pool steps. The second time you hit it, and the two lines meet."],
+					["s", "bright", "There. That's the chord. That's what it was for."]]],
+				["Hum the second line instead", 1, [
+					["n", "You hum it, badly, an octave too low. She plays her line over yours and the pipes ring along under both."],
+					["s", "bright", "Flat. Gloriously flat. He'd have written that down as a variation."]]]]],
+			["n", "The last note hangs over the water for a long time. Nobody on the terrace says a word until it's gone."],
+			["s", "neutral", "'Not yet' meant 'not alone', I think. I'd have worked it out sooner if I ever let anyone help with the round."],
+			["n", "Under 'Not yet' she writes, in neat pencil: 'Played. Halcyon, with company. Pool nine is a quarter-tone flat. Leave it.'"],
 		],
 		"beat": [
-			["s", "bright", "The cook's card lives under S now. S for Sea. I clipped a note to it: 'Rosa's friend. Ask her about the salt.' So whoever has the tin next knows to argue."],
-			["n", "On Delia's counter there is always a salt roll, end crust thick, for people she likes."],
+			["s", "bright", "There's a copy of the score in the hall's library now, filed under DUETS. The second line still says 'whoever she brings'. I've added your name. In pencil, because you'll want to fiddle with it."],
+			["n", "Pool nine is still a quarter-tone flat. The resort has been asked, very politely, never to fix it."],
 		],
 	},
 	"charlotte": {

@@ -30,7 +30,7 @@ const OPENERS := [
 	"Sea light on the tablecloth. Somebody has started the eggs without waiting. It was Mara.",
 	"A slow morning. The springs steam, the pier creaks, the barley is strong.",
 	"Breakfast. The whole crew at one table, and a breeze that keeps trying to steal the napkins.",
-	"The terrace again. Delia was up at four; you can tell, because there is a small mountain of bread.",
+	"The terrace again. Delia was up at five; you can tell, because the breakfast bell has been quietly retuned.",
 	"Gulls on the rail, steam on the water, and the Ship's Log open beside the jam.",
 	"The crew wanders in one by one: in robes, in full kit, and in Nero's case in a towel worn as a cape.",
 ]
@@ -68,10 +68,10 @@ const BEATS := [
 		["matilda", "It has a gate. Gates count."],
 		["wilhelm", "I oiled it this morning. It won't even squeak at you."]]},
 	{"id": "bread_bet", "lines": [
-		["martin", "Sure thing: the bread runs out before the eggs."],
-		["delia", "It won't. I made three batches. At four."],
+		["martin", "Sure thing: the gulls get the bread before we do."],
+		["delia", "They won't. I've hung a chime over the basket. It's in a key gulls can't stand."],
 		["martin", "...And that's why I only bet on sure things. I owe you a breakfast."],
-		["delia", "You owe me one tomorrow as well. Rosa's rules."]]},
+		["delia", "You owe me one tomorrow as well. Hall rules."]]},
 	{"id": "gull_log", "lines": [
 		["laura", "Ship's Log, breakfast: all hands present, one gull incident."],
 		["mara", "It took my toast! I didn't hit it. I said a word to it."],
@@ -88,10 +88,10 @@ const BEATS := [
 		["nero", "Plan for today: springs, lunch, springs, nap, springs."],
 		["laura", "That's five items, Nero. That's a schedule."],
 		["nero", "Take it back."]]},
-	{"id": "hedda", "lines": [
-		["clem", "Letter from Hedda. 'Bar's fine. Goose is fine. Stop worrying.' I never mentioned a goose."],
-		["delia", "She put a bun in my hat before we left. I found it yesterday. Still good."],
-		["clem", "Hedda's buns don't go off. They just get wiser."]]},
+	{"id": "home_post", "lines": [
+		["clem", "Postcard from the band. 'Bar's fine. Drank the good stuff first. Stop worrying.' I never said I was worrying."],
+		["delia", "The apprentices wrote too. 'Hall's fine. Low E sulked.' It's Tuesday somewhere."],
+		["clem", "Your low E is always sulking somewhere."]]},
 	{"id": "nadir", "lines": [
 		["mara", "Writing to my brother. 'Dear Nadir. The sea is big. I sat still for nine minutes. Love, me.'"],
 		["lucene", "Can I borrow 'the sea is big'? It's very good."],
@@ -122,7 +122,7 @@ const BEATS := [
 	{"id": "tax", "lines": [
 		["n", "Clem picks up Nero's barley and drinks exactly half of it."],
 		["nero", "That was mine."],
-		["clem", "Innkeeper's tax. I'm on holiday, so it's only half."]]},
+		["clem", "Barkeep's tax. I'm on holiday, so it's only half."]]},
 	{"id": "menu", "lines": [
 		["laura", "Captain, the harbour master wants a signature."],
 		["nero", "The captain's out. The captain is a menu now."],
@@ -132,9 +132,9 @@ const BEATS := [
 		["wilhelm", "Healthy. Very healthy."],
 		["mara", "He's a sandbag, Wilhelm. He loved it."]]},
 	{"id": "twenty_minutes", "lines": [
-		["delia", "Everybody going in the springs after breakfast waits twenty minutes. Rosa's rules."],
-		["clem", "Rosa's rule was for swimming."],
-		["delia", "Rosa's rules are for everything. That's what makes them rules."]]},
+		["delia", "Everybody going in the springs after breakfast waits twenty minutes. Hall rules."],
+		["clem", "The hall's rule was for the forks."],
+		["delia", "The hall's rules are for everything. That's what makes them rules."]]},
 	{"id": "serial", "lines": [
 		["lucene", "There's a serial in the resort paper. About a ship. It's... very good, I hear."],
 		["charlotte", "It's you."],
@@ -176,9 +176,9 @@ const BEATS := [
 		["laura", "...How did you know I wanted one?"],
 		["zephir", "You will in four seconds."],
 		["laura", "...Oh. I do."]]},
-	{"id": "lamp_buns", "lines": [
-		["delia", "Lamp buns. Sugar flame on top."],
-		["charlotte", "I didn't light them. I want that on record."],
+	{"id": "chimes", "lines": [
+		["delia", "Shell chimes on every chair. One note each. Yours is the one that's humming."],
+		["charlotte", "Mine's sharp. I didn't do anything. I want that on record."],
 		["laura", "On record."]]},
 	{"id": "water_joke", "lines": [
 		["clem", "The resort host told me a joke this morning. I gave him a mark out of pity."],
@@ -202,9 +202,9 @@ const BEATS := [
 		["matilda", "Three times. I checked once after you."],
 		["nero", "I checked them zero times. That's called trust."]]},
 	{"id": "little_flame", "lines": [
-		["delia", "Charlotte, can you warm the oven? Only a little."],
+		["delia", "Charlotte, can you warm the teapot? Only a little."],
 		["charlotte", "A little. I can do a little. ...I did a little!"],
-		["delia", "You did a perfect little. Hold still, you've got flour on your nose."]]},
+		["delia", "You did a perfect little. Listen. It's humming. That's the nicest thing a teapot can do."]]},
 	{"id": "nine_to_five", "lines": [
 		["aria", "Today I'm doing nothing. I've scheduled it from nine to five."],
 		["zephir", "You'll check your schedule at two minutes past nine."],
@@ -212,9 +212,9 @@ const BEATS := [
 	{"id": "pastry_case", "lines": [
 		["mara", "Arm-wrestle you for the last pastry, Matilda."],
 		["matilda", "No. I'll pick the lock on the pastry case."],
-		["delia", "It isn't locked. Please don't pick my pastry case."]]},
+		["delia", "It isn't locked. Please don't pick the pastry case. Its hinge squeaks in F. I've only just made peace with it."]]},
 	{"id": "brave_cook", "lines": [
-		["lucene", "Quick, I need a name for a brave cook."],
+		["lucene", "Quick, I need a name for a brave spy."],
 		["clem", "Delia."],
 		["delia", "Clem."],
 		["lucene", "...I'll write you both in."]]},
@@ -249,7 +249,7 @@ const LAST := {
 		["clem", "{who} came back last night humming. That's a mark for you, {you}, and I didn't even hear the joke."],
 		["mara", "{you}! You went out with {who}! Was it nice? It was nice. I can tell. I'm so happy. Loudly."],
 		["martin", "Sure thing: {who} saves you a seat tonight as well. I'd bet the toast on it."],
-		["delia", "{who} took two rolls this morning and put one by your plate, {you}. I saw. I see everything from the oven."],
+		["delia", "{who} took two cups this morning and put one by your plate, {you}. I heard. I hear everything from the dock."],
 		["wilhelm", "I made {who} an extra chamomile this morning. Somebody looked like they needed help getting back down to earth."],
 		["aria", "Welcome back, {you}! And welcome back, {who}, who has been smiling at the jam for ten minutes."],
 		["matilda", "{who} came in smiling at nothing. I notice these things. Old habit."],
@@ -268,7 +268,7 @@ const LAST := {
 		["wilhelm", "You helped {who} last night. Good hands. I noticed. I notice hands."],
 		["aria", "{you}, you helped {who} with their whole day yesterday? Could you help with mine? I'm joking. ...I've brought a list."],
 		["nero", "{you} helped {who} last night. On holiday. Laura's going to adopt you and I can't stop her."],
-		["delia", "{who} was miles ahead this morning. That was you, {you}. Thank you. Rosa would've hired you."],
+		["delia", "{who} was miles ahead this morning. That was you, {you}. Thank you. The hall would've hired you."],
 		["matilda", "You helped {who} with their work last night. On shore leave. Strange. Respect."],
 	],
 	"rest": [
@@ -281,7 +281,7 @@ const LAST := {
 	],
 	"declined": [
 		["wilhelm", "I hear you and {who} ended up with tea last night. Good tea is never second best."],
-		["delia", "Tea and talking with {who} last night? My favourite kind of evening. Mine just have more flour."],
+		["delia", "Tea and talking with {who} last night? My favourite kind of evening. Mine just have more humming."],
 		["laura", "Last night: {you}, {who}, one pot of tea. A lovely entry. I underlined it."],
 		["martin", "A quiet night with tea and {who}? The surest thing there is."],
 	],
@@ -295,7 +295,7 @@ const LAST := {
 		["martin", "Sure thing: {you} and {who} skip the morning swim. I'd bet my bell on it."],
 		["matilda", "I walked past cabin row last night. Retreated in good order. Nothing to report."],
 		["wilhelm", "I left two chamomiles outside a door this morning. They were gone by seven. No questions."],
-		["delia", "Two warm rolls went missing before breakfast. I'm not saying whose cabin. I'm saying they were warm."],
+		["delia", "Two cups went missing before breakfast. I'm not saying whose cabin. I'm saying I heard them clink."],
 		["aria", "Good morning, {who}! Good morning, {you}! I'm only saying good morning. Normally. Very normally."],
 		["charlotte", "The sign on that door last night was very clear. Very well made. I didn't set it on fire. I'm proud of me."],
 	],
@@ -310,7 +310,7 @@ const READY := [
 	["laura", "{who} has had a very good few days. Rested, happy, looked after. The log has noticed."],
 	["mara", "{who} is in SUCH a good mood! And keeps looking at you! I'm saying nothing! I said something."],
 	["martin", "Sure thing: {who} saves you a seat this evening. That's not odds. That's a fact."],
-	["delia", "{who} took an extra roll and put it by your plate, {you}. That isn't hunger. That's a hint."],
+	["delia", "{who} hung a chime by your chair, {you}. It's tuned to you. That isn't décor. That's a hint."],
 	["aria", "{who} looks wonderful this morning. I'm just welcoming the good mood. Officially."],
 	["wilhelm", "{who} seems well. Rested, warm, happy. When somebody looks like that, you could ask them something."],
 	["matilda", "{who} hasn't checked the gate once this morning. Only you. Make of that what you like."],
@@ -366,7 +366,7 @@ const CAUGHT := {
 	"wilhelm": ["It was a good evening. I'm a simple man.", "...More tea, anyone? Everyone? Please.", "I'd blush, but I'm too old for it. I'm blushing.", "Be kind, Nero. It was a good evening, and I'd like to keep it that way."],
 	"martin": ["Sure thing it was a good evening. I only bet on sure things.", "No comment, and bless you all.", "I'd tell you, but the odds of you behaving are low.", "A gentleman doesn't tell. A priest tells even less."],
 	"clem": ["One mark for the gossip. Two for the delivery.", "Tab's open, and it's none of your business. With love.", "I'll tell you a joke instead. No? Fine. It was a good evening.", "The board says: mind your own eggs."],
-	"delia": ["Eat your breakfast, all of you. It's warm and you're nosy.", "I'm not answering until everyone's had a roll.", "It was a good evening. There. Now butter something.", "Rosa raised me not to gossip at the table. Rosa gossiped at the table."],
+	"delia": ["Eat your breakfast, all of you. It's warm and you're nosy.", "I'm not answering until everyone's had a roll.", "It was a good evening. There. Now butter something.", "The hall taught me not to gossip in front of the forks. The forks gossip. You can hear them."],
 	"charlotte": ["I'm not going red. That's the flame. I'm practising.", "Everybody stop. I'm warming the barley and you're making it boil.", "It was nice. Small. On purpose. Moving on.", "Lucene, if that goes in a chapter, I want a better hat."],
 	"mara": ["It was so nice! Okay. Okay. I'm calm. It was SO nice.", "I'm not telling. I'm telling Nadir. In a letter. With drawings.", "Nobody punch anybody. I'm in a good mood.", "Gerald says no comment. I agree with Gerald."],
 }
@@ -376,8 +376,8 @@ const MORNING := {
 	"matilda": ["Noted. Moving on. Pass the eggs.", "Nothing to report. Eat your breakfast.", "I slept facing the door. Mostly."],
 	"wilhelm": ["...I'll make more tea.", "I slept very well, thank you for asking. Nobody asked. I'll make tea.", "Big man, small chair, red face. Pass the honey, please."],
 	"martin": ["Sure thing. That's all I'll say. Sure thing.", "I said a very short prayer this morning. It was mostly 'thank you'.", "Odds of me answering that: zero. Pass the toast."],
-	"clem": ["No comment. Tab's open. Eat your eggs.", "Innkeepers don't do comments on holiday.", "That mark's mine, actually. I'm keeping it."],
-	"delia": ["I was up at four anyway. I'm always up at four. ...I was up at four.", "Eat your roll. It's warm. Everything's warm. Stop looking at me.", "Rosa would say 'good for you'. Then she'd say 'wash your hands'. So."],
+	"clem": ["No comment. Tab's open. Eat your eggs.", "Nothing to report. Professionally. Eat your eggs.", "That mark's mine, actually. I'm keeping it."],
+	"delia": ["I was up at five anyway. I'm always up at five. ...I was up at five.", "Eat your roll. It's warm. Everything's warm. Stop looking at me.", "The hall would say 'let it ring'. Then it would say 'tune the kettle'. So."],
 	"charlotte": ["Nobody look at me or I'll set the toast on fire. On purpose.", "I'm fine. I'm warm. It's the normal amount of warm.", "Small. On purpose. That's all you're getting."],
 	"mara": ["Hi! Hi. Hello. I'm calm. I'm so calm. Who wants eggs?", "I sat very still last night. For a bit. ...Don't laugh!", "I'm writing to Nadir about the weather. Only the weather!"],
 }
@@ -388,7 +388,7 @@ const READY_REPLY := {
 	"wilhelm": ["I'll put the kettle on early tonight. In case. Only in case.", "...I'll leave the lamp on. If you like."],
 	"martin": ["I don't bet on maybes. Tonight isn't a maybe.", "Sure thing. If you'll have me."],
 	"clem": ["Stool's free this evening. Right side of the counter.", "Tab's open tonight. If you want it."],
-	"delia": ["I'm not baking tonight. Not even a half batch. Just so you know.", "Come by later. Wash your hands first. Warm water, not hot."],
+	"delia": ["I'm not tuning anything tonight. Not even the kettle. Just so you know.", "Come by the dock later. The chimes are in a good mood."],
 	"charlotte": ["I'm in a good mood. Don't jinx it. ...Come by later?", "My flame's very steady today. I'm telling you that for no reason."],
 	"mara": ["I can sit still tonight. I've been practising. For you. Shut up, Nero.", "Hi. Hello. Evening? This evening? You and me? Okay. Good."],
 }
@@ -407,7 +407,7 @@ const CLAIM := {
 	"wilhelm": ["I brought the honey. And a cushion. And, ah, a second cushion. Was that too much?", "Sit here. I've warmed the bench. Not on purpose. I'm just warm."],
 	"martin": ["I'd bet on this seat. Sure thing. Best view of the sea, and of me.", "I've blessed this chair. Twice. It's very holy now."],
 	"clem": ["The right side of the counter. Well, of the table. Sit.", "I've chalked your name on this seat. It doesn't come off. Sit."],
-	"delia": ["I brought you the end crust. Warm. You know what the end crust means.", "Sit here. I've buttered your roll. Both halves. That's serious."],
+	"delia": ["I've hung your chime on this chair. You know what that means.", "Sit here. I've buttered your roll. Both halves. That's serious."],
 	"charlotte": ["I warmed this seat. With a small flame. On purpose. Sit before it cools.", "Sit here. I'm not asking. Well. I'm asking. Sit?"],
 	"mara": ["Sit by me! I fixed this chair! It was fine, but I fixed it anyway!", "I saved you the seat! I sat on it so nobody would take it. It's warm. Sorry."],
 }
@@ -424,7 +424,7 @@ const CHOSEN := {
 	"wilhelm": ["Oh. Oh, good. Mind the second cushion.", "I'll pour your tea. I'm very happy. I'm pouring very carefully."],
 	"martin": ["Sure thing. I knew it. I didn't, but I hoped.", "Bless you. And your excellent taste."],
 	"clem": ["One mark for you. Best decision at this table all week.", "Sit. Tab's open. Breakfast's on me."],
-	"delia": ["Good. Eat the crust while it's warm. Stop smiling, eat.", "Here. I saved you the best roll. I only save it for one person."],
+	"delia": ["Good. Eat while it's warm. Stop smiling, eat.", "Here. I saved you the best roll. I only save it for one person."],
 	"charlotte": ["Oh. Good. Fine. I'm perfectly calm. Your barley's warm.", "You picked me. Nobody say anything or I'll toast the jam."],
 	"mara": ["YES! I mean. Yes. Good. I'm calm. Sit sit sit.", "Hi! You're here! I'm going to sit so still for you!"],
 }
@@ -434,8 +434,8 @@ const GRACIOUS := {
 	"matilda": ["Fine. Tactical withdrawal. I'll take the seat facing the gate, which was always the plan.", "Noted. I'll get you at dinner. I'm a patient woman."],
 	"wilhelm": ["That's all right. More cushion for me. ...I'll have both cushions.", "Good, good. Enjoy your breakfast. I'll be over there, being large and happy for you."],
 	"martin": ["Ah. Well. I never bet on breakfast. Sure thing I win lunch.", "Bless you both. I'll sit with Nero. Nero needs the blessing more."],
-	"clem": ["No mark for that. ...Fine. Half a mark. I'm a fair woman.", "Tab's still open. See you at the counter tonight, traitor. With love."],
-	"delia": ["That's all right. I'll eat the end crust myself. It's very good. You'll be sorry.", "Fine. More butter for me. Rosa always said: never fight over a roll, bake another."],
+	"clem": ["No mark for that. ...Fine. Half a mark. I'm a fair woman.", "Tab's still open. See you at the counter tonight, traitor. I've known worse traitors. With love."],
+	"delia": ["That's all right. I'll ring your chime myself. It's very pretty. You'll be sorry.", "Fine. More butter for me. The hall always says: never fight over a fork, tune another."],
 	"charlotte": ["That's fine. Completely fine. I'll warm Nero's tea instead. Very small. Very on purpose.", "Hmph. Good. I didn't want company. ...Save me the honey."],
 	"mara": ["That's okay! Gerald saved me a seat. Gerald always saves me a seat.", "Aww. Okay! I'll sit with Nero. I'll be so loud he has to wake up."],
 }

@@ -18,6 +18,9 @@ const GATE_OWN := 45             # each of their two own needs
 const NIGHT_HEARTS_GAIN := 3
 const STORY_NIGHTS := 10         # opportunities in a romance story before its ending
 
+## v1.6.1 (Delia and Clem from Sonnet canon): their own-need keys were renamed.
+const RENAMED := {"delia": {"batch": "forks", "table": "gardens"}, "clem": {"places": "job"}}
+
 const INTIMACY := {"key": "intimacy", "label": "Intimacy", "shared": true,
 	"blurb": "Nights together. It grows when you share one and fades a little when you don't."}
 
@@ -54,6 +57,11 @@ static func get_needs(save: Dictionary, id: String) -> Dictionary:
 	if not save.has("needs") or not (save.needs is Dictionary):
 		save["needs"] = {}
 	var nd: Dictionary = save.needs.get(id, {})
+	for old in RENAMED.get(id, {}):            # v1.6.1: older saves keep their values under the new keys
+		if nd.has(old):
+			if not nd.has(RENAMED[id][old]):
+				nd[RENAMED[id][old]] = nd[old]
+			nd.erase(old)
 	for n in defs(id):
 		if not nd.has(n.key):
 			nd[n.key] = START_INTIMACY if n.key == "intimacy" else START

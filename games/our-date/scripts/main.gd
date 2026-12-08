@@ -38,8 +38,8 @@ const MINI := {
 	"matilda": ["Hold Still", "Let Matilda teach you to pick a lock", preload("res://scripts/minigames/matilda.gd")],
 	"wilhelm": ["Two Cups", "Make chamomile with Wilhelm", preload("res://scripts/minigames/wilhelm.gd")],
 	"martin": ["Sure Things", "Play Martin at higher-or-lower (loser makes breakfast)", preload("res://scripts/minigames/martin.gd")],
-	"clem": ["Last Orders", "Pour the crew's drinks with Clem at the galley counter", preload("res://scripts/minigames/clem.gd")],
-	"delia": ["Over, Under, Breathe", "Plait the festival loaf with Delia before the ship wakes", preload("res://scripts/minigames/delia.gd")],
+	"clem": ["Last Orders", "Pour the crew's orders with Clem, and spot the one that's secretly a coded message", preload("res://scripts/minigames/clem.gd")],
+	"delia": ["Let It Ring", "Keep a tuning fork's note steady with Delia on the dock", preload("res://scripts/minigames/delia.gd")],
 	"charlotte": ["Small On Purpose", "Keep a small flame steady with Charlotte in the spell room", preload("res://scripts/minigames/charlotte.gd")],
 	"mara": ["Gerald's Rhythm", "Find the sandbag's swing with Mara on the training deck", preload("res://scripts/minigames/mara.gd")],
 }
@@ -50,14 +50,14 @@ const KEEPS := {
 	"matilda": ["a bent hairpin she swears is lucky", "a brass button from her old coat", "her second-best lockpick", "a boot lace tied in a bow", "a folded map with an X on your cabin", "her scarf, still warm", "a key to nothing in particular", "a pebble from the shore she skipped twice", "an Empire medal she's done with", "a note: 'Stay. That's an order.'"],
 	"wilhelm": ["a chamomile flower behind your ear", "a carved wooden bird", "a mended sleeve", "a tea tin with your name scratched on", "a smooth whetstone", "his spare gloves, far too big", "a third cup", "a pressed sprig from the galley pot", "a brass ring he made at the bench", "a note: 'Same time. Same kettle.'"],
 	"martin": ["the ribbon from his bell", "a playing card: the queen of hearts", "a candle stub, still warm", "a pocket psalter with a pressed flower", "a lucky coin he won't bet with", "his scarf, smelling of incense", "a bet slip that just says 'you'", "a cufflink he swears he'll come back for", "a chess piece: the king", "a note: 'Sure thing. Always.'"],
-	"clem": ["a stub of chalk, worn to a nub", "a chalk mark on the back of your hand", "a coaster from The Long Sit", "her ponytail ribbon", "one of her mum's knitted socks (she wants it back)", "a bar towel with a red stripe", "a little paper fox from Lantern Night", "a slate square with one mark on it", "a joke on a napkin, scored 'three'", "a note: 'Tab's open. Never settle it.'"],
-	"delia": ["the end crust, wrapped in a cloth", "a little wooden dough scraper with a backwards D", "a lamp bun with a sugar flame", "her wheat pin (she'll want it back by four)", "a recipe card: LESS SUGAR, crossed out: MORE", "a floury handprint on your sleeve", "a morning roll with a star pressed in", "a paper bag of Rosa's famous burnt ends", "a knot of plait dough, baked lopsided and loved", "a note: 'Over, under, breathe. Back by five.'"],
+	"clem": ["a stub of chalk, worn to a nub", "a chalk mark on the back of your hand", "a back-rooms coaster, the sun crossed out", "her ponytail ribbon", "a lost-property sock (she wants it back)", "a bar towel with a red stripe", "a specials list that spells your name", "a slate square with one mark on it", "a joke on a napkin, scored 'three'", "a note: 'Tab's open. Never settle it.'"],
+	"delia": ["a little brass fork tuned to the ship's hum", "a shell chime, tuned to your laugh", "a sprig of shore moss from her dock garden", "her baton (she'll want it back by five)", "the hall log's Tuesday page: LET IT BE TIRED", "a fork-shaped dent on your arm, fading", "a pressed flower from the Little Gardens", "a teacup that plays one note", "a wobbly fork, kept in the middle of the case", "a note: 'Strike, listen, let it ring. Back by six.'"],
 	"charlotte": ["a scorched page from the spell room", "a slip from her jar that just says 'you'", "a straw beret, slightly singed", "a normal-sized match in a paper sleeve", "her lemon soap (she doesn't use it)", "a pebble she skipped seven times", "a paper boat with a burnt corner", "a red ribbon from the bucket", "a glass lantern with a tiny flame inside", "a note: 'Small. On purpose. Stay.'"],
 	"mara": ["a hand-wrap with your name inside, in pen", "a tin ring from the ring toss", "half a lemon sweet, saved for you", "her hair ribbon", "a dented medal for 'most enthusiastic'", "a button off Gerald's old cover", "a paper boat from Lantern Night", "an orange from the dock, slightly bruised", "a napkin with a gym drawn on it", "a note: 'Loud for everyone. Still for you.'"],
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.6"
+const VERSION := "1.7"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")

@@ -1,7 +1,9 @@
 extends Control
-## CLEM - "Last Orders": pouring the crew's drinks with Clem at the galley counter.
+## CLEM - "Last Orders": pouring the crew's orders with Clem at the galley counter.
 ## Hold Space or the mouse to pour; let go when the drink reaches the chalk line. Over the rim is a spill.
 ## Clem calls each order and scores every pour on her chalkboard. Three nights take turns (play counter, local only).
+## The spy wink: each night one order is an old back-rooms code (CODED). Clem's call owns up to it, and once it's served
+## a little crossed-out sun appears beside it on the board. The masks are off: the code only ever means the drink now.
 
 signal finished(score: int)
 
@@ -33,7 +35,8 @@ const WIN_GOOD := 0.09
 const SPILL_AT := 1.04
 const SLIDE := 0.9                               # seconds the served glass slides away
 
-# Three nights. Each order: [who, what, target fill 0..1, Clem's call]
+# Three nights. Each order: [who, what, target fill 0..1, Clem's call]. CODED[n] = the order that is an old code.
+const CODED := [3, 6, 4]
 const VARIANTS := [
 	{"name": "A Quiet Night", "sub": "pour the crew's drinks with %s at the galley counter", "speed": 0.30,
 	 "intro": "Six orders. Hold to pour, let go on the chalk line. Spill on my counter and you're on the board.",
@@ -41,7 +44,7 @@ const VARIANTS := [
 		["Wilhelm", "a half of barley", 0.5, "Wilhelm says 'just a small one'. He means it. Half, to the line."],
 		["Mara", "a full pint", 0.88, "Mara wants it full. Mara always wants it full."],
 		["Charlotte", "a short lemonade", 0.4, "Charlotte. Lemonade. She'll say it's for a friend. It isn't."],
-		["Martin", "three-quarters, exactly", 0.75, "Martin's having three-quarters, and he will check."],
+		["Martin", "three-quarters, no ice", 0.75, "No ice. ...In the back rooms that meant 'the stairs are watched'. Today it means Martin doesn't like ice. I checked."],
 		["Laura", "a coffee, black", 0.66, "Laura wants coffee. Bad coffee. Her favourite kind."],
 		["{name}", "one for you", 0.8, "And one for you. On the house. Minus the tax."]]},
 	{"name": "The Rush", "sub": "the whole crew at once, and %s keeping score", "speed": 0.44,
@@ -53,7 +56,7 @@ const VARIANTS := [
 		["Wilhelm", "chamomile, a small one", 0.45, "Wilhelm again. He's making tea for someone else. It's always for someone else."],
 		["Mara", "a full pint", 0.88, "Mara. Full. She's watching. Pour like she's watching."],
 		["Charlotte", "a lemonade", 0.6, "Charlotte. Lemonade. Still 'for a friend'."],
-		["Laura", "a coffee", 0.7, "Laura's back for another. Laura's always back for another."],
+		["Laura", "coffee, stirred twice", 0.7, "Stirred twice. That was code for 'all clear', once. Laura knows. Laura's frowning. Laura just likes it stirred."],
 		["{name}", "one for you", 0.8, "Last one's yours. You've earned it. I'll have half."]]},
 	{"name": "Crew Specials", "sub": "everyone wants it their own way, and %s knows every way", "speed": 0.34,
 	 "intro": "Specials night. Everyone's got their own line. I know all of them. Now you will too.",
@@ -62,18 +65,18 @@ const VARIANTS := [
 		["Matilda", "one finger", 0.2, "Matilda. One finger, back to the wall, eye on the door."],
 		["Wilhelm", "to the brim", 0.96, "Wilhelm wants it to the brim. Steady. He'd be so sorry if you spilt it."],
 		["Aria", "half and a bit", 0.58, "Aria: half and a bit. The bit matters. She'll explain the bit."],
-		["Captain Nero", "a small one, he's on duty", 0.35, "The Captain. Small one, he's on duty. He's always on duty."],
+		["Captain Nero", "a small one, for the band", 0.35, "'For the band.' That used to mean 'report at closing'. Now it means the Captain's on duty and wants a small one. Small, then."],
 		["{name}", "the house special", 0.7, "And the house special. For you. It's barley. It's always barley."]]},
 ]
 
 const PERFECT_LINES := [
 	"Right on the line! One mark. Two, actually. Show-off.",
-	"Look at that. Mum would've hired you on the spot.",
+	"Look at that. The back rooms would've hired you on the spot.",
 	"Perfect pour. I'm writing it down. In chalk. Permanently.",
 	"That's a pour. That's a proper pour. Don't let it go to your head.",
 ]
 const GOOD_LINES := [
-	"Near enough. I'd serve it. Hedda wouldn't.",
+	"Near enough. I'd serve it. The cellist wouldn't.",
 	"A touch off. Nobody'll notice. I noticed.",
 	"That'll do. One mark. A small one.",
 ]
@@ -93,7 +96,7 @@ const SPILL_LINES := [
 ]
 const STREAK_LINES := [
 	"Three in a row! Are you sure you've never worked a bar?",
-	"Look at you. If you ever get tired of the stars, there's a stool at the Long Sit with your name on it.",
+	"Look at you. If you ever get tired of the stars, there's a stool two flights down in Sonnet with your name on it.",
 ]
 
 var state := "title"            # title, play, results
@@ -278,7 +281,7 @@ func _build_title() -> void:
 	title_panel.add_child(v)
 	v.add_child(_label("Last Orders", font_title, 52, C_GOLD))
 	v.add_child(_label("Tonight: %s, %d orders" % [VARIANTS[variant]["name"], orders.size()], font_hand, 28, C_SOFT))
-	v.add_child(_label("Hold Space or the mouse to pour. Let go when it reaches the chalk line.\nOver the rim is a spill.", font_body, 20, C_PAPER))
+	v.add_child(_label("Hold Space or the mouse to pour. Let go when it reaches the chalk line.\nOver the rim is a spill. One order tonight is an old code. Watch for it.", font_body, 20, C_PAPER))
 	v.add_child(_label("(A different night at the counter each time you play.)", font_body, 15, Color(C_SOFT, 0.8)))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -559,6 +562,8 @@ func _draw_stage() -> void:
 			for m in marks[i]:
 				var mx := board.position.x + 140 + m * 12.0
 				stage.draw_line(Vector2(mx, y - 6), Vector2(mx + 3, y + 8), C_CHALK, 2.5)
+			if variant < CODED.size() and i == int(CODED[variant]):
+				_crossed_sun(Vector2(board.position.x + 190, y))
 		elif i == cur and state == "play":
 			stage.draw_string(fh, Vector2(board.position.x + 140, y + 6), "<", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C_GOLD)
 	if state == "play" and streak >= 2:
@@ -616,9 +621,9 @@ func _show_results() -> void:
 	var words := ["Quiet night", "Steady hands", "Good pours", "A full board"]
 	var closers := [
 		"You're on the board for the spills. That still counts. Everything counts on the board.",
-		"Not bad. Hedda would say 'adequate'. From Hedda, that's a medal.",
-		"Good pours. I'd let you behind my bar. I'd let you behind my actual bar, at home. That's big.",
-		"A full board! Look at it. Mum's on forty-one. You're catching her up.",
+		"Not bad. Laura would say 'adequate'. From Laura, that's a medal.",
+		"Good pours. I'd let you behind my bar. My actual bar, one day, the one with the little sign. That's big.",
+		"A full board! Look at it. And you read my old code without a key. I'm not worried. I'm a bit worried.",
 	]
 	_set_mood("bright" if s >= 2 else "neutral", 0.0)
 	results_panel = PanelContainer.new()
@@ -660,3 +665,12 @@ func _finish(s: int) -> void:
 	done_emitted = true
 	finished.emit(s)
 	queue_free()
+
+
+## The old Constellation sun, chalked small and crossed out: the coded order, owned up to.
+func _crossed_sun(c: Vector2) -> void:
+	stage.draw_arc(c, 5.0, 0, TAU, 14, C_CHALK, 1.5, true)
+	for k in 8:
+		var a := k * TAU / 8.0
+		stage.draw_line(c + Vector2(cos(a), sin(a)) * 7.0, c + Vector2(cos(a), sin(a)) * 10.0, Color(C_CHALK, 0.8), 1.2)
+	stage.draw_line(c + Vector2(-11, 9), c + Vector2(11, -9), C_ROSE, 2.0)

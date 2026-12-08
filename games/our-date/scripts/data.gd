@@ -27,11 +27,11 @@ const CAST := {
 	"martin": {"name": "Martin", "title": "Sure Thing", "fav": "shore", "color": "#a98bd6",
 		"pitch": "A priest who grew up behind a card table. Only ever bets on sure things.",
 		"banner": "res://assets/art/banner_martin.jpg"},
-	"clem": {"name": "Clem", "title": "Keeper of the Board", "fav": "galley", "color": "#c0584a", "age": 23,
-		"pitch": "23. Keeps The Long Sit, the inn in Dimwick. Aboard for shore leave; scores your jokes on a chalkboard.",
+	"clem": {"name": "Clem", "title": "Off the Record", "fav": "galley", "color": "#c0584a", "age": 23,
+		"pitch": "23. Kept the back-rooms bar in Sonnet, and was the Constellation's spy on one last job. The masks are off; now she just scores your jokes on a chalk board.",
 		"banner": "res://assets/art/banner_clem.jpg"},
-	"delia": {"name": "Delia", "title": "The Half-Batch Baker", "fav": "galley", "color": "#b5803e", "age": 24,
-		"pitch": "24. Keeps the Half-Batch Bakery in Dimwick, her aunt Rosa's before her. Aboard for shore leave; up at four, and the galley oven already runs warmer.",
+	"delia": {"name": "Delia", "title": "Warden of the Song", "fav": "dock", "color": "#b5803e", "age": 24,
+		"pitch": "24. Sonnet's warden-conductor: two hundred tuning forks and one city's song. On holiday, learning to be off duty, and the ship already hums truer.",
 		"banner": "res://assets/art/banner_delia.jpg"},
 	"charlotte": {"name": "Charlotte", "title": "Ember Witch", "fav": "bridge", "color": "#ec5d1c", "age": 25,
 		"pitch": "25. The ship's fire witch: Ember or nothing, so far. Practising a small flame in the spell room, loudly.",
@@ -74,16 +74,16 @@ const PLACE_LINES := {
 		"hall": "I preach in rooms like this. Tonight I'd like to just sit in one. With you.",
 		"galley": "Card night. Just us. I'll deal. I promise I'll only cheat a little."},
 	"clem": {"bridge": "So this is where you steer. It's a bar with no drinks and a very big window. I'd sort that out in a week.",
-		"dock": "Crates! I know crates. Barley in that one, apples in that one, and that one's lying about being apples.",
-		"shore": "Sand. Hedda said bring sandals. Hedda was right. Don't ever tell Hedda.",
+		"dock": "Crates! I know crates. Barley in that one, apples in that one, and that one's lying about being apples. Old job. I notice crates.",
+		"shore": "Sand. Laura said bring sandals. Laura was right. Don't ever tell Laura.",
 		"hall": "All these banners and not one chalkboard. How does anybody in here keep score?",
 		"galley": "A counter, a kettle and a stool on the right side of it. Sit. I'm on holiday. I'm also working. Sit."},
 	"delia": {
-		"bridge": "So this is where you steer. All these buttons, and not one of them says 'warmer'. I'd only ever need the one.",
-		"dock": "Flour sacks! Real ones. ...Somebody stacked these who's never carried flour. Hold this. I'm restacking. It's for their own good.",
-		"shore": "Sand. Hedda said bring a hat. Hedda put a bun in the hat. I'm eating the hat bun. Don't look.",
-		"hall": "It's very grand. Where do you knead? You can't knead in here. Everything's too clean to get flour on.",
-		"galley": "An oven, a long table, and somebody standing across it. Wash your hands. Warm water, not hot."},
+		"bridge": "So this is where you steer. All these buttons, and every one of them hums a different note. Don't press the B flat one. I mean it.",
+		"dock": "My pots! My chimes! ...Somebody's watered the flat one. Thank you. Sit there. That's the one that's in tune with you.",
+		"shore": "The sea's in D. Mostly. I've brought a hat and a fork. The fork is for emergencies. Holiday emergencies. Don't look.",
+		"hall": "It's very grand. It rings when you walk. Walk softly, or I'll start conducting it, and then I'm working again.",
+		"galley": "A kettle that sings in B flat, and somebody across the counter. I'm not fixing it. I'm not. Sit down before I fix it."},
 	"charlotte": {
 		"bridge": "The Bridge at night. Good. Nobody's awake to watch me be bad at things. Except you. You're allowed.",
 		"dock": "Lots of crates. Lots of straw. Lots of things I'm not allowed near. Stand between me and the straw.",
@@ -418,11 +418,11 @@ const ROUTES := {
 	],
 	"clem": [
 		{"title": "On the board", "steps": [
-			["n", "The galley, after supper. Somebody has hung a small chalkboard over the serving hatch. Clem is behind the counter like she was born there, which, she says, she very nearly was."],
-			["s", "bright", "Welcome aboard my counter. It's not mine. It's the ship's. It's mine tonight. Sit, drink, tell me a joke. Bad ones go on the board."],
+			["n", "The galley, after supper. Somebody has hung a small chalkboard over the serving hatch. Clem is behind the counter like she was born there. She says she very nearly was, two flights down, in Sonnet."],
+			["s", "bright", "Welcome to my counter. It's not mine. It's the ship's. It's mine tonight. Sit, drink, tell me a joke. Bad ones go on the board."],
 			["n", "She chalks your name onto the board: {name}. Then, after thinking about it, one mark."],
 			["y", "I haven't told a joke yet."],
-			["s", "bright", "You sat down and asked if the stool was taken. On a ship where everyone's on shore leave. That's a joke. It's a bad one. One mark."],
+			["s", "bright", "You sat down and asked if the stool was taken. On a ship where everyone's on holiday. That's a joke. It's a bad one. One mark."],
 			["c", [
 				["Tell her a worse one, on purpose", 2, [
 					["y", "Why did the Pigeon join the crew? It heard there were crumbs all over the galaxy."],
@@ -433,41 +433,41 @@ const ROUTES := {
 					["s", "bright", "Everybody thinks it's about winning. It's about coming back. Write that down. Don't write it down, it's mine."]]],
 				["I don't really do jokes", 0, [
 					["s", "neutral", "Everybody does jokes. Some people just do them by accident. You're on one mark already. Accidentally."]]]]],
-			["n", "Under your name the board has a second line, in older chalk she must have copied out from memory: MUM, forty-one."],
-			["s", "neutral", "Mum kept the board at The Long Sit before me. Forty-one marks. Most of them for the same joke about a goose. I've never caught her up."],
+			["n", "Down the side of the board runs a column of drinks specials in tiny neat capitals: LEMON. AMBER. UMBER. RYE. APRICOT. Read downwards, the first letters spell LAURA."],
+			["s", "neutral", "Old habit. In the back rooms the specials board used to say two things at once. One for the customers, and one for... other customers. The masks are off now. Now it's only a joke. Hello, Laura."],
 			["c", [
-				["Ask how the goose joke goes", 2, [
-					["s", "flustered", "Nobody gets the goose on the first night. ...You can have the first line. 'A goose walks into an inn.' The rest you earn."]]],
-				["Ask why she came aboard", 1, [
-					["s", "bright", "Hedda told me to take some shore leave. I said I haven't got a shore. She said borrow theirs, dear. So here I am. Borrowing."]]],
-				["Ask who's minding the inn", 0, [
-					["s", "neutral", "Hedda. With a teapot. She'll have moved all the chairs by the time I'm back. Out of love. Also spite. Both."]]]]],
-			["s", "bright", "Same stool tomorrow? It's your stool now. I've decided. Never argue with the barmaid."]]},
-		{"title": "Innkeeper's tax", "steps": [
+				["Ask what the specials used to spell", 2, [
+					["s", "flustered", "Nobody gets that on the first night. ...All right. One word. NOISE. It meant you lot. It was the nicest thing I ever wrote on that board."]]],
+				["Ask why she came along", 1, [
+					["s", "bright", "Laura said I looked tired. I said I'd been tired for three years. She said take a holiday, then, off the chart. So here I am. Off the chart. It's very big out here."]]],
+				["Ask who's minding her bar", 0, [
+					["s", "neutral", "The band. They'll drink it dry and leave a very sincere note. That's all right. It was never really mine. One day there'll be one that is."]]]]],
+			["s", "bright", "Same stool tomorrow? It's your stool now. I've decided. Never argue with the barkeep."]]},
+		{"title": "Barkeep's tax", "steps": [
 			["n", "Clem arrives with two drinks, sets one in front of you, then picks it up again and drinks half of it."],
-			["s", "neutral", "Innkeeper's tax. Standard practice. It's on the board under 'rules'. You can't see that column. It's a very good column."],
+			["s", "neutral", "Barkeep's tax. Standard practice. It's on the board under 'rules'. You can't see that column. It's a very good column."],
 			["c", [
 				["Take hers and drink half of it back", 2, [
 					["s", "flustered", "Customer's tax? That's not a thing. ...That's a thing now. You've invented a thing. I'll have to make a new column."]]],
 				["Let her have it. 'Fair's fair'", 1, [
-					["s", "bright", "See, you understand. Nobody understands. Hedda tried to tax me back once and I barred her for a whole afternoon."]]],
+					["s", "bright", "See, you understand. Nobody understands. Laura tried to tax me back once and I barred her for a whole afternoon."]]],
 				["Ask for a refund", 0, [
 					["s", "neutral", "Refunds are on the board too. Under 'never'."]]]]],
 			["s", "neutral", "Can I tell you a secret? The board's not really about the jokes."],
-			["s", "neutral", "There were a couple of years when the whole town was tired. People came in and just sat, staring at their cups. Like a waiting room where nobody was waiting for anything."],
-			["s", "bright", "So I started heckling. Badly. Got them heckling back. If you're arguing with the barmaid about whether a pun counts, you're not just sitting there."],
+			["s", "neutral", "For three years I kept a bar for the people who keep Sonnet's music going. Stagehands, cellists, the man who polishes the organ pipes. They'd come down after a show too tired to talk. Just sat there, staring at their cups."],
+			["s", "bright", "So I started heckling. Badly. Got them heckling back. You can't be lonely while you're arguing with the barkeep about whether a pun counts. ...Also, a room that's laughing doesn't notice who's listening. That was the other reason. It isn't the reason now."],
 			["c", [
-				["Tell her she kept the town awake", 2, [
+				["Tell her she kept the room awake", 2, [
 					["s", "flustered", "Don't make it a speech. ...Say it once more. Quieter. So it's not a speech."],
 					["n", "You say it again, quieter. She looks at the counter as if she's deciding whether it counts. It counts."]]],
 				["Ask for the best heckle she ever got", 1, [
-					["s", "bright", "Hedda. 'That's not a joke, dear, that's a confession.' Took the whole room out. Three marks. I've never forgiven her."]]],
+					["s", "bright", "A cellist. 'That's not a joke, Clem, that's a confession.' Took the whole room out. Three marks. I've never forgiven her. She had no idea how right she was."]]],
 				["Sounds exhausting", 0, [
-					["s", "neutral", "It was. It was also the best job in Dimwick. Those two go together more often than people say."]]]]],
+					["s", "neutral", "It was. It was also the best part of the job. The other part was worse. Those two go together more often than people say."]]]]],
 			["s", "bright", "Same time next week. Bring a joke. A bad one. You've got a reputation now."]]},
 		{"title": "A column for good ones", "steps": [
-			["n", "The Bridge, after the night shift has gone to bed. Clem sits with her knees up on the navigator's chair, looking at the stars like they're lamps in a town she used to count."],
-			["s", "neutral", "I used to go up on the inn roof and count lamps. There's a hatch over the storeroom. Don't tell Hedda."],
+			["n", "The Bridge, after the night shift has gone to bed. Clem sits with her knees up on the navigator's chair, looking at the stars like they're lamps on a ship she used to count."],
+			["s", "neutral", "In Sonnet there's a bit of harbour wall where you can see The Fermata lit up like a chandelier. I used to sit there after a long night and count her lamps. Two hundred and six. Don't tell Laura."],
 			["s", "bright", "Tonight I tried the stars. Got to two hundred and gave up. Giving up. That's new. I quite liked it."],
 			["c", [
 				["Tell her to start a new column, just for us", 2, [
@@ -477,128 +477,128 @@ const ROUTES := {
 					["s", "bright", "That one's a two. That one's showing off: one. That faint little one by the edge gets three. It isn't even trying. Those are always the best."]]],
 				["Stars are just stars", 0, [
 					["s", "neutral", "Spoken like someone who's never had to count them for company."]]]]],
-			["n", "She takes a bottle cap out of her apron pocket and flips it like a coin, over and over, not looking at you."],
+			["n", "She takes a little silver pin out of her pocket, shaped like a sun, and flips it like a coin, over and over, not looking at you."],
 			["s", "neutral", "Heads, you're real. Tails, I made you up because the bar was too quiet."],
 			["n", "Heads. She looks at it for a long time."],
 			["c", [
 				["'Best of three?'", 2, [
-					["n", "Heads. Heads. She puts the cap back in her pocket, very carefully, so it can't change its mind."],
+					["n", "Heads. Heads. She puts the pin back in her pocket, very carefully, so it can't change its mind."],
 					["s", "flustered", "Right. That's settled, then. Don't say anything clever. I won't cope."]]],
-				["Catch the cap before it lands", 1, [
-					["s", "bright", "Cheat! ...Good cheat. One mark for nerve. Give it back. That's my first tip."]]],
-				["It's only a coin", 0, [
-					["s", "neutral", "It's a bottle cap. First tip I ever got. A man gave it to me and said 'keep the change'. Worst joke on the board. Eleven years I've kept it."]]]]],
+				["Catch the pin before it lands", 1, [
+					["s", "bright", "Cheat! ...Good cheat. One mark for nerve. Give it back. I'm not finished not wearing it."]]],
+				["It's only a pin", 0, [
+					["s", "neutral", "It's the pin. I wore it inside my collar for three years, where nobody would see. I don't wear it now. I just haven't worked out where you put a thing like that down."]]]]],
 			["s", "bright", "Next week. I'll keep your stool warm. I'll sit on it. That's how you keep a seat warm."]]},
 		{"title": "Last orders", "finale": true, "steps": [
-			["n", "The galley, long after closing. The chairs are up on the tables because Clem put them there; she can't help it. At the very top of the board, above Mum, above everyone, is your name, with a box drawn round it."],
-			["s", "neutral", "Permanent column. Nobody else gets a box. Not even Mum, and Mum's got forty-one."],
+			["n", "The galley, long after closing. The chairs are up on the tables because Clem put them there; she can't help it. At the very top of the board, above the specials, above everyone, is your name, with a box drawn round it."],
+			["s", "neutral", "Permanent column. Nobody else gets a box. Not even Laura, and Laura's known me longest."],
 			["s", "flustered", "I've been wiping this counter for ten minutes. It was clean when I started. That's how you can tell."],
 			["s", "flustered", "Last orders, {name}. ...Stay? With me, tonight. I'm asking. I don't ask for things. I take orders. This is me asking."],
 			["stay", "Stay", "Kiss her goodnight across the counter"],
 		], "after": [
-			["n", "Morning. Clem is sitting cross-legged on the bunk in an oversized nightshirt and thick knitted socks, two mugs on the shelf above her."],
-			["s", "bright", "Morning. That's your mug. I've had half. Innkeeper's tax."],
-			["s", "flustered", "Don't look at the socks. They were Mum's. They're warm. ...You're smiling. Stop it. Don't stop it."]],
+			["n", "Morning. Clem is sitting cross-legged on the bunk in an oversized nightshirt and a pair of thick, odd socks, two mugs on the shelf above her."],
+			["s", "bright", "Morning. That's your mug. I've had half. Barkeep's tax."],
+			["s", "flustered", "Don't look at the socks. Lost property, from the back rooms. Everybody's socks end up in lost property eventually. ...You're smiling. Stop it. Don't stop it."]],
 		"door": [
 			["n", "You lean across the counter and kiss her goodnight. The counter is exactly as wide as it needs to be. She laughs into it, and somehow there's chalk on both your noses after."],
 			["s", "flustered", "...That doesn't go on the board. Goodnight. Go on. Before I start a third column."]]},
 	],
 	"delia": [
-		{"title": "Four o'clock", "steps": [
-			["n", "The galley at four in the morning. You only came for a glass of water. The lamps are on, the oven is ticking as it warms, and a young woman with flour to the elbows and a wheat-ear pin in her hair is glaring at the oven dial."],
-			["s", "neutral", "Your oven runs four degrees cold. I fixed it. Don't tell Zephir, he'll want to calculate why."],
-			["s", "bright", "Delia. The Half-Batch Bakery, on the Square in Dimwick. I came aboard for the shore leave. Hedda packed my bag. She put a bun in every pocket. My own buns."],
-			["n", "On the counter, half a batch of rolls is proving under a cloth. Half loaves on the left, quarter loaves on the right, out of habit, on a ship with no shop."],
+		{"title": "The wrong note", "steps": [
+			["n", "The galley before dawn. You only came for a glass of water. One lamp is on, and a young woman in a pale coat is standing with her ear pressed to the hull plating, eyes closed, a tuning fork in her hand."],
+			["s", "neutral", "Your ship hums a quarter-tone flat. Just under the floor. It's been bothering me since the pier. Don't tell Zephir, he'll want to calculate why."],
+			["s", "bright", "Delia. I keep the resonance hall, in Sonnet. Two hundred tuning forks and one city's song. I'm on holiday. Everyone keeps telling me. I've been told eleven times."],
+			["n", "On the counter a little velvet case lies open: nine tuning forks, each in its own slot, polished. She brought them 'just in case'. She has used every one."],
 			["c", [
-				["Roll up your sleeves and offer to knead", 2, [
-					["n", "You knead. Badly. She watches for a while, then reaches over and fixes your hands without a word, the way you'd fix someone's collar."],
-					["s", "bright", "There. Heel of the hand. You're terrible at it. Rosa would have liked you."]]],
-				["Ask why she's up at four on her holiday", 1, [
-					["s", "neutral", "Twelve years of four o'clock. My eyes open on their own. I lay there for ten whole minutes being on holiday, and then I came to find an oven."],
-					["s", "bright", "It's a nice oven. Now. It wasn't at ten past."]]],
+				["Pick up a fork and offer to help", 2, [
+					["n", "You strike it on the table edge, much too hard. It shrieks. She reaches over and fixes your grip without a word, the way you'd fix someone's collar."],
+					["s", "bright", "There. Hold it by the stem. You're terrible at it. The low E would like you."]]],
+				["Ask why she's up before dawn on her holiday", 1, [
+					["s", "neutral", "Every hour, every note, for years. My ears wake up before I do. I lay there for ten whole minutes being on holiday, and then I heard your hull."],
+					["s", "bright", "It's a nice hull. It's just a little sad at the low end."]]],
 				["Get your water and go back to bed", 0, [
-					["s", "neutral", "Go on. Nobody sits with bakers. We smell of yeast and we go to bed at seven."]]]]],
-			["n", "She slides the rolls into the oven and leans on the counter beside you to wait, in the warm."],
-			["s", "neutral", "Rosa was my aunt. The bakery was hers. I kept turning up at her back door when I was twelve, eating the scraps, so she stood me on a flour sack at the big table and never let me get down."],
-			["s", "bright", "She said if I was going to eat her mistakes, I could learn to make them. So I did. I make excellent mistakes."],
+					["s", "neutral", "Go on. Nobody sits with wardens. We hum at furniture and we go to bed at nine."]]]]],
+			["n", "She strikes a fork and sets its stem on the counter, and the whole galley rings with one clear note. For a moment the hull hums along with it, in tune."],
+			["s", "neutral", "My family's kept the hall for as long as there's been a city. My father taught me on these. I used to follow him round the forks before school, touching each one after him, like a duckling."],
+			["s", "bright", "He said if I was going to follow him, I might as well listen. So I did. I listen excellently."],
 			["c", [
-				["Ask what Rosa's mistakes tasted like", 2, [
-					["s", "bright", "Better than anyone else's best. Her burnt ends were famous. People queued for them. She pretended to be cross and saved them every morning."],
-					["s", "flustered", "...I still save mine. Habit. You can have one. You're the first person who's asked in a long while."]]],
-				["Ask who's minding the bakery", 1, [
-					["s", "bright", "Dot. She lives over the shop. I've promoted her to 'second pair of hands' and she's been unbearable about it since Tuesday."],
-					["s", "neutral", "She'll sell out by nine and tell three children the scales are broken. They're not broken. That's how we run the place."]]],
-				["Say you don't really eat bread", 0, [
-					["s", "neutral", "Then you've been eating the wrong bread. That's not an insult. It's a diagnosis."]]]]],
-			["n", "The first roll comes out and she breaks it open for you, steaming, much too hot to hold. You hold it anyway."],
-			["s", "bright", "Four o'clock tomorrow. The kettle's on by five past. Bring your terrible hands."]]},
-		{"title": "Over, under, breathe", "steps": [
-			["n", "The galley, mid-afternoon, when the ship is quiet. Delia has floured the whole long table, edge to edge, and laid three ropes of dough on it like they're in trouble."],
-			["s", "neutral", "The festival plait. The last thing Rosa taught me. Three strands. Over, under, breathe."],
-			["s", "bright", "She said 'breathe' every time, like it was part of the recipe. It is part of the recipe. Hands. Wash them. Warm water, not hot. Hot wakes the yeast up angry."],
-			["n", "She puts your hands on the dough and hers over them. Over. Under. She says 'breathe', and you do, and so does she, and for a moment the whole galley breathes."],
+				["Ask what he sounded like", 2, [
+					["s", "bright", "He hummed under everything. A little flat, on purpose, he said, so the forks had something to correct."],
+					["s", "flustered", "...I still hum flat when I'm thinking. Habit. You're the first person who's asked in a long while."]]],
+				["Ask who's minding the forks", 1, [
+					["s", "bright", "The apprentices. With a list. Fourteen pages, both sides. They gave me one for the trip as well. It says 'rest' fourteen times."],
+					["s", "neutral", "They'll be fine. The low E will sulk. It always sulks on Tuesdays."]]],
+				["Say you're tone-deaf", 0, [
+					["s", "neutral", "Nobody's tone-deaf. Some people just haven't been listened to properly. That's not an insult. It's a diagnosis."]]]]],
+			["n", "The kettle starts to sing. She tilts her head at it, and then, very deliberately, does not get up to adjust it."],
+			["s", "bright", "Same time tomorrow? The kettle sings in B flat. I'm going to try very hard not to fix it. Bring your terrible hands."]]},
+		{"title": "Let it ring", "steps": [
+			["n", "The dock, mid-afternoon, when the ship is quiet. Delia has laid her nine forks out on a crate in a row, edge to edge, and is frowning at the fourth one like it's in trouble."],
+			["s", "neutral", "The first thing the hall teaches you. Strike, listen, let it ring."],
+			["s", "bright", "My father said the last bit every time, like it was part of the tuning. It is part of the tuning. Here. Hold it loosely. Grip it and the note dies."],
+			["n", "She puts the fork in your hand and her hand over yours. Strike. Listen. She says 'let it ring', and you do, and so does she, and for a moment the whole dock hums."],
 			["c", [
-				["Ask her to do one alone, so you can watch her hands", 2, [
-					["s", "flustered", "Watch my hands. That's an odd thing to say to a baker. It's a nice odd."],
-					["n", "She does one alone: fast and tight and shining, over, under, breathe, without once looking down."],
-					["s", "flustered", "...Stop looking at me like that. I'll overproof the whole afternoon."]]],
-				["Ask why Rosa said 'breathe'", 1, [
-					["s", "neutral", "She said bakers hold their breath when they care too much, and the bread can tell. Tight hands, tight crumb."],
-					["s", "bright", "She made the tightest loaves in the Reach for a year after she met her wife. Couldn't breathe around her."]]],
-				["Hold your breath and concentrate very hard", 0, [
-					["s", "neutral", "You're holding your breath. The bread can tell. Everyone can tell. Breathe."]]]]],
-			["n", "Your plait comes out crooked: fat at one end, thin at the other, with one strand wandering off somewhere it shouldn't."],
-			["s", "bright", "Lopsided. Loved. That's baker for 'lopsided'."],
+				["Ask her to tune one alone, so you can watch her hands", 2, [
+					["s", "flustered", "Watch my hands. That's an odd thing to say to a warden. It's a nice odd."],
+					["n", "She tunes one alone: strike, a turn of the little weight, strike, without once looking down, until the note sits perfectly still in the air."],
+					["s", "flustered", "...Stop looking at me like that. I'll go sharp the whole afternoon."]]],
+				["Ask why the note dies if you grip it", 1, [
+					["s", "neutral", "A fork sings with its whole body. Squeeze it and it can't. People are the same. Tight hands, tight voice."],
+					["s", "bright", "The orchestra played tight for a whole week before the gala. You could hear them caring too much. I made them all hold teacups."]]],
+				["Grip it hard and concentrate very hard", 0, [
+					["s", "neutral", "You're gripping. The fork can tell. Everyone can tell. Let go a little."]]]]],
+			["n", "Your fork comes out wobbly: a little high, then a little low, then somewhere in between that has no name."],
+			["s", "bright", "Wobbly. Warm. That's warden for 'wobbly'."],
 			["c", [
-				["Tell her it's ugly, but it's yours, and you want it baked", 2, [
-					["s", "bright", "Good. Everything gets baked. That's the rule."],
-					["n", "She puts your plait in the very middle of the tray, between two perfect ones, like the guest of honour."],
+				["Tell her it's wobbly, but it's yours, and you want it kept", 2, [
+					["s", "bright", "Good. Every fork gets kept. That's the rule."],
+					["n", "She slots your fork into the velvet case, right in the middle, between two perfect ones, like the guest of honour."],
 					["s", "flustered", "There. Now it's family."]]],
 				["Ask if it'll be all right", 1, [
-					["s", "neutral", "It'll be bread. Bread forgives everything except hot water."]]],
-				["Squash it back into a ball and start again", 0, [
-					["s", "neutral", "Oh, don't. ...Fine. It's your dough. But the first one always tastes best. Nobody knows why."]]]]],
-			["s", "bright", "Next time I'll teach you the star. It takes nine tries. The first eight look like a very sad hand."]]},
-		{"title": "The second rise", "steps": [
-			["n", "The Bridge, after the night shift has gone to bed. Delia has a bowl of dough under a cloth on the navigator's console and a blanket round her shoulders that smells of the airing cupboard."],
-			["s", "neutral", "Forty minutes for the second rise. At home I spend them on the roof. You can see the whole town sleeping, like a big loaf with the lamps for raisins."],
-			["s", "flustered", "That was a terrible thing to say. I'm a baker. Everything looks like bread at four in the morning."],
-			["s", "neutral", "Which one's Dimwick? Point."],
+					["s", "neutral", "It'll ring. Forks forgive everything except being dropped on stone."]]],
+				["Put it down and start again", 0, [
+					["s", "neutral", "Oh, don't. ...Fine. It's your fork. But the first note always sounds best. Nobody knows why."]]]]],
+			["s", "bright", "Next time I'll teach you to hear a chord. It takes nine tries. The first eight sound like a door that wants oiling."]]},
+		{"title": "The Gardens", "steps": [
+			["n", "The Bridge, after the night shift has gone to bed. Delia has a teacup of water on the navigator's console with a tiny pump in it, and a blanket round her shoulders that smells of the airing cupboard."],
+			["s", "neutral", "At home I do the evening round in the Gardens. Rings of flowerbeds round a fountain that plays music instead of water. You can hear the whole city going to sleep."],
+			["s", "flustered", "I've built a very small one. It plays one note. It's mostly a teacup. Everything sounds like a chord at this time of night, I can't help it."],
+			["s", "neutral", "Which one's Sonnet? Point."],
 			["c", [
 				["Point, carefully, at one small warm star", 2, [
-					["s", "bright", "That's not Dimwick. Dimwick's nowhere near that. I know. I wanted to see where you'd point."],
-					["n", "She tucks the blanket round both your knees, quite firmly, the way she tucks a cloth over a bowl."]]],
+					["s", "bright", "That's not Sonnet. Sonnet's nowhere near that. I know. I wanted to see where you'd point."],
+					["n", "She tucks the blanket round both your knees, quite firmly, the way you'd tuck a cloth over a fork case."]]],
 				["Admit you've no idea", 1, [
 					["s", "bright", "Good. Neither have I. I just like the sky better with somebody pointing at it."]]],
 				["Tell her you can't see planets from here", 0, [
-					["s", "neutral", "I know. I asked anyway. It's what you do on a roof."]]]]],
-			["n", "She takes a little cloth parcel out of her apron pocket and unwraps it: the end of a loaf, dark and crackling."],
-			["s", "neutral", "Rosa always said the end crust is for people you like. I've been saving them all week. ...That one's yours."],
+					["s", "neutral", "I know. I asked anyway. It's what you do on a night round."]]]]],
+			["n", "She takes a little cloth parcel out of her coat pocket and unwraps it: a small brass tuning fork, no longer than a finger."],
+			["s", "neutral", "I tuned this one this week. To your ship's hum. The flat one. So you've always got a bit of the Contrary in your pocket, wherever you are. ...They're for people you like. That one's yours."],
 			["c", [
 				["Take it, and tell her you know what it means", 2, [
-					["s", "flustered", "You know what it means. Right. Good. Don't say it out loud. Eat your crust."],
-					["n", "You eat your crust. She watches you eat it the way she watches an oven door."]]],
-				["Break it in half and give her the bigger half", 1, [
-					["s", "bright", "Half a crust. Half a batch. You're learning the house style."]]],
-				["Ask if you can have a soft bit instead", 0, [
-					["s", "neutral", "The soft bits are for customers. ...You're a customer. That's fine. Customers are lovely."]]]]],
-			["n", "When you remember the dough, it has risen right over the edge of the bowl and halfway across the console. Delia laughs so hard she has to sit on the floor."],
-			["s", "bright", "Next week. Somewhere with no bowl to watch. I want to see if I can do it."]]},
+					["s", "flustered", "You know what it means. Right. Good. Don't say it out loud. Strike it."],
+					["n", "You strike it. It hums exactly like the ship. She listens to it the way she listens to the fountain at home."]]],
+				["Strike it and hold it to her ear", 1, [
+					["s", "bright", "You're tuning me. ...You're learning the house style."]]],
+				["Ask if you can have a louder one", 0, [
+					["s", "neutral", "The loud ones are for halls. ...You're a hall. That's fine. Halls are lovely."]]]]],
+			["n", "When you remember the teacup fountain, it has overflowed across the console, and the console is now humming in a key Zephir will never forgive. Delia laughs so hard she has to sit on the floor."],
+			["s", "bright", "Next week. Somewhere with nothing to tune. I want to see if I can do it."]]},
 		{"title": "Thirty-nine and one", "finale": true, "steps": [
-			["n", "The galley, after the whole ship has gone to bed. The long table is floured edge to edge, and on it, in rows, cooling: forty lamp buns, each with a little sugar flame on top. A full batch."],
-			["s", "neutral", "Forty. Thirty-nine for the crew, at breakfast. I counted everyone. I counted the Pigeon."],
-			["s", "flustered", "One extra. ...You'll see."],
-			["n", "In the middle of the table sits one festival plait, and in the middle of the plait, pressed in with a thumb, a small star. The eight tries before it are on a plate by the sink, looking like sad hands."],
-			["s", "neutral", "I haven't asked for the recipe yet. Of you. Of what this is. Rosa waited eleven years to tell the woman she married, and she always said it was eleven years too long."],
-			["s", "flustered", "So. Over, under, breathe. ...Stay? With me, tonight, {name}. I'm not very good at asking. I'm asking anyway."],
-			["stay", "Stay", "Kiss her goodnight by the oven"],
+			["n", "The dock, after the whole ship has gone to bed. Delia's pots stand in rings round the old bucket fountain, and over them, on strings, hang forty little shell chimes. When the breeze goes through them, they play one long, soft chord."],
+			["s", "neutral", "Forty. Thirty-nine for the crew, one note each. I tuned everyone. I tuned the Pigeon. The Pigeon is very sharp."],
+			["s", "flustered", "One extra. ...You'll hear."],
+			["n", "In the middle of the rings, in a pot of moss, stands the little fork she tuned to the ship. When the chimes ring, it answers, low, exactly in tune with all of them."],
+			["s", "neutral", "I've kept a whole city in tune and never once asked what I sounded like to anyone. My father used to pause before the hard words. Just a breath. So you'd have time to get ready for them."],
+			["s", "flustered", "So. ...Stay? With me, tonight, {name}. I'm not very good at asking. I'm asking anyway."],
+			["stay", "Stay", "Kiss her goodnight among the chimes"],
 		], "after": [
-			["n", "Morning. Delia is up first, of course: you hear the galley oven door at four. But at five she comes back, in your cardigan, with two warm rolls in a napkin, and climbs back under the blanket."],
-			["s", "bright", "Second rise. Forty minutes. I'm spending them here."],
-			["s", "flustered", "There's flour on your pillow. There's flour on you. Everyone on this ship is going to know. ...Let them. Rosa would have put it in the window."]],
+			["n", "Morning. Delia is up first, of course: at five you hear her on the dock, saying good morning to the sea. But at six she comes back, in your cardigan, with two cups of tea, and climbs back under the blanket."],
+			["s", "bright", "The sea's in D today. I didn't fix it. I'm spending the rest of the round here."],
+			["s", "flustered", "There's moss on your pillow. There's moss on you. Everyone on this ship is going to know. ...Let them. Let the whole dock ring."]],
 		"door": [
-			["n", "You kiss her goodnight by the warm oven. It's a little crooked, and then it isn't, and her hands leave two floury prints on your shoulders."],
-			["s", "flustered", "...Floury. You're all floury now. Go on. Before I make you another loaf. I will. I'll make you a hundred."]]},
+			["n", "You kiss her goodnight among the chimes. It's a little off, and then it isn't, and every chime on the dock rings at once in the breeze."],
+			["s", "flustered", "...That was a chord. You heard it. Go on. Before I tune you another forty. I will. I'll tune you a hundred."]]},
 	],
 	"charlotte": [
 		{"title": "Practising is when it works", "steps": [
@@ -857,16 +857,16 @@ const NOTES := {
 		"Still picking cards up off the floor. Found the four of hearts under your side. Keeping it. — M.",
 	],
 	"clem": [
-		"Your column: one mark. The goose joke: still mine. The stool: still yours. Come back and argue about it. — C.",
+		"Your column: one mark. The forecaster joke: still mine. The stool: still yours. Come back and argue about it. — C.",
 		"Customer's tax is on the board now, under 'things {name} invented'. It's a short list. It's my favourite list. — C.",
 		"The back of the board has a new column. One mark in it. I've re-chalked it twice. Don't read into that. Read into that. — C.",
-		"The chairs are still up on the tables. I'm leaving them there. Nobody's having a long sit in here today except us. — C.",
+		"The chairs are still up on the tables. I'm leaving them there. Nobody's having last orders in here today except us. — C.",
 	],
 	"delia": [
-		"Five past four: the kettle. Ten past: the rolls. Quarter past: you, I hope, with your terrible hands. — D.",
-		"Your plait came out fat at one end and thin at the other. Wilhelm asked who made it. I said 'family'. — D.",
-		"Some of the dough is still on the Bridge console. Zephir found it. He's calculating why. Let him. — D.",
-		"Thirty-nine gone by seven. The fortieth was always yours. The star took nine tries. You were worth all nine. — D.",
+		"Five o'clock: the sea. Ten past: the kettle, in B flat, unfixed. Quarter past: you, I hope, with your terrible hands. — D.",
+		"Your fork came out wobbly. Wilhelm asked whose it was, in the middle of the case. I said 'family'. — D.",
+		"The teacup fountain is still on the Bridge console. Zephir found it. He's calculating why it's in E. Let him. — D.",
+		"Thirty-nine chimes for the crew. The fortieth was always yours. It took nine tries to tune. You were worth all nine. — D.",
 	],
 	"charlotte": [
 		"Barley cups: returned, washed, slightly scorched. The page: still on the floor. Your bit of the floor: still yours. — Ch.",

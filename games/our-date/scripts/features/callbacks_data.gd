@@ -86,38 +86,38 @@ const LINES := {
 	"clem": [
 		{"key": "worse_joke", "scene": "route:0", "pick": "Tell her a worse one, on purpose", "at": "date", "min": 1, "steps": [
 			["s", "bright", "I've spent all week trying to write a joke worse than your crumbs one. I can't. Nobody can. It's on the board in a little chalk frame."]]},
-		{"key": "goose", "scene": "route:0", "pick": "Ask how the goose joke goes", "at": "date", "min": 1, "steps": [
-			["s", "neutral", "You've had the first line of the goose for days. 'A goose walks in.' You can have the second tonight if you've been good. ...You've been good. 'And orders a pint.' That's all. Don't rush the goose."]]},
+		{"key": "specials", "scene": "route:0", "pick": "Ask what the specials used to spell", "at": "date", "min": 1, "steps": [
+			["s", "neutral", "You've had one word of the old code for days. You can have another tonight, if you've been good. ...You've been good. Lemon, iris, kirsch, elder. Read it down. That's all. Don't rush the code."]]},
 		{"key": "customer_tax", "scene": "route:1", "pick": "Take hers and drink half of it back", "at": "date", "min": 2, "steps": [
 			["s", "bright", "Customer's tax. You invented it and I've been charging it. Wilhelm paid it with a perfectly straight face. You've broken the economy of an entire holiday."]]},
-		{"key": "town_awake", "scene": "route:1", "pick": "Tell her she kept the town awake", "at": "date", "min": 2, "steps": [
-			["s", "neutral", "You said I kept the town awake. I wrote it on the board, very small, in the corner nobody reads. Then I read it every morning."]]},
+		{"key": "room_awake", "scene": "route:1", "pick": "Tell her she kept the room awake", "at": "date", "min": 2, "steps": [
+			["s", "neutral", "You said I kept the room awake. I wrote it on the board, very small, in the corner nobody reads. No code. It only means what it says. I read it every morning."]]},
 		{"key": "good_column", "scene": "route:2", "pick": "Tell her to start a new column, just for us", "at": "night", "min": 0, "steps": [
 			["s", "neutral", "The column for good ones. I count it before bed. It's getting long. ...Add tonight. Go on. You hold the chalk."]]},
 		{"key": "best_of_three", "scene": "route:2", "pick": "'Best of three?'", "at": "night", "min": 0, "steps": [
-			["s", "bright", "The bottle cap still comes up heads every time I flip it. Ever since your best of three. I think it likes you. I think a few of us do."]]},
+			["s", "bright", "The silver pin still comes up heads every time I flip it. Ever since your best of three. It's the only thing it's good for now. I think it likes you. I think a few of us do."]]},
 		{"key": "jetty", "scene": "route:3", "pick": "Lean the rest of the way in", "at": "ending", "min": 0, "steps": [
 			["s", "flustered", "The jetty. You leaned the rest of the way in and there was chalk on both our noses. I gave it one mark. One. The best mark I've ever given anybody."]]},
 		{"key": "not_visitor", "scene": "route:4", "pick": "Say the real thing: you don't want to be a visitor in her life", "at": "ending", "min": 0, "steps": [
 			["s", "neutral", "You said you didn't want to be a visitor in my life. You're not. You've got a box on the board and the stool on the right side of the counter. Visitors don't get the stool."]]},
 	],
 	"delia": [
-		{"key": "knead", "scene": "route:0", "pick": "Roll up your sleeves and offer to knead", "at": "date", "min": 1, "steps": [
-			["s", "bright", "Show me your hands. ...Still kneading with your fingers. Heel of the hand. I've been wanting to fix your hands since four o'clock that first morning. For bread reasons."]]},
-		{"key": "rosa_mistakes", "scene": "route:0", "pick": "Ask what Rosa's mistakes tasted like", "at": "date", "min": 1, "steps": [
-			["s", "neutral", "Nobody's ever asked what Rosa's mistakes tasted like. Only you. I burnt the ends of a batch on purpose this morning, to remember. Tasted like her. Tasted a bit like you asking."]]},
-		{"key": "ugly_plait", "scene": "route:1", "pick": "Tell her it's ugly, but it's yours, and you want it baked", "at": "date", "min": 2, "steps": [
-			["s", "bright", "Your ugly plait came out of the oven exactly as ugly. I ate it. All of it, at midnight, standing up. Everything gets baked, and some of it gets eaten by me."]]},
-		{"key": "watch_hands", "scene": "route:1", "pick": "Ask her to do one alone, so you can watch her hands", "at": "date", "min": 2, "steps": [
-			["s", "flustered", "Since you watched my hands, I can't plait without wondering if you're looking. I've started holding my breath. Rosa would be furious. Say something so I breathe."]]},
-		{"key": "bigger_half", "scene": "route:2", "pick": "Break it in half and give her the bigger half", "at": "night", "min": 0, "steps": [
-			["s", "neutral", "Half a crust, and the bigger half to me. House style. I brought one tonight. You break it. I'll pretend I didn't measure."]]},
+		{"key": "fork_help", "scene": "route:0", "pick": "Pick up a fork and offer to help", "at": "date", "min": 1, "steps": [
+			["s", "bright", "Show me your hands. ...Still gripping. By the stem, remember. I've been wanting to fix your grip since that first morning in the galley. For tuning reasons."]]},
+		{"key": "his_hum", "scene": "route:0", "pick": "Ask what he sounded like", "at": "date", "min": 1, "steps": [
+			["s", "neutral", "Nobody had asked what my father sounded like in years. Only you. I hummed flat on purpose this morning, at the rail. It sounded like him. It sounded a bit like you asking."]]},
+		{"key": "wobbly_fork", "scene": "route:1", "pick": "Tell her it's wobbly, but it's yours, and you want it kept", "at": "date", "min": 2, "steps": [
+			["s", "bright", "Your wobbly fork is still in the middle of the case. I struck it at midnight, on my own, standing up. Still wobbly. Every fork gets kept, and some of them get played by me."]]},
+		{"key": "watch_hands", "scene": "route:1", "pick": "Ask her to tune one alone, so you can watch her hands", "at": "date", "min": 2, "steps": [
+			["s", "flustered", "Since you watched my hands, I can't tune without wondering if you're looking. I've started gripping. The hall would be furious. Say something so I let go."]]},
+		{"key": "to_her_ear", "scene": "route:2", "pick": "Strike it and hold it to her ear", "at": "night", "min": 0, "steps": [
+			["s", "neutral", "You held the little fork to my ear, that night on the Bridge. I've brought it. You strike it. I'll pretend I'm not listening."]]},
 		{"key": "warm_star", "scene": "route:2", "pick": "Point, carefully, at one small warm star", "at": "night", "min": 0, "steps": [
-			["s", "neutral", "Your star. The small warm one that isn't Dimwick. I find it every night from the springs now. It keeps turning up, like somebody I know."]]},
+			["s", "neutral", "Your star. The small warm one that isn't Sonnet. I find it every night from the springs now. It keeps turning up, like somebody I know."]]},
 		{"key": "float", "scene": "route:3", "pick": "Offer to teach her to float", "at": "ending", "min": 0, "steps": [
 			["s", "bright", "I float now. On purpose. In the sea, which moves. You taught me, and I didn't sink, and I'll never forgive you for being right."]]},
-		{"key": "more", "scene": "route:4", "pick": "Take Rosa's side: MORE", "at": "ending", "min": 0, "steps": [
-			["s", "neutral", "You voted MORE. With Rosa. Against me. I've redone the card: MORE in her writing, LESS in mine, and 'whatever {name} likes' at the bottom, in flour."]]},
+		{"key": "let_it_be_tired", "scene": "route:4", "pick": "Take her father's side: let it be tired", "at": "ending", "min": 0, "steps": [
+			["s", "neutral", "You voted with the margin. LET IT BE TIRED. Against me. I've copied the Tuesday page out again: his writing, mine, and 'whatever {name} thinks' at the bottom, in pencil."]]},
 	],
 	"charlotte": [
 		{"key": "read_page", "scene": "route:0", "pick": "Hold the page and read it out, slowly", "at": "date", "min": 1, "steps": [

@@ -1,6 +1,6 @@
 extends Control
 ## Glimpses (Nero-approved): on the date picker you sometimes catch one of the eight doing their own thing around
-## Halcyon Springs (Mara writing to Nadir on the pier, Wilhelm's lopsided sandcastle, Delia smuggling a pastry...).
+## Halcyon Springs (Mara writing to Nadir on the pier, Wilhelm's lopsided sandcastle, Delia hanging shell chimes on the dock...).
 ## A small code-drawn vignette card with two choices:
 ##   join in      a short scene (4-8 lines), closeness +4 through N.nudge. It does NOT use up the evening.
 ##   leave them   a kind line; they noticed, and smile about it at the next breakfast (breakfast_line).

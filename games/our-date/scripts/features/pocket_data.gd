@@ -51,10 +51,10 @@ const GROUP := [
 		["mara", "Matilda, the seal's back. It's looking at you."],
 		["matilda", "Tell it dawn. Perimeter of the bay. It can bring friends."],
 		["lucene", "I'm coming to watch. With a notebook."]]},
-	{"id": "bun_census", "lines": [
-		["delia", "Bun census: forty-one baked, thirty-nine eaten, two missing."],
-		["clem", "Innkeeper's tax."],
-		["delia", "That's one bun. Who has the other one?"],
+	{"id": "chime_census", "lines": [
+		["delia", "Chime census: forty shells hung on the dock, thirty-eight ringing, two missing."],
+		["clem", "Barkeep's tax."],
+		["delia", "That's one chime. Who has the other one?"],
 		["wilhelm", "...A gull. It asked very nicely."]]},
 	{"id": "gazebo", "lines": [
 		["lucene", "Nobody read the resort paper today, please."],
@@ -86,14 +86,14 @@ const GROUP := [
 		["aria", "Drafted a treaty between the sandcastle and the tide."],
 		["nero", "Who won?"],
 		["aria", "The tide signed it and then ignored it completely. Very tide behaviour."]]},
-	{"id": "hedda_card", "lines": [
-		["clem", "Postcard from Hedda: 'Board's fine. Regulars miss your jokes. Not much.'"],
-		["delia", "That's love, from Hedda."],
-		["clem", "That's a full declaration, from Hedda."]]},
-	{"id": "rosa_springs", "lines": [
-		["delia", "Rosa's rule for the springs: never go in hungry."],
-		["nero", "Rosa and I would have got on."],
-		["delia", "She'd have made you wash up first."]]},
+	{"id": "band_card", "lines": [
+		["clem", "Postcard from the band: 'Back rooms fine. Regulars miss your jokes. Not much.'"],
+		["delia", "That's love, from a band."],
+		["clem", "That's a full declaration, from that band. They signed it in four keys."]]},
+	{"id": "hall_rule", "lines": [
+		["delia", "Hall rule for the springs: never go in straight after a long round. You ring for an hour."],
+		["nero", "I'd like to hear Delia ring."],
+		["delia", "You'd have to do the round first."]]},
 	{"id": "hand_toast", "lines": [
 		["charlotte", "Made toast. With my hands. Didn't burn the kitchen."],
 		["laura", "Logged, with a gold star."],
@@ -144,7 +144,7 @@ const GROUP := [
 		["matilda", "That's what I came for."]]},
 	{"id": "count_thirty", "lines": [
 		["charlotte", "Held the little flame for a count of thirty."],
-		["delia", "Thirty! Come and warm my second rise."],
+		["delia", "Thirty! Come and warm my forks. Cold brass goes sharp."],
 		["charlotte", "Only if nobody watches."],
 		["mara", "Nobody's watching!! We're cheering!!"]]},
 	{"id": "elbow", "lines": [
@@ -192,15 +192,15 @@ const GROUP := [
 		["laura", "Lost and found: one sandal, one bell (Martin's, found), one sense of urgency (Aria's)."],
 		["aria", "I'll collect it later. No rush."],
 		["laura", "Growth. Logged."]]},
-	{"id": "goose_latch", "lines": [
-		["clem", "Hedda says the goose has learned the door latch."],
-		["delia", "That's your goose."],
-		["clem", "That goose is nobody's goose. That goose is a free agent."]]},
+	{"id": "forecast", "lines": [
+		["clem", "A man on the pier just started the forecaster joke. My joke. The one I never finish."],
+		["delia", "Did he finish it?"],
+		["clem", "No. Nobody finishes it. That joke is a free agent."]]},
 	{"id": "thinking_kettle", "lines": [
-		["delia", "Up at four. The springs steam differently at four. Like a kettle thinking."],
+		["delia", "Up at dawn for the round. The springs steam differently at dawn. Like a kettle thinking."],
 		["wilhelm", "I like a thinking kettle."],
-		["delia", "You'd like four."],
-		["wilhelm", "I'd like it later. Much later. With you bringing the bread."]]},
+		["delia", "You'd like dawn."],
+		["wilhelm", "I'd like it later. Much later. With you bringing the tea."]]},
 	{"id": "twelve_still", "lines": [
 		["mara", "Sat still on the pier for twelve whole minutes!"],
 		["laura", "New record. Logged."],
@@ -246,10 +246,10 @@ const GROUP := [
 		["lucene", "The resort cat sat on my chapter."],
 		["charlotte", "Editorial note."],
 		["lucene", "It purred at the ending, so I think it's good."]]},
-	{"id": "pier_flour", "lines": [
-		["delia", "There's flour on the pier now. Long story."],
+	{"id": "pier_fork", "lines": [
+		["delia", "There's a tuning fork in a gull's nest on the pier now. Long story."],
 		["clem", "Short version?"],
-		["delia", "Wind."]]},
+		["delia", "Gull."]]},
 	{"id": "quill_ear", "lines": [
 		["laura", "Has anyone seen my spare quill?"],
 		["aria", "Behind your ear."],
@@ -266,19 +266,19 @@ const GROUP := [
 		["zephir", "The sunset's going to be very good."],
 		["nero", "Is that a forecast?"],
 		["zephir", "It's a recommendation. End of the pier. Bring someone."]]},
-	{"id": "dough_slippers", "lines": [
+	{"id": "lost_slippers", "lines": [
 		["wilhelm", "The resort has no slippers in my size."],
-		["delia", "I'll knit you some."],
-		["wilhelm", "You can't knit."],
-		["delia", "I can knit with dough. Don't test me."]]},
+		["clem", "Lost property, back rooms, second shelf. Odd socks, a cello bow, one enormous slipper."],
+		["wilhelm", "Only one?"],
+		["clem", "I'll find the other. I found harder things for a living."]]},
 	{"id": "places_column", "lines": [
-		["clem", "Places column: the bathhouse roof, the far beach, the bakery stall with the blue door."],
+		["clem", "Places column: the bathhouse roof, the far beach, the tea stall with the blue door."],
 		["mara", "Add the rock that looks like a goose."],
 		["clem", "Added. With honours."]]},
 	{"id": "blessed_boat", "lines": [
 		["martin", "Blessed a fishing boat. They gave me a fish. I don't know what to do with a fish."],
-		["delia", "Give it here."],
-		["martin", "Sure thing I get a pie back."]]},
+		["delia", "Give it here. The resort kitchen owes me a favour. I tuned their dinner gong."],
+		["martin", "Sure thing I get some back."]]},
 	{"id": "treaty_flower", "lines": [
 		["aria", "Pressed a flower from the springs path into my treaty folder."],
 		["matilda", "That's a treaty violation."],
@@ -318,7 +318,7 @@ const GROUP := [
 		["wilhelm", "I've oiled the hinges. Nobody needs to know why. Nobody asked."]]},
 	{"id": "sign_maker", "if": "nights", "lines": [
 		["clem", "The resort's run out of DO NOT DISTURB signs."],
-		["delia", "I've baked one. It's a biscuit. It says it in icing."],
+		["delia", "I've hung a shell chime on mine. It means the same thing, but in E."],
 		["charlotte", "I offered to burn the letters in. Small. On purpose. Nobody let me."]]},
 ]
 
@@ -339,7 +339,7 @@ const WHERE := {
 		["aria", "{you} helped {who} with the day's jobs. Can I book you next? Off the record."],
 	],
 	"rest": [
-		["delia", "{who} went to bed before the lamps. That's {you}'s doing. Rosa would approve."],
+		["delia", "{who} went to bed before the lamps. That's {you}'s doing. Off duty, warden. Finally."],
 		["laura", "{who}: in bed early. Logged, with a gold star for {you}."],
 		["zephir", "{who} will sleep well tonight. I'd know."],
 		["nero", "{you} tucked {who} in early. Captain approves. Do me next."],
@@ -349,7 +349,7 @@ const WHERE := {
 		["clem", "A certain door had its sign out again. No marks given. Marks implied."],
 		["wilhelm", "I'm leaving two chamomiles outside a door in the morning. No questions."],
 		["martin", "Sure thing nobody's at the dawn swim tomorrow. I'd bet the bell."],
-		["delia", "Two warm rolls will go missing before breakfast. I'm not saying where. I'm saying they'll be warm."],
+		["delia", "Somebody's door chime rang very late. I'm not saying which. I'm saying it was perfectly in tune."],
 	],
 	"game": [
 		["martin", "{you} and {who}: {game}. Sure thing that was close."],
@@ -369,7 +369,7 @@ const CAUGHT := {
 	"wilhelm": ["IT WAS VERY NICE. sorry. it was very nice.", "Thank you, everyone. Gently. Please stop."],
 	"martin": ["A sure thing, start to finish.", "I've no comment, and I'm smiling."],
 	"clem": ["Two marks. Not telling for what.", "The board's private tonight. Board's closed."],
-	"delia": ["I've got flour on me from somewhere. I'm not explaining.", "It was nice. It was very nice. Pass the bread."],
+	"delia": ["I'm humming. I know I'm humming. I'm not explaining.", "It was nice. It was very nice. Pass the tea."],
 	"charlotte": ["It was fine. Stop it. It was very fine.", "Nobody say anything nice. I'll set something on fire."],
 	"mara": ["IT WAS SO GOOD. sorry. it was so good.", "I'm being calm about it! This is calm!"],
 }
@@ -379,8 +379,8 @@ const NIGHT_CAUGHT := {
 	"matilda": "Nothing to report. I mean it differently this time.",
 	"wilhelm": "I'm having a lie-in. First one in twenty years.",
 	"martin": "I'm skipping dawn prayers. I've already said thank you.",
-	"clem": "Board's closed till lunch. Kitchen too. Innkeeper's holiday.",
-	"delia": "Not up at four. First time in twelve years. The dough will cope.",
+	"clem": "Board's closed till lunch. Galley too. Barkeep's holiday.",
+	"delia": "Skipped the dawn round. First time in years. The forks will hold their pitch.",
 	"charlotte": "Nobody look at my door. The handle's a bit warm. That's all.",
 	"mara": "I'm being SO quiet. This is me, quiet. Goodnight."
 }
@@ -422,8 +422,8 @@ const BREAKFAST := {
 	"board": ["clem", "Still no mark for Nero. Day's not over. Yes it is."],
 	"gull_log": ["mara", "The gull came back. We've made up. It's called Morning now."],
 	"chamomile": ["wilhelm", "Breakfast chamomile was a success. Laura has it in writing."],
-	"bread_bet": ["martin", "I've paid Delia her breakfast. She's added interest. In buns."],
-	"tax": ["nero", "Clem took half my barley again this afternoon. Innkeeper's tax is getting out of hand."],
+	"bread_bet": ["martin", "I've paid Delia her breakfast. She's added interest. In chimes."],
+	"tax": ["nero", "Clem took half my barley again this afternoon. Barkeep's tax is getting out of hand."],
 	"gerald": ["mara", "Gerald had a lovely day. No hits. Just a nap in the sun."],
 	"pigeon": ["laura", "The Pigeon is still on the sunbed. Four croissants now."],
 	"seal": ["matilda", "The seal won again. I let it. Again."],
@@ -431,9 +431,9 @@ const BREAKFAST := {
 	"deckchairs": ["wilhelm", "All the deckchairs still holding. I checked. Once. Twice."],
 	"sunrise": ["lucene", "I used Wilhelm's sunrise in a chapter. Pink, then gold. He says it's mine now."],
 	"postcards": ["laura", "Thirty-nine postcards left. Gerald's has been sent."],
-	"hedda": ["delia", "Found another of Hedda's buns. In my shoe. Still good."],
+	"home_post": ["delia", "The apprentices wrote again. The low E has stopped sulking. I don't trust it."],
 	"treaty": ["aria", "The pastry treaty has been honoured. By me. I ate the pastry."],
-	"little_flame": ["delia", "The oven held Charlotte's little warmth all morning. Best second rise this week."],
+	"little_flame": ["delia", "The teapot held Charlotte's little warmth all morning. It hummed in G till noon."],
 }
 
 ## A calendar beat played tonight (keys from calendar_data.gd). Birthdays: Laura's line, then the birthday person's.
@@ -449,7 +449,7 @@ const BIRTHDAY_THANKS := {
 	"wilhelm": "THANK YOU. I'm still holding the cake. I'm being careful with it.",
 	"martin": "Sure thing that was the best birthday I've had. Thank you all.",
 	"clem": "Best birthday ever. Mark for everyone. Even Nero.",
-	"delia": "Somebody else baked. For me. I'm still pink about it.",
+	"delia": "Somebody tuned forty shells to play me happy birthday. I'm still pink about it.",
 	"charlotte": "Thanks. Whatever. ...Thank you. Really.",
 	"mara": "BEST BIRTHDAY. I hugged everyone twice. Sorry. Not sorry.",
 }
@@ -493,11 +493,11 @@ const ACT := {
 		"game": "Last Orders! You poured right to the line. Nearly. I'm counting it. Your tab's open.",
 	},
 	"delia": {
-		"date": "Home. Flour on my sleeve and I don't know how, there wasn't any flour tonight. I think I'm just like this now.",
-		"help": "The batch is proved and Rosa's table is laid. You did half. Rosa would have made you wash up. I didn't. I'm soft.",
-		"rest": "In bed before the dough. The dough's going to talk about me. Let it.",
-		"night": "Woke at four out of habit. Lay back down out of a new habit. Rosa never told me about that one.",
-		"game": "You kept the beat! Next time I plait yours. However much you've got. I'll make it work.",
+		"date": "Home. Still humming tonight's last note. I checked it against the fork. Perfectly in tune. Of course it was.",
+		"help": "The round's done and every fork's logged. You did half. I've written your name in the log, in the margin, very neatly.",
+		"rest": "In bed before the forks. The forks are going to talk about me. Let them ring.",
+		"night": "Woke at dawn out of habit. Lay back down out of a new habit. Nobody ever logged that one.",
+		"game": "You kept the note ringing! Right to the end. I'm giving you a fork of your own. Don't drop it on the dock.",
 	},
 	"charlotte": {
 		"date": "I'm back. It was fine. It was very fine. Don't read that twice.",
@@ -646,16 +646,16 @@ const THREADS := {
 				["Write to me any time. I'll write back.", ["Every time? Even about gulls? ...Every time. All right."], "closeness", 3],
 				["You went red? I'd have liked to see that.", ["You'll see it again. It happens near you a lot."], "closeness", 3],
 				["Mara's hugs are a whole event.", ["I bent. She didn't. I'm very proud of her."], "closeness", 2]]},
-		{"key": "wilhelm_dough", "when": "any",
+		{"key": "wilhelm_fork", "when": "any",
 			"recall": {"from": "wilhelm_capitals", "by": [
 				"You said I don't need to thank you. I've been trying not to. It's very hard.",
 				"You said my capitals were lovely. I've been leaving them in. ON PURPOSE.",
 				"We thanked each other last time until the lamp went out. I'd like to do that again."]},
-			"open": ["Delia showed me how to fold dough without squashing it.", "Gently, she said, like you're tucking it in. I thought: I know someone who'd be good at that."],
+			"open": ["Delia showed me how to strike a tuning fork without making it shout.", "Gently, she said, like you're tucking it in. I thought: I know someone who'd be good at that."],
 			"replies": [
 				["You're the gentlest person I know.", ["I'm big. I'm trying. Hearing that helps more than you'd think."], "own", 3],
 				["Tuck me in next time?", ["...Yes. Three blankets. Corners tucked. And a cup."], "closeness", 4],
-				["Save me a bun from the batch.", ["Saved two. One's slightly squashed. That one's mine."], "closeness", 2]]},
+				["Save me a chamomile from the pot.", ["Saved two. One's slightly stewed. That one's mine."], "closeness", 2]]},
 	],
 	"martin": [
 		{"key": "martin_count", "when": "after",
@@ -672,7 +672,7 @@ const THREADS := {
 				"lose": "Your card says you lose cheerfully. My favourite kind of player. Everyone wins at your table.",
 				"cheat": "Your card says you cheat openly and badly. I'll pretend not to see. I'll see everything."}},
 			"replies": [
-				["Let's go in together. Stakes: buns.", ["Stakes: buns. Delia can be the bank. She's stricter than any house."], "own", 3],
+				["Let's go in together. Stakes: seashells.", ["Stakes: seashells. Delia can be the bank. She's stricter than any house."], "own", 3],
 				["We don't need cards. Let's walk instead.", ["A walk it is. No odds on a walk. Just company."], "closeness", 3],
 				["Teach me one trick. Just one.", ["One trick. Then I'll teach you to spot it, so nobody ever fools you with it. A gift."], "closeness", 3]]},
 		{"key": "martin_bell", "when": "after",
@@ -726,11 +726,11 @@ const THREADS := {
 			"replies": [
 				["The face. Every time.", ["I knew it. Retiring the jokes. Just the face from now on."], "closeness", 3],
 				["The joke, mostly. Partly the face.", ["Partly the face! I'll take partly. Mark."], "own", 3],
-				["Neither. I just like your laugh.", ["...You can't say that to an innkeeper. We've nowhere to put it."], "closeness", 4]]},
-		{"key": "clem_hedda", "when": "after",
-			"open": ["Hedda wrote. She asked who 'the one with the good laugh' is.", "I didn't say anything about you. I said very little about you. I said a page."],
+				["Neither. I just like your laugh.", ["...You can't say that to a barkeep. There's no column for it."], "closeness", 4]]},
+		{"key": "clem_laura", "when": "after",
+			"open": ["Laura asked me who 'the one with the good laugh' is.", "I didn't say anything about you. I said very little about you. I said a page."],
 			"replies": [
-				["Tell her hello from the one with the good laugh.", ["She'll pin it behind the bar. Next to the goose."], "closeness", 3],
+				["Tell her hello from the one with the good laugh.", ["She frowned. That's Laura for 'hello back'. She's logged it."], "closeness", 3],
 				["Only a page?", ["Front and back. And the margins. And a little drawing."], "closeness", 4],
 				["Can I read the page?", ["Absolutely not. ...Maybe. If you buy a round. I'll pay for the round."], "closeness", 2]]},
 		{"key": "clem_stool", "when": "missed",
@@ -742,7 +742,7 @@ const THREADS := {
 		{"key": "clem_sound", "when": "missed", "need_q": "place_missed",
 			"open": ["Odd question. What does {place_missed} sound like? In the evenings?", "I'm adding it to my places column. I've never been. I want to get it right."],
 			"replies": [
-				["Quiet, mostly. Like your galley after close.", ["Then I've been there. Sort of. Every night for twenty-three years. Huh."], "closeness", 3],
+				["Quiet, mostly. Like your galley after close.", ["Then I've been there. Sort of. Every night for three years, two flights down. Huh."], "closeness", 3],
 				["Come and hear it one day.", ["Careful. I'll pack a bag. I'll bring the board."], "own", 3],
 				["Like someone laughing in the next room.", ["That's a good place. Chalked. Underlined."], "closeness", 3]]},
 		{"key": "clem_places", "when": "any",
@@ -753,55 +753,55 @@ const THREADS := {
 			"open": ["I've been to six new places this holiday.", "I chalked them all. Then I noticed something: you're in four of them."],
 			"replies": [
 				["Let's make it five.", ["Pick somewhere. I'll bring the chalk."], "own", 4],
-				["Which two am I not in? I'm jealous.", ["The bathhouse roof and the bakery queue. Both worse without you. Noted."], "closeness", 3],
+				["Which two am I not in? I'm jealous.", ["The bathhouse roof and the harbour post office. Both worse without you. Noted."], "closeness", 3],
 				["I'll be in all the next ones too.", ["...Don't. I'll get used to it. ...Do."], "closeness", 4]]},
 	],
 	"delia": [
-		{"key": "delia_dough", "when": "after",
-			"open": ["I'm doing tomorrow's dough and I keep laughing at it.", "Not at the dough. At something you said. The dough thinks it's about the dough."],
+		{"key": "delia_round", "when": "after",
+			"open": ["I'm writing up tomorrow's fork readings and I keep laughing at them.", "Not at the forks. At something you said. The A thinks it's about the A."],
 			"replies": [
-				["Tell the dough it's lovely too.", ["It knows. It's rising. Everyone's happy."], "closeness", 3],
+				["Tell the A it's lovely too.", ["It knows. It's ringing. Everyone's happy."], "closeness", 3],
 				["What did I say? I want to say it again.", ["You don't remember? Good. Then I'm keeping it. It's mine."], "closeness", 3],
-				["Go to sleep, baker. It's late.", ["One more fold. ...Two. Fine. Going."], "rest", 4]]},
-		{"key": "delia_loaf", "when": "after",
-			"open": ["Rosa's rule: always know which bit of the loaf your person likes.", "I'm not saying you're my person. I'm saying I'd like to follow the rule."],
-			"pa": {"q": "bread", "by": {
-				"crust": "Your card says the crust. The crunchy end. Then we can't share a loaf. We'll need two. I'll bake two.",
-				"middle": "Your card says the soft middle. Then the ends are mine. That's the best arrangement two people can make.",
-				"toast": "Your card says whatever's toasted. Charlotte can help with that. Small. On purpose.",
-				"jam": "Your card says you're only there for the jam. I'll make a jam loaf. Rosa would faint. Then she'd ask for the recipe."}},
+				["Go to sleep, warden. It's late.", ["One more fork. ...Two. Fine. Going."], "rest", 4]]},
+		{"key": "delia_sound", "when": "after",
+			"open": ["Warden's rule: always know which sound your person likes best.", "I'm not saying you're my person. I'm saying I'd like to follow the rule."],
+			"pa": {"q": "sound", "by": {
+				"rain": "Your card says rain on a roof. The hall roof rings in a downpour, mostly in D. I'll take you on a wet day.",
+				"waves": "Your card says waves at night. They're in A, a bit flat going out. I've decided to stop correcting them.",
+				"kettle": "Your card says a kettle getting going. That rising whistle is a perfect slide up the scale. You get the first cup.",
+				"humming": "Your card says somebody humming in the next room. That's me, through the wall, every morning. I was going to apologise. I won't."}},
 			"replies": [
-				["Follow the rule. I'll follow you.", ["...I've just dropped the spoon. Into the dough. Worth it."], "closeness", 4],
-				["Which bit is yours?", ["The burnt end nobody wants. I've had it for twelve years. I might share."], "closeness", 3],
-				["Rosa had very good rules.", ["She did. She'd have liked you. She'd have made you knead first."], "own", 3]]},
-		{"key": "delia_stall", "when": "after",
-			"open": ["The resort bakery stall asked if I'd help tomorrow.", "I said I'm on holiday. Then I said yes. Then I thought: what would you say?"],
+				["Follow the rule. I'll follow you.", ["...I've just dropped a fork. It rang for ages. Worth it."], "closeness", 4],
+				["Which sound is yours?", ["The second after a note stops, when the room's still holding it. I might share."], "closeness", 3],
+				["Good rule. Who made it?", ["I did. Just now. Wardens are allowed one new rule a holiday."], "own", 3]]},
+		{"key": "delia_bell", "when": "after",
+			"open": ["The resort asked if I'd look at the bathhouse bell tomorrow. It's flat.", "I said I'm on holiday. Then I said yes. Then I thought: what would you say?"],
 			"replies": [
-				["Go. Bake. Then take the afternoon off.", ["Morning bake, afternoon nap. You're a very good manager."], "own", 3],
-				["Come and float with me instead.", ["Floating. On purpose. In the sea. ...Yes. I'll bring a bun."], "rest", 3],
-				["I'm coming too. I'll do the queue.", ["You'll be terrible at the queue. You'll give everyone extra. Perfect."], "closeness", 3]]},
+				["Go. Tune it. Then take the afternoon off.", ["Morning tuning, afternoon nap. You're a very good manager."], "own", 3],
+				["Come and float with me instead.", ["Floating. On purpose. In the sea. ...Yes. I'll leave the forks behind. Most of them."], "rest", 3],
+				["I'm coming too. I'll hold the ladder.", ["You'll be terrible at the ladder. You'll keep looking at the view. Perfect."], "closeness", 3]]},
 		{"key": "delia_sill", "when": "missed",
-			"open": ["I left a bun on your windowsill.", "No message. Just a bun. Well, now a message. The bun's the main thing."],
+			"open": ["I left a shell chime on your windowsill.", "No message. Just a chime. Well, now a message. The chime's the main thing."],
 			"replies": [
-				["The bun was perfect. Thank you.", ["It was a half-batch bun. Half of the best I've got. The other half's yours too."], "closeness", 3],
-				["A gull got it before I did. Sorry!", ["Then the gull has good taste. I'll leave another one. Higher up."], "closeness", 2],
-				["I've been away too long. Save me a seat at four?", ["Four's early. You'll hate it. I'll save the seat by the oven, where it's warmest."], "closeness", 3]]},
+				["It rings perfectly. Thank you.", ["It's tuned to the ship's bell, so wherever you hear it, that's home. Sorry. That was a lot for a shell."], "closeness", 3],
+				["A gull knocked it off. Sorry!", ["Then the gull has good taste. I'll hang another one. Higher up."], "closeness", 2],
+				["I've been away too long. Save me a spot on the round?", ["The round's early. You'll hate it. I'll save the warm end of the dock, where the sun lands first."], "closeness", 3]]},
 		{"key": "delia_try", "when": "missed", "need_q": "fav_food",
-			"open": ["I tried {fav_food} today. From your guest card. From memory. Without a recipe.", "It might not be {fav_food}. It might be a new thing. It's yours, whatever it is."],
+			"open": ["I asked the resort kitchen for {fav_food} today. From your guest card.", "I may have hovered. They may have made it twice. It's yours, whichever came out better."],
 			"replies": [
-				["I'll eat it either way. Gladly.", ["It's under a cloth by the oven. Rosa's rules: eat it warm."], "closeness", 3],
-				["Name the new thing after us.", ["...I can't call a pie that. People would know. I'll call it the Half-Batch Special. You'll know."], "closeness", 4],
-				["You didn't have to. That's lovely.", ["I know I didn't. That's what makes it bread and not work."], "own", 2]]},
+				["I'll eat it either way. Gladly.", ["It's under a cloth on the terrace. Warden's orders: eat it warm."], "closeness", 3],
+				["Name it after us.", ["...I can't write that in the hall log. People would know. I'll call it the Tuesday E. You'll know."], "closeness", 4],
+				["You didn't have to. That's lovely.", ["I know I didn't. That's what makes it a present and not a duty."], "own", 2]]},
 		{"key": "delia_page", "when": "any",
-			"recall": {"from": "delia_dough", "by": [
-				"The dough says thank you for the compliment. It's been unbearable ever since.",
-				"I still won't tell you what you said. It's in with the good recipes.",
-				"You told me to go to sleep last time. I did. Woke at four anyway. Some things are just in me."]},
-			"open": ["I'm writing Rosa's recipes down in a book. The arguments too.", "There's a blank page at the back. I don't know what goes there yet. Something new."],
+			"recall": {"from": "delia_round", "by": [
+				"The A says thank you for the compliment. It's been ringing smugly ever since.",
+				"I still won't tell you what you said. It's filed with the good readings.",
+				"You told me to go to sleep last time. I did. Woke at dawn anyway. Some things are just in me."]},
+			"open": ["I'm copying the hall's fork log into a fresh book. Every reading since the hall was built.", "There's a blank page at the back. I don't know what goes there yet. Something new."],
 			"replies": [
 				["Something we make together?", ["...Yes. That. I'll keep the page warm."], "closeness", 4],
-				["Your own recipe. Not Rosa's. Yours.", ["Mine. I've never had one of those. I'm going to think about it all night. In a good way."], "own", 3],
-				["The best bun you ever burnt.", ["The best burnt bun. I've a list of candidates. It's long."], "closeness", 2]]},
+				["A tune of your own. Not a reading. Yours.", ["Mine. I've never written one of those. I'm going to think about it all night. In a good way."], "own", 3],
+				["The worst note you ever struck.", ["The worst note. I've a list of candidates. It's long, and mostly flat."], "closeness", 2]]},
 	],
 	"charlotte": [
 		{"key": "charlotte_terrible", "when": "after",
@@ -811,7 +811,7 @@ const THREADS := {
 				["It was wonderful. You're allowed to say it.", ["...Wonderful. There. It's said. I'm putting a slip in the jar for it."], "closeness", 4],
 				["Next time, 'quite good'?", ["Don't push it. ...Maybe 'quite good'."], "closeness", 2]]},
 		{"key": "charlotte_soft", "when": "after",
-			"open": ["Delia says I'm 'soft on someone'. Loudly. At the oven.", "I set nothing on fire. I want credit for that."],
+			"open": ["Delia says I'm 'soft on someone'. Loudly. In front of the forks.", "I set nothing on fire. I want credit for that."],
 			"pa": {"q": "tease", "by": {
 				"love": "Your card says you like being teased. Fine. You'll get it. Professionally.",
 				"gentle": "Your card says tease gently. I'm trying. I'm being so gentle. Look how gentle this is.",
@@ -820,7 +820,7 @@ const THREADS := {
 			"replies": [
 				["Full credit. And are you?", ["Am I what. ...Maybe. A small amount. On purpose."], "closeness", 4],
 				["Proud of you. Truly.", ["Ugh. Fine. Proud of me too. Little bit."], "own", 3],
-				["Delia's right, you know.", ["Delia's always right about bread and people. It's unbearable."], "closeness", 3]]},
+				["Delia's right, you know.", ["Delia's always right about pitch and people. It's unbearable."], "closeness", 3]]},
 		{"key": "charlotte_jar", "when": "after",
 			"open": ["New slip for my mistakes jar.", "'Let someone see the flame go wobbly and didn't run off.' Is that a mistake? It doesn't feel like one."],
 			"replies": [
