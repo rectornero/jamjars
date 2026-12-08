@@ -119,6 +119,33 @@ func _initialize() -> void:
 				now += 1
 		over = maxi(over, now)
 	check(wd._waves == 3 and over >= 14, "three waves of many hearts while it goes white (up to %d at once)" % over)
+	# Nero 23:55: the thud, the hearts and the low point of the bounce land together
+	var sd := _make("aria", 0.8)
+	sd.t = 0.0
+	var bumps := 0
+	var off := 0
+	var heartless := 0
+	var waves_seen: Array = []
+	for i in 4000:
+		var before_n: int = sd._hearts.size()
+		var wv: int = sd._waves
+		sd._process(1.0 / 60.0)
+		if sd._done or sd.t > sd._morning:
+			break
+		if sd._waves > wv:
+			waves_seen.append(sd.t)
+			if absf(sd._beat_at - sd.t) > 0.0001:
+				off += 1
+		if absf(sd._beat_at - sd.t) < 0.0001:
+			bumps += 1
+			if sd._wave > 0.06:
+				off += 1
+			var white: bool = sd.t >= sd._end_beat
+			if not white and sd._hearts.size() <= before_n:
+				heartless += 1
+	check(bumps > 20 and off == 0, "every thud lands on the low point of the bounce (%d bumps, %d off)" % [bumps, off])
+	check(heartless == 0, "every bump before the white puffs hearts with its thud")
+	check(waves_seen.size() == 3 and waves_seen[1] - waves_seen[0] > 1.5 and waves_seen[2] - waves_seen[1] > 1.5, "the three waves come well apart (%s)" % str(waves_seen))
 	check(DN.RHYTHM.clem.lift > DN.RHYTHM.delia.lift, "Clem bounces higher than Delia")
 	var r := _make("clem", 0.9, true)
 	check(r.t == 2.0, "reduced motion still starts past the opening line")
