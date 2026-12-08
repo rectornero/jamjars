@@ -775,6 +775,8 @@ func _want_portrait() -> bool:
 		return true
 	if screen == "play" and not _overlay_open(true) and not ghost:
 		return true
+	if screen == "shout":
+		return true
 	return screen == "title" and title_root != null and title_root.visible and not _overlay_open() \
 		and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible)
 
