@@ -167,9 +167,9 @@ static func stage(c: Dictionary) -> int:
 static func form_name(c: Dictionary) -> String:
 	if c.has("fusion"):
 		return str(FUSIONS[c.fusion].name)
-	var nm: String = D.SPECIES[c.species].forms.get(c.form, c.species)
 	if c.get("graft", "") != "":
-		nm += " (" + D.cross_name(c.species + "+" + c.graft) + ")"
+		return D.cross_name(c.species + "+" + c.graft) + ("" if stage(c) < 2 else " (final)")
+	var nm: String = D.SPECIES[c.species].forms.get(c.form, c.species)
 	return nm
 
 func ptype(c: Dictionary) -> String:

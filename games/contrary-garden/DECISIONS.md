@@ -392,3 +392,7 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Sparkle (Nero "the more you merge, the more they should be sparky, or show some other looping animations"): a merged bud shows orbiting motes at +2, a pulsing glow at +6, more motes and rising sparks at +14, a halo at +26, gold crackle from +34 (close to a Titan at +40). Colour runs lilac to gold with the bonus. Reduce motion freezes them.
 - Clues (Nero "I need clues on how close they are on evolution"): growth bar under each plant (gold, blinking and "ALMOST" past 80%); a second bar toward a Titan (+p of 40) for merged plants; giants show their ripening bar. With a plant selected, every twin pulses gold with what the merge would give ("+18", or "TITAN!"), and every fusion partner pulses lilac with the result's name (or "FUSE: ???" before it is found).
 - Fusion art hooks: assets/quiet/fusions/<id>_model.png (plot model) and <id>.png (reveal art); request list for the art desk in project files art-requests/quiet-plot-fusions-and-merges.md.
+
+## v0.14.2 (8 Dec): first painted fusions
+- The art desk's P1 fusion models (Dawncurl, Dawnspike, Frondspike) are on the plot and in the fusion reveal, with Dawnspike's full art. Hybrid names now read as the hybrid (e.g. "Dawnspike (final)") instead of the host's form name.
+- Nero 20:33 "complete reshaping" per merge tier: the game already loads one separate picture per tier (tiers/<species>_t3|t4|t5.png), placed by its footprint, not by the base plant's outline; the request list says so.

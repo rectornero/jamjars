@@ -1277,10 +1277,13 @@ func _draw_plot() -> void:
 				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color("#9ec9ff", 1.0 - spl / 1.2))
 		_draw_merge_fx(base, c, q, false)
 		var gtex: Texture2D = _qtex("tiers/%s_t%d.png" % [c.species, lv]) if lv >= 3 else null
+		var fmod := false
 		if gtex == null and lv < 3:
 			gtex = _fusion_model(c)
+			fmod = gtex != null
 		if gtex != null:
-			var gw := CELL * QR.foot(c) * 1.15
+			# painted fusion models share the 192 canvas of assets/models (plant ~108 px tall)
+			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) if fmod else QR.foot(c) * 1.15)
 			var gh := gw * gtex.get_size().y / gtex.get_size().x
 			draw_texture_rect(gtex, Rect2(base.x - gw / 2.0, base.y - gh, gw, gh), false)
 		else:
@@ -2655,7 +2658,12 @@ func _draw_reveal() -> void:
 		foot = Vector2(W * 0.86, Hh - 110.0)
 		big = 2.4
 	var pop := 1.0 + sin(clampf(t / 0.6, 0.0, 1.0) * PI) * 0.15
-	m._draw_plant(foot, c, big * pop, 0.0 if m.reduce_motion else sin(m.t_total * 1.6) * 0.05)
+	var ftex := _fusion_model(c) if lv < 3 else null
+	if ftex != null:
+		var fw := 192.0 * big * pop * 0.62
+		draw_texture_rect(ftex, Rect2(foot.x - fw / 2.0, foot.y - fw * 186.0 / 192.0, fw, fw), false)
+	else:
+		m._draw_plant(foot, c, big * pop, 0.0 if m.reduce_motion else sin(m.t_total * 1.6) * 0.05)
 	m.rage = 0.0
 	m.cv = keep
 	var head := "IN YOUR GARDEN"
