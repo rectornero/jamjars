@@ -32,7 +32,7 @@ var font_hand: Font
 const DUR := 11.0       # the classic length (fullness 0.5 with the default rhythm comes close to it)
 const MORNING := 8.4
 const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
-const LULL := 2.3       # the quiet between two phases, when the talk balloons drift out
+const LULL := 3.2       # between two phases, when the talk balloons drift out (Nero 23:03: a little longer)
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
 const WHITE := 2.6      # the slow fade to white after the last beat
 ## Their rhythm: beats per second from the first phase to the last, how high the bounce goes, and how it moves.
@@ -478,20 +478,23 @@ func _process(delta: float) -> void:
 	var tempo := _tempo()
 	if tempo > 0.0:
 		_last_tempo = tempo
+	# the lulls keep moving too (Nero 23:03: "the bounce doesn't need to stop during balloons"): slower and gentler
+	var in_lull := tempo == 0.0 and t > 1.0 and t < _end_beat
+	var move_t := tempo if tempo > 0.0 else (_last_tempo * 0.75 if in_lull else 0.0)
 	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
-	_soft = lerpf(_soft, 1.0 if tempo > 0.0 else 0.0, 1.0 - exp(-delta / 0.45))
-	if tempo > 0.0 or _soft > 0.01:
-		_beat_t += delta * (tempo if tempo > 0.0 else _last_tempo * 0.8)
+	_soft = lerpf(_soft, 1.0 if tempo > 0.0 else (0.6 if in_lull else 0.0), 1.0 - exp(-delta / 0.45))
+	if move_t > 0.0 or _soft > 0.01:
+		_beat_t += delta * (move_t if move_t > 0.0 else _last_tempo * 0.8)
 		if _beat_t >= 1.0:
 			_beat_t -= 1.0
-			if tempo > 0.0:
-				_beat = 1.0
-				_puff(int(round((2.0 + tempo) * (0.6 + 0.8 * fullness))))
+			if move_t > 0.0:
+				_beat = 1.0 if tempo > 0.0 else 0.6
+				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.4))))
 				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
-				beat.emit(st, tempo, _in_final())
-				_bounce_sound(st, tempo)
+				beat.emit(st, move_t, _in_final())
+				_bounce_sound(st, move_t)
 	_wave = (0.5 - 0.5 * cos(TAU * _beat_t)) * _soft
 	_beat = maxf(0.0, _beat - delta * 3.0)
 	# the sign hangs from its hook: a light, damped pendulum with its own slow swing, whatever the rhythm

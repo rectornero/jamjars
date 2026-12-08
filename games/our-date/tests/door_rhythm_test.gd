@@ -96,6 +96,16 @@ func _initialize() -> void:
 	check(beats[0] > 5 and beats[1] > 0.5 and beats[2] > 0.0, "every bump sends a beat (%d, strength %.2f)" % [beats[0], beats[1]])
 	check(most_sign > 0.005 and most_sign <= 0.09, "the sign sways a little and never flaps (%.3f rad)" % most_sign)
 	check(jump < 0.25, "the up and down never jumps (%.3f per frame)" % jump)
+	var ld := _make("aria", 0.8)
+	ld.t = 0.0
+	var lull_move := 0.0
+	for i in 2400:
+		ld._process(1.0 / 60.0)
+		if ld._done or ld.t > ld._end_beat:
+			break
+		if ld._tempo() == 0.0 and ld.t > float(ld._plan[0].b) + 0.8 and ld.t < float(ld._plan[1].a):
+			lull_move = maxf(lull_move, ld._wave)
+	check(lull_move > 0.2, "the bounce keeps going while the balloons talk (%.2f)" % lull_move)
 	check(DN.RHYTHM.clem.lift > DN.RHYTHM.delia.lift, "Clem bounces higher than Delia")
 	var r := _make("clem", 0.9, true)
 	check(r.t == 2.0, "reduced motion still starts past the opening line")
