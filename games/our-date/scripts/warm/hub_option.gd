@@ -413,8 +413,8 @@ func _spot(hs: Vector2) -> void:
 	# the mark: a small ring at its top, breathing slowly
 	var m := Vector2(0, -hs.y + 10.0)
 	var br := 0.0 if reduced else 0.5 + 0.5 * sin(Time.get_ticks_msec() / 700.0 + _seed)
-	draw_circle(m, 7.0, Color(0, 0, 0, 0.35 * (1.0 - _h)))
-	draw_arc(m, 5.5 + br * 1.5, 0, TAU, 20, Color(glow, (0.55 + 0.3 * br) * a * (1.0 - 0.6 * _h)), 2.0, true)
+	draw_circle(m, 9.5, Color(0, 0, 0, 0.45 * (1.0 - _h)))
+	draw_arc(m, 6.5 + br * 2.0, 0, TAU, 24, Color(glow, (0.7 + 0.3 * br) * a * (1.0 - 0.6 * _h)), 2.5, true)
 	if lit > 0.3:
 		draw_circle(m, 3.0, Color(c("accent", "#d9757e"), 0.9))
 	if show_num and num > 0 and num <= 9:
@@ -427,6 +427,11 @@ func _spot(hs: Vector2) -> void:
 		var hh := f_main.get_height(size_main) + (size_small + 2.0 if over != "" else 0.0) + 10.0
 		var at := (tag_at - hs) if tag_at != Vector2.INF else Vector2(0, hs.y + 6.0 + hh * 0.5)
 		var r := Rect2(at - Vector2(w, hh) * 0.5, Vector2(w, hh))
+		var gx := position.x + hs.x + r.position.x     # keep the tag on screen
+		if gx < 6.0:
+			r.position.x += 6.0 - gx
+		elif gx + w > 1274.0:
+			r.position.x -= gx + w - 1274.0
 		var vis := maxf(_h, 0.85 if (show_num or has_focus()) else 0.0)
 		var sb2 := StyleBoxFlat.new()
 		sb2.bg_color = Color(c("card", "#1c1019"), 0.9 * vis)

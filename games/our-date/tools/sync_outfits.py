@@ -6,6 +6,8 @@ SRC = "/mnt/project-files/jamjars/cq-our-place/outfits"
 DST = os.path.join(os.path.dirname(__file__), "..", "assets", "figures", "outfits")
 # Only sets that passed the art desk gate (gate/nero_ok.txt: "<id> <outfit>") or were accepted before the gate (8 Dec).
 PREGATE = {"lanternmarket", "offduty", "galley", "stargazing", "workshop", "rainy", "festival", "deck", "cosyknit", "seaside", "pajama"}
+# Sets Nero dropped: never copied, and removed from the game if they were.
+DROPPED = {"aria galley"}   # Nero 8 Dec 19:52: "not really interesting"
 OK_FILE = "/mnt/project-files/jamjars/_art-desk/gate/nero_ok.txt"
 ok = set()
 if os.path.exists(OK_FILE):
@@ -20,6 +22,11 @@ for pid in sorted(os.listdir(SRC)):
         if not f.endswith(".png"):
             continue
         outfit = f[len(pid) + 1:].split("_")[0]
+        if f"{pid} {outfit}" in DROPPED:
+            for old in os.listdir(os.path.join(DST, pid)) if os.path.isdir(os.path.join(DST, pid)) else []:
+                if old.startswith(f"{pid}_{outfit}_"):
+                    os.remove(os.path.join(DST, pid, old))
+            continue
         if outfit not in PREGATE and f"{pid} {outfit}" not in ok:
             skipped.add(f"{pid} {outfit}")
             continue

@@ -306,6 +306,7 @@ func hub(id: String) -> bool:
 		main.save.keepsakes_seen[id] = seen
 		main._save())
 	hub_page.diary_open.connect(func(): open_diary(id))
+	hub_page.log_open.connect(func(): main._open_log(func(): main._pick_place(id)))
 	hub_page.outfit.connect(func(o): main._set_outfit(id, o))
 	hub_page.back.connect(func(): main._pick_date())
 	hub_page.list_view.connect(func():

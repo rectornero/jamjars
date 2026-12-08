@@ -86,7 +86,7 @@ func look() -> Dictionary:
 
 
 func painted_place() -> bool:
-	return _paint != null
+	return _paint != null or ResourceLoader.exists(Scenes.painting(_id(), scene()))
 
 
 func person() -> Dictionary:
@@ -242,7 +242,7 @@ func _mark(ci: CanvasItem) -> void:
 	var f: Font = fonts.get("body")
 	if f == null:
 		return
-	ci.draw_string(f, Vector2(90, 706), "Placeholder: %s (art coming)" % Scenes.place_title(_id(), scene()), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.35))
+	ci.draw_string(f, Vector2(250, 706), "Placeholder: %s (art coming)" % Scenes.place_title(_id(), scene()), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.35))
 
 
 func paint_person(ci: CanvasItem, feet: Vector2, h: float, breath: float, lean: float) -> void:

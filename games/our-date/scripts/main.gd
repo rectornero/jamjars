@@ -101,6 +101,7 @@ var _story_end := ""
 var _story_coda := ""
 var _earned: Array = []
 var _new_leave_armed := false
+var _shelf_back := Callable()   # where the Ship's Log's Back goes: the title, the evening picker or a room
 var _gift_found := ""   # found on tonight's way back, shown on the result card
 var _personal := false   # this scene already had its one personal line (a callback or a guest-card line)
 var _photo: Dictionary = {}   # a photo sent tonight (Photos.after_evening), shown on the result card
@@ -349,6 +350,7 @@ func _age_gate() -> void:
 
 func _title() -> void:
 	_clear()
+	_shelf_back = Callable()
 	_music("home")
 	_bg("res://assets/bg/beach_night.jpg", 0.55)
 	var v := _center_column(560, 0.55)
@@ -541,6 +543,11 @@ func _bottom_bar() -> void:
 	var back := _button("Back to title", _title, false, 14)
 	back.position = Vector2(30, Y)
 	root.add_child(back)
+	var logb := _button("Ship's Log", func(): _open_log(_pick_date), false, 14)   # shelf, clues, album, what they like, notes
+	logb.name = "ShipsLog"
+	logb.tooltip_text = "Your keepsakes and memories: clues, what they like, the moments album, notes, calls and your guest card."
+	logb.position = Vector2(30 + back.get_combined_minimum_size().x + GAP, Y)
+	root.add_child(logb)
 	var postc := _label("Postcards: %d   ·   Lumens: %d" % [gacha.balance("postcards"), gacha.balance("lumens")], 16, f_body, C_SOFT)
 	postc.autowrap_mode = TextServer.AUTOWRAP_OFF
 	root.add_child(postc)
@@ -568,7 +575,7 @@ func _bottom_bar() -> void:
 		pl.clip_text = true
 		pl.tooltip_text = full
 		pl.mouse_filter = Control.MOUSE_FILTER_PASS
-		var x0 := 30.0 + back.get_combined_minimum_size().x + 2.0 * GAP
+		var x0 := logb.position.x + logb.get_combined_minimum_size().x + 2.0 * GAP
 		pl.position = Vector2(x0, Y + 4)
 		pl.size = Vector2(maxf(0.0, right - GAP - x0), pl.get_combined_minimum_size().y)
 		root.add_child(pl)
@@ -1556,7 +1563,7 @@ func _replay_scene(id: String, k: int) -> void:
 
 # --- Gacha, shelf, settings, credits -----------------------------------------
 
-func _open_gacha() -> void:
+func _open_gacha(to_shelf := false) -> void:
 	_clear()
 	_music("home")
 	var panel = preload("res://addons/jj_kit/jj_gacha_panel.gd").new()
@@ -1567,7 +1574,17 @@ func _open_gacha() -> void:
 	root.add_child(panel)
 	panel.closed.connect(func():
 		_save()
-		_title())
+		if to_shelf:
+			_shelf()
+		else:
+			_title())
+
+
+## The Ship's Log (the shelf) from anywhere in an evening: its Back returns there.
+func _open_log(back: Callable) -> void:
+	_new_leave_armed = false
+	_shelf_back = back
+	_shelf()
 
 
 func _shelf() -> void:
@@ -1639,7 +1656,10 @@ func _shelf() -> void:
 	mem.add_child(nl)
 	var back := _button("Back", func():
 		_new_leave_armed = false
-		_title(), false, 16)
+		if _shelf_back.is_valid():
+			_shelf_back.call()
+		else:
+			_title(), false, 16)
 	back.position = Vector2(30, 682)
 	root.add_child(back)
 	# Log pages (v1.4 and v1.5 features) beside Back: one row when it fits, else a second row above it
@@ -1659,6 +1679,7 @@ func _shelf() -> void:
 	items.append(cal_b)
 	items.append(_button("Moments album (%d)" % Album.moments(save).size(), _album, false, 16))
 	items.append(_button("Guest card", func(): _guest_card(false), false, 16))
+	items.append(_button("Keepsake Capsule", func(): _open_gacha(true), false, 16))
 	var rows := _flow_rows(items, Vector2(130, 682), 1250.0, 10.0, 6.0)
 	if rows < 682.0:
 		items[0].add_theme_color_override("font_color", C_INK)   # the first row sits on the log's paper

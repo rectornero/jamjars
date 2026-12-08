@@ -30,6 +30,7 @@ signal moved(scene: String)      # walked to another of their places (warm.gd re
 signal night_at(place: String)   # where tonight's night happens (sent just before "night")
 signal talked(scene: String)     # heard the talk about the thing near them in this place
 signal diary_open                # their diary, in their rest place
+signal log_open                  # the Ship's Log (clues, what they like, album, notes); Back comes here again
 
 const Talk := preload("res://scripts/warm/talk_card.gd")
 
@@ -185,6 +186,23 @@ func _build_top() -> void:
 	shade.color = Color(0, 0, 0, 0)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	if room.has_method("painted_place") and room.painted_place():   # a bright painting: a soft dusk band keeps the words readable
+		var g := Gradient.new()
+		g.set_color(0, Color(0.05, 0.03, 0.06, 0.8))
+		g.set_color(1, Color(0.05, 0.03, 0.06, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill_from = Vector2(0, 0)
+		gt.fill_to = Vector2(0, 1)
+		gt.width = 4
+		gt.height = 64
+		var band := TextureRect.new()
+		band.texture = gt
+		band.stretch_mode = TextureRect.STRETCH_SCALE
+		band.position = Vector2.ZERO
+		band.size = Vector2(1280, 120)
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(band)
 	var ink := Color(String(_chip_pal().chip_ink))
 	var head := Label.new()
 	head.text = "An evening with %s" % String(ctx.get("name", ""))
@@ -202,7 +220,9 @@ func _build_top() -> void:
 	sub.text = String(_th.get("title", ""))
 	sub.add_theme_font_override("font", fonts.body)
 	sub.add_theme_font_size_override("font_size", fs(14))
-	sub.add_theme_color_override("font_color", Color(ink, 0.7))
+	sub.add_theme_color_override("font_color", Color(ink, 0.85))
+	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	sub.add_theme_constant_override("shadow_offset_y", 1)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(290, 6.0 + (fonts.title as Font).get_height(fs(22)) - 2.0)
 	sub.size = Vector2(700, 20)
@@ -468,6 +488,20 @@ func _build_corner(name: String) -> void:
 	b.size = Vector2(fs(178), 34)
 	b.card_a = "Back to the Ship's Log."
 	_add(b)
+	var hint := _opt("hint", "", "chip")       # names every thing in the picture at once (Tab does the same)
+	hint.title = "Show what I can touch"
+	hint.position = Vector2(18, 676)
+	hint.size = Vector2(fs(200), 30)
+	hint.card_a = "Names everything in the picture you can touch."
+	hint.card_b = "Tab and the number keys work too."
+	_add(hint)
+	var lg := _opt("log", "", "chip")
+	lg.title = "Ship's Log"
+	lg.position = Vector2(18, 50)
+	lg.size = Vector2(fs(118), 30)
+	lg.card_a = "Clues, what %s likes, your moments, notes and calls." % name
+	lg.card_b = "Back brings you here again."
+	_add(lg)
 	var num := 1
 	for o in options:
 		if o.kind in ["go", "help", "rest", "mini", "night", "move", "item", "diary"]:
@@ -552,6 +586,8 @@ func _on_pressed(o: Control) -> void:
 		"move": go_to(o.key)
 		"back": back.emit()
 		"list": list_view.emit()
+		"log": log_open.emit()
+		"hint": _toggle_keys(o)
 		"wear":
 			var all: Array = [""] + (ctx.get("outfits", []) as Array)
 			outfit.emit(String(all[(all.find(String(ctx.get("outfit", ""))) + 1) % all.size()]))
@@ -659,6 +695,16 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		if get_viewport().gui_get_focus_owner() == null and not options.is_empty():
 			options[0].grab_focus()
 			get_viewport().set_input_as_handled()
+
+
+func _toggle_keys(o: Control) -> void:
+	_keys = not _keys
+	for x in options:
+		if x.kind != "hint":
+			x.show_num = _keys
+			x.queue_redraw()
+	o.title = "Hide the names" if _keys else "Show what I can touch"
+	o.queue_redraw()
 
 
 func _show_keys() -> void:
