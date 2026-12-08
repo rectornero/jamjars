@@ -30,8 +30,8 @@ const C_MINT := Color("#bfe3c8")
 const C_LILAC := Color("#c9a6dc")   # Thorn Lilac, Pastel Metal sheet addition
 const C_SPECTRE := Color("#e6dcff")
 
-const CELL := 82.0
-const PLOT := Vector2(30, 128)   # UI overhaul layout (mockup ui-v1-1)
+var CELL := 82.0
+var PLOT := Vector2(30, 128)   # UI overhaul layout (mockup ui-v1-1); portrait moves it (_layout_play)
 
 var g: Garden
 var metal: Font
@@ -61,7 +61,7 @@ var merch_root: Control       # the Merch Stand panel while it is open
 var gallery_root: Control     # v0.9.2: the year's gallery, before the end card
 var dig_mode := false         # v0.9.2: D: dig or fill furrows (free, not a gesture, not a touch)
 var risk := {}                # v0.9.2: p -> {wilt, dies} for tonight, refreshed with the panel
-const CISTERN_RECT := Rect2(212, 5, 128, 46)
+var CISTERN_RECT := Rect2(212, 5, 128, 46)
 var skin_preview := ""        # a skin being tried on in the Wardrobe (owned or not)
 var ghost_t := 0.0
 var bot
@@ -299,8 +299,8 @@ func _rich(parent: Node, size: int) -> RichTextLabel:
 # gesture plates, today's pips, Abstain and Bring the Night along the bottom.
 
 const TOPBAR_H := 56.0
-const GBAR_Y := 632.0
-const RCOL := Vector2(598, 64)
+var GBAR_Y := 632.0
+var RCOL := Vector2(598, 64)
 const RCOL_W := 664.0
 const SHED := [
 	["listen", "Listen", "Free and unlimited: click a plant to hear what it thinks of you. Touches nothing. (L)"],
@@ -354,6 +354,7 @@ func _build_ui() -> void:
 
 	# --- the Shed: free, always there, never touches a plant
 	var shed := HBoxContainer.new()
+	shed_bar = shed
 	shed.add_theme_constant_override("separation", 6)
 	shed.position = Vector2(1262 - SHED.size() * 64, 3)
 	ui_root.add_child(shed)
@@ -402,6 +403,13 @@ func _build_ui() -> void:
 	undo_btn.custom_minimum_size = undo_btn.size
 	undo_btn.tooltip_text = "Gentle mode: take back today's last gesture. (Ctrl+Z)"
 	undo_btn.pressed.connect(_undo)
+
+	# portrait only: flips the slot under the garden between the plant card and the fence letter
+	slot_btn = _button(ui_root, "Card / Letter", 13, "chip")
+	slot_btn.size = Vector2(118, 40)
+	slot_btn.custom_minimum_size = slot_btn.size
+	slot_btn.visible = false
+	slot_btn.pressed.connect(func(): slot_card = not slot_card; _refresh())
 
 	abstain_btn = _button(ui_root, "Abstain", 26, "primary")
 	abstain_btn.position = Vector2(956, GBAR_Y + 6)
@@ -710,6 +718,49 @@ func _overlay_root(with_panel := true) -> Control:
 
 # ================================================================= title
 var title_grid: GridContainer
+var shed_bar: HBoxContainer
+var slot_btn: Button
+var slot_card := true         # portrait: show the plant card (true) or the fence letter in the slot
+
+## Classic year layout: landscape as designed (1280 x 720), or portrait on phones (720 wide).
+func _layout_play() -> void:
+	if shed_bar == null:
+		return
+	var W: float = 720.0 if portrait else 1280.0
+	var H: float = maxf(1280.0, get_viewport_rect().size.y) if portrait else 720.0
+	if portrait:
+		CELL = 98.0
+		PLOT = Vector2(16, 182)
+		GBAR_Y = H - 172.0
+		RCOL = Vector2(28, PLOT.y + CELL * D.SIZE + 12)
+		CISTERN_RECT = Rect2(16, 58, 128, 46)
+		shed_bar.position = Vector2(W - 8 - SHED.size() * 64, 56)
+	else:
+		CELL = 82.0
+		PLOT = Vector2(30, 128)
+		GBAR_Y = 632.0
+		RCOL = Vector2(598, 64)
+		CISTERN_RECT = Rect2(212, 5, 128, 46)
+		shed_bar.position = Vector2(1262 - SHED.size() * 64, 3)
+	for i in D.GESTURE_ORDER.size():
+		var b: Button = btns[D.GESTURE_ORDER[i]]
+		var pw: float = floorf((696.0 - 6.0 * (D.GESTURE_ORDER.size() - 1)) / D.GESTURE_ORDER.size())
+		b.position = Vector2((12 + i * (pw + 6)) if portrait else (20 + i * 130), GBAR_Y + 6)
+		b.size = Vector2(pw if portrait else 122, 78)
+		b.custom_minimum_size = b.size
+	var row2 := GBAR_Y + 88.0
+	pips.position = Vector2(12, row2 - 4) if portrait else Vector2(808, GBAR_Y + 2)
+	undo_btn.position = Vector2(160, row2 + 48) if portrait else Vector2(838, GBAR_Y + 58)
+	slot_btn.position = Vector2(160, row2 + 2)
+	slot_btn.visible = portrait
+	abstain_btn.position = Vector2(290, row2) if portrait else Vector2(956, GBAR_Y + 6)
+	end_btn.position = Vector2(460, row2) if portrait else Vector2(1120, GBAR_Y + 6)
+	end_btn.size = Vector2(240 if portrait else 142, 78)
+	end_btn.custom_minimum_size = end_btn.size
+	card.position = RCOL
+	letter.position = RCOL if portrait else RCOL + Vector2(0, 332)
+	if g != null:
+		_refresh()
 
 # ---- portrait on phones (Nero 8 Dec 12:10-12:11: "portrait instead of landscape, for the entire game,
 # on mobile"). Screens that have a portrait layout (title, Card Run) switch the phone to portrait and
@@ -722,6 +773,8 @@ func _want_portrait() -> bool:
 		return false
 	if screen == "cards" and cards_root != null and cards_root.visible:
 		return true
+	if screen == "play" and not _overlay_open(true) and not ghost:
+		return true
 	return screen == "title" and title_root != null and title_root.visible and not _overlay_open() \
 		and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible)
 
@@ -731,6 +784,7 @@ func _apply_portrait(on: bool) -> void:
 	if OS.has_feature("mobile"):
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT if on else DisplayServer.SCREEN_LANDSCAPE)
 	_layout_title()
+	_layout_play()
 
 func _layout_title() -> void:
 	if title_grid == null:
@@ -2013,6 +2067,14 @@ func _refresh() -> void:
 	card_draw.queue_redraw()
 	letter_box.visible = not dusk and gesture != "sow"
 	seed_box.visible = not dusk and gesture == "sow"
+	if portrait and card != null:
+		# one slot under the garden: the plant card, or the letter when it matters (Dusk, seed bag)
+		var show_card := slot_card and card_cell.x >= 0 and not dusk and gesture != "sow"
+		card.visible = show_card
+		letter.visible = not show_card
+	elif card != null:
+		card.visible = true
+		letter.visible = true
 	dusk_box.visible = dusk
 	if dusk:
 		dusk_lbl.text = _dusk_text()
@@ -2455,10 +2517,10 @@ func _draw_top() -> void:
 		var a := minf(1.0, abstain_t) * minf(1.0, (2.0 - abstain_t) * 3.0)
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.05, 0.14, 0.6 * a))
 		var w := metal.get_string_size("ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110).x
-		cv.draw_string(metal, Vector2(640 - w / 2, 390), "ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(C_EMBER, a))
+		cv.draw_string(metal, Vector2(size.x / 2 - w / 2, 390), "ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(C_EMBER, a))
 		for i in 24:
 			var ang := float(i) / 24 * TAU + t_total
-			var base := Vector2(640, 350) + Vector2.from_angle(ang) * Vector2(300, 120)
+			var base := Vector2(size.x / 2, 350) + Vector2.from_angle(ang) * Vector2(300, 120)
 			cv.draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), base + Vector2(0, -26 * a), base + Vector2(6, 0)]), Color(C_EMBER, a * 0.8))
 	if stamp_t > 0:
 		var a2 := minf(1.0, stamp_t * 3.0)
@@ -2475,7 +2537,8 @@ func _draw_top() -> void:
 		# v0.8: over the bottom of the dispatch panel, so it never hides the plot or a Neighbour strip
 		var maxw := 580.0
 		var sz := body.get_multiline_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16)
-		var r := Rect2(Vector2(930 - minf(sz.x, maxw) / 2 - 14, 606 - sz.y - 16), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
+		var tc := Vector2(size.x / 2, GBAR_Y - 20) if portrait else Vector2(930, 606)
+		var r := Rect2(Vector2(tc.x - minf(sz.x, maxw) / 2 - 14, tc.y - sz.y - 16), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
 		var ta := minf(1.0, toast_t * 2.0)
 		cv.draw_rect(r, Color(C_INK, 0.9 * ta))
 		cv.draw_rect(r, Color(C_LILAC, ta), false, 2.0)
@@ -2510,13 +2573,14 @@ func _draw_header() -> void:
 	while x < size.x:
 		cv.draw_colored_polygon(PackedVector2Array([Vector2(x, TOPBAR_H), Vector2(x + 6, TOPBAR_H + 9), Vector2(x + 12, TOPBAR_H)]), C_INK)
 		x += 26
-	cv.draw_string(metal, Vector2(20, 31), "Contrary Garden", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("#f1d6ff"))
-	cv.draw_string(rocker, Vector2(22, 49), "My Grass Looks Darker", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_EMBER)
+	if not portrait:
+		cv.draw_string(metal, Vector2(20, 31), "Contrary Garden", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("#f1d6ff"))
+		cv.draw_string(rocker, Vector2(22, 49), "My Grass Looks Darker", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_EMBER)
 	var day := g.day if g.day <= D.YEAR_DAYS else D.YEAR_DAYS
 	var d := "Day %d · %s" % [day, g.season_name()]
 	if ghost:
 		d += " · Ghost Year"
-	var cx := 560.0
+	var cx := 330.0 if portrait else 560.0
 	var dw := metal.get_string_size(d, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	cv.draw_string(metal, Vector2(cx - dw / 2, 28), d, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, C_PATH)
 	# the 40-night track: one tick a night, coloured by season, ending in the Frost skull
@@ -3609,10 +3673,10 @@ func _draw_cutin_band(ev: Dictionary, t: float, a: float) -> void:
 	var tin := clampf((t - 0.55) / 0.12, 0, 1)
 	var ease_in := 1.0 - pow(1.0 - tin, 3)
 	var dx := (1.0 - ease_in) * 900.0
-	var y0 := 205.0
-	var y1 := 585.0
+	var y0 := 205.0 if not portrait else 300.0
+	var y1 := 585.0 if not portrait else 680.0
 	var sl := (y1 - y0) * tan(deg_to_rad(15))
-	var x0 := 470.0 + dx
+	var x0 := (470.0 if not portrait else -40.0) + dx
 	var form: String = ev.form
 	var c1 := Color("#7b3fe4")
 	var c2 := Color("#2b1d40")
@@ -3635,7 +3699,7 @@ func _draw_cutin_band(ev: Dictionary, t: float, a: float) -> void:
 	if bust != null:
 		var w := 760.0
 		var h := w * 360.0 / 640.0
-		var pos := Vector2(520.0 + dx, (y0 + y1) / 2.0 - h / 2.0 + 10.0)
+		var pos := Vector2((520.0 if not portrait else -20.0) + dx, (y0 + y1) / 2.0 - h / 2.0 + 10.0)
 		var pulse := 1.0 + (0.0 if reduce_motion else maxf(0.0, 0.06 - (t - 0.67) * 0.2))
 		var r := Rect2(pos - Vector2(w, h) * (pulse - 1.0) / 2.0, Vector2(w, h) * pulse)
 		cv.draw_texture_rect(bust, r, false, Color(1, 1, 1, a))
@@ -3647,6 +3711,9 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 	if t >= 0.55 and painted:
 		_draw_cutin_band(ev, t, dim)
 	var center := Vector2(300, 470) if (painted and t >= 0.55) else Vector2(640, 430)
+	var ecx := size.x / 2.0
+	if portrait:
+		center = Vector2(ecx, 1000)
 	var fake := {"species": ev.species, "form": ev.form, "scars": 1, "still": 0}
 	var before_form: String = "S" if ev.form.length() == 1 else ev.form.substr(0, 1)
 	var before := {"species": ev.species, "form": before_form, "scars": 0}
@@ -3659,28 +3726,28 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 	if t > 0.6:
 		var a := clampf((t - 0.6) / 0.25, 0, 1) * dim
 		var title: String = ev.name
-		var fs := 58
+		var fs := 58 if not portrait else 40
 		var w := metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		cv.draw_string(metal, Vector2(640 - w / 2, 150), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f1d6ff", a))
+		cv.draw_string(metal, Vector2(ecx - w / 2, 150), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f1d6ff", a))
 		var sub := "common %s · %s%s" % [D.SPECIES[ev.species].common, D.SPECIES[ev.species].genre.to_lower(), "   ·   WILD FORM" if ev.get("wild", false) else ""]
 		var w2 := body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		cv.draw_string(body, Vector2(640 - w2 / 2, 182), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e9dcf2", a))
+		cv.draw_string(body, Vector2(ecx - w2 / 2, 182), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e9dcf2", a))
 		if ev.first:
 			var nf := "NEW FORM PRESSED INTO THE HERBARIUM"
 			var w3 := rocker.get_string_size(nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-			cv.draw_string(rocker, Vector2(640 - w3 / 2, 622), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
+			cv.draw_string(rocker, Vector2(ecx - w3 / 2, 622 if not portrait else 1090), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
 		if ev.has("seed"):
 			var sd := "+1 seed in your bag: %s" % D.seed_label(ev.seed)
 			var w4 := body.get_string_size(sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(body, Vector2(640 - w4 / 2, 648), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
+			cv.draw_string(body, Vector2(ecx - w4 / 2, 648 if not portrait else 1116), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
 		var hint := "click to continue"
-		cv.draw_string(body, Vector2(600, 672), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
+		cv.draw_string(body, Vector2(ecx - 40, 672 if not portrait else 1140), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
 	# v0.9.2: the first time, the full painted sheet takes the stage and stays until you click
 	if ev.first and not ghost and t >= 1.4:
 		var sheet := _paint("res://assets/concept/sheet_%s.webp" % ev.species)
 		if sheet:
 			var sa := clampf((t - 1.4) / 0.5, 0, 1) * dim
-			var sr := Rect2(560, 205, 600, 400)
+			var sr := Rect2(20, 230, size.x - 40, (size.x - 40) / 1.5) if portrait else Rect2(560, 205, 600, 400)
 			cv.draw_rect(sr.grow(6), Color(C_INK, sa))
 			cv.draw_texture_rect(sheet, sr, false, Color(1, 1, 1, sa))
 			cv.draw_rect(sr.grow(6), Color(C_EMBER, sa), false, 3.0)
