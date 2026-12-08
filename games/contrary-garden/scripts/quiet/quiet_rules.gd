@@ -55,6 +55,10 @@ var achieved := {}              # achievement id -> true (each one unlocks a Ban
 var collected := 0              # requests collected, for the achievements
 var rng := RandomNumberGenerator.new()
 var events: Array = []          # filled by tick(): {"kind": "grow"/"final"/"wild"/"look"/"hybrid"/"request", ...}
+## v0.11.2 (Nero 15:47 "delayed evolutions"): while hold is on (time away, dev skips) a plant that
+## reaches a new stage does not change yet: it is marked "wait" and keeps growing. The screen plays
+## the waiting stage-ups one by one after you come back (catch_up), spread out over a minute or two.
+var hold := false
 
 func _init() -> void:
 	rng.randomize()
@@ -333,7 +337,10 @@ func _step(dt: float, live: bool) -> void:
 		var before := stage(c)
 		c.g += r * dt / 60.0
 		c.water_t = maxf(0.0, c.water_t - dt)
-		_grow_up(q, c, before, tl)
+		if hold and due(c) > 0:
+			c["wait"] = true
+		if not c.get("wait", false):
+			_grow_up(q, c, before, tl)
 		if is_flower(c) and c.form == "BL":
 			_pollinate(q, c, r * dt / 60.0)
 	if live:
@@ -348,6 +355,42 @@ func _step(dt: float, live: bool) -> void:
 		if requests.size() < 3:
 			add_request()
 	check_requests()
+
+## How many stage-ups this plant has earned but not shown yet (0, 1 or 2).
+static func due(c: Dictionary) -> int:
+	if c.is_empty():
+		return 0
+	if D.is_flower(c.get("species", "")):
+		return 1 if c.form == "S" and c.g >= ADULT_G else 0
+	match stage(c):
+		0: return (1 if c.g >= ADULT_G else 0) + (1 if c.g >= FINAL_G else 0)
+		1: return 1 if c.g >= FINAL_G else 0
+	return 0
+
+## The squares whose plants wait to show a stage-up.
+func waiting() -> Array:
+	var out: Array = []
+	for q in squares():
+		if plant(q).get("wait", false):
+			out.append(q)
+	return out
+
+## Plays one waiting stage-up now (the screen calls it on its own schedule). Returns true while
+## the plant still has another one waiting (a seedling that went straight past adult while away).
+func catch_up(q: Vector2i) -> bool:
+	var c := plant(q)
+	if c.is_empty():
+		return false
+	var tl := tiles()
+	if due(c) > 0:
+		_grow_up(q, c, stage(c), tl)
+	if due(c) > 0:
+		c["wait"] = true
+		return true
+	c.erase("wait")
+	_check_flower_bands()
+	check_achievements()
+	return false
 
 func _grow_up(q: Vector2i, c: Dictionary, before: int, tl: Dictionary) -> void:
 	if is_flower(c):

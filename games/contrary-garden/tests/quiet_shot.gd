@@ -67,8 +67,42 @@ func _process(_d: float) -> bool:
 	if f == 78:
 		_save("requests")
 		q.panel = ""
-		q.tool = "sow"
+		q.sel = Vector2i(3, 1)
+		q.ring = Vector2i(3, 1)
+		q.ring_t = 1.0
 	if f == 84:
-		_save("sow")
+		_save("ring_plant")
+		q.sel = Vector2i(2, 2)
+		q.ring = Vector2i(2, 2)
+	if f == 90:
+		_save("ring_soil")
+		q.panel = "seeds"
+	if f == 96:
+		_save("seeds")
+		q.panel = ""
+		q.ring = Vector2i(-1, -1)
+		q._zoom_at(q._cell_center(Vector2i(3, 3)), 2.2)
+	if f == 102:
+		_save("zoom")
+		q._act("fit", null)
+		q.sel = Vector2i(3, 1)
+		q._perform("solo")
+	if f == 140:
+		_save("perform")
+		q._stop_perform()
+		for w in q.R.waiting():
+			while q.R.catch_up(w):
+				pass
+		q.evo_q.clear()
+		for fb in q.R.flower_bands():
+			q.R.found_bands[fb.key] = true
+		q.sel = Vector2i(3, 3)
+		q._perform("fband")
+	if f == 180:
+		_save("perform_band")
+		q._stop_perform()
+		q.panel = "more"
+	if f == 186:
+		_save("more")
 		quit()
 	return false

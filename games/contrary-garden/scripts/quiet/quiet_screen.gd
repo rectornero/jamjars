@@ -17,7 +17,6 @@ const SPECTRE := Color("#f1d6ff")
 const VELVET := Color("#2b1d33")
 const TILE_FILE := {"soil": "soil.png", "gravel": "scorched.png", "moss": "soil_moss.png", "fog": "frost.png", "stage": "path.png", "pond": "soil_wet.png"}
 const TILE_TINT := {"soil": Color(1, 1, 1), "gravel": Color(1, 0.86, 0.78), "moss": Color(0.9, 1, 0.9), "fog": Color(0.82, 0.86, 0.95), "stage": Color(0.82, 0.72, 1.0), "pond": Color(0.8, 0.85, 1.0)}
-const TOOLS := [["look", "Look"], ["sow", "Sow"], ["water", "Water"], ["pond", "Pond"], ["dig", "Lift"]]
 
 var m
 var R: QR
@@ -38,7 +37,26 @@ var save_t := 0.0
 var btns: Array = []            # [Rect2, action, arg], rebuilt each draw
 var PT := false
 var CELL := 96.0
+var FIT := 96.0
 var ORG := Vector2.ZERO
+var zoom := 1.0
+var pan := Vector2.ZERO
+var touches := {}
+var pinch_d := 0.0
+var pinch_mid := Vector2.ZERO
+var pinched := false
+var pressing := false
+var dragging := false
+var press_pos := Vector2.ZERO
+var ring := Vector2i(-1, -1)    # the square whose round actions are showing
+var ring_ext := false           # the ring sits on a faint square of the next extension
+var ring_t := 0.0
+var pops := {}                  # square -> seconds since it changed (sow, stage-up)
+var splash := {}                # square -> seconds since it was watered
+var evo_q: Array = []           # [square, seconds left] stage-ups waiting to play after time away
+var perf := {}                  # the performance on stage now
+var perf_parts: Array = []      # [pos, vel, t, life, kind, colour]
+var perf_player: AudioStreamPlayer
 var player: AudioStreamPlayer
 var cer := {}                   # the flower-band merge ceremony playing now: {key, cells, t, done}
 var cer_q: Array = []
@@ -56,6 +74,12 @@ func setup(main) -> void:
 	player = AudioStreamPlayer.new()
 	player.volume_db = -8.0
 	add_child(player)
+	perf_player = AudioStreamPlayer.new()
+	perf_player.volume_db = -4.0
+	add_child(perf_player)
+	perf_player.finished.connect(func():
+		if not perf.is_empty():
+			perf_player.play())
 
 func open() -> void:
 	R = QR.new()
@@ -73,11 +97,18 @@ func open() -> void:
 	away_lines.clear()
 	var last := float(d.get("last", 0.0))
 	var now := Time.get_unix_time_from_system()
+	evo_q.clear()
+	pops.clear()
+	perf = {}
+	ring = Vector2i(-1, -1)
 	if last > 0.0 and now - last > 60.0:
 		R.events.clear()
+		R.hold = true
 		R.tick(now - last, false)
+		R.hold = false
 		_summarise_away(now - last)
 	R.events.clear()
+	_schedule_waits()
 	panel = "away" if not away_lines.is_empty() else ("help" if fresh else "")
 	tool = "look"
 	sel = Vector2i(-1, -1)
@@ -91,6 +122,9 @@ func close() -> void:
 	_save()
 	visible = false
 	player.stop()
+	if perf_player != null:
+		perf_player.stop()
+	perf = {}
 	m._show_title()
 
 func _save() -> void:
@@ -126,8 +160,11 @@ func _summarise_away(sec: float) -> void:
 	var h := int(sec / 3600.0)
 	var mins := int(fmod(sec, 3600.0) / 60.0)
 	away_lines.append("You were away %s." % ("%d h %d min" % [h, mins] if h > 0 else "%d min" % mins))
-	if grew + fin + hyb.size() == 0:
+	var wait := R.waiting().size()
+	if grew + fin + hyb.size() + wait == 0:
 		away_lines.append("The garden grew a little and waited. Nothing was lost.")
+	if wait > 0:
+		away_lines.append("%d %s ready to change. %s one by one while you watch." % [wait, "plant is" if wait == 1 else "plants are", "It happens" if wait == 1 else "They change"])
 	if grew > 0:
 		away_lines.append("%d %s grew up." % [grew, "plant" if grew == 1 else "plants"])
 	if fin > 0:
@@ -146,6 +183,16 @@ func _summarise_away(sec: float) -> void:
 ## the flower bands need. The collection here is the Band Book, not the seed list.
 func _seeds_plain() -> Array:
 	return D.SPECIES_ORDER.duplicate()
+
+## Plays the stage-ups that waited while you were away, spread over the first minute or two.
+func _schedule_waits() -> void:
+	evo_q.clear()
+	var w := R.waiting()
+	w.shuffle()
+	var gap := 1.5
+	for q in w:
+		evo_q.append([q, gap])
+		gap = randf_range(2.0, 5.0) if w.size() < 12 else randf_range(1.0, 2.5)
 
 func _seeds() -> Array:
 	var out: Array = _seeds_plain().duplicate()
@@ -173,6 +220,29 @@ func _process(dt: float) -> void:
 		return
 	R.tick(dt, true)
 	_take_events()
+	ring_t += dt
+	for k in pops.keys():
+		pops[k] += dt
+		if pops[k] > 1.8:
+			pops.erase(k)
+	for k in splash.keys():
+		splash[k] += dt
+		if splash[k] > 1.2:
+			splash.erase(k)
+	if not perf.is_empty():
+		_perf_tick(dt)
+		queue_redraw()
+		return
+	if panel == "" and not evo_q.is_empty():
+		var e: Array = evo_q[0]
+		e[1] -= dt
+		if e[1] <= 0.0:
+			evo_q.pop_front()
+			var q: Vector2i = e[0]
+			if R.catch_up(q):
+				evo_q.append([q, randf_range(4.0, 7.0)])
+			pops[q] = 0.0
+			_take_events()
 	# songs, now and then, on their own
 	if song.is_empty() and panel == "":
 		next_song -= dt
@@ -258,15 +328,48 @@ func _toast(s: String) -> void:
 	toast_t = clampf(2.0 + s.length() / 28.0, 3.0, 7.0)
 
 # ------------------------------------------------------------------ layout
+## v0.11.2 (Nero 15:47 "zoom is crucial", "no small buttons"; 15:51 "controls should appear when you
+## touch things, not be a list"): the plot fills the screen and zooms (pinch, wheel, the round +/-)
+## and pans (drag). There is no tool row any more: tapping a square opens a ring of big round
+## actions beside it, and the card under the plot tells you about what you touched. Global things
+## (the fence, the Band Book, More) are round buttons in the header.
 
 func _plot_area() -> Rect2:
-	return Rect2(24, 132, 672, 700) if PT else Rect2(24, 84, 780, 616)
+	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, 824, 632)
+
+func _card_rect() -> Rect2:
+	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(856, 80, 408, 632)
+
+func _grid() -> Vector2i:
+	return QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
 
 func _lay() -> void:
-	var nxt: Vector2i = QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
+	var nxt := _grid()
 	var a := _plot_area()
-	CELL = floorf(minf(minf(a.size.x / nxt.x, a.size.y / nxt.y), 128.0))
-	ORG = a.position + (a.size - Vector2(nxt) * CELL) / 2.0
+	FIT = floorf(minf(minf(a.size.x / nxt.x, a.size.y / nxt.y), 150.0))
+	zoom = clampf(zoom, 1.0, _zmax())
+	CELL = FIT * zoom
+	var full := Vector2(nxt) * CELL
+	var lim := ((full - a.size) / 2.0).max(Vector2.ZERO)
+	if zoom > 1.01:
+		lim += Vector2(CELL, CELL) * 0.5
+	pan = pan.clamp(-lim, lim)
+	ORG = a.position + (a.size - full) / 2.0 + pan
+
+func _zmax() -> float:
+	return maxf(1.0, 320.0 / maxf(FIT, 1.0))
+
+## Zooms by f, keeping the point p of the plot under the finger.
+func _zoom_at(p: Vector2, f: float) -> void:
+	_lay()
+	var w := (p - ORG) / CELL
+	zoom = clampf(zoom * f, 1.0, _zmax())
+	var a := _plot_area()
+	var c2 := FIT * zoom
+	var org0 := a.position + (a.size - Vector2(_grid()) * c2) / 2.0
+	pan = p - w * c2 - org0
+	_lay()
+	queue_redraw()
 
 func _cell_rect(q: Vector2i) -> Rect2:
 	return Rect2(ORG + Vector2(q) * CELL, Vector2(CELL, CELL))
@@ -278,51 +381,132 @@ func _cell_at(pos: Vector2) -> Vector2i:
 	var q := Vector2i(floor((pos - ORG) / CELL))
 	return q if R.inside(q) else Vector2i(-1, -1)
 
-func _info_rect() -> Rect2:
-	return Rect2(24, 846, 672, H() - 190 - 846) if PT else Rect2(824, 84, 432, 330)
-
-func _tool_rect(i: int) -> Rect2:
-	if PT:
-		var w := (672.0 - 4 * 8) / 5.0
-		return Rect2(24 + i * (w + 8), H() - 176, w, 76)
-	var lw := (432.0 - 4 * 6) / 5.0
-	return Rect2(824 + i * (lw + 6), 428, lw, 64)
-
-func _row2_rect(i: int) -> Rect2:
-	if PT:
-		var w := (672.0 - 4 * 8) / 5.0
-		return Rect2(24 + i * (w + 8), H() - 90, w, 70)
-	var lw := (432.0 - 4 * 6) / 5.0
-	return Rect2(824 + i * (lw + 6), 504, lw, 56)
+## A faint square of the next extension under pos (or -1,-1).
+func _ext_at(pos: Vector2) -> Vector2i:
+	var q := Vector2i(floor((pos - ORG) / CELL))
+	var g := _grid()
+	if q.x >= 0 and q.y >= 0 and q.x < g.x and q.y < g.y and not R.inside(q) and R.next_cost() >= 0:
+		return q
+	return Vector2i(-1, -1)
 
 func H() -> float:
 	return size.y
 
+func _band_at(q: Vector2i) -> Dictionary:
+	for b in R.bands():
+		if q in b.cells:
+			return b
+	return {}
+
+## The found flower band q belongs to: after the merge it works as one multi-tile plant.
+func _fband_at(q: Vector2i) -> Dictionary:
+	for fb in R.flower_bands():
+		if R.found_bands.has(fb.key) and q in fb.cells:
+			return fb
+	return {}
+
 # ------------------------------------------------------------------ input
+
+func _can_zoom() -> bool:
+	return panel == "" and cer.is_empty() and perf.is_empty()
 
 func _gui_input(e: InputEvent) -> void:
 	if R == null:
 		return
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not cer.is_empty():
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			touches[e.index] = e.position
+			if touches.size() == 1:
+				pinched = false
+		else:
+			touches.erase(e.index)
+		if touches.size() >= 2:
+			pinched = true
+			pinch_d = 0.0
+		accept_event()
+		return
+	if e is InputEventScreenDrag:
+		touches[e.index] = e.position
+		if touches.size() >= 2 and _can_zoom():
+			var ks: Array = touches.keys()
+			var a: Vector2 = touches[ks[0]]
+			var b: Vector2 = touches[ks[1]]
+			var d := a.distance_to(b)
+			var mid := (a + b) / 2.0
+			if pinch_d > 0.0:
+				_zoom_at(mid, d / pinch_d)
+				pan += mid - pinch_mid
+			pinch_d = d
+			pinch_mid = mid
+		accept_event()
+		return
+	if e is InputEventMagnifyGesture:
+		if _can_zoom():
+			_zoom_at(e.position, e.factor)
+		accept_event()
+		return
+	if e is InputEventPanGesture:
+		if _can_zoom():
+			pan -= e.delta * 12.0
+		accept_event()
+		return
+	if e is InputEventMouseButton:
+		if e.pressed and (e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+			if _can_zoom():
+				_zoom_at(e.position, 1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15)
+			accept_event()
+			return
+		if e.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if e.pressed:
+			pressing = true
+			dragging = false
+			press_pos = e.position
+		else:
+			if pressing and not dragging and not pinched:
+				_click(press_pos)
+			pressing = false
+			dragging = false
+		accept_event()
+		return
+	if e is InputEventMouseMotion and pressing:
+		if not dragging and e.position.distance_to(press_pos) > 18.0 and _can_zoom() and zoom > 1.01 and _plot_area().has_point(press_pos):
+			dragging = true
+		if dragging and not pinched:
+			pan += e.relative
+			queue_redraw()
+		accept_event()
+
+func _click(p: Vector2) -> void:
+	if not cer.is_empty():
 		if not cer.done and cer.t > CER_FLASH + 1.2:
 			cer.done = true
 			cer.t = 0.0
-		accept_event()
 		return
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		for i in range(btns.size() - 1, -1, -1):
-			var b: Array = btns[i]
-			if b[0].has_point(e.position):
-				_act(b[1], b[2])
-				accept_event()
-				return
-		if panel != "":
-			panel = ""
+	for i in range(btns.size() - 1, -1, -1):
+		var b: Array = btns[i]
+		if b[0].has_point(p):
+			_act(b[1], b[2])
 			return
-		var q := _cell_at(e.position)
+	if not perf.is_empty():
+		return
+	if panel != "":
+		panel = ""
+		return
+	if _plot_area().has_point(p):
+		var q := _cell_at(p)
 		if q.x >= 0:
 			_tap(q)
-		accept_event()
+			return
+		var x := _ext_at(p)
+		if x.x >= 0:
+			sel = Vector2i(-1, -1)
+			ring = x
+			ring_ext = true
+			ring_t = 0.0
+			return
+	ring = Vector2i(-1, -1)
+	dig_armed = Vector2i(-1, -1)
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:
@@ -330,40 +514,68 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	match e.keycode:
 		KEY_ESCAPE:
-			if panel != "":
+			if not perf.is_empty():
+				_stop_perform()
+			elif panel != "":
 				panel = ""
+			elif ring.x >= 0:
+				ring = Vector2i(-1, -1)
 			else:
 				close()
-		KEY_1: tool = "look"
-		KEY_2: tool = "sow"
-		KEY_3: tool = "water"
-		KEY_4: tool = "pond"
-		KEY_5: tool = "dig"
+		KEY_EQUAL, KEY_KP_ADD: _zoom_at(_plot_area().get_center(), 1.25)
+		KEY_MINUS, KEY_KP_SUBTRACT: _zoom_at(_plot_area().get_center(), 0.8)
+		KEY_0: _act("fit", null)
+		KEY_P:
+			if perf.is_empty() and not R.plant(sel).is_empty():
+				_perform("fband" if not _fband_at(sel).is_empty() else "solo")
+			elif not perf.is_empty():
+				_stop_perform()
 		KEY_R: panel = "requests"
 		KEY_B: panel = "book"
 		KEY_A: panel = "achievements"
 		KEY_F9: panel = "dev"
 
+func _pond_msg(res: String) -> void:
+	match res:
+		"dug": _toast("A pond. Everything within one step grows at full speed."); _save()
+		"filled": _toast("Pond filled back in."); _save()
+		"limit": _toast("The plot holds %d %s at this size. Extend it for one more." % [R.pond_limit(), "pond" if R.pond_limit() == 1 else "ponds"])
+		"occupied": _toast("Lift the plant first, then dig the pond there.")
+		"last": _toast("Keep at least one pond. Everybody needs a drink.")
+
 func _act(a: String, arg) -> void:
 	match a:
-		"tool":
-			tool = arg
-			dig_armed = Vector2i(-1, -1)
-			m._sfx("chord")
+		"ring":
+			_ring_act(str(arg))
 		"seed":
 			seed = arg
-			tool = "sow"
+			panel = ""
+			if ring.x >= 0 and not ring_ext and R.can_sow(ring):
+				_ring_act("sow")
+		"zoom":
+			_zoom_at(_plot_area().get_center(), float(arg))
+		"fit":
+			zoom = 1.0
+			pan = Vector2.ZERO
+		"perf_stop":
+			_stop_perform()
+		"perf_next":
+			_perf_next()
 		"panel":
 			panel = arg if panel != arg else ""
+			ring = Vector2i(-1, -1)
 		"close_panel":
 			panel = ""
 		"dev_skip":
 			R.events.clear()
+			R.hold = true
 			R.tick(float(arg), false)
+			R.hold = false
 			away_lines.clear()
 			_summarise_away(float(arg))
 			away_lines[0] = "Dev skip: %s passed." % _dur(float(arg))
 			R.events.clear()
+			_schedule_waits()
 			panel = "away"
 			_save()
 		"dev_weather":
@@ -406,48 +618,90 @@ func _act(a: String, arg) -> void:
 				_toast("The fence moves out. The plot is %dx%d now, and one more pond is allowed." % [R.size().x, R.size().y])
 				panel = ""
 				_save()
+			else:
+				_toast("Extending costs %d Mulch; you have %d. Songs and requests pay Mulch." % [R.next_cost(), m._mulch()])
 		"back":
 			close()
 		"merch":
 			_save()
 			m._show_merch()
 
-func _tap(q: Vector2i) -> void:
-	sel = q
-	match tool:
+## The actions the ring offers for what was touched: [id, label, icon, enabled].
+func _ring_actions() -> Array:
+	if ring.x < 0:
+		return []
+	if ring_ext:
+		var cost := R.next_cost()
+		return [["extend", "Extend · %d Mulch" % cost, "extend", cost >= 0 and m._mulch() >= cost]]
+	var c := R.plant(ring)
+	if not c.is_empty():
+		var out: Array = [["water", "Water", "water", true]]
+		if not _fband_at(ring).is_empty():
+			out.append(["perform_fband", "Band show", "band", true])
+		else:
+			out.append(["perform", "Perform", "perform", true])
+			if not _band_at(ring).is_empty():
+				out.append(["perform_band", "Band show", "band", true])
+		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
+		return out
+	if R.at(ring).t == "pond":
+		return [["fill", "Fill in", "fill", true]]
+	return [["sow", "Sow " + D.seed_label(seed).capitalize(), "sow", R.can_sow(ring)], ["seeds", "Seeds", "seeds", true], ["pond", "Pond", "pond", true]]
+
+func _ring_act(id: String) -> void:
+	var q := ring
+	if q.x < 0:
+		return
+	match id:
+		"extend":
+			_act("extend", null)
+			ring = Vector2i(-1, -1)
 		"sow":
 			if R.sow(q, seed):
 				rings.append([q, 0.0, MINT])
+				pops[q] = 0.0
 				m._sfx("chord")
 				if "+" in seed and R.pouch.get(seed, 0) <= 0:
 					seed = _seeds_plain()[0] if not _seeds_plain().is_empty() else "daisy"
 				_save()
-			elif not R.plant(q).is_empty():
-				_toast("Something already grows there. Lift it first if you want the spot.")
-			elif R.at(q).t == "pond":
-				_toast("That's a pond. Seeds don't swim.")
+			ring = Vector2i(-1, -1)
+		"seeds":
+			panel = "seeds"
+		"pond", "fill":
+			_pond_msg(R.toggle_pond(q))
+			ring = Vector2i(-1, -1)
 		"water":
 			if R.water(q):
 				rings.append([q, 0.0, Color("#9ec9ff")])
+				splash[q] = 0.0
 				_toast("Watered: full speed for the next 20 minutes, wherever it stands.")
-		"pond":
-			match R.toggle_pond(q):
-				"dug": _toast("A pond. Everything within one step grows at full speed."); _save()
-				"filled": _toast("Pond filled back in."); _save()
-				"limit": _toast("The plot holds %d %s at this size. Extend it for one more." % [R.pond_limit(), "pond" if R.pond_limit() == 1 else "ponds"])
-				"occupied": _toast("Lift the plant first, then dig the pond there.")
-				"last": _toast("Keep at least one pond. Everybody needs a drink.")
-		"dig":
-			if R.plant(q).is_empty():
-				return
+			ring = Vector2i(-1, -1)
+		"perform":
+			_perform("solo")
+		"perform_band":
+			_perform("band")
+		"perform_fband":
+			_perform("fband")
+		"lift":
 			if dig_armed != q:
 				dig_armed = q
-				_toast("Tap it again to lift it out. A hybrid goes back in your pouch.")
 			else:
 				R.dig(q)
 				dig_armed = Vector2i(-1, -1)
+				ring = Vector2i(-1, -1)
 				m._sfx("crack")
 				_save()
+
+func _tap(q: Vector2i) -> void:
+	if ring == q and not ring_ext:
+		ring = Vector2i(-1, -1)
+		return
+	sel = q
+	ring = q
+	ring_ext = false
+	ring_t = 0.0
+	dig_armed = Vector2i(-1, -1)
+
 
 # ------------------------------------------------------------------ drawing
 
@@ -475,45 +729,74 @@ func _draw() -> void:
 	btns.clear()
 	_lay()
 	var W := size.x
-	# dusk-to-lavender sky, slow
-	for i in 24:
-		var k := float(i) / 24
-		draw_rect(Rect2(0, H() * k, W, H() / 24.0 + 1), Color("#3a2347").lerp(Color("#140b1a"), k))
-	_draw_header(W)
+	if not perf.is_empty():
+		_draw_perform()
+		return
+	_sky(Rect2(Vector2.ZERO, size))
 	_draw_plot()
 	_draw_weather()
-	_draw_song()
 	for r in rings:
 		var u: float = r[1] / 2.4
 		draw_arc(_cell_center(r[0]), CELL * (0.3 + u * 0.6), 0, TAU, 40, Color(r[2], 1.0 - u), 3.0)
-	_draw_info()
-	_draw_tools()
+	# whatever the zoom pushed past the plot's frame is covered by the sky again
+	var a := _plot_area()
+	_sky(Rect2(0, 0, W, a.position.y))
+	_sky(Rect2(0, a.end.y, W, H() - a.end.y))
+	_sky(Rect2(0, a.position.y, a.position.x, a.size.y))
+	_sky(Rect2(a.end.x, a.position.y, W - a.end.x, a.size.y))
+	_draw_song()
+	_draw_header(W)
+	_draw_card()
+	_draw_zoom()
+	_draw_ring()
+	if toast_t > 0.0:
+		var ta := clampf(toast_t, 0.0, 1.0)
+		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
+		draw_rect(tr, Color(INK, 0.92 * ta))
+		draw_rect(tr, Color(MINT, ta), false, 2.0)
+		_wrap(tr.position + Vector2(14, 24), toast, 16, Color(BONE, ta), tr.size.x - 28, 2)
 	if panel != "":
 		_draw_panel()
 	if not cer.is_empty():
 		_draw_ceremony()
-	if toast_t > 0.0:
-		var a := clampf(toast_t, 0.0, 1.0)
-		var tr := Rect2(24, (H() - 300) if PT else 640, 672 if PT else 760, 54)
-		if not PT:
-			tr.position.x = 24
-		draw_rect(tr, Color(INK, 0.92 * a))
-		draw_rect(tr, Color(MINT, a), false, 2.0)
-		_wrap(tr.position + Vector2(14, 22), toast, 15, Color(BONE, a), tr.size.x - 28, 2)
+
+## The dusk-to-lavender sky, only inside r.
+func _sky(r: Rect2) -> void:
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		return
+	var n := 24
+	for i in n:
+		var k := float(i) / n
+		var band := Rect2(0, H() * k, size.x, H() / n + 1).intersection(r)
+		if band.size.y > 0.0:
+			draw_rect(band, Color("#3a2347").lerp(Color("#140b1a"), k))
 
 func _draw_header(W: float) -> void:
-	draw_rect(Rect2(0, 0, W, 72 if not PT else 118), Color(INK, 0.7))
-	_button(Rect2(W - 88, 60 if PT else 8, 72, 30) if PT else Rect2(W - 300, 18, 72, 34), "Dev", "panel", "dev", panel == "dev", true, 14)
-	_t(Vector2(24, 50), "THE QUIET PLOT", m.metal, 40, SPECTRE)
-	var mx := W - 24.0
-	var ms := "Mulch %d" % m._mulch()
-	_t(Vector2(mx - m.rocker.get_string_size(ms, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 46), ms, m.rocker, 22, MINT)
-	var wy := 98.0 if PT else 66.0
-	var wx := 24.0 if PT else 420.0
+	var hh := 104.0 if PT else 72.0
+	draw_rect(Rect2(0, 0, W, hh), Color(INK, 0.75))
+	var rad := 38.0 if PT else 28.0
+	var cy := hh / 2.0
+	_round(Vector2(14 + rad, cy), rad, "back", "", "back")
+	var tx := 30 + rad * 2
+	_t(Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, 34 if PT else 34, SPECTRE)
 	var wn: String = QR.WEATHER_NAME[R.weather]
-	_t(Vector2(wx, wy if PT else 32), "%s · %s" % [wn, QR.WEATHER_HELP[R.weather]], m.body, 14, Color(BONE, 0.8))
+	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · %s" % [m._mulch(), wn], m.rocker, 16, MINT)
+	var ready := 0
+	for r in R.requests:
+		if r.done:
+			ready += 1
+	var bx := W - 14 - rad
+	_round(Vector2(bx, cy), rad, "more", "", "panel", "more", true, panel == "more")
+	_round(Vector2(bx - rad * 2 - 12, cy), rad, "book", "", "panel", "book", true, panel == "book")
+	_round(Vector2(bx - rad * 4 - 24, cy), rad, "fence", "", "panel", "requests", true, panel == "requests")
+	if ready > 0 or R.requests.size() > 0:
+		var bc := Vector2(bx - rad * 4 - 24 + rad * 0.7, cy - rad * 0.7)
+		draw_circle(bc, 13, MINT if ready > 0 else LILAC)
+		_t(bc + Vector2(0, 6), str(ready if ready > 0 else R.requests.size()), m.rocker, 16, INK, true)
 	if not PT:
-		_t(Vector2(wx, 58), "Nothing here can die. Take your time.", m.body, 13, Color(MINT, 0.7))
+		_t(Vector2(420, 40), QR.WEATHER_HELP[R.weather], m.body, 14, Color(BONE, 0.8))
+		_t(Vector2(420, 62), "Nothing here can die. Take your time.", m.body, 13, Color(MINT, 0.7))
+
 
 func _draw_plot() -> void:
 	var tl := R.tiles()
@@ -549,7 +832,14 @@ func _draw_plot() -> void:
 			draw_rect(Rect2(r.position + Vector2(0, CELL - 6), Vector2(CELL, 6)), Color("#7b3fe4", 0.7))
 		draw_rect(r, Color(0, 0, 0, 0.18), false, 1.0)
 	if sel.x >= 0 and R.inside(sel):
-		draw_rect(_cell_rect(sel).grow(-2), EMBER, false, 3.0)
+		var fbs := _fband_at(sel)
+		if not fbs.is_empty():
+			var bx := _cell_rect(fbs.cells[0])
+			for q in fbs.cells:
+				bx = bx.merge(_cell_rect(q))
+			draw_rect(bx.grow(-2), EMBER, false, 3.0)
+		else:
+			draw_rect(_cell_rect(sel).grow(-2), Color(EMBER, 0.7), false, 3.0)
 	if dig_armed.x >= 0:
 		draw_rect(_cell_rect(dig_armed).grow(-4), Color("#c2243b"), false, 3.0)
 	# band links on the borders between members
@@ -610,6 +900,27 @@ func _draw_plot() -> void:
 		m.rage = 0.6 if singing else 0.0
 		m.sprite_anim = ""
 		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c))
+		var pt: float = pops.get(q, -1.0)
+		if pt >= 0.0:
+			# a stage-up (or a fresh sowing): a column of light, a ring of sparks, the plant pops
+			var u := clampf(pt / 1.8, 0.0, 1.0)
+			draw_rect(Rect2(base.x - CELL * 0.32, base.y - CELL * 1.7, CELL * 0.64, CELL * 1.7), Color(1, 0.95, 0.8, 0.32 * (1.0 - u)))
+			draw_circle(base + Vector2(0, -CELL * 0.45), CELL * (0.25 + u * 0.9), Color(1, 1, 1, 0.35 * (1.0 - u)))
+			for j in 10:
+				var an := j * TAU / 10.0 + pt
+				draw_circle(base + Vector2(0, -CELL * 0.45) + Vector2.from_angle(an) * CELL * (0.2 + u * 0.8), 3.0, Color(SPECTRE, 1.0 - u))
+			sc *= 1.0 + sin(clampf(pt / 0.7, 0.0, 1.0) * PI) * 0.3
+		if c.get("wait", false):
+			# ready to change: a slow twinkle over it until its turn comes
+			var tw := 0.5 + 0.5 * sin(m.t_total * 3.0 + q.x * 2.0 + q.y)
+			var sp := base + Vector2(CELL * 0.28, -CELL * 0.85)
+			draw_line(sp + Vector2(-7, 0), sp + Vector2(7, 0), Color(SPECTRE, tw), 2.0)
+			draw_line(sp + Vector2(0, -7), sp + Vector2(0, 7), Color(SPECTRE, tw), 2.0)
+		var spl: float = splash.get(q, -1.0)
+		if spl >= 0.0:
+			for j in 6:
+				var dv := Vector2.from_angle(-PI / 2.0 + (j - 2.5) * 0.4)
+				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color("#9ec9ff", 1.0 - spl / 1.2))
 		m._draw_plant(base, c, sc, 0.0 if m.reduce_motion else sw * 0.05 + sin(m.t_total * 0.9 + q.x * 1.7 + q.y) * 0.04)
 		m.cv = keep
 		m.rage = 0.0
@@ -659,6 +970,8 @@ func _draw_song() -> void:
 	var w: float = m.metal.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28
 	var r := Rect2(c - Vector2(w / 2, 34), Vector2(w, 34))
 	r.position.x = clampf(r.position.x, 8, size.x - w - 8)
+	var pa := _plot_area()
+	r.position.y = clampf(r.position.y, pa.position.y + 4, pa.end.y - 40)
 	var a := clampf(song_t * 3.0, 0, 1) * clampf((5.0 - song_t) * 2.0, 0, 1)
 	draw_rect(r, Color(INK, 0.9 * a))
 	draw_rect(r, Color(D.TYPES[song.type].tint, a), false, 2.0)
@@ -676,39 +989,42 @@ func _note(at: Vector2, sz: float, col: Color, double := false) -> void:
 	else:
 		draw_line(at + Vector2(sz * 0.85, -sz * 3.2), at + Vector2(sz * 2.0, -sz * 2.2), col, maxf(1.5, sz * 0.4))
 
-func _draw_info() -> void:
-	var r := _info_rect()
-	draw_rect(r, Color(INK, 0.86))
+## The card under the plot (portrait) or beside it (landscape): what you touched, in words.
+func _draw_card() -> void:
+	var r := _card_rect()
+	draw_rect(r, Color(INK, 0.88))
 	draw_rect(r, Color(LILAC, 0.6), false, 2.0)
-	var x := r.position.x + 16
-	var y := r.position.y + 30
-	var w := r.size.x - 32
-	if tool == "sow":
-		_t(Vector2(x, y), "Pick a seed, then tap soil. Seeds are free.", m.rocker, 17, SPECTRE)
-		var ss := _seeds()
-		var cw := 156.0 if PT else 136.0
-		var per := int((w + 8) / (cw + 8))
-		for i in ss.size():
-			var cr := Rect2(x + (i % per) * (cw + 8), y + 14 + (i / per) * 48, cw, 42)
-			if cr.end.y > r.end.y - 4:
-				break
-			var k: String = ss[i]
-			var lbl := D.seed_label(k).capitalize() + ((" ×%d" % R.pouch[k]) if R.pouch.has(k) else "")
-			_button(cr, lbl, "seed", k, k == seed, true, 15)
+	var x := r.position.x + 18
+	var y := r.position.y + 34
+	var w := r.size.x - 36
+	if ring_ext and ring.x >= 0:
+		var cost := R.next_cost()
+		var nxt: Vector2i = QR.SIZES[R.tier + 1]
+		_t(Vector2(x, y), "Beyond the fence", m.rocker, 22, SPECTRE)
+		_wrap(Vector2(x, y + 30), "Move the fence out to %dx%d for %d Mulch (you have %d). One more pond is allowed at the new size. Songs and requests pay Mulch." % [nxt.x, nxt.y, cost, m._mulch()], 16, BONE, w, 4)
+		return
+	var fb := _fband_at(sel) if sel.x >= 0 else {}
+	if not fb.is_empty():
+		_t(Vector2(x, y), QR.band_name(fb.key), m.rocker, 22, SPECTRE)
+		_t(Vector2(x, y + 26), "Flower band · " + QR.band_genre(fb.key), m.body, 15, EMBER)
+		_wrap(Vector2(x, y + 52), QR.band_members(fb.key), 15, MINT, w, 2)
+		_wrap(Vector2(x, y + 98), QR.band_help(fb.key) + " They stand and play as one now: tap Band show to watch them.", 15, BONE, w, 3)
 		return
 	var c := R.plant(sel) if sel.x >= 0 else {}
 	if not c.is_empty():
 		var ty := R.ptype(c)
-		_t(Vector2(x, y), QR.form_name(c), m.rocker, 20, SPECTRE)
-		_t(Vector2(x, y + 24), "%s · %s%s" % [D.TYPES[ty].name, D.SPECIES[c.species].genre, " · flower" if QR.is_flower(c) else ""], m.body, 14, D.TYPES[ty].tint.lightened(0.3))
+		_t(Vector2(x, y), QR.form_name(c), m.rocker, 22, SPECTRE)
+		_t(Vector2(x, y + 26), "%s · %s%s" % [D.TYPES[ty].name, D.SPECIES[c.species].genre, " · flower" if QR.is_flower(c) else ""], m.body, 15, D.TYPES[ty].tint.lightened(0.3))
 		var rt: Dictionary = R.rate(sel)
 		var nx := R.to_next(c)
 		var line := "Fully grown. It just lives here now."
-		if nx > 0.0:
+		if c.get("wait", false):
+			line = "Something is about to happen to it. Watch."
+		elif nx > 0.0:
 			var mins := ceili(nx / maxf(0.01, rt.rate))
 			line = "%s in about %s." % ["Grows up" if QR.stage(c) == 0 else "Final form", ("%d min" % mins) if mins < 90 else ("%.1f h" % (mins / 60.0))]
-		_t(Vector2(x, y + 50), line, m.body, 15, BONE)
-		_wrap(Vector2(x, y + 74), "Speed ×%.2f: %s." % [rt.rate, ", ".join(rt.why)], 13, Color(MINT, 0.9), w, 2)
+		_t(Vector2(x, y + 54), line, m.body, 16, BONE)
+		_wrap(Vector2(x, y + 80), "Speed ×%.2f: %s." % [rt.rate, ", ".join(rt.why)], 14, Color(MINT, 0.9), w, 2)
 		var extra := ""
 		if QR.is_flower(c):
 			var pair := R.cross_pair(sel)
@@ -725,41 +1041,162 @@ func _draw_info() -> void:
 		if extra == "" and not pool.is_empty():
 			extra = "\"%s\"" % pool[(sel.x * 7 + sel.y * 3) % pool.size()]
 		if extra != "":
-			_wrap(Vector2(x, y + 122), extra, 14, Color(BONE, 0.85), w, 4)
+			_wrap(Vector2(x, y + 130), extra, 15, Color(BONE, 0.85), w, 3 if PT else 8)
 		return
 	if sel.x >= 0 and R.inside(sel):
 		var tl: String = R.tiles().get(sel, "soil")
-		_t(Vector2(x, y), QR.TILE_NAME[tl], m.rocker, 20, SPECTRE)
-		_wrap(Vector2(x, y + 26), QR.TILE_HELP[tl], 15, BONE, w, 4)
+		_t(Vector2(x, y), QR.TILE_NAME[tl], m.rocker, 22, SPECTRE)
+		_wrap(Vector2(x, y + 30), QR.TILE_HELP[tl], 16, BONE, w, 3)
+		if tl != "pond":
+			_wrap(Vector2(x, y + 112), "Sow puts a %s here, free. Seeds picks another." % D.seed_label(seed), 15, Color(MINT, 0.9), w, 2)
 		return
-	_t(Vector2(x, y), "A garden with no hurry", m.rocker, 20, SPECTRE)
-	_wrap(Vector2(x, y + 26), "Plants grow by the minute, even while you're away, and nothing here can die. Touching plants of one type form a band, change the ground under them and sing now and then. Tap anything to look at it.", 15, BONE, w, 5)
-
-func _draw_tools() -> void:
-	for i in TOOLS.size():
-		_button(_tool_rect(i), TOOLS[i][1], "tool", TOOLS[i][0], tool == TOOLS[i][0], true, 19)
-	var ready := 0
-	for r in R.requests:
-		if r.done:
-			ready += 1
-	var cost := R.next_cost()
-	_button(_row2_rect(0), "Requests %d%s" % [R.requests.size(), " ✓" if ready > 0 else ""], "panel", "requests", panel == "requests", true, 17)
-	_button(_row2_rect(1), "Band Book", "panel", "book", panel == "book", true, 17)
-	_button(_row2_rect(2), "Extend" if cost >= 0 else "Full size", "panel", "extend", panel == "extend", cost >= 0, 17)
-	_button(_row2_rect(3), "Merch", "merch", null, false, true, 17)
-	_button(_row2_rect(4), "Back", "back", null, false, true, 17)
+	_t(Vector2(x, y), "A garden with no hurry", m.rocker, 22, SPECTRE)
+	_wrap(Vector2(x, y + 30), "Tap any square: what you can do there pops up beside it. Pinch (or the round + and −) to zoom, drag to look around. Plants grow by the minute, even while you're away, and nothing here can die.", 16, BONE, w, 5)
 	if not PT:
-		_draw_requests_side(Rect2(824, 576, 432, 124))
+		var yy := y + 190
+		_t(Vector2(x, yy), "Over the fence", m.rocker, 18, SPECTRE)
+		yy += 28
+		for q in R.requests:
+			_wrap(Vector2(x, yy), ("✓ " if q.done else "· ") + QR.request_text(q), 14, MINT if q.done else Color(BONE, 0.8), w, 2)
+			yy += 44
 
-func _draw_requests_side(r: Rect2) -> void:
-	draw_rect(r, Color(INK, 0.8))
-	draw_rect(r, Color(LILAC, 0.4), false, 1.5)
-	_t(r.position + Vector2(12, 24), "Over the fence (R)", m.rocker, 16, SPECTRE)
-	var y := r.position.y + 48
-	for q in R.requests:
-		var s: String = ("✓ " if q.done else "· ") + QR.request_text(q)
-		_wrap(Vector2(r.position.x + 12, y), s, 12, MINT if q.done else Color(BONE, 0.8), r.size.x - 24, 1)
-		y += 24
+func _draw_zoom() -> void:
+	var a := _plot_area()
+	var rad := 30.0 if PT else 24.0
+	var cx := a.end.x - rad - 10
+	var cy := a.end.y - rad - 10
+	_round(Vector2(cx, cy), rad, "minus", "", "zoom", 0.8, zoom > 1.01)
+	_round(Vector2(cx, cy - rad * 2 - 10), rad, "plus", "", "zoom", 1.25, zoom < _zmax() - 0.01)
+	if zoom > 1.01:
+		_round(Vector2(cx, cy - rad * 4 - 20), rad, "fit", "", "fit", null)
+
+## The ring of round actions next to what was touched. Big targets, labels under them.
+func _draw_ring() -> void:
+	var acts := _ring_actions()
+	if acts.is_empty():
+		return
+	var c := _cell_center(ring)
+	var a := _plot_area()
+	var rad := 44.0 if PT else 34.0
+	var k := clampf(ring_t / 0.14, 0.0, 1.0)
+	var dist := CELL * 0.5 + rad + 22.0
+	var up := c.y - dist - rad > a.position.y
+	draw_rect(_cell_rect(ring).grow(-2), Color(EMBER, 0.9), false, 4.0)
+	var n := acts.size()
+	var spread := deg_to_rad(42.0 if PT else 46.0)
+	for i in n:
+		var ang := (-PI / 2.0 if up else PI / 2.0) + (i - (n - 1) / 2.0) * spread
+		var p := c + Vector2.from_angle(ang) * dist * (0.6 + 0.4 * k)
+		p.x = clampf(p.x, rad + 6, size.x - rad - 6)
+		p.y = clampf(p.y, a.position.y + rad, a.end.y - rad - 24)
+		var ac: Array = acts[i]
+		_round(p, rad * (0.7 + 0.3 * k), ac[2], ac[1], "ring", ac[0], ac[3], ac[0] == "lift" and dig_armed == ring)
+
+## A round button: icon inside (a painted one from assets/quiet/ui when it exists), label under it.
+func _round(c: Vector2, rad: float, icon: String, label: String, action: String, arg = null, hot := true, on := false) -> void:
+	draw_circle(c + Vector2(0, 3), rad, Color(0, 0, 0, 0.35))
+	draw_circle(c, rad, Color(EMBER, 0.95) if on else (Color(VELVET, 0.97) if hot else Color(INK, 0.75)))
+	draw_arc(c, rad, 0, TAU, 48, BONE if on else (Color(LILAC, 0.95) if hot else Color(LILAC, 0.3)), 2.5)
+	var tex: Texture2D = _qtex("ui/icon_%s.png" % icon)
+	var col := INK if on else (BONE if hot else Color(BONE, 0.4))
+	if tex != null:
+		draw_texture_rect(tex, Rect2(c - Vector2(rad, rad) * 0.72, Vector2(rad, rad) * 1.44), false, Color(1, 1, 1, 1.0 if hot else 0.45))
+	else:
+		_icon(icon, c, rad * 0.5, col)
+	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
+	if label != "":
+		var fs := 16 if PT else 14
+		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
+		var lr := Rect2(c.x - lw / 2, c.y + rad + 4, lw, fs + 10)
+		draw_rect(lr, Color(INK, 0.9))
+		draw_rect(lr, Color(LILAC, 0.5 if hot else 0.2), false, 1.0)
+		_t(lr.position + Vector2(8, fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.45))
+		hit = hit.merge(lr)
+	if hot:
+		btns.append([hit, action, arg])
+
+var _qtex_cache := {}
+## A painted Quiet Plot asset from res://assets/quiet/ (null until the art desk delivers it).
+func _qtex(rel: String) -> Texture2D:
+	if not _qtex_cache.has(rel):
+		var p := "res://assets/quiet/" + rel
+		_qtex_cache[rel] = load(p) if ResourceLoader.exists(p) else null
+	return _qtex_cache[rel]
+
+## Code-drawn icons until the painted ones land.
+func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
+	var w := maxf(2.5, s * 0.2)
+	match k:
+		"back":
+			draw_polyline(PackedVector2Array([c + Vector2(s * 0.3, -s * 0.75), c + Vector2(-s * 0.45, 0), c + Vector2(s * 0.3, s * 0.75)]), col, w * 1.3)
+		"fence":
+			for i in 3:
+				var fx := c.x - s * 0.7 + i * s * 0.7
+				draw_colored_polygon(PackedVector2Array([Vector2(fx - s * 0.18, c.y + s * 0.85), Vector2(fx - s * 0.18, c.y - s * 0.5), Vector2(fx, c.y - s * 0.85), Vector2(fx + s * 0.18, c.y - s * 0.5), Vector2(fx + s * 0.18, c.y + s * 0.85)]), col)
+			draw_line(c + Vector2(-s, -s * 0.2), c + Vector2(s, -s * 0.2), col, w)
+			draw_line(c + Vector2(-s, s * 0.45), c + Vector2(s, s * 0.45), col, w)
+		"book":
+			draw_rect(Rect2(c - Vector2(s * 0.8, s * 0.85), Vector2(s * 1.6, s * 1.7)), col, false, w)
+			draw_line(c + Vector2(-s * 0.45, -s * 0.85), c + Vector2(-s * 0.45, s * 0.85), col, w)
+			draw_line(c + Vector2(-s * 0.1, -s * 0.3), c + Vector2(s * 0.5, -s * 0.3), col, w * 0.7)
+		"more":
+			for i in 3:
+				draw_circle(c + Vector2((i - 1) * s * 0.7, 0), s * 0.2, col)
+		"water":
+			draw_circle(c + Vector2(0, s * 0.3), s * 0.55, col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.95), c + Vector2(s * 0.5, s * 0.1), c + Vector2(-s * 0.5, s * 0.1)]), col)
+		"perform":
+			_note(c + Vector2(-s * 0.3, s * 0.55), s * 0.4, col)
+		"band":
+			_note(c + Vector2(-s * 0.75, s * 0.55), s * 0.34, col, true)
+		"lift":
+			draw_line(c + Vector2(s * 0.6, -s * 0.9), c + Vector2(-s * 0.1, s * 0.1), col, w)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.05, -s * 0.05), c + Vector2(s * 0.15, s * 0.25), c + Vector2(-s * 0.45, s * 0.95), c + Vector2(-s * 0.85, s * 0.55)]), col)
+		"fill":
+			var pts := PackedVector2Array()
+			for i in 13:
+				var an := PI + i * PI / 12.0
+				pts.append(c + Vector2(cos(an) * s * 0.9, s * 0.5 + sin(an) * s * 0.9))
+			draw_colored_polygon(pts, col)
+		"sow":
+			draw_set_transform(c + Vector2(0, s * 0.35), -0.5, Vector2(1, 0.6))
+			draw_circle(Vector2.ZERO, s * 0.45, col)
+			draw_set_transform(Vector2.ZERO)
+			draw_line(c + Vector2(0, s * 0.1), c + Vector2(0, -s * 0.6), col, w)
+			draw_colored_polygon(_oval(c + Vector2(s * 0.3, -s * 0.65), s * 0.3, s * 0.15), col)
+		"seeds":
+			for i in 3:
+				var at := c + Vector2((i - 1) * s * 0.65, (i % 2) * s * 0.35 - s * 0.1)
+				draw_set_transform(at, -0.5 + i * 0.4, Vector2(1, 0.6))
+				draw_circle(Vector2.ZERO, s * 0.32, col)
+				draw_set_transform(Vector2.ZERO)
+		"pond":
+			draw_polyline(_oval(c, s * 0.9, s * 0.45) + PackedVector2Array([c + Vector2(s * 0.9, 0)]), col, w)
+			draw_polyline(_oval(c, s * 0.45, s * 0.2) + PackedVector2Array([c + Vector2(s * 0.45, 0)]), col, w * 0.7)
+		"extend":
+			for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+				var tip: Vector2 = c + d * s * 0.85
+				draw_line(c + d * s * 0.2, tip, col, w)
+				draw_line(tip, tip - Vector2(d.x * s * 0.4, 0), col, w)
+				draw_line(tip, tip - Vector2(0, d.y * s * 0.4), col, w)
+		"plus":
+			draw_line(c + Vector2(-s * 0.7, 0), c + Vector2(s * 0.7, 0), col, w * 1.2)
+			draw_line(c + Vector2(0, -s * 0.7), c + Vector2(0, s * 0.7), col, w * 1.2)
+		"minus":
+			draw_line(c + Vector2(-s * 0.7, 0), c + Vector2(s * 0.7, 0), col, w * 1.2)
+		"fit":
+			for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+				var cn: Vector2 = c + d * s * 0.75
+				draw_line(cn, cn - Vector2(d.x * s * 0.5, 0), col, w)
+				draw_line(cn, cn - Vector2(0, d.y * s * 0.5), col, w)
+		"stop":
+			draw_rect(Rect2(c - Vector2(s, s) * 0.6, Vector2(s, s) * 1.2), col)
+		"next":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.6, -s * 0.7), c + Vector2(s * 0.3, 0), c + Vector2(-s * 0.6, s * 0.7)]), col)
+			draw_line(c + Vector2(s * 0.55, -s * 0.7), c + Vector2(s * 0.55, s * 0.7), col, w)
+		_:
+			draw_circle(c, s * 0.4, col)
+
 
 func _draw_panel() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
@@ -770,6 +1207,14 @@ func _draw_panel() -> void:
 	var y := pr.position.y + 56
 	var w := pr.size.x - 48
 	match panel:
+		"seeds":
+			_draw_seeds(pr)
+		"more":
+			_t(Vector2(x, y), "MORE", m.metal, 34, SPECTRE)
+			var it := [["merch", null, "The Merch Stand"], ["panel", "achievements", "Achievements"], ["panel", "help", "How it works"], ["panel", "dev", "Dev tools"], ["back", null, "Back to the title"]]
+			for i in it.size():
+				_button(Rect2(x, y + 30 + i * 92, w, 78), it[i][2], it[i][0], it[i][1], false, true, 24)
+			_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
 		"book":
 			_draw_book(pr)
 		"dev":
@@ -846,6 +1291,39 @@ func _oval(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 		var a := float(i) / 24 * TAU
 		out.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return out
+
+## The seed picker: big cards with the seedling drawn, a tap sows it on the square you touched.
+func _draw_seeds(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 52
+	var w := pr.size.x - 48
+	_t(Vector2(x, y), "SEEDS", m.metal, 34, SPECTRE)
+	_t(Vector2(x, y + 26), "Free and endless. Hybrid seeds come from your flowers.", m.body, 15, Color(BONE, 0.8))
+	var ss := _seeds()
+	var cols := 3 if PT else 5
+	var cw := (w - (cols - 1) * 12) / cols
+	var ch := 150.0 if PT else 128.0
+	var keep = m.cv
+	for i in ss.size():
+		var k: String = ss[i]
+		var cr := Rect2(x + (i % cols) * (cw + 12), y + 46 + (i / cols) * (ch + 12), cw, ch)
+		if cr.end.y > pr.end.y - 96:
+			break
+		var on := k == seed
+		draw_rect(cr, Color(EMBER, 0.25) if on else Color(INK, 0.92))
+		draw_rect(cr, EMBER if on else Color(LILAC, 0.5), false, 2.0)
+		m.cv = self
+		m.rage = 0.0
+		m.sprite_anim = ""
+		m._draw_plant(cr.position + Vector2(cw / 2.0, ch - 40), QR.new_plant(k), 1.15, 0.0)
+		m.cv = keep
+		var lbl := D.seed_label(k).capitalize() + ((" ×%d" % R.pouch[k]) if R.pouch.has(k) else "")
+		var fs := 16
+		while fs > 11 and m.rocker.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 10:
+			fs -= 1
+		_t(Vector2(cr.get_center().x, cr.end.y - 12), lbl, m.rocker, fs, BONE, true)
+		btns.append([cr, "seed", k])
+	_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
 
 # ------------------------------------------------------------------ flower band merge (Nero 13:21)
 
@@ -1006,3 +1484,298 @@ func _draw_achievements(pr: Rect2) -> void:
 		_t(rr.position + Vector2(12, 39), ac[2], m.body, 12, Color(MINT, 0.85) if got else Color(BONE, 0.45))
 	_button(Rect2(x, pr.end.y - 66, 180, 44), "Band Book", "panel", "book", false, true, 15)
 	_button(Rect2(pr.end.x - 200, pr.end.y - 66, 176, 44), "Close", "close_panel")
+
+
+# ------------------------------------------------------------------ Perform (Nero 15:47)
+
+## A plant (or a band, or a merged flower band, which plays as one multi-tile plant) takes the
+## stage: its full painting on the back wall, the plant itself big and moving to the beat, lights,
+## particles in its type's style, a crowd. The song is its genre's Suno track from
+## res://assets/quiet/songs/ when it exists (see SUNO.md for the list), else the type's demo riff.
+const BPM := {"pit": 168.0, "epic": 140.0, "grim": 96.0, "doom": 62.0}
+
+func _song_file(slot: String) -> String:
+	for ext in ["ogg", "mp3", "wav"]:
+		var p := "res://assets/quiet/songs/%s.%s" % [slot, ext]
+		if ResourceLoader.exists(p):
+			return p
+	return ""
+
+func _perform(kind: String) -> void:
+	var q := sel if sel.x >= 0 else ring
+	var c := R.plant(q)
+	if c.is_empty():
+		return
+	var cells: Array = [q]
+	var ty := R.ptype(c)
+	var nm := QR.form_name(c)
+	var genre: String = D.SPECIES[c.species].genre
+	var slot := "solo_%s" % c.species
+	var lead: String = c.species
+	if kind == "fband":
+		var fb := _fband_at(q)
+		if fb.is_empty():
+			return
+		cells = fb.cells.duplicate()
+		nm = QR.band_name(fb.key)
+		genre = QR.band_genre(fb.key)
+		var sp := QR.key_species(fb.key)
+		lead = sp[0]
+		for x in sp:
+			if sp.count(x) > sp.count(lead):
+				lead = x
+		ty = D.SPECIES[lead].type
+		slot = "fband_%s" % lead
+	elif kind == "band":
+		var b := _band_at(q)
+		if b.is_empty():
+			return
+		cells = b.cells.duplicate()
+		ty = b.type
+		nm = "The %s band" % D.TYPES[ty].name
+		var gs: Array = []
+		for x in cells:
+			var g: String = D.SPECIES[R.plant(x).species].genre.split(" (")[0]
+			if not g in gs:
+				gs.append(g)
+		genre = " meets ".join(gs)
+		slot = "band_%s" % ty
+	cells.sort_custom(func(a, b2): return a.x < b2.x or (a.x == b2.x and a.y < b2.y))
+	var path := _song_file(slot)
+	perf = {"kind": kind, "cells": cells, "type": ty, "name": nm, "genre": genre, "lead": lead, "t": 0.0, "slot": slot, "has_song": path != "", "last_beat": -1}
+	perf_parts.clear()
+	ring = Vector2i(-1, -1)
+	sel = q
+	song = {}
+	player.stop()
+	if path == "":
+		path = "res://assets/audio/back_%s.wav" % ty
+	if ResourceLoader.exists(path) and not m.save.get("mute", false):
+		perf_player.stream = load(path)
+		perf_player.play()
+	R.stats["performs"] = int(R.stats.get("performs", 0)) + 1
+	R.check_achievements()
+	_take_events()
+
+func _stop_perform() -> void:
+	perf = {}
+	perf_parts.clear()
+	perf_player.stop()
+	next_song = maxf(next_song, 15.0)
+
+## The next act: the next plant (or band) on the plot after this one, in reading order.
+func _perf_next() -> void:
+	if perf.is_empty():
+		return
+	var cur: Array = perf.cells
+	var sq := R.squares()
+	var start := sq.find(cur[0])
+	for i in range(1, sq.size() + 1):
+		var q: Vector2i = sq[(start + i) % sq.size()]
+		if R.plant(q).is_empty() or q in cur:
+			continue
+		sel = q
+		_perform("fband" if not _fband_at(q).is_empty() else "solo")
+		return
+
+func _perf_tick(dt: float) -> void:
+	perf.t += dt
+	var ty: String = perf.type
+	var beat := int(perf.t * BPM[ty] / 60.0)
+	var W := size.x
+	var Hh := size.y
+	var floor_y := Hh * (0.70 if PT else 0.78)
+	var tint: Color = D.TYPES[ty].tint
+	if beat != perf.last_beat:
+		perf.last_beat = beat
+		match ty:
+			"pit":
+				for i in 10:
+					perf_parts.append([Vector2(randf_range(W * 0.2, W * 0.8), floor_y), Vector2(randf_range(-220, 220), randf_range(-620, -380)), 0.0, 1.1, "spark", Color("#ffb070").lerp(Color("#fff0c0"), randf())])
+			"epic":
+				for i in 5:
+					perf_parts.append([Vector2(randf() * W, -10), Vector2(randf_range(-40, 40), randf_range(120, 220)), 0.0, 6.0, "confetti", [MINT, LILAC, EMBER, SPECTRE][randi() % 4]])
+			"doom":
+				for i in 2:
+					perf_parts.append([Vector2(randf_range(0, W), floor_y + 20), Vector2(randf_range(-12, 12), randf_range(-40, -20)), 0.0, 7.0, "smoke", Color(0.75, 0.68, 0.85)])
+			"grim":
+				for i in 4:
+					perf_parts.append([Vector2(randf() * W, -10), Vector2(randf_range(-30, 30), randf_range(50, 90)), 0.0, 9.0, "ash", Color(0.15, 0.12, 0.18) if randf() < 0.6 else Color(0.92, 0.9, 1.0)])
+		if beat % 2 == 0:
+			for q in perf.cells:
+				perf_parts.append([_perf_spot(perf.cells.find(q)) + Vector2(randf_range(-30, 30), -_perf_scale() * 120.0), Vector2(randf_range(-30, 30), -90), 0.0, 2.4, "note", tint.lightened(0.35)])
+	for p in perf_parts:
+		p[2] += dt
+		match p[4]:
+			"spark":
+				var v: Vector2 = p[1]
+				v.y += 900.0 * dt
+				p[1] = v
+			"confetti", "ash":
+				var v2: Vector2 = p[1]
+				v2.x = sin(p[2] * 2.0 + p[0].y * 0.01) * 50.0
+				p[1] = v2
+			"smoke":
+				p[1] *= 0.995
+		p[0] += p[1] * dt
+	perf_parts = perf_parts.filter(func(p): return p[2] < p[3])
+	if perf_parts.size() > 400:
+		perf_parts = perf_parts.slice(perf_parts.size() - 400)
+
+func _perf_scale() -> float:
+	var n: int = perf.cells.size()
+	var s := 3.8 if n == 1 else (3.0 if n == 2 else (2.4 if n == 3 else 2.0))
+	return s * (1.0 if PT else 0.85)
+
+## Where the i-th performer stands.
+func _perf_spot(i: int) -> Vector2:
+	var n: int = perf.cells.size()
+	var W := size.x
+	var floor_y := size.y * (0.70 if PT else 0.78)
+	var span := W * (0.72 if PT else 0.5)
+	var cx := W / 2.0 if PT else W * 0.64
+	var x := cx if n == 1 else cx - span / 2.0 + span * i / (n - 1)
+	var y := floor_y + (14.0 if i % 2 == 1 and n > 2 else 0.0)
+	return Vector2(x, y)
+
+func _draw_perform() -> void:
+	var W := size.x
+	var Hh := size.y
+	var t: float = perf.t
+	var ty: String = perf.type
+	var tint: Color = D.TYPES[ty].tint
+	var bpm: float = BPM[ty]
+	var beat := t * bpm / 60.0
+	var bp := 1.0 - fmod(beat, 1.0)
+	var calm: bool = m.reduce_motion
+	var floor_y := Hh * (0.70 if PT else 0.78)
+	var bg: Texture2D = _qtex("stage/stage_%s.png" % ty)
+	if bg != null:
+		var ts := bg.get_size()
+		var k := maxf(W / ts.x, Hh / ts.y)
+		draw_texture_rect(bg, Rect2((Vector2(W, Hh) - ts * k) / 2.0, ts * k), false)
+	else:
+		for i in 32:
+			var u := float(i) / 32
+			draw_rect(Rect2(0, Hh * u, W, Hh / 32.0 + 1), Color("#0b0510").lerp(tint.darkened(0.62), 1.0 - absf(u - 0.5) * 1.8))
+		# the back wall: the plant's full painting, framed like a gig poster
+		var sheet: Texture2D = m._paint("res://assets/concept/sheet_%s.webp" % perf.lead)
+		if sheet != null:
+			var pw := W * (0.86 if PT else 0.34)
+			var ph := pw / 1.5
+			var pr := Rect2(W / 2.0 - pw / 2.0, 150.0, pw, ph) if PT else Rect2(48, 150, pw, ph)
+			var glow := 0.55 + 0.25 * bp
+			draw_rect(pr.grow(10), Color(INK, 0.9))
+			draw_texture_rect(sheet, pr, false, Color(glow, glow, glow * 1.05, 1.0))
+			draw_rect(pr.grow(10), Color(tint, 0.8), false, 4.0)
+		# the truss and its lamps
+		draw_rect(Rect2(0, 112 if PT else 92, W, 12), Color("#2a2230"))
+		for i in 6:
+			var lx := W * (0.1 + 0.16 * i)
+			var ly := 124.0 if PT else 104.0
+			var sweep: float = 0.0 if calm else sin(t * 0.9 + i * 1.3) * 0.4
+			var dir := Vector2.from_angle(PI / 2.0 + sweep)
+			var L := floor_y - ly + 40.0
+			var perp := Vector2(-dir.y, dir.x)
+			var lc: Color = tint.lightened(0.5) if i % 2 == 0 else Color(1, 0.95, 0.85)
+			draw_colored_polygon(PackedVector2Array([Vector2(lx, ly) + perp * 8, Vector2(lx, ly) + dir * L + perp * 110, Vector2(lx, ly) + dir * L - perp * 110, Vector2(lx, ly) - perp * 8]), Color(lc, 0.07 + 0.07 * bp))
+			draw_circle(Vector2(lx, ly), 10, Color(lc, 0.9))
+		# the floor
+		draw_rect(Rect2(0, floor_y, W, Hh - floor_y), Color("#160c1c"))
+		draw_rect(Rect2(0, floor_y, W, 5), Color(tint, 0.9))
+		for i in 9:
+			var fx := W * i / 8.0
+			draw_line(Vector2(W / 2.0 + (fx - W / 2.0) * 0.4, floor_y), Vector2(fx, Hh), Color(1, 1, 1, 0.05), 2.0)
+	# smoke and ash behind the band
+	for p in perf_parts:
+		var u: float = p[2] / p[3]
+		if p[4] == "smoke":
+			draw_circle(p[0], 40.0 + u * 120.0, Color(p[5], 0.1 * (1.0 - u)))
+	# the performers, moving to the beat
+	var keep = m.cv
+	m.cv = self
+	var sc := _perf_scale()
+	for i in perf.cells.size():
+		var q: Vector2i = perf.cells[i]
+		var c := R.plant(q)
+		if c.is_empty():
+			continue
+		var at := _perf_spot(i)
+		var ph: float = beat * PI + i * 0.7
+		var bob := 0.0
+		var sway := 0.0
+		if not calm:
+			match ty:
+				"pit":
+					bob = absf(sin(ph)) * 18.0
+					sway = sin(ph) * 0.14
+				"grim":
+					bob = absf(sin(ph)) * 10.0
+					sway = sin(ph * 2.0) * 0.18
+				"doom":
+					bob = absf(sin(ph)) * 6.0
+					sway = sin(t * 0.8 + i) * 0.1
+				"epic":
+					bob = absf(sin(ph)) * 14.0
+					sway = sin(t * 1.2 + i) * 0.07
+		draw_colored_polygon(_oval(at + Vector2(0, 6), 60.0 * sc / 3.0, 14.0 * sc / 3.0), Color(0, 0, 0, 0.45))
+		m.rage = 0.5 + 0.5 * bp
+		m.sprite_anim = ""
+		var grow_k := 1.6 if QR.stage(c) == 0 else (1.2 if QR.stage(c) == 1 else 1.0)
+		m._draw_plant(at - Vector2(0, bob), c, sc * grow_k * (1.0 + 0.03 * bp), sway)
+	m.rage = 0.0
+	m.cv = keep
+	# sparks, confetti, ash and notes in front
+	for p in perf_parts:
+		var u: float = p[2] / p[3]
+		match p[4]:
+			"spark":
+				draw_line(p[0], p[0] - p[1] * 0.025, Color(p[5], 1.0 - u), 3.0)
+			"confetti":
+				draw_set_transform(p[0], p[2] * 5.0, Vector2(1, 0.5 + 0.5 * sin(p[2] * 7.0)))
+				draw_rect(Rect2(-6, -4, 12, 8), Color(p[5], 1.0 - u * u))
+				draw_set_transform(Vector2.ZERO)
+			"ash":
+				draw_circle(p[0], 3.0, Color(p[5], 0.8 * (1.0 - u)))
+			"note":
+				_note(p[0], 9.0, Color(p[5], 1.0 - u), int(p[0].x) % 2 == 0)
+	# the crowd, horns up on every fourth beat
+	var crowd_y := Hh - (150.0 if PT else 70.0)
+	for i in 14:
+		var cx := W * (i + 0.5) / 14.0
+		var cb := 0.0 if calm else absf(sin(beat * PI + i * 1.1)) * 8.0
+		var hc := Vector2(cx, crowd_y + 30 - cb + (i % 3) * 6)
+		var sil := Color("#07030a")
+		draw_circle(hc, 26, sil)
+		draw_colored_polygon(PackedVector2Array([hc + Vector2(-20, -12), hc + Vector2(-34, -44), hc + Vector2(-8, -20)]), sil)
+		draw_colored_polygon(PackedVector2Array([hc + Vector2(20, -12), hc + Vector2(34, -44), hc + Vector2(8, -20)]), sil)
+		draw_rect(Rect2(hc.x - 34, hc.y + 18, 68, Hh - hc.y), sil)
+		if int(beat) % 4 == i % 4 and not calm:
+			var arm := hc + Vector2(30, -70)
+			draw_line(hc + Vector2(24, 20), arm, sil, 12.0)
+			draw_circle(arm, 11, sil)
+			draw_line(arm, arm + Vector2(-6, -22), sil, 5.0)
+			draw_line(arm, arm + Vector2(8, -22), sil, 5.0)
+	# the words: name, genre, and a shouted line every four beats
+	var nm: String = perf.name
+	var fs := 42 if PT else 46
+	while fs > 22 and m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 40:
+		fs -= 2
+	_t(Vector2(W / 2 + 3, 58), nm, m.metal, fs, Color("#c2243b"), true)
+	_t(Vector2(W / 2, 55), nm, m.metal, fs, SPECTRE, true)
+	_t(Vector2(W / 2, 90), perf.genre + ("" if perf.has_song else "  ·  demo riff (its song is coming)"), m.rocker, 16, EMBER, true)
+	var lines: Array = SL.SHOUTS.get(ty, ["..."])
+	var li := int(beat / 4.0)
+	var la := sin(fmod(beat, 4.0) / 4.0 * PI)
+	var line: String = lines[(li * 7 + perf.cells[0].x) % lines.size()]
+	var lw: float = m.metal.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 32
+	var top := _perf_spot(0) - Vector2(0, sc * 120.0 + 40.0)
+	var br := Rect2(clampf(top.x - lw / 2.0, 8, W - lw - 8), top.y, lw, 40)
+	draw_rect(br, Color(INK, 0.9 * la))
+	draw_rect(br, Color(tint, la), false, 2.0)
+	_t(br.position + Vector2(16, 28), line, m.metal, 22, Color(SPECTRE, la))
+	# stop and next, big and round, over the crowd
+	var rad := 42.0 if PT else 34.0
+	var by := Hh - rad - (36.0 if PT else 20.0)
+	_round(Vector2(W / 2.0 - rad * 1.8, by), rad, "stop", "Stop", "perf_stop")
+	_round(Vector2(W / 2.0 + rad * 1.8, by), rad, "next", "Next act", "perf_next")
