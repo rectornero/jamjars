@@ -34,7 +34,7 @@ const MORNING := 8.4
 const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
 const LULL := 3.2       # between two phases, when the talk balloons drift out (Nero 23:03: a little longer)
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
-const WHITE := 4.0      # the slow fade to white after the last beat (long enough to read its lines)
+const WHITE := 6.0      # the slow fade to white after the last beat (Nero 23:25: slower), with three waves of hearts
 const BLACK := 3.6      # then down to black, where they say good night (Nero 8 Dec 23:07), before the morning
 ## Their rhythm: beats per second from the first phase to the last, how high the bounce goes, and how it moves.
 ##   sway = a slow side-to-side, high = tall bounces, low = small heavy ones, jab = quick doubles,
@@ -331,6 +331,8 @@ var _wave := 0.0            # the soft up-and-down, 0..1, once per beat
 var _last_tempo := 1.0
 var _sg := 0.0              # the sign: a small pendulum, its angle and speed
 var _sgv := 0.0
+var _waves := 0
+const WAVES := [0.14, 0.38, 0.62]   # when each wave of hearts comes, as a fraction of the fade to white
 var _sfx: Node = null       # the warm sound kit (main's, or our own when the night runs alone)
 ## Nero 8 Dec 22:56: someone passing the door "breaks immersion and makes it a joke instead of warm". Off.
 const PASSER_BY := false
@@ -534,17 +536,17 @@ func _process(delta: float) -> void:
 		_last_tempo = tempo
 	# the lulls keep moving too (Nero 23:03: "the bounce doesn't need to stop during balloons"): slower and gentler
 	var in_lull := tempo == 0.0 and t > 1.0 and t < _end_beat
-	var move_t := tempo if tempo > 0.0 else (_last_tempo * 0.75 if in_lull else 0.0)
+	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else 0.0)   # same pace under the balloons (Nero 23:25)
 	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
-	_soft = lerpf(_soft, 1.0 if tempo > 0.0 else (0.6 if in_lull else 0.0), 1.0 - exp(-delta / 0.45))
+	_soft = lerpf(_soft, 1.0 if tempo > 0.0 else (0.85 if in_lull else 0.0), 1.0 - exp(-delta / 0.45))
 	if move_t > 0.0 or _soft > 0.01:
 		_beat_t += delta * (move_t if move_t > 0.0 else _last_tempo * 0.8)
 		if _beat_t >= 1.0:
 			_beat_t -= 1.0
 			if move_t > 0.0:
-				_beat = 1.0 if tempo > 0.0 else 0.6
-				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.4))))
-				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
+				_beat = 1.0 if tempo > 0.0 else 0.8
+				_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.7))))
+				_sgv += _rng.randf_range(-1.0, 1.0) * 0.55 * (0.5 + 0.5 * _soft)   # each bump nudges the sign (Nero 23:25: a bit more)
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
 				beat.emit(st, move_t, _in_final())
@@ -553,10 +555,14 @@ func _process(delta: float) -> void:
 	_beat = maxf(0.0, _beat - delta * 3.0)
 	# the sign hangs from its hook: a light, damped pendulum with its own slow swing, whatever the rhythm
 	var w0 := TAU * 0.8
-	_sgv += (-w0 * w0 * _sg - 2.0 * 0.16 * w0 * _sgv) * delta
-	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
+	_sgv += (-w0 * w0 * _sg - 2.0 * 0.12 * w0 * _sgv) * delta
+	_sg = clampf(_sg + _sgv * delta, -0.15, 0.15)
 	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
 		_puff(int(10 + 14 * fullness))   # the last big one
+	# three more waves of many hearts while it all goes white (Nero 23:25), drawn over the white so they show
+	while _waves < WAVES.size() and t >= _end_beat + WHITE * WAVES[_waves]:
+		_waves += 1
+		_puff(int(14 + 14 * fullness), true)
 	for h in _hearts:
 		h.age += delta
 		h.p += h.v * delta
@@ -576,24 +582,28 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Nero 22:59 ("soft thud + spring creak"): a muffled thump through the cover and, most bumps, a gentle creak,
-## pitched to the tempo and scaled by the bump and how full tonight is. Lulls are silent (no beats in them).
-## Levels are modest and unheard in the cloud: Nero checks the volume on his PC.
+## The bounce's sound (Nero 22:59, reworked 23:25): a soft "pof" on every bump and, most bumps, a kind little
+## "flick!" that steps along a five-note scale so a run of them sounds like a tune, not a machine. Scaled by the
+## bump and how full tonight is. Code-made (warm_sfx), modest levels; Nero checks the volume on his PC.
+const FLICK_STEPS := [1.0, 1.125, 1.25, 1.5, 1.667, 1.5, 1.25, 1.125]
+var _flicks := 0
 func _bounce_sound(st: float, tempo: float) -> void:
 	if _sfx == null:
 		return
 	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness), 0.05, 1.0))
-	_sfx.play("bump", 0.92 + 0.05 * tempo + _rng.randf_range(-0.03, 0.03), g)
-	if _rng.randf() < 0.45 + 0.4 * st:
-		_sfx.play("creak", 0.9 + 0.06 * tempo + _rng.randf_range(-0.05, 0.05), g - 1.5)
+	_sfx.play("bump", 1.0 + 0.04 * tempo + _rng.randf_range(-0.04, 0.04), g)
+	if _rng.randf() < 0.55 + 0.35 * st:
+		_flicks += 1
+		_sfx.play("flick", float(FLICK_STEPS[_flicks % FLICK_STEPS.size()]) * (0.95 + 0.03 * tempo), g - 1.0)
 
 
-func _puff(n: int) -> void:
+func _puff(n: int, over := false) -> void:
 	for i in n:
 		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.6 else Color(1.0, 0.78, 0.45)
 		var o := _opening()
-		_hearts.append({"p": o[0], "v": o[1], "age": 0.0,
-			"life": _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(7, 15), "c": col})
+		_hearts.append({"p": o[0], "v": o[1] * (1.25 if over else 1.0), "age": 0.0,
+			"life": _rng.randf_range(1.6, 2.6) if over else _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(9, 18) if over else _rng.randf_range(7, 15),
+			"c": col, "over": over})
 	# the place's own particles come too, always on top of the hearts (Nero 22:37), never instead of them
 	var kind := String(_v.get("bits", ""))
 	if kind != "" and not reduced:
@@ -666,6 +676,12 @@ func _finish() -> void:
 	queue_free()
 
 
+func _draw_one_heart(h: Dictionary) -> void:
+	var k: float = h.age / h.life
+	var c: Color = h.c
+	draw_colored_polygon(_heart(h.p, h.s * (0.6 + 0.6 * minf(k * 4.0, 1.0))), Color(c, 1.0 - k))
+
+
 func _heart(c: Vector2, s: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in 24:
@@ -697,9 +713,8 @@ func _draw() -> void:
 	_draw_cover(morning, shift, squash)
 	# hearts puffing out from under the door
 	for h in _hearts:
-		var k: float = h.age / h.life
-		var c: Color = h.c
-		draw_colored_polygon(_heart(h.p, h.s * (0.6 + 0.6 * minf(k * 4.0, 1.0))), Color(c, 1.0 - k))
+		if not bool(h.get("over", false)):
+			_draw_one_heart(h)
 	for bt in _bits:
 		_draw_bit(bt)
 	# the passer-by: walks in during the second phase, freezes, backs away (before the lull's talk)
@@ -739,6 +754,9 @@ func _draw() -> void:
 	if white > 0.0:
 		white = white * white * (3.0 - 2.0 * white)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
+		for h in _hearts:
+			if bool(h.get("over", false)):
+				_draw_one_heart(h)
 		_draw_moment_words(white, t - _end_beat - WHITE)
 	# then down to black: their good night, before the morning comes up
 	var black := clampf((t - _end_beat - WHITE) / 1.1, 0.0, 1.0)

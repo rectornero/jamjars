@@ -94,7 +94,7 @@ func _initialize() -> void:
 		jump = maxf(jump, absf(bd._wave - last_w))
 		last_w = bd._wave
 	check(beats[0] > 5 and beats[1] > 0.5 and beats[2] > 0.0, "every bump sends a beat (%d, strength %.2f)" % [beats[0], beats[1]])
-	check(most_sign > 0.005 and most_sign <= 0.09, "the sign sways a little and never flaps (%.3f rad)" % most_sign)
+	check(most_sign > 0.03 and most_sign <= 0.15, "the sign sways, gently, and never flaps (%.3f rad)" % most_sign)
 	check(jump < 0.25, "the up and down never jumps (%.3f per frame)" % jump)
 	var ld := _make("aria", 0.8)
 	ld.t = 0.0
@@ -105,7 +105,20 @@ func _initialize() -> void:
 			break
 		if ld._tempo() == 0.0 and ld.t > float(ld._plan[0].b) + 0.8 and ld.t < float(ld._plan[1].a):
 			lull_move = maxf(lull_move, ld._wave)
-	check(lull_move > 0.2, "the bounce keeps going while the balloons talk (%.2f)" % lull_move)
+	check(lull_move > 0.5, "the bounce keeps going, at pace, while the balloons talk (%.2f)" % lull_move)
+	var wd := _make("aria", 0.8)
+	wd.t = 0.0
+	var over := 0
+	for i in 3000:
+		wd._process(1.0 / 60.0)
+		if wd._done or wd.t > wd._morning:
+			break
+		var now := 0
+		for h in wd._hearts:
+			if bool(h.get("over", false)):
+				now += 1
+		over = maxi(over, now)
+	check(wd._waves == 3 and over >= 14, "three waves of many hearts while it goes white (up to %d at once)" % over)
 	check(DN.RHYTHM.clem.lift > DN.RHYTHM.delia.lift, "Clem bounces higher than Delia")
 	var r := _make("clem", 0.9, true)
 	check(r.t == 2.0, "reduced motion still starts past the opening line")

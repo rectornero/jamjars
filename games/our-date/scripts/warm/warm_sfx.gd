@@ -1,12 +1,13 @@
 extends Node
 ## Small warm sound kit, synthesised once at runtime (16-bit mono 22050 Hz) and cached.
-## play("thump" | "chime" | "rustle" | "pop" | "hum" | "seal" | "bump" | "creak", pitch, gain_db)
-## bump and creak are the door night's bounce (Nero 22:59: "soft thud + spring creak"), muffled and kept low.
+## play("thump" | "chime" | "rustle" | "pop" | "hum" | "seal" | "bump" | "flick", pitch, gain_db)
+## bump and flick are the door night's bounce (Nero 23:25): a soft pillowy "pof" and a kind, playful "flick!".
+## All made here from sine and noise: no recorded or borrowed sounds (licence note in WARM-UI.md, OD-047).
 
 const RATE := 22050
 const POOL := 6
-const NAMES := ["thump", "chime", "rustle", "pop", "hum", "seal", "bump", "creak"]
-const VOL := {"thump": -9.0, "chime": -12.0, "rustle": -14.0, "pop": -12.0, "hum": -13.0, "seal": -9.0, "bump": -12.0, "creak": -22.0}
+const NAMES := ["thump", "chime", "rustle", "pop", "hum", "seal", "bump", "flick"]
+const VOL := {"thump": -9.0, "chime": -12.0, "rustle": -14.0, "pop": -12.0, "hum": -13.0, "seal": -9.0, "bump": -13.0, "flick": -19.0}
 
 var _cache: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -62,7 +63,7 @@ func _get_stream(n: String) -> AudioStreamWAV:
 		"hum": buf = _hum()
 		"seal": buf = _seal()
 		"bump": buf = _bump_thud()
-		"creak": buf = _creak()
+		"flick": buf = _flick()
 		_: return null
 	var st := _to_wav(buf)
 	_cache[n] = st
@@ -183,29 +184,33 @@ func _seal() -> PackedFloat32Array:
 	return b
 
 
-# A soft thud heard through a door: one low body, a little muffled noise, no click.
+# A soft "pof", like a cushion landing: a short warm body and a puff of muffled air. No pitch slide (that hooted).
 func _bump_thud() -> PackedFloat32Array:
-	var b := _buf(0.4)
-	_bump(b, 0.0, 64.0, 46.0, 13.0, 1.0)
+	var b := _buf(0.18)
 	var lp := 0.0
-	for i in b.size():
-		var t := float(i) / RATE
-		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.04      # heavy low-pass: the door muffles it
-		b[i] += lp * exp(-t * 22.0) * minf(1.0, t / 0.006) * 1.6
-	_tail(b, 0.03)
-	return b
-
-# A gentle bed-spring creak: a soft, slightly wobbly squeak that rises and falls once. Playful, never harsh.
-func _creak() -> PackedFloat32Array:
-	var dur := 0.34
-	var b := _buf(dur)
 	var ph := 0.0
 	for i in b.size():
 		var t := float(i) / RATE
-		var u := t / dur
-		var f := 430.0 + 230.0 * sin(PI * u) + 18.0 * sin(TAU * 9.0 * t)
-		ph += TAU * f / RATE
-		var env := sin(PI * u) * (0.75 + 0.25 * sin(TAU * 31.0 * t))
-		b[i] = (sin(ph) + 0.28 * sin(2.0 * ph) + 0.12 * sin(3.0 * ph)) * env * env * 0.6
+		var att := minf(1.0, t / 0.003)
+		ph += TAU * 118.0 / RATE
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.09
+		b[i] = (sin(ph) * 0.7 * exp(-t * 38.0) + lp * 2.4 * exp(-t * 46.0)) * att
 	_tail(b, 0.02)
+	return b
+
+# A kind, playful "flick!": a tiny tick of air and a bright little tone that pips up and fades fast.
+func _flick() -> PackedFloat32Array:
+	var b := _buf(0.14)
+	var ph := 0.0
+	var prev := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var f := lerpf(1350.0, 1950.0, minf(1.0, t / 0.018))
+		ph += TAU * f / RATE
+		var tone := (sin(ph) + 0.18 * sin(2.0 * ph)) * exp(-t * 30.0) * minf(1.0, t / 0.002)
+		var n := _rng.randf_range(-1.0, 1.0)
+		var tick := (n - prev) * 0.25 * exp(-t * 600.0)
+		prev = n
+		b[i] = tone * 0.8 + tick
+	_tail(b, 0.015)
 	return b
