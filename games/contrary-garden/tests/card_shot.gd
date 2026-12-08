@@ -74,6 +74,18 @@ func _process(_d: float) -> bool:
 	if f == 36:
 		_save("/tmp/cg_card_night.png")
 		cs.night_t = 0.0
+		# an evolution reveal (thistle grows up) caught mid-burst, then finished
+		var tp := Vector2i(0, 0)
+		var th = cs.run._new_plant("thistle"); th.form = "B"; th.growth = 3; th.water = 3
+		cs.run.put(tp, th)
+		cs.evo_q = [{"pos": tp, "sp": "thistle", "from": "S", "to": "B"}]
+		cs.evo_t = 0.9
+	if f == 37:
+		_save("/tmp/cg_card_evo_burst.png")
+		cs.evo_t = 3.0
+	if f == 38:
+		_save("/tmp/cg_card_evo.png")
+		cs.evo_q.clear()
 	if f == 40:
 		_save("/tmp/cg_card_offer.png")
 		var r = cs.run

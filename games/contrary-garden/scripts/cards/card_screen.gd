@@ -21,8 +21,13 @@ const RARITY_COL := {"base": BONE, "common": MINT, "rare": Color("#ff9a3c")}
 const TARGET_WORDS := {"soil": "on empty soil", "plant": "on a plant", "grown": "on a grown plant",
 	"grave_or_plant": "on a grave or a plant", "soil_or_grave": "on soil or a grave", "any": "on any square", "none": "no square needed"}
 
-const PLOT := Vector2(30, 128)
-const CELL := 82.0
+# Layout: landscape (PC, 1280 x 720) or portrait (phones, 720 wide; Nero 8 Dec 12:10). _lay() sets these.
+var PLOT := Vector2(30, 128)
+var CELL := 82.0
+var PT := false               # portrait layout
+var W := 1280.0
+var H := 720.0
+var BTNS := {}
 
 var m
 var run
@@ -44,6 +49,12 @@ var peek := false             # looking at the garden instead of the picker
 var drag_from := Vector2(-1, -1)
 var drag_dx := 0.0
 var art_cache := {}           # path -> Texture2D or null
+# Evolution show (Nero 12:10: "Evolution wasn't shown as an animation and with full arts"): the first
+# time each species reaches a form in a run, the night ends on a full-screen reveal; tap to go on.
+var evo_q: Array = []         # {pos, sp, from, to}
+var evo_t := 0.0
+var evo_seen := {}
+const EVO_LEN := 2.4
 
 func setup(main) -> void:
 	m = main
@@ -74,6 +85,9 @@ func new_run() -> void:
 	deck_open = false
 	view = 0
 	peek = false
+	evo_q.clear()
+	evo_seen.clear()
+	evo_t = 0.0
 	queue_redraw()
 
 func close() -> void:
@@ -81,6 +95,52 @@ func close() -> void:
 	m._show_title()
 
 # ------------------------------------------------------------------ layout
+
+func _lay() -> void:
+	var sz := size if size.x > 0 else Vector2(1280, 720)
+	W = sz.x
+	H = sz.y
+	PT = H > W
+	if PT:
+		CELL = floorf(minf((W - 36.0) / RunT.SIZE, (H - 600.0) / RunT.SIZE))
+		PLOT = Vector2(floorf((W - CELL * RunT.SIZE) / 2.0), 196)
+		var by := H - 70.0
+		var ws := [150.0, 170.0, 110.0, 56.0, 104.0]
+		var tot := 0.0
+		for w in ws:
+			tot += w
+		tot += 10.0 * (ws.size() - 1)
+		var x := (W - tot) / 2.0
+		var keys := ["pass", "hints", "deck", "help", "back"]
+		BTNS = {}
+		for i in keys.size():
+			BTNS[keys[i]] = Rect2(x, by, ws[i], 56)
+			x += ws[i] + 10.0
+		var pr := _panel_rect()
+		BTNS["skip"] = Rect2(W / 2.0 - 80, by, 160, 56)
+		BTNS["go"] = Rect2(W / 2.0 - 120, pr.end.y - 90, 240, 60)
+		BTNS["again"] = Rect2(W / 2.0 - 250, pr.end.y - 90, 240, 60)
+		BTNS["gate"] = Rect2(W / 2.0 + 10, pr.end.y - 90, 240, 60)
+	else:
+		CELL = 82.0
+		PLOT = Vector2(30, 128)
+		BTNS = {
+			"pass": Rect2(590, 640, 150, 48),
+			"hints": Rect2(752, 640, 170, 48),
+			"deck": Rect2(934, 640, 140, 48),
+			"help": Rect2(1086, 640, 52, 48),
+			"back": Rect2(1150, 640, 104, 48),
+			"skip": Rect2(560, 530, 160, 48),
+			"go": Rect2(540, 560, 200, 52),
+			"again": Rect2(430, 600, 200, 52),
+			"gate": Rect2(650, 600, 200, 52),
+		}
+
+## The rectangle of a full panel (gig, end, help, deck).
+func _panel_rect(big := false) -> Rect2:
+	if PT:
+		return Rect2(16, 90, W - 32, H - 180)
+	return Rect2(160, 60, 960, 600) if big else Rect2(240, 110, 800, 520)
 
 func _cell_rect(p: Vector2i) -> Rect2:
 	return Rect2(PLOT + Vector2(p) * CELL, Vector2(CELL, CELL))
@@ -91,6 +151,11 @@ func _cell_at(pos: Vector2) -> Vector2i:
 	return p if run.inside(p) else Vector2i(-1, -1)
 
 func _card_rect(i: int, n: int) -> Rect2:
+	if PT:
+		var gp := 10.0
+		var cw := (W - 36.0 - gp * (n - 1)) / n
+		var top := PLOT.y + CELL * RunT.SIZE + 78.0
+		return Rect2(18.0 + i * (cw + gp), top, cw, minf(260.0, H - 84.0 - top))
 	var w := 200.0 if n <= 3 else 156.0
 	var gap := 16.0
 	var total := w * n + gap * (n - 1)
@@ -98,25 +163,30 @@ func _card_rect(i: int, n: int) -> Rect2:
 	return Rect2(x0 + i * (w + gap), 192, w, 284)
 
 func _offer_rect(i: int, n: int) -> Rect2:
+	if PT:
+		return _card_rect(i, n)
 	var w := 220.0
 	var gap := 24.0
 	var total := w * n + gap * (n - 1)
 	return Rect2(640.0 - total / 2.0 + i * (w + gap), 196, w, 300)
 
-const BTNS := {
-	"pass": Rect2(590, 640, 150, 48),
-	"hints": Rect2(752, 640, 170, 48),
-	"deck": Rect2(934, 640, 140, 48),
-	"help": Rect2(1086, 640, 52, 48),
-	"back": Rect2(1150, 640, 104, 48),
-	"skip": Rect2(560, 530, 160, 48),
-	"go": Rect2(540, 560, 200, 52),
-	"again": Rect2(430, 600, 200, 52),
-	"gate": Rect2(650, 600, 200, 52),
-}
+
+func evo_on() -> bool:
+	return not evo_q.is_empty() and night_t <= 0.0
+
+## Tap during the show: first finish the animation, then go to the next one.
+func _evo_tap() -> void:
+	if evo_t < EVO_LEN:
+		evo_t = EVO_LEN
+	else:
+		evo_q.pop_front()
+		evo_t = 0.0
+		if not evo_q.is_empty():
+			m._sfx("slam")
+	queue_redraw()
 
 func picker_on() -> bool:
-	if help_open or deck_open or night_t > 0.0 or peek:
+	if help_open or deck_open or night_t > 0.0 or peek or evo_on():
 		return false
 	return (run.phase == "touch" and sel < 0 and not run.hand.is_empty()) or (run.phase == "offer" and not run.offer.is_empty())
 
@@ -126,6 +196,10 @@ func _pile() -> Array:
 ## The big card: as large as the screen allows, upright (a phone in portrait gets a tall card).
 func _big_rect() -> Rect2:
 	var sz := size if size.x > 0 else Vector2(1280, 720)
+	if sz.y > sz.x:
+		# portrait phone: the card fills the width; the buttons sit in the last ~260 px
+		var pw := minf(sz.x * 0.86, (sz.y - 96.0 - 262.0) / 1.5)
+		return Rect2(sz.x / 2.0 - pw / 2.0, 92.0, pw, pw * 1.5)
 	var w := minf(sz.x * 0.86, (sz.y - 250.0) / 1.5)
 	var h := w * 1.5
 	var top := 74.0 * clampf(w / 313.0, 1.0, 2.6)
@@ -140,6 +214,7 @@ func _ui_k() -> float:
 
 ## Every button on screen right now, with its rectangle.
 func _rects() -> Dictionary:
+	_lay()
 	if help_open or deck_open or night_t > 0.0:
 		return {}
 	var sz := size if size.x > 0 else Vector2(1280, 720)
@@ -175,6 +250,11 @@ func _rects() -> Dictionary:
 # ------------------------------------------------------------------ input
 
 func _gui_input(e: InputEvent) -> void:
+	if evo_on():
+		if e is InputEventMouseButton and e.pressed:
+			_evo_tap()
+		accept_event()
+		return
 	if e is InputEventMouseMotion:
 		var hp := _cell_at(e.position) if run.phase == "touch" and night_t <= 0.0 else Vector2i(-1, -1)
 		var hc := -1
@@ -188,6 +268,8 @@ func _gui_input(e: InputEvent) -> void:
 		for k in rr.keys():
 			if rr[k].has_point(e.position):
 				hb = k
+		if PT and not picker_on():
+			hp = hover   # touch: a square is picked by a tap (first tap shows what happens, second plays)
 		if picker_on():
 			hp = Vector2i(-1, -1)
 			hc = -1
@@ -198,19 +280,22 @@ func _gui_input(e: InputEvent) -> void:
 			hover_card = hc
 			hover_btn = hb
 			queue_redraw()
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and picker_on() and _big_rect().grow(40).has_point(e.position):
-		# swipe the big card: drag left or right past 60 px to turn it; a tap is a tap
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and picker_on() and (drag_from.x >= 0 or _btn_at(e.position) == ""):
+		# Nero 12:10: swipe anywhere to read the other cards, TAP THE CARD to select it
 		if e.pressed:
 			drag_from = e.position
 			drag_dx = 0.0
 		elif drag_from.x >= 0:
+			var start := drag_from
 			var dx: float = e.position.x - drag_from.x
 			drag_from = Vector2(-1, -1)
 			drag_dx = 0.0
-			if dx < -60.0:
+			if dx < -50.0:
 				_turn(1)
-			elif dx > 60.0:
+			elif dx > 50.0:
 				_turn(-1)
+			elif absf(dx) < 24.0 and _big_rect().has_point(start) and _big_rect().has_point(e.position):
+				_button("select")
 			queue_redraw()
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_RIGHT:
@@ -218,6 +303,13 @@ func _gui_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			_click(e.position)
 	accept_event()
+
+func _btn_at(pos: Vector2) -> String:
+	var rr := _rects()
+	for k in rr.keys():
+		if rr[k].has_point(pos):
+			return k
+	return ""
 
 func _click(pos: Vector2) -> void:
 	if help_open or deck_open:
@@ -243,8 +335,14 @@ func _click(pos: Vector2) -> void:
 					_select(i)
 					return
 			var p := _cell_at(pos)
+			if PT and p.x >= 0 and p != hover:
+				# touch: the first tap on a square shows it (and what the card would do there)
+				hover = p
+				queue_redraw()
+				return
 			if p.x >= 0 and sel >= 0:
 				_play(p)
+				hover = Vector2i(-1, -1)
 		"offer":
 			for i in run.offer.size():
 				if _offer_rect(i, run.offer.size()).has_point(pos):
@@ -255,6 +353,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:
 		return
 	get_viewport().set_input_as_handled()
+	if evo_on():
+		_evo_tap()
+		return
 	if help_open or deck_open:
 		help_open = false
 		deck_open = false
@@ -372,6 +473,15 @@ func _button(k: String) -> void:
 			return
 	queue_redraw()
 
+func _target_words(id: String, short := false) -> String:
+	var cd: Dictionary = RunT.card(id)
+	var w: String = TARGET_WORDS.get(cd.get("target", "none"), "")
+	if cd.has("species") and short:
+		w = "soil, or graft its kind"
+	elif cd.has("species"):
+		w += ", or a %s to graft" % D.SPECIES[cd.species].common
+	return w
+
 func _select(i: int) -> void:
 	if i < 0 or i >= run.hand.size():
 		return
@@ -383,13 +493,14 @@ func _select(i: int) -> void:
 		queue_redraw()
 		return
 	sel = i
+	hover = Vector2i(-1, -1)
 	m._sfx("chord")
 	_refresh_best()
 	var cd: Dictionary = RunT.card(run.hand[i])
 	if cd.get("target", "none") == "none":
 		log_line = "%s: click it again (or Enter) to play it." % cd.name
 	else:
-		log_line = "%s: now pick where it goes (%s).%s" % [cd.name, TARGET_WORDS[cd.target], " Gold rings are the best spots." if hints and not best.is_empty() else ""]
+		log_line = "%s: now %s where it goes (%s).%s" % [cd.name, "tap" if PT else "pick", _target_words(run.hand[i]), " Gold rings are the best spots." if hints and not best.is_empty() else ""]
 	queue_redraw()
 
 func _turn(d: int) -> void:
@@ -415,7 +526,7 @@ func _play(p: Vector2i) -> void:
 	if sel < 0:
 		return
 	var id: String = run.hand[sel]
-	var at := _cell_rect(p).get_center() if p.x >= 0 else Vector2(380, 380)
+	var at := _cell_rect(p).get_center() if p.x >= 0 else PLOT + Vector2(CELL, CELL) * RunT.SIZE / 2.0
 	var i := sel
 	sel = -1
 	best.clear()
@@ -428,7 +539,7 @@ func _play(p: Vector2i) -> void:
 		_float(at, "+water", WATER)
 	elif id == "encore":
 		m._sfx("riff")
-		_float(Vector2(860, 170), "ENCORE!", EMBER)
+		_float(Vector2(W / 2.0, 170), "ENCORE!", EMBER)
 	else:
 		m._sfx("riff")
 
@@ -459,6 +570,15 @@ func _night_show() -> void:
 		_float(_cell_rect(p).get_center(), "dies", BLOOD)
 	for p in ln.grew:
 		_float(_cell_rect(p).get_center() + Vector2(0, 30), "grows!", MINT)
+		var c: Dictionary = run.at(p)
+		if not run.is_plant(c):
+			continue
+		var key: String = "%s_%s" % [c.species, c.form]
+		if evo_seen.has(key) or evo_q.size() >= 3:
+			continue
+		evo_seen[key] = true
+		var from := "S" if (run.is_flower(c) or not str(c.form).ends_with("F")) else str(c.form).trim_suffix("F")
+		evo_q.append({"pos": p, "sp": c.species, "from": from, "to": c.form})
 	if not ln.died.is_empty():
 		m._sfx("frost")
 	else:
@@ -510,6 +630,10 @@ func _process(dt: float) -> void:
 		return
 	if night_t > 0.0:
 		night_t = maxf(0.0, night_t - dt)
+	elif not evo_q.is_empty():
+		if evo_t == 0.0:
+			m._sfx("slam")
+		evo_t += dt * (3.0 if m.reduce_motion else 1.0)
 	for f in floaters:
 		f.t += dt
 	floaters = floaters.filter(func(f): return f.t < 1.6)
@@ -518,10 +642,11 @@ func _process(dt: float) -> void:
 # ------------------------------------------------------------------ drawing
 
 func _draw() -> void:
+	_lay()
 	# sky to soil
 	for i in 24:
 		var t := float(i) / 24
-		draw_rect(Rect2(0, 720 * t, 1280, 31), Color("#3a2550").lerp(Color("#140b1a"), t))
+		draw_rect(Rect2(0, H * t, W, H / 24.0 + 1.0), Color("#3a2550").lerp(Color("#140b1a"), t))
 	_draw_garden()
 	_draw_side()
 	for f in floaters:
@@ -533,7 +658,9 @@ func _draw() -> void:
 		_text(f.pos + Vector2(0, -f.t * 30.0), f.text, m.metal, 26, Color(f.col, a), true, Color(INK, a))
 	if night_t > 0.0:
 		draw_rect(Rect2(PLOT, Vector2(CELL, CELL) * RunT.SIZE), Color(0.05, 0.02, 0.12, 0.35 * minf(1.0, night_t)))
-	if picker_on():
+	if evo_on():
+		_draw_evo()
+	elif picker_on():
 		_draw_picker()
 	elif night_t <= 0.0:
 		match run.phase:
@@ -551,7 +678,7 @@ func _draw_garden() -> void:
 	m.cv = self
 	var painted: bool = not m.spr.get("tiles", {}).is_empty()
 	if painted:
-		m._draw_hedge_frame()
+		_hedge_frame()
 	else:
 		draw_rect(Rect2(PLOT - Vector2(6, 6), Vector2(CELL * RunT.SIZE + 12, CELL * RunT.SIZE + 12)), Color("#5d8c4f"))
 	var sel_id: String = run.hand[sel] if sel >= 0 and sel < run.hand.size() else ""
@@ -570,7 +697,13 @@ func _draw_garden() -> void:
 			draw_rect(r.grow(-3), Color(WATER, 0.18))
 		match c.type:
 			"well":
-				_draw_well(r.get_center())
+				_draw_well(r.get_center(), int(c.get("water", 0)))
+				# the tank's level: one drop per stored drop
+				var mx: int = run.well_max()
+				for k in mx:
+					var dp := r.position + Vector2(r.size.x / 2.0 + (k - (mx - 1) / 2.0) * 9.0, r.size.y - 9)
+					draw_circle(dp, 3.6, WATER if k < int(c.get("water", 0)) else Color(INK, 0.7))
+					draw_arc(dp, 3.6, 0, TAU, 8, INK, 1.2)
 			"grave":
 				if painted:
 					draw_texture_rect(m._tile_file(m.spr.tiles.objects.grave), r, false)
@@ -592,7 +725,7 @@ func _draw_garden() -> void:
 					draw_texture_rect(tex, Rect2(Vector2(-wid / 2.0, -hgt), Vector2(wid, hgt)), false)
 					draw_set_transform(Vector2.ZERO)
 				else:
-					m._draw_plant(r.get_center() + Vector2(0, 30), c, sc, sway)
+					m._draw_plant(r.get_center() + Vector2(0, 30 * CELL / 82.0), c, sc * CELL / 82.0, sway)
 				m.snarl = 0.0
 				_draw_badges(r, p, c)
 	# band links between bandmates
@@ -642,7 +775,99 @@ func _draw_garden() -> void:
 		_draw_preview(sel, hover)
 	m.cv = keep
 	# the line under the garden: what the hovered square is, or what the card would do there
-	_wrap(Vector2(30, 652), _hover_text(), m.body, 14, BONE, 520)
+	if PT:
+		var ht := _hover_text()
+		_wrap(Vector2(18, PLOT.y + CELL * RunT.SIZE + 34), ht if hover.x >= 0 and ht != "" else log_line, m.body, 15, BONE, W - 36)
+	else:
+		_wrap(Vector2(30, 652), _hover_text(), m.body, 14, BONE, 520)
+
+## The evolution reveal: the old form shakes, a flash, the new form bursts in over its full painting.
+func _draw_evo() -> void:
+	var ev: Dictionary = evo_q[0]
+	var t := evo_t
+	var sp: String = ev.sp
+	var tint: Color = D.TYPES[D.SPECIES[sp].type].tint
+	draw_rect(Rect2(0, 0, W, H), Color(0.04, 0.01, 0.07, minf(0.96, t * 3.0)))
+	var cx := W / 2.0
+	var stage_y := H * (0.56 if PT else 0.62)
+	var keep = m.cv
+	m.cv = self
+	# rays behind, in the plant's metal-type colour
+	var ra := clampf((t - 0.55) * 2.0, 0.0, 1.0)
+	if ra > 0.0:
+		var spin: float = 0.0 if m.reduce_motion else m.t_total * 0.4
+		for k in 14:
+			var a0: float = spin + k * TAU / 14.0
+			var L := maxf(W, H)
+			draw_colored_polygon(PackedVector2Array([Vector2(cx, stage_y - 120), Vector2(cx, stage_y - 120) + Vector2.from_angle(a0) * L, Vector2(cx, stage_y - 120) + Vector2.from_angle(a0 + 0.12) * L]), Color(tint, 0.16 * ra))
+	# the full painting fades in behind
+	var sheet: Texture2D = m._paint("res://assets/concept/sheet_%s.webp" % sp)
+	var sa := clampf((t - 0.9) / 0.5, 0.0, 1.0)
+	var sr := Rect2(cx - 240, 140, 480, 320)
+	if PT:
+		sr = Rect2(cx - (W - 40) / 2.0, 150, W - 40, (W - 40) / 1.5)
+	if sheet != null and sa > 0.0:
+		draw_rect(sr.grow(8), Color(INK, sa))
+		draw_texture_rect(sheet, sr, false, Color(1, 1, 1, sa))
+		draw_rect(sr.grow(8), Color(EMBER, sa), false, 3.0)
+	var foot := Vector2(cx, sr.end.y + (330 if PT else 190))
+	var big := 3.4 if PT else 2.0
+	if t < 0.7:
+		# the old form trembles and glows
+		var sh: float = 0.0 if m.reduce_motion else sin(t * 70.0) * 6.0 * t
+		var old := {"type": "plant", "species": sp, "form": ev.from, "graft": "", "scars": 0, "water": 2, "wilt": 0}
+		m._draw_plant(foot + Vector2(sh, 0), old, big * 0.85, 0.0)
+		draw_circle(foot + Vector2(0, -60 * big * 0.5), 40 + t * 120, Color(BONE, t * 0.5))
+	else:
+		var k := clampf((t - 0.7) / 0.45, 0.0, 1.0)
+		var pop := 1.0 + sin(k * PI) * 0.18          # a little overshoot
+		var new := {"type": "plant", "species": sp, "form": ev.to, "graft": "", "scars": 1 if str(ev.to).ends_with("F") else 0, "water": 3, "wilt": 0}
+		m._draw_plant(foot, new, big * (0.6 + 0.4 * k) * pop, 0.0 if m.reduce_motion else sin(m.t_total * 2.0) * 0.06)
+	# the flash
+	if t > 0.55 and t < 1.2:
+		var f := (t - 0.55) / 0.65
+		draw_circle(foot + Vector2(0, -50 * big), 60 + f * maxf(W, H), Color(1, 1, 1, (1.0 - f) * 0.85))
+		for j in 10:
+			var a := j * TAU / 10.0
+			draw_line(foot + Vector2(0, -50 * big) + Vector2.from_angle(a) * (40 + f * 260), foot + Vector2(0, -50 * big) + Vector2.from_angle(a) * (70 + f * 360), Color(tint.lightened(0.4), 1.0 - f), 4.0)
+	m.cv = keep
+	# the words
+	var ta := clampf((t - 1.2) / 0.4, 0.0, 1.0)
+	var label := "IN BLOOM" if run.is_flower({"type": "plant", "species": sp}) else ("GRAND FORM" if str(ev.to).ends_with("F") else "GROWN UP")
+	_text(Vector2(cx, 70), label, m.metal, 40 if PT else 46, Color(GOLD, ta), true, Color(INK, ta))
+	var nm: String = D.SPECIES[sp].forms.get(ev.to, D.SPECIES[sp].common)
+	_wrap_c(Vector2(cx, 118), nm, m.rocker, 26 if PT else 28, Color(Color("#f1d6ff"), ta), W - 40)
+	var c: Dictionary = run.at(ev.pos)
+	var info := ""
+	if run.is_flower({"type": "plant", "species": sp}):
+		info = RunT.SP[sp].perk_help
+	elif run.is_plant(c) and c.species == sp:
+		info = "Now plays for the crowd: %d Fans a night." % run.fans_of(ev.pos) if run.fans_of(ev.pos) > 0 else "Now plays for the crowd every night it has water."
+	_wrap_c(Vector2(cx, foot.y + 46), info, m.body, 18, Color(BONE, ta), W - 60)
+	if t >= EVO_LEN:
+		var pulse := 1.0 if m.reduce_motion else 0.7 + 0.3 * sin(m.t_total * 4.0)
+		_text(Vector2(cx, H - 30), "Tap to go on%s" % (" (%d more)" % (evo_q.size() - 1) if evo_q.size() > 1 else ""), m.body, 16, Color(LILAC, pulse), true)
+
+## The hedge and fence round the plot (main's frame, at this screen's plot and cell size).
+func _hedge_frame() -> void:
+	var hedge: Texture2D = m._tile_file(m.spr.tiles.strips.hedge)
+	var fence: Texture2D = m._tile_file(m.spr.tiles.strips.fence)
+	var w := CELL * RunT.SIZE
+	var th := 22.0
+	var seg := CELL / 2.0
+	for i in RunT.SIZE * 2:
+		draw_texture_rect(hedge, Rect2(PLOT.x + i * seg, PLOT.y + w, seg, th), false)
+	for i in RunT.SIZE * 2:
+		draw_set_transform(Vector2(PLOT.x, PLOT.y + i * seg), PI / 2.0)
+		draw_texture_rect(hedge, Rect2(0, 0, seg, th), false)
+	draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(hedge, Rect2(PLOT.x - th, PLOT.y + w, th, th), false)
+	for i in RunT.SIZE * 2:
+		draw_texture_rect(fence, Rect2(PLOT.x + i * seg, PLOT.y - 12, seg, 14), false)
+	for i in RunT.SIZE * 2:
+		draw_set_transform(Vector2(PLOT.x + w + 12, PLOT.y + i * seg), PI / 2.0)
+		draw_texture_rect(fence, Rect2(0, 0, seg, 14), false)
+	draw_set_transform(Vector2.ZERO)
 
 # ------------------------------------------------------------------ art slots (art desk, 8 Dec)
 # Files dropped into these folders are used as soon as they exist; until then the code-drawn look stays.
@@ -718,7 +943,8 @@ func _draw_picker() -> void:
 	for k in ["deck", "help", "back"]:
 		if rr.has(k):
 			_btn(rr[k], {"deck": "Deck", "help": "?", "back": "Gate"}[k], hover_btn == k)
-	_text(Vector2(sz.x / 2.0, rr.peek.end.y + (68 if rr.has("deck") else 22) * u), "Swipe or use the arrows · %s" % ("then pick its square on the garden" if cd.get("target", "none") != "none" and run.phase == "touch" else "Enter to choose"), m.body, int(12 * u), Color(LILAC, 0.8), true)
+	if not PT or sz.y - (rr.peek.end.y + 68 * u) > 0:
+		_text(Vector2(sz.x / 2.0, minf(sz.y - 6, rr.peek.end.y + (68 if rr.has("deck") else 22) * u)), "Swipe to read the others · tap the card to %s" % ("pick it, then its square" if cd.get("target", "none") != "none" and run.phase == "touch" else "choose it"), m.body, int(12 * u), Color(LILAC, 0.8), true)
 
 ## A card at full size: the art fills it (when painted), the name sits on top and the rules on a
 ## dark band at the bottom, over the picture.
@@ -780,7 +1006,7 @@ func _draw_big_card(r: Rect2, id: String, a: float) -> void:
 		_draw_diagram(Vector2(tx, ty - 10 * k), 21.0 * k, id, a)
 		tx += 21.0 * k * 3 + 12 * k
 	_wrap(Vector2(tx, ty), cd.text, m.body, int(13 * k), Color(BONE, 0.92 * a), band.position.x + band.size.x - 16 * k - tx)
-	var foot: String = "PASSIVE · works the whole run" if passive else ("ACTIVE · " + str(TARGET_WORDS[cd.get("target", "none")]))
+	var foot: String = "PASSIVE · works the whole run" if passive else ("ACTIVE · " + str(_target_words(id)))
 	_text(Vector2(r.get_center().x, r.end.y - 14 * k), foot, m.body, int(13 * k), Color(edge, a), true)
 	draw_rect(r, Color(edge, a), false, 3.0)
 
@@ -877,13 +1103,16 @@ func _note(at: Vector2, sz: float, col: Color, double := false) -> void:
 	else:
 		draw_line(at + Vector2(sz * 0.85, -sz * 3.2), at + Vector2(sz * 2.0, -sz * 2.2), col, maxf(1.5, sz * 0.4))
 
-func _draw_well(at: Vector2) -> void:
+func _draw_well(at: Vector2, water := -1) -> void:
 	draw_circle(at + Vector2(0, 6), 30, Color("#6b6478"))
 	draw_circle(at + Vector2(0, 4), 30, Color("#9a93a8"))
 	for i in 8:
 		var a := float(i) / 8 * TAU
 		draw_circle(at + Vector2(0, 4) + Vector2.from_angle(a) * 27, 6, Color("#b8b1c6"))
-	draw_circle(at + Vector2(0, 4), 21, Color("#1f4f7a"))
+	draw_circle(at + Vector2(0, 4), 21, Color("#1f4f7a") if water != 0 else Color("#3a2f2a"))
+	if water == 0:
+		draw_circle(at + Vector2(-6, -2), 3, Color(1, 1, 1, 0.25))
+		return
 	var rp := 0.0 if m.reduce_motion else fmod(m.t_total * 0.8, 1.0)
 	draw_arc(at + Vector2(0, 4), 6 + rp * 13, 0, TAU, 20, Color(WATER, 1.0 - rp), 2.0)
 	draw_circle(at + Vector2(-6, -2), 3, Color(1, 1, 1, 0.6))
@@ -892,7 +1121,7 @@ func _draw_badges(r: Rect2, p: Vector2i, c: Dictionary) -> void:
 	# water drops, bottom left
 	for k in RunT.MAX_WATER:
 		var dp := r.position + Vector2(10 + k * 11, r.size.y - 10)
-		var full: bool = k < c.water or run.near_well(p)
+		var full: bool = k < c.water
 		draw_circle(dp, 4.5, WATER if full else Color(INK, 0.6))
 		draw_arc(dp, 4.5, 0, TAU, 10, INK, 1.5)
 	# Fans a night, top right, for grown plants
@@ -904,7 +1133,7 @@ func _draw_badges(r: Rect2, p: Vector2i, c: Dictionary) -> void:
 		_text(tag + Vector2(0, 5), str(f), m.rocker, 14, GOLD, true)
 	if c.get("wilt", 0) > 0:
 		_text(r.position + Vector2(r.size.x / 2.0, r.size.y - 18), "WILTING", m.body, 11, LILAC, true, INK)
-	elif not run.near_well(p) and c.water < run.thirst(p):
+	elif run.dry_tonight(p):
 		_text(r.position + Vector2(r.size.x / 2.0, r.size.y - 18), "DRY TONIGHT", m.body, 10, Color("#ffb3b3"), true, INK)
 
 func _hover_text() -> String:
@@ -912,16 +1141,24 @@ func _hover_text() -> String:
 		return ""
 	if hover.x < 0:
 		if sel < 0:
-			return "Hover a square to read it. Cards: 1-%d · H hints · P pass · Esc back" % run.hand.size()
+			return ("Tap a square to read it." if PT else "Hover a square to read it. Cards: 1-%d · H hints · P pass · Esc back" % run.hand.size())
 		return ""
 	var c: Dictionary = run.at(hover)
 	var sel_id: String = run.hand[sel] if sel >= 0 else ""
 	if sel_id != "" and run.can_target(sel_id, hover):
 		var cd: Dictionary = RunT.card(sel_id)
+		var again := " Tap it again to play." if PT else ""
+		if cd.has("species") and run.is_plant(c):
+			return "Graft onto this %s: +1 night of growth and +1 drop.%s" % [D.SPECIES[cd.species].common, again]
+		if sel_id == "shovel" and run.is_plant(c):
+			var f: int = run.harvest_value(hover)
+			return ("Harvest: pull it up for %d Fans now (2 nights of its Fans).%s" % [f, again]) if f > 0 else "Pull up this seedling (no Fans yet).%s" % again
+		if PT and not cd.has("species"):
+			return "%s here: %s. The squares it changes are marked.%s" % [cd.name, cd.get("short", ""), again]
 		if cd.has("species") and not run.is_flower({"type": "plant", "species": cd.species}):
 			var r = run.copy()
 			r.put(hover, r._new_plant(cd.species))
-			return "Sow here: grown, this %s would earn %d Fans a night (band, anthems and perks as the garden stands)." % [D.SPECIES[cd.species].common, r.power(hover, true)]
+			return "Sow here: grown, this %s would earn %d Fans a night (band, anthems and perks as the garden stands).%s" % [D.SPECIES[cd.species].common, r.power(hover, true), again]
 		if cd.has("species"):
 			var n := 0
 			for q in run.around(hover):
@@ -931,9 +1168,9 @@ func _hover_text() -> String:
 		return "%s here: %s. The squares it changes are marked." % [cd.name, cd.get("short", "")]
 	match c.type:
 		"soil":
-			return "Empty soil.%s" % (" A well keeps it wet." if run.near_well(hover) else "")
+			return "Empty soil.%s" % (" A well is in reach." if run.near_well(hover) else "")
 		"well":
-			return "A well: plants within %d step%s are filled up every night." % [2 if run.has("drip_line") else 1, "s" if run.has("drip_line") else ""]
+			return "A well holding %d of %d drops (+1 a night). Plants within %d step%s that are short of a drink take it from here. Water cards fill it." % [int(c.get("water", 0)), run.well_max(), 2 if run.has("drip_line") else 1, "s" if run.has("drip_line") else ""]
 		"grave":
 			return "A grave. A Shovel clears it and feeds the plants beside it."
 		"plant":
@@ -941,7 +1178,7 @@ func _hover_text() -> String:
 			var name: String = D.SPECIES[c.species].forms.get(c.form, D.SPECIES[c.species].common)
 			var st := RunT.stage(c)
 			var bits: Array = [name]
-			bits.append("water %d/%d, drinks %d%s" % [c.water, RunT.MAX_WATER, run.thirst(hover), " (a well fills it)" if run.near_well(hover) else ""])
+			bits.append("water %d/%d, drinks %d%s" % [c.water, RunT.MAX_WATER, run.thirst(hover), " (a well can top it up)" if run.near_well(hover) else ""])
 			if run.is_flower(c):
 				bits.append("blooms in %d night%s" % [s.grow - c.growth, "" if s.grow - c.growth == 1 else "s"] if c.form == "S" else "in bloom")
 				bits.append(s.perk_help)
@@ -958,6 +1195,9 @@ func _hover_text() -> String:
 	return ""
 
 func _draw_side() -> void:
+	if PT:
+		_draw_side_pt()
+		return
 	_text(Vector2(30, 46), "THE CARD RUN", m.metal, 38, Color("#f1d6ff"))
 	_text(Vector2(300, 44), "run %d" % run.seed_code, m.body, 12, Color(BONE, 0.5))
 	var wk: int = mini(run.week, RunT.WEEKS - 1)
@@ -1002,6 +1242,48 @@ func _draw_side() -> void:
 			if k in ["skip", "go", "again", "gate"]:
 				continue
 			var label: String = {"cards": "Cards (G)" if sel < 0 else "Back to cards", "hints": "Hints: %s (H)" % ("on" if hints else "off"), "deck": "Deck", "help": "?", "back": "Gate"}.get(k, k)
+			_btn(rr[k], label, hover_btn == k, k == "hints" and hints)
+
+## Portrait: the header above the garden, the hand under it, the buttons at the bottom.
+func _draw_side_pt() -> void:
+	_text(Vector2(18, 46), "THE CARD RUN", m.metal, 34, Color("#f1d6ff"))
+	_text(Vector2(W - 18, 44), "run %d" % run.seed_code, m.body, 12, Color(BONE, 0.5), false, Color(0, 0, 0, 0), true)
+	var wk: int = mini(run.week, RunT.WEEKS - 1)
+	_text(Vector2(18, 80), "Week %d of %d · Day %d of %d · Touch %d of %d" % [wk + 1, RunT.WEEKS, mini(run.day + 1, RunT.DAYS_PER_WEEK), RunT.DAYS_PER_WEEK, run.touch + 1, RunT.TOUCHES], m.rocker, 19, BONE)
+	var mr := Rect2(18, 92, W - 36, 30)
+	draw_rect(mr, INK)
+	var fr: float = clampf(float(run.week_fans) / float(run.target()), 0.0, 1.0)
+	draw_rect(Rect2(mr.position, Vector2(mr.size.x * fr, mr.size.y)), GOLD if fr >= 1.0 else EMBER)
+	draw_rect(mr, BONE, false, 1.5)
+	_text(mr.position + Vector2(10, 21), "Fans %d / %d for the gig at %s" % [run.week_fans, run.target(), RunT.GIGS[wk]], m.body, 15, INK if fr > 0.55 else BONE)
+	_text(Vector2(18, 144), "Total %d · tonight the garden earns %d" % [run.total_fans, _tonight()], m.body, 15, Color(BONE, 0.85))
+	var x := 18.0
+	if run.passives.is_empty():
+		_text(Vector2(x, 172), "No passives yet: each gig you hold gives one.", m.body, 13, Color(LILAC, 0.8))
+	for id in run.passives:
+		var nm: String = RunT.card(id).name
+		var w: float = m.body.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
+		if x + w > W - 18:
+			break
+		var r := Rect2(x, 154, w, 26)
+		draw_rect(r, Color(VOID, 0.5))
+		draw_rect(r, LILAC, false, 1.5)
+		_text(r.position + Vector2(10, 18), nm, m.body, 13, BONE)
+		x += w + 8
+	if run.phase == "touch" and not picker_on():
+		var n: int = run.hand.size()
+		for i in n:
+			var id: String = run.hand[i]
+			var r := _card_rect(i, n)
+			if sel == i:
+				r.position.y -= 12
+			_draw_card(r, id, sel == i, not run.playable(id), 0)
+	if not picker_on():
+		var rr := _rects()
+		for k in rr.keys():
+			if k in ["skip", "go", "again", "gate"]:
+				continue
+			var label: String = {"cards": "Cards" if sel < 0 else "Back", "hints": "Hints: %s" % ("on" if hints else "off"), "deck": "Deck", "help": "?", "back": "Gate"}.get(k, k)
 			_btn(rr[k], label, hover_btn == k, k == "hints" and hints)
 
 func _tonight() -> int:
@@ -1052,7 +1334,7 @@ func _draw_card(r: Rect2, id: String, picked: bool, dead: bool, key: int) -> voi
 	elif painted == null:
 		_icon(art.get_center(), id, a)
 	_wrap(Vector2(r.position.x + 12, art.end.y + 18), str(cd.get("short", "")), m.rocker, 14 if r.size.x > 180 else 12, Color(GOLD, a), r.size.x - 24)
-	var foot: String = "PASSIVE · whole run" if passive else ("ACTIVE · " + str(TARGET_WORDS[cd.get("target", "none")]))
+	var foot: String = "PASSIVE · whole run" if passive else ("ACTIVE · " + str(_target_words(id, true)))
 	if dead:
 		foot = "nowhere to play it"
 	_text(Vector2(r.get_center().x, r.end.y - 12), foot, m.body, 11, Color(edge if not dead else BLOOD, a), true)
@@ -1136,35 +1418,47 @@ func _drop(c: Vector2, r: float, col: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.86, -r * 0.5), c + Vector2(0, -r * 2.0), c + Vector2(r * 0.86, -r * 0.5)]), col)
 
 func _panel(r: Rect2) -> void:
-	draw_rect(Rect2(0, 0, 1280, 720), Color(0.05, 0.02, 0.08, 0.78))
+	draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.08, 0.78))
 	draw_rect(r, Color(INK, 0.98))
 	draw_rect(r, LILAC, false, 3.0)
 
 func _draw_gig() -> void:
-	_panel(Rect2(240, 110, 800, 520))
+	var pr := _panel_rect()
+	_panel(pr)
+	var cx := W / 2.0
+	var y0 := pr.position.y
 	var wk: int = run.week
-	_text(Vector2(640, 170), "THE GARDEN BAND HOLDS THE STAGE", m.metal, 38, GOLD, true)
-	_text(Vector2(640, 214), "Week %d gig at %s" % [wk + 1, RunT.GIGS[wk]], m.rocker, 22, BONE, true)
-	_text(Vector2(640, 300), "%d Fans" % run.week_fans, m.metal, 64, EMBER, true)
-	_text(Vector2(640, 340), "needed %d" % run.target(), m.body, 16, Color(BONE, 0.8), true)
+	_wrap_c(Vector2(cx, y0 + 60), "THE GARDEN BAND HOLDS THE STAGE", m.metal, 38, GOLD, pr.size.x - 40)
+	_text(Vector2(cx, y0 + (150 if PT else 104)), "Week %d gig at %s" % [wk + 1, RunT.GIGS[wk]], m.rocker, 22, BONE, true)
+	_text(Vector2(cx, y0 + (250 if PT else 190)), "%d Fans" % run.week_fans, m.metal, 64, EMBER, true)
+	_text(Vector2(cx, y0 + (290 if PT else 230)), "needed %d" % run.target(), m.body, 16, Color(BONE, 0.8), true)
 	var nxt: int = RunT.WEEK_TARGET[mini(wk + 1, RunT.WEEKS - 1)]
-	_wrap(Vector2(300, 400), "Your plants play for every night they stay alive and grown, so a rich garden that survives the whole week is what fills the room. Next: week %d at %s, %d Fans. You get to pick a passive first." % [wk + 2, RunT.GIGS[mini(wk + 1, RunT.WEEKS - 1)], nxt], m.body, 16, BONE, 680)
+	_wrap(Vector2(pr.position.x + 40, y0 + (350 if PT else 290)), "Your plants play for every night they stay alive and grown, so a rich garden that survives the whole week is what fills the room. Next: week %d at %s, %d Fans. You get to pick a passive first." % [wk + 2, RunT.GIGS[mini(wk + 1, RunT.WEEKS - 1)], nxt], m.body, 17 if PT else 16, BONE, pr.size.x - 80)
 	_btn(BTNS.go, "On to week %d" % (wk + 2), hover_btn == "go")
 
 func _draw_done() -> void:
-	_panel(Rect2(200, 80, 880, 610))
+	var pr := _panel_rect() if PT else Rect2(200, 80, 880, 610)
+	_panel(pr)
+	var cx := W / 2.0
+	var y0 := pr.position.y - 80.0
 	var r: Dictionary = run.result()
 	var head := "HEADLINERS" if r.won else "THE CROWD WALKS OUT"
-	_text(Vector2(640, 150), head, m.metal, 52, GOLD if r.won else Color("#cfe3ff"), true)
+	_wrap_c(Vector2(cx, y0 + 150), head, m.metal, 52 if not PT else 46, GOLD if r.won else Color("#cfe3ff"), pr.size.x - 40)
+	if PT:
+		y0 += 60.0
 	var wk: int = mini(run.week, RunT.WEEKS - 1)
 	var line := "Three gigs held. The Marrow Country will talk about this garden for a whole winter." if r.won \
 		else "Week %d at %s: %d Fans of the %d needed." % [wk + 1, RunT.GIGS[wk], run.week_fans, run.target()]
-	_text(Vector2(640, 196), line, m.rocker, 19, BONE, true)
+	_wrap_c(Vector2(cx, y0 + 196), line, m.rocker, 19, BONE, pr.size.x - 60)
+	if PT:
+		y0 += 40.0
 	var stats := "Total Fans %d · gigs held %d of %d · grown plants %d · grand forms %d · deaths %d" % [r.fans, r.weeks, RunT.WEEKS, r.grown, r.grand, r.deaths]
-	_text(Vector2(640, 250), stats, m.body, 16, Color("#f3e8f7"), true)
+	_wrap_c(Vector2(cx, y0 + 250), stats, m.body, 16, Color("#f3e8f7"), pr.size.x - 60)
+	if PT:
+		y0 += 30.0
 	var mulch: int = r.weeks + (2 if r.won else 0)
-	_text(Vector2(640, 290), ("+%d Mulch for the Merch Stand." % mulch) if mulch > 0 else "No Mulch this time: hold a gig to earn some.", m.body, 15, MINT, true)
-	_text(Vector2(640, 330), "Best run %d Fans · runs %d · headlined %d" % [int(m.save.get("cards_best", 0)), int(m.save.get("cards_runs", 0)), int(m.save.get("cards_wins", 0))], m.body, 14, Color(BONE, 0.75), true)
+	_text(Vector2(cx, y0 + 290), ("+%d Mulch for the Merch Stand." % mulch) if mulch > 0 else "No Mulch this time: hold a gig to earn some.", m.body, 15, MINT, true)
+	_text(Vector2(cx, y0 + 330), "Best run %d Fans · runs %d · headlined %d" % [int(m.save.get("cards_best", 0)), int(m.save.get("cards_runs", 0)), int(m.save.get("cards_wins", 0))], m.body, 14, Color(BONE, 0.75), true)
 	# the garden's survivors along the bottom
 	var keep = m.cv
 	m.cv = self
@@ -1172,19 +1466,21 @@ func _draw_done() -> void:
 	for p in run.cells():
 		var c: Dictionary = run.at(p)
 		if run.is_plant(c) and RunT.stage(c) >= 1 and shown < 8:
-			m._draw_plant(Vector2(330 + shown * 88, 560), c, 0.95, 0.0 if m.reduce_motion else sin(m.t_total * 2.0 + shown) * 0.05)
+			var pos := Vector2(330 + shown * 88, 560) if not PT else Vector2(cx - 270 + (shown % 4) * 180, y0 + 500 + (shown / 4) * 150)
+			m._draw_plant(pos, c, 0.95 if not PT else 1.2, 0.0 if m.reduce_motion else sin(m.t_total * 2.0 + shown) * 0.05)
 			shown += 1
 	m.cv = keep
 	_btn(BTNS.again, "Another run", hover_btn == "again")
 	_btn(BTNS.gate, "Back to the gate", hover_btn == "gate")
 
 func _draw_help() -> void:
-	_panel(Rect2(160, 60, 960, 600))
-	_text(Vector2(640, 116), "HOW THE CARD RUN WORKS", m.metal, 36, Color("#f1d6ff"), true)
+	var pr := _panel_rect(true)
+	_panel(pr)
+	_wrap_c(Vector2(W / 2.0, pr.position.y + 56), "HOW THE CARD RUN WORKS", m.metal, 36, Color("#f1d6ff"), pr.size.x - 40)
 	var lines := [
 		"Each touch you see 3 cards from your deck. Play one: most go on a garden square. A day is 3 touches.",
 		"Sow cards carry their own seed. A seedling grows each night it had enough water, then grows up, then reaches its grand form.",
-		"Plants drink each night. A dry plant wilts; two wilts in a row and it dies. Plants beside a Well are filled up every night.",
+		"Plants drink each night. A dry plant wilts; two wilts in a row and it dies. A Well is a water tank: plants beside it that are short of a drink take it from the well, while it has drops.",
 		"Every grown plant plays for the crowd each night: it earns its power in Fans (the gold number on it).",
 		"Power grows with its stage, scars, perks and flower anthems. Same metal type side by side makes a band (a coloured stud): +1 power per bandmate, and Pit bands hit harder, Doom bands drink less, Grim bands grow faster, and Epic is a choir: the whole linked chain counts and shares water.",
 		"After each night, add one new card to your deck, or skip. Your deck reshuffles when the draw pile runs out.",
@@ -1192,34 +1488,39 @@ func _draw_help() -> void:
 		"Hold all 3 gigs to headline. Gold rings show the best squares for a card; turn them off with H if you want the garden to yourself.",
 		"No timers, no rush: the night only comes when you play your third card.",
 	]
-	var y := 160.0
+	var y := pr.position.y + (120.0 if PT else 100.0)
+	var tw := pr.size.x - 120.0
 	for s in lines:
-		draw_circle(Vector2(214, y + 8), 4, EMBER)
-		_wrap(Vector2(228, y + 14), s, m.body, 16, BONE, 840)
-		y += 52
-	_text(Vector2(640, 640), "Click or press any key to close", m.body, 13, Color(LILAC, 0.9), true)
+		draw_circle(Vector2(pr.position.x + 54, y + 8), 4, EMBER)
+		_wrap(Vector2(pr.position.x + 68, y + 14), s, m.body, 16, BONE, tw)
+		var lines_n: int = m.body.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, tw, 16).y / 18.0 if PT else 2
+		y += maxf(52.0, lines_n * 19.0 + 14.0) if PT else 52.0
+	_text(Vector2(W / 2.0, pr.end.y - 20), "Tap or press any key to close", m.body, 13, Color(LILAC, 0.9), true)
 
 func _draw_deck() -> void:
-	_panel(Rect2(160, 60, 960, 600))
-	_text(Vector2(640, 116), "YOUR DECK (%d)" % run.deck.size(), m.metal, 36, Color("#f1d6ff"), true)
+	var pr := _panel_rect(true)
+	_panel(pr)
+	_text(Vector2(W / 2.0, pr.position.y + 56), "YOUR DECK (%d)" % run.deck.size(), m.metal, 36, Color("#f1d6ff"), true)
 	var counts := {}
 	for id in run.deck:
 		counts[id] = int(counts.get(id, 0)) + 1
 	var ids: Array = counts.keys()
 	ids.sort_custom(func(a, b): return RunT.card(a).name < RunT.card(b).name)
-	var y := 160.0
+	var y := pr.position.y + 100.0
 	var col := 0
+	var cols := 1 if PT else 2
+	var cw := (pr.size.x - 80.0) / cols
 	for id in ids:
-		var x := 220.0 + col * 440.0
+		var x := pr.position.x + 40.0 + col * cw
 		_text(Vector2(x, y), "%d × %s" % [counts[id], RunT.card(id).name], m.rocker, 18, BONE)
-		_wrap(Vector2(x, y + 20), RunT.card(id).text, m.body, 12, Color(BONE, 0.7), 400)
+		_wrap(Vector2(x, y + 20), RunT.card(id).get("short", ""), m.body, 13, Color(BONE, 0.7), cw - 20)
 		col += 1
-		if col == 2:
+		if col == cols:
 			col = 0
-			y += 64
+			y += 54 if PT else 64
 	if not run.passives.is_empty():
-		_text(Vector2(640, 620), "Passives: " + ", ".join(run.passives.map(func(p): return RunT.card(p).name)), m.body, 14, LILAC, true)
-	_text(Vector2(640, 646), "Click or press any key to close", m.body, 13, Color(LILAC, 0.9), true)
+		_wrap_c(Vector2(W / 2.0, pr.end.y - 50), "Passives: " + ", ".join(run.passives.map(func(p): return RunT.card(p).name)), m.body, 14, LILAC, pr.size.x - 40)
+	_text(Vector2(W / 2.0, pr.end.y - 14), "Tap or press any key to close", m.body, 13, Color(LILAC, 0.9), true)
 
 func _text(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false, outline := Color(0, 0, 0, 0), right := false) -> void:
 	var x := pos.x
@@ -1236,6 +1537,10 @@ func _text(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := f
 	if outline.a > 0.0:
 		draw_string_outline(font, Vector2(x, pos.y), s, align, w, fs, 4, outline)
 	draw_string(font, Vector2(x, pos.y), s, align, w, fs, col)
+
+## Centred wrapped text: pos is the centre of the first line's baseline.
+func _wrap_c(pos: Vector2, s: String, font: Font, fs: int, col: Color, width: float) -> void:
+	draw_multiline_string(font, Vector2(pos.x - width / 2.0, pos.y), s, HORIZONTAL_ALIGNMENT_CENTER, width, fs, -1, col)
 
 func _wrap(pos: Vector2, s: String, font: Font, fs: int, col: Color, width: float) -> void:
 	draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, width, fs, -1, col)

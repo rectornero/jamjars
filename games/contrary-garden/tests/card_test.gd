@@ -25,14 +25,14 @@ func _init() -> void:
 	ok(r.at(Vector2i(2, 2)).type == "plant" and r.at(Vector2i(2, 2)).species == "daisy" and r.at(Vector2i(2, 2)).water == RunT.SOW_WATER, "a daisy seedling with 2 water")
 	ok(r.touch == 1 and r.hand.size() == 3 and r.discard.size() == 3, "touch 2: the old hand is discarded, a new one dealt")
 	r.hand = ["sow_fern", "baptise", "well"]
-	ok(r.play(0, Vector2i(2, 2)) == "", "Sow can't go on a plant")
+	ok(r.play(0, Vector2i(2, 2)) == "", "Sow can't go on a plant of another kind")
 	ok(r.play(2, Vector2i(2, 3)) != "", "a well goes on soil")
 	ok(r.near_well(Vector2i(2, 2)) and not r.near_well(Vector2i(4, 4)), "well reach is 1 step")
 	# third touch brings the night
 	r.hand = ["baptise", "sow_fern", "well"]
 	r.play(1, Vector2i(5, 5))
 	ok(r.phase == "offer" and r.day == 1 and r.touch == 0, "the third touch brings the night, then a card offer")
-	ok(r.at(Vector2i(2, 2)).water == RunT.MAX_WATER, "the well fills the daisy beside it")
+	ok(r.at(Vector2i(2, 2)).water == RunT.SOW_WATER - 1 and r.at(Vector2i(2, 3)).water == RunT.WELL_START + RunT.WELL_REFILL, "a well only pours for a plant short of a drink; +1 a night")
 	ok(r.at(Vector2i(5, 5)).water == RunT.SOW_WATER - 1 and r.at(Vector2i(5, 5)).growth == 1, "a watered fern drinks 1 and grows")
 	ok(r.offer.size() == 3, "3 cards on offer after a night")
 	var n_deck: int = r.deck.size()
@@ -144,7 +144,36 @@ func _init() -> void:
 	var f = r._new_plant("fern")
 	r.put(Vector2i(1, 2), f)
 	r.play(0, Vector2i(1, 1))
-	ok(r.at(Vector2i(1, 1)).type == "soil" and r.at(Vector2i(1, 2)).growth == 1, "Shovel clears a grave and feeds the plant beside it")
+	ok(r.at(Vector2i(1, 1)).type == "soil" and r.at(Vector2i(1, 2)).growth == 1 and r.at(Vector2i(1, 2)).water == RunT.SOW_WATER + 1, "Shovel clears a grave and feeds the plant beside it (+1 grow, +1 drop)")
+	# shovel harvests a grown plant
+	r = _run(["shovel", "baptise", "well"])
+	var hv = r._new_plant("thistle"); hv.form = "B"; hv.growth = 3; hv.water = 3
+	r.put(Vector2i(0, 0), hv)
+	var pay: int = 2 * r.fans_of(Vector2i(0, 0))
+	r.play(0, Vector2i(0, 0))
+	ok(pay > 0 and r.week_fans == pay and r.at(Vector2i(0, 0)).type == "soil", "Shovel harvests a grown plant: 2 nights of Fans now (%d)" % pay)
+	# sow cards graft onto their own species
+	r = _run(["sow_fern", "baptise", "well"])
+	var gf = r._new_plant("fern"); gf.water = 1
+	r.put(Vector2i(3, 3), gf)
+	ok(r.play(0, Vector2i(3, 3)) != "" and r.at(Vector2i(3, 3)).growth == 1 and r.at(Vector2i(3, 3)).water == 2, "Sow Fern on a fern grafts: +1 growth, +1 drop")
+	# wells are tanks
+	r = _run(["well", "baptise", "baptise"])
+	r.put(Vector2i(2, 2), {"type": "grave", "species": "daisy"})
+	ok(r.play(0, Vector2i(2, 2)) != "" and r.at(Vector2i(2, 2)).water == RunT.WELL_START, "a well can go on a grave and starts with 4 drops")
+	r.play(0, Vector2i(2, 2))
+	ok(r.at(Vector2i(2, 2)).water == RunT.WELL_MAX, "Baptise fills a well (max 6)")
+	r = _run([])
+	r.put(Vector2i(2, 2), {"type": "well", "water": 2})
+	for q in [Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 1)]:
+		var dz = r._new_plant("daisy"); dz.water = 0
+		r.put(q, dz)
+	r._night_only()
+	var fed := 0
+	for q in [Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 1)]:
+		if r.at(q).get("wilt", 0) == 0:
+			fed += 1
+	ok(fed == 2 and r.at(Vector2i(2, 2)).water == RunT.WELL_REFILL, "a 2-drop well waters 2 dry daisies, the third wilts")
 	# encore is a free touch
 	r = _run(["encore", "baptise", "well"])
 	r.play(0)
@@ -155,7 +184,7 @@ func _init() -> void:
 	r.deal()
 	ok(r.hand.size() == 4, "Roadie: 4 cards a touch")
 	r.passives.append("drip_line")
-	r.put(Vector2i(0, 0), {"type": "well"})
+	r.put(Vector2i(0, 0), {"type": "well", "water": 4})
 	ok(r.near_well(Vector2i(2, 0)) and not r.near_well(Vector2i(2, 1)), "Drip Line: wells reach 2 steps (diamond)")
 	# the hint
 	r = _run(["sow_thistle", "baptise", "well"])

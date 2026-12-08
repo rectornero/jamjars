@@ -19,9 +19,12 @@ const WEEKS := 3
 const HAND := 3
 const MAX_WATER := 3
 const SOW_WATER := 2
+const WELL_START := 4         # a new well holds 4 drops
+const WELL_MAX := 6           # and at most 6 (9 with Drip Line)
+const WELL_REFILL := 1        # groundwater: +1 drop every night
 const STAGE_POWER := [0, 2, 5]   # seedling, grown, grand
 # Fans the band must earn in a week to hold the stage (tuned with tests/card_sim.gd).
-const WEEK_TARGET := [60, 330, 800]
+const WEEK_TARGET := [60, 280, 650]
 const GIGS := ["Sister Vex's chapel steps", "Grimgor's back bar", "the Marrow Country festival"]
 const STARTER_DECK := ["sow_daisy", "sow_daisy", "sow_fern", "sow_fern", "sow_thistle", "sow_thistle", "sow_amp_lily",
 	"baptise", "baptise", "baptise", "well", "shovel"]
@@ -63,12 +66,12 @@ const BASE_CARDS := {
 	"baptise": {"kind": "active", "name": "Baptise", "target": "any", "rarity": "base",
 		"short": "Water: +2 here, +1 on each side",
 		"text": "The square you pick gets +2 drops, and the 4 squares touching it get +1. A plant holds up to 3 drops."},
-	"well": {"kind": "active", "name": "Dig a Well", "target": "soil", "rarity": "base",
-		"short": "A well keeps its neighbours full",
-		"text": "Turns empty soil into a well. The 4 plants touching it are filled to 3 drops every night, so they never dry out."},
+	"well": {"kind": "active", "name": "Dig a Well", "target": "soil_or_grave", "rarity": "base",
+		"short": "A water tank for its neighbours",
+		"text": "Empty soil or a grave becomes a well holding 4 drops (max 6, +1 every night). At night, plants touching it that are short of a drink take it from the well while it lasts. Water cards played on a well fill it."},
 	"shovel": {"kind": "active", "name": "Shovel", "target": "grave_or_plant", "rarity": "base",
-		"short": "Clear a grave, or pull up a plant",
-		"text": "Frees the square. A cleared grave feeds the plants touching it: each grows 1 night closer to grown."},
+		"short": "Harvest a plant, or clear a grave",
+		"text": "Pull up a grown plant and cash it in: 2 nights of its Fans right now. A seedling just comes out. A cleared grave feeds the 4 plants touching it: +1 night of growth and +1 drop each."},
 	"downpour": {"kind": "active", "name": "Downpour", "target": "any", "rarity": "common",
 		"short": "Rain: +1 drop on a 3 x 3",
 		"text": "Every plant in the 3 x 3 around the square you pick gets +1 drop."},
@@ -83,7 +86,7 @@ const BASE_CARDS := {
 		"text": "Does not use up your touch: you get 3 new cards and play one of them as well."},
 	"drip_line": {"kind": "passive", "name": "Drip Line", "rarity": "rare",
 		"short": "Wells reach 2 squares away",
-		"text": "Every well fills the plants up to 2 squares away, not just the 4 touching it."},
+		"text": "Every well serves the plants up to 2 squares away, not just the 4 touching it, and holds up to 9 drops."},
 	"thick_roots": {"kind": "passive", "name": "Thick Roots", "rarity": "rare",
 		"short": "Grown plants drink 1 less",
 		"text": "Every grown plant drinks 1 drop less each night."},
@@ -120,7 +123,8 @@ static func cards() -> Dictionary:
 			_cards["sow_" + sp] = {"kind": "active", "name": "Sow " + D.SPECIES[sp].common.capitalize(), "target": "soil_or_grave" if sp == "moss" else "soil",
 				"species": sp, "rarity": "base" if sp in D.STARTER_SPECIES else "common",
 				"short": SP[sp].tag,
-				"text": (SP[sp].perk_help if flower else "Grown: %d Fans a night. Drinks %d. %s" % [SP[sp].power + STAGE_POWER[1], SP[sp].thirst, SP[sp].perk_help])}
+				"text": (SP[sp].perk_help if flower else "Grown: %d Fans a night. Drinks %d. %s" % [SP[sp].power + STAGE_POWER[1], SP[sp].thirst, SP[sp].perk_help])
+					+ " On a %s already growing: +1 night of growth and +1 drop." % D.SPECIES[sp].common}
 	return _cards
 
 static func card(id: String) -> Dictionary:
@@ -410,9 +414,11 @@ func can_target(id: String, p: Vector2i) -> bool:
 	var c := at(p)
 	match card(id).get("target", "none"):
 		"soil":
-			return c.type == "soil"
+			if c.type == "soil":
+				return true
 		"soil_or_grave":
-			return c.type == "soil" or c.type == "grave"
+			if c.type == "soil" or c.type == "grave":
+				return true
 		"plant":
 			return is_plant(c)
 		"grown":
@@ -421,6 +427,9 @@ func can_target(id: String, p: Vector2i) -> bool:
 			return c.type == "grave" or is_plant(c)
 		"any":
 			return true
+	# any Sow card may also graft onto a growing plant of its own species
+	if card(id).has("species") and is_plant(c) and c.species == card(id).species:
+		return true
 	return false
 
 ## A card can be played now (with some target, or none needed).
@@ -435,8 +444,63 @@ func _new_plant(sp: String) -> Dictionary:
 		"graft": "", "still": 0, "calm": 0, "fury": 0, "nights": 0}
 
 func _water(p: Vector2i, n: int) -> void:
-	if inside(p) and is_plant(at(p)):
+	if not inside(p):
+		return
+	if is_plant(at(p)):
 		at(p).water = mini(MAX_WATER, at(p).water + n)
+	elif at(p).type == "well":
+		at(p).water = mini(well_max(), int(at(p).get("water", 0)) + n)
+
+## What the Shovel pays for pulling up the plant at p: 2 nights of its Fans (0 for seedlings).
+func harvest_value(p: Vector2i) -> int:
+	return 2 * fans_of(p) if is_plant(at(p)) else 0
+
+func well_max() -> int:
+	return WELL_MAX + (3 if has("drip_line") else 0)
+
+## The wells that serve p (reach 1, or 2 with Drip Line), in reading order.
+func wells_for(p: Vector2i) -> Array:
+	var out: Array = []
+	var reach := 2 if has("drip_line") else 1
+	for y in range(-reach, reach + 1):
+		for x in range(-reach, reach + 1):
+			var q := p + Vector2i(x, y)
+			if (x != 0 or y != 0) and absi(x) + absi(y) <= reach and inside(q) and at(q).type == "well":
+				out.append(q)
+	return out
+
+## Drops the wells around p hold right now (shared with their other plants).
+func well_water(p: Vector2i) -> int:
+	var n := 0
+	for q in wells_for(p):
+		n += int(at(q).get("water", 0))
+	return n
+
+## Will p go without a drink tonight, as the garden stands (wells counted as if p came first)?
+func dry_tonight(p: Vector2i) -> bool:
+	var c := at(p)
+	return is_plant(c) and int(c.water) + well_water(p) < thirst(p)
+
+## Night step: every plant short of a drink takes it from its wells, the thirstiest first.
+func _wells_pour() -> void:
+	var ps: Array = []
+	for p in cells():
+		if is_plant(at(p)) and not wells_for(p).is_empty():
+			ps.append(p)
+	ps.sort_custom(func(a, b):
+		var sa: int = thirst(a) - int(at(a).water)
+		var sb: int = thirst(b) - int(at(b).water)
+		return sa > sb if sa != sb else (a.y * SIZE + a.x) < (b.y * SIZE + b.x))
+	for p in ps:
+		var c := at(p)
+		var need: int = thirst(p) - int(c.water)
+		for w in wells_for(p):
+			if need <= 0:
+				break
+			var give: int = mini(need, int(at(w).get("water", 0)))
+			at(w).water = int(at(w).get("water", 0)) - give
+			c.water = int(c.water) + give
+			need -= give
 
 ## Play hand[i] on p. Returns a short log line, or "" if the play is not allowed.
 func play(i: int, p := Vector2i(-1, -1)) -> String:
@@ -454,7 +518,7 @@ func play(i: int, p := Vector2i(-1, -1)) -> String:
 				_water(q, 1)
 			line = "Baptised."
 		"well":
-			put(p, {"type": "well"})
+			put(p, {"type": "well", "water": WELL_START})
 			line = "A well, cold and deep."
 		"shovel":
 			if at(p).type == "grave":
@@ -462,10 +526,14 @@ func play(i: int, p := Vector2i(-1, -1)) -> String:
 				for q in around(p):
 					if is_plant(at(q)):
 						_grow(q, 1)
+						_water(q, 1)
 				line = "The grave feeds the soil."
 			else:
+				var f := harvest_value(p)
 				put(p, {"type": "soil"})
-				line = "Pulled up."
+				week_fans += f
+				total_fans += f
+				line = "Harvested: %d Fans." % f if f > 0 else "Pulled up."
 		"downpour":
 			for y in range(-1, 2):
 				for x in range(-1, 2):
@@ -481,7 +549,11 @@ func play(i: int, p := Vector2i(-1, -1)) -> String:
 		"encore":
 			line = "ENCORE!"
 		_:
-			if cd.has("species"):
+			if cd.has("species") and is_plant(at(p)):
+				_grow(p, 1)
+				_water(p, 1)
+				line = "Grafted: the %s grows." % D.SPECIES[cd.species].common
+			elif cd.has("species"):
 				put(p, _new_plant(cd.species))
 				line = "Sown: %s." % D.SPECIES[cd.species].forms.S
 	# the whole hand goes to the discard
@@ -531,20 +603,20 @@ func night() -> void:
 	var log := {"fans": {}, "wilted": [], "died": [], "grew": [], "total": 0}
 	# 1. Rain Dance: the 2 driest plants get a drink first
 	if has("rain_dance"):
-		var ps: Array = cells().filter(func(q): return is_plant(at(q)) and not near_well(q))
+		var ps: Array = cells().filter(func(q): return is_plant(at(q)))
 		ps.sort_custom(func(a, b): return at(a).water < at(b).water if at(a).water != at(b).water else (a.y * SIZE + a.x) < (b.y * SIZE + b.x))
 		for k in mini(2, ps.size()):
 			_water(ps[k], 1)
 	# 1b. Nightshade poison: plants beside a grown nightshade lose 1 water
 	for p in cells():
 		var c := at(p)
-		if is_plant(c) and not near_well(p) and not (not is_flower(c) and c.species == "nightshade"):
+		if is_plant(c) and not (not is_flower(c) and c.species == "nightshade"):
 			for k in has_beside(p, "loner"):
 				c.water = maxi(0, c.water - 1)
 	# 1c. Epic bands share water: a member short of a drink takes it from a wet bandmate
 	for p in cells():
 		var c := at(p)
-		if not is_plant(c) or is_flower(c) or type_of(p) != "epic" or near_well(p):
+		if not is_plant(c) or is_flower(c) or type_of(p) != "epic":
 			continue
 		var need := thirst(p) - int(c.water)
 		for q in around(p):
@@ -552,13 +624,14 @@ func night() -> void:
 				break
 			var o := at(q)
 			if is_plant(o) and not is_flower(o) and type_of(q) == "epic":
-				var spare: int = need if near_well(q) else mini(need, int(o.water) - thirst(q))
+				var spare: int = mini(need, int(o.water) - thirst(q))
 				if spare <= 0:
 					continue
-				if not near_well(q):
-					o.water -= spare
+				o.water -= spare
 				c.water += spare
 				need -= spare
+	# 1d. wells pour for the plants short of a drink
+	_wells_pour()
 	# 2. drink, read from the evening's garden (anthems and wells as they stand at dusk)
 	var plan := {}
 	for p in cells():
@@ -566,11 +639,7 @@ func night() -> void:
 		if not is_plant(c):
 			continue
 		var t := thirst(p)
-		var ok: bool
-		if near_well(p):
-			ok = true
-		else:
-			ok = c.water >= t
+		var ok: bool = c.water >= t
 		var extra := 0
 		for a in anthems(p):
 			if a == "grow":
@@ -585,10 +654,7 @@ func night() -> void:
 		var c := at(p)
 		var pl: Dictionary = plan[p]
 		c.nights = c.get("nights", 0) + 1
-		if near_well(p):
-			c.water = MAX_WATER
-		else:
-			c.water = maxi(0, c.water - pl.t)
+		c.water = maxi(0, c.water - pl.t)
 		if pl.ok:
 			c.wilt = 0
 			var before: String = c.form
@@ -629,6 +695,10 @@ func night() -> void:
 	week_fans += log.total
 	total_fans += log.total
 	last_night = log
+	# groundwater seeps back into every well
+	for p in cells():
+		if at(p).type == "well":
+			at(p).water = mini(well_max(), int(at(p).get("water", 0)) + WELL_REFILL)
 	# 4. the day ends: a card to add, or the week's gig
 	touch = 0
 	day += 1
@@ -740,6 +810,7 @@ func value(graves_base := -1) -> float:
 			for q in r.around(p):
 				if r.at(q).type == "soil":
 					v += 0.3
+			v += float(c.get("water", 0)) * 0.4
 		elif is_plant(c):
 			if is_flower(c):
 				var n := 0
@@ -752,7 +823,7 @@ func value(graves_base := -1) -> float:
 			var t: int = r.thirst(p)
 			if c.wilt > 0:
 				v -= 5.0
-			elif not r.near_well(p) and c.water < t:
+			elif r.dry_tonight(p):
 				v -= 2.0  # dry tomorrow night
 	# old graves are not this move's fault; a cleared one is worth a little
 	return v + float(graves_pre) * 8.0 + float(cleared) * 2.0

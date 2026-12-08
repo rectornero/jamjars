@@ -709,6 +709,42 @@ func _overlay_root(with_panel := true) -> Control:
 	return r
 
 # ================================================================= title
+var title_grid: GridContainer
+
+# ---- portrait on phones (Nero 8 Dec 12:10-12:11: "portrait instead of landscape, for the entire game,
+# on mobile"). Screens that have a portrait layout (title, Card Run) switch the phone to portrait and
+# the canvas to 720 wide; screens not redone yet turn it back to landscape while they are open.
+var portrait := false
+var portrait_ok := OS.has_feature("mobile") or "--portrait" in OS.get_cmdline_user_args()
+
+func _want_portrait() -> bool:
+	if not portrait_ok:
+		return false
+	if screen == "cards" and cards_root != null and cards_root.visible:
+		return true
+	return screen == "title" and title_root != null and title_root.visible and not _overlay_open() \
+		and not (shed_root != null and is_instance_valid(shed_root) and shed_root.visible)
+
+func _apply_portrait(on: bool) -> void:
+	portrait = on
+	get_tree().root.content_scale_size = Vector2i(720, 1280) if on else Vector2i(1280, 720)
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT if on else DisplayServer.SCREEN_LANDSCAPE)
+	_layout_title()
+
+func _layout_title() -> void:
+	if title_grid == null:
+		return
+	title_grid.columns = 2 if portrait else 3
+	title_grid.position = Vector2(44, 700) if portrait else Vector2(56, 440)
+	var big := [Vector2(340, 70), Vector2(300, 70), Vector2(300, 70), Vector2(340, 54), Vector2(300, 54), Vector2(340, 54), Vector2(300, 54)]
+	var kids := title_grid.get_children()
+	for i in kids.size():
+		kids[i].custom_minimum_size = Vector2(308, 74 if i < 2 else 62) if portrait else big[mini(i, big.size() - 1)]
+	title_grid.size = Vector2.ZERO
+	if gentle_check != null:
+		gentle_check.position = Vector2(48, 1030) if portrait else Vector2(60, 650)
+
 func _build_title() -> void:
 	title_root = Control.new()
 	title_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -717,6 +753,7 @@ func _build_title() -> void:
 	title_root.draw.connect(_draw_title_bg)
 	add_child(title_root)
 	var grid := GridContainer.new()
+	title_grid = grid
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 12)
@@ -809,7 +846,7 @@ func _draw_title_bg() -> void:
 	var c := title_root
 	var w := c.size.x
 	var h := c.size.y
-	var horizon := 404.0
+	var horizon := 660.0 if portrait else 404.0
 	for i in 20:
 		var t := float(i) / 20
 		c.draw_rect(Rect2(0, horizon * t, w, horizon / 20 + 1), C_SKY.lerp(C_SKY2, t))
@@ -830,7 +867,7 @@ func _draw_title_bg() -> void:
 	var fade := clampf((cyc - floorf(cyc) - 0.88) / 0.12, 0.0, 1.0)
 	var sheet := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[idx])
 	if sheet != null:
-		var r := Rect2(660, 36, 570, 380)
+		var r := Rect2(150, 382, 420, 280) if portrait else Rect2(660, 36, 570, 380)
 		if title_panel == null:
 			title_panel = SkinT.panel("dark", 0)  # made once, not a new StyleBox every frame
 		title_panel.draw(c.get_canvas_item(), r.grow(14))
@@ -839,7 +876,8 @@ func _draw_title_bg() -> void:
 			var nxt := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[(idx + 1) % D.SPECIES_ORDER.size()])
 			if nxt != null:
 				c.draw_texture_rect(nxt, r, false, Color(1, 1, 1, fade))
-	c.draw_string(rocker, Vector2(420, 670), "T: the Shed's games · W: the Wardrobe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
+	if not portrait:
+		c.draw_string(rocker, Vector2(420, 670), "T: the Shed's games · W: the Wardrobe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
 	# v0.8: your grandest known form of each plant, rocking on the soil (silhouettes until met)
 	var keep_cv = cv
 	cv = c
@@ -851,7 +889,8 @@ func _draw_title_bg() -> void:
 				best = f
 		var pc := {"type": "plant", "species": spn, "form": best, "graft": "", "scars": 1 if best.ends_with("F") else 0, "water": 2, "still": 0}
 		sil = best == "S" and not _known(D.SPECIES[spn].forms["S"]) and save.years == 0
-		_draw_plant(Vector2(792 + i * 84, 672), pc, 1.12, 0.0 if reduce_motion else sin(t_total * 2.1 + i * 1.3) * 0.09)
+		var ppos := Vector2(60 + (i % 6) * 120, h - 150 + (i / 6) * 110) if portrait else Vector2(792 + i * 84, 672)
+		_draw_plant(ppos, pc, 1.12, 0.0 if reduce_motion else sin(t_total * 2.1 + i * 1.3) * 0.09)
 		sil = false
 	cv = keep_cv
 	# the logo
@@ -2120,6 +2159,8 @@ func _refresh() -> void:
 # ================================================================= effects
 
 func _process(dt: float) -> void:
+	if portrait_ok and _want_portrait() != portrait:
+		_apply_portrait(not portrait)
 	if screen == "title" and title_root != null and title_root.visible:
 		title_root.queue_redraw()
 	t_total += dt
