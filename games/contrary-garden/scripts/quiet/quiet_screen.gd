@@ -2650,6 +2650,8 @@ func _draw_reveal() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(cx, cy), Vector2(cx, cy) + Vector2.from_angle(a0) * L, Vector2(cx, cy) + Vector2.from_angle(a0 + 0.1) * L]), Color(tint, 0.13 * a))
 	var tcut: Texture2D = _qtex("tiers/%s_t%d.png" % [sp, lv]) if lv >= 3 else null
 	var tcg: Texture2D = _qtex("tiers/%s_t%d_cg.png" % [sp, lv]) if lv >= 3 else null   # 0.14.5: a full CG when painted
+	if tcg == null and lv >= 3:
+		tcg = _qtex("tiers/%s_t%d_cg.jpg" % [sp, lv])   # the art desk saves newer CGs as JPEG
 	var art: Texture2D = tcg if tcg != null else tcut
 	if reveal.has("fusion") or reveal.get("graft", "") != "":
 		# fusion art waits on the art desk: assets/quiet/fusions/<id>.png
