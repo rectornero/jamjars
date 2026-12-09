@@ -15,7 +15,6 @@ extends Node
 
 const Resort := preload("res://scripts/features/resort.gd")
 const Plans := preload("res://scripts/features/plans.gd")
-const Tune := preload("res://scripts/features/tune.gd")
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
 const Choices := preload("res://scripts/warm/tactile_choices.gd")
@@ -322,18 +321,6 @@ func hub(id: String) -> bool:
 			main.save["hub_scene"] = {}
 		main.save.hub_scene[id] = sc)
 	main.root.add_child(hub_page)
-	if Tune.has(id):   # her little tune plays in her room in place of the music, fuller as you get closer
-		main._music("tune")   # no file for "tune": the music stops while you're in her room
-		var page := hub_page
-		Tune.request(id, Tune.level(main.save, id), func(ts):
-			if not is_instance_valid(page) or not page.is_inside_tree() or ts == null:
-				return
-			var tp := AudioStreamPlayer.new()
-			tp.name = "Tune"
-			tp.stream = ts
-			tp.volume_db = main.music.volume_db - 6.0
-			page.add_child(tp)
-			tp.play())
 	return true
 
 
@@ -498,6 +485,3 @@ func _room_chip(id: String) -> void:
 		main._pick_place(id))
 	main.root.add_child(b)
 
-
-func _exit_tree() -> void:
-	Tune.wait_all()   # no tune-building thread outlives the game

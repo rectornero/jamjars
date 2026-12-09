@@ -124,7 +124,7 @@ func _initialize() -> void:
 			if bool(h.get("over", false)):
 				now += 1
 		over = maxi(over, now)
-	check(wd._waves == DN.SLOW_BEATS and over >= 30, "five waves of many hearts as it goes white (up to %d at once)" % over)
+	check(wd._waves == DN.SLOW_BEATS and over >= 30, "four waves of many hearts as it goes white (up to %d at once)" % over)
 	# Nero 23:55 / 9 Dec 00:06: for each of the five, in their own rhythm and depth, the thud, the hearts and the low
 	# point of the bounce land together, and the thud is theirs and as heavy as their bounce is deep
 	var thud_gain := {}
@@ -169,9 +169,9 @@ func _initialize() -> void:
 		var even := waves_seen.size() == DN.SLOW_BEATS
 		for k in range(1, waves_seen.size()):
 			even = even and absf(waves_seen[k] - waves_seen[k - 1] - 1.0 / DN.SLOW_TEMPO) < 0.05
-		check(even and waves_seen[0] >= sd._end_beat and waves_seen.back() <= sd._end_beat + DN.SLOW_BEATS / DN.SLOW_TEMPO + 0.3, "%s: five waves, one a second, on the slow bounces as the white starts (%s, white at %.2f)" % [id, str(waves_seen), sd._end_beat])
+		check(even and waves_seen[0] >= sd._end_beat and waves_seen.back() <= sd._end_beat + DN.SLOW_BEATS / DN.SLOW_TEMPO + 0.3, "%s: four waves, one a second, on the slow bounces as the white starts (%s, white at %.2f)" % [id, str(waves_seen), sd._end_beat])
 		check(spy.log.filter(func(e): return String(e[0]) == "pat").size() == spy.log.filter(func(e): return String(e[0]).begins_with("bump")).size() or not DN.PAT, "%s: a soft slap under every thud" % id)
-		check(spy.log.filter(func(e): return String(e[0]) == "drip").size() >= DN.SLOW_BEATS, "%s: the slow bounces drip" % id)
+		check(spy.log.filter(func(e): return String(e[0]) == "drip").is_empty(), "%s: the slow bounces keep the soft thud (no drip)" % id)
 		var names := {}
 		for e in spy.log:
 			names[String(e[0])] = true

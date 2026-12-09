@@ -41,7 +41,7 @@ const MORNING := 8.4
 const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
 const LULL := 5.0       # between two phases, when the talk balloons drift out (Nero 23:03, 23:39: longer, readable)
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
-const WHITE := 8.0      # the slow fade to white after the last beat (Nero 23:25: slower), with three waves of hearts
+const WHITE := 6.0      # the fade to white after the last beat, with four waves of hearts; it comes up early (Nero 9 Dec 11:13)
 const BLACK := 3.6      # then down to black, where they say good night (Nero 8 Dec 23:07), before the morning
 ## Each person's own touches (Nero 9 Dec 00:05: ideas 1, 2, 3 and 6). Aria's night is the v7 baseline and stays
 ## exactly as it is (Nero 00:07): her sea, her "bump", the soft bell, and no last word yet.
@@ -362,11 +362,15 @@ var _beat_at := -1.0        # when the last bump landed (the thud, the hearts an
 ## is slower; in its first five seconds come five slow, soft bounces, one a second, a wave of hearts on each low
 ## point, all the same and as full as the biggest, out of the gap and both sides of the door. Each slow bounce
 ## sounds as a very soft, muffled water drop instead of the thud.
-const PAT := true           # a soft slap under the thud on the bounces (Nero 10:47, in place of 09:41's slosh)
-const SLOW_BEATS := 5
+const PAT := false          # the soft slap (Nero 10:47) is off: back to v7's soft thud alone (Nero 11:13)
+const SLOW_BEATS := 4       # four waves (Nero 11:13)
 const SLOW_TEMPO := 1.0     # one bounce a second
 const SLOW_LIFT := 0.55     # softer (Nero 10:47)
-const WAVE_LOOK := [{"n": 36, "s": [10.0, 18.0], "mix": 0.55, "up": 1.4}]   # the same full wave, five times
+const WAVE_LOOK := [{"n": 36, "s": [10.0, 18.0], "mix": 0.55, "up": 1.4}]   # the same full wave, four times
+const MIN_TEMPO := 1.05     # phases slower than this are cut (Nero 11:13: "the good ones come from second 18")
+const FINAL_LEN := 1.3      # the last fast phase, in PHASEs (was 0.9; Nero 11:13: a bit longer)
+const PHASE_HEARTS := 1.6   # more hearts on each thud in the phases, bursting out harder (Nero 11:13)
+const PHASE_PUSH := 1.7
 var _sfx: Node = null       # the warm sound kit (main's, or our own when the night runs alone)
 ## Nero 8 Dec 22:56: someone passing the door "breaks immersion and makes it a joke instead of warm". Off.
 const PASSER_BY := false
@@ -459,13 +463,24 @@ func _make_plan() -> void:
 	var len := PHASE * (0.9 + 0.3 * fullness)
 	var at := 1.0
 	_plan.clear()
+	# the very slow opening phases are cut (Nero 9 Dec 11:13: "the good ones come from second 18"): the night starts
+	# at MIN_TEMPO, keeping the same steps up from there, and never fewer than two phases before the last one
+	var t0: float = _ry.tempo[0]
+	var t1: float = _ry.tempo[1]
+	var cut := 0
+	for k in count - 1:
+		if lerpf(t0, t1, float(k) / count) < MIN_TEMPO:
+			cut += 1
+	if cut > 0:
+		count = maxi(2, count - cut)
+		t0 = minf(maxf(t0, MIN_TEMPO), t1)
 	for k in count:
-		var lo := lerpf(_ry.tempo[0], _ry.tempo[1], float(k) / count)
-		var hi := lerpf(_ry.tempo[0], _ry.tempo[1], float(k + 1) / count)
+		var lo := lerpf(t0, t1, float(k) / count)
+		var hi := lerpf(t0, t1, float(k + 1) / count)
 		_plan.append({"a": at, "b": at + len, "lo": lo, "hi": hi, "k": k})
 		at += len + LULL
-	_plan.append({"a": at, "b": at + PHASE * 0.9, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
-	at += PHASE * 0.9
+	_plan.append({"a": at, "b": at + PHASE * FINAL_LEN, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
+	at += PHASE * FINAL_LEN
 	_end_beat = at
 	_morning = _end_beat + WHITE + BLACK + (LAST_HOLD if LAST_WORDS.has(who_id) else 0.0)
 	_dur = _morning + 2.6
@@ -620,7 +635,11 @@ func _process(delta: float) -> void:
 				if _in_slow() and _waves < SLOW_BEATS:
 					_wave_burst()    # the slow phase: one wave of many hearts on each low point (Nero 9 Dec 09:41)
 				elif not in_white:
-					_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3)))
+					var n := (2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3
+					if tempo > 0.0 and not _in_final():   # the phases: more hearts, pushed out hard on the thud (Nero 11:13)
+						_puff(int(round(n * PHASE_HEARTS)), false, PHASE_PUSH)
+					else:
+						_puff(int(round(n)))
 				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
@@ -678,9 +697,6 @@ func _bounce_sound(st: float, tempo: float) -> void:
 	# so Aria's stays exactly as in v7 and a taller bounce (Clem) lands heavier, a smaller one (Delia) lighter
 	var depth := clampf(_depth() / _depth(0.8), 0.7, 1.5)
 	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness) * depth, 0.05, 1.3))
-	if _in_slow():   # the slow, soft bounces in the white: a very soft, muffled water drop, nothing else (Nero 10:47)
-		_sfx.play("drip", 1.0 + _rng.randf_range(-0.04, 0.04), linear_to_db(0.7))
-		return
 	_sfx.play(String(THUD_OF.get(who_id, "bump")), 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
 	if PAT:   # a soft slap on the wrist under the thud (Nero 10:47); their own thud stays on top, unchanged
 		_sfx.play("pat", 1.0 + _rng.randf_range(-0.05, 0.05), g)
@@ -738,11 +754,11 @@ func _sea_level(delta: float) -> void:
 var _sea_base := -30.0
 
 
-func _puff(n: int, over := false) -> void:
+func _puff(n: int, over := false, push := 1.0) -> void:
 	for i in n:
 		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.5 else HEART_RED
 		var o := _opening()
-		_hearts.append({"p": o[0], "v": o[1] * (1.25 if over else 1.0), "age": 0.0,
+		_hearts.append({"p": o[0], "v": o[1] * (1.25 if over else 1.0) * push, "age": 0.0,
 			"life": _rng.randf_range(1.6, 2.6) if over else _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(9, 18) if over else _rng.randf_range(7, 15),
 			"c": col, "over": over})
 	# the place's own particles come too, always on top of the hearts (Nero 22:37), never instead of them
@@ -902,7 +918,7 @@ func _draw() -> void:
 	# the slow fade to white after the last beat, easing back into a warm morning
 	var white := clampf((t - _end_beat) / WHITE, 0.0, 1.0)
 	if white > 0.0:
-		white = white * white * (3.0 - 2.0 * white)
+		white = 1.0 - (1.0 - white) * (1.0 - white)   # comes up early, then settles (Nero 11:13)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
 	# the waves of hearts float on top of everything (the slow phase before the white, and on into it)
 	for h in _hearts:
