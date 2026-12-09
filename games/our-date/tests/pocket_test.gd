@@ -201,7 +201,9 @@ func _leave() -> void:
 		per_ev_max = maxi(per_ev_max, (r.dms as Array).size())
 		if ev == 0:
 			ok(r.group and (r.dms as Array) == [id], "first evening: the Pier Post and a note from tonight's date")
-			first = P._inbox(s)[-1]
+			for e0 in P._inbox(s):   # tonight's date: a phone chat now replaces her short note (phone, 9 Dec)
+				if e0.t in ["dm", "chat"] and str(e0.get("id", "")) == id:
+					first = e0
 		# read and reply to everything every third evening; otherwise leave it waiting
 		if ev % 3 == 2:
 			var box := P._inbox(s)
@@ -250,8 +252,13 @@ func _leave() -> void:
 				if x.contains("Your card says") or x.contains("pea soup") or x.contains("Bean"):
 					card += 1
 	ok(card >= 2, "guest-card answers turn up in private threads (%d)" % card)
-	ok(not first.is_empty() and str(first.open[0]) == PD.ACT[D.ORDER[0]].date, "tonight's date opens with a line about tonight")
+	if not first.is_empty() and first.t == "chat":
+		ok(not (first.pend as Array).is_empty(), "tonight's date opens a phone chat")
+	else:
+		ok(not first.is_empty() and str(first.open[0]) == PD.ACT[D.ORDER[0]].date, "tonight's date opens with a line about tonight")
 	for e in P._inbox(s):
+		if not (e.t == "dm" or e.has("lines")):
+			continue   # phone chats (t "chat") are checked in phone_test
 		for x in (e.open if e.t == "dm" else e.lines.map(func(l): return l[1])):
 			ok(not str(x).contains("{"), "every token filled (%s)" % str(x).left(40))
 	# unread waits: nothing is ever dropped while unread
