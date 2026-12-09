@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Scene Maker</title>
+<meta name="claude:search" content="An editor and live previewer for a door night scene in a dating game: pick the intro, door and outro pictures, two heart colours, the short words, the fade-to-white lines and a list of bounce phases, then play the animation and copy a ready prompt. Dark plum stage with a large 16:9 preview, a timeline strip and cue-sheet panels.">
+<style>
+/* VOICE  everyday tool for a game maker, warm and quiet like the scene itself
+   IDEA   a stage manager's cue sheet beside the stage: the scene plays large, every cue is a row
+   PICTURE the scene itself, playing in a 16:9 frame, with a timeline strip of its phases under it
+   COLOUR plum-black night ground, lilac and heart red from the scene, warm door-light gold as accent
+   TYPE   Caveat (the scene's handwriting) for titles, Nunito for everything else
+   LAYOUT laptop: stage left (sticky), cue sheet right; phone: title, stage, timeline, cues */
+@font-face{font-family:Caveat;src:url(assets/Caveat.ttf)}
+@font-face{font-family:Nunito;src:url(assets/Nunito.ttf)}
+@font-face{font-family:Cinzel;src:url(assets/Cinzel.ttf)}
+:root{color-scheme:dark;--bg:#1a1020;--panel:#241829;--edge:#3b2a40;--ink:#f6eef3;--mute:#bfaec4;--lilac:#c9a0dc;--red:#e0485e;--gold:#f3b867}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1{font:700 44px/1.05 Caveat,cursive;margin:0;letter-spacing:-.01em}
+h2{font:700 28px/1.1 Caveat,cursive;margin:0 0 10px;color:var(--lilac)}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;padding:18px max(3vw,16px) 6px}
+.top p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;padding:10px max(3vw,16px) 40px;align-items:start}
+.stage{position:sticky;top:12px}
+.frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--edge),0 18px 50px -20px #000}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+button,.btn{font:700 15px Nunito,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--lilac)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.go{background:var(--red);border-color:var(--red)}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);margin-left:auto;white-space:nowrap}
+.strip{position:relative;height:62px;margin-top:12px;border-radius:10px;background:var(--panel);overflow:hidden;cursor:pointer;border:1px solid var(--edge)}
+.strip .seg{position:absolute;bottom:0;border-right:1px solid var(--bg)}
+.strip .lab{position:absolute;top:4px;font-size:13px;color:var(--mute);white-space:nowrap;padding-left:6px;pointer-events:none}
+.strip .head{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.cues{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.art{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.art .thumb{aspect-ratio:16/9;border-radius:8px;background:#000 center/cover no-repeat;border:1px solid var(--edge);cursor:pointer;position:relative}
+.art .thumb span{position:absolute;inset:auto 0 0 0;background:#0009;color:var(--ink);font-size:13px;text-align:center;padding:3px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{font:16px Nunito,sans-serif;color:var(--ink);background:#170d1b;border:1px solid var(--edge);border-radius:8px;padding:8px 10px;width:100%}
+input[type=color]{padding:2px;height:44px}
+textarea{resize:vertical;min-height:44px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.box{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.box input{padding:6px;font-size:15px}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.chk input{width:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:700;color:var(--mute);text-align:left;font-size:13px;padding:4px}
+td{padding:4px;vertical-align:middle}
+td input{padding:6px;text-align:right;font-variant-numeric:tabular-nums}
+td.n{color:var(--mute);white-space:nowrap}
+td.x button{min-height:36px;padding:0 10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#120a15;border:1px solid var(--edge);border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:340px;overflow:auto;margin:10px 0 0}
+.ok{color:var(--gold);font-size:14px;margin-left:8px}
+input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:none;border:0}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+@media(max-width:600px){h1{font-size:36px}.row{grid-template-columns:repeat(3,minmax(0,1fr))}.box{grid-template-columns:repeat(3,minmax(0,1fr))}.time{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.strip .head{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Night Scene Maker</h1><p>Set the cues on the right, press Play, and copy the prompt when it looks right. It opens with Aria's current test night.</p></div>
+<div class="wrap">
+<section class="stage" aria-label="Preview">
+  <div class="frame"><canvas id="cv" width="1280" height="720"></canvas></div>
+  <div class="bar">
+    <button class="go" id="play">Play</button>
+    <button id="restart">From the start</button>
+    <button id="skip">Skip to morning</button>
+    <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
+    <span class="time" id="time">0.0 s</span>
+  </div>
+  <div class="strip" id="strip" title="Click to jump"></div>
+  <div class="legend"><span><i style="background:#c9a0dc"></i>phases (height = bounce strength)</span><span><i style="background:#e0485e"></i>last fast phase</span><span><i style="background:#f6eef3"></i>fade to white</span><span><i style="background:#3a2a40"></i>black, good night</span><span><i style="background:#f3b867"></i>morning</span></div>
+</section>
+<div class="cues">
+  <div class="card">
+    <h2>Who and where</h2>
+    <div class="two">
+      <label>Name<input id="name"></label>
+      <label>Game id<input id="pid"></label>
+    </div>
+    <h2 style="margin-top:14px">Art</h2>
+    <div class="row">
+      <div class="art"><div class="thumb" id="t_intro"><span>Intro</span></div><button data-pick="intro">Change</button></div>
+      <div class="art"><div class="thumb" id="t_door"><span>Door</span></div><button data-pick="door">Change</button></div>
+      <div class="art"><div class="thumb" id="t_outro"><span>Outro</span></div><button data-pick="outro">Change</button></div>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="showbox"> Show the door box and sign hook</label>
+    <div class="box">
+      <label>Door x<input type="number" id="bx"></label><label>y<input type="number" id="by"></label>
+      <label>width<input type="number" id="bw"></label><label>height<input type="number" id="bh"></label>
+      <label>Hook x<input type="number" id="hx"></label><label>Hook y<input type="number" id="hy"></label>
+    </div>
+    <p class="note">Positions are in the 1280 x 720 frame. Hearts and words come out of the door box; the sign hangs from the hook.</p>
+  </div>
+  <div class="card">
+    <h2>Hearts</h2>
+    <div class="two">
+      <label>Colour 1<input type="color" id="c1"></label>
+      <label>Colour 2<input type="color" id="c2"></label>
+    </div>
+    <div class="two" style="margin-top:10px">
+      <label>Hearts per bounce: <b id="hmv"></b><input type="range" id="hm" min="0.3" max="2.5" step="0.05"></label>
+      <label>Hearts in each wave <input type="number" id="wn" min="4" max="120"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Words</h2>
+    <div class="two">
+      <label>Hers (comma between words)<textarea id="wher" rows="3"></textarea></label>
+      <label>Yours<textarea id="wyou" rows="3"></textarea></label>
+    </div>
+    <h2 style="margin-top:14px">Fade-to-white words</h2>
+    <div class="two">
+      <label>Words 1 (hers)<input id="m1"></label>
+      <label>Words 2 (yours)<input id="m2"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Phases</h2>
+    <label style="max-width:240px">Movement<select id="move"><option value="sway">Sway (side to side)</option><option value="high">High</option><option value="low">Low and heavy</option><option value="flicker">Uneven, then steady</option></select></label>
+    <div class="scroll" style="margin-top:10px"><table>
+      <thead><tr><th></th><th>Seconds</th><th>Speed from</th><th>Speed to</th><th>Strength</th><th></th></tr></thead>
+      <tbody id="ph"></tbody>
+    </table></div>
+    <div class="bar"><button id="addph">Add phase</button><span class="note" style="margin:0">Speed is bounces a second. Strength 1 is the medium bounce. The last row is the fast last phase before the white.</span></div>
+    <div class="two" style="margin-top:12px">
+      <label>Heart waves in the white<input type="number" id="waves" min="0" max="10"></label>
+      <label>Fade to white (seconds)<input type="number" id="white" min="2" max="16" step="0.5"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Good night and morning</h2>
+    <div class="two">
+      <label>Her good night<input id="g1"></label>
+      <label>Your good night<input id="g2"></label>
+    </div>
+    <label style="margin-top:10px">Her last word, alone on the black (optional)<input id="lw"></label>
+    <label style="margin-top:10px">Opening line<input id="open"></label>
+    <label style="margin-top:10px">Morning log<textarea id="mlog" rows="2"></textarea></label>
+  </div>
+  <div class="card">
+    <h2>Prompt for Claude</h2>
+    <div class="bar" style="margin-top:0"><button class="go" id="copy">Copy prompt</button><button id="reset">Back to Aria's test night</button><span class="ok" id="copied"></span></div>
+    <pre id="prompt"></pre>
+  </div>
+</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ARIA={name:"Aria",id:"aria",art:{intro:"assets/intro.webp",door:"assets/door.webp",outro:"assets/outro.webp"},
+  names:{intro:"aria_before_crop.png (in the game)",door:"aria_rest.png (in the game)",outro:"aria_after_reading.png (in the game)"},
+  box:[513,87,257,503],hook:[750,200],c1:"#e0485e",c2:"#c9a0dc",hm:1,wn:36,
+  her:"..., Mm..., Hi..., Warm..., ...you., Oh..., Again...",you:"Aria..., ..., Here.",
+  m1:"...Don't let go.",m2:"I won't.",move:"sway",waves:4,white:6,
+  phases:[[3.35,1.1,1.3,1.02],[5,1.3,1.3,1.02],[3.35,1.3,1.5,1.02],[5,1.5,1.5,1.02],[3.35,1.5,1.7,1.02],[5,1.7,1.7,1.02],[3.77,3.2,4.2,1]],
+  g1:"...Good night, then. Properly, this time.",g2:"Good night, Aria.",lw:"",
+  open:"Her door closes. The resort corridor is very quiet. For a moment.",
+  mlog:"Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew."};
+const KEY="nightmaker.v1";
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
+if(!S||!S.phases)S=structuredClone(ARIA);
+// uploaded pictures live in IndexedDB as data URLs
+let db=null;
+const idb=new Promise(res=>{try{const r=indexedDB.open("nightmaker",1);r.onupgradeneeded=()=>r.result.createObjectStore("art");r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+const putArt=(k,v)=>{try{if(db)db.transaction("art","readwrite").objectStore("art").put(v,k)}catch(e){}};
+const getArt=k=>new Promise(res=>{try{if(!db)return res(null);const q=db.transaction("art").objectStore("art").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const img={};
+const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+async function loadArt(){
+  for(const k of ["intro","door","outro"]){
+    const up=S.up&&S.up[k]?await getArt(k):null;
+    img[k]=await loadImg(up||ARIA.art[k]);
+    $("t_"+k).style.backgroundImage=img[k]?`url("${img[k].src}")`:"none";
+  }
+  img.dnd=await loadImg("assets/sign_dnd.webp");img.gm=await loadImg("assets/sign_gm.webp");
+}
+// ---------- form <-> state ----------
+const F=["name","pid","c1","c2","hm","wn","wher","wyou","m1","m2","move","waves","white","g1","g2","lw","open","mlog"];
+const map={pid:"id",wher:"her",wyou:"you"};
+function toForm(){
+  for(const f of F)$(f).value=S[map[f]||f];
+  ["bx","by","bw","bh"].forEach((f,i)=>$(f).value=S.box[i]);$("hx").value=S.hook[0];$("hy").value=S.hook[1];
+  drawRows();
+}
+function hmv(){$("hmv").textContent=(+S.hm).toFixed(2)+"x"}
+function drawRows(){hmv();
+  const n=S.phases.length;
+  $("ph").innerHTML=S.phases.map((p,i)=>`<tr><td class="n">${i==n-1?"Last":"Phase "+(i+1)}</td>`+
+    p.map((v,j)=>`<td><input type="number" step="${j==0?0.05:0.01}" min="0" data-r="${i}" data-c="${j}" value="${v}" aria-label="${["Seconds","Speed from","Speed to","Strength"][j]} ${i+1}"></td>`).join("")+
+    `<td class="x">${n>2&&i<n-1?`<button data-del="${i}" aria-label="Remove phase ${i+1}">Remove</button>`:""}</td></tr>`).join("");
+}
+function fromForm(){
+  for(const f of F){const v=$(f).value;S[map[f]||f]=["hm","wn","waves","white"].includes(f)?parseFloat(v)||0:v}
+  S.box=["bx","by","bw","bh"].map(f=>parseFloat($(f).value)||0);S.hook=[parseFloat($("hx").value)||0,parseFloat($("hy").value)||0];
+  hmv();save();rebuild();
+}
+document.querySelector(".cues").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.r!==undefined){S.phases[+t.dataset.r][+t.dataset.c]=parseFloat(t.value)||0;save();rebuild();return}
+  if(t.id&&t.id!=="file")fromForm();
+});
+$("ph").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){S.phases.splice(+d,1);drawRows();save();rebuild()}});
+$("addph").onclick=()=>{const n=S.phases.length,p=S.phases[n-2]||[3,1.2,1.4,1];S.phases.splice(n-1,0,[p[0],p[2],+(p[2]+0.2).toFixed(2),p[3]]);drawRows();save();rebuild()};
+let picking="";
+document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{picking=b.dataset.pick;$("file").click()});
+document.querySelectorAll(".thumb").forEach(t=>t.onclick=()=>{picking=t.id.slice(2);$("file").click()});
+$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{
+  S.up=S.up||{};S.up[picking]=f.name;putArt(picking,r.result);img[picking]=await loadImg(r.result);
+  $("t_"+picking).style.backgroundImage=`url("${r.result}")`;save();rebuild();$("file").value=""};r.readAsDataURL(f)};
+$("reset").onclick=async()=>{S=structuredClone(ARIA);save();await loadArt();toForm();rebuild();restart()};
+// ---------- the scene (a line-by-line port of door_night.gd) ----------
+const W=1280,H=720,STEP=1/60,BLACK=3.6,LAST_HOLD=2.4,SLOW_LIFT=0.55,FULL=0.85,PHASE_HEARTS=1.6,PHASE_PUSH=1.7,WLIFE=2.8;
+let P,R;   // plan, run state
+const rng=seed=>()=>{seed=seed+0x6D2B79F5|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+const rr=(f,a,b)=>a+(b-a)*f();
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k;
+function plan(){
+  let at=1;const rows=S.phases.map((p,i)=>{const r={a:at,b:at+Math.max(0.1,p[0]),lo:p[1],hi:p[2],st:p[3],last:i==S.phases.length-1};at=r.b;return r});
+  const end=at,white=Math.max(1,S.white),morning=end+white+BLACK+(S.lw.trim()?LAST_HOLD:0);
+  const f=rng(1234),cx=S.box[0]+S.box[2]/2,cy=S.box[1]+S.box[3]/2+S.box[3]*0.2,words=[];
+  const her=S.her.split(",").map(s=>s.trim()).filter(Boolean),you=S.you.split(",").map(s=>s.trim()).filter(Boolean);
+  let t=2.2,n=0;
+  while(t+WLIFE<end&&(her.length||you.length)){
+    const yours=n%3==2&&you.length,pool=yours?you:(her.length?her:you),k=yours?Math.floor(n/3):n-Math.floor(n/3),side=n%2==0?-1:1;
+    words.push({t,w:pool[k%pool.length],x:cx+side*rr(f,0.05,0.4)*S.box[2],y:cy+rr(f,-0.05,0.12)*S.box[3],dx:side*rr(f,10,22),dy:rr(f,-5,3),you:!!yours});
+    t+=2.4*rr(f,0.85,1.15);n++;
+  }
+  P={rows,end,white,morning,dur:morning+3.2,words,base:S.phases[0][3]};
+}
+function fresh(){R={t:0,acc:0,soft:0,bt:0,beat:0,wave:0,last:1,sg:0,sgv:0,waves:0,hearts:[],rand:rng(7),played:false,mPlayed:false,sea:0}}
+const row=t=>P.rows.find(r=>t>=r.a&&t<r.b);
+function tempo(t){const r=row(t);if(!r)return 0;const k=(t-r.a)/(r.b-r.a);let tp=lerp(r.lo,r.hi,k);if(S.move=="flicker"&&k<0.6&&!r.last)tp*=0.75+0.5*Math.abs(Math.sin(t*3.7));return tp}
+const inSlow=()=>R.t>=P.end&&R.t<P.end+S.waves+0.4;
+const inFinal=()=>{const r=P.rows[P.rows.length-1];return R.t>=r.a&&R.t<r.b+0.3&&!inSlow()};
+function lift(){if(inSlow())return SLOW_LIFT;const r=row(R.t);return r?r.st:(inFinal()?P.rows[P.rows.length-1].st:P.base)}
+function depth(){const g=clamp((R.t-1)/Math.max(P.end-1,0.1),0,1);return inSlow()?(18+14*g)*SLOW_LIFT*0.8:(18+14*g)*(0.6+0.4*lift())}
+function opening(){const b=S.box,f=R.rand,roll=f();let x=rr(f,b[0]+20,b[0]+b[2]-20),y=b[1]+b[3]+2,vx=rr(f,-90,90),vy=rr(f,-40,-110);
+  if(roll>0.82){x=b[0]+b[2]-40;y=b[1]+262;vx=rr(f,10,80);vy=rr(f,-60,10)}else if(roll>0.64){x=b[0]-2;y=rr(f,b[1]+40,b[1]+b[3]-60);vx=rr(f,-80,-20);vy=rr(f,-50,10)}
+  return [x,y,vx,vy]}
+function side(left){const b=S.box,f=R.rand;return [left?b[0]-2:b[0]+b[2]+2,rr(f,b[1]+30,b[1]+b[3]-30),rr(f,20,90)*(left?-1:1),rr(f,-70,0)]}
+function puff(n,push){const f=R.rand;for(let i=0;i<n;i++){const c=f()<0.5?S.c2:S.c1,o=opening();R.hearts.push({x:o[0],y:o[1],vx:o[2]*push,vy:o[3]*push,age:0,life:rr(f,1.2,2.2),s:rr(f,7,15),c,over:false})}}
+function burst(){const f=R.rand;R.waves++;for(let i=0;i<S.wn;i++){const o=i%3?side(i%2==0):opening(),c=f()<0.55?S.c2:S.c1;
+  R.hearts.push({x:o[0],y:o[1],vx:o[2]*1.4,vy:o[3]*1.4-40,age:0,life:rr(f,1.3,1.9),s:rr(f,10,18),c,over:true})}}
+function step(dt,sound){
+  const was=R.t>=P.morning;R.t+=dt;const t=R.t,tp=tempo(t);if(tp>0)R.last=tp;
+  const inLull=tp==0&&t>1&&t<P.end,wu=(t-P.end)/P.white,inWhite=wu>=0&&wu<0.95,se=S.waves/P.white;
+  const wt=wu<se?1:lerp(1,0.6,(wu-se)/Math.max(0.95-se,0.01));
+  const mt=tp>0?tp:(inLull?R.last:(inWhite?wt:0)),aim=tp>0||inLull?1:(inWhite?lerp(0.9,0.15,wu/0.95):0);
+  R.soft=lerp(R.soft,aim,1-Math.exp(-dt/0.45));
+  if(mt>0||R.soft>0.01){R.bt+=dt*(mt>0?mt:R.last*0.8);
+    if(R.bt>=1){R.bt-=1;if(mt>0){R.beat=inWhite?0.8:1;
+      if(inSlow()&&R.waves<S.waves)burst();
+      else if(!inWhite){const n=(2+mt)*(0.6+0.8*FULL)*1.3*S.hm;if(!inFinal())puff(Math.round(n*PHASE_HEARTS),PHASE_PUSH);else puff(Math.round(n),1)}
+      R.sgv+=rr(R.rand,-1,1)*0.3*(0.5+0.5*R.soft);
+      const g=clamp((t-1)/Math.max(P.end-1,0.1),0,1),st=clamp(R.soft*(0.55+0.45*g),0,1);
+      if(sound){const ref=inSlow()?0.82:(inFinal()?1:0.6+0.4*1.024),ratio=clamp((inSlow()?0.44:0.6+0.4*lift())/ref,0.7,1.5);
+        thud(clamp((0.35+0.65*st)*(0.7+0.3*FULL)*ratio,0.05,1.3),1+0.03*mt+rr(R.rand,-0.03,0.03))}}}}
+  R.wave=(0.5-0.5*Math.cos(2*Math.PI*R.bt))*R.soft;R.beat=Math.max(0,R.beat-dt*3);
+  const w0=2*Math.PI*0.8;R.sgv+=(-w0*w0*R.sg-2*0.16*w0*R.sgv)*dt;R.sg=clamp(R.sg+R.sgv*dt,-0.09,0.09);
+  while(R.waves<S.waves&&t>=P.end+R.waves+1+0.25)burst();
+  for(const h of R.hearts){h.age+=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.vy-=30*dt;h.vx*=0.985}
+  R.hearts=R.hearts.filter(h=>h.age<h.life);
+  if(sound&&!was&&t>=P.morning)chime();
+}
+// ---------- drawing ----------
+const cv=$("cv"),cx=cv.getContext("2d");
+function fit(){const k=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth*k;if(Math.abs(cv.width-w)>2){cv.width=w;cv.height=w*9/16}}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgba=(h,a)=>{const c=Array.isArray(h)?h:hex(h);return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`};
+const dark=(h,k)=>hex(h).map(v=>v*(1-k)),light=(h,k)=>hex(h).map(v=>v+(255-v)*k);
+function heart(h){const k=h.age/h.life,s=h.s*(0.6+0.6*Math.min(k*4,1))/16;cx.beginPath();
+  for(let i=0;i<24;i++){const a=2*Math.PI*i/24,x=16*Math.sin(a)**3,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));i?cx.lineTo(h.x+x*s,h.y+y*s):cx.moveTo(h.x+x*s,h.y+y*s)}
+  cx.closePath();cx.fillStyle=rgba(h.c,1-k);cx.fill()}
+function text(s,x,y,size,col,font="Caveat",align="left"){cx.font=`${size}px ${font}`;cx.textAlign=align;cx.textBaseline="alphabetic";cx.fillStyle=col;cx.fillText(s,x,y)}
+function wrap(s,x,y,w,size,lh,max,col){cx.font=`${size}px Caveat`;const ws=s.split(" ");let line="",n=0;cx.fillStyle=col;cx.textAlign="left";
+  for(const w2 of ws){const tst=line?line+" "+w2:w2;if(cx.measureText(tst).width>w&&line){cx.fillText(line,x,y+n*lh);n++;line=w2;if(n>=max)return}else line=tst}if(line&&n<max)cx.fillText(line,x,y+n*lh)}
+function draw(){
+  if(!R||!P)return;
+  fit();const k=cv.width/W;cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,W,H);
+  const t=R.t,m=clamp((t-P.morning)/0.8,0,1);
+  let move=S.move;if(inFinal()||inSlow())move="high";
+  const bounce=-R.wave*depth(),sd=move=="sway"?Math.sin(Math.PI*R.bt)*6*lift()*R.soft:0,sq=1+R.wave*(move=="low"?0.016:0.008);
+  const sx=640*(1-sq)+sd,sy=360*(1-sq)+bounce;
+  cx.save();cx.transform(sq,0,0,sq,sx,sy);
+  if(img.door){cx.drawImage(img.door,-40,-22.5,1360,765);if(m>0){cx.globalCompositeOperation="multiply";cx.fillStyle=rgba([255,lerp(255,235,m),lerp(255,209,m)],1);cx.fillRect(-40,-22.5,1360,765);cx.globalCompositeOperation="source-over"}}
+  const b=S.box;for(let i=0;i<4;i++){cx.fillStyle=`rgba(255,179,102,${(0.16-i*0.03)*(0.6+R.beat)})`;cx.fillRect(b[0]-i*14,b[1]+b[3]+i*6-4,b[2]+i*28,6)}
+  const sign=m<0.5?img.dnd:img.gm;
+  if(sign){cx.save();cx.translate(S.hook[0],S.hook[1]);cx.rotate(R.sg);const sw=172,sh=sw*sign.height/sign.width;cx.drawImage(sign,-sw/2,-8,sw,sh);cx.restore()}
+  for(const h of R.hearts)if(!h.over)heart(h);
+  if($("showbox").checked){cx.strokeStyle="#f3b867";cx.lineWidth=2;cx.setLineDash([8,6]);cx.strokeRect(b[0],b[1],b[2],b[3]);cx.setLineDash([]);cx.beginPath();cx.arc(S.hook[0],S.hook[1],7,0,7);cx.stroke()}
+  cx.restore();
+  if(img.intro&&t<2.6){cx.globalAlpha=1-clamp((t-1.8)/0.8,0,1);cx.drawImage(img.intro,0,0,W,H);cx.globalAlpha=1}
+  if(t<P.end){const col2=rgba(dark(S.c2,0.45),1);
+    for(const w of P.words){const age=t-w.t;if(age<0||age>WLIFE)continue;let a=clamp(age/0.6,0,1)*(1-clamp((age-(WLIFE-1.2))/1.2,0,1));a=a*a*(3-2*a);
+      cx.font="42px Caveat";const tw=cx.measureText(w.w).width,x=w.x-tw/2+w.dx*age,y=w.y+w.dy*age;cx.lineJoin="round";
+      for(const g of [[30,0.12],[20,0.22],[11,0.4],[5,0.75]]){cx.lineWidth=g[0]*0.5;cx.strokeStyle=`rgba(255,250,245,${g[1]*a})`;cx.strokeText(w.w,x,y)}
+      cx.globalAlpha=a;text(w.w,x,y,42,w.you?"#5a6a8a":col2);cx.globalAlpha=1}}
+  let wh=clamp((t-P.end)/P.white,0,1);
+  if(wh>0){wh=1-(1-wh)*(1-wh);cx.fillStyle=`rgba(255,255,255,${wh*(1-0.8*m)})`;cx.fillRect(0,0,W,H)}
+  for(const h of R.hearts)if(h.over)heart(h);
+  if(wh>0){const gone=1-clamp((t-P.end-P.white)/0.6,0,1);[[S.m1,0.08,rgba(dark(S.c2,0.45),1)],[S.m2,0.42,"#5a6a8a"]].forEach((p,j)=>{const a=clamp((wh-p[1])/0.2,0,1)*gone;if(a>0&&p[0]){cx.globalAlpha=a;text(p[0],640,318+j*64,34,p[2],"Caveat","center");cx.globalAlpha=1}})}
+  let bl=clamp((t-P.end-P.white)/1.1,0,1);
+  if(bl>0){bl=bl*bl*(3-2*bl);cx.fillStyle=`rgba(8,5,10,${bl*(1-m)})`;cx.fillRect(0,0,W,H);
+    if(bl>=0.9){const s=t-P.end-P.white-1.1,fade=1-clamp(m/0.5,0,1);
+      [[S.g1,0.2,rgba(light(S.c2,0.25),1)],[S.g2,1.2,"#b8c6e0"]].forEach((p,j)=>{const a=clamp((s-p[1])/0.5,0,1)*fade;if(a>0&&p[0]){cx.globalAlpha=a;text(p[0],640,330+j*64,34,p[2],"Caveat","center");cx.globalAlpha=1}});
+      if(S.lw.trim()){const a=clamp((s-2.5)/0.7,0,1)*fade;if(a>0){cx.globalAlpha=a;text(S.lw,640,490,30,rgba(light(S.c2,0.45),1),"Caveat","center");cx.globalAlpha=1}}}}
+  if(m>0){if(img.outro){cx.globalAlpha=m;cx.drawImage(img.outro,0,0,W,H);cx.globalAlpha=1}
+    cx.fillStyle=`rgba(255,217,140,${0.18*m})`;cx.fillRect(0,0,W,H);
+    cx.fillStyle=`rgba(245,232,212,${0.95*m})`;cx.fillRect(240,560,800,120);cx.strokeStyle=`rgba(227,107,138,${m})`;cx.lineWidth=3;cx.strokeRect(240,560,800,120);
+    cx.globalAlpha=m;wrap(S.mlog,264,604,752,26,33,3,"#2b1c2e");cx.globalAlpha=1}
+  else if(t<2.4&&S.open){cx.globalAlpha=1-clamp((t-2)/0.4,0,1);text(S.open,640,680,26,"#ffedd9","Caveat","center");cx.globalAlpha=1}
+  $("time").textContent=t.toFixed(1)+" s of "+P.dur.toFixed(1)+" s";
+  $("strip").querySelector(".head").style.left=clamp(t/P.dur,0,1)*100+"%";
+}
+// ---------- sound: the game's own thud, sea and morning bell ----------
+let ac=null,buf={},sea=null,seaG=null;
+async function audio(){
+  if(ac)return;try{ac=new AudioContext()}catch(e){return}
+  for(const k of ["bump","sea","chime"]){try{const r=await fetch("assets/"+k+".wav");buf[k]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){}}
+}
+const db2=d=>Math.pow(10,d/20);
+function thud(g,pitch){if(!ac||!buf.bump||!$("snd").checked)return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf.bump;s.playbackRate.value=pitch;v.gain.value=db2(-16)*g;s.connect(v).connect(ac.destination);s.start()}
+function chime(){if(!ac||!buf.chime||!$("snd").checked)return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf.chime;v.gain.value=db2(-16);s.connect(v).connect(ac.destination);s.start()}
+function seaOn(on){if(!ac||!buf.sea)return;if(on&&!sea){sea=ac.createBufferSource();sea.buffer=buf.sea;sea.loop=true;seaG=ac.createGain();seaG.gain.value=0;sea.connect(seaG).connect(ac.destination);sea.start()}
+  if(!on&&sea){sea.stop();sea=null}}
+function seaLevel(){if(!seaG)return;const t=R.t;let a=1;if(t<1.5)a=t/1.5;else if(t>P.morning)a=Math.max(0,1-(t-P.morning)/2);seaG.gain.value=$("snd").checked&&playing?db2(-34)*a:0}
+// ---------- timeline strip ----------
+function strip(){
+  const el=$("strip"),d=P.dur,pct=x=>x/d*100,maxS=Math.max(...S.phases.map(p=>p[3]),1);let h="";
+  for(const r of P.rows){h+=`<div class="seg" style="left:${pct(r.a)}%;width:${pct(r.b-r.a)}%;height:${30+50*r.st/maxS}%;background:${r.last?"#e0485e":"#c9a0dc"};opacity:${0.45+0.4*(r.hi/4.2)}"></div>`}
+  h+=`<div class="seg" style="left:${pct(P.end)}%;width:${pct(P.white)}%;height:100%;background:linear-gradient(90deg,#f6eef355,#f6eef3)"></div>`;
+  h+=`<div class="seg" style="left:${pct(P.end+P.white)}%;width:${pct(P.morning-P.end-P.white)}%;height:100%;background:#3a2a40"></div>`;
+  h+=`<div class="seg" style="left:${pct(P.morning)}%;width:${pct(d-P.morning)}%;height:100%;background:#f3b867"></div>`;
+  h+=`<div class="lab" style="left:${pct(1)}%">phases</div><div class="lab" style="left:${pct(P.end)}%;color:#1a1020">white</div><div class="lab" style="left:${pct(P.morning)}%;color:#1a1020">morning</div><div class="head"></div>`;
+  el.innerHTML=h;
+}
+$("strip").onclick=e=>{const r=$("strip").getBoundingClientRect();seek(clamp((e.clientX-r.left)/r.width,0,1)*P.dur)};
+function seek(to){fresh();while(R.t<to)step(STEP,false);draw()}
+// ---------- the prompt ----------
+function prompt(){
+  const up=S.up||{},art=k=>up[k]?`the picture "${up[k]}" (Nero will put it in cq-our-place/art/night/)`:ARIA.names[k];
+  const spec={id:S.id,name:S.name,art:{intro:up.intro||"keep",door:up.door||"keep",outro:up.outro||"keep",door_box:S.box,sign_hook:S.hook},
+    hearts:{color1:S.c1,color2:S.c2,per_bounce:S.hm,per_wave:S.wn},
+    words:{hers:S.her.split(",").map(s=>s.trim()).filter(Boolean),yours:S.you.split(",").map(s=>s.trim()).filter(Boolean)},
+    fade_to_white:{words1:S.m1,words2:S.m2,waves:S.waves,seconds:S.white},movement:S.move,
+    phases:S.phases.map((p,i)=>({seconds:p[0],speed_from:p[1],speed_to:p[2],strength:p[3],last:i==S.phases.length-1})),
+    good_night:{hers:S.g1,yours:S.g2,last_word:S.lw},opening:S.open,morning_log:S.mlog};
+  return `Our Place, door night: make ${S.name}'s night (game id "${S.id}") match this scene from the Night Scene Maker, exactly as it plays there.
+
+Repo rectornero/jamjars, games/our-date, build branch. Put the JSON below in data/night_scenes.json under "${S.id}" (door_night.gd reads it and it wins over the built-in rhythm), then run tests/door_rhythm_test.gd and record a clip with tests/clip_aria_night.gd for me.
+
+- Intro picture: ${art("intro")}.
+- Door picture: ${art("door")}. Door box ${S.box.join(", ")} and sign hook ${S.hook.join(", ")} in the 1280x720 frame.
+- Outro picture: ${art("outro")}.
+- Hearts: ${S.c1} and ${S.c2}, ${S.hm}x per bounce, ${S.wn} in each wave.
+- Words (hers): ${spec.words.hers.join(" / ")}. Words (yours): ${spec.words.yours.join(" / ")}.
+- Fade to white: ${S.waves} heart waves, ${S.white} s, words "${S.m1}" then "${S.m2}".
+- Movement: ${S.move}. Phases: ${S.phases.map((p,i)=>`${i==S.phases.length-1?"last":i+1}) ${p[0]} s, ${p[1]} to ${p[2]} bounces/s, strength ${p[3]}`).join("; ")}.
+- Good night: "${S.g1}" / "${S.g2}"${S.lw.trim()?`, last word "${S.lw}"`:""}.
+Keep everything else from the v7 baseline: no passer-by, the soft thud on every low point, the quiet sea, equal heart waves on the slow bounces, black, then morning.
+
+\`\`\`json
+${JSON.stringify(spec,null,2)}
+\`\`\``;
+}
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(prompt());$("copied").textContent="Copied."}catch(e){$("copied").textContent="Select the text below and copy it."}setTimeout(()=>$("copied").textContent="",2500)};
+// ---------- run ----------
+let playing=false,lastT=0;
+function rebuild(){const at=R?R.t:0;plan();strip();$("prompt").textContent=prompt();seek(Math.min(at,P.dur))}
+function restart(){seek(0)}
+function loop(now){if(!playing)return;let dt=Math.min(0.1,(now-lastT)/1000);lastT=now;R.acc+=dt;
+  while(R.acc>=STEP){step(STEP,true);R.acc-=STEP}seaLevel();draw();
+  if(R.t>=P.dur){playing=false;$("play").textContent="Play";seaLevel();return}requestAnimationFrame(loop)}
+$("play").onclick=async()=>{await audio();if(ac&&ac.state=="suspended")try{await ac.resume()}catch(e){}
+  if(playing){playing=false;$("play").textContent="Play";seaLevel();return}
+  if(R.t>=P.dur)fresh();playing=true;$("play").textContent="Pause";seaOn(true);lastT=performance.now();requestAnimationFrame(loop)};
+$("restart").onclick=()=>{restart();if(!playing)$("play").click()};
+$("skip").onclick=()=>{seek(P.morning-0.2);draw()};
+$("showbox").onchange=draw;$("snd").onchange=seaLevel;
+new ResizeObserver(()=>draw()).observe(cv);
+(async()=>{await idb;await loadArt();toForm();plan();fresh();strip();$("prompt").textContent=prompt();
+  try{await document.fonts.load("42px Caveat");await document.fonts.load("16px Nunito")}catch(e){}
+  seek(13.5)})();
+}
+</script>
+</body>
+</html>

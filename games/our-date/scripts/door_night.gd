@@ -31,6 +31,7 @@ var who := ""          # the date's display name
 var who_id := ""       # the date
 var night_no := 0      # which night together this is (picks the passer-by and the joke)
 var fullness := -1.0   # 0..1: how much of their needs and closeness is met. < 0 = read it from the game's save.
+var scene_override: Dictionary = {}   # a Night Scene Maker scene to play instead of data/night_scenes.json (tests)
 var place := ""        # rest | life | together | seaside | springs. "" = read save.night_place[who_id] ("rest" if unset).
 var font_title: Font
 var font_body: Font
@@ -364,7 +365,37 @@ static func fullness_of(save: Dictionary, id: String) -> float:
 
 
 ## The timeline: 2 to 5 phases, each a little faster than the last, with a lull between each pair.
+## A scene made in the Night Scene Maker (Nero 9 Dec 12:10): data/night_scenes.json, keyed by the person's id.
+## When there is one, it wins: its phases, words, hearts, white and good night replace the built-in ones.
+const SCENES_FILE := "res://data/night_scenes.json"
+var _sc: Dictionary = {}
+static func scene_of(id: String) -> Dictionary:
+	if not FileAccess.file_exists(SCENES_FILE):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SCENES_FILE))
+	return d.get(id, {}) if d is Dictionary and d.get(id, {}) is Dictionary else {}
+func _scg(a: String, b: String, dflt):
+	var sec = _sc.get(a, {})
+	return sec.get(b, dflt) if sec is Dictionary else dflt
+func _white_s() -> float:
+	return float(_scg("fade_to_white", "seconds", WHITE))
+func _slow_n() -> int:
+	return int(_scg("fade_to_white", "waves", SLOW_BEATS))
+func _c1() -> Color:
+	return Color(String(_scg("hearts", "color1", HEART_RED.to_html(false))))
+func _c2() -> Color:
+	return Color(String(_scg("hearts", "color2", (COLORS.get(who_id, Color("#e46b8a")) as Color).to_html(false))))
+func _last_word() -> String:
+	if not _sc.is_empty():
+		return String(_scg("good_night", "last_word", ""))
+	return String(LAST_WORDS.get(who_id, ""))
+
+
 func _make_plan() -> void:
+	if _sc.is_empty() and scene_override.is_empty():
+		_sc = scene_of(who_id)
+	elif not scene_override.is_empty():
+		_sc = scene_override
 	if fullness < 0.0 or place == "":
 		var sv: Dictionary = {}
 		var n: Node = get_parent()
@@ -405,8 +436,32 @@ func _make_plan() -> void:
 			var pick := "res://assets/night/%s.png" % NIGHT_PICS[who_id][k]
 			if ResourceLoader.exists(pick):
 				_art[k] = load(pick)
+	if not _sc.is_empty():   # the scene's own pictures, when it names new ones (files in assets/night/)
+		for k in [["intro", "before"], ["door", "scene"], ["outro", "after"]]:
+			var nm := String(_scg("art", k[0], "keep"))
+			if nm != "keep" and nm != "" and ResourceLoader.exists("res://assets/night/" + nm):
+				_art[k[1]] = load("res://assets/night/" + nm)
 	fullness = clampf(fullness, 0.0, 1.0)
 	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
+	if not _sc.is_empty() and (_sc.get("phases", []) as Array).size() > 0:
+		_ry = _ry.duplicate()
+		_ry["move"] = String(_sc.get("movement", _ry.get("move", "high")))
+		var at2 := 1.0
+		_plan.clear()
+		var rows: Array = _sc.phases
+		for i in rows.size():
+			var r: Dictionary = rows[i]
+			var len2 := maxf(0.1, float(r.get("seconds", 3.0)))
+			var ph := {"a": at2, "b": at2 + len2, "lo": float(r.get("speed_from", 1.2)), "hi": float(r.get("speed_to", 1.4)), "k": i, "st": float(r.get("strength", 1.0))}
+			if i == rows.size() - 1:
+				ph["final"] = true
+			_plan.append(ph)
+			at2 += len2
+		_end_beat = at2
+		_morning = _end_beat + _white_s() + BLACK + (LAST_HOLD if _last_word() != "" else 0.0)
+		_dur = _morning + 2.6
+		_plan_whispers()
+		return
 	var count := 2 + int(round(fullness * 3.0))
 	var len := PHASE * (0.9 + 0.3 * fullness)
 	var at := 1.0
@@ -430,7 +485,7 @@ func _make_plan() -> void:
 	_plan.append({"a": at, "b": at + PHASE * FINAL_LEN, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
 	at += PHASE * FINAL_LEN
 	_end_beat = at
-	_morning = _end_beat + WHITE + BLACK + (LAST_HOLD if LAST_WORDS.has(who_id) else 0.0)
+	_morning = _end_beat + _white_s() + BLACK + (LAST_HOLD if _last_word() != "" else 0.0)
 	_dur = _morning + 2.6
 	_plan_whispers()
 
@@ -440,6 +495,12 @@ var _whispers: Array = []
 func _plan_whispers() -> void:
 	_whispers.clear()
 	var src: Dictionary = WHISPERS.get(who_id, {"her": ["...", "Mm..."], "you": ["..."]})
+	if not _sc.is_empty():
+		src = {"her": _scg("words", "hers", []), "you": _scg("words", "yours", [])}
+		if (src.her as Array).is_empty():
+			src.her = src.you if not (src.you as Array).is_empty() else ["..."]
+		if (src.you as Array).is_empty():
+			src.you = src.her
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s%d" % [who_id, night_no])
 	var dr := _cover_rect()
@@ -476,7 +537,7 @@ func _in_final() -> bool:
 
 ## The slow bounces at the start of the fade to white, where the five waves come.
 func _in_slow() -> bool:
-	return not _plan.is_empty() and t >= _end_beat and t < _end_beat + SLOW_BEATS / SLOW_TEMPO + 0.4
+	return not _plan.is_empty() and t >= _end_beat and t < _end_beat + _slow_n() / SLOW_TEMPO + 0.4
 
 
 ## Which lull we are in (0-based), or -1; and how far into it (0..1).
@@ -538,6 +599,8 @@ func _ready() -> void:
 
 
 func _morning_line() -> String:
+	if String(_sc.get("morning_log", "")) != "":
+		return String(_sc.morning_log)
 	var m = MORNING_LINES.get(who_id, "Ship's log, 06:15. Nothing to report. Everything to report.")
 	if m is Array:
 		return String((m as Array)[night_no % (m as Array).size()])
@@ -591,10 +654,10 @@ func _process(delta: float) -> void:
 	# the lulls keep moving too (Nero 23:03: "the bounce doesn't need to stop during balloons"): slower and gentler
 	var in_lull := tempo == 0.0 and t > 1.0 and t < _end_beat
 	# into the white the bounce carries on, slowing and settling, so the heart waves can land on its low points (23:39)
-	var wu := (t - _end_beat) / WHITE
+	var wu := (t - _end_beat) / _white_s()
 	var in_white := wu >= 0.0 and wu < 0.95
 	# into the white: five slow bounces, one a second (the waves), then settling slower still
-	var slow_end := SLOW_BEATS / SLOW_TEMPO / WHITE
+	var slow_end := _slow_n() / SLOW_TEMPO / _white_s()
 	var white_t := SLOW_TEMPO if wu < slow_end else SLOW_TEMPO * lerpf(1.0, 0.6, (wu - slow_end) / maxf(0.95 - slow_end, 0.01))
 	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else (white_t if in_white else 0.0))
 	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
@@ -606,10 +669,10 @@ func _process(delta: float) -> void:
 			_beat_t -= 1.0
 			if move_t > 0.0:
 				_beat = 1.0 if (tempo > 0.0 or in_lull) else 0.8
-				if _in_slow() and _waves < SLOW_BEATS:
+				if _in_slow() and _waves < _slow_n():
 					_wave_burst()    # the slow phase: one wave of many hearts on each low point (Nero 9 Dec 09:41)
 				elif not in_white:
-					var n := (2.0 + move_t) * (0.6 + 0.8 * fullness) * 1.3
+					var n := (2.0 + move_t) * (0.6 + 0.8 * fullness) * 1.3 * float(_scg("hearts", "per_bounce", 1.0))
 					# the phases and the quiets between them alike (Nero 11:24): more hearts, pushed out hard on the thud
 					if (tempo > 0.0 or in_lull) and not _in_final():
 						_puff(int(round(n * PHASE_HEARTS)), false, PHASE_PUSH)
@@ -628,7 +691,7 @@ func _process(delta: float) -> void:
 	_sgv += (-w0 * w0 * _sg - 2.0 * 0.16 * w0 * _sgv) * delta
 	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
 	# a wave that found no low point in time still comes (reduced motion)
-	while not _plan.is_empty() and _waves < SLOW_BEATS and t >= _end_beat + (_waves + 1.0) / SLOW_TEMPO + 0.25:
+	while not _plan.is_empty() and _waves < _slow_n() and t >= _end_beat + (_waves + 1.0) / SLOW_TEMPO + 0.25:
 		_wave_burst()
 	_sea_level(delta)
 	for h in _hearts:
@@ -683,6 +746,12 @@ func _bounce_sound(st: float, tempo: float) -> void:
 func _lift(own := -1.0) -> float:
 	if _in_slow():
 		return SLOW_LIFT
+	if own < 0.0 and not _sc.is_empty():   # a scene's own strength per phase (the last row's after the end)
+		var st := float((_plan[0] as Dictionary).get("st", 1.0)) if not _plan.is_empty() else 1.0
+		for p in _plan:
+			if t >= float(p.a) and t < float(p.b) + (0.3 if p.has("final") else 0.0):
+				st = float(p.get("st", st))
+		return st
 	if _in_final():
 		return 1.0
 	return (float(_ry.get("lift", 1.0)) if own < 0.0 else own) * (0.6 + 0.8 * fullness)
@@ -706,10 +775,10 @@ func _loop_name() -> String:
 func _wave_burst() -> void:
 	var look: Dictionary = WAVE_LOOK[mini(_waves, WAVE_LOOK.size() - 1)]
 	_waves += 1
-	var own: Color = COLORS.get(who_id, Color("#e46b8a"))
-	for i in int(look.n):
+	var own: Color = _c2()
+	for i in int(_scg("hearts", "per_wave", look.n)):
 		var o := _side_opening(i % 2 == 0) if i % 3 != 0 else _opening()   # two in three out of the sides (Nero 10:47)
-		var col := own if _rng.randf() < float(look.mix) else HEART_RED
+		var col := own if _rng.randf() < float(look.mix) else _c1()
 		_hearts.append({"p": o[0], "v": o[1] * float(look.up) + Vector2(0, -40), "age": 0.0, "life": _rng.randf_range(1.3, 1.9),
 			"s": _rng.randf_range(look.s[0], look.s[1]), "c": col, "over": true})
 
@@ -731,7 +800,7 @@ var _sea_base := -30.0
 
 func _puff(n: int, over := false, push := 1.0) -> void:
 	for i in n:
-		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.5 else HEART_RED
+		var col: Color = _c2() if _rng.randf() < 0.5 else _c1()
 		var o := _opening()
 		_hearts.append({"p": o[0], "v": o[1] * (1.25 if over else 1.0) * push, "age": 0.0,
 			"life": _rng.randf_range(1.6, 2.6) if over else _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(9, 18) if over else _rng.randf_range(7, 15),
@@ -750,6 +819,9 @@ func _puff(n: int, over := false, push := 1.0) -> void:
 ## the gap at the bottom, a small opening (the keyhole, a seam, the vent) and the side.
 func _cover_rect() -> Rect2:
 	if _art.has("scene"):
+		var bx = _scg("art", "door_box", [])
+		if bx is Array and (bx as Array).size() == 4:
+			return Rect2(float(bx[0]), float(bx[1]), float(bx[2]), float(bx[3]))
 		return NIGHT_FIT.get("%s_%s" % [who_id, place], {}).get("cover", DOOR)
 	return DOOR
 
@@ -891,7 +963,7 @@ func _draw() -> void:
 		draw_texture_rect(_art.before, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, 1.0 - clampf((t - 1.8) / 0.8, 0.0, 1.0)))
 	_draw_whispers()
 	# the slow fade to white after the last beat, easing back into a warm morning
-	var white := clampf((t - _end_beat) / WHITE, 0.0, 1.0)
+	var white := clampf((t - _end_beat) / _white_s(), 0.0, 1.0)
 	if white > 0.0:
 		white = 1.0 - (1.0 - white) * (1.0 - white)   # comes up early, then settles (Nero 11:13)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
@@ -900,9 +972,9 @@ func _draw() -> void:
 		if bool(h.get("over", false)):
 			_draw_one_heart(h)
 	if white > 0.0:
-		_draw_moment_words(white, t - _end_beat - WHITE)
+		_draw_moment_words(white, t - _end_beat - _white_s())
 	# then down to black: their good night, before the morning comes up
-	var black := clampf((t - _end_beat - WHITE) / 1.1, 0.0, 1.0)
+	var black := clampf((t - _end_beat - _white_s()) / 1.1, 0.0, 1.0)
 	if black > 0.0:
 		black = black * black * (3.0 - 2.0 * black)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.03, 0.02, 0.04, black * (1.0 - morning)))
@@ -918,7 +990,7 @@ func _draw() -> void:
 		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), _morning_line(), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, morning))
 	elif t < 2.4:
 		var bf2 := _f(font_hand)
-		draw_string(bf2, Vector2(0, 680), String(_v.get("open", NightPlaces.ORIGINAL.open)), HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 2.0) / 0.4, 0.0, 1.0)))
+		draw_string(bf2, Vector2(0, 680), String(_sc.get("opening", _v.get("open", NightPlaces.ORIGINAL.open))), HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 2.0) / 0.4, 0.0, 1.0)))
 
 
 ## Between two phases: their line drifts up out of the gap under the door, then yours.
@@ -955,29 +1027,33 @@ const WHITE_LINES := {
 ## The good-night pair on the black: theirs once the black has settled, yours a beat later; both go with the morning.
 func _draw_white_words(black: float, morning: float) -> void:
 	var lines: Array = WHITE_LINES.get(who_id, [])
+	if not _sc.is_empty():
+		lines = [[String(_scg("good_night", "hers", "")), String(_scg("good_night", "yours", ""))]]
 	if lines.is_empty() or black < 0.9:
 		return
 	var pair: Array = lines[night_no % lines.size()]
 	var f := _f(font_hand)
-	var s := t - _end_beat - WHITE - 1.1      # seconds on black
+	var s := t - _end_beat - _white_s() - 1.1      # seconds on black
 	var fade := 1.0 - clampf(morning / 0.5, 0.0, 1.0)
 	for j in 2:
 		var a := clampf((s - (0.2 if j == 0 else 1.2)) / 0.5, 0.0, 1.0) * fade
 		if a <= 0.0:
 			continue
-		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).lightened(0.25) if j == 0 else Color("#b8c6e0")
+		var col: Color = _c2().lightened(0.25) if j == 0 else Color("#b8c6e0")
 		draw_string(f, Vector2(0, 330 + j * 64), String(pair[j]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 34, Color(col, a))
 	# their last word, alone, once the pair has settled (Nero 00:05, idea 6)
-	if LAST_WORDS.has(who_id):
+	if _last_word() != "":
 		var a2 := clampf((s - 2.5) / 0.7, 0.0, 1.0) * fade
 		if a2 > 0.0:
-			var c2: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).lightened(0.45)
-			draw_string(f, Vector2(0, 490), String(LAST_WORDS[who_id]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color(c2, a2))
+			var c2: Color = _c2().lightened(0.45)
+			draw_string(f, Vector2(0, 490), _last_word(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color(c2, a2))
 
 
 ## The in-the-moment pair over the white: theirs as it begins, yours halfway; both melt as the black comes.
 func _draw_moment_words(white: float, after_white: float) -> void:
 	var lines: Array = MOMENT_LINES.get(who_id, [])
+	if not _sc.is_empty():
+		lines = [[String(_scg("fade_to_white", "words1", "")), String(_scg("fade_to_white", "words2", ""))]]
 	if lines.is_empty():
 		return
 	var pair: Array = lines[night_no % lines.size()]
@@ -987,7 +1063,7 @@ func _draw_moment_words(white: float, after_white: float) -> void:
 		var a := clampf((white - (0.08 if j == 0 else 0.42)) / 0.2, 0.0, 1.0) * gone
 		if a <= 0.0:
 			continue
-		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45) if j == 0 else Color("#5a6a8a")
+		var col: Color = _c2().darkened(0.45) if j == 0 else Color("#5a6a8a")
 		draw_string(f, Vector2(0, 318 + j * 64), String(pair[j]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 34, Color(col, a))
 
 
@@ -1008,7 +1084,7 @@ func _draw_whispers() -> void:
 		# a white glow that fades into the room: wide and faint outside, closer and brighter near the letters
 		for g in [[30, 0.12], [20, 0.22], [11, 0.4], [5, 0.75]]:   # more white, easier to read (Nero 11:59)
 			draw_string_outline(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(g[0]), Color(1, 0.98, 0.96, float(g[1]) * a))
-		var col: Color = Color("#5a6a8a") if bool(wd.you) else (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45)
+		var col: Color = Color("#5a6a8a") if bool(wd.you) else _c2().darkened(0.45)
 		draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, a))
 
 
@@ -1072,7 +1148,11 @@ func _draw_cover(morning: float, shift: Vector2, squash: float) -> void:
 		for i in 4:
 			draw_rect(Rect2(cr.position.x - i * 14, cr.end.y + i * 6 - 4, cr.size.x + i * 28, 6), Color(1.0, 0.7, 0.4, (0.16 - i * 0.03) * (0.6 + _beat)))
 		var fit: Dictionary = NIGHT_FIT.get("%s_%s" % [who_id, place], {})
-		_draw_sign(morning, shift, squash, fit.get("hook", cr.position + Vector2(cr.size.x - 40, 240)), true)
+		var hk: Vector2 = fit.get("hook", cr.position + Vector2(cr.size.x - 40, 240))
+		var sh = _scg("art", "sign_hook", [])
+		if sh is Array and (sh as Array).size() == 2:
+			hk = Vector2(float(sh[0]), float(sh[1]))
+		_draw_sign(morning, shift, squash, hk, true)
 		return
 	var rattle := 0.0 if reduced else sin(t * 40.0) * 0.8 * _beat
 	var d := Rect2(DOOR.position + Vector2(rattle, 0), DOOR.size)
