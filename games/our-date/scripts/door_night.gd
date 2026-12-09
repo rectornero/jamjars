@@ -34,7 +34,7 @@ const MORNING := 8.4
 const PHASE := 2.9      # seconds of one phase of the rhythm (stretched a little by fullness)
 const LULL := 5.0       # between two phases, when the talk balloons drift out (Nero 23:03, 23:39: longer, readable)
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
-const WHITE := 6.0      # the slow fade to white after the last beat (Nero 23:25: slower), with three waves of hearts
+const WHITE := 8.0      # the slow fade to white after the last beat (Nero 23:25: slower), with three waves of hearts
 const BLACK := 3.6      # then down to black, where they say good night (Nero 8 Dec 23:07), before the morning
 ## Each person's own touches (Nero 9 Dec 00:05: ideas 1, 2, 3 and 6). Aria's night is the v7 baseline and stays
 ## exactly as it is (Nero 00:07): her sea, her "bump", the soft bell, and no last word yet.
@@ -351,16 +351,15 @@ var _sg := 0.0              # the sign: a small pendulum, its angle and speed
 var _sgv := 0.0
 var _waves := 0
 var _beat_at := -1.0        # when the last bump landed (the thud, the hearts and the low point share it)
-## The heart waves (Nero 9 Dec 09:41): their own phase before the fade to white, five slow bounces one second
-## each, a wave on each low point; the third has the most hearts and the others fall away from it like a bell.
-## The same mixed hearts each time (Nero 23:55). The white itself has no waves now, only the bounce settling.
-const SLOSH := true         # the watery layer under the thud (Nero 9 Dec 09:41); false = the v7 thud alone
+## The heart waves (Nero 9 Dec 09:41, changed 10:47): the fade to white starts right after the fast last phase and
+## is slower; in its first five seconds come five slow, soft bounces, one a second, a wave of hearts on each low
+## point, all the same and as full as the biggest, out of the gap and both sides of the door. Each slow bounce
+## sounds as a very soft, muffled water drop instead of the thud.
+const PAT := true           # a soft slap under the thud on the bounces (Nero 10:47, in place of 09:41's slosh)
 const SLOW_BEATS := 5
 const SLOW_TEMPO := 1.0     # one bounce a second
-const SLOW_LIFT := 1.3      # a slow bounce is a deeper one
-const WAVE_LOOK := [{"n": 12, "s": [9.0, 15.0], "mix": 0.55, "up": 1.15}, {"n": 22, "s": [10.0, 16.0], "mix": 0.55, "up": 1.25},
-	{"n": 36, "s": [10.0, 18.0], "mix": 0.55, "up": 1.4}, {"n": 22, "s": [10.0, 16.0], "mix": 0.55, "up": 1.25},
-	{"n": 12, "s": [9.0, 15.0], "mix": 0.55, "up": 1.15}]
+const SLOW_LIFT := 0.55     # softer (Nero 10:47)
+const WAVE_LOOK := [{"n": 36, "s": [10.0, 18.0], "mix": 0.55, "up": 1.4}]   # the same full wave, five times
 var _sfx: Node = null       # the warm sound kit (main's, or our own when the night runs alone)
 ## Nero 8 Dec 22:56: someone passing the door "breaks immersion and makes it a joke instead of warm". Off.
 const PASSER_BY := false
@@ -460,9 +459,6 @@ func _make_plan() -> void:
 		at += len + LULL
 	_plan.append({"a": at, "b": at + PHASE * 0.9, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
 	at += PHASE * 0.9
-	var slow_len := SLOW_BEATS / SLOW_TEMPO
-	_plan.append({"a": at, "b": at + slow_len, "lo": SLOW_TEMPO, "hi": SLOW_TEMPO, "k": count + 1, "slow": true})
-	at += slow_len
 	_end_beat = at
 	_morning = _end_beat + WHITE + BLACK + (LAST_HOLD if LAST_WORDS.has(who_id) else 0.0)
 	_dur = _morning + 2.6
@@ -482,10 +478,9 @@ func _in_final() -> bool:
 	return false
 
 
-## The slow phase of heart waves, just before the white (and a breath after it, for a wave that lands late).
+## The slow bounces at the start of the fade to white, where the five waves come.
 func _in_slow() -> bool:
-	var p: Dictionary = _plan.back() if not _plan.is_empty() else {}
-	return p.has("slow") and t >= float(p.a) and t < float(p.b) + 0.3
+	return not _plan.is_empty() and t >= _end_beat and t < _end_beat + SLOW_BEATS / SLOW_TEMPO + 0.4
 
 
 ## Which lull we are in (0-based), or -1; and how far into it (0..1).
@@ -589,7 +584,10 @@ func _process(delta: float) -> void:
 	# into the white the bounce carries on, slowing and settling, so the heart waves can land on its low points (23:39)
 	var wu := (t - _end_beat) / WHITE
 	var in_white := wu >= 0.0 and wu < 0.95
-	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else (_last_tempo * lerpf(1.0, 0.55, wu) if in_white else 0.0))
+	# into the white: five slow bounces, one a second (the waves), then settling slower still
+	var slow_end := SLOW_BEATS / SLOW_TEMPO / WHITE
+	var white_t := SLOW_TEMPO if wu < slow_end else SLOW_TEMPO * lerpf(1.0, 0.6, (wu - slow_end) / maxf(0.95 - slow_end, 0.01))
+	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else (white_t if in_white else 0.0))
 	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
 	var aim := 1.0 if tempo > 0.0 else (0.85 if in_lull else (lerpf(0.9, 0.15, wu / 0.95) if in_white else 0.0))
 	_soft = lerpf(_soft, aim, 1.0 - exp(-delta / 0.45))
@@ -616,8 +614,7 @@ func _process(delta: float) -> void:
 	_sgv += (-w0 * w0 * _sg - 2.0 * 0.16 * w0 * _sgv) * delta
 	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
 	# a wave that found no low point in time still comes (reduced motion)
-	var sp: Dictionary = _plan.back() if not _plan.is_empty() else {}
-	while sp.has("slow") and _waves < SLOW_BEATS and t >= float(sp.a) + (_waves + 1.0) / SLOW_TEMPO + 0.25:
+	while not _plan.is_empty() and _waves < SLOW_BEATS and t >= _end_beat + (_waves + 1.0) / SLOW_TEMPO + 0.25:
 		_wave_burst()
 	_sea_level(delta)
 	for h in _hearts:
@@ -661,11 +658,12 @@ func _bounce_sound(st: float, tempo: float) -> void:
 	# so Aria's stays exactly as in v7 and a taller bounce (Clem) lands heavier, a smaller one (Delia) lighter
 	var depth := clampf(_depth() / _depth(0.8), 0.7, 1.5)
 	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness) * depth, 0.05, 1.3))
+	if _in_slow():   # the slow, soft bounces in the white: a very soft, muffled water drop, nothing else (Nero 10:47)
+		_sfx.play("drip", 1.0 + _rng.randf_range(-0.04, 0.04), linear_to_db(0.7))
+		return
 	_sfx.play(String(THUD_OF.get(who_id, "bump")), 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
-	# Nero 9 Dec 09:41: "more watery": a soft slosh under every thud, the same for everyone, a touch lower on the
-	# slow bounces so it rolls longer. Their own thud stays on top, unchanged.
-	if SLOSH:
-		_sfx.play("slosh", (0.88 if _in_slow() else 1.0) + _rng.randf_range(-0.04, 0.04), g)
+	if PAT:   # a soft slap on the wrist under the thud (Nero 10:47); their own thud stays on top, unchanged
+		_sfx.play("pat", 1.0 + _rng.randf_range(-0.05, 0.05), g)
 	# Nero 23:47: the flick goes; the thud alone, so the words can be read
 
 
@@ -681,6 +679,8 @@ func _lift(own := -1.0) -> float:
 
 func _depth(own := -1.0) -> float:
 	var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
+	if _in_slow() and own < 0.0:
+		return (18.0 + 14.0 * grow) * SLOW_LIFT * 0.8   # the slow bounces: soft (Nero 10:47)
 	return (18.0 + 14.0 * grow) * (0.6 + 0.4 * _lift(own))
 
 
@@ -696,8 +696,8 @@ func _wave_burst() -> void:
 	var look: Dictionary = WAVE_LOOK[mini(_waves, WAVE_LOOK.size() - 1)]
 	_waves += 1
 	var own: Color = COLORS.get(who_id, Color("#e46b8a"))
-	for i in int(float(look.n) * (0.8 + 0.4 * fullness)):
-		var o := _opening()
+	for i in int(look.n):
+		var o := _side_opening(i % 2 == 0) if i % 3 != 0 else _opening()   # two in three out of the sides (Nero 10:47)
 		var col := own if _rng.randf() < float(look.mix) else HEART_RED
 		_hearts.append({"p": o[0], "v": o[1] * float(look.up) + Vector2(0, -40), "age": 0.0, "life": _rng.randf_range(1.3, 1.9),
 			"s": _rng.randf_range(look.s[0], look.s[1]), "c": col, "over": true})
@@ -768,6 +768,15 @@ func _opening() -> Array:
 	elif roll > 0.64:     # the crack on the hinge side
 		at = Vector2(dr.position.x - 2, _rng.randf_range(dr.position.y + 40, dr.end.y - 60))
 		v = Vector2(_rng.randf_range(-80, -20), _rng.randf_range(-50, 10))
+	return [at, v]
+
+
+## Out of either side of the cover: the hinge side or the latch side, all the way up, drifting outward.
+func _side_opening(left: bool) -> Array:
+	var dr := _cover_rect()
+	var x := dr.position.x - 2 if left else dr.end.x + 2
+	var at := Vector2(x, _rng.randf_range(dr.position.y + 30, dr.end.y - 30))
+	var v := Vector2(_rng.randf_range(20, 90) * (-1.0 if left else 1.0), _rng.randf_range(-70, 0))
 	return [at, v]
 
 

@@ -10,7 +10,7 @@ const POOL := 6
 const NAMES := ["thump", "chime", "rustle", "pop", "hum", "seal", "bump", "flick"]
 const VOL := {"thump": -9.0, "chime": -12.0, "rustle": -14.0, "pop": -12.0, "hum": -13.0, "seal": -9.0, "bump": -12.0, "flick": -21.0,
 	"bump_low": -11.0, "bump_spring": -12.0, "bump_firm": -12.0, "bump_warm": -12.0,
-	"slosh": -15.0, "kettle": -19.0, "glass": -15.0, "match": -14.0, "rope": -15.0}
+	"slosh": -15.0, "pat": -16.0, "drip": -20.0, "kettle": -19.0, "glass": -15.0, "match": -14.0, "rope": -15.0}
 ## Their own thud (Nero 9 Dec 00:05, idea 3): the same warm bend as Aria's "bump" (the baseline, unchanged),
 ## tuned to each person. [body Hz, decay, pitch sag, attack s, length s, wood above, spring-back]
 const THUDS := {
@@ -80,6 +80,8 @@ func _get_stream(n: String) -> AudioStreamWAV:
 		"match": buf = _match()
 		"rope": buf = _rope()
 		"slosh": buf = _slosh()
+		"pat": buf = _pat()
+		"drip": buf = _drip()
 		_:
 			if not THUDS.has(n):
 				return null
@@ -279,6 +281,45 @@ func _slosh() -> PackedFloat32Array:
 			ph += TAU * f0 * (1.0 + 0.9 * t / 0.11) / RATE
 			b[s0 + i] += sin(ph) * exp(-t * 28.0) * minf(1.0, t / 0.006) * float([0.5, 0.35, 0.28][k])
 	_tail(b, 0.06)
+	return b
+
+
+# A soft slap on the wrist (Nero 9 Dec 10:47, in place of the slosh): a short, padded skin-on-skin pat, a quick
+# burst of softened noise over a small low body. Played under the thud on the bounce's low points.
+func _pat() -> PackedFloat32Array:
+	var b := _buf(0.16)
+	var lp := 0.0
+	var lp2 := 0.0
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := _rng.randf_range(-1.0, 1.0)
+		lp += (n - lp) * 0.32
+		lp2 += (lp - lp2) * 0.45
+		var att := minf(1.0, t / 0.0015)
+		ph += TAU * lerpf(150.0, 190.0, exp(-t * 60.0)) / RATE
+		b[i] = (lp2 * 1.6 * exp(-t * 70.0) + 0.55 * sin(ph) * exp(-t * 38.0)) * att
+	_tail(b, 0.03)
+	return b
+
+
+# A very soft, muffled water drop (Nero 9 Dec 10:47) for the slow bounces at the end: a low drop whose pitch
+# rises as it rings, heard through a wall (gently low-passed), with a faint ring after it.
+func _drip() -> PackedFloat32Array:
+	var b := _buf(0.5)
+	var ph := 0.0
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var f := 420.0 * (1.0 + 0.9 * minf(1.0, t / 0.07))
+		ph += TAU * f / RATE
+		var att := 0.5 - 0.5 * cos(PI * minf(1.0, t / 0.006))
+		var v := sin(ph) * exp(-t * 26.0) * att + 0.18 * sin(ph * 0.5) * exp(-t * 9.0) * att
+		lp += (v - lp) * 0.22
+		lp2 += (lp - lp2) * 0.3
+		b[i] = lp2
+	_tail(b, 0.05)
 	return b
 
 
