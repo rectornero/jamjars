@@ -128,7 +128,10 @@ const NIGHT_FIT := {
 	"aria_rest": {"cover": Rect2(513, 87, 257, 503), "hook": Vector2(750, 200)},   # her door off the corridor; the sign hangs on its brass hook
 }
 const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem", "delia", "charlotte", "mara"]
-const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#d0675a"),
+## Hearts are red plus their colour (Nero 9 Dec 00:04): red + lilac for Aria, red + gold for Delia, and so on.
+## Clem moved from coral to plum (her hair) so her colour stands apart from the red.
+const HEART_RED := Color("#e0485e")
+const COLORS := {"aria": Color("#c9a0dc"), "matilda": Color("#7fb89a"), "wilhelm": Color("#e0894f"), "martin": Color("#b48ad8"), "clem": Color("#9a5fb0"),
 	"delia": Color("#c9944f"), "charlotte": Color("#f2743a"), "mara": Color("#7fae6a")}
 const PASS_LINES := {
 	"wilhelm": [
@@ -628,7 +631,7 @@ func _wave_burst() -> void:
 	var own: Color = COLORS.get(who_id, Color("#e46b8a"))
 	for i in int(float(look.n) * (0.8 + 0.4 * fullness)):
 		var o := _opening()
-		var col := own if _rng.randf() < float(look.mix) else Color(1.0, 0.78, 0.45)
+		var col := own if _rng.randf() < float(look.mix) else HEART_RED
 		_hearts.append({"p": o[0], "v": o[1] * float(look.up) + Vector2(0, -40), "age": 0.0, "life": _rng.randf_range(1.3, 1.9),
 			"s": _rng.randf_range(look.s[0], look.s[1]), "c": col, "over": true})
 
@@ -650,7 +653,7 @@ var _sea_base := -30.0
 
 func _puff(n: int, over := false) -> void:
 	for i in n:
-		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.6 else Color(1.0, 0.78, 0.45)
+		var col: Color = COLORS.get(who_id, Color("#e46b8a")) if _rng.randf() < 0.5 else HEART_RED
 		var o := _opening()
 		_hearts.append({"p": o[0], "v": o[1] * (1.25 if over else 1.0), "age": 0.0,
 			"life": _rng.randf_range(1.6, 2.6) if over else _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(9, 18) if over else _rng.randf_range(7, 15),
