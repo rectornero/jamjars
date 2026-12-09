@@ -396,3 +396,10 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 ## v0.14.2 (8 Dec): first painted fusions
 - The art desk's P1 fusion models (Dawncurl, Dawnspike, Frondspike) are on the plot and in the fusion reveal, with Dawnspike's full art. Hybrid names now read as the hybrid (e.g. "Dawnspike (final)") instead of the host's form name.
 - Nero 20:33 "complete reshaping" per merge tier: the game already loads one separate picture per tier (tiers/<species>_t3|t4|t5.png), placed by its footprint, not by the base plant's outline; the request list says so.
+
+## v0.14.3 (9 Dec 2026): the Seed Packet Rip
+- Nero 09:52 "make the gacha look amazing"; picked "Seed Packet Rip" by card (09:53).
+- scripts/merch_rip.gd: packet slams (shake, dust, slam), crimp leaks the TRUE rarity colour from frame one (more sparks and a tremble the rarer it is), swipe across (or tap) to tear, strip flies, light column + rarity particles (3★ leaves, 4★ petals, 5★ lightning sparks, legend embers), haul bursts out best last, name + stars + shout. 5★: pyro and a God of Destruction leans in ("NICE PULL." - the Gods are kind metal fans). 10-pull = one Ten-Pack.
+- Claude's calls: stars common 3★ / rare 4★ / epic 5★ / legend 5★ (white stars); a tap rips too (no swipe needed); tapping during the burst lands everything at once.
+- Kit hook: look.ceremony (a Control script with setup(panel, results, taken) + `done`). Reduce motion and direct takes keep the kit's calm Merch Toss. Copied into kit/.
+- Next (Nero 09:54-09:56): weekly featured banners (one 5★ plant in fancy clothes + two 4★, new or reruns) with Unchain time; ended banners feed a Pick a Plant shop for Mulch or Lumens.

@@ -710,6 +710,20 @@ func _ceremony(results: Array, taken := false) -> void:
 	for r in results:
 		if r.rarity == "legend" and r.new and not taken:
 			_legend_pending = true
+	# A jar may bring its own ceremony (look.ceremony = a Control script with setup(panel, results,
+	# taken) and a `done` signal). It owns its own legend moment and Skip; reduced motion and
+	# direct takes keep the kit's calm version.
+	var custom = look.get("ceremony")
+	if custom != null and not _reduced() and not taken:
+		_legend_pending = false
+		var co := _overlay_base(0.0)
+		var crun := _run
+		var cer: Control = custom.new()
+		cer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		co.add_child(cer)
+		cer.setup(self, results, taken)
+		cer.done.connect(func(): _finish(crun))
+		return
 	var o := _overlay_base(0.0)
 	var run := _run
 	var skip := _button("Skip", _skip, false, 14)

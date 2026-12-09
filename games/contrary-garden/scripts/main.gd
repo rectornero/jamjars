@@ -209,6 +209,7 @@ func _show_merch() -> void:
 			"legend": "I didn't hoard it. It hoarded me."},
 		"sounds": {"common": snd.call("hit_pit"), "rare": snd.call("chord"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("slam")},
 	})
+	th["ceremony"] = load("res://scripts/merch_rip.gd")   # v0.14.3: the Seed Packet Rip (Nero 9 Dec 09:53)
 	var st = load("res://addons/jj_kit/jj_settings.gd").new()
 	st.set_value("reduce_motion", reduce_motion)
 	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
