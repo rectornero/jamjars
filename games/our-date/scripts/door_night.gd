@@ -44,10 +44,10 @@ const MORNING_SFX := {"delia": "kettle", "clem": "glass", "charlotte": "match", 
 ## Their own last word on the black, after the good-night pair: one line only they would say. Draft words
 ## (the build thread owns the night's words and may reword them). Aria's is held until Nero wants it.
 const LAST_WORDS := {
-	"delia": "First night in years I didn't count the beats.",
-	"clem": "No cover story tonight. Just me.",
-	"charlotte": "Some things you don't measure. You just keep them warm.",
-	"mara": "Still. Finally. ...Don't tell anyone I can do that.",
+	"delia": "...I didn't count. Not once.",
+	"clem": "...Nobody's listening. Good.",
+	"charlotte": "...Still warm. That's you, this time.",
+	"mara": "...Didn't move for ages. New record. Don't tell.",
 }
 const LAST_WORD_HELD := {"aria": "All these years saying welcome. Tonight someone said it to me."}
 const LAST_HOLD := 2.4   # how much longer the black stays when there is a last word
