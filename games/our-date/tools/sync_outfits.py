@@ -10,6 +10,29 @@ PREGATE = {"lanternmarket", "offduty", "galley", "stargazing", "workshop", "rain
 # Sets Nero dropped: never copied, and removed from the game if they were.
 DROPPED = {"aria galley", "aria lanternmarket"}   # galley: Nero 8 Dec 19:52 "not really interesting"; lanternmarket: the old pre-style set, replaced by the gated "lantern" (9 Dec)
 MOODS = {"neutral", "bright", "flustered", "dozing"}
+# Sets drawn mid-air: lifted by this share of the figure height off the foot line, with a soft oval shadow on the
+# floor under them, so they read as a hop caught mid-air (Nero 9 Dec 11:53, Mara's seaside jump).
+LIFT = {"mara seaside": 0.08}
+
+
+def lifted(src, dst, share):
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.open(src).convert("RGBA")
+    w, h = im.size
+    box = im.split()[3].getbbox() or (0, 0, w, h)
+    dy = int(round(h * share))
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    # the shadow: under the middle of her, on the old foot line, a little narrower than her
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    cx = (box[0] + box[2]) / 2.0
+    sw = (box[2] - box[0]) * 0.42
+    foot = box[3] - 6
+    ImageDraw.Draw(sh).ellipse([cx - sw / 2, foot - 12, cx + sw / 2, foot + 12], fill=(60, 40, 50, 70))
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6)))
+    fig = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fig.paste(im, (0, -dy))
+    out.alpha_composite(fig)
+    out.save(dst)
 OK_FILE = "/mnt/project-files/jamjars/_art-desk/gate/nero_ok.txt"
 ok = set()
 if os.path.exists(OK_FILE):
@@ -39,6 +62,9 @@ for pid in sorted(os.listdir(SRC)):
         elif m:
             out = f"{pid}_pajamas-{m.group(1)}_neutral.png"
         os.makedirs(os.path.join(DST, pid), exist_ok=True)
-        shutil.copy2(os.path.join(d, f), os.path.join(DST, pid, out))
+        if f"{pid} {outfit}" in LIFT:
+            lifted(os.path.join(d, f), os.path.join(DST, pid, out), LIFT[f"{pid} {outfit}"])
+        else:
+            shutil.copy2(os.path.join(d, f), os.path.join(DST, pid, out))
         n += 1
 print("copied", n, "held until gated:", sorted(skipped))
