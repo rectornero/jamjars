@@ -10,7 +10,9 @@ extends Control
 ##   Calls.due(save) -> String                  the date who calls tonight, or "" (pure; deterministic from the save)
 ##   Calls.make(save, id, opts) -> Control      full-rect call screen; signal finished(answered: bool). It writes the
 ##                                              save itself (answered or rung out); the caller only saves to disk.
-##                                              opts: text_scale (float), reduced (bool: no shaking or moving line)
+##                                              opts: text_scale (float), reduced (bool: no shaking or moving line),
+##                                              landscape (bool: the old bedside set; default is the upright phone,
+##                                              scripts/phone/phone_call.gd, same API)
 ##   Calls.breakfast_line(save) -> String       what last night's caller says at this morning's breakfast ("" if none)
 ##   Calls.breakfast_steps(save) -> Array       the same as [[id, text]] for Breakfast's plan_d.lines; marks it used
 ##   Calls.make_voicemail_page(save, opts) -> Control   the log page of voicemails; signal closed; frees itself
@@ -376,7 +378,9 @@ static func draw_voice(ci: CanvasItem, r: Rect2, col: Color, amp: float, t: floa
 # --- The call screen --------------------------------------------------------------
 
 static func make(save: Dictionary, id: String, opts := {}) -> Control:
-	var s: Control = load("res://scripts/features/calls.gd").new()
+	# the call rings on the upright phone (Nero 9 Dec: phone mode is vertical); opts.landscape keeps the bedside set
+	var path := "res://scripts/features/calls.gd" if bool(opts.get("landscape", false)) else "res://scripts/phone/phone_call.gd"
+	var s: Control = load(path).new()
 	s.save = save
 	s.caller = id
 	s.call_d = next_call(save, id)
