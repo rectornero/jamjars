@@ -75,7 +75,7 @@ const RHYTHM := {
 ## now and then, spread around the door, soft handwriting with a white glow that fades into the room, then gone.
 ## "her" are theirs, "you" are yours. Never explicit, never explaining.
 const WHISPERS := {
-	"aria": {"her": ["...", "Mm...", "Hi...", "Stay...", "Warm...", "...you.", "Oh...", "Again..."], "you": ["Aria...", "...", "Here."]},
+	"aria": {"her": ["...", "Mm...", "Hi...", "Warm...", "...you.", "Oh...", "Again..."], "you": ["Aria...", "...", "Here."]},
 	"delia": {"her": ["...", "Mm.", "Listen...", "There...", "Hush...", "...yes.", "Slow..."], "you": ["Delia...", "...", "Here."]},
 	"clem": {"her": ["...", "Heh...", "Mm...", "Hey...", "Shh...", "...you.", "Oh..."], "you": ["Clem...", "...", "Here."]},
 	"mara": {"her": ["...", "Mm.", "Still...", "Breathe...", "...you.", "Oh...", "Easy..."], "you": ["Mara...", "...", "Here."]},
@@ -434,7 +434,9 @@ func _plan_whispers() -> void:
 	var src: Dictionary = WHISPERS.get(who_id, {"her": ["...", "Mm..."], "you": ["..."]})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s%d" % [who_id, night_no])
-	var dr := DOOR
+	var dr := _cover_rect()
+	# they come out of the door (Nero 11:33): centred a little under the middle of it, so the eye stays there
+	var mid := dr.get_center() + Vector2(0.0, dr.size.y * 0.2)
 	var at := 2.2
 	var n := 0
 	while at + WHISPER_LIFE < _end_beat:
@@ -443,9 +445,9 @@ func _plan_whispers() -> void:
 		var k := (n / 3 if yours else n - n / 3) + night_no   # each list in turn, so no word repeats back to back
 		var word := String(pool[k % pool.size()])
 		var side := -1.0 if n % 2 == 0 else 1.0
-		var x := dr.get_center().x + side * rng.randf_range(dr.size.x * 0.5 + 70.0, dr.size.x * 0.5 + 300.0)
-		var y := rng.randf_range(dr.position.y + 40.0, dr.end.y - 90.0)
-		_whispers.append({"t": at, "w": word, "p": Vector2(x, y), "you": yours})
+		var off := Vector2(side * rng.randf_range(0.05, 0.4) * dr.size.x, rng.randf_range(-0.05, 0.12) * dr.size.y)   # clear of the sign
+		var drift := Vector2(side * rng.randf_range(10.0, 22.0), rng.randf_range(-5.0, 3.0))   # drifting out of it
+		_whispers.append({"t": at, "w": word, "p": mid + off, "d": drift, "you": yours})
 		at += WHISPER_EVERY * rng.randf_range(0.85, 1.15)
 		n += 1
 
@@ -994,7 +996,7 @@ func _draw_whispers() -> void:
 		a = a * a * (3.0 - 2.0 * a)
 		var s := String(wd.w)
 		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var pos: Vector2 = wd.p + Vector2(-w * 0.5, 0.0 if reduced else -age * 6.0)
+		var pos: Vector2 = wd.p + Vector2(-w * 0.5, 0.0) + (Vector2.ZERO if reduced else (wd.d as Vector2) * age)
 		# a white glow that fades into the room: wide and faint outside, closer and brighter near the letters
 		for g in [[22, 0.08], [14, 0.14], [8, 0.26], [3, 0.5]]:
 			draw_string_outline(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(g[0]), Color(1, 0.98, 0.96, float(g[1]) * a))
