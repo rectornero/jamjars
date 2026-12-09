@@ -439,3 +439,5 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - It opens Mon 14 Dec 2026 UTC; before that only with Unchain time.
 - The art desk's realistic night stall (stall_backdrop.jpg) is now the backdrop behind every poster.
 - Whole (uncropped) Gala Diva and Pitcher full arts re-copied (art desk capture bug).
+
+- 9 Dec 17:37: art desk merge ladders (Titan, Colossus, Plant God + painterly God CG) for the other 8 species copied in, provisional until Nero reviews (CG-028). Every species now has its own ladder.
