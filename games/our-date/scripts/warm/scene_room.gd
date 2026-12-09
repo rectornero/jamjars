@@ -47,6 +47,10 @@ func _lay() -> Dictionary:
 		for i in n:
 			rows.append(Rect2(first.position.x, first.position.y + i * h, first.size.x, h - 2.0))
 		lay.go = rows
+		for pr in lay.get("props", []):
+			if pr[0] == "board":
+				var br: Rect2 = pr[1]
+				pr[1] = Rect2(br.position, Vector2(br.size.x, maxf(br.size.y, bottom + 12.0 - br.position.y)))
 	return lay
 
 

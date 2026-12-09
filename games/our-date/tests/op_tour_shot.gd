@@ -27,7 +27,7 @@ func _process(d: float) -> bool:
 		main.settings.set_value("text_scale", 1.0)
 		var s: Dictionary = main.save
 		s["name"] = "Robin"
-		s["evenings"] = 4
+		s["evenings"] = 12
 		s["hub_list"] = false
 		var day := "%d:%d" % [int(s.get("leaves", 1)), int(s.get("evenings", 0))]
 		s["breakfast_day"] = day
