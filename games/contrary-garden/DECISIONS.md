@@ -420,3 +420,6 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - scripts/merch_poster.gd via kit hook look.screen (kit keeps rules, ceremony, results, odds; rail/stage/fence hidden). Poster per banner: "GRIMGOR'S MERCH STAND PRESENTS", title, HEADLINER (top item, big art, stars), WITH SPECIAL GUESTS (next two 4★+), ALSO ON THE BILL (the rest, small print), footer NO PITY · NO EXPIRY · odds + ODDS button, spotlight line ("ON NOW · week of … · never a deadline"). Swipe or arrows between banners, dots. Ticket stubs PULL ×1 / ×10 (Mulch), smaller Lumens buttons, THE MERCH TABLE = every item with fixed Take prices (Pick a Plant). Big wallet chips and Back; toasts explain how to earn Mulch when short.
 - Landscape: poster drawn in a 790 px tall virtual space and scaled.
 - Art: daisy_t5_cg.png is now the art desk's painterly v3-style God CG (Nero 10:36: focus/reveal art is v3-style CG, plot keeps cartoon models); the cartoon CG stays as daisy_t5_cg_cartoon.png.
+
+## v0.14.7 (9 Dec 2026): thistle tier ladder
+- Art desk: thistle_t3 (rolling spiked burr Titan), thistle_t4 (many-headed thorn-wall Colossus), thistle_t5 (Plant God) cut-outs + thistle_t5_cg.jpg (v3 painterly CG). Nero 11:35: tiers must not look alike across species. The reveal also loads _cg.jpg.
