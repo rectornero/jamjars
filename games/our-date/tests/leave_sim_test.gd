@@ -17,6 +17,7 @@ const Calendar := preload("res://scripts/features/calendar.gd")
 const Album := preload("res://scripts/features/album.gd")
 const Diary := preload("res://scripts/warm/diary.gd")
 const Calls := preload("res://scripts/features/calls.gd")
+const PhoneCall := preload("res://scripts/phone/phone_call.gd")   # late calls ring on the upright phone
 const Notes := preload("res://scripts/features/notes.gd")
 const Pocket := preload("res://scripts/features/pocket.gd")
 const Glimpses := preload("res://scripts/features/glimpses.gd")
@@ -129,7 +130,7 @@ func crew_day() -> void:
 ## under the door. Each one reopens the picker, as main.gd does.
 func morning() -> void:
 	for guard in 6:
-		var cl = live(func(c): return c.get_script() == Calls and not c._done)
+		var cl = live(func(c): return (c.get_script() == Calls or c.get_script() == PhoneCall) and not c._done)
 		if cl != null:
 			if (v15.call_up + v15.call_rang) % 2 == 0:
 				cl.pick_up()

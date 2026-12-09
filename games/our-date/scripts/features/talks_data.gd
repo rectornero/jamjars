@@ -875,5 +875,2538 @@ const TALKS := {
 				}
 			]
 		}
+	},
+	"mara": {
+		"strangers": {
+			"greet": [
+				{
+					"id": "mara-strangers-greet-1",
+					"title": "Hi",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Hi! {name}! You came! I was doing push-ups. I'm not out of breath. I'm out of breath. Hi!"
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-greet-2",
+					"title": "Hands",
+					"steps": [
+						[
+							"n",
+							"Mara walks straight up to you, looks at your hands first, then your face, and nods like you passed something."
+						],
+						[
+							"s",
+							"neutral",
+							"Good hands. Sit."
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-greet-3",
+					"title": "Table",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Ha! There you are! Sit, sit, I saved you a seat, I had to fight a seagull for it. I won. Obviously."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "mara-strangers-talk-1",
+					"title": "Nadir",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"My brother writes me letters. Want to see? He underlines things. Two straight lines. Every time."
+						],
+						[
+							"n",
+							"She shows you. 'EAT VEGETABLES.' Two lines. 'DO NOT PUNCH THE INNKEEPER.' Two lines."
+						],
+						[
+							"s",
+							"neutral",
+							"He's the clever one. I'm the one who punches things until they're sorry."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask what she'll write back",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"That I ate a vegetable! It was in a pie! That counts!"
+										],
+										[
+											"s",
+											"flustered",
+											"...And that I met someone. No. I'm not writing that. Forget I said that."
+										]
+									]
+								],
+								[
+									"'You're clever too'",
+									0,
+									[
+										[
+											"n",
+											"She opens her mouth to argue, then closes it."
+										],
+										[
+											"s",
+											"flustered",
+											"...Huh. Nobody says that. Say it again later. When I'm ready."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-talk-2",
+					"title": "Twenty minutes",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I'm practising sitting still. Twenty minutes. It's very hard. Everything itches."
+						],
+						[
+							"y",
+							"How long so far?"
+						],
+						[
+							"s",
+							"flustered",
+							"Two minutes. Then you came. Then I talked. So, two."
+						],
+						[
+							"c",
+							[
+								[
+									"Sit with her and try again",
+									0,
+									[
+										[
+											"n",
+											"You sit side by side on the sand. She fidgets for a while. Then she stops."
+										],
+										[
+											"s",
+											"dozing",
+											"...That was twenty. Wasn't it? Felt like twenty. Felt short."
+										]
+									]
+								],
+								[
+									"Time her, out loud, badly",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"You can't count! You skipped nine! ...Start again. I like how you count."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-talk-3",
+					"title": "Too much",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"People say I'm too much. Loud. Fast. Hitting the table."
+						],
+						[
+							"s",
+							"flustered",
+							"Is that... Am I too much? For you? You can say."
+						],
+						[
+							"c",
+							[
+								[
+									"'You're a lot. That's not the same as too much'",
+									0,
+									[
+										[
+											"n",
+											"She thinks about it very hard, with her whole face."
+										],
+										[
+											"s",
+											"bright",
+											"A lot. Not too much. A lot. ...I'm keeping that. I'm writing it to Nadir. With two lines."
+										]
+									]
+								],
+								[
+									"Hit the table, once, and laugh",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Ha! See! It's fun! It's very fun! Do it again!"
+										],
+										[
+											"n",
+											"You both do it again. Someone at the next table moves away. Mara doesn't notice."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-talk-4",
+					"title": "Gerald",
+					"steps": [
+						[
+							"n",
+							"There's a sandbag on the beach gym with a face drawn on it."
+						],
+						[
+							"s",
+							"bright",
+							"That's Gerald. I hit him. He doesn't mind. He's very forgiving."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask if Gerald has a surname",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Gerald the First. The Second went to the tide. There's a Third, he's a bear. Long story. Good family."
+										]
+									]
+								],
+								[
+									"Shake Gerald's hand",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"You shook his hand! Nobody shakes his hand! ...Okay. You're allowed back. Gerald likes you. I like— Gerald likes you."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "mara-strangers-goodnight-1",
+					"title": "Bye",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Bye! Go! Sleep! Eat breakfast! Four sugars, I'll check!"
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-goodnight-2",
+					"title": "Wave",
+					"steps": [
+						[
+							"n",
+							"She waves with her whole arm until you're out of sight, then a bit after, just in case."
+						]
+					]
+				},
+				{
+					"id": "mara-strangers-goodnight-3",
+					"title": "Tomorrow",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Tomorrow again? Good. I'll be there first. I'm always first. It's a rule I made just now."
+						]
+					]
+				}
+			]
+		},
+		"dating": {
+			"greet": [
+				{
+					"id": "mara-dating-greet-1",
+					"title": "Stops dead",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Hi! I was going to say something really good and— "
+						],
+						[
+							"n",
+							"She stops dead. She goes red."
+						],
+						[
+							"s",
+							"flustered",
+							"...Hi."
+						]
+					]
+				},
+				{
+					"id": "mara-dating-greet-2",
+					"title": "Asks first",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Can I hug you? I'm asking first. I always ask first. ...Okay, coming in."
+						]
+					]
+				},
+				{
+					"id": "mara-dating-greet-3",
+					"title": "Loud again",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"You're here! I'm so loud today! I've been loud since breakfast! It's your fault!"
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "mara-dating-talk-1",
+					"title": "The letter",
+					"steps": [
+						[
+							"n",
+							"Mara is writing to Nadir. She covers the page with her whole arm when you sit down."
+						],
+						[
+							"s",
+							"flustered",
+							"Don't look! It's private! It's about... the weather."
+						],
+						[
+							"y",
+							"The weather has a lot of underlines."
+						],
+						[
+							"s",
+							"flustered",
+							"The weather's very important this week!"
+						],
+						[
+							"c",
+							[
+								[
+									"Promise not to look, and mean it",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"...Thank you. One day I'll show you. When he's written back. When I know what he thinks."
+										],
+										[
+											"n",
+											"She folds it very carefully, which she never does."
+										]
+									]
+								],
+								[
+									"Tell her she can write him something about you, if she likes",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"I already did! Three pages! Two lines under every one of them!"
+										],
+										[
+											"s",
+											"flustered",
+											"...That was supposed to stay a secret. I'm bad at secrets. You knew that."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-dating-talk-2",
+					"title": "Gentle on purpose",
+					"steps": [
+						[
+							"n",
+							"She takes your hand to look at a scrape on your knuckle. She holds it the way you'd hold something made of paper."
+						],
+						[
+							"s",
+							"neutral",
+							"I'm being careful. I'm being careful on purpose. It's hard. My hands want to do everything fast."
+						],
+						[
+							"c",
+							[
+								[
+									"Let her take her time",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"...Okay. This is nice. This is slow and nice. Don't tell Gerald."
+										]
+									]
+								],
+								[
+									"'You don't have to be careful with me'",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"I want to be. That's the thing. I want to be, with you. It's new."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-dating-talk-3",
+					"title": "Sunset race",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Race you to the end of the pier! Loser buys pudding!"
+						],
+						[
+							"n",
+							"She's halfway there before she finishes the sentence. Then she stops, turns round, and waits for you."
+						],
+						[
+							"c",
+							[
+								[
+									"Run and catch up",
+									0,
+									[
+										[
+											"n",
+											"You reach her out of breath. She's not out of breath at all."
+										],
+										[
+											"s",
+											"neutral",
+											"I stopped because I wanted to watch you run. That's not a sports thing. That's a me thing."
+										]
+									]
+								],
+								[
+									"Walk to her, slowly, on purpose",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"That's cheating! That's... You're making me stand here and look at you coming. That's the worst kind of cheating."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-dating-talk-4",
+					"title": "The pie ribbon",
+					"steps": [
+						[
+							"n",
+							"She pulls a crumpled ribbon out of her pocket: FIRST PRIZE, PIE-EATING, DIMWICK."
+						],
+						[
+							"s",
+							"bright",
+							"I want you to have it. It's my best thing. Well. My best thing I can carry."
+						],
+						[
+							"c",
+							[
+								[
+									"Pin it on your shirt, right now",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Ha! Wear it to breakfast! Everyone will know! ...Know what? Nothing. That you eat pie."
+										]
+									]
+								],
+								[
+									"'What's your best thing you can't carry?'",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"...Nadir. And... no. I'm not saying. It's sitting right there and it's asking me questions."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "mara-dating-goodnight-1",
+					"title": "Kiss",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Can I... yes? Yes."
+						],
+						[
+							"n",
+							"She kisses you fast, then stands very still, surprised at herself."
+						]
+					]
+				},
+				{
+					"id": "mara-dating-goodnight-2",
+					"title": "Red",
+					"steps": [
+						[
+							"s",
+							"flustered",
+							"Goodnight! I'm going! I'm red! It's the sunset! It's not even sunset!"
+						]
+					]
+				},
+				{
+					"id": "mara-dating-goodnight-3",
+					"title": "Gerald knows",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"I'm telling Gerald everything tonight. He's a good listener. Not as good as you. Don't tell him."
+						]
+					]
+				}
+			]
+		},
+		"lovers": {
+			"greet": [
+				{
+					"id": "mara-lovers-greet-1",
+					"title": "All her weight",
+					"steps": [
+						[
+							"n",
+							"She walks up and leans on you, all her weight, like you're a wall she trusts."
+						],
+						[
+							"s",
+							"dozing",
+							"Hi. Stay there."
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-greet-2",
+					"title": "Slow",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I didn't run here. I walked. On purpose. I wanted it to take longer, so I'd be thinking about you longer."
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-greet-3",
+					"title": "Four sugars",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"I made your tea! Four sugars! ...Wait. That's mine. Yours is the other one. I'm happy, I'm not paying attention."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "mara-lovers-talk-1",
+					"title": "Asleep anywhere",
+					"steps": [
+						[
+							"n",
+							"Crew breakfast. Mara, who has never once sat still at breakfast, is asleep on your shoulder before the toast arrives."
+						],
+						[
+							"n",
+							"Across the table, someone opens their mouth."
+						],
+						[
+							"c",
+							[
+								[
+									"Raise one finger: not now",
+									0,
+									[
+										[
+											"n",
+											"Whoever it was closes their mouth. The whole table eats very quietly for her."
+										],
+										[
+											"s",
+											"dozing",
+											"...Mm. Toast. Don't move."
+										]
+									]
+								],
+								[
+									"Let her sleep and eat one-handed",
+									0,
+									[
+										[
+											"n",
+											"You manage a whole breakfast with one hand. She wakes up when it's gone."
+										],
+										[
+											"s",
+											"flustered",
+											"I slept at breakfast. In front of everyone. ...Was it nice? It felt nice."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-talk-2",
+					"title": "What she tells Nadir",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Nadir wrote back."
+						],
+						[
+							"n",
+							"She hands you the letter. One line, two underlines: 'GOOD. BE GENTLE WITH THEM.'"
+						],
+						[
+							"s",
+							"flustered",
+							"He doesn't even know you! He just knows me! ...He means be gentle with you. Because I'm me."
+						],
+						[
+							"c",
+							[
+								[
+									"'You are gentle'",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"Only with you. Everyone else gets Gerald. ...I'm writing that back to him. With two lines."
+										]
+									]
+								],
+								[
+									"Write a line to Nadir yourself, at the bottom",
+									0,
+									[
+										[
+											"n",
+											"She reads what you wrote. Her mouth goes very small."
+										],
+										[
+											"s",
+											"flustered",
+											"You underlined it twice. You learned the family thing. That's... you're in the family now. That's how underlining works."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-talk-3",
+					"title": "Slow evening",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"We're not doing anything tonight. Nothing. No running, no pudding, no Gerald."
+						],
+						[
+							"s",
+							"bright",
+							"I've never done nothing on purpose! It's terrifying! Sit with me!"
+						],
+						[
+							"c",
+							[
+								[
+									"Sit with her and do nothing, properly",
+									0,
+									[
+										[
+											"n",
+											"For a long time it's just the sea and her breathing, slowing down to match yours."
+										],
+										[
+											"s",
+											"dozing",
+											"...New record. Don't tell anyone. Don't tell me."
+										]
+									]
+								],
+								[
+									"Do nothing, but hold her hand while you do it",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"That's something. That counts as something. ...Keep doing it. I'll allow one something."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-talk-4",
+					"title": "How soft",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Nadir's coming to Halcyon next month. To meet you."
+						],
+						[
+							"s",
+							"flustered",
+							"He's going to see. How I am with you. All soft. He's going to laugh. He's never seen me soft."
+						],
+						[
+							"c",
+							[
+								[
+									"'Then we'll show him all of it'",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"All of it! Ha! He'll fall off his chair! ...Yes. All right. All of it."
+										]
+									]
+								],
+								[
+									"Promise to be the loud one when he's here",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"You'd do that? Be loud? For me? ...You'd be terrible at it. I love that. I mean— I love that."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "mara-lovers-goodnight-1",
+					"title": "Ages",
+					"steps": [
+						[
+							"s",
+							"dozing",
+							"Goodnight. I'm not moving for ages. Don't let me. Don't let me move."
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-goodnight-2",
+					"title": "Lean",
+					"steps": [
+						[
+							"n",
+							"She leans on you all the way back to the door, and a little while at the door, and a little while after."
+						]
+					]
+				},
+				{
+					"id": "mara-lovers-goodnight-3",
+					"title": "Tomorrow, slower",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"See you tomorrow. Let's do it slower. All of it. I've got time now. I didn't used to."
+						]
+					]
+				}
+			]
+		}
+	},
+	"delia": {
+		"strangers": {
+			"greet": [
+				{
+					"id": "delia-strangers-greet-1",
+					"title": "Good evening",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Good evening, {name}. You're four minutes early. That's not a complaint. I noticed, that's all. I notice everything, it's a fault."
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-greet-2",
+					"title": "The fork",
+					"steps": [
+						[
+							"n",
+							"She's sitting on the sea wall with a small brass fork. She taps it on her knee, holds it to her ear, and only then looks up."
+						],
+						[
+							"s",
+							"bright",
+							"Sorry. The ship's hum. I check it at this hour. It's fine. It's always fine."
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-greet-3",
+					"title": "Off duty",
+					"steps": [
+						[
+							"s",
+							"flustered",
+							"Oh, hello. I was about to check the chimes in the dock garden again. I've checked them twice. ...I'll sit down instead. That's what people on holiday do, isn't it? Sit."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "delia-strangers-talk-1",
+					"title": "The list",
+					"steps": [
+						[
+							"n",
+							"A folded paper sticks out of Delia's jacket pocket. It's very creased, and the creases are very neat."
+						],
+						[
+							"s",
+							"neutral",
+							"The apprentices wrote it. Fourteen pages. It says 'rest' on every one, both sides."
+						],
+						[
+							"y",
+							"Have you done any of it?"
+						],
+						[
+							"s",
+							"flustered",
+							"I've done page one. I think. It's hard to tell when you've rested. Nothing rings."
+						],
+						[
+							"c",
+							[
+								[
+									"Suggest she does page two with you, right now",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Right now. ...Very well. Page two says 'rest'. I'll need you to tell me if I'm doing it wrong."
+										],
+										[
+											"n",
+											"You sit with her on the sea wall. After a while her shoulders come down about an inch."
+										]
+									]
+								],
+								[
+									"Ask what the apprentices are like",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Loud. Clever. Terrible at tuning, wonderful at everything else. They wrote 'Delia' on page fourteen and drew a hat on it."
+										],
+										[
+											"s",
+											"neutral",
+											"I miss them. I'm not supposed to say that on holiday."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-talk-2",
+					"title": "Low E",
+					"steps": [
+						[
+							"y",
+							"What's the hardest fork to keep in tune?"
+						],
+						[
+							"s",
+							"neutral",
+							"The low E. It gets tired on Tuesdays. Nobody knows why."
+						],
+						[
+							"s",
+							"neutral",
+							"My father wrote LET IT BE TIRED in the hall log, in pen. Under it I wrote FIX IT. Same page."
+						],
+						[
+							"s",
+							"flustered",
+							"...I don't usually tell people that. It's a very small story."
+						],
+						[
+							"c",
+							[
+								[
+									"'Who was right?'",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"Both, I think. That's the irritating part. It rings better on Wednesdays because it rested."
+										]
+									]
+								],
+								[
+									"Say nothing. Let her keep it",
+									0,
+									[
+										[
+											"n",
+											"She looks at the sea for a while, then at you."
+										],
+										[
+											"s",
+											"neutral",
+											"Thank you. You're a good listener. That's rarer than perfect pitch."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-talk-3",
+					"title": "Nine forks",
+					"steps": [
+						[
+							"n",
+							"There's a velvet case on the bench beside her. Inside, nine tuning forks sit in nine little beds."
+						],
+						[
+							"s",
+							"flustered",
+							"Just in case. Of what, I couldn't tell you. A resort with no music in it, perhaps."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask her to show you one",
+									0,
+									[
+										[
+											"n",
+											"She strikes one on her knee and holds it near your ear. A clean, small note, then nothing but the sea."
+										],
+										[
+											"s",
+											"bright",
+											"That's an A. It doesn't do much. It's very honest, though."
+										]
+									]
+								],
+								[
+									"Tell her the case is safe with you for an hour",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"An hour. ...You'd keep it shut? Not strike them? Not even the A?"
+										],
+										[
+											"s",
+											"flustered",
+											"I'll be thinking about them the whole time. I'll try to think about something else. You, possibly."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-talk-4",
+					"title": "Good morning to the sea",
+					"steps": [
+						[
+							"n",
+							"Early. The beach is empty except for Delia, standing at the edge of the water with her hands behind her back."
+						],
+						[
+							"s",
+							"neutral",
+							"Good morning."
+						],
+						[
+							"y",
+							"To me, or to the sea?"
+						],
+						[
+							"s",
+							"flustered",
+							"The sea. I say it every day. It seems rude not to, it's been up all night."
+						],
+						[
+							"c",
+							[
+								[
+									"Say good morning to the sea too",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"There. Now it's had two. It's going to be insufferable."
+										]
+									]
+								],
+								[
+									"Ask if the sea ever answers",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Every seventh wave. Slightly sharp. I've decided that's a yes."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "delia-strangers-goodnight-1",
+					"title": "Strike, listen",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Goodnight, {name}. Strike, listen, let it ring. ...Sorry. It's what we say at the end of a round. It means it went well."
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-goodnight-2",
+					"title": "Twice",
+					"steps": [
+						[
+							"n",
+							"She walks you to the end of the boardwalk, says goodnight, then comes back two steps to say it again, properly."
+						]
+					]
+				},
+				{
+					"id": "delia-strangers-goodnight-3",
+					"title": "The kettle",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"The kettle in my room sings in B flat. If you hear it from the wall, that's me. Goodnight."
+						]
+					]
+				}
+			]
+		},
+		"dating": {
+			"greet": [
+				{
+					"id": "delia-dating-greet-1",
+					"title": "A sound",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"You're awake! Good. Don't speak. Come to the dock garden, there's a sound I want you to hear before the sun takes it."
+						]
+					]
+				},
+				{
+					"id": "delia-dating-greet-2",
+					"title": "Bread first",
+					"steps": [
+						[
+							"n",
+							"She hands you warm bread wrapped in a napkin before she says a word."
+						],
+						[
+							"s",
+							"neutral",
+							"Eat first. Then hello. That's the order."
+						]
+					]
+				},
+				{
+					"id": "delia-dating-greet-3",
+					"title": "Practised",
+					"steps": [
+						[
+							"s",
+							"flustered",
+							"Hello. I practised that. It was better in the room. It had more notes."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "delia-dating-talk-1",
+					"title": "Off key",
+					"steps": [
+						[
+							"n",
+							"You hum something on the walk to the fountain court. You hum it badly. On purpose."
+						],
+						[
+							"s",
+							"neutral",
+							"That's a quarter-tone flat."
+						],
+						[
+							"y",
+							"I know."
+						],
+						[
+							"s",
+							"flustered",
+							"You know. You're doing it on purpose. You're doing it so I'll..."
+						],
+						[
+							"n",
+							"She's smiling. She's trying very hard not to, and failing in tune."
+						],
+						[
+							"c",
+							[
+								[
+									"Hum it flatter",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Stop it! I'll start fixing it out loud and then everyone will know I like you."
+										]
+									]
+								],
+								[
+									"Let her hum it right, and join her",
+									0,
+									[
+										[
+											"n",
+											"She gives you the note under her breath. You match it. For a moment the two of you are exactly the same pitch."
+										],
+										[
+											"s",
+											"dozing",
+											"...There. That's the one."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-dating-talk-2",
+					"title": "Dawn shift",
+					"steps": [
+						[
+							"n",
+							"Five in the morning. She knocks once, very quietly, and when you open the door she's holding two cups."
+						],
+						[
+							"s",
+							"neutral",
+							"I'm sorry. I know it's early. The chimes in the dock garden only play like this when the wind turns, and it's turning."
+						],
+						[
+							"c",
+							[
+								[
+									"Go with her, still in your sleep clothes",
+									0,
+									[
+										[
+											"n",
+											"You stand among the pots and chimes while the wind comes round. She doesn't look at the chimes. She watches you hear them."
+										],
+										[
+											"s",
+											"flustered",
+											"I wanted to see your face. For the sound. That's all. For the sound."
+										]
+									]
+								],
+								[
+									"Ask if she ever sleeps",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"On Tuesdays. Like the low E."
+										],
+										[
+											"s",
+											"flustered",
+											"That was a joke. I made a joke at five in the morning. You're a bad influence."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-dating-talk-3",
+					"title": "Her father's fork",
+					"steps": [
+						[
+							"n",
+							"She has a fork on a chain round her neck. You've never seen her take it off."
+						],
+						[
+							"s",
+							"neutral",
+							"It was my father's. He tuned the sphere with it, every morning, for twenty years."
+						],
+						[
+							"s",
+							"dozing",
+							"I used to think I'd give it to someone one day. An apprentice. Someone who'd keep the hall."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask her to tune something with it, for you",
+									0,
+									[
+										[
+											"n",
+											"She strikes it on the bench and holds it to the rail of the boardwalk. The rail hums. So does she."
+										],
+										[
+											"s",
+											"neutral",
+											"He'd have liked you. He liked people who asked."
+										]
+									]
+								],
+								[
+									"Just hold her hand for a while",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"...You don't have to say anything. You're very good at not having to say anything."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-dating-talk-4",
+					"title": "The apprentices know",
+					"steps": [
+						[
+							"n",
+							"A letter from Sonnet. She reads it, folds it, unfolds it, reads it again."
+						],
+						[
+							"s",
+							"flustered",
+							"They know. The apprentices. I didn't tell them. I wrote that I'd been for a walk, and they've written back fourteen questions about who with."
+						],
+						[
+							"c",
+							[
+								[
+									"Offer to write a reply together",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Together. Very well. 'Dear apprentices. Yes.' ...That's all. They'll know what it means."
+										]
+									]
+								],
+								[
+									"'What will you tell them?'",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"That the hall is in good hands, and so am I. ...No. I'll tell them the weather. They'll guess."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "delia-dating-goodnight-1",
+					"title": "Not counting",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Goodnight. I'm not going to count how long it is until tomorrow. I'm going to try very hard not to."
+						]
+					]
+				},
+				{
+					"id": "delia-dating-goodnight-2",
+					"title": "The note",
+					"steps": [
+						[
+							"n",
+							"She hums one note as you go, low and steady, and keeps it going until you're out of hearing."
+						]
+					]
+				},
+				{
+					"id": "delia-dating-goodnight-3",
+					"title": "Checked twice",
+					"steps": [
+						[
+							"s",
+							"flustered",
+							"Goodnight. ...Goodnight. Sorry. I check things twice. You're a thing I check."
+						]
+					]
+				}
+			]
+		},
+		"lovers": {
+			"greet": [
+				{
+					"id": "delia-lovers-greet-1",
+					"title": "The right pitch",
+					"steps": [
+						[
+							"s",
+							"dozing",
+							"There you are. I knew it was you on the stairs. You walk in a nice key."
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-greet-2",
+					"title": "Late",
+					"steps": [
+						[
+							"n",
+							"Delia arrives at the fountain court eleven minutes late, which has never happened in her life. She doesn't explain. She doesn't need to."
+						],
+						[
+							"s",
+							"neutral",
+							"Good evening. ...Don't."
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-greet-3",
+					"title": "Your cup",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I made your tea before you got here. It's the right temperature now. I worked it out. I've been working a lot of things out."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "delia-lovers-talk-1",
+					"title": "Finishing sentences",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Matilda said I finish your sentences now."
+						],
+						[
+							"y",
+							"You don't—"
+						],
+						[
+							"s",
+							"bright",
+							"—finish your sentences. I know. I just did it."
+						],
+						[
+							"s",
+							"flustered",
+							"In the right pitch, too. It's appalling. I'm a professional."
+						],
+						[
+							"c",
+							[
+								[
+									"Start one and let her finish it",
+									0,
+									[
+										[
+											"y",
+											"The best part of the day is..."
+										],
+										[
+											"s",
+											"dozing",
+											"...the hour before anyone else is up. Yes. With you in it."
+										]
+									]
+								],
+								[
+									"Finish one of hers",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Strike, listen..."
+										],
+										[
+											"y",
+											"Let it ring."
+										],
+										[
+											"s",
+											"flustered",
+											"That's mine. You can't have that. ...You can have that."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-talk-2",
+					"title": "The apprentices guess",
+					"steps": [
+						[
+							"n",
+							"Breakfast with the crew. Someone mentions that the warden-conductor of Sonnet was seen leaving the dock garden at an unwarden-like hour."
+						],
+						[
+							"s",
+							"neutral",
+							"I was checking the chimes."
+						],
+						[
+							"n",
+							"Her ears have gone the colour of her jacket's lining."
+						],
+						[
+							"c",
+							[
+								[
+									"Back her up: the chimes needed checking",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"They did. They were very out. It took... a while."
+										],
+										[
+											"n",
+											"Nobody believes her. Everybody is very kind about it."
+										]
+									]
+								],
+								[
+									"Change the subject to the kettle in B flat",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Yes. The kettle. Which sings. In B flat. Which I'll explain at length now, to everyone, for as long as it takes."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-talk-3",
+					"title": "Let it be tired",
+					"steps": [
+						[
+							"s",
+							"dozing",
+							"I'm tired today. Properly tired."
+						],
+						[
+							"s",
+							"neutral",
+							"I was going to fix it. I had a plan with three parts."
+						],
+						[
+							"c",
+							[
+								[
+									"'Let it be tired'",
+									0,
+									[
+										[
+											"n",
+											"She goes very still. Then she laughs, quietly, into your shoulder."
+										],
+										[
+											"s",
+											"dozing",
+											"That's his line. ...All right. I'll let it."
+										]
+									]
+								],
+								[
+									"Bring her bread and the blanket and say nothing",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Bread first. Then everything else. You learned the order."
+										],
+										[
+											"n",
+											"She falls asleep before the second slice."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-talk-4",
+					"title": "Two hundred forks",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"When we go back, I'll have two hundred forks to tune and a sphere that hums if I'm away too long."
+						],
+						[
+							"s",
+							"flustered",
+							"I'd like you to hear it. The hall at dawn. It's the most beautiful sound I know. It's the second most beautiful."
+						],
+						[
+							"c",
+							[
+								[
+									"'What's the first?'",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"Don't make me say it. It's you saying my name when you're half asleep. There. I said it. Strike me off the register."
+										]
+									]
+								],
+								[
+									"Promise you'll come and hear it",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"I'll keep the low E tired for you. So it rings best when you arrive."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "delia-lovers-goodnight-1",
+					"title": "Not once",
+					"steps": [
+						[
+							"s",
+							"dozing",
+							"Goodnight. I didn't check the time once tonight. Not once."
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-goodnight-2",
+					"title": "Low",
+					"steps": [
+						[
+							"n",
+							"She says goodnight in the low voice she uses only after dark, then hums the rest of it."
+						]
+					]
+				},
+				{
+					"id": "delia-lovers-goodnight-3",
+					"title": "Fork on the sill",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I'll leave the little fork on the sill. If you wake up and it's too quiet, strike it. I'll hear."
+						]
+					]
+				}
+			]
+		}
+	},
+	"clem": {
+		"strangers": {
+			"greet": [
+				{
+					"id": "clem-strangers-greet-1",
+					"title": "What'll it be",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Evening, {name}! What'll it be? Don't tell me. I already know. I'm right, aren't I? I'm always right. Mostly."
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-greet-2",
+					"title": "The board",
+					"steps": [
+						[
+							"n",
+							"Clem's chalking the specials board at the beach bar. She sees you, finishes the line, and adds a small tick next to it."
+						],
+						[
+							"s",
+							"neutral",
+							"Don't ask what the tick means. It's a good tick."
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-greet-3",
+					"title": "Off guard",
+					"steps": [
+						[
+							"s",
+							"flustered",
+							"Oh! You. Hi. I didn't see you come in, and I see everyone come in. That's twice now. Stop it."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "clem-strangers-talk-1",
+					"title": "Reading people",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Want to know what I know about you? Just from how you sat down?"
+						],
+						[
+							"y",
+							"Go on."
+						],
+						[
+							"s",
+							"neutral",
+							"Left-handed, but you hide it. You check the door when you come in. And you tip the band."
+						],
+						[
+							"s",
+							"flustered",
+							"...That last one isn't a read. I just saw you. Twice."
+						],
+						[
+							"c",
+							[
+								[
+									"Read her back",
+									0,
+									[
+										[
+											"y",
+											"You wipe the same spot when you're thinking. You're doing it now."
+										],
+										[
+											"n",
+											"She stops wiping. She looks at the cloth like it betrayed her."
+										],
+										[
+											"s",
+											"flustered",
+											"That's not fair. That's my job."
+										]
+									]
+								],
+								[
+									"'What does the tipping say about me?'",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"That you're nice to people who aren't the show. ...Which is everyone worth knowing, really."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-talk-2",
+					"title": "The forecaster",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Did I ever tell you the one about the forecaster who walks into a bar?"
+						],
+						[
+							"y",
+							"You've told me the start four times."
+						],
+						[
+							"s",
+							"neutral",
+							"And I'll tell you the start a fifth. The end's not for strangers."
+						],
+						[
+							"c",
+							[
+								[
+									"Bet her a drink you'll hear the end by Friday",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Ooh, a wager. Accepted. Barkeep's tax applies, I drink half the prize."
+										]
+									]
+								],
+								[
+									"Tell her a terrible joke of your own",
+									0,
+									[
+										[
+											"n",
+											"It's terrible. She doesn't laugh. Then she does, suddenly, from somewhere she didn't plan."
+										],
+										[
+											"s",
+											"flustered",
+											"That's not funny. Why am I laughing. Write that down nowhere."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-talk-3",
+					"title": "Ships' names",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Name a ship. Any ship that's docked at Halcyon this week."
+						],
+						[
+							"y",
+							"The grey one with the red stripe."
+						],
+						[
+							"s",
+							"bright",
+							"The Patient Mabel. Out of Dimwick, three crew, captain takes his tea with lemon. I remember every ship. It's a habit from... before."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask about before",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Before was a job. It's done. I'll tell you one day, maybe. When it's a story and not a habit."
+										],
+										[
+											"s",
+											"flustered",
+											"That was very serious of me. Forget it. Have a peanut."
+										]
+									]
+								],
+								[
+									"Ask what she'd call her own ship",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Easy. 'Last Orders'. ...No, too sad. 'One More'. Better. A ship that always comes back."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-talk-4",
+					"title": "The pin",
+					"steps": [
+						[
+							"n",
+							"There's a little silver sun pin in a dish behind the bar, among the bottle caps and the lost-property socks."
+						],
+						[
+							"s",
+							"neutral",
+							"Don't. That's from an old job. I don't wear it now."
+						],
+						[
+							"c",
+							[
+								[
+									"Leave it, and ask about the socks instead",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"The socks! Eleven socks, no pairs. I think someone's collecting them. I think it's the sea."
+										],
+										[
+											"n",
+											"She glances at the pin once more, then not again."
+										]
+									]
+								],
+								[
+									"'It suits the bar better than a dish'",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"...Maybe. Maybe one day. When the bar's mine. Little sign, little pin. Nobody forecasting anything."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "clem-strangers-goodnight-1",
+					"title": "A mark",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Off you go! I'm giving you a mark on the board. Don't look at it till tomorrow. It's a seven. It's an eight."
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-goodnight-2",
+					"title": "Last orders",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Last orders, {name}. That means you. Go and sleep. I'll know if you don't, I always know."
+						]
+					]
+				},
+				{
+					"id": "clem-strangers-goodnight-3",
+					"title": "Glass",
+					"steps": [
+						[
+							"n",
+							"She raises a clean glass at you as you go, like a toast with nothing in it, and turns away before you can see her face."
+						]
+					]
+				}
+			]
+		},
+		"dating": {
+			"greet": [
+				{
+					"id": "clem-dating-greet-1",
+					"title": "Read the board",
+					"steps": [
+						[
+							"n",
+							"Tonight's specials board. The first letters of each line, read downwards, spell something. She stands in front of it so you can't check."
+						],
+						[
+							"s",
+							"flustered",
+							"Don't. It's just the specials. It's just soup."
+						]
+					]
+				},
+				{
+					"id": "clem-dating-greet-2",
+					"title": "Harder",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Look who it is! My worst customer! My favourite worst customer! I'm being very loud, aren't I."
+						]
+					]
+				},
+				{
+					"id": "clem-dating-greet-3",
+					"title": "Early",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"You're early. Same thing, said early. ...That's an old line. It means I'm glad."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "clem-dating-talk-1",
+					"title": "One plain thing",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Right. New game. I say one true thing with no joke on it. Then you do. Then we never speak of it again."
+						],
+						[
+							"y",
+							"You first."
+						],
+						[
+							"s",
+							"flustered",
+							"I... I like it when you..."
+						],
+						[
+							"s",
+							"flustered",
+							"I've got a terrible joke about forecasters, actually, it's—"
+						],
+						[
+							"c",
+							[
+								[
+									"Wait. Don't let her off",
+									0,
+									[
+										[
+											"n",
+											"She looks at the bar top. She looks at you."
+										],
+										[
+											"s",
+											"neutral",
+											"I like it when you laugh before I've finished. Like you trust the end will be good."
+										],
+										[
+											"s",
+											"flustered",
+											"There. That's my one. Don't you dare score it."
+										]
+									]
+								],
+								[
+									"Let her tell the joke this time",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"A forecaster walks into a bar, and the barkeep says..."
+										],
+										[
+											"n",
+											"She stops. She grins."
+										],
+										[
+											"s",
+											"neutral",
+											"No. You'll get the end when I'm brave. Soon, maybe."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-dating-talk-2",
+					"title": "Behind the bar",
+					"steps": [
+						[
+							"n",
+							"A busy night at the terrace bar. She squeezes past you behind the counter with a tray, and her hand rests on your back for a second as she goes."
+						],
+						[
+							"n",
+							"Then she squeezes past again. With no tray."
+						],
+						[
+							"c",
+							[
+								[
+									"Squeeze past her the next time",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"Hey! That's my move! You can't use a barkeep's move on a barkeep!"
+										],
+										[
+											"n",
+											"She does it a third time. Nobody needs anything from that end of the bar."
+										]
+									]
+								],
+								[
+									"Ask if the bar's too narrow",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Too narrow? It's exactly as narrow as it needs to be. I measured. ...Tonight."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-dating-talk-3",
+					"title": "Off the clock",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Can I tell you something about the old job? Just one thing."
+						],
+						[
+							"s",
+							"dozing",
+							"I was good at it because I never stopped watching. Every room, every face. I'd go to sleep still counting the exits."
+						],
+						[
+							"s",
+							"flustered",
+							"I haven't counted the exits in here once tonight. I only noticed just now."
+						],
+						[
+							"c",
+							[
+								[
+									"'Good. I'll count them for you'",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"You'd miss one. There's a hatch behind the ice. ...See, I counted. Ugh. Never mind. Stay anyway."
+										]
+									]
+								],
+								[
+									"Take her hand on the bar top, in front of everyone",
+									0,
+									[
+										[
+											"n",
+											"She looks at your hand. Then at the room. Then back at you."
+										],
+										[
+											"s",
+											"neutral",
+											"That's... a very plain thing to do. Yes. All right. Keep it there."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-dating-talk-4",
+					"title": "Scorecard",
+					"steps": [
+						[
+							"n",
+							"After closing, she hands you the chalk."
+						],
+						[
+							"s",
+							"bright",
+							"Your turn to score me. Go on. Honest marks. I can take it."
+						],
+						[
+							"c",
+							[
+								[
+									"Write a ten",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"That's not honest, that's flattery."
+										],
+										[
+											"y",
+											"It's honest."
+										],
+										[
+											"s",
+											"dozing",
+											"...Oh. Then it's going on the wall. I'm never wiping it."
+										]
+									]
+								],
+								[
+									"Draw a small heart instead of a number",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"That's not a score! That's not on the scale! ...I'll allow it. Once. Every night."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "clem-dating-goodnight-1",
+					"title": "No joke",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Goodnight. There. I said it with no joke on it. Go, quick, before I add one."
+						]
+					]
+				},
+				{
+					"id": "clem-dating-goodnight-2",
+					"title": "Chalk",
+					"steps": [
+						[
+							"n",
+							"She chalks the first letter of your name on the back of your hand as you leave, then pretends she was testing the chalk."
+						]
+					]
+				},
+				{
+					"id": "clem-dating-goodnight-3",
+					"title": "Tomorrow's specials",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Read tomorrow's specials board downwards. Don't read it out loud. Just read it."
+						]
+					]
+				}
+			]
+		},
+		"lovers": {
+			"greet": [
+				{
+					"id": "clem-lovers-greet-1",
+					"title": "Into your shoulder",
+					"steps": [
+						[
+							"n",
+							"She doesn't say hello. She walks into you, laughs into your shoulder, and only then looks up."
+						],
+						[
+							"s",
+							"bright",
+							"Hi. That was hello."
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-greet-2",
+					"title": "Plain board",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"The board just says what it says now. Soup. Fish. Cider. No secrets. ...Well. One small one, at the bottom."
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-greet-3",
+					"title": "Usual",
+					"steps": [
+						[
+							"s",
+							"dozing",
+							"Your usual's poured. I've stopped asking. You've stopped ordering. It's very efficient. It's very nice."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "clem-lovers-talk-1",
+					"title": "The end of the joke",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"A forecaster walks into a bar. The barkeep says, 'What'll it be?'"
+						],
+						[
+							"s",
+							"neutral",
+							"And the forecaster says, 'Hard to say.'"
+						],
+						[
+							"n",
+							"She waits. It isn't very good. She knows it isn't very good."
+						],
+						[
+							"s",
+							"flustered",
+							"That's it. That's the whole thing. I've been saving it for a year for that."
+						],
+						[
+							"c",
+							[
+								[
+									"Laugh anyway, properly",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"You're laughing! It's not funny! ...You're laughing because I told you. That's worse. That's much worse. Come here."
+										]
+									]
+								],
+								[
+									"'Worth the wait'",
+									0,
+									[
+										[
+											"s",
+											"dozing",
+											"Liar. Lovely liar. I'm scoring you a ten for that."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-talk-2",
+					"title": "She stopped performing",
+					"steps": [
+						[
+							"n",
+							"A regular at the terrace bar leans over and asks Clem what's happened to her, she's gone all quiet lately."
+						],
+						[
+							"s",
+							"bright",
+							"Quiet! Me! I'll have you know I'm as loud as ever, I'm—"
+						],
+						[
+							"n",
+							"She glances at you. She stops."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask the regular what he'd like to drink, to save her",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Thank you. ...He's right. I am quieter. I don't have to fill the room when the room's got you in it."
+										]
+									]
+								],
+								[
+									"Let her answer him herself",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Nothing's happened. I'm just happy. It looks quiet from out there. It isn't, in here."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-talk-3",
+					"title": "The little sign",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I've been drawing the little sign. For the bar. My bar, one day."
+						],
+						[
+							"n",
+							"She slides a napkin over. A small sign, a small door, two stools at the counter."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask why there are only two stools",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"It's a small bar! ...It's a very small bar. The other stools are in the back. These two are for best customers."
+										]
+									]
+								],
+								[
+									"Add a third thing to the drawing: a chalk board",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"With nothing on it but the specials. Yes. No more first letters. ...Maybe one. On Sundays."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-talk-4",
+					"title": "Tens",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"I've counted. Since the first night, I've scored you a ten every single time."
+						],
+						[
+							"s",
+							"flustered",
+							"It's not good for the board. It looks rigged. People are asking."
+						],
+						[
+							"c",
+							[
+								[
+									"'Score me lower, then'",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Can't. I tried. The chalk won't do it. It's a very loyal chalk."
+										]
+									]
+								],
+								[
+									"Take the chalk and score her",
+									0,
+									[
+										[
+											"n",
+											"You write a ten. Then another. She laughs into her sleeve."
+										],
+										[
+											"s",
+											"dozing",
+											"Now it's rigged both ways. Good. Leave it up."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "clem-lovers-goodnight-1",
+					"title": "Nobody listening",
+					"steps": [
+						[
+							"s",
+							"dozing",
+							"Goodnight. I'll say the rest when we're out of the bar. ...Walls listen. I'd know."
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-goodnight-2",
+					"title": "Cider",
+					"steps": [
+						[
+							"n",
+							"She hands you the last of her cider for the walk back and keeps the glass, for later, for no reason she'll say."
+						]
+					]
+				},
+				{
+					"id": "clem-lovers-goodnight-3",
+					"title": "Two stools",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Save me a stool tomorrow. The one on the left. It's ours. I've decided."
+						]
+					]
+				}
+			]
+		}
 	}
 }

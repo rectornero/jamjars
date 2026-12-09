@@ -737,6 +737,297 @@ const CHATS := {
 					"opts": []
 				}
 			}
+		},
+		{
+			"key": "first_loaves",
+			"stage": "dating",
+			"title": "First loaves",
+			"nodes": {
+				"start": {
+					"say": [
+						"Good morning, {you}. Forgive the hour.",
+						"The resort bakery puts its first loaves out before anyone is up. You can hear the crusts crackle as they cool. It's a very small, very good sound.",
+						"I bought two. One is yours. I'm aware that's forward."
+					],
+					"opts": [
+						[
+							"Forward is fine. Where are you?",
+							"where"
+						],
+						[
+							"You remembered I like bread?",
+							"remember"
+						],
+						[
+							"Are you asking me to breakfast, Delia?",
+							"asking"
+						]
+					]
+				},
+				"where": {
+					"say": [
+						"The fountain court. On the warm side of the rim.",
+						"~",
+						"I've saved you the warm side too. That makes two warm sides. I've thought about this more than I'd like to admit."
+					],
+					"opts": [
+						[
+							"On my way.",
+							"come"
+						],
+						[
+							"Admit it anyway.",
+							"admit"
+						]
+					]
+				},
+				"remember": {
+					"say": [
+						"You said so at dinner. Quietly, to nobody. 'Good bread is half a holiday.'",
+						"I heard it. I hear most things. It's a professional hazard and, lately, a personal one."
+					],
+					"opts": [
+						[
+							"What else have you heard?",
+							"heard"
+						],
+						[
+							"Then you're half my holiday.",
+							"half"
+						]
+					]
+				},
+				"asking": {
+					"say": [
+						"...Yes.",
+						"I drafted a longer version with reasons. The reasons were weak. 'Yes' was stronger."
+					],
+					"opts": [
+						[
+							"Then yes back.",
+							"come"
+						]
+					]
+				},
+				"admit": {
+					"say": [
+						"Since the dock. Since you kissed me and I forgot what note the chimes were in.",
+						"I have never forgotten a note. Not once since I was twelve.",
+						"~",
+						"I've decided I don't mind."
+					],
+					"opts": [
+						[
+							"Which note were they in?",
+							"note"
+						],
+						[
+							"Keep the bread warm. I'm coming.",
+							"come"
+						]
+					]
+				},
+				"heard": {
+					"say": [
+						"You hum when you walk downstairs. A falling third. Every time.",
+						"I've started listening for it. I hear the third before I see you, and my hands do something silly with the fork case."
+					],
+					"opts": [
+						[
+							"Silly how?",
+							"silly"
+						]
+					]
+				},
+				"half": {
+					"say": [
+						"Don't.",
+						"~",
+						"That one went straight through me. Like a fork struck on the rim of a glass."
+					],
+					"opts": [
+						[
+							"Sorry. Not sorry.",
+							"come"
+						]
+					]
+				},
+				"note": {
+					"say": [
+						"F. A good, warm F.",
+						"They've been in F all week. I haven't retuned them. I like what they were in when you did that."
+					],
+					"opts": [
+						[
+							"On my way.",
+							"come"
+						]
+					]
+				},
+				"silly": {
+					"say": [
+						"They open the case and close it again. Like a person checking their keys.",
+						"I'm checking that you're real. Apparently with cutlery."
+					],
+					"opts": [
+						[
+							"I'm real. Coming to prove it.",
+							"come"
+						]
+					]
+				},
+				"come": {
+					"say": [
+						{
+							"p": "two_loaves",
+							"c": "Two loaves cooling on the fountain rim, one with a fork laid across it like a bookmark."
+						},
+						"This one has the fork. It's yours.",
+						"Take your time. Not too much of it."
+					],
+					"opts": []
+				}
+			}
+		},
+		{
+			"key": "late_to_the_fountain",
+			"stage": "lovers",
+			"title": "Four minutes late",
+			"nodes": {
+				"start": {
+					"say": [
+						"The apprentices have noticed that I'm late.",
+						"Four minutes, two mornings running. They've started a ledger.",
+						"One of them drew a small heart in the margin. I've decided not to confiscate it."
+					],
+					"opts": [
+						[
+							"Blame me.",
+							"blame"
+						],
+						[
+							"Four minutes isn't late. It's tuning.",
+							"tuning"
+						],
+						[
+							"Let them keep the ledger.",
+							"ledger"
+						]
+					]
+				},
+				"blame": {
+					"say": [
+						"I did.",
+						"~",
+						"I said 'a guest required assistance'. Which is accurate. You required a great deal of assistance staying in bed."
+					],
+					"opts": [
+						[
+							"You were very assisting.",
+							"assist"
+						],
+						[
+							"I'll come and apologise to them myself.",
+							"apologise"
+						]
+					]
+				},
+				"tuning": {
+					"say": [
+						"That's what I told them!",
+						"They didn't believe me either. Rosa's youngest asked what I was tuning. I said 'my mornings'.",
+						"She wrote that down too."
+					],
+					"opts": [
+						[
+							"Your mornings sound good lately.",
+							"mornings"
+						]
+					]
+				},
+				"ledger": {
+					"say": [
+						"I'll have to. They're guessing the cause. Their guesses are very sweet and very wrong.",
+						"One of them thinks I've taken up swimming."
+					],
+					"opts": [
+						[
+							"Have you?",
+							"swim"
+						],
+						[
+							"What's the right answer?",
+							"answer"
+						]
+					]
+				},
+				"assist": {
+					"say": [
+						"Stop. I'm standing in front of forty apprentices with a face like a ripe plum."
+					],
+					"opts": [
+						[
+							"Sorry. Go and conduct.",
+							"end"
+						]
+					]
+				},
+				"apologise": {
+					"say": [
+						"Absolutely not. They'd hum at you. They hum at everything they approve of. You'd never hear the end of it."
+					],
+					"opts": [
+						[
+							"Then I'll take the humming.",
+							"end"
+						]
+					]
+				},
+				"mornings": {
+					"say": [
+						"They do. Lower, slower. Somewhere around a warm F.",
+						"I wake before you and listen to you breathe. It's in D. Don't change it."
+					],
+					"opts": [
+						[
+							"I'll try not to.",
+							"end"
+						]
+					]
+				},
+				"swim": {
+					"say": [
+						"Not in the sea. Only in the warm part of the blanket."
+					],
+					"opts": [
+						[
+							"Come back to it tonight.",
+							"end"
+						]
+					]
+				},
+				"answer": {
+					"say": [
+						"A guest. A particular one, who hums a falling third on the stairs.",
+						"~",
+						"I'm not telling them that. I'm telling you."
+					],
+					"opts": [
+						[
+							"Told, and kept.",
+							"end"
+						]
+					]
+				},
+				"end": {
+					"say": [
+						"Good.",
+						"Rehearsal now. I'll be thinking about the third the whole time and conducting slightly flat.",
+						"Worth it."
+					],
+					"opts": []
+				}
+			}
 		}
 	],
 	"clem": [
@@ -946,6 +1237,289 @@ const CHATS := {
 					"opts": []
 				}
 			}
+		},
+		{
+			"key": "the_specials",
+			"stage": "dating",
+			"title": "Read the first letters",
+			"nodes": {
+				"start": {
+					"say": [
+						"read the specials board",
+						"the FIRST letters",
+						"go on. i'll wait. i'm polishing a glass that's already clean"
+					],
+					"opts": [
+						[
+							"Give me a minute.",
+							"minute"
+						],
+						[
+							"I can't see it from here. Send a photo.",
+							"photo"
+						],
+						[
+							"I already read it.",
+							"already"
+						]
+					]
+				},
+				"minute": {
+					"say": [
+						"~",
+						"...",
+						"you've had a minute. do you see it"
+					],
+					"opts": [
+						[
+							"It spells my name.",
+							"name"
+						],
+						[
+							"It spells nothing. TBSFO.",
+							"tbsfo"
+						]
+					]
+				},
+				"photo": {
+					"say": [
+						{
+							"p": "specials_name",
+							"c": "The specials board. The first letters of each line, read downwards, spell your name."
+						},
+						"don't read it out loud. laura's right there"
+					],
+					"opts": [
+						[
+							"It spells my name.",
+							"name"
+						]
+					]
+				},
+				"already": {
+					"say": [
+						"liar",
+						"~",
+						"...you did, didn't you. you came past at six and didn't say a word",
+						"i watched you read it. you did the smile. the one where you look at your shoes"
+					],
+					"opts": [
+						[
+							"I didn't know what to say.",
+							"name"
+						]
+					]
+				},
+				"tbsfo": {
+					"say": [
+						"oh no",
+						"oh NO. i changed it at five and someone wiped it at half past",
+						"i'm going to find whoever did that and give them a very bad pretzel"
+					],
+					"opts": [
+						[
+							"Change it back. I'll come and read it.",
+							"name"
+						]
+					]
+				},
+				"name": {
+					"say": [
+						"yeah",
+						"it does",
+						"~",
+						"for three years the first letters on that board were reports. who drank with who. i'd write them and feel sick",
+						"now they're you. that's the whole message. no joke at the end"
+					],
+					"opts": [
+						[
+							"No joke at the end?",
+							"nojoke"
+						],
+						[
+							"That's the nicest thing anyone's written about me.",
+							"nicest"
+						],
+						[
+							"Write it again tomorrow.",
+							"again"
+						]
+					]
+				},
+				"nojoke": {
+					"say": [
+						"nope",
+						"~",
+						"it feels like walking out without my coat",
+						"i'm keeping it. i'm going to try more messages without coats"
+					],
+					"opts": [
+						[
+							"I'll keep you warm.",
+							"warm"
+						]
+					]
+				},
+				"nicest": {
+					"say": [
+						"you need better people writing about you",
+						"~",
+						"no. you don't. you've got me now. i'm the better people"
+					],
+					"opts": [
+						[
+							"You are.",
+							"warm"
+						]
+					]
+				},
+				"again": {
+					"say": [
+						"every day? the menu's going to get weird",
+						"there are only so many specials that start with your letters",
+						"i'll invent some"
+					],
+					"opts": [
+						[
+							"Invent them.",
+							"warm"
+						]
+					]
+				},
+				"warm": {
+					"say": [
+						"ugh",
+						"that was a ten. a real one. the first i've ever given",
+						"come by at close. i'll put the chairs up and you can sit on the counter where you're not allowed"
+					],
+					"opts": []
+				}
+			}
+		},
+		{
+			"key": "off_the_record",
+			"stage": "lovers",
+			"title": "No jokes allowed",
+			"nodes": {
+				"start": {
+					"say": [
+						"question. no jokes allowed in the answer",
+						"~",
+						"what do i look like when i'm asleep"
+					],
+					"opts": [
+						[
+							"Like someone who isn't watching the door.",
+							"door"
+						],
+						[
+							"Honestly? You smile.",
+							"smile"
+						],
+						[
+							"Like trouble. Quiet trouble.",
+							"trouble"
+						]
+					]
+				},
+				"door": {
+					"say": [
+						"...",
+						"i used to sleep facing it. every night. three years",
+						"last night i woke up facing you instead and didn't turn round"
+					],
+					"opts": [
+						[
+							"How did that feel?",
+							"felt"
+						],
+						[
+							"I'll keep watch. You keep sleeping.",
+							"watch"
+						]
+					]
+				},
+				"smile": {
+					"say": [
+						"i do NOT",
+						"~",
+						"do i?",
+						"nobody's ever been there to tell me"
+					],
+					"opts": [
+						[
+							"You do. A little lopsided one.",
+							"lopsided"
+						]
+					]
+				},
+				"trouble": {
+					"say": [
+						"that's a joke. you broke the rule",
+						"...a good one though. seven",
+						"seriously. what do i look like"
+					],
+					"opts": [
+						[
+							"Like someone who isn't watching the door.",
+							"door"
+						],
+						[
+							"Honestly? You smile.",
+							"smile"
+						]
+					]
+				},
+				"felt": {
+					"say": [
+						"like taking off a coat i forgot i had on",
+						"the board said 'heavy' this morning and i rubbed it out",
+						"~",
+						"it's lighter. that's all. i didn't know i was allowed lighter"
+					],
+					"opts": [
+						[
+							"You're allowed all of it.",
+							"end"
+						]
+					]
+				},
+				"watch": {
+					"say": [
+						"you'd be terrible at watch. you fell asleep mid sentence. you said 'and then the' and that was it",
+						"best sentence i've heard all year"
+					],
+					"opts": [
+						[
+							"And then the what?",
+							"end"
+						]
+					]
+				},
+				"lopsided": {
+					"say": [
+						{
+							"p": "pillow_chalk",
+							"c": "A pillow with a tiny chalk score on the case: 10."
+						},
+						"i scored your pillow. it's the only fair thing to do"
+					],
+					"opts": [
+						[
+							"Ten?",
+							"end"
+						]
+					]
+				},
+				"end": {
+					"say": [
+						"it's yours. the ten. the board. the pillow",
+						"~",
+						"the whole tab. never settle it"
+					],
+					"opts": []
+				}
+			}
 		}
 	],
 	"mara": [
@@ -1146,6 +1720,286 @@ const CHATS := {
 						"~",
 						"still awake",
 						"ok NOW night"
+					],
+					"opts": []
+				}
+			}
+		},
+		{
+			"key": "sitting_still",
+			"stage": "dating",
+			"title": "SIX MINUTES",
+			"nodes": {
+				"start": {
+					"say": [
+						"ok",
+						"i've been sitting still for SIX MINUTES",
+						"on the beach",
+						"it's your fault"
+					],
+					"opts": [
+						[
+							"How is it my fault?",
+							"fault"
+						],
+						[
+							"Six! A record.",
+							"record"
+						],
+						[
+							"Want company? I can sit still too.",
+							"company"
+						]
+					]
+				},
+				"fault": {
+					"say": [
+						"you said 'you don't have to move all the time'",
+						"and then you kissed me",
+						"and now i keep doing things i don't have to"
+					],
+					"opts": [
+						[
+							"Like what?",
+							"like"
+						],
+						[
+							"Good things?",
+							"good"
+						]
+					]
+				},
+				"record": {
+					"say": [
+						"I KNOW",
+						"seven now",
+						"eight",
+						"ok i stopped counting. that's the trick. you told me"
+					],
+					"opts": [
+						[
+							"What are you looking at?",
+							"look"
+						]
+					]
+				},
+				"company": {
+					"say": [
+						"YES",
+						"wait. sit still WITH you? i'll last two seconds",
+						"~",
+						"come anyway"
+					],
+					"opts": [
+						[
+							"On my way.",
+							"come"
+						]
+					]
+				},
+				"like": {
+					"say": [
+						"writing to nadir without punching the paper",
+						"eating dessert slowly",
+						"thinking about your hand",
+						"THAT ONE WAS AN ACCIDENT"
+					],
+					"opts": [
+						[
+							"Keep thinking about it.",
+							"hand"
+						],
+						[
+							"What about my hand?",
+							"hand"
+						]
+					]
+				},
+				"good": {
+					"say": [
+						"the best ones",
+						"i haven't hit a single thing today. the punching bag thinks i've left"
+					],
+					"opts": [
+						[
+							"What are you looking at?",
+							"look"
+						]
+					]
+				},
+				"look": {
+					"say": [
+						{
+							"p": "sunset_feet",
+							"c": "Her bare feet in the sand, the sea going gold, one shell placed very carefully between them."
+						},
+						"i put that shell there. i've been looking at it for ages",
+						"it's the stillest thing i've ever done"
+					],
+					"opts": [
+						[
+							"It's lovely. So are you.",
+							"hand"
+						]
+					]
+				},
+				"hand": {
+					"say": [
+						"~",
+						"it's warm. it's always warm. i think about it when i'm cold",
+						"which is never. but i would if i was"
+					],
+					"opts": [
+						[
+							"Come here and hold it, then.",
+							"come"
+						]
+					]
+				},
+				"come": {
+					"say": [
+						"COMING",
+						"wait you're coming to me",
+						"ok i'm staying put",
+						"STILL. SITTING STILL. FOR YOU"
+					],
+					"opts": []
+				}
+			}
+		},
+		{
+			"key": "nadir_wrote_back",
+			"stage": "lovers",
+			"title": "Full sentences",
+			"nodes": {
+				"start": {
+					"say": [
+						"NADIR WROTE BACK",
+						"he says and i quote",
+						"'who is making you write in full sentences'"
+					],
+					"opts": [
+						[
+							"Tell him it's me.",
+							"tell"
+						],
+						[
+							"Full sentences? You?",
+							"full"
+						],
+						[
+							"What did you tell him?",
+							"what"
+						]
+					]
+				},
+				"tell": {
+					"say": [
+						"i did!!",
+						"i said 'someone who doesn't mind me loud and doesn't mind me quiet'",
+						"~",
+						"he said that's not a person, that's a miracle"
+					],
+					"opts": [
+						[
+							"He's right about you.",
+							"right"
+						],
+						[
+							"I'm a person. Very much so.",
+							"person"
+						]
+					]
+				},
+				"full": {
+					"say": [
+						"i KNOW",
+						"i used a semicolon",
+						"i don't even know what it does. i just felt calm and it came out"
+					],
+					"opts": [
+						[
+							"Calm suits you.",
+							"calm"
+						]
+					]
+				},
+				"what": {
+					"say": [
+						"that i sleep now. properly. not just falling over",
+						"that someone holds on and i don't feel trapped",
+						"~",
+						"i didn't tell him the rest. the rest is ours"
+					],
+					"opts": [
+						[
+							"The rest is ours.",
+							"ours"
+						]
+					]
+				},
+				"right": {
+					"say": [
+						"he's always right. it's the worst thing about him",
+						"...don't tell him i said that"
+					],
+					"opts": [
+						[
+							"Secret's safe.",
+							"end"
+						]
+					]
+				},
+				"person": {
+					"say": [
+						"the best person",
+						"the BEST",
+						"he wants to meet you. he says he'll arm wrestle you. he loses to me so you'll be fine"
+					],
+					"opts": [
+						[
+							"I'll let him win.",
+							"end"
+						]
+					]
+				},
+				"calm": {
+					"say": [
+						"it does?",
+						"~",
+						"nobody ever said that. they say 'loud suits you'",
+						"i like both. i like that i have both now"
+					],
+					"opts": [
+						[
+							"Both is perfect.",
+							"end"
+						]
+					]
+				},
+				"ours": {
+					"say": [
+						{
+							"p": "two_mugs",
+							"c": "Two mugs on a windowsill, one chipped, steam crossing in the morning light."
+						},
+						"that's this morning. you were still asleep. i didn't move for twenty minutes so you wouldn't wake up",
+						"TWENTY. MINUTES."
+					],
+					"opts": [
+						[
+							"I felt it. Thank you.",
+							"end"
+						]
+					]
+				},
+				"end": {
+					"say": [
+						"ok",
+						"coming over",
+						"not to do anything",
+						"just to sit",
+						"STILL"
 					],
 					"opts": []
 				}
