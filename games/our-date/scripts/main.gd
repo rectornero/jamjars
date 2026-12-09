@@ -21,6 +21,7 @@ const Arcs := preload("res://scripts/features/arcs.gd")   # her own story, one c
 const CrewDays := preload("res://scripts/features/crew_days.gd")   # every fourth day the crew goes out together
 const Jealousy := preload("res://scripts/features/jealousy.gd")   # seeing two of the four: warm, said, let go
 const Plans := preload("res://scripts/features/plans.gd")   # together: now and then she plans the evening
+const YourNotes := preload("res://scripts/features/your_notes.gd")   # a note under her door; her answer on the phone
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
 const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
@@ -473,6 +474,7 @@ func _pick_date() -> void:
 		_leave_over()
 		return
 	# the morning, in order: a late call (the night before), a note under the door, breakfast, then the picker
+	YourNotes.deliver(save)   # the note you left last night: her answer is on your phone now (no screen of its own)
 	var late := Calls.due(save)   # some nights a date rings before the morning (pick up, or let it ring for a voicemail)
 	if late != "":
 		var lc: Control = Calls.make(save, late, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
@@ -1568,9 +1570,41 @@ func _result_card(id: String, pc: int) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(_button("Another evening", _pick_date, true))
+	if _kind != "declined" and YourNotes.can_write(save, id):
+		var nb := _button("Leave %s a note" % c.name, func(): pass, false, 16)
+		nb.name = "LeaveNote"
+		nb.pressed.connect(_note_pick.bind(id, nb))
+		h.add_child(nb)
 	h.add_child(_button("Copy log card", func(): DisplayServer.clipboard_set(card), false, 16))
 	h.add_child(_button("Title", _title, false, 16))
 	rp.add_child(h)
+
+
+## A note under her door (your_notes.gd): three to pick from, in the tone of where you are. Her answer comes on the
+## phone next morning. The button turns into a small line once it's done.
+func _note_pick(id: String, btn: Button) -> void:
+	var veil := ColorRect.new()
+	veil.color = Color(0, 0, 0, 0.55)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.name = "NoteVeil"
+	root.add_child(veil)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.add_child(cc)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	col.custom_minimum_size = Vector2(620, 0)
+	cc.add_child(col)
+	col.add_child(_label("A note for %s, under her door" % D.CAST[id].name, 24, f_title, C_PAPER))
+	for k in 3:
+		var line: String = YourNotes.options(save, id)[k]
+		col.add_child(_button("\"%s\"" % line, func():
+			YourNotes.write(save, id, k)
+			_save()
+			veil.queue_free()
+			btn.text = "Note left under her door"
+			btn.disabled = true, false, 17))
+	col.add_child(_button("Not tonight", veil.queue_free, false, 15))
 
 
 ## Gifts (scripts/features/gifts.gd): at the end of an evening, offer something from your pocket. Once per evening per person.

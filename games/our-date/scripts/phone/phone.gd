@@ -439,6 +439,8 @@ func _play(who: String) -> void:
 			_day(int(e.ev))
 			var fresh := not bool(e.get("read", false))
 			e.read = true
+			if e.has("note"):   # the note you slipped under her door last night (your_notes.gd)
+				_note("You left a note under her door: \"%s\"" % str(e.note))
 			for t in e.open:
 				if fresh:
 					await _typing(who, str(t), g)

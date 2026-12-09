@@ -432,7 +432,9 @@ static func reply(save: Dictionary, i: int, k: int) -> Array:
 	e.read = true
 	var t := thread(id, str(e.key))
 	var back: Array = []
-	if not t.is_empty() and k < (t.replies as Array).size():
+	if e.has("backs") and k < (e.backs as Array).size():   # an answer to your note (your_notes.gd): her words come with it
+		back = (e.backs[k] as Array).duplicate()
+	elif not t.is_empty() and k < (t.replies as Array).size():
 		var r: Array = t.replies[k]
 		for s in r[1]:
 			back.append(_fill(save, s))
