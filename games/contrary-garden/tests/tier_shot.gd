@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _save(n: String) -> void:
 	root.get_texture().get_image().save_png("/tmp/tier_%s.png" % n)
 func _giant(R, c0: Vector2i, lv: int) -> void:
-	var c: Dictionary = QR.new_plant("thistle")
+	var c: Dictionary = QR.new_plant("fern")
 	c.form = "BF"; c.g = 99.0; c["tier"] = lv
 	var n: int = QR.TIER_FOOT[lv]
 	for y in n:
@@ -33,7 +33,7 @@ func _process(_d: float) -> bool:
 		_giant(R, Vector2i(0, 0), 5)
 		_giant(R, Vector2i(3, 0), 4)
 		_giant(R, Vector2i(3, 2), 3)
-		R.sow(Vector2i(4, 2), "thistle")
+		R.sow(Vector2i(4, 2), "fern")
 	if f == 14:
 		_save("plot")
 		q._queue_reveal(Vector2i(0, 0), true, "merge")
