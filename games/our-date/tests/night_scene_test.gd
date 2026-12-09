@@ -4,6 +4,7 @@ extends SceneTree
 const DN := preload("res://scripts/door_night.gd")
 const SCENE := {"id": "aria", "name": "Aria", "art": {"intro": "keep", "door": "keep", "outro": "keep", "door_box": [513, 87, 257, 503], "sign_hook": [750, 200]},
 	"hearts": {"color1": "#e0485e", "color2": "#c9a0dc", "per_bounce": 1, "per_wave": 20},
+	"spawn": [{"name": "Only here", "x": 100, "y": 650, "w": 0, "h": 0, "direction": -90, "spread": 0, "speed_min": 50, "speed_max": 50, "bounce_share": 1, "wave_share": 1}],
 	"words": {"hers": ["...", "Mm..."], "yours": ["Aria..."]},
 	"fade_to_white": {"words1": "One.", "words2": "Two.", "waves": 3, "seconds": 7},
 	"movement": "sway",
@@ -43,6 +44,11 @@ func _initialize() -> void:
 	while d._waves < 3 and steps < 2000:
 		d._process(1.0 / 60.0)
 		steps += 1
+	var from_hook: bool = d._hearts.size() > 0
+	for h in d._hearts:
+		var back: Vector2 = h.p - h.v * h.age   # roughly where it started
+		from_hook = from_hook and absf(back.x - 100.0) < 40.0
+	check(from_hook, "hearts come from the scene's spawn point")
 	check(d._waves == 3 and d.t < d._end_beat + 3.5, "three waves in the white (%d by %.2f)" % [d._waves, d.t - d._end_beat])
 	print("night_scene_test: ", "PASS" if fails == 0 else "FAIL %d" % fails)
 	quit(1 if fails > 0 else 0)

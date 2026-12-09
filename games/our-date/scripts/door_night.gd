@@ -777,7 +777,7 @@ func _wave_burst() -> void:
 	_waves += 1
 	var own: Color = _c2()
 	for i in int(_scg("hearts", "per_wave", look.n)):
-		var o := _side_opening(i % 2 == 0) if i % 3 != 0 else _opening()   # two in three out of the sides (Nero 10:47)
+		var o := _spawn_at(true) if _has_spawn() else (_side_opening(i % 2 == 0) if i % 3 != 0 else _opening())   # two in three out of the sides (Nero 10:47)
 		var col := own if _rng.randf() < float(look.mix) else _c1()
 		_hearts.append({"p": o[0], "v": o[1] * float(look.up) + Vector2(0, -40), "age": 0.0, "life": _rng.randf_range(1.3, 1.9),
 			"s": _rng.randf_range(look.s[0], look.s[1]), "c": col, "over": true})
@@ -801,7 +801,7 @@ var _sea_base := -30.0
 func _puff(n: int, over := false, push := 1.0) -> void:
 	for i in n:
 		var col: Color = _c2() if _rng.randf() < 0.5 else _c1()
-		var o := _opening()
+		var o := _spawn_at(false)
 		_hearts.append({"p": o[0], "v": o[1] * (1.25 if over else 1.0) * push, "age": 0.0,
 			"life": _rng.randf_range(1.6, 2.6) if over else _rng.randf_range(1.2, 2.2), "s": _rng.randf_range(9, 18) if over else _rng.randf_range(7, 15),
 			"c": col, "over": over})
@@ -852,6 +852,34 @@ func _opening() -> Array:
 		at = Vector2(dr.position.x - 2, _rng.randf_range(dr.position.y + 40, dr.end.y - 60))
 		v = Vector2(_rng.randf_range(-80, -20), _rng.randf_range(-50, 10))
 	return [at, v]
+
+
+## A scene's own heart spawn points (Night Scene Maker, Nero 9 Dec 12:24): a spot or strip, a direction and spread in
+## degrees (0 right, -90 up), a speed range, and a share of the hearts on each bounce and in each wave.
+func _has_spawn() -> bool:
+	return (_sc.get("spawn", []) as Array).size() > 0
+
+
+func _spawn_at(wave: bool) -> Array:
+	if not _has_spawn():
+		return _opening()
+	var key := "wave_share" if wave else "bounce_share"
+	var tot := 0.0
+	for h in _sc.spawn:
+		tot += maxf(0.0, float(h.get(key, 0.0)))
+	if tot <= 0.0:
+		return _opening()
+	var r := _rng.randf() * tot
+	var pick: Dictionary = _sc.spawn[0]
+	for h in _sc.spawn:
+		r -= maxf(0.0, float(h.get(key, 0.0)))
+		if r <= 0.0:
+			pick = h
+			break
+	var a := deg_to_rad(float(pick.get("direction", -90.0)) + _rng.randf_range(-0.5, 0.5) * float(pick.get("spread", 60.0)))
+	var sp := _rng.randf_range(float(pick.get("speed_min", 40.0)), float(pick.get("speed_max", 110.0)))
+	var at := Vector2(float(pick.get("x", 640.0)) + _rng.randf() * float(pick.get("w", 0.0)), float(pick.get("y", 600.0)) + _rng.randf() * float(pick.get("h", 0.0)))
+	return [at, Vector2(cos(a), sin(a)) * sp]
 
 
 ## Out of either side of the cover: the hinge side or the latch side, all the way up, drifting outward.

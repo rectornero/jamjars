@@ -51,6 +51,14 @@ textarea{resize:vertical;min-height:44px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .box{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
 .box input{padding:6px;font-size:15px}
+.hp{border:1px solid var(--edge);border-radius:12px;padding:10px;margin-top:10px}
+.hp .hd{display:flex;gap:8px;align-items:center}
+.hp .hd input{flex:1;min-width:0}
+.hp .hd button{min-height:36px;padding:0 10px}
+.hp .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.hp .g label{font-size:12px}
+.hp .g input{padding:6px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.hp .g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
 .chk input{width:22px;height:22px}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -117,6 +125,13 @@ input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:non
     </div>
   </div>
   <div class="card">
+    <h2>Heart spawn points</h2>
+    <label class="chk"><input type="checkbox" id="showhooks" checked> Show them on the picture (drag a point to move it)</label>
+    <div id="hooks"></div>
+    <div class="bar"><button id="addhook">Add a spawn point</button><button id="fithooks">Fit them to the door box</button></div>
+    <p class="note">Shares are weights: a point with 64 gets twice the hearts of one with 32. Direction is in degrees: -90 is straight up, 0 right, 180 left. A width or height turns the point into a strip.</p>
+  </div>
+  <div class="card">
     <h2>Words</h2>
     <div class="two">
       <label>Hers (comma between words)<textarea id="wher" rows="3"></textarea></label>
@@ -153,7 +168,7 @@ input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:non
   </div>
   <div class="card">
     <h2>Prompt for Claude</h2>
-    <div class="bar" style="margin-top:0"><button class="go" id="copy">Copy prompt</button><button id="reset">Back to Aria's test night</button><span class="ok" id="copied"></span></div>
+    <div class="bar" style="margin-top:0"><button class="go" id="copy">Copy prompt</button><button id="reset">Back to Aria's test night</button><button id="savef" hidden>Save scene file</button><button id="openf" hidden>Open scene file</button><input type="file" id="openin" accept=".json,application/json" hidden><span class="ok" id="copied"></span></div>
     <pre id="prompt"></pre>
   </div>
 </div>
@@ -161,9 +176,20 @@ input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:non
 <script>
 {
 const $=id=>document.getElementById(id);
-const ARIA={name:"Aria",id:"aria",art:{intro:"assets/intro.webp",door:"assets/door.webp",outro:"assets/outro.webp"},
+const A={intro:"assets/intro.webp",door:"assets/door.webp",outro:"assets/outro.webp",dnd:"assets/sign_dnd.webp",gm:"assets/sign_gm.webp",bump:"assets/bump.wav",sea:"assets/sea.wav",chime:"assets/chime.wav"};
+const LOCAL=location.protocol==="file:";
+// where hearts come out: a spot or a strip (x, y, w, h), the way they fly (direction and spread in degrees, 0 = right,
+// -90 = up), how fast, and its share of the hearts on each bounce and in each wave
+function hooksFor(b){return [
+  {n:"Gap under the door",x:b[0]+20,y:b[1]+b[3]+2,w:b[2]-40,h:0,dir:-90,spr:110,s0:45,s1:130,wb:64,ww:21},
+  {n:"Keyhole",x:b[0]+b[2]-40,y:b[1]+262,w:0,h:0,dir:-20,spr:60,s0:30,s1:85,wb:18,ww:6},
+  {n:"Hinge crack",x:b[0]-2,y:b[1]+40,w:0,h:b[3]-100,dir:180,spr:60,s0:25,s1:90,wb:18,ww:6},
+  {n:"Left side",x:b[0]-2,y:b[1]+30,w:0,h:b[3]-60,dir:-160,spr:40,s0:20,s1:110,wb:0,ww:33},
+  {n:"Right side",x:b[0]+b[2]+2,y:b[1]+30,w:0,h:b[3]-60,dir:-20,spr:40,s0:20,s1:110,wb:0,ww:33}]}
+const ART={intro:A.intro,door:A.door,outro:A.outro};
+const ARIA={name:"Aria",id:"aria",
   names:{intro:"aria_before_crop.png (in the game)",door:"aria_rest.png (in the game)",outro:"aria_after_reading.png (in the game)"},
-  box:[513,87,257,503],hook:[750,200],c1:"#e0485e",c2:"#c9a0dc",hm:1,wn:36,
+  box:[513,87,257,503],hook:[750,200],spawn:hooksFor([513,87,257,503]),c1:"#e0485e",c2:"#c9a0dc",hm:1,wn:36,
   her:"..., Mm..., Hi..., Warm..., ...you., Oh..., Again...",you:"Aria..., ..., Here.",
   m1:"...Don't let go.",m2:"I won't.",move:"sway",waves:4,white:6,
   phases:[[3.35,1.1,1.3,1.02],[5,1.3,1.3,1.02],[3.35,1.3,1.5,1.02],[5,1.5,1.5,1.02],[3.35,1.5,1.7,1.02],[5,1.7,1.7,1.02],[3.77,3.2,4.2,1]],
@@ -174,6 +200,7 @@ const KEY="nightmaker.v1";
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
 if(!S||!S.phases)S=structuredClone(ARIA);
+delete S.art;if(!S.spawn)S.spawn=hooksFor(S.box);
 // uploaded pictures live in IndexedDB as data URLs
 let db=null;
 const idb=new Promise(res=>{try{const r=indexedDB.open("nightmaker",1);r.onupgradeneeded=()=>r.result.createObjectStore("art");r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
@@ -185,10 +212,10 @@ const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.o
 async function loadArt(){
   for(const k of ["intro","door","outro"]){
     const up=S.up&&S.up[k]?await getArt(k):null;
-    img[k]=await loadImg(up||ARIA.art[k]);
+    img[k]=await loadImg(up||ART[k]);
     $("t_"+k).style.backgroundImage=img[k]?`url("${img[k].src}")`:"none";
   }
-  img.dnd=await loadImg("assets/sign_dnd.webp");img.gm=await loadImg("assets/sign_gm.webp");
+  img.dnd=await loadImg(A.dnd);img.gm=await loadImg(A.gm);
 }
 // ---------- form <-> state ----------
 const F=["name","pid","c1","c2","hm","wn","wher","wyou","m1","m2","move","waves","white","g1","g2","lw","open","mlog"];
@@ -198,8 +225,13 @@ function toForm(){
   ["bx","by","bw","bh"].forEach((f,i)=>$(f).value=S.box[i]);$("hx").value=S.hook[0];$("hy").value=S.hook[1];
   drawRows();
 }
+function drawHooks(){
+  const F=[["wb","Bounce share"],["ww","Wave share"],["dir","Direction"],["spr","Spread"],["s0","Speed min"],["s1","Speed max"],["w","Width"],["h","Height"]];
+  $("hooks").innerHTML=S.spawn.map((h,i)=>`<div class="hp"><div class="hd"><input data-h="${i}" data-k="n" value="${esc(h.n)}" aria-label="Name"><button data-hdel="${i}">Remove</button></div><div class="g">`+
+    F.map(([k,t])=>`<label>${t}<input type="number" data-h="${i}" data-k="${k}" value="${h[k]}"></label>`).join("")+`</div></div>`).join("")}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hmv(){$("hmv").textContent=(+S.hm).toFixed(2)+"x"}
-function drawRows(){hmv();
+function drawRows(){hmv();drawHooks();
   const n=S.phases.length;
   $("ph").innerHTML=S.phases.map((p,i)=>`<tr><td class="n">${i==n-1?"Last":"Phase "+(i+1)}</td>`+
     p.map((v,j)=>`<td><input type="number" step="${j==0?0.05:0.01}" min="0" data-r="${i}" data-c="${j}" value="${v}" aria-label="${["Seconds","Speed from","Speed to","Strength"][j]} ${i+1}"></td>`).join("")+
@@ -213,9 +245,15 @@ function fromForm(){
 document.querySelector(".cues").addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.r!==undefined){S.phases[+t.dataset.r][+t.dataset.c]=parseFloat(t.value)||0;save();rebuild();return}
+  if(t.dataset.h!==undefined){const h=S.spawn[+t.dataset.h];h[t.dataset.k]=t.dataset.k=="n"?t.value:(parseFloat(t.value)||0);save();rebuild();return}
   if(t.id&&t.id!=="file")fromForm();
 });
 $("ph").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){S.phases.splice(+d,1);drawRows();save();rebuild()}});
+$("hooks").addEventListener("click",e=>{const d=e.target.dataset.hdel;if(d!==undefined){S.spawn.splice(+d,1);drawHooks();save();rebuild()}});
+$("addhook").onclick=()=>{S.spawn.push({n:"New point",x:S.box[0]+S.box[2]/2,y:S.box[1]+S.box[3]/2,w:0,h:0,dir:-90,spr:60,s0:40,s1:110,wb:10,ww:10});drawHooks();save();rebuild()};
+$("fithooks").onclick=()=>{S.spawn=hooksFor(S.box);drawHooks();save();rebuild()};
+// drag a spawn point on the picture
+let drag=null,dragOff=[0,0];
 $("addph").onclick=()=>{const n=S.phases.length,p=S.phases[n-2]||[3,1.2,1.4,1];S.phases.splice(n-1,0,[p[0],p[2],+(p[2]+0.2).toFixed(2),p[3]]);drawRows();save();rebuild()};
 let picking="";
 document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{picking=b.dataset.pick;$("file").click()});
@@ -224,6 +262,12 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
   S.up=S.up||{};S.up[picking]=f.name;putArt(picking,r.result);img[picking]=await loadImg(r.result);
   $("t_"+picking).style.backgroundImage=`url("${r.result}")`;save();rebuild();$("file").value=""};r.readAsDataURL(f)};
 $("reset").onclick=async()=>{S=structuredClone(ARIA);save();await loadArt();toForm();rebuild();restart()};
+if(LOCAL){$("savef").hidden=false;$("openf").hidden=false}
+$("savef").onclick=async()=>{const o=structuredClone(S);o.pictures={};
+  for(const k of ["intro","door","outro"])if(S.up&&S.up[k]){const v=await getArt(k);if(v)o.pictures[k]=v}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download=(S.id||"night")+"-night-scene.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$("openf").onclick=()=>$("openin").click();
+$("openin").onchange=()=>{const f=$("openin").files[0];if(!f)return;f.text().then(async tx=>{try{const n=JSON.parse(tx);if(!n.phases)throw 0;const pics=n.pictures||{};delete n.pictures;delete n.art;const names=n.up||{};S=n;S.up={};for(const k in pics){putArt(k,pics[k]);S.up[k]=names[k]||(k+" picture")}if(!S.spawn)S.spawn=hooksFor(S.box);save();await loadArt();toForm();rebuild();restart()}catch(e){$("copied").textContent="That file isn't a scene file."}$("openin").value=""})};
 // ---------- the scene (a line-by-line port of door_night.gd) ----------
 const W=1280,H=720,STEP=1/60,BLACK=3.6,LAST_HOLD=2.4,SLOW_LIFT=0.55,FULL=0.85,PHASE_HEARTS=1.6,PHASE_PUSH=1.7,WLIFE=2.8;
 let P,R;   // plan, run state
@@ -254,8 +298,13 @@ function opening(){const b=S.box,f=R.rand,roll=f();let x=rr(f,b[0]+20,b[0]+b[2]-
   if(roll>0.82){x=b[0]+b[2]-40;y=b[1]+262;vx=rr(f,10,80);vy=rr(f,-60,10)}else if(roll>0.64){x=b[0]-2;y=rr(f,b[1]+40,b[1]+b[3]-60);vx=rr(f,-80,-20);vy=rr(f,-50,10)}
   return [x,y,vx,vy]}
 function side(left){const b=S.box,f=R.rand;return [left?b[0]-2:b[0]+b[2]+2,rr(f,b[1]+30,b[1]+b[3]-30),rr(f,20,90)*(left?-1:1),rr(f,-70,0)]}
-function puff(n,push){const f=R.rand;for(let i=0;i<n;i++){const c=f()<0.5?S.c2:S.c1,o=opening();R.hearts.push({x:o[0],y:o[1],vx:o[2]*push,vy:o[3]*push,age:0,life:rr(f,1.2,2.2),s:rr(f,7,15),c,over:false})}}
-function burst(){const f=R.rand;R.waves++;for(let i=0;i<S.wn;i++){const o=i%3?side(i%2==0):opening(),c=f()<0.55?S.c2:S.c1;
+function spawn(wave){const f=R.rand,key=wave?"ww":"wb",tot=S.spawn.reduce((a,h)=>a+Math.max(0,h[key]||0),0);
+  if(tot<=0)return wave?(f()<1/3?opening():side(f()<0.5)):opening();
+  let r=f()*tot,h=S.spawn[0];for(const k of S.spawn){r-=Math.max(0,k[key]||0);if(r<=0){h=k;break}}
+  const a=(h.dir+rr(f,-h.spr/2,h.spr/2))*Math.PI/180,sp=rr(f,h.s0,h.s1);
+  return [h.x+f()*h.w,h.y+f()*h.h,Math.cos(a)*sp,Math.sin(a)*sp]}
+function puff(n,push){const f=R.rand;for(let i=0;i<n;i++){const c=f()<0.5?S.c2:S.c1,o=spawn(false);R.hearts.push({x:o[0],y:o[1],vx:o[2]*push,vy:o[3]*push,age:0,life:rr(f,1.2,2.2),s:rr(f,7,15),c,over:false})}}
+function burst(){const f=R.rand;R.waves++;for(let i=0;i<S.wn;i++){const o=spawn(true),c=f()<0.55?S.c2:S.c1;
   R.hearts.push({x:o[0],y:o[1],vx:o[2]*1.4,vy:o[3]*1.4-40,age:0,life:rr(f,1.3,1.9),s:rr(f,10,18),c,over:true})}}
 function step(dt,sound){
   const was=R.t>=P.morning;R.t+=dt;const t=R.t,tp=tempo(t);if(tp>0)R.last=tp;
@@ -280,6 +329,12 @@ function step(dt,sound){
 }
 // ---------- drawing ----------
 const cv=$("cv"),cx=cv.getContext("2d");
+const toFrame=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+cv.addEventListener("pointerdown",e=>{if(!$("showhooks").checked)return;const [x,y]=toFrame(e);let best=null,bd=28;
+  for(const h of S.spawn){const dx=Math.max(h.x-x,0,x-(h.x+h.w)),dy=Math.max(h.y-y,0,y-(h.y+h.h)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=h}}
+  if(best){drag=best;dragOff=[x-best.x,y-best.y];cv.setPointerCapture(e.pointerId);draw()}});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const [x,y]=toFrame(e);drag.x=Math.round(x-dragOff[0]);drag.y=Math.round(y-dragOff[1]);draw()});
+cv.addEventListener("pointerup",()=>{if(!drag)return;drag=null;drawHooks();save();rebuild()});
 function fit(){const k=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth*k;if(Math.abs(cv.width-w)>2){cv.width=w;cv.height=w*9/16}}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const rgba=(h,a)=>{const c=Array.isArray(h)?h:hex(h);return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`};
@@ -303,6 +358,13 @@ function draw(){
   const sign=m<0.5?img.dnd:img.gm;
   if(sign){cx.save();cx.translate(S.hook[0],S.hook[1]);cx.rotate(R.sg);const sw=172,sh=sw*sign.height/sign.width;cx.drawImage(sign,-sw/2,-8,sw,sh);cx.restore()}
   for(const h of R.hearts)if(!h.over)heart(h);
+  const used=[];
+  if($("showhooks").checked)for(const h of S.spawn){const c=h===drag?"#ffffff":"#7ff0d0",a=h.dir*Math.PI/180,mx=h.x+h.w/2,my=h.y+h.h/2;
+    cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=3;cx.beginPath();cx.moveTo(h.x,h.y);cx.lineTo(h.x+h.w,h.y+h.h);cx.stroke();cx.beginPath();cx.arc(mx,my,6,0,7);cx.fill();
+    for(const d of [-h.spr/2,0,h.spr/2]){const q=(h.dir+d)*Math.PI/180,L=d?34:52;cx.lineWidth=d?1.5:3;cx.beginPath();cx.moveTo(mx,my);cx.lineTo(mx+Math.cos(q)*L,my+Math.sin(q)*L);cx.stroke()}
+    cx.font="18px Nunito";cx.textAlign="left";const lw=cx.measureText(h.n).width;let ly=my-10;
+    while(used.some(u=>Math.abs(u[1]-ly)<20&&mx+10<u[0]+u[2]&&u[0]<mx+10+lw))ly+=22;used.push([mx+10,ly,lw]);
+    cx.lineWidth=4;cx.strokeStyle="#1a1020";cx.strokeText(h.n,mx+10,ly);cx.fillText(h.n,mx+10,ly)}
   if($("showbox").checked){cx.strokeStyle="#f3b867";cx.lineWidth=2;cx.setLineDash([8,6]);cx.strokeRect(b[0],b[1],b[2],b[3]);cx.setLineDash([]);cx.beginPath();cx.arc(S.hook[0],S.hook[1],7,0,7);cx.stroke()}
   cx.restore();
   if(img.intro&&t<2.6){cx.globalAlpha=1-clamp((t-1.8)/0.8,0,1);cx.drawImage(img.intro,0,0,W,H);cx.globalAlpha=1}
@@ -332,7 +394,7 @@ function draw(){
 let ac=null,buf={},sea=null,seaG=null;
 async function audio(){
   if(ac)return;try{ac=new AudioContext()}catch(e){return}
-  for(const k of ["bump","sea","chime"]){try{const r=await fetch("assets/"+k+".wav");buf[k]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){}}
+  for(const k of ["bump","sea","chime"]){try{const r=await fetch(A[k]);buf[k]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){}}
 }
 const db2=d=>Math.pow(10,d/20);
 function thud(g,pitch){if(!ac||!buf.bump||!$("snd").checked)return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf.bump;s.playbackRate.value=pitch;v.gain.value=db2(-16)*g;s.connect(v).connect(ac.destination);s.start()}
@@ -357,6 +419,7 @@ function prompt(){
   const up=S.up||{},art=k=>up[k]?`the picture "${up[k]}" (Nero will put it in cq-our-place/art/night/)`:ARIA.names[k];
   const spec={id:S.id,name:S.name,art:{intro:up.intro||"keep",door:up.door||"keep",outro:up.outro||"keep",door_box:S.box,sign_hook:S.hook},
     hearts:{color1:S.c1,color2:S.c2,per_bounce:S.hm,per_wave:S.wn},
+    spawn:S.spawn.map(h=>({name:h.n,x:h.x,y:h.y,w:h.w,h:h.h,direction:h.dir,spread:h.spr,speed_min:h.s0,speed_max:h.s1,bounce_share:h.wb,wave_share:h.ww})),
     words:{hers:S.her.split(",").map(s=>s.trim()).filter(Boolean),yours:S.you.split(",").map(s=>s.trim()).filter(Boolean)},
     fade_to_white:{words1:S.m1,words2:S.m2,waves:S.waves,seconds:S.white},movement:S.move,
     phases:S.phases.map((p,i)=>({seconds:p[0],speed_from:p[1],speed_to:p[2],strength:p[3],last:i==S.phases.length-1})),
@@ -368,7 +431,7 @@ Repo rectornero/jamjars, games/our-date, build branch. Put the JSON below in dat
 - Intro picture: ${art("intro")}.
 - Door picture: ${art("door")}. Door box ${S.box.join(", ")} and sign hook ${S.hook.join(", ")} in the 1280x720 frame.
 - Outro picture: ${art("outro")}.
-- Hearts: ${S.c1} and ${S.c2}, ${S.hm}x per bounce, ${S.wn} in each wave.
+- Hearts: ${S.c1} and ${S.c2}, ${S.hm}x per bounce, ${S.wn} in each wave, out of ${S.spawn.length} spawn points (${S.spawn.map(h=>h.n).join(", ")}).
 - Words (hers): ${spec.words.hers.join(" / ")}. Words (yours): ${spec.words.yours.join(" / ")}.
 - Fade to white: ${S.waves} heart waves, ${S.white} s, words "${S.m1}" then "${S.m2}".
 - Movement: ${S.move}. Phases: ${S.phases.map((p,i)=>`${i==S.phases.length-1?"last":i+1}) ${p[0]} s, ${p[1]} to ${p[2]} bounces/s, strength ${p[3]}`).join("; ")}.
@@ -379,7 +442,9 @@ Keep everything else from the v7 baseline: no passer-by, the soft thud on every 
 ${JSON.stringify(spec,null,2)}
 \`\`\``;
 }
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(prompt());$("copied").textContent="Copied."}catch(e){$("copied").textContent="Select the text below and copy it."}setTimeout(()=>$("copied").textContent="",2500)};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(prompt());$("copied").textContent="Copied."}catch(e){
+  const ta=document.createElement("textarea");ta.value=prompt();document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}ta.remove();
+  $("copied").textContent=ok?"Copied.":"Select the text below and copy it."}setTimeout(()=>$("copied").textContent="",2500)};
 // ---------- run ----------
 let playing=false,lastT=0;
 function rebuild(){const at=R?R.t:0;plan();strip();$("prompt").textContent=prompt();seek(Math.min(at,P.dur))}
@@ -392,7 +457,7 @@ $("play").onclick=async()=>{await audio();if(ac&&ac.state=="suspended")try{await
   if(R.t>=P.dur)fresh();playing=true;$("play").textContent="Pause";seaOn(true);lastT=performance.now();requestAnimationFrame(loop)};
 $("restart").onclick=()=>{restart();if(!playing)$("play").click()};
 $("skip").onclick=()=>{seek(P.morning-0.2);draw()};
-$("showbox").onchange=draw;$("snd").onchange=seaLevel;
+$("showbox").onchange=draw;$("showhooks").onchange=draw;$("snd").onchange=seaLevel;
 new ResizeObserver(()=>draw()).observe(cv);
 (async()=>{await idb;await loadArt();toForm();plan();fresh();strip();$("prompt").textContent=prompt();
   try{await document.fonts.load("42px Caveat");await document.fonts.load("16px Nunito")}catch(e){}
