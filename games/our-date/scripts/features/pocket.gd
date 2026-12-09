@@ -34,6 +34,8 @@ const N := preload("res://scripts/needs.gd")
 const PD := preload("res://scripts/features/pocket_data.gd")
 const Profile := preload("res://scripts/features/profile.gd")
 const Callbacks := preload("res://scripts/features/callbacks.gd")
+const CD := preload("res://scripts/phone/chats_data.gd")   # deep phone chats (stages thread, 9 Dec)
+const Stages := preload("res://scripts/features/stages.gd")
 
 const KEY := "pocket_chat"
 const MAX_WAIT_GROUP := 5     # unread Pier Post evenings at most; past that the crew's pool simply waits (no beat is used up)
@@ -78,7 +80,7 @@ static func _state(save: Dictionary) -> Dictionary:
 	if not (st is Dictionary):
 		st = {}
 		save[KEY] = st
-	for k in ["done", "mem", "seen_at"]:
+	for k in ["done", "mem", "seen_at", "chats_done"]:
 		if not (st.get(k) is Dictionary):
 			st[k] = {}
 	for k in ["inbox", "group_seen"]:
@@ -354,6 +356,7 @@ static func after_evening(save: Dictionary, ctx := {}) -> Dictionary:
 		st.done = {}
 		st.mem = {}
 		st.seen_at = {}
+		st.chats_done = {}
 	var key := "%d:%d" % [leave, ev]
 	if str(st.last) == key:
 		return out
@@ -372,9 +375,23 @@ static func after_evening(save: Dictionary, ctx := {}) -> Dictionary:
 				if seen.size() >= PD.GROUP.size():
 					seen = [g.beat]   # the whole pool has played: round again, never starting on the beat just read
 				st.group_seen = seen
-	# 2. private threads (seen_at is updated after, so tonight's date isn't "missed")
+	# 2. a deep phone chat from tonight's date, for the stage you are at (phone, 9 Dec): it replaces her short note
+	var chat_from := ""
+	if D.CAST.has(id) and act != "declined":
+		var ch := chat_pick(save, id)
+		if not ch.is_empty():
+			st.inbox.append({"t": "chat", "id": id, "key": ch.key, "ev": ev, "node": "start", "log": [],
+				"pend": _fill_say(save, ch.nodes.start.say), "read": false, "done": false})
+			var cdn: Array = st.chats_done.get(id, [])
+			cdn.append(ch.key)
+			st.chats_done[id] = cdn
+			chat_from = id
+			(out.dms as Array).append(id)
+	# 3. private threads (seen_at is updated after, so tonight's date isn't "missed")
 	for p in dm_plan(save, ctx):
 		var who: String = p.id
+		if who == chat_from:
+			continue
 		var t: Dictionary = p.thread
 		var opts: Array = []
 		for r in t.replies:
@@ -396,7 +413,7 @@ static func _trim(st: Dictionary) -> void:
 	var i := 0
 	while box.size() > KEEP and i < box.size():
 		var e: Dictionary = box[i]
-		if bool(e.get("read", false)) and (e.t == "group" or int(e.get("pick", -1)) >= 0):
+		if bool(e.get("read", false)) and (e.t == "group" or int(e.get("pick", -1)) >= 0 or bool(e.get("done", false))):
 			box.remove_at(i)
 		else:
 			i += 1
@@ -434,7 +451,7 @@ static func reply(save: Dictionary, i: int, k: int) -> Array:
 
 static func mark_read(save: Dictionary, who: String) -> void:
 	for e in _inbox(save):
-		if (who == "crew" and e.t == "group") or (e.t == "dm" and str(e.get("id", "")) == who):
+		if (who == "crew" and e.t == "group") or (e.t in ["dm", "chat"] and str(e.get("id", "")) == who):
 			e.read = true
 
 
@@ -447,7 +464,7 @@ static func conversations(save: Dictionary) -> Array:
 		c.ev = maxi(int(c.ev), int(e.ev))
 		if not bool(e.get("read", false)):
 			c.unread += 1
-		if e.t == "dm" and int(e.get("pick", -1)) < 0:
+		if (e.t == "dm" and int(e.get("pick", -1)) < 0) or (e.t == "chat" and not bool(e.get("done", false))):
 			c.waiting += 1
 		by[who] = c
 	var out: Array = by.values()
@@ -473,12 +490,100 @@ static func lit_text(save: Dictionary) -> String:
 		parts.append("the crew's %s" % PD.GROUP_NAME)
 	if not names.is_empty():
 		parts.append("a message from " + " and ".join(names))
-	return "Your pocket slate lit up: %s. It'll keep." % " and ".join(parts)
+	return "Your phone lit up: %s. It'll keep." % " and ".join(parts)
+
+
+# --- Deep phone chats (scripts/phone/, 9 Dec) ------------------------------------------------------------------------
+## A chat is a tree (chats_data.gd): each node's "say" plays as messages with typing, then you pick a reply.
+## Inbox entry: {t: "chat", id, key, ev, node, log: [{f: id|"me", m: text} | {f, p, c}], pend: [say items], read, done}
+
+static func chat_pick(save: Dictionary, id: String) -> Dictionary:
+	var st := _state(save)
+	for e in st.inbox:
+		if e.t == "chat" and str(e.id) == id and not bool(e.get("done", false)):
+			return {}   # one open chat per person
+	var stage := Stages.stage(save, id)
+	var done: Array = st.chats_done.get(id, [])
+	for ch in CD.CHATS.get(id, []):
+		if str(ch.stage) == stage and not done.has(ch.key):
+			return ch
+	return {}
+
+
+static func chat_data(id: String, key: String) -> Dictionary:
+	for ch in CD.CHATS.get(id, []):
+		if ch.key == key:
+			return ch
+	return {}
+
+
+static func _fill_say(save: Dictionary, say: Array) -> Array:
+	var out: Array = []
+	for m in say:
+		if m is Dictionary:
+			out.append({"p": str(m.p), "c": _fill(save, str(m.c))})
+		else:
+			out.append(_fill(save, str(m)))
+	return out
+
+
+## The next message of chat entry i, moved into its log ("~" = typing that stops; not logged). {} when nothing waits.
+static func chat_pop(save: Dictionary, i: int) -> Variant:
+	var st := _state(save)
+	if i < 0 or i >= st.inbox.size() or st.inbox[i].t != "chat":
+		return null
+	var e: Dictionary = st.inbox[i]
+	var pend: Array = e.pend
+	if pend.is_empty():
+		return null
+	var m = pend.pop_front()
+	if m is Dictionary:
+		(e.log as Array).append({"f": e.id, "p": m.p, "c": m.c})
+	elif str(m) != "~":
+		(e.log as Array).append({"f": e.id, "m": str(m)})
+	if pend.is_empty() and chat_opts(save, i).is_empty():
+		e.done = true
+	return m
+
+
+## The replies open now in chat entry i (only once everything she sent has played).
+static func chat_opts(save: Dictionary, i: int) -> Array:
+	var st := _state(save)
+	if i < 0 or i >= st.inbox.size() or st.inbox[i].t != "chat":
+		return []
+	var e: Dictionary = st.inbox[i]
+	if not (e.pend as Array).is_empty() or bool(e.get("done", false)):
+		return []
+	var ch := chat_data(str(e.id), str(e.key))
+	var nd: Dictionary = ch.get("nodes", {}).get(str(e.node), {})
+	var out: Array = []
+	for o in nd.get("opts", []):
+		out.append(_fill(save, str(o[0])))
+	return out
+
+
+## Send reply k in chat entry i: it goes in the log, and her answer waits in pend. Each reply is a small kindness.
+static func chat_reply(save: Dictionary, i: int, k: int) -> bool:
+	var opts := chat_opts(save, i)
+	if k < 0 or k >= opts.size():
+		return false
+	var e: Dictionary = _state(save).inbox[i]
+	var ch := chat_data(str(e.id), str(e.key))
+	var o: Array = ch.nodes[str(e.node)].opts[k]
+	(e.log as Array).append({"f": "me", "m": opts[k]})
+	e.node = str(o[1])
+	e.pend = _fill_say(save, ch.nodes[e.node].say)
+	if D.CAST.has(str(e.id)):
+		N.nudge(save, str(e.id), "closeness", 1)
+	Callbacks.record(save, str(e.id), "chat:%s:%s" % [e.key, e.node], opts[k])
+	return true
 
 
 # --- The screen ------------------------------------------------------------------------------------------------------
 
 static func make(save: Dictionary, opts := {}) -> Control:
+	if not bool(opts.get("slate", false)):   # 9 Dec: the phone (scripts/phone/phone.gd) replaces the slate screen
+		return load("res://scripts/phone/phone.gd").make(save, opts)
 	var s: Control = load("res://scripts/features/pocket.gd").new()
 	s.save = save
 	s.text_scale = float(opts.get("text_scale", 1.0))
@@ -491,9 +596,9 @@ static func button(save: Dictionary, scale := 1.0) -> Button:
 	var b := Button.new()
 	var n := new_count(save)
 	if scale > 1.1:   # large text: the bottom bar is crowded, so the short form (the tooltip keeps the long one)
-		b.text = ("Slate · %d" % n) if n > 0 else "Slate"
+		b.text = ("Phone · %d" % n) if n > 0 else "Phone"
 	else:
-		b.text = ("Pocket slate · %d new" % n) if n > 0 else "Pocket slate"
+		b.text = ("Phone · %d new" % n) if n > 0 else "Phone"
 	b.tooltip_text = "Messages between evenings: the crew's %s and private notes. They wait for you; nothing expires." % PD.GROUP_NAME
 	b.add_theme_font_override("font", load("res://assets/fonts/Nunito.ttf"))
 	b.add_theme_font_size_override("font_size", int(round(15 * scale)))

@@ -5,6 +5,7 @@ extends SceneTree
 ## v1.5: late calls (picked up or left to ring), notes under the door, the pocket slate (replies), glimpses (joined or
 ## left), questions they ask, photos they send, and the shelf's Notes and Voicemails pages.
 ## Run: XDG_DATA_HOME=/tmp/xdg godot --headless --path . -s tests/leave_sim_test.gd   (exit 0 = PASS)
+const PhoneScript := preload("res://scripts/phone/phone.gd")
 const D := preload("res://scripts/data.gd")
 const N := preload("res://scripts/needs.gd")
 const LN := preload("res://scripts/last_night.gd")
@@ -143,17 +144,27 @@ func picker_extras(ev: int) -> void:
 	ok((slate != null) == Pocket.has_any(main.save), "the slate shows when something arrived (evening %d)" % ev)
 	if slate != null and ev % 3 != 2:
 		slate.emit_signal("pressed")
-		var ps = live(func(c): return c.get_script() == Pocket)
-		ok(ps != null, "the slate opens")
+		var ps = live(func(c): return c.get_script() == PhoneScript)   # 9 Dec: the slate became the phone
+		ok(ps != null, "the phone opens")
 		if ps != null:
 			v15.slate += 1
 			var inbox: Array = main.save.pocket_chat.inbox
 			for i in inbox.size():
 				if inbox[i].t == "dm" and int(inbox[i].get("pick", -1)) < 0:
-					ps._reply(i, i % 2)
+					Pocket.reply(main.save, i, i % 2)
 					v15.reply += 1
-			ps._finish()
-			ok(live(func(c): return c.get_script() == Pocket and not c.is_queued_for_deletion()) == null, "the slate closes")
+				elif inbox[i].t == "chat":
+					var n := 0
+					while not bool(inbox[i].done) and n < 60:
+						n += 1
+						if Pocket.chat_pop(main.save, i) == null:
+							var o := Pocket.chat_opts(main.save, i)
+							if o.is_empty():
+								break
+							Pocket.chat_reply(main.save, i, i % o.size())
+							v15.reply += 1
+			ps.close()
+			ok(main.root.get_window().content_scale_size == Vector2i(1280, 720), "the phone turns the game back to landscape")
 	var chips: Array = main.root.find_children("Glimpse_*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion())
 	if not chips.is_empty():
 		chips[0].emit_signal("pressed")
