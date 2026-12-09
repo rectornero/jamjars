@@ -356,9 +356,9 @@ func _screen() -> void:
 	ok(b.text.contains("new"), "the picker button says what's new")
 	b.free()
 	b = P.button(s, 1.5)
-	ok(b.text.begins_with("Slate · "), "a short label at large text")
+	ok(b.text.begins_with("Phone · "), "a short label at large text")
 	b.free()
-	var scr: Control = P.make(s, {"text_scale": 1.25, "reduced": true})
+	var scr: Control = P.make(s, {"text_scale": 1.25, "reduced": true, "slate": true})
 	var got := {"fin": 0}
 	scr.finished.connect(func(): got.fin += 1)
 	root.add_child(scr)
@@ -395,7 +395,7 @@ func _screen() -> void:
 	ok(got.fin == 1, "finished once")
 	scr.queue_free()
 	# an empty slate opens without trouble
-	var e: Control = P.make(fresh())
+	var e: Control = P.make(fresh(), {"slate": true})
 	root.add_child(e)
 	await process_frame
 	ok(e._conv.get_child_count() == 1, "an empty slate says nothing yet")
