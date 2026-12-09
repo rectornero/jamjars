@@ -89,6 +89,9 @@ const DOOR := Rect2(500, 150, 280, 450)
 const NIGHT_FIT := {
 	"aria_rest": {"cover": Rect2(513, 87, 257, 503), "hook": Vector2(750, 200)},   # her door off the corridor; the sign hangs on its brass hook
 }
+## The pictures that open and close a night, when Nero has picked them (9 Dec 11:59): Aria barefoot in the short
+## lilac gingham top and shorts on the bed first, then reading with her feet up in the morning.
+const NIGHT_PICS := {"aria": {"before": "aria_before_crop", "after": "aria_after_reading"}}
 const ADULTS := ["wilhelm", "martin", "matilda", "aria", "clem", "delia", "charlotte", "mara"]
 ## Hearts are red plus their colour (Nero 9 Dec 00:04): red + lilac for Aria, red + gold for Delia, and so on.
 ## Clem moved from coral to plum (her hair) so her colour stands apart from the red.
@@ -397,6 +400,11 @@ func _make_plan() -> void:
 					pool.append(load(pth))
 			if pool.size() > 1:
 				_art[k] = pool[(night_no + (1 if k == "after" else 0)) % pool.size()]
+		# Nero's picks win over the rotation (9 Dec 11:59-12:00)
+		for k in NIGHT_PICS.get(who_id, {}):
+			var pick := "res://assets/night/%s.png" % NIGHT_PICS[who_id][k]
+			if ResourceLoader.exists(pick):
+				_art[k] = load(pick)
 	fullness = clampf(fullness, 0.0, 1.0)
 	_ry = RHYTHM.get(who_id, {"tempo": [1.1, 3.4], "lift": 1.0, "move": "high"})
 	var count := 2 + int(round(fullness * 3.0))
@@ -998,7 +1006,7 @@ func _draw_whispers() -> void:
 		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var pos: Vector2 = wd.p + Vector2(-w * 0.5, 0.0) + (Vector2.ZERO if reduced else (wd.d as Vector2) * age)
 		# a white glow that fades into the room: wide and faint outside, closer and brighter near the letters
-		for g in [[22, 0.08], [14, 0.14], [8, 0.26], [3, 0.5]]:
+		for g in [[30, 0.12], [20, 0.22], [11, 0.4], [5, 0.75]]:   # more white, easier to read (Nero 11:59)
 			draw_string_outline(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(g[0]), Color(1, 0.98, 0.96, float(g[1]) * a))
 		var col: Color = Color("#5a6a8a") if bool(wd.you) else (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45)
 		draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, a))
