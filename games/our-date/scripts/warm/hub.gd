@@ -313,7 +313,7 @@ func _build_options() -> void:
 		var o := _opt("go", String(pl.id), style)
 		_slot(o, slots[i])
 		o.title = _caps(String(pl.name))
-		o.note = "favourite" if bool(pl.get("fav", false)) else ""
+		o.note = "favourite" if bool(pl.get("fav", false)) else ("new tonight" if bool(pl.get("new", false)) else "")
 		o.quiet = style == "spot"      # the place names are written on the board in the picture
 		o.card_a = String(pl.get("line", ""))
 		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]

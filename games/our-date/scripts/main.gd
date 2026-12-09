@@ -15,6 +15,7 @@ const Warm := preload("res://scripts/warm/warm.gd")  # warm UI facade (scripts/w
 const N := preload("res://scripts/needs.gd")
 const WarmNight := preload("res://scripts/warm_night.gd")
 const DoorNight := preload("res://scripts/door_night.gd")
+const Resort := preload("res://scripts/features/resort.gd")   # the resort places that open as the leave goes on
 const Stages := preload("res://scripts/features/stages.gd")   # talks by relationship stage (data/talks.json)
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
@@ -818,9 +819,9 @@ func _pick_place(id: String) -> void:
 	places.add_theme_constant_override("v_separation", 8)
 	places.custom_minimum_size = Vector2(570, 0)
 	v.add_child(places)
-	for pid in D.PLACE_ORDER:
-		var pl: Dictionary = D.PLACES[pid]
-		var fav: bool = c.fav == pid
+	for pid in D.PLACE_ORDER + Resort.open_places(save):
+		var pl: Dictionary = warm.place(id, pid)
+		var fav: bool = c.fav == pid or Resort.loves(id, pid)
 		var b := _button(pl.name + (" ♥" if fav else ""), func(): _start_date(id, pid), fav, 17)
 		b.tooltip_text = pl.line + ("  (their favourite: +1 heart)" if fav else "")
 		places.add_child(b)
@@ -1018,6 +1019,7 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append(["s", "neutral", warm.place_line(id, place)])
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
+	_queue.append_array(Resort.extra_steps(save, id, place))   # a resort place she loves (+1), or the one she avoids (why, once)
 	# relationship stage (scripts/features/stages.gd): a greeting in the tone of where you are, then a talk that plays once
 	_queue.append_array(Stages.steps(save, id, "greet"))
 	if _kind != "friends":

@@ -13,6 +13,7 @@ extends Node
 ##   warm.place_line(id, place) -> String  their first line there
 ##   warm.diary_beat(id, act, then) -> bool  the end of the day: they write in their diary (true: it calls `then` after)
 
+const Resort := preload("res://scripts/features/resort.gd")
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
 const Choices := preload("res://scripts/warm/tactile_choices.gd")
@@ -338,6 +339,9 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 		if not sp.is_empty():
 			places.append({"id": sid, "name": String(sp.name), "line": String(sp.line), "fav": false})
 			shore_names[sid] = String(sp.name)
+	for rid in Resort.open_places(save):   # the resort grows as the leave goes on (scripts/features/resort.gd)
+		var rp: Dictionary = Resort.place(rid)
+		places.append({"id": rid, "name": String(rp.name), "line": String(rp.line), "fav": Resort.loves(id, rid), "new": Resort.is_new(save, rid)})
 	for npl in NightPlaces.PLACES:
 		night_lines[npl] = String(NightPlaces.of(id, npl).open)
 	var dst: Dictionary = Diary.state(save, id) if DiaryText.has(id) else {}
@@ -385,6 +389,8 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 func place(id: String, pid: String) -> Dictionary:
 	if D.PLACES.has(pid):
 		return D.PLACES[pid]
+	if Resort.is_resort(pid):
+		return Resort.place(pid)
 	var sp: Dictionary = Shore.place(id, pid)
 	return sp if not sp.is_empty() else D.PLACES[D.PLACE_ORDER[0]]
 
@@ -392,6 +398,8 @@ func place(id: String, pid: String) -> Dictionary:
 func place_line(id: String, pid: String) -> String:
 	if D.PLACE_LINES.get(id, {}).has(pid):
 		return String(D.PLACE_LINES[id][pid])
+	if Resort.is_resort(pid):
+		return Resort.line(id, pid)
 	return String(Shore.place(id, pid).get("say", "..."))
 
 

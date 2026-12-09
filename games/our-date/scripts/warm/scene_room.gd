@@ -35,7 +35,19 @@ func scene() -> String:
 
 
 func _lay() -> Dictionary:
-	return Scenes.layout_of(_id(), scene(), _paint != null or ResourceLoader.exists(Scenes.painting(_id(), scene())))
+	var lay := Scenes.layout_of(_id(), scene(), _paint != null or ResourceLoader.exists(Scenes.painting(_id(), scene())))
+	var n := (ctx.get("places", []) as Array).size()
+	if lay.has("go") and n > (lay.go as Array).size():     # the resort grows: more rows, same board
+		lay = lay.duplicate(true)
+		var first: Rect2 = lay.go[0]
+		var last: Rect2 = lay.go[(lay.go as Array).size() - 1]
+		var bottom := minf(last.end.y + 60.0, 600.0)
+		var h := (bottom - first.position.y) / n
+		var rows: Array = []
+		for i in n:
+			rows.append(Rect2(first.position.x, first.position.y + i * h, first.size.x, h - 2.0))
+		lay.go = rows
+	return lay
 
 
 func _ready() -> void:
