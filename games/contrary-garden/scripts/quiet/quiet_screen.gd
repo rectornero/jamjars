@@ -2644,7 +2644,9 @@ func _draw_reveal() -> void:
 		var a0: float = spin + k * TAU / 16.0
 		var L := maxf(W, Hh)
 		draw_colored_polygon(PackedVector2Array([Vector2(cx, cy), Vector2(cx, cy) + Vector2.from_angle(a0) * L, Vector2(cx, cy) + Vector2.from_angle(a0 + 0.1) * L]), Color(tint, 0.13 * a))
-	var art: Texture2D = _qtex("tiers/%s_t%d.png" % [sp, lv]) if lv >= 3 else null
+	var tcut: Texture2D = _qtex("tiers/%s_t%d.png" % [sp, lv]) if lv >= 3 else null
+	var tcg: Texture2D = _qtex("tiers/%s_t%d_cg.png" % [sp, lv]) if lv >= 3 else null   # 0.14.5: a full CG when painted
+	var art: Texture2D = tcg if tcg != null else tcut
 	if reveal.has("fusion") or reveal.get("graft", "") != "":
 		# fusion art waits on the art desk: assets/quiet/fusions/<id>.png
 		art = _qtex("fusions/%s.png" % (reveal.fusion if reveal.has("fusion") else sp + "_" + reveal.graft))
@@ -2677,7 +2679,14 @@ func _draw_reveal() -> void:
 		big = 2.4
 	var pop := 1.0 + sin(clampf(t / 0.6, 0.0, 1.0) * PI) * 0.15
 	var ftex := _fusion_model(c) if lv < 3 else null
-	if ftex != null:
+	if tcut != null and tcg != null:
+		# the tier's own cut-out stands in front of its CG
+		var cw := minf(W * (0.52 if PT else 0.3), tcut.get_size().x * (0.9 if PT else 0.55)) * pop
+		var ch := cw * tcut.get_size().y / tcut.get_size().x
+		draw_texture_rect(tcut, Rect2(foot.x - cw / 2.0, foot.y - ch, cw, ch), false)
+	elif tcut != null:
+		pass   # the cut-out is already the big painting
+	elif ftex != null:
 		var fw := 192.0 * big * pop * 0.62
 		draw_texture_rect(ftex, Rect2(foot.x - fw / 2.0, foot.y - fw * 186.0 / 192.0, fw, fw), false)
 	else:

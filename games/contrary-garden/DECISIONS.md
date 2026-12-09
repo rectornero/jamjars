@@ -411,3 +411,6 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Kit rules kept: banners never close (after its week the "...if we were evil!" gag shows once, then it stays open forever = the Pick a Plant shelf); every item takeable directly (5★ 150 Mulch or 30 Lumens, 4★ 15 Mulch or 3 Lumens).
 - Unchain time (studio rule): Quiet Plot Settings button; opens every banner now (future ones too) and hides all dates.
 - Ceremony: items may carry their own "shout".
+
+## v0.14.5 (9 Dec 2026): painted daisy tiers + Frondspike
+- Art desk (CG-025): fern_thistle.png (Frondspike full art), daisy_t3/t4/t5 cut-outs (Titan, Colossus, Plant God) and daisy_t5_cg.png. Cut-outs are the plot models (feet bottom centre, scaled to the footprint). The reveal shows tiers/<sp>_t<lv>_cg.png when it exists, with the cut-out standing in front; else the cut-out alone.
