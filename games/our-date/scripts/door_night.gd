@@ -501,7 +501,7 @@ func _ready() -> void:
 	if ResourceLoader.exists(cs):
 		_chime = AudioStreamPlayer.new()
 		_chime.stream = load(cs)
-		_chime.volume_db = -10.0
+		_chime.volume_db = -16.0   # the morning bell, a little softer (Nero 9 Dec 00:02)
 		add_child(_chime)
 	if reduced:
 		t = 2.0
