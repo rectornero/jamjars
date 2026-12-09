@@ -15,6 +15,10 @@ func _process(_d: float) -> bool:
 	if f == 3:
 		main.gacha.add_resource("mulch", 120)
 		main.gacha.grant_earned("gala_thistle")
+		if "--unchain" in OS.get_cmdline_user_args():
+			tag += "_unchained"
+			main.save["unchain_time"] = true
+			main.sync_featured()
 		main._show_merch()
 	if f == 12:
 		_save("gala")

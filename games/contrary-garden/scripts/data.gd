@@ -65,6 +65,22 @@ const SPECIES := {
 			"W": "The Maw Alone",
 		},
 	},
+	# v0.15.0: second banner-only species, Stadium Anthem 4★ (art desk, CG-027). Quiet Plot only.
+	"dandelion": {
+		"kind": "plant", "common": "dandelion", "type": "pit", "genre": "Nu metal", "base": 3, "thirst": 1, "adult": 3, "final": 7,
+		"petal": Color("#f2c94c"), "heart": Color("#c0392b"), "leaf": Color("#6f9a4a"),
+		"trait": "spite", "trait_name": "Blow Away", "trait_help": "Baggy, loud and everywhere: its seed-puff drifts like smoke.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Puff", "suffix": "chain",
+		"forms": {
+			"S": "Dandelion Sprout",
+			"A": "Dandelion Grown",
+			"B": "Dandelion in Bloom",
+			"AF": "The Wallet-Chain Clock",
+			"BF": "The Wallet-Chain Clock",
+			"W": "The Clock Alone",
+		},
+	},
 	"thistle": {
 		"kind": "plant", "common": "thistle", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
 		"petal": Color("#b48ad6"), "heart": Color("#6d4b8f"), "leaf": Color("#6f8f5a"),
@@ -185,7 +201,7 @@ static func crossover(t1: String, t2: String) -> String:
 	return CROSSOVER.get(k[0] + "+" + k[1], "")
 
 const PLANTS := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
-const BANNER_SPECIES := ["pitcher"]   # v0.14.8: species you only get from featured banners
+const BANNER_SPECIES := ["pitcher", "dandelion"]   # v0.14.8: species you only get from featured banners
 const FLOWERS := ["amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const SPECIES_ORDER := ["daisy", "fern", "thistle", "rose", "moss", "nightshade", "amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const STARTER_SPECIES := ["daisy", "fern", "thistle", "amp_lily"]

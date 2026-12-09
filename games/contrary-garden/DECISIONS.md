@@ -433,3 +433,9 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 
 ## v0.14.9 (9 Dec 2026): realistic packets and an OP God
 - Nero 12:19: the whole shop in the realistic style; the God peek "should look much more op". Art desk repainted seed_packet.png (tear line now 10.6%), seed_packet_ten.png (satchel, tear at 14%) and god_peek.png + eyes (lightning, horns sign).
+
+## v0.15.0 (9 Dec 2026): Stadium Anthem banner, Dandelion, night stall
+- Week 1 banner (Claude's call, Nero has not picked): Stadium Anthem. 5★ Daisy outfit (white-gold parade armour, cape, spike crown) with its own painted plot model; 4★ Dandelion = second banner-only species (nu metal, Pit type, Quiet Plot only, unlock + 6 seeds); 4★ Fern rerun (6 seeds); 3★ packets Daisy, Fern, Moss (no 3★ packet of a banner-only species, so the species only comes from the 4★).
+- It opens Mon 14 Dec 2026 UTC; before that only with Unchain time.
+- The art desk's realistic night stall (stall_backdrop.jpg) is now the backdrop behind every poster.
+- Whole (uncropped) Gala Diva and Pitcher full arts re-copied (art desk capture bug).

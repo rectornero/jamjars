@@ -269,12 +269,16 @@ func _draw() -> void:
 	var W := size.x
 	var H := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), VELVET)
-	var hp := str(_b().get("hero", ""))
-	var bt: Texture2D = _tex(hp)
+	# v0.15.0: the art desk's realistic night stall behind every banner (falls back on the hero)
+	var bt: Texture2D = _tex("res://assets/merch/stall_backdrop.jpg")
+	var ba := 0.55
+	if bt == null:
+		bt = _tex(str(_b().get("hero", "")))
+		ba = 0.22
 	if bt != null:
 		var bs := bt.get_size()
 		var kk := maxf(W / bs.x, H / bs.y)
-		draw_texture_rect(bt, Rect2((Vector2(W, H) - bs * kk) * 0.5, bs * kk), false, Color(1, 1, 1, 0.22))
+		draw_texture_rect(bt, Rect2((Vector2(W, H) - bs * kk) * 0.5, bs * kk), false, Color(1, 1, 1, ba))
 	# spotlights
 	for i in 2:
 		var cx := W * (0.2 + 0.6 * i) + sin(age * 0.4 + i * 2.0) * W * 0.06
@@ -413,7 +417,9 @@ func _poster_body(r: Rect2) -> void:
 	if not rest.is_empty():
 		var names: Array = []
 		for it in rest:
-			names.append(str(it.name).replace("Seed packet: ", "").replace("Gala packet: ", "").replace("Pennant: ", ""))
+			var nm := str(it.name).replace("Pennant: ", "")
+			var pk := nm.find("packet: ")
+			names.append(nm.substr(pk + 8) if pk >= 0 else nm)
 		var line := "ALSO ON THE BILL: " + ", ".join(names.slice(0, 6)) + ("  + %d more" % (names.size() - 6) if names.size() > 6 else "")
 		_t(Vector2(x + 24, y + 14), line, _fb, _fit(line, _fb, 15, w - 48), Color(INK, 0.8), w - 48)
 		y += 26

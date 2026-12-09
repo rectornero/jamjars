@@ -9,7 +9,7 @@ extends RefCounted
 ## Nero 10:07 (card): NEW 4★ species appear only through banners (owning one unlocks the species,
 ## key "unlock", once its art and rules exist); reruns of base plants give 6 seeds instead.
 ## Item keys the game reads: "skin" (a Wardrobe outfit, for "species"), "seeds" (+ "n").
-## The first new species, the Pitcher Plant, waits on the art desk.
+## New species so far: Pitcher Plant (week 0), Dandelion (week 1).
 
 const WEEK := 604800
 const START_UNIX := 1796601600   # Monday 7 Dec 2026, 00:00 UTC = week 0
@@ -28,6 +28,19 @@ const BANNERS := [
 			{"id": "gala_nightshade", "name": "Nightshade rerun: 6 seeds", "rarity": "common", "seeds": "nightshade", "n": 6, "art": "res://assets/models/nightshade_B.png", "blurb": "A base plant back for the Gala, with a poison-green pocket square. Six nightshade seeds."},
 			{"id": "gala_pitcher", "name": "Pitcher Plant (new species)", "rarity": "rare", "unlock": "pitcher", "seeds": "pitcher", "n": 6, "art": "res://assets/merch/banners/bloodmoon_gala/pitcher_full.jpg", "shout": "I SWALLOW. I DIGEST. I REMEMBER.", "blurb": "A brand-new species, only from banners: sludge metal in a dripping jar. Unlocks it in the Quiet Plot, with six seeds."},
 			{"id": "gala_diva", "name": "Gala Diva (Rose outfit)", "rarity": "legend", "skin": true, "species": "rose", "art": "res://assets/merch/banners/bloodmoon_gala/gala_diva_full.jpg", "model": "res://assets/merch/banners/bloodmoon_gala/gala_diva_model_192.png", "shout": "KNEEL BEFORE THE GOWN. THEN DIE IN IT.", "blurb": "Black thorn-lace, a crimson veil, skull pearls. Looks only. Rose only. Wear it in the Wardrobe."},
+		]},
+	{"id": "stadium_anthem", "week": 1, "title": "Stadium Anthem",
+		"tagline": "Lighters up. The Daisy wrote a power ballad about your funeral.",
+		"hero": "res://assets/merch/banners/stadium_anthem/daisy_anthem_full.jpg",
+		"cost": {"mulch": 5, "lumens": 1},
+		"rates": {"common": 72.0, "rare": 26.0, "legend": 2.0},
+		"pool": [
+			{"id": "anthem_seed_daisy", "name": "Anthem packet: Daisy", "rarity": "common", "seeds": "daisy", "n": 3, "art": "res://assets/models/daisy_S.png", "blurb": "Three daisy seeds, in a packet with a tour-date sticker."},
+			{"id": "anthem_seed_fern", "name": "Anthem packet: Fern", "rarity": "common", "seeds": "fern", "n": 3, "art": "res://assets/models/fern_S.png", "blurb": "Three fern seeds. The packet smells of fog machine."},
+			{"id": "anthem_seed_moss", "name": "Anthem packet: Moss", "rarity": "common", "seeds": "moss", "n": 3, "art": "res://assets/models/moss_S.png", "blurb": "Three moss seeds. It grew on the amps between shows."},
+			{"id": "anthem_fern", "name": "Fern rerun: 6 seeds", "rarity": "rare", "seeds": "fern", "n": 6, "art": "res://assets/models/fern_B.png", "blurb": "A base plant back for the stadium, hanging off the lighting rig. Six fern seeds."},
+			{"id": "anthem_dandelion", "name": "Dandelion (new species)", "rarity": "rare", "unlock": "dandelion", "seeds": "dandelion", "n": 6, "art": "res://assets/merch/banners/stadium_anthem/dandelion_full.jpg", "shout": "MAKE A WISH. IT WILL BE YOUR LAST.", "blurb": "A brand-new species, only from banners: nu metal in a red cap and wallet chains. Unlocks it in the Quiet Plot, with six seeds."},
+			{"id": "daisy_anthem", "name": "Stadium Anthem (Daisy outfit)", "rarity": "legend", "skin": true, "species": "daisy", "art": "res://assets/merch/banners/stadium_anthem/daisy_anthem_full.jpg", "model": "res://assets/merch/banners/stadium_anthem/daisy_anthem_model_192.png", "shout": "SING ALONG. OR BE THE CHORUS OF THE FALLEN.", "blurb": "White-gold parade armour, a stadium cape, a crown of spikes. Looks only. Daisy only. Wear it in the Wardrobe."},
 		]},
 ]
 
