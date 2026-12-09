@@ -317,6 +317,9 @@ func _build_options() -> void:
 		o.quiet = style == "spot"      # the place names are written on the board in the picture
 		o.card_a = String(pl.get("line", ""))
 		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]
+		if String(pl.id) == "plan":   # she planned tonight (scripts/features/plans.gd)
+			o.note = "her surprise"
+			o.card_b = "%s has planned tonight and won't say where. Go along with it." % name
 		_add(o)
 	if lay.has("help"):
 		_build_help(lay, style)

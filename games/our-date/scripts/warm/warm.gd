@@ -14,6 +14,7 @@ extends Node
 ##   warm.diary_beat(id, act, then) -> bool  the end of the day: they write in their diary (true: it calls `then` after)
 
 const Resort := preload("res://scripts/features/resort.gd")
+const Plans := preload("res://scripts/features/plans.gd")
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
 const Choices := preload("res://scripts/warm/tactile_choices.gd")
@@ -342,6 +343,9 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 	for rid in Resort.open_places(save):   # the resort grows as the leave goes on (scripts/features/resort.gd)
 		var rp: Dictionary = Resort.place(rid)
 		places.append({"id": rid, "name": String(rp.name), "line": String(rp.line), "fav": Resort.loves(id, rid), "new": Resort.is_new(save, rid)})
+	var inv: Dictionary = Plans.invite(save, id)   # together: her plan for tonight goes at the top
+	if not inv.is_empty():
+		places.push_front({"id": Plans.ID, "name": String(inv.name), "line": String(inv.line), "fav": false, "new": true})
 	for npl in NightPlaces.PLACES:
 		night_lines[npl] = String(NightPlaces.of(id, npl).open)
 	var dst: Dictionary = Diary.state(save, id) if DiaryText.has(id) else {}

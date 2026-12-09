@@ -20,6 +20,7 @@ const Stages := preload("res://scripts/features/stages.gd")   # talks by relatio
 const Arcs := preload("res://scripts/features/arcs.gd")   # her own story, one chapter per night together
 const CrewDays := preload("res://scripts/features/crew_days.gd")   # every fourth day the crew goes out together
 const Jealousy := preload("res://scripts/features/jealousy.gd")   # seeing two of the four: warm, said, let go
+const Plans := preload("res://scripts/features/plans.gd")   # together: now and then she plans the evening
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
 const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
@@ -1007,6 +1008,11 @@ func _personal_line(id: String, context: String, callbacks := true, profile := t
 # --- The date ---------------------------------------------------------------
 
 func _start_date(id: String, place: String) -> void:
+	var plan_steps: Array = []
+	if place == Plans.ID:   # "<Name>'s plan" on her room board: she picks the place and has set something up
+		var pl := Plans.take(save, id)
+		place = String(pl.get("place", D.CAST[id].fav))
+		plan_steps = pl.get("steps", [])
 	_date_id = id
 	_place = place
 	_gained = 0
@@ -1034,6 +1040,7 @@ func _start_date(id: String, place: String) -> void:
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
 	_queue.append_array(Resort.extra_steps(save, id, place))   # a resort place she loves (+1), or the one she avoids (why, once)
+	_queue.append_array(plan_steps)
 	# relationship stage (scripts/features/stages.gd): a greeting in the tone of where you are, then a talk that plays once
 	_queue.append_array(Stages.steps(save, id, "greet"))
 	if _kind != "friends":
