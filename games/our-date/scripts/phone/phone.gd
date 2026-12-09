@@ -138,9 +138,15 @@ func _ready() -> void:
 		tr.texture = bg
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.position = Vector2.ZERO   # fixed to the phone frame, like _draw (the phone's own size can be 0 here)
+		tr.size = Vector2(SIZE)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(tr)
+		var veil := ColorRect.new()   # keeps the list and bubbles readable over the painting
+		veil.color = Color(C_NIGHT, 0.45)
+		veil.size = Vector2(SIZE)
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(veil)
 	if open_who != "" and _has(open_who):
 		_open(open_who)
 	else:
