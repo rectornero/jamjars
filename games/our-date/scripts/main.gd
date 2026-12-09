@@ -23,6 +23,9 @@ const Jealousy := preload("res://scripts/features/jealousy.gd")   # seeing two o
 const Plans := preload("res://scripts/features/plans.gd")   # together: now and then she plans the evening
 const YourNotes := preload("res://scripts/features/your_notes.gd")   # a note under her door; her answer on the phone
 const Pillow := preload("res://scripts/features/pillow.gd")   # pillow talk on the black, before the morning
+const Booth := preload("res://scripts/features/booth.gd")   # the photo booth at the Lantern Market
+const Weather := preload("res://scripts/features/weather.gd")   # rainy evenings
+const KissPlace := preload("res://scripts/features/kiss_place.gd")   # back where you first kissed, she notices
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
 const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
@@ -523,6 +526,8 @@ func _pick_date() -> void:
 	book.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(book)
 	var head := _label(("Ship's Log · evening %d (time unchained). Who will you ask out?" % ev) if unch else ("Ship's Log · evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 26, f_title, C_PAPER)
+	if Weather.rain(save):
+		head.text = head.text.replace(". Who will", ", rain tonight. Who will")
 	head.position = Vector2(30, 18)
 	head.size = Vector2(900, 40)
 	root.add_child(head)
@@ -1039,11 +1044,14 @@ func _start_date(id: String, place: String) -> void:
 		_kind = "quiet"
 	_queue = []
 	_queue.append(["n", warm.place(id, place).line])
+	_queue.append_array(Weather.steps(save, id, place))   # a rainy evening: the place under the rain, and her line
 	_queue.append(["s", "neutral", warm.place_line(id, place)])
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
 	_queue.append_array(Resort.extra_steps(save, id, place))   # a resort place she loves (+1), or the one she avoids (why, once)
 	_queue.append_array(plan_steps)
+	_queue.append_array(Booth.steps(save, id, place))   # at the Lantern Market: a strip for the album (three each)
+	_queue.append_array(KissPlace.steps(save, id, place))   # back where your first kiss was (twice each)
 	# relationship stage (scripts/features/stages.gd): a greeting in the tone of where you are, then a talk that plays once
 	_queue.append_array(Stages.steps(save, id, "greet"))
 	if _kind != "friends":
@@ -1058,7 +1066,10 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append_array(_scene.steps)
 	if _kind in ["quiet", "epilogue"] or (_kind == "route" and not _scene.get("finale", false)):   # not after a finale's big question
 		_queue.append_array(Stages.steps(save, id, "goodnight"))
-	var ms_steps: Array = Milestones.check(save, id, "date").get("steps", [])
+	var ms: Dictionary = Milestones.check(save, id, "date")
+	var ms_steps: Array = ms.get("steps", [])
+	if String(ms.get("key", "")) == "kiss":
+		KissPlace.note(save, id, place)   # remember where (kiss_place.gd)
 	_queue = Calendar.wrap(save, id, _queue) + ms_steps
 	_build_date_screen()
 	_advance()
@@ -1107,6 +1118,15 @@ func _build_date_screen() -> void:
 	var hint := _label("click, Space or Enter", 12, f_body, Color(C_INK, 0.5))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(hint)
+	if Weather.rain(save) and _kind != "night":   # rain over the date, and its sound, very quiet
+		root.add_child(Weather.make_fx())
+		var rs: AudioStream = warm.sfx.loop_stream("rain") if warm and warm.sfx else null
+		if rs:
+			var rp := AudioStreamPlayer.new()
+			rp.stream = rs
+			rp.volume_db = -26.0
+			rp.autoplay = true
+			root.add_child(rp)
 	_choices = warm.make_choices(root)
 	var skip := _button("Leave the date", _leave_date, false, 14)
 	skip.position = Vector2(1100, 16)
