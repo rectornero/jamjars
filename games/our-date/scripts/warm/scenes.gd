@@ -91,6 +91,25 @@ const LAYOUT := {
 const FIT := {
 	"aria_rest": {"lamp": Rect2(60, 78, 150, 262), "keep": Rect2(476, 152, 132, 66), "night": Rect2(1084, 22, 182, 540),
 		"diary": Rect2(446, 388, 104, 40), "item": Rect2(980, 180, 88, 154)},
+	# Delia and Clem (art desk, 9 Dec; Nero 12:17 "Our Place background approved!")
+	"delia_life": {"own0": Rect2(40, 110, 265, 150), "own1": Rect2(975, 60, 130, 290), "desk": Rect2(0, 370, 540, 240),
+		"help": Rect2(880, 10, 100, 215), "mini": Rect2(350, 280, 150, 100), "night": Rect2(1125, 140, 150, 330),
+		"item": Rect2(60, 110, 240, 145)},
+	"delia_together": {"door": Rect2(1020, 60, 220, 460), "board": Rect2(800, 105, 150, 215), "table": Rect2(0, 440, 400, 220),
+		"cups": Rect2(140, 515, 165, 100), "toy": Rect2(285, 530, 90, 100), "night": Rect2(1030, 60, 200, 400),
+		"item": Rect2(228, 180, 105, 240)},
+	"delia_rest": {"lamp": Rect2(0, 140, 145, 200), "keep": Rect2(40, 20, 130, 150), "bed": Rect2(120, 330, 550, 230),
+		"night": Rect2(1100, 20, 180, 570),
+		"diary": Rect2(150, 530, 170, 60), "item": Rect2(840, 95, 155, 100)},
+	"clem_life": {"own0": Rect2(15, 85, 180, 245), "own1": Rect2(990, 580, 80, 50), "desk": Rect2(0, 570, 1280, 150),
+		"help": Rect2(40, 480, 290, 145), "mini": Rect2(1070, 330, 200, 290), "night": Rect2(1170, 110, 110, 270),
+		"item": Rect2(20, 90, 170, 235)},
+	"clem_together": {"door": Rect2(1120, 90, 160, 500), "board": Rect2(925, 140, 140, 250), "table": Rect2(0, 580, 470, 140),
+		"cups": Rect2(165, 510, 170, 120), "toy": Rect2(330, 575, 85, 70), "night": Rect2(1120, 90, 160, 420),
+		"item": Rect2(150, 575, 110, 45)},
+	"clem_rest": {"lamp": Rect2(0, 220, 160, 285), "keep": Rect2(522, 108, 72, 115), "bed": Rect2(150, 290, 490, 170),
+		"night": Rect2(940, 15, 340, 560),
+		"diary": Rect2(160, 510, 195, 70), "item": Rect2(360, 440, 270, 110)},
 }
 const EXIT_LEFT := Rect2(6, 240, 70, 300)
 const EXIT_RIGHT := Rect2(1204, 240, 70, 300)
@@ -130,9 +149,18 @@ static func layout_of(id: String, scene: String, painted: bool) -> Dictionary:
 		var r: Rect2 = fit[k]
 		if k == "diary" or k == "item" or k == "toy":
 			lay[k] = r
+		var was = null
 		for pr in lay.get("props", []) + lay.get("front", []):
 			if pr[0] == k:
+				was = pr[1]
 				pr[1] = r
+		# whatever sat on that thing moves with it (the bed's rest option, the lamp's need...)
+		if was != null:
+			for part in ["options", "needs", "night_open"]:
+				var dd: Dictionary = lay.get(part, {})
+				for kk in dd:
+					if dd[kk] == was and not fit.has(kk):
+						dd[kk] = r
 		for part in ["options", "needs", "night_open"]:
 			if (lay.get(part, {}) as Dictionary).has(k):
 				lay[part][k] = r
