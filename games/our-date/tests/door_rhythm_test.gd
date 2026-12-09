@@ -68,6 +68,10 @@ func _initialize() -> void:
 		var gap_t: float = (float(hi._plan[0].b) + float(hi._plan[1].a)) * 0.5
 		hi.t = gap_t
 		check(int(hi._lull()[0]) == 0 and hi._tempo() == 0.0, "%s: the first lull is quiet" % id)
+		var short: bool = hi._whispers.size() >= 3
+		for wd in hi._whispers:
+			short = short and String(wd.w).length() <= 12 and float(wd.t) + DN.WHISPER_LIFE <= hi._end_beat + 0.1
+		check(short, "%s: short words spread through the night, none on the white (%d)" % [id, hi._whispers.size()])
 		var p0: Dictionary = hi._plan[0]
 		hi.t = float(p0.a) + 0.1
 		var tp: float = hi._tempo()

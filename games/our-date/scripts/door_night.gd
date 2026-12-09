@@ -71,78 +71,18 @@ const RHYTHM := {
 	"wilhelm": {"tempo": [0.8, 1.9], "lift": 1.3, "move": "low"},
 	"martin": {"tempo": [1.4, 2.7], "lift": 1.0, "move": "high"},
 }
-## Between phases: one soft line from them, then yours. Fluffy and a little embarrassed, never explicit.
-## What drifts out in the quiet between phases: their line, then yours. Warm, shy and about the two of you, never
-## explicit (Nero 8 Dec 23:01). The five women's lines go first -> middle -> last through a night, a different pair
-## each night; the paused crew keep one list.
-const LULL_LINES := {
-	"aria": {
-		"first": [["Welcome to— oh no. Reflex. Please forget that.", "I'll sign the guest book later."],
-			["I tidied for an hour, then messed it up so it wouldn't look tidied.", "It looks perfect."],
-			["Is it always this warm in here?", "Not a good time to open the window."]],
-		"middle": [["The service bell's downstairs. Nobody can ring it. I checked. Twice.", "Good."],
-			["You're looking after me. I don't know what to do with my hands.", "Right here's fine."],
-			["Don't laugh. My hair's doing a thing.", "I like the thing."],
-			["I keep wanting to ask if you're comfortable.", "Ask me in the morning."]],
-		"last": [["Two cups was a visit. ...What's this?", "Home, I think."],
-			["I'm off the clock. Completely. I didn't know I could be.", "You can, with me."],
-			["Say my name. Not the title. Just my name.", "Aria."]],
-	},
-	"delia": {
-		"first": [["You hum flat. Don't stop. I like it flat.", "Flat it is."],
-			["I put the forks away. All of them. In a drawer. Shut.", "Even the brass one?"],
-			["I'm not listening for anything. Just you.", "Good."]],
-		"middle": [["Your heart's a little fast. I'm not tuning it. I'm only noticing.", "So is yours."],
-			["Your hands are warm. Like a fork that's just rung. That's a compliment.", "I'll take it."],
-			["The chimes outside went quiet. I think they're giving us a moment.", "Kind of them."],
-			["Say something. I want to hear what key you're in tonight.", "Yours, I hope."]],
-		"last": [["Five more minutes before the dawn round?", "Ten."],
-			["Someone else has the song tonight. I'm not on watch.", "Then rest. I've got you."],
-			["First quiet in years I haven't had to guard.", "I'll guard it for you."]],
-	},
-	"clem": {
-		"first": [["Knock knock. ...No, I forgot the rest.", "Best one yet."],
-			["I had a line ready. A good one. It's gone. You took it.", "I'll give it back later."],
-			["Don't make me laugh, I'll snort.", "Snort, then."]],
-		"middle": [["That's a mark. On the back. You know which column.", "Mine?"],
-			["No notes, no cover, no exit. Off the record. It's terrifying.", "You're doing fine."],
-			["Stop looking at me like that. ...No. Don't stop.", "Wasn't going to."],
-			["Nothing to report. Nothing at all. Nothing.", "Report noted."]],
-		"last": [["Last job's done. This isn't a job. ...Is it?", "Never."],
-			["You just found the only secret I had left.", "I'll keep it."],
-			["Stay till the chairs come down?", "Till they go up again."]],
-	},
-	"charlotte": {
-		"first": [["Is this all right? ...Sorry. My turn to ask.", "It's all right."],
-			["I'm warm. That's normal. For me. It's not because of you. ...It's because of you.", "I know."],
-			["The candle's still lit. I'm not doing that. I think.", "It's lovely."]],
-		"middle": [["Say something insufferable so I can stop blushing.", "You're beautiful."],
-			["You're looking at me. I can feel it. It's very warm.", "Sorry. Not sorry."],
-			["Small flame. On purpose. I'm in control. Mostly.", "Mostly's perfect."],
-			["My beret's on your head again.", "It's mine now."]],
-		"last": [["Nothing caught fire. Except me. A bit.", "Me too."],
-			["Stay. I'll keep the room warm. I'm good at that.", "The best."],
-			["Don't tell Mara. She'll make it a whole thing.", "Our secret."]],
-	},
-	"mara": {
-		"first": [["Twenty minutes. I counted. Don't tell me I counted.", "You counted."],
-			["I'm not nervous. I did forty push-ups for no reason.", "Of course."],
-			["You get the side by the wall. Rule three.", "Rule three."]],
-		"middle": [["Am I being too much? Say if I'm too much.", "You're just right."],
-			["Look. I'm sitting still. I'm doing it. With you.", "You're doing great."],
-			["I'm not loud. I'm happy-loud. It's different.", "I know."],
-			["THE LIST has a new line. Don't read it. It's you.", "Good list."]],
-		"last": [["Nadir's going to underline this. In his head.", "Let him."],
-			["Quietest I've ever been. Don't tell anyone. Don't go anywhere.", "I won't."],
-			["Stay. That's not a rule. I'm just asking.", "I'm staying."]],
-	},
-	"matilda": [["Status report: fine. Very fine. Extremely—", "Breathe, soldier."], ["I didn't check the lock. Not once.", "I noticed."],
-		["You're humming. ...Is that my song?", "Your gran's song."], ["Stay on watch with me a bit.", "All night, if you like."]],
-	"wilhelm": [["My hands are too big for— oh. They're fine.", "They're perfect."], ["The kettle's whistling. Let it.", "Let it."],
-		["I used to be very frightening. Ask anyone.", "You're a bear."], ["Gently. I underlined it three times.", "I read it."]],
-	"martin": [["Odds I say something foolish? One in one.", "Say it anyway."], ["Bless this... no. Not appropriate. Is it?", "Probably not."],
-		["Heads, you stay. ...It's always heads.", "I know."], ["The flock can wait till morning. Can't it?", "It can."]],
+## Words through the night (Nero 9 Dec 11:24): no balloons and no pause for them, only a short word or a "..."
+## now and then, spread around the door, soft handwriting with a white glow that fades into the room, then gone.
+## "her" are theirs, "you" are yours. Never explicit, never explaining.
+const WHISPERS := {
+	"aria": {"her": ["...", "Mm...", "Hi...", "Stay...", "Warm...", "...you.", "Oh...", "Again..."], "you": ["Aria...", "...", "Here."]},
+	"delia": {"her": ["...", "Mm.", "Listen...", "There...", "Hush...", "...yes.", "Slow..."], "you": ["Delia...", "...", "Here."]},
+	"clem": {"her": ["...", "Heh...", "Mm...", "Hey...", "Shh...", "...you.", "Oh..."], "you": ["Clem...", "...", "Here."]},
+	"mara": {"her": ["...", "Mm.", "Still...", "Breathe...", "...you.", "Oh...", "Easy..."], "you": ["Mara...", "...", "Here."]},
+	"charlotte": {"her": ["...", "Mm...", "Warm...", "There...", "...you.", "Oh..."], "you": ["Charlotte...", "...", "Here."]},
 }
+const WHISPER_EVERY := 2.4   # seconds between two words
+const WHISPER_LIFE := 2.8    # each word: in, a while, then a soft fade
 const DOOR := Rect2(500, 150, 280, 450)
 ## A painted night (assets/night/<id>_<place>.png, 1920 x 1080) shows its cover inside DOOR unless it says otherwise
 ## here (1280 x 720 frame): "cover" = where the cover is, "hook" = where the sign hangs (default: its handle).
@@ -484,6 +424,30 @@ func _make_plan() -> void:
 	_end_beat = at
 	_morning = _end_beat + WHITE + BLACK + (LAST_HOLD if LAST_WORDS.has(who_id) else 0.0)
 	_dur = _morning + 2.6
+	_plan_whispers()
+
+
+## Where and when the words come: alternating sides of the door, never on the white (the moment words own it).
+var _whispers: Array = []
+func _plan_whispers() -> void:
+	_whispers.clear()
+	var src: Dictionary = WHISPERS.get(who_id, {"her": ["...", "Mm..."], "you": ["..."]})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s%d" % [who_id, night_no])
+	var dr := DOOR
+	var at := 2.2
+	var n := 0
+	while at + WHISPER_LIFE < _end_beat:
+		var yours := n % 3 == 2
+		var pool: Array = src.you if yours else src.her
+		var k := (n / 3 if yours else n - n / 3) + night_no   # each list in turn, so no word repeats back to back
+		var word := String(pool[k % pool.size()])
+		var side := -1.0 if n % 2 == 0 else 1.0
+		var x := dr.get_center().x + side * rng.randf_range(dr.size.x * 0.5 + 70.0, dr.size.x * 0.5 + 300.0)
+		var y := rng.randf_range(dr.position.y + 40.0, dr.end.y - 90.0)
+		_whispers.append({"t": at, "w": word, "p": Vector2(x, y), "you": yours})
+		at += WHISPER_EVERY * rng.randf_range(0.85, 1.15)
+		n += 1
 
 
 ## When the passer-by comes round the corner: early in the second phase.
@@ -624,19 +588,20 @@ func _process(delta: float) -> void:
 	var white_t := SLOW_TEMPO if wu < slow_end else SLOW_TEMPO * lerpf(1.0, 0.6, (wu - slow_end) / maxf(0.95 - slow_end, 0.01))
 	var move_t := tempo if tempo > 0.0 else (_last_tempo if in_lull else (white_t if in_white else 0.0))
 	# a softer up and down (Nero 22:56): the motion eases in and out of each phase and keeps rolling while it settles
-	var aim := 1.0 if tempo > 0.0 else (0.85 if in_lull else (lerpf(0.9, 0.15, wu / 0.95) if in_white else 0.0))
+	var aim := 1.0 if tempo > 0.0 else (1.0 if in_lull else (lerpf(0.9, 0.15, wu / 0.95) if in_white else 0.0))
 	_soft = lerpf(_soft, aim, 1.0 - exp(-delta / 0.45))
 	if move_t > 0.0 or _soft > 0.01:
 		_beat_t += delta * (move_t if move_t > 0.0 else _last_tempo * 0.8)
 		if _beat_t >= 1.0:   # the screen is at its lowest here: the hearts come out on it
 			_beat_t -= 1.0
 			if move_t > 0.0:
-				_beat = 1.0 if tempo > 0.0 else 0.8
+				_beat = 1.0 if (tempo > 0.0 or in_lull) else 0.8
 				if _in_slow() and _waves < SLOW_BEATS:
 					_wave_burst()    # the slow phase: one wave of many hearts on each low point (Nero 9 Dec 09:41)
 				elif not in_white:
-					var n := (2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3
-					if tempo > 0.0 and not _in_final():   # the phases: more hearts, pushed out hard on the thud (Nero 11:13)
+					var n := (2.0 + move_t) * (0.6 + 0.8 * fullness) * 1.3
+					# the phases and the quiets between them alike (Nero 11:24): more hearts, pushed out hard on the thud
+					if (tempo > 0.0 or in_lull) and not _in_final():
 						_puff(int(round(n * PHASE_HEARTS)), false, PHASE_PUSH)
 					else:
 						_puff(int(round(n)))
@@ -914,7 +879,7 @@ func _draw() -> void:
 	# their pajama "before" picture holds for a moment, then the door closes on it (art desk, modest, optional)
 	if _art.has("before") and t < 2.6 and not reduced:
 		draw_texture_rect(_art.before, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, 1.0 - clampf((t - 1.8) / 0.8, 0.0, 1.0)))
-	_draw_lull()
+	_draw_whispers()
 	# the slow fade to white after the last beat, easing back into a warm morning
 	var white := clampf((t - _end_beat) / WHITE, 0.0, 1.0)
 	if white > 0.0:
@@ -1016,52 +981,25 @@ func _draw_moment_words(white: float, after_white: float) -> void:
 		draw_string(f, Vector2(0, 318 + j * 64), String(pair[j]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 34, Color(col, a))
 
 
-## The pair for the i-th quiet of the night: the first quiet shy, the last one warmest, the rest in between.
-func _lull_pair(i: int) -> Array:
-	var src = LULL_LINES.get(who_id, [["...Hi.", "Hi."]])
-	if src is Array:
-		return (src as Array)[(night_no + i) % (src as Array).size()]
-	var last := maxi(1, _plan.size() - 2)
-	var stage := "first" if i == 0 else ("last" if i >= last else "middle")
-	var lines: Array = src[stage]
-	return lines[(night_no + (i if stage == "middle" else 0)) % lines.size()]
-
-
-func _draw_lull() -> void:
-	var l := _lull()
-	var i := int(l[0])
-	if i < 0 or t >= _morning:
+func _draw_whispers() -> void:
+	if t >= _end_beat:
 		return
-	var pair: Array = _lull_pair(i)
-	var k := float(l[1])
-	var bf := _f(font_hand)
-	for j in 2:
-		# up for most of the quiet, theirs first, yours after (Nero 23:39: longer, and easy to read)
-		var start := 0.06 + 0.24 * j
-		var a := clampf((k - start) / 0.08, 0.0, 1.0) * (1.0 - clampf((k - 0.9) / 0.1, 0.0, 1.0))
-		if a <= 0.0:
+	var f := _f(font_hand)
+	var fs := 42
+	for wd in _whispers:
+		var age: float = t - float(wd.t)
+		if age < 0.0 or age > WHISPER_LIFE:
 			continue
-		var rise := (0.0 if reduced else (k - start) * 22.0)
-		var s := String(pair[j])
-		var fs := 28
-		var w := minf(bf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 40.0, 470.0)
-		var lines_n := 1 if w < 470.0 else 2
-		var hh := 31.0 * lines_n + 24.0
-		var x := DOOR.get_center().x - w * 0.5 + (-70.0 if j == 0 else 70.0)
-		var y := 300.0 - j * 86.0 - rise
-		var sb := StyleBoxFlat.new()
-		sb.shadow_color = Color(0.2, 0.08, 0.15, 0.25 * a)
-		sb.shadow_size = 6
-		sb.bg_color = Color(1, 0.98, 0.96, 0.98 * a)
-		sb.set_corner_radius_all(int(hh * 0.5))
-		sb.border_color = Color(COLORS.get(who_id, Color("#e46b8a")) if j == 0 else Color("#8fa6c9"), a)
-		sb.set_border_width_all(2)
-		sb.anti_aliasing = true
-		draw_style_box(sb, Rect2(x, y, w, hh))
-		draw_multiline_string(bf, Vector2(x + 20, y + 35), s, HORIZONTAL_ALIGNMENT_LEFT, w - 40.0, fs, 2, Color(0.14, 0.08, 0.14, a))
-		# a little blush mark beside their balloon
-		if j == 0:
-			draw_circle(Vector2(x + w - 10, y + 8), 5.0, Color(0.95, 0.55, 0.6, 0.7 * a))
+		var a := clampf(age / 0.6, 0.0, 1.0) * (1.0 - clampf((age - (WHISPER_LIFE - 1.2)) / 1.2, 0.0, 1.0))
+		a = a * a * (3.0 - 2.0 * a)
+		var s := String(wd.w)
+		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var pos: Vector2 = wd.p + Vector2(-w * 0.5, 0.0 if reduced else -age * 6.0)
+		# a white glow that fades into the room: wide and faint outside, closer and brighter near the letters
+		for g in [[22, 0.08], [14, 0.14], [8, 0.26], [3, 0.5]]:
+			draw_string_outline(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(g[0]), Color(1, 0.98, 0.96, float(g[1]) * a))
+		var col: Color = Color("#5a6a8a") if bool(wd.you) else (COLORS.get(who_id, Color("#e46b8a")) as Color).darkened(0.45)
+		draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, a))
 
 
 # --- the place: where they are, and what hides them (scripts/warm/night_places.gd) -------------------------
