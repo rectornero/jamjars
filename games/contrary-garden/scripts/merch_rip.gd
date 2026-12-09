@@ -84,7 +84,7 @@ func setup(p, res: Array, _taken := false) -> void:
 	var pk := "res://assets/merch/rip/seed_packet_ten.png" if multi else "res://assets/merch/rip/seed_packet.png"
 	if ResourceLoader.exists(pk):
 		_pk_tex = load(pk)
-		_tear_f = 0.14 if multi else 0.152
+		_tear_f = 0.14 if multi else 0.106
 	if ResourceLoader.exists("res://assets/merch/rip/god_peek.png"):
 		_god_tex = load("res://assets/merch/rip/god_peek.png")
 		_god_eyes = load("res://assets/merch/rip/god_peek_eyes.png") if ResourceLoader.exists("res://assets/merch/rip/god_peek_eyes.png") else null
