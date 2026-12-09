@@ -50,5 +50,47 @@ func _initialize() -> void:
 		from_hook = from_hook and absf(back.x - 100.0) < 40.0
 	check(from_hook, "hearts come from the scene's spawn point")
 	check(d._waves == 3 and d.t < d._end_beat + 3.5, "three waves in the white (%d by %.2f)" % [d._waves, d.t - d._end_beat])
+	d.queue_free()
+	# the talks at the start and the end (Nero 9 Dec 12:38): the night holds for each, then goes on
+	var sc2: Dictionary = SCENE.duplicate(true)
+	sc2["talk_start"] = {"ask": "Come in?", "answers": [["Yes.", "Good."], ["", "skipped: no words"], ["Is there tea?", "Too much."]]}
+	sc2["talk_end"] = {"ask": "Morning.", "answers": [["Morning.", "Stay a minute."]]}
+	var e: Control = DN.new()
+	e.who_id = "aria"
+	e.who = "Aria"
+	e.place = "rest"
+	e.scene_override = sc2
+	e.size = Vector2(1280, 720)
+	root.add_child(e)
+	await process_frame
+	check((e._ts.answers as Array).size() == 2 and (e._te.answers as Array).size() == 1, "talks read from the scene, empty answers left out")
+	for i in 120:
+		e._process(1.0 / 60.0)
+	check(e._paused and e._talking and absf(e.t - DN.TALK_AT) < 0.001, "the night holds at the start talk (%.2f)" % e.t)
+	var pv: Node = null
+	for c in e.get_children():
+		if c.get_script() == DN.PillowTalk:
+			pv = c
+	check(pv != null and pv.panel and pv.go_label == "Go on", "the talk shows as a panel over the picture")
+	if pv:
+		pv._done()
+	await process_frame
+	check(not e._paused and e._ts_done, "after the start talk the night goes on")
+	var n := 0
+	while not e._talking and n < 6000:
+		e._process(1.0 / 60.0)
+		n += 1
+	check(e._talking and absf(e.t - (e._morning + DN.TALK_END_AT)) < 0.001, "the end talk comes in the morning (%.2f vs %.2f)" % [e.t, e._morning])
+	for c in e.get_children():
+		if c.get_script() == DN.PillowTalk:
+			check(c.go_label == "Good morning", "end talk button")
+			c._done()
+	await process_frame
+	var at: float = e.t
+	n = 0
+	while is_instance_valid(e) and not e._done and n < 600:
+		e._process(1.0 / 60.0)
+		n += 1
+	check(n > 120, "the morning log stays up a while after the end talk (%d frames from %.1f)" % [n, at])
 	print("night_scene_test: ", "PASS" if fails == 0 else "FAIL %d" % fails)
 	quit(1 if fails > 0 else 0)

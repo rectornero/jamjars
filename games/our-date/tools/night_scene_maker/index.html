@@ -25,17 +25,36 @@ h2{font:700 28px/1.1 Caveat,cursive;margin:0 0 10px;color:var(--lilac)}
 .wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;padding:10px max(3vw,16px) 40px;align-items:start}
 .stage{position:sticky;top:12px}
 .frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--edge),0 18px 50px -20px #000}
-.frame canvas{position:absolute;inset:0;width:100%;height:100%}
+.frame{container-type:inline-size}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.talk{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,5,15,0) 38.9%,rgba(13,5,15,.62) 59.7%,rgba(13,5,15,.9) 100%)}
+.talk[hidden]{display:none}
+.talk .tb{position:absolute;left:22.66%;top:61.11%;width:54.69%;display:flex;flex-direction:column;gap:1.09cqw}
+.talk .her{font:2.34cqw/1.2 Caveat,cursive;color:var(--hc,#e6d3ef);margin:0;text-shadow:0 0 .4cqw #0d050fcc}
+.talk .you{font:2.03cqw/1.2 Caveat,cursive;color:#d9d6eb;text-align:right;margin:0;text-shadow:0 0 .4cqw #0d050fcc}
+.talk .ans{display:flex;flex-direction:column;gap:.625cqw;align-items:flex-start}
+.talk button{all:unset;font:1.5625cqw/1.3 Nunito,sans-serif;color:#c7c2e0;cursor:pointer;padding:.2cqw .5cqw;border-radius:6px}
+.talk button:hover,.talk button:focus-visible{color:#ffebf2;background:#ffffff14}
+.talk .tb>button{text-align:center;box-shadow:0 0 0 .12cqw #ffffffcc;border-radius:.3cqw;padding:.3cqw}
+.talk .skip{position:absolute;left:90.6%;top:93%;font-size:1.17cqw}
+.talk .in{animation:fin .9s both}
+@keyframes fin{from{opacity:0}}
+.badge{position:absolute;left:12px;top:10px;font:700 13px Nunito,sans-serif;color:var(--ink);background:#1a1020cc;border:1px solid var(--edge);border-radius:999px;padding:4px 10px;pointer-events:none}
+.badge[hidden]{display:none}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 button,.btn{font:700 15px Nunito,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
 button:hover,.btn:hover{border-color:var(--lilac)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button.go{background:var(--red);border-color:var(--red)}
 .time{font-variant-numeric:tabular-nums;color:var(--mute);margin-left:auto;white-space:nowrap}
-.strip{position:relative;height:62px;margin-top:12px;border-radius:10px;background:var(--panel);overflow:hidden;cursor:pointer;border:1px solid var(--edge)}
-.strip .seg{position:absolute;bottom:0;border-right:1px solid var(--bg)}
-.strip .lab{position:absolute;top:4px;font-size:13px;color:var(--mute);white-space:nowrap;padding-left:6px;pointer-events:none}
-.strip .head{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);pointer-events:none}
+.strip{display:block;width:100%;height:104px;margin-top:12px;border-radius:10px;background:var(--panel);cursor:pointer;border:1px solid var(--edge);touch-action:none}
+.cues input[type=number]:not(:focus){cursor:ew-resize}
+.cues input[type=number]{touch-action:pan-y}
+.keys{font-size:13px;color:var(--mute);margin-top:6px}
+kbd{font:12px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--edge);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--ink);background:#170d1b}
+.tk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;margin-top:8px}
+.tk .hdr{font-size:12px;color:var(--mute)}
+button:disabled{opacity:.45;cursor:default}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 .cues{display:grid;gap:16px}
@@ -52,7 +71,12 @@ textarea{resize:vertical;min-height:44px}
 .box{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
 .box input{padding:6px;font-size:15px}
 .hp{border:1px solid var(--edge);border-radius:12px;padding:10px;margin-top:10px}
-.hp .hd{display:flex;gap:8px;align-items:center}
+.hp .hd{display:flex;gap:8px;align-items:center;margin-top:8px}
+.hp summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;min-height:28px;list-style:none}
+.hp summary::-webkit-details-marker{display:none}
+.hp summary::before{content:"\25B8";color:var(--lilac);transition:transform .15s}
+.hp[open] summary::before{transform:rotate(90deg)}
+.hp summary span{font-size:13px;color:var(--mute)}
 .hp .hd input{flex:1;min-width:0}
 .hp .hd button{min-height:36px;padding:0 10px}
 .hp .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -73,23 +97,26 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#120a15;border:1px so
 input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:none;border:0}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
 @media(max-width:600px){h1{font-size:36px}.row{grid-template-columns:repeat(3,minmax(0,1fr))}.box{grid-template-columns:repeat(3,minmax(0,1fr))}.time{margin-left:0}}
-@media(prefers-reduced-motion:reduce){.strip .head{transition:none}}
+@media(prefers-reduced-motion:reduce){.talk .in{animation:none}}
 </style>
 </head>
 <body>
 <div class="top"><h1>Night Scene Maker</h1><p>Set the cues on the right, press Play, and copy the prompt when it looks right. It opens with Aria's current test night.</p></div>
 <div class="wrap">
 <section class="stage" aria-label="Preview">
-  <div class="frame"><canvas id="cv" width="1280" height="720"></canvas></div>
+  <div class="frame"><canvas id="cv" width="1280" height="720"></canvas><div class="talk" id="talk" hidden></div><span class="badge" id="badge" hidden></span></div>
   <div class="bar">
     <button class="go" id="play">Play</button>
     <button id="restart">From the start</button>
     <button id="skip">Skip to morning</button>
+    <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">Undo</button>
+    <button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">Redo</button>
     <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
     <span class="time" id="time">0.0 s</span>
   </div>
-  <div class="strip" id="strip" title="Click to jump"></div>
-  <div class="legend"><span><i style="background:#c9a0dc"></i>phases (height = bounce strength)</span><span><i style="background:#e0485e"></i>last fast phase</span><span><i style="background:#f6eef3"></i>fade to white</span><span><i style="background:#3a2a40"></i>black, good night</span><span><i style="background:#f3b867"></i>morning</span></div>
+  <canvas class="strip" id="strip" aria-label="Timeline: click or drag to move in time; drag the handles to change the phases"></canvas>
+  <div class="legend"><span><i style="background:#c9a0dc"></i>phases: drag the right edge for seconds, the top for strength</span><span><i style="background:#f3b867;border-radius:50%"></i>speed: drag the dots</span><span><i style="background:#e0485e"></i>last fast phase</span><span><i style="background:#f6eef3"></i>fade to white (drag its end)</span><span><i style="background:#3a2a40"></i>black, good night</span><span><i style="background:#7ff0d0;border-radius:50%"></i>talk</span></div>
+  <div class="keys"><kbd>Space</kbd> play or pause, <kbd>Home</kbd> from the start, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> one second, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. Drag any number sideways to change it. While the door shows, drag on the picture: the door box corners, the hook and the spawn points (the outer dot turns a point; Shift-drag stretches it into a strip).</div>
 </section>
 <div class="cues">
   <div class="card">
@@ -105,13 +132,26 @@ input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:non
       <div class="art"><div class="thumb" id="t_outro"><span>Outro</span></div><button data-pick="outro">Change</button></div>
     </div>
     <input type="file" id="file" accept="image/*" hidden>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" id="showbox"> Show the door box and sign hook</label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="showbox"> Show the door box and sign hook (drag them on the picture)</label>
     <div class="box">
       <label>Door x<input type="number" id="bx"></label><label>y<input type="number" id="by"></label>
       <label>width<input type="number" id="bw"></label><label>height<input type="number" id="bh"></label>
       <label>Hook x<input type="number" id="hx"></label><label>Hook y<input type="number" id="hy"></label>
     </div>
     <p class="note">Positions are in the 1280 x 720 frame. Hearts and words come out of the door box; the sign hangs from the hook.</p>
+  </div>
+  <div class="card">
+    <h2>Phases</h2>
+    <label style="max-width:240px">Movement<select id="move"><option value="sway">Sway (side to side)</option><option value="high">High</option><option value="low">Low and heavy</option><option value="flicker">Uneven, then steady</option></select></label>
+    <div class="scroll" style="margin-top:10px"><table>
+      <thead><tr><th></th><th>Seconds</th><th>Speed from</th><th>Speed to</th><th>Strength</th><th></th></tr></thead>
+      <tbody id="ph"></tbody>
+    </table></div>
+    <div class="bar"><button id="addph">Add phase</button><span class="note" style="margin:0">Speed is bounces a second. Strength 1 is the medium bounce. The last row is the fast last phase before the white.</span></div>
+    <div class="two" style="margin-top:12px">
+      <label>Heart waves in the white<input type="number" id="waves" min="0" max="10"></label>
+      <label>Fade to white (seconds)<input type="number" id="white" min="2" max="16" step="0.5"></label>
+    </div>
   </div>
   <div class="card">
     <h2>Hearts</h2>
@@ -126,7 +166,7 @@ input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:non
   </div>
   <div class="card">
     <h2>Heart spawn points</h2>
-    <label class="chk"><input type="checkbox" id="showhooks" checked> Show them on the picture (drag a point to move it)</label>
+    <label class="chk"><input type="checkbox" id="showhooks" checked> Show them on the picture</label>
     <div id="hooks"></div>
     <div class="bar"><button id="addhook">Add a spawn point</button><button id="fithooks">Fit them to the door box</button></div>
     <p class="note">Shares are weights: a point with 64 gets twice the hearts of one with 32. Direction is in degrees: -90 is straight up, 0 right, 180 left. A width or height turns the point into a strip.</p>
@@ -144,17 +184,12 @@ input[type=range]{accent-color:var(--lilac);padding:0;height:44px;background:non
     </div>
   </div>
   <div class="card">
-    <h2>Phases</h2>
-    <label style="max-width:240px">Movement<select id="move"><option value="sway">Sway (side to side)</option><option value="high">High</option><option value="low">Low and heavy</option><option value="flicker">Uneven, then steady</option></select></label>
-    <div class="scroll" style="margin-top:10px"><table>
-      <thead><tr><th></th><th>Seconds</th><th>Speed from</th><th>Speed to</th><th>Strength</th><th></th></tr></thead>
-      <tbody id="ph"></tbody>
-    </table></div>
-    <div class="bar"><button id="addph">Add phase</button><span class="note" style="margin:0">Speed is bounces a second. Strength 1 is the medium bounce. The last row is the fast last phase before the white.</span></div>
-    <div class="two" style="margin-top:12px">
-      <label>Heart waves in the white<input type="number" id="waves" min="0" max="10"></label>
-      <label>Fade to white (seconds)<input type="number" id="white" min="2" max="16" step="0.5"></label>
-    </div>
+    <h2>Talk at the start</h2>
+    <p class="note" style="margin:0 0 8px">Over the intro picture, before the door closes. She says one thing, you pick an answer, she answers back. Leave her line empty for no talk.</p>
+    <div id="tk_ts"></div>
+    <h2 style="margin-top:16px">Talk at the end</h2>
+    <p class="note" style="margin:0 0 8px">In the morning, over the outro picture, before the morning log.</p>
+    <div id="tk_te"></div>
   </div>
   <div class="card">
     <h2>Good night and morning</h2>
@@ -195,18 +230,28 @@ const ARIA={name:"Aria",id:"aria",
   phases:[[3.35,1.1,1.3,1.02],[5,1.3,1.3,1.02],[3.35,1.3,1.5,1.02],[5,1.5,1.5,1.02],[3.35,1.5,1.7,1.02],[5,1.7,1.7,1.02],[3.77,3.2,4.2,1]],
   g1:"...Good night, then. Properly, this time.",g2:"Good night, Aria.",lw:"",
   open:"Her door closes. The resort corridor is very quiet. For a moment.",
-  mlog:"Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew."};
+  mlog:"Ship's log, 06:15. The Hall opened late. Its hostess was humming. Nobody asked why; everybody knew.",
+  ts:{ask:"You can stay a while. ...If you want to. I made tea. Too much tea.",answers:[["I want to.","Good. ...Good. I'll stop talking now."],["Is there a plan?","No plan. That's the whole plan."],["Only if you stop hosting.","Then I'm off duty. As of... now."]]},
+  te:{ask:"Morning. ...You're still here. I was half sure I'd dreamt the knock.",answers:[["Still here.","Then the front desk can wait ten minutes."],["You talk in your sleep.","I do not. ...What did I say? No. Don't tell me."],["Breakfast?","In a minute. Stay where the light is."]]}};
 const KEY="nightmaker.v1";
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
 if(!S||!S.phases)S=structuredClone(ARIA);
-delete S.art;if(!S.spawn)S.spawn=hooksFor(S.box);
+delete S.art;if(!S.spawn)S.spawn=hooksFor(S.box);if(!S.ts)S.ts=structuredClone(ARIA.ts);if(!S.te)S.te=structuredClone(ARIA.te);
 // uploaded pictures live in IndexedDB as data URLs
 let db=null;
 const idb=new Promise(res=>{try{const r=indexedDB.open("nightmaker",1);r.onupgradeneeded=()=>r.result.createObjectStore("art");r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
 const putArt=(k,v)=>{try{if(db)db.transaction("art","readwrite").objectStore("art").put(v,k)}catch(e){}};
 const getArt=k=>new Promise(res=>{try{if(!db)return res(null);const q=db.transaction("art").objectStore("art").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}record()};
+// undo and redo: one step per change (typing and drags are grouped)
+let hist=[],hix=-1,lastPush=0;
+function record(){const j=JSON.stringify(S);if(hist[hix]===j)return;const now=performance.now();
+  if(now-lastPush<700&&hix>0)hist[hix]=j;else{hist=hist.slice(0,hix+1);hist.push(j);if(hist.length>100)hist.shift();hix=hist.length-1}
+  lastPush=now;undoState()}
+function undoState(){const u=document.getElementById("undo"),r=document.getElementById("redo");if(u)u.disabled=hix<=0;if(r)r.disabled=hix>=hist.length-1}
+async function goHist(d){const n=hix+d;if(n<0||n>=hist.length)return;hix=n;const up0=JSON.stringify(S.up||{});S=JSON.parse(hist[hix]);
+  try{localStorage.setItem(KEY,hist[hix])}catch(e){}lastPush=0;if(JSON.stringify(S.up||{})!==up0)await loadArt();toForm();rebuild();undoState()}
 const img={};
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 async function loadArt(){
@@ -223,12 +268,17 @@ const map={pid:"id",wher:"her",wyou:"you"};
 function toForm(){
   for(const f of F)$(f).value=S[map[f]||f];
   ["bx","by","bw","bh"].forEach((f,i)=>$(f).value=S.box[i]);$("hx").value=S.hook[0];$("hy").value=S.hook[1];
-  drawRows();
+  drawRows();drawTalks();
 }
+function drawTalks(){for(const k of ["ts","te"]){const o=S[k];while(o.answers.length<3)o.answers.push(["",""]);
+  $("tk_"+k).innerHTML=`<label>Her line<input data-tk="${k}" data-tf="ask" value="${esc(o.ask)}"></label><div class="tk"><span class="hdr">You can say</span><span class="hdr">She answers</span>`+
+    o.answers.map((a,i)=>`<input data-tk="${k}" data-ti="${i}" data-tj="0" value="${esc(a[0])}" aria-label="Answer ${i+1}" placeholder="Answer ${i+1}"><input data-tk="${k}" data-ti="${i}" data-tj="1" value="${esc(a[1])}" aria-label="Her reply ${i+1}" placeholder="Her reply">`).join("")+`</div>`}}
+function syncBox(){["bx","by","bw","bh"].forEach((f,i)=>$(f).value=S.box[i]);$("hx").value=S.hook[0];$("hy").value=S.hook[1]}
 function drawHooks(){
   const F=[["wb","Bounce share"],["ww","Wave share"],["dir","Direction"],["spr","Spread"],["s0","Speed min"],["s1","Speed max"],["w","Width"],["h","Height"]];
-  $("hooks").innerHTML=S.spawn.map((h,i)=>`<div class="hp"><div class="hd"><input data-h="${i}" data-k="n" value="${esc(h.n)}" aria-label="Name"><button data-hdel="${i}">Remove</button></div><div class="g">`+
-    F.map(([k,t])=>`<label>${t}<input type="number" data-h="${i}" data-k="${k}" value="${h[k]}"></label>`).join("")+`</div></div>`).join("")}
+  const open=new Set([...document.querySelectorAll("#hooks details[open]")].map(d=>+d.dataset.i));
+  $("hooks").innerHTML=S.spawn.map((h,i)=>`<details class="hp" data-i="${i}"${open.has(i)?" open":""}><summary><b>${esc(h.n)}</b><span>bounce ${h.wb}, wave ${h.ww}, ${h.dir}&deg;</span></summary><div class="hd"><input data-h="${i}" data-k="n" value="${esc(h.n)}" aria-label="Name"><button data-hdel="${i}">Remove</button></div><div class="g">`+
+    F.map(([k,t])=>`<label>${t}<input type="number" step="${k=="s0"||k=="s1"?5:1}" data-h="${i}" data-k="${k}" value="${h[k]}"></label>`).join("")+`</div></details>`).join("")}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hmv(){$("hmv").textContent=(+S.hm).toFixed(2)+"x"}
 function drawRows(){hmv();drawHooks();
@@ -245,15 +295,15 @@ function fromForm(){
 document.querySelector(".cues").addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.r!==undefined){S.phases[+t.dataset.r][+t.dataset.c]=parseFloat(t.value)||0;save();rebuild();return}
-  if(t.dataset.h!==undefined){const h=S.spawn[+t.dataset.h];h[t.dataset.k]=t.dataset.k=="n"?t.value:(parseFloat(t.value)||0);save();rebuild();return}
+  if(t.dataset.tk){const o=S[t.dataset.tk];if(t.dataset.tf=="ask")o.ask=t.value;else o.answers[+t.dataset.ti][+t.dataset.tj]=t.value;save();rebuild();return}
+  if(t.dataset.h!==undefined){const h=S.spawn[+t.dataset.h];h[t.dataset.k]=t.dataset.k=="n"?t.value:(parseFloat(t.value)||0);
+    const sm=t.closest("details").querySelector("summary");sm.innerHTML=`<b>${esc(h.n)}</b><span>bounce ${h.wb}, wave ${h.ww}, ${h.dir}&deg;</span>`;save();rebuild();return}
   if(t.id&&t.id!=="file")fromForm();
 });
 $("ph").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){S.phases.splice(+d,1);drawRows();save();rebuild()}});
 $("hooks").addEventListener("click",e=>{const d=e.target.dataset.hdel;if(d!==undefined){S.spawn.splice(+d,1);drawHooks();save();rebuild()}});
 $("addhook").onclick=()=>{S.spawn.push({n:"New point",x:S.box[0]+S.box[2]/2,y:S.box[1]+S.box[3]/2,w:0,h:0,dir:-90,spr:60,s0:40,s1:110,wb:10,ww:10});drawHooks();save();rebuild()};
 $("fithooks").onclick=()=>{S.spawn=hooksFor(S.box);drawHooks();save();rebuild()};
-// drag a spawn point on the picture
-let drag=null,dragOff=[0,0];
 $("addph").onclick=()=>{const n=S.phases.length,p=S.phases[n-2]||[3,1.2,1.4,1];S.phases.splice(n-1,0,[p[0],p[2],+(p[2]+0.2).toFixed(2),p[3]]);drawRows();save();rebuild()};
 let picking="";
 document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{picking=b.dataset.pick;$("file").click()});
@@ -285,9 +335,10 @@ function plan(){
     words.push({t,w:pool[k%pool.length],x:cx+side*rr(f,0.05,0.4)*S.box[2],y:cy+rr(f,-0.05,0.12)*S.box[3],dx:side*rr(f,10,22),dy:rr(f,-5,3),you:!!yours});
     t+=2.4*rr(f,0.85,1.15);n++;
   }
-  P={rows,end,white,morning,dur:morning+3.2,words,base:S.phases[0][3]};
+  P={rows,end,white,morning,dur:has(S.te)?morning+TALK_END_AT+2.6:morning+3.2,words,base:S.phases[0][3]};
 }
-function fresh(){R={t:0,acc:0,soft:0,bt:0,beat:0,wave:0,last:1,sg:0,sgv:0,waves:0,hearts:[],rand:rng(7),played:false,mPlayed:false,sea:0}}
+const TALK_AT=1.0,TALK_END_AT=1.0,has=o=>!!(o&&o.ask&&o.ask.trim());
+function fresh(){hideTalk();R={tsDone:false,teDone:false,teAt:0,talking:false,t:0,acc:0,soft:0,bt:0,beat:0,wave:0,last:1,sg:0,sgv:0,waves:0,hearts:[],rand:rng(7),played:false,mPlayed:false,sea:0}}
 const row=t=>P.rows.find(r=>t>=r.a&&t<r.b);
 function tempo(t){const r=row(t);if(!r)return 0;const k=(t-r.a)/(r.b-r.a);let tp=lerp(r.lo,r.hi,k);if(S.move=="flicker"&&k<0.6&&!r.last)tp*=0.75+0.5*Math.abs(Math.sin(t*3.7));return tp}
 const inSlow=()=>R.t>=P.end&&R.t<P.end+S.waves+0.4;
@@ -330,11 +381,41 @@ function step(dt,sound){
 // ---------- drawing ----------
 const cv=$("cv"),cx=cv.getContext("2d");
 const toFrame=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
-cv.addEventListener("pointerdown",e=>{if(!$("showhooks").checked)return;const [x,y]=toFrame(e);let best=null,bd=28;
-  for(const h of S.spawn){const dx=Math.max(h.x-x,0,x-(h.x+h.w)),dy=Math.max(h.y-y,0,y-(h.y+h.h)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=h}}
-  if(best){drag=best;dragOff=[x-best.x,y-best.y];cv.setPointerCapture(e.pointerId);draw()}});
-cv.addEventListener("pointermove",e=>{if(!drag)return;const [x,y]=toFrame(e);drag.x=Math.round(x-dragOff[0]);drag.y=Math.round(y-dragOff[1]);draw()});
-cv.addEventListener("pointerup",()=>{if(!drag)return;drag=null;drawHooks();save();rebuild()});
+// handles on the picture: door box corners, sign hook, spawn points (centre moves, outer dot turns, strip ends stretch)
+let drag=null,hover=null;
+const CORNER={nw:1,ne:1,sw:1,se:1};
+// the handles show while the door is on screen (not over the pictures, the white or a talk), or while dragging
+const edVis=()=>!!drag||(R&&P&&!R.talking&&R.t>=2.2&&R.t<P.end+0.6);
+function handles(){const L=[];if(!edVis())return L;
+  if($("showbox").checked){const b=S.box;L.push({x:b[0],y:b[1],k:"nw"},{x:b[0]+b[2],y:b[1],k:"ne"},{x:b[0],y:b[1]+b[3],k:"sw"},{x:b[0]+b[2],y:b[1]+b[3],k:"se"},{x:S.hook[0],y:S.hook[1],k:"hook"})}
+  if($("showhooks").checked)S.spawn.forEach(p=>{const mx=p.x+p.w/2,my=p.y+p.h/2,a=p.dir*Math.PI/180;
+    L.push({x:mx+Math.cos(a)*58,y:my+Math.sin(a)*58,k:"dir",p});
+    if(p.w||p.h)L.push({x:p.x,y:p.y,k:"a",p},{x:p.x+p.w,y:p.y+p.h,k:"b",p});
+    L.push({x:mx,y:my,k:"pt",p})});
+  return L}
+function hit(x,y){let best=null,bd=20;for(const h of handles()){const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;best=h}}
+  if(!best&&edVis()&&$("showbox").checked){const b=S.box;if(x>b[0]&&x<b[0]+b[2]&&y>b[1]&&y<b[1]+b[3])best={k:"box"}}return best}
+const same=(a,b)=>a&&b&&a.k==b.k&&a.p==b.p;
+cv.addEventListener("pointerdown",e=>{const [x,y]=toFrame(e),h=hit(x,y);if(!h)return;e.preventDefault();
+  drag={...h,x0:x,y0:y,box:[...S.box],hook:[...S.hook],sp:S.spawn.map(p=>({...p})),shift:e.shiftKey};cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";draw()});
+cv.addEventListener("pointermove",e=>{const [x,y]=toFrame(e);
+  if(!drag){const h=hit(x,y);if(!same(h,hover)){hover=h;cv.style.cursor=h?(h.k=="box"?"move":"grab"):"default";draw()}return}
+  const dx=x-drag.x0,dy=y-drag.y0,b=drag.box,r=Math.round,i=drag.p?S.spawn.indexOf(drag.p):-1,o=i>=0?drag.sp[i]:null,p=drag.p;
+  switch(drag.k){
+    case "nw":S.box=[r(b[0]+dx),r(b[1]+dy),r(b[2]-dx),r(b[3]-dy)];break;
+    case "ne":S.box=[b[0],r(b[1]+dy),r(b[2]+dx),r(b[3]-dy)];break;
+    case "sw":S.box=[r(b[0]+dx),b[1],r(b[2]-dx),r(b[3]+dy)];break;
+    case "se":S.box=[b[0],b[1],r(b[2]+dx),r(b[3]+dy)];break;
+    case "hook":S.hook=[r(drag.hook[0]+dx),r(drag.hook[1]+dy)];break;
+    case "box":S.box=[r(b[0]+dx),r(b[1]+dy),b[2],b[3]];S.hook=[r(drag.hook[0]+dx),r(drag.hook[1]+dy)];S.spawn.forEach((q,j)=>{q.x=r(drag.sp[j].x+dx);q.y=r(drag.sp[j].y+dy)});break;
+    case "pt":if(drag.shift){p.w=r(o.w+dx);p.h=r(o.h+dy)}else{p.x=r(o.x+dx);p.y=r(o.y+dy)}break;
+    case "a":p.x=r(o.x+dx);p.y=r(o.y+dy);p.w=r(o.w-dx);p.h=r(o.h-dy);break;
+    case "b":p.w=r(o.w+dx);p.h=r(o.h+dy);break;
+    case "dir":{const mx=p.x+p.w/2,my=p.y+p.h/2;p.dir=r(Math.atan2(y-my,x-mx)*180/Math.PI);break}}
+  S.box[2]=Math.max(20,S.box[2]);S.box[3]=Math.max(20,S.box[3]);syncBox();draw()});
+const endDrag=()=>{if(!drag)return;drag=null;cv.style.cursor=hover?"grab":"default";drawHooks();save();rebuild()};
+cv.addEventListener("pointerup",endDrag);cv.addEventListener("pointercancel",endDrag);
+cv.addEventListener("pointerleave",()=>{if(!drag&&hover){hover=null;draw()}});
 function fit(){const k=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth*k;if(Math.abs(cv.width-w)>2){cv.width=w;cv.height=w*9/16}}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const rgba=(h,a)=>{const c=Array.isArray(h)?h:hex(h);return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`};
@@ -358,14 +439,6 @@ function draw(){
   const sign=m<0.5?img.dnd:img.gm;
   if(sign){cx.save();cx.translate(S.hook[0],S.hook[1]);cx.rotate(R.sg);const sw=172,sh=sw*sign.height/sign.width;cx.drawImage(sign,-sw/2,-8,sw,sh);cx.restore()}
   for(const h of R.hearts)if(!h.over)heart(h);
-  const used=[];
-  if($("showhooks").checked)for(const h of S.spawn){const c=h===drag?"#ffffff":"#7ff0d0",a=h.dir*Math.PI/180,mx=h.x+h.w/2,my=h.y+h.h/2;
-    cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=3;cx.beginPath();cx.moveTo(h.x,h.y);cx.lineTo(h.x+h.w,h.y+h.h);cx.stroke();cx.beginPath();cx.arc(mx,my,6,0,7);cx.fill();
-    for(const d of [-h.spr/2,0,h.spr/2]){const q=(h.dir+d)*Math.PI/180,L=d?34:52;cx.lineWidth=d?1.5:3;cx.beginPath();cx.moveTo(mx,my);cx.lineTo(mx+Math.cos(q)*L,my+Math.sin(q)*L);cx.stroke()}
-    cx.font="18px Nunito";cx.textAlign="left";const lw=cx.measureText(h.n).width;let ly=my-10;
-    while(used.some(u=>Math.abs(u[1]-ly)<20&&mx+10<u[0]+u[2]&&u[0]<mx+10+lw))ly+=22;used.push([mx+10,ly,lw]);
-    cx.lineWidth=4;cx.strokeStyle="#1a1020";cx.strokeText(h.n,mx+10,ly);cx.fillText(h.n,mx+10,ly)}
-  if($("showbox").checked){cx.strokeStyle="#f3b867";cx.lineWidth=2;cx.setLineDash([8,6]);cx.strokeRect(b[0],b[1],b[2],b[3]);cx.setLineDash([]);cx.beginPath();cx.arc(S.hook[0],S.hook[1],7,0,7);cx.stroke()}
   cx.restore();
   if(img.intro&&t<2.6){cx.globalAlpha=1-clamp((t-1.8)/0.8,0,1);cx.drawImage(img.intro,0,0,W,H);cx.globalAlpha=1}
   if(t<P.end){const col2=rgba(dark(S.c2,0.45),1);
@@ -384,12 +457,26 @@ function draw(){
       if(S.lw.trim()){const a=clamp((s-2.5)/0.7,0,1)*fade;if(a>0){cx.globalAlpha=a;text(S.lw,640,490,30,rgba(light(S.c2,0.45),1),"Caveat","center");cx.globalAlpha=1}}}}
   if(m>0){if(img.outro){cx.globalAlpha=m;cx.drawImage(img.outro,0,0,W,H);cx.globalAlpha=1}
     cx.fillStyle=`rgba(255,217,140,${0.18*m})`;cx.fillRect(0,0,W,H);
-    cx.fillStyle=`rgba(245,232,212,${0.95*m})`;cx.fillRect(240,560,800,120);cx.strokeStyle=`rgba(227,107,138,${m})`;cx.lineWidth=3;cx.strokeRect(240,560,800,120);
-    cx.globalAlpha=m;wrap(S.mlog,264,604,752,26,33,3,"#2b1c2e");cx.globalAlpha=1}
-  else if(t<2.4&&S.open){cx.globalAlpha=1-clamp((t-2)/0.4,0,1);text(S.open,640,680,26,"#ffedd9","Caveat","center");cx.globalAlpha=1}
+    const ca=!has(S.te)?m:(R.teDone?clamp((t-R.teAt)/0.8,0,1):0);
+    cx.fillStyle=`rgba(245,232,212,${0.95*ca})`;cx.fillRect(240,560,800,120);cx.strokeStyle=`rgba(227,107,138,${ca})`;cx.lineWidth=3;cx.strokeRect(240,560,800,120);
+    cx.globalAlpha=ca;wrap(S.mlog,264,604,752,26,33,3,"#2b1c2e");cx.globalAlpha=1}
+  else if(t<2.4&&S.open&&!R.talking&&(!has(S.ts)||R.tsDone)){cx.globalAlpha=1-clamp((t-2)/0.4,0,1);text(S.open,640,680,26,"#ffedd9","Caveat","center");cx.globalAlpha=1}
   $("time").textContent=t.toFixed(1)+" s of "+P.dur.toFixed(1)+" s";
-  $("strip").querySelector(".head").style.left=clamp(t/P.dur,0,1)*100+"%";
+  overlays();
+  drawStrip();
 }
+// the handles, drawn still (not bouncing) so they stay under the pointer
+function overlays(){if(!edVis())return;const b=S.box,on=h=>same(h,drag)||same(h,hover);
+  if($("showhooks").checked){const used=[];for(const p of S.spawn){const act=(drag&&drag.p==p)||(hover&&hover.p==p),c=act?"#ffffff":"#7ff0d0",mx=p.x+p.w/2,my=p.y+p.h/2;
+    cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=3;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.w,p.y+p.h);cx.stroke();
+    for(const d of [-p.spr/2,0,p.spr/2]){const q=(p.dir+d)*Math.PI/180,L=d?34:58;cx.lineWidth=d?1.5:3;cx.beginPath();cx.moveTo(mx,my);cx.lineTo(mx+Math.cos(q)*L,my+Math.sin(q)*L);cx.stroke()}
+    cx.font="18px Nunito";cx.textAlign="left";const lw=cx.measureText(p.n).width;let ly=my-12;
+    while(used.some(u=>Math.abs(u[1]-ly)<20&&mx+12<u[0]+u[2]&&u[0]<mx+12+lw))ly+=22;used.push([mx+12,ly,lw]);
+    cx.lineWidth=4;cx.strokeStyle="#1a1020";cx.strokeText(p.n,mx+12,ly);cx.fillText(p.n,mx+12,ly)}}
+  if($("showbox").checked){cx.strokeStyle="#f3b867";cx.lineWidth=2;cx.setLineDash([8,6]);cx.strokeRect(b[0],b[1],b[2],b[3]);cx.setLineDash([])}
+  for(const h of handles()){const big=on(h),r=(big?9:6.5)*(h.k=="pt"?1.15:1);cx.lineWidth=2.5;cx.strokeStyle="#1a1020";
+    cx.fillStyle=h.k=="hook"||CORNER[h.k]?"#f3b867":(h.k=="dir"?"#ffffff":"#7ff0d0");if(big)cx.fillStyle="#ffffff";
+    cx.beginPath();if(CORNER[h.k])cx.rect(h.x-r,h.y-r,2*r,2*r);else cx.arc(h.x,h.y,r,0,7);cx.fill();cx.stroke()}}
 // ---------- sound: the game's own thud, sea and morning bell ----------
 let ac=null,buf={},sea=null,seaG=null;
 async function audio(){
@@ -403,18 +490,80 @@ function seaOn(on){if(!ac||!buf.sea)return;if(on&&!sea){sea=ac.createBufferSourc
   if(!on&&sea){sea.stop();sea=null}}
 function seaLevel(){if(!seaG)return;const t=R.t;let a=1;if(t<1.5)a=t/1.5;else if(t>P.morning)a=Math.max(0,1-(t-P.morning)/2);seaG.gain.value=$("snd").checked&&playing?db2(-34)*a:0}
 // ---------- timeline strip ----------
-function strip(){
-  const el=$("strip"),d=P.dur,pct=x=>x/d*100,maxS=Math.max(...S.phases.map(p=>p[3]),1);let h="";
-  for(const r of P.rows){h+=`<div class="seg" style="left:${pct(r.a)}%;width:${pct(r.b-r.a)}%;height:${30+50*r.st/maxS}%;background:${r.last?"#e0485e":"#c9a0dc"};opacity:${0.45+0.4*(r.hi/4.2)}"></div>`}
-  h+=`<div class="seg" style="left:${pct(P.end)}%;width:${pct(P.white)}%;height:100%;background:linear-gradient(90deg,#f6eef355,#f6eef3)"></div>`;
-  h+=`<div class="seg" style="left:${pct(P.end+P.white)}%;width:${pct(P.morning-P.end-P.white)}%;height:100%;background:#3a2a40"></div>`;
-  h+=`<div class="seg" style="left:${pct(P.morning)}%;width:${pct(d-P.morning)}%;height:100%;background:#f3b867"></div>`;
-  h+=`<div class="lab" style="left:${pct(1)}%">phases</div><div class="lab" style="left:${pct(P.end)}%;color:#1a1020">white</div><div class="lab" style="left:${pct(P.morning)}%;color:#1a1020">morning</div><div class="head"></div>`;
-  el.innerHTML=h;
-}
-$("strip").onclick=e=>{const r=$("strip").getBoundingClientRect();seek(clamp((e.clientX-r.left)/r.width,0,1)*P.dur)};
-function seek(to){fresh();while(R.t<to)step(STEP,false);draw()}
+let SD=0,sdrag=null,shover=null,sx=-1;
+function strip(){drawStrip()}
+const SH=()=>{const c=$("strip");return [c.clientWidth,c.clientHeight]};
+function sgeo(){const [w,h]=SH(),d=SD||P.dur,maxS=Math.max(2,...S.phases.map(p=>p[3]));
+  return {w,h,d,X:t=>t/d*w,T:x=>x/w*d,top:st=>h-6-(h-30)*clamp(st/maxS,0,1),st:y=>(h-6-y)/(h-30)*maxS,sy:v=>h-10-(h-34)*clamp(v/5,0,1),sv:y=>(h-10-y)/(h-34)*5}}
+function shandles(){const g=sgeo(),L=[];
+  P.rows.forEach((r,i)=>{L.push({k:"lo",i,x:g.X(r.a)+7,y:g.sy(r.lo)},{k:"hi",i,x:g.X(r.b)-7,y:g.sy(r.hi)})});
+  P.rows.forEach((r,i)=>L.push({k:"len",i,x:g.X(r.b),y:null}));L.push({k:"white",x:g.X(P.end+P.white),y:null});
+  P.rows.forEach((r,i)=>L.push({k:"st",i,x:null,y:g.top(r.st),a:g.X(r.a),b:g.X(r.b)}));return L}
+function shit(x,y){for(const h of shandles()){
+  if(h.y!=null&&h.x!=null){if(Math.hypot(h.x-x,h.y-y)<9)return h}
+  else if(h.y==null){if(Math.abs(h.x-x)<6&&y>18)return h}
+  else if(x>h.a+12&&x<h.b-12&&Math.abs(h.y-y)<6)return h}return null}
+function drawStrip(){const c=$("strip"),k=Math.min(2,devicePixelRatio||1),[w,h]=SH();if(!w||!P)return;
+  if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+  const g=c.getContext("2d"),G=sgeo();g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.font="12px Nunito";g.textBaseline="top";
+  const act=x=>(sdrag&&sdrag.k==x.k&&sdrag.i==x.i)||(!sdrag&&shover&&shover.k==x.k&&shover.i==x.i);
+  P.rows.forEach((r,i)=>{const x0=G.X(r.a),x1=G.X(r.b),y=G.top(r.st);g.fillStyle=r.last?"#e0485e":"#c9a0dc";g.globalAlpha=0.35+0.35*(r.hi/4.2);g.fillRect(x0,y,x1-x0-1,h-y);g.globalAlpha=1;
+    g.fillStyle=act({k:"st",i})?"#ffffff":(r.last?"#ff9aa8":"#e6cdf2");g.fillRect(x0,y-1.5,x1-x0-1,act({k:"st",i})?4:3);
+    g.fillStyle=act({k:"len",i})?"#ffffff":"#1a1020";g.fillRect(x1-1.5,0,3,h);
+    g.fillStyle="#f3b867";g.strokeStyle="#f3b867";g.lineWidth=2;g.beginPath();g.moveTo(x0+7,G.sy(r.lo));g.lineTo(x1-7,G.sy(r.hi));g.stroke();
+    for(const [kk,xx,vv] of [["lo",x0+7,r.lo],["hi",x1-7,r.hi]]){g.beginPath();g.arc(xx,G.sy(vv),act({k:kk,i})?6:4,0,7);g.fillStyle=act({k:kk,i})?"#ffffff":"#f3b867";g.fill()}
+    if(x1-x0>26){g.fillStyle="#f6eef3";g.fillText(r.last?"last":String(i+1),x0+5,4)}});
+  const xw=G.X(P.end),xb=G.X(P.end+P.white),xm=G.X(P.morning);
+  const gr=g.createLinearGradient(xw,0,xb,0);gr.addColorStop(0,"#f6eef355");gr.addColorStop(1,"#f6eef3");g.fillStyle=gr;g.fillRect(xw,0,xb-xw,h);
+  g.fillStyle="#3a2a40";g.fillRect(xb,0,xm-xb,h);g.fillStyle="#f3b867";g.fillRect(xm,0,w-xm,h);
+  g.fillStyle=act({k:"white"})?"#ffffff":"#c9a0dc";g.fillRect(xb-1.5,0,3,h);
+  g.fillStyle="#1a1020";g.fillText("white",xw+5,4);g.fillText("morning",xm+5,4);g.fillStyle="#bfaec4";if(xm-xb>60)g.fillText("good night",xb+5,4);
+  for(const [on,tt] of [[has(S.ts),TALK_AT],[has(S.te),P.morning+TALK_END_AT]])if(on){const x=G.X(tt);g.fillStyle="#7ff0d0";g.beginPath();g.arc(x,h-14,6,0,7);g.fill();g.beginPath();g.moveTo(x-3,h-10);g.lineTo(x-6,h-4);g.lineTo(x+1,h-9);g.fill()}
+  if(R){const x=G.X(R.t);g.fillStyle="#f3b867";g.fillRect(x-1,0,2,h);g.beginPath();g.moveTo(x-6,0);g.lineTo(x+6,0);g.lineTo(x,7);g.fill()}
+  if(sx>=0&&!sdrag&&!shover){g.fillStyle="#ffffff55";g.fillRect(sx,0,1,h);const tt=G.T(sx).toFixed(1)+" s";g.font="12px Nunito";const tw=g.measureText(tt).width;
+    const lx=clamp(sx+6,2,w-tw-8);g.fillStyle="#1a1020dd";g.fillRect(lx-3,h-34,tw+6,16);g.fillStyle="#f6eef3";g.fillText(tt,lx,h-33)}
+  if(sdrag||shover){const hh=sdrag||shover,r=hh.i!=null?S.phases[hh.i]:null,lab={len:r&&`${r[0]} s`,st:r&&`strength ${r[3]}`,lo:r&&`${r[1]} bounces/s`,hi:r&&`${r[2]} bounces/s`,white:`white ${S.white} s`}[hh.k];
+    if(lab){g.font="700 12px Nunito";const tw=g.measureText(lab).width,lx=clamp((sx>=0?sx:0)+10,2,w-tw-10);g.fillStyle="#1a1020ee";g.fillRect(lx-4,h-36,tw+8,18);g.fillStyle="#ffffff";g.fillText(lab,lx,h-34)}}}
+const sxy=e=>{const r=$("strip").getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+$("strip").addEventListener("pointerdown",e=>{const [x,y]=sxy(e),hh=shit(x,y);$("strip").setPointerCapture(e.pointerId);e.preventDefault();
+  if(hh){const g=sgeo();SD=P.dur;sdrag={...hh,x0:x,y0:y,ph:S.phases.map(p=>[...p]),white:S.white,at:R.t};}
+  else{sdrag={k:"seek"};seek(clamp(x/SH()[0],0,1)*P.dur)}drawStrip()});
+$("strip").addEventListener("pointermove",e=>{const [x,y]=sxy(e);sx=x;
+  if(!sdrag){const hh=shit(x,y);shover=hh;$("strip").style.cursor=!hh?"pointer":(hh.k=="len"||hh.k=="white"?"ew-resize":(hh.k=="st"?"ns-resize":"grab"));drawStrip();return}
+  if(sdrag.k=="seek"){seek(clamp(x/SH()[0],0,1)*P.dur);return}
+  const g=sgeo(),dt=g.T(x-sdrag.x0),q=sdrag.ph[sdrag.i],r2=(v,st)=>Math.round(v/st)*st,fx=v=>+v.toFixed(2);
+  if(sdrag.k=="len")S.phases[sdrag.i][0]=fx(clamp(r2(q[0]+dt,0.05),0.3,30));
+  if(sdrag.k=="st")S.phases[sdrag.i][3]=fx(clamp(r2(g.st(y),0.01),0.2,2.5));
+  if(sdrag.k=="lo")S.phases[sdrag.i][1]=fx(clamp(r2(g.sv(y),0.05),0.3,5));
+  if(sdrag.k=="hi")S.phases[sdrag.i][2]=fx(clamp(r2(g.sv(y),0.05),0.3,5));
+  if(sdrag.k=="white")S.white=fx(clamp(r2(sdrag.white+dt,0.1),2,16));
+  plan();seek(Math.min(sdrag.at,P.dur))});
+const sEnd=()=>{if(!sdrag)return;const k=sdrag.k;sdrag=null;SD=0;if(k!="seek"){drawRows();$("white").value=S.white;save();rebuild()}drawStrip()};
+$("strip").addEventListener("pointerup",sEnd);$("strip").addEventListener("pointercancel",sEnd);
+$("strip").addEventListener("pointerleave",()=>{sx=-1;shover=null;drawStrip()});
+new ResizeObserver(()=>drawStrip()).observe($("strip"));
+function seek(to){fresh();while(R.t<to){step(STEP,false);if(R.t>=TALK_AT)R.tsDone=true;if(!R.teDone&&R.t>=P.morning+TALK_END_AT){R.teDone=true;R.teAt=R.t}}draw()}
+// ---------- the talks (the game uses pillow.gd as a panel over the picture) ----------
+function hideTalk(){const el=$("talk");if(el){el.hidden=true;el.innerHTML=""}}
+function showTalk(start){const o=start?S.ts:S.te,el=$("talk");R.talking=true;el.style.setProperty("--hc",rgba(light(S.c2,0.35),1));
+  const go=start?"Go on":"Good morning";
+  el.innerHTML=`<button class="skip">Skip</button><div class="tb"><p class="her in"></p><div class="ans"></div></div>`;
+  el.querySelector(".her").textContent=o.ask;const ans=el.querySelector(".ans"),tb=el.querySelector(".tb");
+  const done=()=>{if(!R.talking)return;R.talking=false;if(start)R.tsDone=true;else{R.teDone=true;R.teAt=R.t}hideTalk();if(!playing)draw()};
+  el.querySelector(".skip").onclick=done;
+  for(const a of o.answers.filter(a=>a[0]&&a[0].trim())){const b=document.createElement("button");b.textContent=`\u201c${a[0]}\u201d`;
+    b.onclick=()=>{ans.remove();const y=document.createElement("p");y.className="you in";y.textContent=a[0];tb.append(y);
+      setTimeout(()=>{if(!R.talking)return;const hh=document.createElement("p");hh.className="her in";hh.textContent=a[1];tb.append(hh);
+        setTimeout(()=>{if(!R.talking)return;const g=document.createElement("button");g.textContent=go;g.onclick=done;tb.append(g);g.focus()},1000)},1100)};ans.append(b)}
+  if(!ans.children.length){const g=document.createElement("button");g.textContent=go;g.onclick=done;ans.append(g)}
+  el.hidden=false}
+function holdTalk(){if(R.talking)return true;
+  if(has(S.ts)&&!R.tsDone&&R.t+STEP>=TALK_AT){R.t=Math.max(R.t,TALK_AT);showTalk(true);return true}
+  if(has(S.te)&&!R.teDone&&R.t+STEP>=P.morning+TALK_END_AT){R.t=P.morning+TALK_END_AT;showTalk(false);return true}
+  return false}
 // ---------- the prompt ----------
+const tspec=o=>has(o)?{ask:o.ask,answers:o.answers.filter(a=>a[0]&&a[0].trim()).map(a=>[a[0],a[1]])}:{ask:"",answers:[]};
+const tline=o=>has(o)?`"${o.ask}" (${o.answers.filter(a=>a[0]&&a[0].trim()).map(a=>`"${a[0]}" -> "${a[1]}"`).join("; ")})`:"none";
 function prompt(){
   const up=S.up||{},art=k=>up[k]?`the picture "${up[k]}" (Nero will put it in cq-our-place/art/night/)`:ARIA.names[k];
   const spec={id:S.id,name:S.name,art:{intro:up.intro||"keep",door:up.door||"keep",outro:up.outro||"keep",door_box:S.box,sign_hook:S.hook},
@@ -423,7 +572,8 @@ function prompt(){
     words:{hers:S.her.split(",").map(s=>s.trim()).filter(Boolean),yours:S.you.split(",").map(s=>s.trim()).filter(Boolean)},
     fade_to_white:{words1:S.m1,words2:S.m2,waves:S.waves,seconds:S.white},movement:S.move,
     phases:S.phases.map((p,i)=>({seconds:p[0],speed_from:p[1],speed_to:p[2],strength:p[3],last:i==S.phases.length-1})),
-    good_night:{hers:S.g1,yours:S.g2,last_word:S.lw},opening:S.open,morning_log:S.mlog};
+    good_night:{hers:S.g1,yours:S.g2,last_word:S.lw},opening:S.open,morning_log:S.mlog,
+    talk_start:tspec(S.ts),talk_end:tspec(S.te)};
   return `Our Place, door night: make ${S.name}'s night (game id "${S.id}") match this scene from the Night Scene Maker, exactly as it plays there.
 
 Repo rectornero/jamjars, games/our-date, build branch. Put the JSON below in data/night_scenes.json under "${S.id}" (door_night.gd reads it and it wins over the built-in rhythm), then run tests/door_rhythm_test.gd and record a clip with tests/clip_aria_night.gd for me.
@@ -436,6 +586,8 @@ Repo rectornero/jamjars, games/our-date, build branch. Put the JSON below in dat
 - Fade to white: ${S.waves} heart waves, ${S.white} s, words "${S.m1}" then "${S.m2}".
 - Movement: ${S.move}. Phases: ${S.phases.map((p,i)=>`${i==S.phases.length-1?"last":i+1}) ${p[0]} s, ${p[1]} to ${p[2]} bounces/s, strength ${p[3]}`).join("; ")}.
 - Good night: "${S.g1}" / "${S.g2}"${S.lw.trim()?`, last word "${S.lw}"`:""}.
+- Talk at the start (over the intro picture): ${tline(S.ts)}.
+- Talk at the end (in the morning, over the outro picture): ${tline(S.te)}.
 Keep everything else from the v7 baseline: no passer-by, the soft thud on every low point, the quiet sea, equal heart waves on the slow bounces, black, then morning.
 
 \`\`\`json
@@ -450,18 +602,36 @@ let playing=false,lastT=0;
 function rebuild(){const at=R?R.t:0;plan();strip();$("prompt").textContent=prompt();seek(Math.min(at,P.dur))}
 function restart(){seek(0)}
 function loop(now){if(!playing)return;let dt=Math.min(0.1,(now-lastT)/1000);lastT=now;R.acc+=dt;
-  while(R.acc>=STEP){step(STEP,true);R.acc-=STEP}seaLevel();draw();
-  if(R.t>=P.dur){playing=false;$("play").textContent="Play";seaLevel();return}requestAnimationFrame(loop)}
+  while(R.acc>=STEP){if(holdTalk()){R.acc=0;break}step(STEP,true);R.acc-=STEP}seaLevel();draw();
+  if(R.t>=P.dur){playing=false;$("play").textContent="Play again";seaLevel();return}requestAnimationFrame(loop)}
 $("play").onclick=async()=>{await audio();if(ac&&ac.state=="suspended")try{await ac.resume()}catch(e){}
   if(playing){playing=false;$("play").textContent="Play";seaLevel();return}
-  if(R.t>=P.dur)fresh();playing=true;$("play").textContent="Pause";seaOn(true);lastT=performance.now();requestAnimationFrame(loop)};
+  if(R.t>=P.dur)seek(0);playing=true;$("play").textContent="Pause";seaOn(true);lastT=performance.now();requestAnimationFrame(loop)};
 $("restart").onclick=()=>{restart();if(!playing)$("play").click()};
 $("skip").onclick=()=>{seek(P.morning-0.2);draw()};
-$("showbox").onchange=draw;$("showhooks").onchange=draw;$("snd").onchange=seaLevel;
+$("undo").onclick=()=>goHist(-1);$("redo").onclick=()=>goHist(1);
+// keys: Space play/pause, Home from the start, arrows one second, Ctrl+Z undo
+document.addEventListener("keydown",e=>{const tg=e.target,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)&&tg.type!=="checkbox"&&tg.type!=="range";
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="z"&&!typing){e.preventDefault();goHist(e.shiftKey?1:-1);return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="y"&&!typing){e.preventDefault();goHist(1);return}
+  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==" "&&tg.tagName!=="BUTTON"){e.preventDefault();$("play").click()}
+  else if(e.key=="Home"){e.preventDefault();$("restart").click()}
+  else if(e.key=="ArrowLeft"||e.key=="ArrowRight"){if(tg.closest&&tg.closest(".talk"))return;e.preventDefault();seek(clamp(R.t+(e.key=="ArrowLeft"?-1:1),0,P.dur))}});
+// drag any number sideways to change it (a click still types)
+(()=>{let sc=null;
+  document.querySelector(".cues").addEventListener("pointerdown",e=>{const t=e.target;if(t.tagName!=="INPUT"||t.type!=="number"||document.activeElement===t||e.button!==0)return;
+    e.preventDefault();sc={t,x0:e.clientX,v0:parseFloat(t.value)||0,moved:false,id:e.pointerId};t.setPointerCapture(e.pointerId)});
+  document.addEventListener("pointermove",e=>{if(!sc||e.pointerId!==sc.id)return;const dx=e.clientX-sc.x0;if(!sc.moved&&Math.abs(dx)<4)return;sc.moved=true;
+    const t=sc.t,st=parseFloat(t.step)||1,dec=(String(t.step).split(".")[1]||"").length,mn=t.min!==""?+t.min:-Infinity,mx=t.max!==""?+t.max:Infinity;
+    let v=sc.v0+Math.round(dx/(e.shiftKey?1:4))*st*(e.shiftKey?10:1);v=clamp(v,mn,mx);const nv=v.toFixed(dec);if(t.value!==nv){t.value=nv;t.dispatchEvent(new Event("input",{bubbles:true}))}});
+  const up=e=>{if(!sc||e.pointerId!==sc.id)return;const t=sc.t,m=sc.moved;sc=null;if(!m){t.focus();t.select()}};
+  document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)})();
+$("showbox").onchange=()=>{hover=null;draw()};$("showhooks").onchange=()=>{hover=null;draw()};$("snd").onchange=seaLevel;
 new ResizeObserver(()=>draw()).observe(cv);
 (async()=>{await idb;await loadArt();toForm();plan();fresh();strip();$("prompt").textContent=prompt();
   try{await document.fonts.load("42px Caveat");await document.fonts.load("16px Nunito")}catch(e){}
-  seek(13.5)})();
+  seek(0);record();lastPush=0})();
 }
 </script>
 </body>

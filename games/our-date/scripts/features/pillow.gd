@@ -127,6 +127,10 @@ static func make(talk: Dictionary, who_id: String, opts := {}) -> Control:
 	p.talk = talk
 	p.who_id = who_id
 	p.text_scale = float(opts.get("text_scale", 1.0))
+	p.panel = bool(opts.get("panel", false))
+	p.go_label = String(opts.get("go", "Sleep"))
+	if opts.has("her_color"):
+		p.her_color = opts.her_color
 	return p
 
 
@@ -135,6 +139,9 @@ static func make(talk: Dictionary, who_id: String, opts := {}) -> Control:
 var talk: Dictionary = {}
 var who_id := ""
 var text_scale := 1.0
+var panel := false          # as a panel over a picture (door night start/end talks) instead of the dark room
+var go_label := "Sleep"
+var her_color := Color(0, 0, 0, 0)
 var _box: VBoxContainer
 var _t := 0.0
 var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
@@ -145,7 +152,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_box = VBoxContainer.new()
-	_box.position = Vector2(290, 230)
+	_box.position = Vector2(290, 440 if panel else 230)
 	_box.custom_minimum_size = Vector2(700, 0)
 	_box.add_theme_constant_override("separation", 14)
 	add_child(_box)
@@ -156,8 +163,8 @@ func _ready() -> void:
 	_box.add_child(row)
 	for a in talk.answers:
 		row.add_child(_choice(String(a[0]), String(a[1])))
-	var skip := _plain("Sleep", _done, 15)
-	skip.position = Vector2(1160, 24)
+	var skip := _plain("Skip" if panel else go_label, _done, 15)
+	skip.position = Vector2(1160, 670 if panel else 24)
 	add_child(skip)
 
 
@@ -167,6 +174,15 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if panel:   # the picture stays; a soft dark rise from the bottom carries the words
+		var c0 := Color(0.05, 0.02, 0.06, 0.0)
+		var c1 := Color(0.05, 0.02, 0.06, 0.62)
+		var c2 := Color(0.05, 0.02, 0.06, 0.9)
+		draw_polygon(PackedVector2Array([Vector2(0, 280), Vector2(1280, 280), Vector2(1280, 430), Vector2(0, 430)]),
+			PackedColorArray([c0, c0, c1, c1]))
+		draw_polygon(PackedVector2Array([Vector2(0, 430), Vector2(1280, 430), Vector2(1280, 720), Vector2(0, 720)]),
+			PackedColorArray([c1, c1, c2, c2]))
+		return
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#07060d"))
 	# moonlight through the window, very faint, breathing
 	var a := 0.08 + 0.015 * sin(_t * 0.7)
@@ -177,6 +193,8 @@ func _draw() -> void:
 
 
 func _col() -> Color:
+	if her_color.a > 0.0:
+		return her_color
 	return Color(D.CAST[who_id].color).lightened(0.35) if D.CAST.has(who_id) else Color("#f5e9d4")
 
 
@@ -190,6 +208,9 @@ func _say(t: String, hers: bool) -> void:
 	l.add_theme_color_override("font_color", _col() if hers else Color(0.85, 0.84, 0.92))
 	if not hers:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if panel:   # a soft dark edge so the words read over the picture
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.06, 0.55))
+		l.add_theme_constant_override("outline_size", 6)
 	l.modulate.a = 0.0
 	_box.add_child(l)
 	create_tween().tween_property(l, "modulate:a", 1.0, 0.9)
@@ -226,7 +247,7 @@ func _answer(mine: String, hers: String) -> void:
 	await get_tree().create_timer(1.0).timeout
 	if not is_inside_tree():
 		return
-	var go := _plain("Sleep", _done, 20)
+	var go := _plain(go_label, _done, 20)
 	go.name = "SleepNow"
 	_box.add_child(go)
 	go.grab_focus()

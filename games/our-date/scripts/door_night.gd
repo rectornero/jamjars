@@ -374,6 +374,45 @@ static func scene_of(id: String) -> Dictionary:
 		return {}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SCENES_FILE))
 	return d.get(id, {}) if d is Dictionary and d.get(id, {}) is Dictionary else {}
+## A talk at the start (over the intro picture, before the door closes) and at the end (over the morning picture),
+## from the Night Scene Maker (Nero 9 Dec 12:38): she says one thing, you pick one of up to three answers, she
+## answers back. Same screen as the pillow talk, as a panel over the picture. Scene keys talk_start / talk_end:
+## {"ask": "...", "answers": [[yours, hers], ...]}; an empty ask means no talk.
+const PillowTalk := preload("res://scripts/features/pillow.gd")
+const TALK_AT := 1.0       # the start talk holds the night here, the intro picture fully up
+const TALK_END_AT := 1.0   # the end talk comes this long into the morning
+var _ts: Dictionary = {}
+var _te: Dictionary = {}
+var _ts_done := false
+var _te_done := false
+var _te_done_at := 0.0
+var _talking := false
+func _talk(key: String) -> Dictionary:
+	var d = _sc.get(key, {})
+	if not (d is Dictionary) or String(d.get("ask", "")).strip_edges() == "":
+		return {}
+	var ans: Array = []
+	for a in d.get("answers", []):
+		if a is Array and a.size() >= 2 and String(a[0]).strip_edges() != "":
+			ans.append([String(a[0]), String(a[1])])
+	return {"ask": String(d.ask), "answers": ans}
+func _hold_talk(start: bool) -> void:
+	_paused = true
+	_talking = true
+	var pv: Control = PillowTalk.make(_ts if start else _te, who_id,
+		{"panel": true, "go": "Go on" if start else "Good morning", "her_color": _c2().lightened(0.35)})
+	add_child(pv)
+	pv.finished.connect(func():
+		pv.queue_free()
+		_talking = false
+		if start:
+			_ts_done = true
+		else:
+			_te_done = true
+			_te_done_at = t
+			_dur = maxf(_dur, t + 2.6)
+		_paused = false
+		queue_redraw())
 func _scg(a: String, b: String, dflt):
 	var sec = _sc.get(a, {})
 	return sec.get(b, dflt) if sec is Dictionary else dflt
@@ -460,6 +499,8 @@ func _make_plan() -> void:
 		_end_beat = at2
 		_morning = _end_beat + _white_s() + BLACK + (LAST_HOLD if _last_word() != "" else 0.0)
 		_dur = _morning + 2.6
+		_ts = _talk("talk_start")
+		_te = _talk("talk_end")
 		_plan_whispers()
 		return
 	var count := 2 + int(round(fullness * 3.0))
@@ -638,6 +679,16 @@ func _process(delta: float) -> void:
 	if _plan.is_empty():
 		_make_plan()
 	if _paused:
+		return
+	if not _ts.is_empty() and not _ts_done and t + delta >= TALK_AT:
+		t = maxf(t, TALK_AT)
+		_hold_talk(true)
+		queue_redraw()
+		return
+	if not _te.is_empty() and not _te_done and t + delta >= _morning + TALK_END_AT:
+		t = _morning + TALK_END_AT
+		_hold_talk(false)
+		queue_redraw()
 		return
 	if hold_morning and not _held and t + delta >= _morning - 0.05:
 		t = _morning - 0.05
@@ -907,6 +958,9 @@ func _skip() -> void:
 		return
 	if t < _morning:
 		t = _morning
+		_ts_done = true
+	elif not _te.is_empty() and not _te_done:
+		t = maxf(t, _morning + TALK_END_AT - 0.01)
 	else:
 		_finish()
 
@@ -1012,11 +1066,12 @@ func _draw() -> void:
 		if _art.has("after"):   # their pajama "after" picture: morning light, asleep under the quilt
 			draw_texture_rect(_art.after, Rect2(0, 0, 1280, 720), false, Color(1, 1, 1, morning))
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1.0, 0.85, 0.55, 0.18 * morning))
+		var ca := morning if _te.is_empty() else (clampf((t - _te_done_at) / 0.8, 0.0, 1.0) if _te_done else 0.0)
 		var card := Rect2(240, 560, 800, 120)
-		draw_rect(card, Color(0.96, 0.91, 0.83, 0.95 * morning))
-		draw_rect(card, Color(0.89, 0.42, 0.54, morning), false, 3.0)
-		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), _morning_line(), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, morning))
-	elif t < 2.4:
+		draw_rect(card, Color(0.96, 0.91, 0.83, 0.95 * ca))
+		draw_rect(card, Color(0.89, 0.42, 0.54, ca), false, 3.0)
+		draw_multiline_string(_f(font_hand), card.position + Vector2(24, 44), _morning_line(), HORIZONTAL_ALIGNMENT_LEFT, 752, 26, 3, Color(0.17, 0.11, 0.18, ca))
+	elif t < 2.4 and not _talking and (_ts.is_empty() or _ts_done):
 		var bf2 := _f(font_hand)
 		draw_string(bf2, Vector2(0, 680), String(_sc.get("opening", _v.get("open", NightPlaces.ORIGINAL.open))), HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.93, 0.85, 1.0 - clampf((t - 2.0) / 0.4, 0.0, 1.0)))
 
