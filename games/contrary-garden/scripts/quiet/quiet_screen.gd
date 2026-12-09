@@ -1303,6 +1303,10 @@ func _draw_plot() -> void:
 			# painted fusion models share the 192 canvas of assets/models (plant ~108 px tall)
 			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) if fmod else QR.foot(c) * 1.15)
 			var gh := gw * gtex.get_size().y / gtex.get_size().x
+			if not fmod and gh > CELL * QR.foot(c) * 1.3:
+				# tall painted giants keep their footprint's height (0.14.5: the standalone God model)
+				gh = CELL * QR.foot(c) * 1.3
+				gw = gh * gtex.get_size().x / gtex.get_size().y
 			draw_texture_rect(gtex, Rect2(base.x - gw / 2.0, base.y - gh, gw, gh), false)
 		else:
 			m._draw_plant(base, c, sc, 0.0 if m.reduce_motion else sw * 0.05 + sin(m.t_total * 0.9 + q.x * 1.7 + q.y) * 0.04)
@@ -2683,6 +2687,10 @@ func _draw_reveal() -> void:
 		# the tier's own cut-out stands in front of its CG
 		var cw := minf(W * (0.52 if PT else 0.3), tcut.get_size().x * (0.9 if PT else 0.55)) * pop
 		var ch := cw * tcut.get_size().y / tcut.get_size().x
+		var room := foot.y - cy - 8.0
+		if PT and ch > room and room > 80.0:
+			ch = room
+			cw = ch * tcut.get_size().x / tcut.get_size().y
 		draw_texture_rect(tcut, Rect2(foot.x - cw / 2.0, foot.y - ch, cw, ch), false)
 	elif tcut != null:
 		pass   # the cut-out is already the big painting
