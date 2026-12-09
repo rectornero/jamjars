@@ -57,5 +57,18 @@ func _initialize() -> void:
 		St.steps(s2, "aria", "greet")
 	if St.steps(s2, "aria", "greet") != first: fail("greets cycle back to the first")
 	if not St.steps({}, "nobody", "greet").is_empty(): fail("unknown id says nothing")
+	# stage pictures: every person has one per stage, and playing that talk puts it in the album once
+	var Album = load("res://scripts/features/album.gd")
+	for id in ["aria", "delia", "clem", "mara"]:
+		for st in TD.STAGES:
+			var cgs := 0
+			for t in TD.TALKS[id][st]["talk"]:
+				if t.has("cg"):
+					cgs += 1
+			if cgs != 1: fail("%s %s: one stage picture (%d)" % [id, st, cgs])
+	if not Album.has(s2, "aria", "stage_residents"): fail("the Residents talk adds its album picture")
+	var before: int = Album.moments(s2).size()
+	St.steps(s2, "aria", "talk")
+	if Album.moments(s2).size() != before: fail("no picture twice")
 	print("stages_test: %d talks checked, %s" % [n, "OK" if bad == 0 else "%d FAILED" % bad])
 	quit(1 if bad else 0)
