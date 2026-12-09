@@ -18,6 +18,7 @@ extends RefCounted
 const TD := preload("res://scripts/features/talks_data.gd")
 const Ms := preload("res://scripts/features/milestones.gd")
 const N := preload("res://scripts/needs.gd")
+const Album := preload("res://scripts/features/album.gd")   # stage pictures (talks with a cg)
 
 
 static func stage(save: Dictionary, id: String) -> String:
@@ -57,4 +58,7 @@ static func steps(save: Dictionary, id: String, kind: String) -> Array:
 	seen.append(pick.id)
 	seen_all[id] = seen
 	save["talks_seen"] = seen_all
+	# a stage picture: some talks put a moment in the album the first time they play (assets/album/<id>_<key>.png)
+	if pick.has("cg"):
+		Album.add(save, id, str(pick.cg.key), str(pick.cg.caption))
 	return (pick.steps as Array).duplicate(true)
