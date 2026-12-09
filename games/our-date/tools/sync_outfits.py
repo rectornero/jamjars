@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Copy art desk outfits into the game: /mnt/project-files/jamjars/cq-our-place/outfits/<id>/ -> assets/figures/outfits/<id>/.
-Pajama sheets <id>_pajama_<variant>.png (neutral only) become <id>_pajamas-<variant>_neutral.png, the name scripts/outfits.gd reads."""
+Pajama sheets <id>_pajama_<variant>.png (neutral only) become <id>_pajamas-<variant>_neutral.png, the name scripts/outfits.gd reads;
+<id>_pajama_<mood>.png (one set in four moods) become <id>_pajamas-neat_<mood>.png."""
 import os, re, shutil, sys
 SRC = "/mnt/project-files/jamjars/cq-our-place/outfits"
 DST = os.path.join(os.path.dirname(__file__), "..", "assets", "figures", "outfits")
 # Only sets that passed the art desk gate (gate/nero_ok.txt: "<id> <outfit>") or were accepted before the gate (8 Dec).
 PREGATE = {"lanternmarket", "offduty", "galley", "stargazing", "workshop", "rainy", "festival", "deck", "cosyknit", "seaside", "pajama"}
 # Sets Nero dropped: never copied, and removed from the game if they were.
-DROPPED = {"aria galley"}   # Nero 8 Dec 19:52: "not really interesting"
+DROPPED = {"aria galley", "aria lanternmarket"}   # galley: Nero 8 Dec 19:52 "not really interesting"; lanternmarket: the old pre-style set, replaced by the gated "lantern" (9 Dec)
+MOODS = {"neutral", "bright", "flustered", "dozing"}
 OK_FILE = "/mnt/project-files/jamjars/_art-desk/gate/nero_ok.txt"
 ok = set()
 if os.path.exists(OK_FILE):
@@ -31,7 +33,11 @@ for pid in sorted(os.listdir(SRC)):
             skipped.add(f"{pid} {outfit}")
             continue
         m = re.fullmatch(pid + r"_pajama_([a-z]+)\.png", f)
-        out = f"{pid}_pajamas-{m.group(1)}_neutral.png" if m else f
+        out = f
+        if m and m.group(1) in MOODS:     # one pajama set drawn in the four moods (Clem, 9 Dec): her "neat" set
+            out = f"{pid}_pajamas-neat_{m.group(1)}.png"
+        elif m:
+            out = f"{pid}_pajamas-{m.group(1)}_neutral.png"
         os.makedirs(os.path.join(DST, pid), exist_ok=True)
         shutil.copy2(os.path.join(d, f), os.path.join(DST, pid, out))
         n += 1
