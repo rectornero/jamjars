@@ -15,6 +15,7 @@ const Warm := preload("res://scripts/warm/warm.gd")  # warm UI facade (scripts/w
 const N := preload("res://scripts/needs.gd")
 const WarmNight := preload("res://scripts/warm_night.gd")
 const DoorNight := preload("res://scripts/door_night.gd")
+const Stages := preload("res://scripts/features/stages.gd")   # talks by relationship stage (data/talks.json)
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
 const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
@@ -1017,12 +1018,18 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append(["s", "neutral", warm.place_line(id, place)])
 	if D.CAST[id].fav == place:
 		_queue.append(["heart", D.FAV_BONUS])
+	# relationship stage (scripts/features/stages.gd): a greeting in the tone of where you are, then a talk that plays once
+	_queue.append_array(Stages.steps(save, id, "greet"))
+	if _kind != "friends":
+		_queue.append_array(Stages.steps(save, id, "talk"))
 	# extra steps, in order: calendar beat, (arrival), mystery clue, one personal line, the evening, milestone
 	_queue.append_array(Mysteries.extra_steps(save, id, "date", N.nights(save, id)))
 	_queue.append_array(_personal_line(id, "date:%d" % step(id), _kind in ["route", "epilogue"], _kind != "friends"))
 	if _kind in ["quiet", "epilogue"] or (_kind == "route" and not _scene.get("finale", false)):
 		_queue.append_array(Asks.steps(save, id, int(save.evenings)))   # now and then they ask about you (no hearts, no wrong answer)
 	_queue.append_array(_scene.steps)
+	if _kind in ["quiet", "epilogue"] or (_kind == "route" and not _scene.get("finale", false)):   # not after a finale's big question
+		_queue.append_array(Stages.steps(save, id, "goodnight"))
 	var ms_steps: Array = Milestones.check(save, id, "date").get("steps", [])
 	_queue = Calendar.wrap(save, id, _queue) + ms_steps
 	_build_date_screen()
