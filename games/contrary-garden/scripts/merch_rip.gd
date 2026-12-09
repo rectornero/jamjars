@@ -85,7 +85,10 @@ func setup(p, res: Array, _taken := false) -> void:
 	_place_skip()
 	god_line = GOD_LINES[randi() % GOD_LINES.size()]
 	var b: Dictionary = order[-1]
-	if str(b.id).begins_with("seed_"):
+	var own: String = str(panel.gacha.item(b.id).get("shout", "")) if panel.gacha != null else ""
+	if own != "":
+		line = own
+	elif str(b.id).begins_with("seed_") or panel.gacha.item(b.id).has("seeds"):
 		line = SEED_SHOUTS[randi() % SEED_SHOUTS.size()]
 	elif b.rarity == "legend":
 		line = "\"%s\"" % panel.look.get("lines", {}).get("legend", "I didn't hoard it. It hoarded me.")

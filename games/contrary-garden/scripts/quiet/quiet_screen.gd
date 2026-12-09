@@ -5,6 +5,7 @@ extends Control
 
 const D := preload("res://scripts/data.gd")
 const QR := preload("res://scripts/quiet/quiet_rules.gd")
+const FT := preload("res://scripts/featured.gd")
 const PL := preload("res://scripts/plant_lines.gd")
 const SL := preload("res://scripts/shout_lines.gd")
 
@@ -238,6 +239,18 @@ func _sync_seeds() -> void:
 			R.add_seeds(sp, (cnt - seen) * QR.PACKET)
 			R.packets[sp] = cnt
 			got.append("%d %s" % [(cnt - seen) * QR.PACKET, D.SPECIES[sp].common])
+	# v0.14.4: featured banners: packets and 4★ reruns give seeds (new 4★ species will unlock)
+	for it in FT.all_items():
+		var fid: String = it.id
+		var fc: int = int(m.gacha.owned.get(fid, {}).get("count", 0))
+		var fseen: int = int(R.packets.get(fid, 0))
+		if fc <= fseen:
+			continue
+		R.packets[fid] = fc
+		for k in fc - fseen:
+			if it.has("seeds"):
+				R.add_seeds(it.seeds, int(it.n))
+				got.append("%d %s" % [int(it.n), D.SPECIES[it.seeds].common])
 	if not got.is_empty():
 		_toast("Seed packets opened: " + ", ".join(got) + ".")
 
@@ -756,6 +769,11 @@ func _act(a: String, arg) -> void:
 		"evo":
 			m.save["evo_anim"] = str(arg)
 			m._write_save()
+		"unchain":
+			m.save["unchain_time"] = bool(arg)
+			m.sync_featured()
+			m._write_save()
+			_toast("Time unchained. Every featured banner is open, with no dates." if arg else "Dates are back: one featured banner a week (past ones stay open).")
 		"page":
 			list_page = maxi(0, list_page + int(arg))
 		"listen":
@@ -2893,6 +2911,11 @@ func _draw_settings(pr: Rect2) -> void:
 	for i in opts.size():
 		_button(Rect2(x, y + 70 + i * 74, w, 62), opts[i][1], "evo", opts[i][0], mode == opts[i][0], true, 20)
 	_wrap(Vector2(x, y + 310), "Plants still shout when they grow, merge or fuse, whatever you pick. Look on a plant's ring always shows its full art.", 15, Color(BONE, 0.8), w)
+	# v0.14.4 studio rule: featured banners may show a week, and one button takes every date away
+	var un: bool = m.save.get("unchain_time", false)
+	_t(Vector2(x, y + 390), "Featured banners", m.rocker, 18, EMBER)
+	_button(Rect2(x, y + 410, w, 62), "Time unchained: every banner open, no dates" if un else "Unchain time", "unchain", not un, un, true, 20)
+	_wrap(Vector2(x, y + 486), "Each week a new featured banner lights up at the Merch Stand. Banners never close: past ones stay open, and every plant can be taken directly. Unchain time opens all of them now and hides every date.", 15, Color(BONE, 0.8), w)
 	_close_btn(pr)
 
 func _draw_shouts() -> void:

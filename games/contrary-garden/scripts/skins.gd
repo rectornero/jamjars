@@ -37,7 +37,8 @@ static func item(id: String) -> Dictionary:
 	for it in BANNER.pool:
 		if it.id == id:
 			return it
-	return {}
+	var f: Dictionary = load("res://scripts/featured.gd").item(id)   # v0.14.4: featured outfits
+	return f if f.get("skin", false) else {}
 
 ## Can this skin be worn by this species? (species-only skins say so on their card)
 static func fits(id: String, species: String) -> bool:
@@ -187,6 +188,23 @@ static func draw_front(cv: CanvasItem, id: String, X: Callable, used: Rect2, t: 
 				var f := 1.0 if still else 0.8 + 0.3 * sin(t * 11.0 + i * 1.9)
 				_poly(cv, X, [p + Vector2(-6, 2), p + Vector2(0, -18 * f), p + Vector2(6, 2)], Color(PEACH, 0.9))
 				_poly(cv, X, [p + Vector2(-3, 2), p + Vector2(0, -9 * f), p + Vector2(3, 2)], Color("#fff0e0", 0.95))
+		"gala_diva":
+			# Bloodmoon Gala (featured 5★): black thorn-lace gown, skull pearls, a crimson veil
+			var g0 := top + h * 0.5
+			var gw := w * 0.34
+			_poly(cv, X, [Vector2(cx - gw * 0.55, g0), Vector2(cx + gw * 0.55, g0), Vector2(cx + gw * 1.25, top + h), Vector2(cx - gw * 1.25, top + h)], Color(INK, 0.92))
+			for i in 7:
+				var lx := cx - gw * 1.1 + i * gw * 0.37
+				_poly(cv, X, [Vector2(lx - 3, top + h - 2), Vector2(lx, top + h - 10), Vector2(lx + 3, top + h - 2)], Color("#7a1f3d"))
+			for i in 5:
+				var a := PI * (0.15 + 0.7 * i / 4.0)
+				var p := Vector2(cx + cos(a) * gw * 0.6, g0 - h * 0.06 + sin(a) * h * 0.08)
+				_circ(cv, X, p, 3.2, BONE)
+				_circ(cv, X, p + Vector2(-0.9, -0.3), 0.8, INK)
+				_circ(cv, X, p + Vector2(0.9, -0.3), 0.8, INK)
+			var sway := 0.0 if still else sin(t * 1.6) * 3.0
+			_poly(cv, X, [Vector2(cx - w * 0.3, top + h * 0.02), Vector2(cx + w * 0.3, top + h * 0.02), Vector2(cx + w * 0.42 + sway, top + h * 0.42), Vector2(cx - w * 0.42 + sway, top + h * 0.42)], Color("#c0123c", 0.38))
+			_poly(cv, X, [Vector2(cx - w * 0.32, top), Vector2(cx + w * 0.32, top), Vector2(cx + w * 0.28, top + 4), Vector2(cx - w * 0.28, top + 4)], INK)
 		"skin_halo":
 			var hc := Vector2(96, used.position.y + 2)
 			for i in 6:

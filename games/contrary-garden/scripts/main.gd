@@ -9,6 +9,7 @@ const L := preload("res://scripts/lines.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
+const FeatT := preload("res://scripts/featured.gd")  # v0.14.4 weekly featured banners
 const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe (cosmetic plant skins)
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
@@ -185,6 +186,7 @@ func _setup_gacha() -> void:
 	gacha.wallet = load("res://addons/jj_kit/jj_lumens_stub.gd").open("contrary-garden")
 	gacha.add_banner(MerchT.BANNER.duplicate(true))
 	gacha.add_banner(WardT.BANNER.duplicate(true))
+	sync_featured()
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
 	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
@@ -220,6 +222,25 @@ func _show_merch() -> void:
 	p.closed.connect(func():
 		p.queue_free()
 		merch_root = null)
+
+## v0.14.4: featured banners (scripts/featured.gd). Every banner's items are registered so owned
+## ones always resolve; the stand lists only banners whose week has started (all when time is
+## unchained), newest featured first. Ended ones stay open for good (the Pick a Plant shelf).
+func sync_featured() -> void:
+	if gacha == null:
+		return
+	var unchained: bool = save.get("unchain_time", false)
+	var shown: Array = []
+	for b in FeatT.banners(Time.get_unix_time_from_system(), true):
+		gacha.add_banner(b)   # registers items; no spotlight yet
+	for b in FeatT.banners(Time.get_unix_time_from_system(), unchained):
+		gacha.add_banner(b)
+		shown.append(b.id)
+	var order: Array = shown.duplicate()
+	for id in gacha.banner_order:
+		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
+			order.append(id)
+	gacha.banner_order = order
 
 ## Owned pennants (or all, with the greenhouse open), for the Shout-Off fence.
 func pennants() -> Array:

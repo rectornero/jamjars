@@ -403,3 +403,11 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Claude's calls: stars common 3★ / rare 4★ / epic 5★ / legend 5★ (white stars); a tap rips too (no swipe needed); tapping during the burst lands everything at once.
 - Kit hook: look.ceremony (a Control script with setup(panel, results, taken) + `done`). Reduce motion and direct takes keep the kit's calm Merch Toss. Copied into kit/.
 - Next (Nero 09:54-09:56): weekly featured banners (one 5★ plant in fancy clothes + two 4★, new or reruns) with Unchain time; ended banners feed a Pick a Plant shop for Mulch or Lumens.
+
+## v0.14.4 (9 Dec 2026): featured banners
+- Nero 09:54-09:56: time-based banners with featured plants: one 5★ "wonderful plant with fancy clothes" + two 4★ (new plants or reruns of base ones); afterwards they're buyable for Mulch or Lumens.
+- Nero 10:07 (card): NEW 4★ species appear only through banners; reruns of base plants give seeds.
+- scripts/featured.gd: weekly schedule from Mon 7 Dec 2026 00:00 UTC. Week 0 = Bloodmoon Gala: 5★ Gala Diva (Rose outfit, Wardrobe skin, code-drawn gown/skull pearls/veil until the art desk paints it), 4★ Thistle and Nightshade reruns (6 seeds each), 3★ Gala packets (3 seeds). Rates 72/26/2. The new Pitcher Plant waits on art.
+- Kit rules kept: banners never close (after its week the "...if we were evil!" gag shows once, then it stays open forever = the Pick a Plant shelf); every item takeable directly (5★ 150 Mulch or 30 Lumens, 4★ 15 Mulch or 3 Lumens).
+- Unchain time (studio rule): Quiet Plot Settings button; opens every banner now (future ones too) and hides all dates.
+- Ceremony: items may carry their own "shout".

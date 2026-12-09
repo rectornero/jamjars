@@ -46,6 +46,9 @@ func _species() -> Array:
 func _skins() -> Array:
 	var out: Array = [{"id": "", "name": "No skin", "rarity": "", "species": "", "blurb": "As the Gods of Death made it."}]
 	out.append_array(WardT.BANNER.pool)
+	for it in load("res://scripts/featured.gd").all_items():   # v0.14.4: featured outfits
+		if it.get("skin", false):
+			out.append(it)
 	return out
 
 ## v0.10.5: portrait on phones (main.portrait): species chips on top, the plant, then the skins.
