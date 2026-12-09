@@ -430,3 +430,6 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - PITCHER PLANT = first banner-only species (D.BANNER_SPECIES, not in SPECIES_ORDER so the classic year and Card Run never deal it). Bloodmoon Gala 4★: Pitcher (new species, unlocks it in the Quiet Plot + 6 seeds) and Thistle (rerun); Nightshade rerun moved to 3★. Type Doom, genre Sludge metal (metal-genres.json candidate). No pitcher tiers, fusions or songs yet.
 - A featured outfit with a "model" draws its painted plot model instead of the plant (grown forms only).
 - Bug found: textures loaded inside _draw without a held reference draw white; the poster caches them.
+
+## v0.14.9 (9 Dec 2026): realistic packets and an OP God
+- Nero 12:19: the whole shop in the realistic style; the God peek "should look much more op". Art desk repainted seed_packet.png (tear line now 10.6%), seed_packet_ten.png (satchel, tear at 14%) and god_peek.png + eyes (lightning, horns sign).
