@@ -18,7 +18,7 @@ const SEATING := ["nero", "aria", "laura", "matilda", "wilhelm", "zephir", "mart
 ## Head crops of the 458x998 date figures: [x, y, size] in pixels. Friends use assets/place/faces/<id>.png whole.
 const CROP := {
 	"aria": [135, 40, 190], "matilda": [110, 30, 190], "wilhelm": [140, 10, 190], "martin": [130, 40, 190],
-	"clem": [130, 150, 190], "delia": [130, 135, 190], "charlotte": [150, 60, 190], "mara": [130, 20, 190],
+	"clem": [135, 55, 190], "delia": [145, 15, 175], "charlotte": [150, 60, 190], "mara": [130, 20, 190],
 }
 
 const FIRST_OPENER := "First morning at the resort. The Contrary is tied up at the pier, the hot springs are steaming, and the whole crew has found one long table."

@@ -10,6 +10,7 @@ const D := preload("res://scripts/data.gd")
 const N := preload("res://scripts/needs.gd")
 const LN := preload("res://scripts/last_night.gd")
 const BF := preload("res://scripts/features/breakfast.gd")
+const CD := preload("res://scripts/features/crew_days.gd")
 const Gifts := preload("res://scripts/features/gifts.gd")
 const Mysteries := preload("res://scripts/features/mysteries.gd")
 const Calendar := preload("res://scripts/features/calendar.gd")
@@ -103,6 +104,25 @@ func breakfast() -> void:
 		while not bf._queue.is_empty():
 			bf._show_next()
 	bf._finish()
+
+
+## Every fourth day, after breakfast: the crew day (join, team up with one of the four in turn, or skip one in four).
+var crew_days := 0
+func crew_day() -> void:
+	var cd = live(func(c): return c.get_script() == CD)
+	if cd == null:
+		return
+	crew_days += 1
+	if crew_days % 4 == 0:
+		cd._skip()
+		return
+	cd._join()
+	while not cd._queue.is_empty():
+		cd._show_next()
+	cd._choose(CD.FOUR[crew_days % 4])
+	while not cd._queue.is_empty():
+		cd._show_next()
+	cd._finish()
 
 
 ## The night and the morning before breakfast: a late call (pick up and talk it through, or let it ring), then a note
@@ -201,6 +221,9 @@ func _process(_d: float) -> bool:
 		ok(BF.due(main.save) == (live(func(c): return c.get_script() == BF) != null), "breakfast shows when due")
 		breakfast()
 		ok(not BF.due(main.save), "breakfast done for the day %d" % ev)
+		ok(CD.crew_due(main.save) == (live(func(c): return c.get_script() == CD) != null), "crew day shows when due (day %d)" % ev)
+		crew_day()
+		ok(not CD.crew_due(main.save), "crew day done (day %d)" % ev)
 		ok(Calls.due(main.save) == "" and Notes.morning(main.save).is_empty(), "no call or note after breakfast (day %d)" % ev)
 		picker_extras(ev)
 		var id: String = order[ev % order.size()]
@@ -270,6 +293,7 @@ func _process(_d: float) -> bool:
 		clues += Mysteries.clues_found(main.save, k)
 	print("leave_sim: %d evenings %s, %d breakfasts, %d gifts given, %d calendar beats, %d clues, %d album moments, %d log lines" % [int(main.save.evenings), str(kinds), breakfasts, gifts_given, cal_seen, clues, Album.moments(main.save).size(), (main.save.get("log", []) as Array).size()])
 	ok(breakfasts >= LN.LEAVE_NIGHTS, "a breakfast every day")
+	ok(crew_days == 7, "seven crew days in a leave (%d)" % crew_days)
 	ok(cal_seen >= 5, "calendar beats played")
 	ok(clues >= 1, "clues found")
 	ok(Album.moments(main.save).size() >= 5, "album moments")

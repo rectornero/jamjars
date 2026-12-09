@@ -18,6 +18,8 @@ const DoorNight := preload("res://scripts/door_night.gd")
 const Resort := preload("res://scripts/features/resort.gd")   # the resort places that open as the leave goes on
 const Stages := preload("res://scripts/features/stages.gd")   # talks by relationship stage (data/talks.json)
 const Arcs := preload("res://scripts/features/arcs.gd")   # her own story, one chapter per night together
+const CrewDays := preload("res://scripts/features/crew_days.gd")   # every fourth day the crew goes out together
+const Jealousy := preload("res://scripts/features/jealousy.gd")   # seeing two of the four: warm, said, let go
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
 const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
@@ -497,6 +499,13 @@ func _pick_date() -> void:
 		bf.plan_d.lines.append_array(close_l)
 		root.add_child(bf)
 		bf.finished.connect(func():
+			_save()
+			_pick_date())
+		return
+	if CrewDays.crew_due(save):   # every fourth day, after breakfast: a crew outing (optional; never uses the evening)
+		var cd: Control = CrewDays.make_day(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
+		root.add_child(cd)
+		cd.finished.connect(func():
 			_save()
 			_pick_date())
 		return
@@ -1029,6 +1038,7 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append_array(Stages.steps(save, id, "greet"))
 	if _kind != "friends":
 		_queue.append_array(Arcs.steps(save, id))   # the next chapter of her story, if a night together opened one
+		_queue.append_array(Jealousy.steps(save, id))   # the crew day, or the other one you're seeing (at most one beat)
 		_queue.append_array(Stages.steps(save, id, "talk"))
 	# extra steps, in order: calendar beat, (arrival), mystery clue, one personal line, the evening, milestone
 	_queue.append_array(Mysteries.extra_steps(save, id, "date", N.nights(save, id)))
