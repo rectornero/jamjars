@@ -101,7 +101,7 @@ const FIT := {
 	"delia_rest": {"lamp": Rect2(0, 140, 145, 200), "keep": Rect2(40, 20, 130, 150), "bed": Rect2(120, 330, 550, 230),
 		"night": Rect2(1100, 20, 180, 570),
 		"diary": Rect2(150, 530, 170, 60), "item": Rect2(840, 95, 155, 100)},
-	"clem_life": {"own0": Rect2(15, 85, 180, 245), "own1": Rect2(990, 580, 80, 50), "desk": Rect2(0, 570, 1280, 150),
+	"clem_life": {"own0": Rect2(15, 85, 180, 245), "own1": Rect2(1012, 518, 84, 56), "desk": Rect2(0, 570, 1280, 150),
 		"help": Rect2(40, 480, 290, 145), "mini": Rect2(1070, 330, 200, 290), "night": Rect2(1170, 110, 110, 270),
 		"item": Rect2(20, 90, 170, 235)},
 	"clem_together": {"door": Rect2(1120, 90, 160, 500), "board": Rect2(925, 140, 140, 250), "table": Rect2(0, 580, 470, 140),
