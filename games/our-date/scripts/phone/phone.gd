@@ -97,6 +97,8 @@ func portrait(on: bool) -> void:
 		return
 	_portrait = on
 	var windowed := w.mode == Window.MODE_WINDOWED and DisplayServer.get_name() != "headless"
+	if OS.has_feature("mobile"):   # on a phone the screen itself turns upright, and back
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT if on else DisplayServer.SCREEN_LANDSCAPE)
 	if on:
 		_old_scale = w.content_scale_size
 		_old_size = w.size
