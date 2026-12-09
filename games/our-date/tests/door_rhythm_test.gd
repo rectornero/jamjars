@@ -63,7 +63,9 @@ func _initialize() -> void:
 		var hi := _make(id, 0.95)
 		check(lo._plan.size() >= 3 and hi._plan.size() > lo._plan.size(), "%s: more phases when more is met (%d < %d)" % [id, lo._plan.size(), hi._plan.size()])
 		check(hi._end_beat > lo._end_beat, "%s: a fuller night lasts longer" % id)
-		check(bool(hi._plan.back().get("final", false)) and float(hi._plan.back().lo) == DN.FINAL_TEMPO[0], "%s: the shared fast last phase" % id)
+		var fin: Dictionary = hi._plan[hi._plan.size() - 2]
+		check(bool(fin.get("final", false)) and float(fin.lo) == DN.FINAL_TEMPO[0], "%s: the shared fast last phase" % id)
+		check(bool(hi._plan.back().get("slow", false)) and absf(float(hi._plan.back().b) - float(hi._plan.back().a) - DN.SLOW_BEATS / DN.SLOW_TEMPO) < 0.001 and float(hi._plan.back().b) == hi._end_beat, "%s: then the slow phase of waves, right before the white" % id)
 		check(hi._morning - hi._end_beat >= DN.WHITE - 0.01, "%s: a slow fade to white before the morning" % id)
 		var gap_t: float = (float(hi._plan[0].b) + float(hi._plan[1].a)) * 0.5
 		hi.t = gap_t
@@ -124,7 +126,9 @@ func _initialize() -> void:
 			if bool(h.get("over", false)):
 				now += 1
 		over = maxi(over, now)
-	check(wd._waves == 3 and over >= 14, "three waves of many hearts while it goes white (up to %d at once)" % over)
+	check(wd._waves == DN.SLOW_BEATS and over >= 20, "five waves of many hearts before the white (up to %d at once)" % over)
+	var ns: Array = DN.WAVE_LOOK.map(func(l): return int(l.n))
+	check(ns.size() == 5 and ns[2] == ns.max() and ns[1] == ns[3] and ns[0] == ns[4] and ns[0] < ns[1] and ns[1] < ns[2], "a bell: the third has the most hearts (%s)" % str(ns))
 	# Nero 23:55 / 9 Dec 00:06: for each of the five, in their own rhythm and depth, the thud, the hearts and the low
 	# point of the bounce land together, and the thud is theirs and as heavy as their bounce is deep
 	var thud_gain := {}
@@ -166,7 +170,11 @@ func _initialize() -> void:
 				off += 1      # a thud with no bump under it
 		check(bumps > 20 and off == 0, "%s: every thud lands on the low point of the bounce (%d bumps, %d off)" % [id, bumps, off])
 		check(heartless == 0, "%s: every bump before the white puffs hearts with its thud" % id)
-		check(waves_seen.size() == 3 and waves_seen[1] - waves_seen[0] > 1.5 and waves_seen[2] - waves_seen[1] > 1.5, "%s: the three waves come well apart (%s)" % [id, str(waves_seen)])
+		var even := waves_seen.size() == DN.SLOW_BEATS
+		for k in range(1, waves_seen.size()):
+			even = even and absf(waves_seen[k] - waves_seen[k - 1] - 1.0 / DN.SLOW_TEMPO) < 0.05
+		check(even and waves_seen.back() <= sd._end_beat + 0.3, "%s: five waves, one a second, on the slow bounce, before the white (%s)" % [id, str(waves_seen)])
+		check(spy.log.filter(func(e): return String(e[0]) == "slosh").size() == spy.log.filter(func(e): return String(e[0]).begins_with("bump")).size() or not DN.SLOSH, "%s: the watery slosh under every thud" % id)
 		var names := {}
 		for e in spy.log:
 			names[String(e[0])] = true

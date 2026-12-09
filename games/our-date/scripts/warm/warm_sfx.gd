@@ -10,7 +10,7 @@ const POOL := 6
 const NAMES := ["thump", "chime", "rustle", "pop", "hum", "seal", "bump", "flick"]
 const VOL := {"thump": -9.0, "chime": -12.0, "rustle": -14.0, "pop": -12.0, "hum": -13.0, "seal": -9.0, "bump": -12.0, "flick": -21.0,
 	"bump_low": -11.0, "bump_spring": -12.0, "bump_firm": -12.0, "bump_warm": -12.0,
-	"kettle": -19.0, "glass": -15.0, "match": -14.0, "rope": -15.0}
+	"slosh": -15.0, "kettle": -19.0, "glass": -15.0, "match": -14.0, "rope": -15.0}
 ## Their own thud (Nero 9 Dec 00:05, idea 3): the same warm bend as Aria's "bump" (the baseline, unchanged),
 ## tuned to each person. [body Hz, decay, pitch sag, attack s, length s, wood above, spring-back]
 const THUDS := {
@@ -79,6 +79,7 @@ func _get_stream(n: String) -> AudioStreamWAV:
 		"glass": buf = _glass()
 		"match": buf = _match()
 		"rope": buf = _rope()
+		"slosh": buf = _slosh()
 		_:
 			if not THUDS.has(n):
 				return null
@@ -244,6 +245,40 @@ func _bend(f: float, dec: float, sag: float, att_s: float, dur: float, wood: flo
 			v += spring * sin(TAU * f * 1.12 * u) * exp(-u * dec * 1.3) * minf(1.0, u / 0.015)
 		b[i] = v * att
 	_tail(b, 0.04)
+	return b
+
+
+# The watery layer under the bounce (Nero 9 Dec 09:41, "more watery"): a slosh of filtered noise whose pitch
+# rocks back and forth as the water settles, a second smaller swell as it comes back, and three low, soft
+# bubbles rising through it. Played under the thud on every low point; the thud itself is unchanged.
+func _slosh() -> PackedFloat32Array:
+	var b := _buf(0.62)
+	var low := 0.0
+	var band := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var fc := 230.0 + 110.0 * sin(TAU * 6.5 * t) * exp(-3.5 * t) - 60.0 * minf(1.0, t / 0.5)
+		var f := 2.0 * sin(PI * fc / RATE)
+		var hi := _rng.randf_range(-1.0, 1.0) - low - 0.35 * band
+		band += f * hi
+		low += f * band
+		var env := (0.5 - 0.5 * cos(PI * minf(1.0, t / 0.03))) * exp(-t * 7.0)
+		if t > 0.16:   # the water coming back: a smaller second swell
+			var u := t - 0.16
+			env += 0.45 * minf(1.0, u / 0.05) * exp(-u * 8.0)
+		b[i] = band * env * 0.9
+	for k in 3:
+		var at: float = [0.04, 0.12, 0.25][k]
+		var f0: float = [210.0, 270.0, 180.0][k]
+		var s0 := int(at * RATE)
+		var ph := 0.0
+		for i in int(0.11 * RATE):
+			var t := float(i) / RATE
+			if s0 + i >= b.size():
+				break
+			ph += TAU * f0 * (1.0 + 0.9 * t / 0.11) / RATE
+			b[s0 + i] += sin(ph) * exp(-t * 28.0) * minf(1.0, t / 0.006) * float([0.5, 0.35, 0.28][k])
+	_tail(b, 0.06)
 	return b
 
 

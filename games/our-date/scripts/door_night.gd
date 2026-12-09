@@ -351,10 +351,16 @@ var _sg := 0.0              # the sign: a small pendulum, its angle and speed
 var _sgv := 0.0
 var _waves := 0
 var _beat_at := -1.0        # when the last bump landed (the thud, the hearts and the low point share it)
-const WAVES := [0.16, 0.5, 0.84]   # when each wave comes, as a fraction of the fade to white (Nero 23:55: further apart)
-## The same mixed hearts each time (Nero 23:55); the third is the biggest. Nothing else puffs in the white between them.
-const WAVE_LOOK := [{"n": 18, "s": [10.0, 18.0], "mix": 0.55, "up": 1.3}, {"n": 18, "s": [10.0, 18.0], "mix": 0.55, "up": 1.3},
-	{"n": 32, "s": [10.0, 18.0], "mix": 0.55, "up": 1.4}]
+## The heart waves (Nero 9 Dec 09:41): their own phase before the fade to white, five slow bounces one second
+## each, a wave on each low point; the third has the most hearts and the others fall away from it like a bell.
+## The same mixed hearts each time (Nero 23:55). The white itself has no waves now, only the bounce settling.
+const SLOSH := true         # the watery layer under the thud (Nero 9 Dec 09:41); false = the v7 thud alone
+const SLOW_BEATS := 5
+const SLOW_TEMPO := 1.0     # one bounce a second
+const SLOW_LIFT := 1.3      # a slow bounce is a deeper one
+const WAVE_LOOK := [{"n": 12, "s": [9.0, 15.0], "mix": 0.55, "up": 1.15}, {"n": 22, "s": [10.0, 16.0], "mix": 0.55, "up": 1.25},
+	{"n": 36, "s": [10.0, 18.0], "mix": 0.55, "up": 1.4}, {"n": 22, "s": [10.0, 16.0], "mix": 0.55, "up": 1.25},
+	{"n": 12, "s": [9.0, 15.0], "mix": 0.55, "up": 1.15}]
 var _sfx: Node = null       # the warm sound kit (main's, or our own when the night runs alone)
 ## Nero 8 Dec 22:56: someone passing the door "breaks immersion and makes it a joke instead of warm". Off.
 const PASSER_BY := false
@@ -454,6 +460,9 @@ func _make_plan() -> void:
 		at += len + LULL
 	_plan.append({"a": at, "b": at + PHASE * 0.9, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
 	at += PHASE * 0.9
+	var slow_len := SLOW_BEATS / SLOW_TEMPO
+	_plan.append({"a": at, "b": at + slow_len, "lo": SLOW_TEMPO, "hi": SLOW_TEMPO, "k": count + 1, "slow": true})
+	at += slow_len
 	_end_beat = at
 	_morning = _end_beat + WHITE + BLACK + (LAST_HOLD if LAST_WORDS.has(who_id) else 0.0)
 	_dur = _morning + 2.6
@@ -467,8 +476,16 @@ func _passer_at() -> float:
 
 
 func _in_final() -> bool:
+	for p in _plan:
+		if p.has("final"):
+			return t >= float(p.a) and t < float(p.b) + 0.3 and not _in_slow()
+	return false
+
+
+## The slow phase of heart waves, just before the white (and a breath after it, for a wave that lands late).
+func _in_slow() -> bool:
 	var p: Dictionary = _plan.back() if not _plan.is_empty() else {}
-	return not p.is_empty() and t >= float(p.a) and t < float(p.b) + 0.3
+	return p.has("slow") and t >= float(p.a) and t < float(p.b) + 0.3
 
 
 ## Which lull we are in (0-based), or -1; and how far into it (0..1).
@@ -553,7 +570,7 @@ func _tempo() -> float:
 		if t >= p.a and t < p.b:
 			var k := (t - float(p.a)) / (float(p.b) - float(p.a))
 			var tp := lerpf(p.lo, p.hi, k)
-			if String(_ry.get("move", "")) == "flicker" and k < 0.6 and not p.has("final"):
+			if String(_ry.get("move", "")) == "flicker" and k < 0.6 and not p.has("final") and not p.has("slow"):
 				tp *= 0.75 + 0.5 * absf(sin(t * 3.7))     # uneven at first, then it steadies
 			return tp
 	return 0.0
@@ -582,10 +599,10 @@ func _process(delta: float) -> void:
 			_beat_t -= 1.0
 			if move_t > 0.0:
 				_beat = 1.0 if tempo > 0.0 else 0.8
-				if not in_white:
+				if _in_slow() and _waves < SLOW_BEATS:
+					_wave_burst()    # the slow phase: one wave of many hearts on each low point (Nero 9 Dec 09:41)
+				elif not in_white:
 					_puff(int(round((2.0 + move_t) * (0.6 + 0.8 * fullness) * (1.0 if tempo > 0.0 else 0.8) * 1.3)))
-				if _waves < WAVES.size() and in_white and wu >= WAVES[_waves]:
-					_wave_burst()    # three waves of many hearts while it all goes white (Nero 23:25), on a low point
 				_sgv += _rng.randf_range(-1.0, 1.0) * 0.3 * (0.5 + 0.5 * _soft)   # each bump nudges the sign a little
 				var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
 				var st := clampf(_soft * (0.55 + 0.45 * grow), 0.0, 1.0)
@@ -598,10 +615,9 @@ func _process(delta: float) -> void:
 	var w0 := TAU * 0.8
 	_sgv += (-w0 * w0 * _sg - 2.0 * 0.16 * w0 * _sgv) * delta
 	_sg = clampf(_sg + _sgv * delta, -0.09, 0.09)
-	if t > _end_beat - 0.05 and t < _end_beat + 0.1 and _hearts.size() < 60 + int(40.0 * fullness):
-		_puff(int(10 + 14 * fullness))   # the last big one
-	# a wave that found no low point in time still comes (reduced motion, a very slow bounce)
-	while _waves < WAVES.size() and wu >= WAVES[_waves] + 0.08:
+	# a wave that found no low point in time still comes (reduced motion)
+	var sp: Dictionary = _plan.back() if not _plan.is_empty() else {}
+	while sp.has("slow") and _waves < SLOW_BEATS and t >= float(sp.a) + (_waves + 1.0) / SLOW_TEMPO + 0.25:
 		_wave_burst()
 	_sea_level(delta)
 	for h in _hearts:
@@ -646,12 +662,18 @@ func _bounce_sound(st: float, tempo: float) -> void:
 	var depth := clampf(_depth() / _depth(0.8), 0.7, 1.5)
 	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness) * depth, 0.05, 1.3))
 	_sfx.play(String(THUD_OF.get(who_id, "bump")), 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
+	# Nero 9 Dec 09:41: "more watery": a soft slosh under every thud, the same for everyone, a touch lower on the
+	# slow bounces so it rolls longer. Their own thud stays on top, unchanged.
+	if SLOSH:
+		_sfx.play("slosh", (0.88 if _in_slow() else 1.0) + _rng.randf_range(-0.04, 0.04), g)
 	# Nero 23:47: the flick goes; the thud alone, so the words can be read
 
 
 ## How tall their bounce is right now (pixels at the low point): their own lift, fuller nights higher, growing
 ## through the night; the last phase is the same medium bounce for everyone. The thud reads the same number.
 func _lift(own := -1.0) -> float:
+	if _in_slow():
+		return SLOW_LIFT
 	if _in_final():
 		return 1.0
 	return (float(_ry.get("lift", 1.0)) if own < 0.0 else own) * (0.6 + 0.8 * fullness)
@@ -669,7 +691,7 @@ func _loop_name() -> String:
 	return String(LOOP_OF.get(who_id, "sea"))
 
 
-## One wave: all at once, from where they are, a little bigger and faster each time, so the three read as three.
+## One wave: all at once, from where they are; five of them, swelling to the third and falling away (a bell).
 func _wave_burst() -> void:
 	var look: Dictionary = WAVE_LOOK[mini(_waves, WAVE_LOOK.size() - 1)]
 	_waves += 1
@@ -796,7 +818,7 @@ func _draw() -> void:
 	# the whole screen bounces with the door (Nero: yes to screen bounce), in their own way
 	var lift := _lift()
 	var move := String(_ry.get("move", "high"))
-	if _in_final():         # the same ending for everyone: fast, medium bounces
+	if _in_final() or _in_slow():   # the same ending for everyone: fast, medium bounces, then the slow waves
 		move = "high"
 	# bigger and softer (Nero 22:56): one smooth rise and fall per beat, never a jolt
 	var bounce := 0.0 if reduced else -_wave * _depth()   # Nero 23:28: a bit more bounce
@@ -851,9 +873,11 @@ func _draw() -> void:
 	if white > 0.0:
 		white = white * white * (3.0 - 2.0 * white)
 		draw_rect(Rect2(0, 0, 1280, 720), Color(1, 1, 1, white * (1.0 - 0.8 * morning)))
-		for h in _hearts:
-			if bool(h.get("over", false)):
-				_draw_one_heart(h)
+	# the waves of hearts float on top of everything (the slow phase before the white, and on into it)
+	for h in _hearts:
+		if bool(h.get("over", false)):
+			_draw_one_heart(h)
+	if white > 0.0:
 		_draw_moment_words(white, t - _end_beat - WHITE)
 	# then down to black: their good night, before the morning comes up
 	var black := clampf((t - _end_beat - WHITE) / 1.1, 0.0, 1.0)
