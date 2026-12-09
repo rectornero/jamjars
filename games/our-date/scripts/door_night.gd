@@ -18,6 +18,13 @@ signal finished
 ## Every bump of the night, for a sound (Nero 22:57: the night needs at least a bounce sound; his pick comes from the
 ## build thread). strength 0..1 = how big this bump is, tempo = beats per second now, final = the shared last phase.
 signal beat(strength: float, tempo: float, final: bool)
+## On the black, just before the morning, when hold_morning is set (pillow talk, Nero 9 Dec 10:48): the night
+## stops there until resume() is called.
+signal before_morning
+
+var hold_morning := false
+var _held := false
+var _paused := false
 
 var reduced := false
 var who := ""          # the date's display name
@@ -571,9 +578,22 @@ func _tempo() -> float:
 	return 0.0
 
 
+func resume() -> void:
+	_paused = false
+
+
 func _process(delta: float) -> void:
 	if _plan.is_empty():
 		_make_plan()
+	if _paused:
+		return
+	if hold_morning and not _held and t + delta >= _morning - 0.05:
+		t = _morning - 0.05
+		_held = true
+		_paused = true
+		queue_redraw()
+		before_morning.emit()
+		return
 	var was_morning := t >= _morning
 	t += delta
 	var tempo := _tempo()
@@ -792,6 +812,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 
 func _skip() -> void:
+	if _paused:
+		return
 	if t < _morning:
 		t = _morning
 	else:

@@ -22,6 +22,7 @@ const CrewDays := preload("res://scripts/features/crew_days.gd")   # every fourt
 const Jealousy := preload("res://scripts/features/jealousy.gd")   # seeing two of the four: warm, said, let go
 const Plans := preload("res://scripts/features/plans.gd")   # together: now and then she plans the evening
 const YourNotes := preload("res://scripts/features/your_notes.gd")   # a note under her door; her answer on the phone
+const Pillow := preload("res://scripts/features/pillow.gd")   # pillow talk on the black, before the morning
 const O := preload("res://scripts/outfits.gd")  # date outfits from the art desk (assets/figures/outfits/<id>/)
 ## v1.4 features (scripts/features/, see DECISIONS.md "v1.4 breakfast, mysteries, gifts, calendar, milestones, callbacks, album")
 const Breakfast := preload("res://scripts/features/breakfast.gd")    # shared crew breakfast before each evening
@@ -1346,6 +1347,16 @@ func _lights_out() -> void:
 	lo.font_body = f_body
 	lo.font_hand = f_hand
 	lo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if _kind == "night" and not _replay:   # every other night, a short talk in the dark before the morning
+		var pt: Dictionary = Pillow.talk_for(save, _date_id, N.nights(save, _date_id) + 1)
+		if not pt.is_empty():
+			lo.hold_morning = true
+			lo.before_morning.connect(func():
+				var pv: Control = Pillow.make(pt, _date_id, {"text_scale": _fs(100) / 100.0})
+				lo.add_child(pv)
+				pv.finished.connect(func():
+					pv.queue_free()
+					lo.resume()))
 	root.add_child(lo)
 	lo.finished.connect(func():
 		_build_date_screen()
