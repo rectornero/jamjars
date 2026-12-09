@@ -36,6 +36,21 @@ const LULL := 5.0       # between two phases, when the talk balloons drift out (
 const FINAL_TEMPO := [3.2, 4.2]   # the shared last phase: fast, medium bounces
 const WHITE := 6.0      # the slow fade to white after the last beat (Nero 23:25: slower), with three waves of hearts
 const BLACK := 3.6      # then down to black, where they say good night (Nero 8 Dec 23:07), before the morning
+## Each person's own touches (Nero 9 Dec 00:05: ideas 1, 2, 3 and 6). Aria's night is the v7 baseline and stays
+## exactly as it is (Nero 00:07): her sea, her "bump", the soft bell, and no last word yet.
+const THUD_OF := {"delia": "bump_low", "clem": "bump_spring", "mara": "bump_firm", "charlotte": "bump_warm"}   # warm_sfx.THUDS
+const LOOP_OF := {"aria": "sea", "delia": "chimes", "clem": "rain", "charlotte": "stove", "mara": "surf"}       # warm_sfx.LOOPS
+const MORNING_SFX := {"delia": "kettle", "clem": "glass", "charlotte": "match", "mara": "rope"}   # in place of the bell
+## Their own last word on the black, after the good-night pair: one line only they would say. Draft words
+## (the build thread owns the night's words and may reword them). Aria's is held until Nero wants it.
+const LAST_WORDS := {
+	"delia": "First night in years I didn't count the beats.",
+	"clem": "No cover story tonight. Just me.",
+	"charlotte": "Some things you don't measure. You just keep them warm.",
+	"mara": "Still. Finally. ...Don't tell anyone I can do that.",
+}
+const LAST_WORD_HELD := {"aria": "All these years saying welcome. Tonight someone said it to me."}
+const LAST_HOLD := 2.4   # how much longer the black stays when there is a last word
 ## Their rhythm: beats per second from the first phase to the last, how high the bounce goes, and how it moves.
 ##   sway = a slow side-to-side, high = tall bounces, low = small heavy ones, jab = quick doubles,
 ##   drill = crisp and even, then loosening, flicker = uneven, then steady.
@@ -440,7 +455,7 @@ func _make_plan() -> void:
 	_plan.append({"a": at, "b": at + PHASE * 0.9, "lo": FINAL_TEMPO[0], "hi": FINAL_TEMPO[1], "k": count, "final": true})
 	at += PHASE * 0.9
 	_end_beat = at
-	_morning = _end_beat + WHITE + BLACK
+	_morning = _end_beat + WHITE + BLACK + (LAST_HOLD if LAST_WORDS.has(who_id) else 0.0)
 	_dur = _morning + 2.6
 
 
@@ -495,13 +510,17 @@ func _ready() -> void:
 		_sfx.setup(-4.0)
 	if _sfx.has_method("loop_stream"):
 		_sea = AudioStreamPlayer.new()
-		_sea.stream = _sfx.loop_stream("sea")
-		_sea_base = -30.0 + float(_sfx.get("_bus_db"))
+		var ln := _loop_name()
+		_sea.stream = _sfx.loop_stream(ln)
+		_sea_base = -30.0 + float(_sfx.get("_bus_db")) + (float(_sfx.loop_gain(ln)) if _sfx.has_method("loop_gain") else 0.0)
 		_sea.volume_db = _sea_base - 60.0
 		add_child(_sea)
 		_sea.play()
 	var cs := "res://assets/place/audio/amb_chime.wav"
-	if ResourceLoader.exists(cs):
+	if MORNING_SFX.has(who_id) and _sfx.has_method("_get_stream"):
+		_sfx.call("_get_stream", MORNING_SFX[who_id])   # made now, so the morning never waits on it
+		_sfx.call("_get_stream", THUD_OF.get(who_id, "bump"))
+	elif ResourceLoader.exists(cs):
 		_chime = AudioStreamPlayer.new()
 		_chime.stream = load(cs)
 		_chime.volume_db = -16.0   # the morning bell, a little softer (Nero 9 Dec 00:02)
@@ -597,8 +616,11 @@ func _process(delta: float) -> void:
 		b.v *= 0.97
 		b.r += delta * 3.0
 	_bits = _bits.filter(func(b): return b.age < b.life)
-	if not was_morning and t >= _morning and _chime:
-		_chime.play()
+	if not was_morning and t >= _morning:
+		if MORNING_SFX.has(who_id) and _sfx:
+			_sfx.play(MORNING_SFX[who_id])     # their own morning sound, in place of the bell
+		elif _chime:
+			_chime.play()
 	if t >= _dur:
 		_finish()
 	queue_redraw()
@@ -619,9 +641,32 @@ func _phase_no() -> int:
 func _bounce_sound(st: float, tempo: float) -> void:
 	if _sfx == null:
 		return
-	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness), 0.05, 1.0))
-	_sfx.play("bump", 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
+	# their own thud, as loud as their own bounce is deep (Nero 00:06): measured against Aria's at the same moment,
+	# so Aria's stays exactly as in v7 and a taller bounce (Clem) lands heavier, a smaller one (Delia) lighter
+	var depth := clampf(_depth() / _depth(0.8), 0.7, 1.5)
+	var g := linear_to_db(clampf((0.35 + 0.65 * st) * (0.7 + 0.3 * fullness) * depth, 0.05, 1.3))
+	_sfx.play(String(THUD_OF.get(who_id, "bump")), 1.0 + 0.03 * tempo + _rng.randf_range(-0.03, 0.03), g)
 	# Nero 23:47: the flick goes; the thud alone, so the words can be read
+
+
+## How tall their bounce is right now (pixels at the low point): their own lift, fuller nights higher, growing
+## through the night; the last phase is the same medium bounce for everyone. The thud reads the same number.
+func _lift(own := -1.0) -> float:
+	if _in_final():
+		return 1.0
+	return (float(_ry.get("lift", 1.0)) if own < 0.0 else own) * (0.6 + 0.8 * fullness)
+
+
+func _depth(own := -1.0) -> float:
+	var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
+	return (18.0 + 14.0 * grow) * (0.6 + 0.4 * _lift(own))
+
+
+## Their quiet background: their own, or trickling water at the hot springs.
+func _loop_name() -> String:
+	if place == "springs":
+		return "spring"
+	return String(LOOP_OF.get(who_id, "sea"))
 
 
 ## One wave: all at once, from where they are, a little bigger and faster each time, so the three read as three.
@@ -749,14 +794,12 @@ func _heart(c: Vector2, s: float) -> PackedVector2Array:
 func _draw() -> void:
 	var morning := clampf((t - _morning) / 0.8, 0.0, 1.0)
 	# the whole screen bounces with the door (Nero: yes to screen bounce), in their own way
-	var grow := clampf((t - 1.0) / maxf(_end_beat - 1.0, 0.1), 0.0, 1.0)
-	var lift := float(_ry.get("lift", 1.0)) * (0.6 + 0.8 * fullness)
+	var lift := _lift()
 	var move := String(_ry.get("move", "high"))
 	if _in_final():         # the same ending for everyone: fast, medium bounces
-		lift = 1.0
 		move = "high"
 	# bigger and softer (Nero 22:56): one smooth rise and fall per beat, never a jolt
-	var bounce := 0.0 if reduced else -_wave * (18.0 + 14.0 * grow) * (0.6 + 0.4 * lift)   # Nero 23:28: a bit more bounce
+	var bounce := 0.0 if reduced else -_wave * _depth()   # Nero 23:28: a bit more bounce
 	var side := 0.0
 	if not reduced and move == "sway":
 		side = sin(PI * _beat_t) * 6.0 * lift * _soft
@@ -878,6 +921,12 @@ func _draw_white_words(black: float, morning: float) -> void:
 			continue
 		var col: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).lightened(0.25) if j == 0 else Color("#b8c6e0")
 		draw_string(f, Vector2(0, 330 + j * 64), String(pair[j]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 34, Color(col, a))
+	# their last word, alone, once the pair has settled (Nero 00:05, idea 6)
+	if LAST_WORDS.has(who_id):
+		var a2 := clampf((s - 2.5) / 0.7, 0.0, 1.0) * fade
+		if a2 > 0.0:
+			var c2: Color = (COLORS.get(who_id, Color("#e46b8a")) as Color).lightened(0.45)
+			draw_string(f, Vector2(0, 490), String(LAST_WORDS[who_id]), HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color(c2, a2))
 
 
 ## The in-the-moment pair over the white: theirs as it begins, yours halfway; both melt as the black comes.

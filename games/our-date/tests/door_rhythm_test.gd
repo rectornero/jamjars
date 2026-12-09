@@ -14,6 +14,12 @@ var at := 0
 var cur: Control
 
 
+class Spy extends Node:
+	var log: Array = []
+	func play(n: String, pitch := 1.0, gain := 0.0) -> void:
+		log.append([n, pitch, gain])
+
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
@@ -119,33 +125,76 @@ func _initialize() -> void:
 				now += 1
 		over = maxi(over, now)
 	check(wd._waves == 3 and over >= 14, "three waves of many hearts while it goes white (up to %d at once)" % over)
-	# Nero 23:55: the thud, the hearts and the low point of the bounce land together
-	var sd := _make("aria", 0.8)
-	sd.t = 0.0
-	var bumps := 0
-	var off := 0
-	var heartless := 0
-	var waves_seen: Array = []
-	for i in 4000:
-		var before_n: int = sd._hearts.size()
-		var wv: int = sd._waves
-		sd._process(1.0 / 60.0)
-		if sd._done or sd.t > sd._morning:
-			break
-		if sd._waves > wv:
-			waves_seen.append(sd.t)
-			if absf(sd._beat_at - sd.t) > 0.0001:
-				off += 1
-		if absf(sd._beat_at - sd.t) < 0.0001:
-			bumps += 1
-			if sd._wave > 0.06:
-				off += 1
-			var white: bool = sd.t >= sd._end_beat
-			if not white and sd._hearts.size() <= before_n:
-				heartless += 1
-	check(bumps > 20 and off == 0, "every thud lands on the low point of the bounce (%d bumps, %d off)" % [bumps, off])
-	check(heartless == 0, "every bump before the white puffs hearts with its thud")
-	check(waves_seen.size() == 3 and waves_seen[1] - waves_seen[0] > 1.5 and waves_seen[2] - waves_seen[1] > 1.5, "the three waves come well apart (%s)" % str(waves_seen))
+	# Nero 23:55 / 9 Dec 00:06: for each of the five, in their own rhythm and depth, the thud, the hearts and the low
+	# point of the bounce land together, and the thud is theirs and as heavy as their bounce is deep
+	var thud_gain := {}
+	for id in ["aria", "delia", "charlotte", "clem", "mara"]:
+		var sd := _make(id, 0.8)
+		var spy := Spy.new()
+		root.add_child(spy)
+		sd._sfx = spy
+		sd.t = 0.0
+		var bumps := 0
+		var off := 0
+		var heartless := 0
+		var waves_seen: Array = []
+		for i in 6000:
+			var before_n: int = sd._hearts.size()
+			var wv: int = sd._waves
+			var heard: int = spy.log.size()
+			sd._process(1.0 / 60.0)
+			if sd._done or sd.t > sd._morning + 0.1:
+				break
+			if sd._waves > wv:
+				waves_seen.append(sd.t)
+				if absf(sd._beat_at - sd.t) > 0.0001:
+					off += 1
+			var thuds := 0
+			for k in range(heard, spy.log.size()):
+				if String(spy.log[k][0]).begins_with("bump"):
+					thuds += 1
+			if absf(sd._beat_at - sd.t) < 0.0001:
+				bumps += 1
+				if sd._wave > 0.06 or thuds != 1:
+					off += 1
+				var white: bool = sd.t >= sd._end_beat
+				if not white and sd._hearts.size() <= before_n:
+					heartless += 1
+				if not white and not sd._in_final() and sd.t > float(sd._plan[1].a):
+					thud_gain[id] = maxf(float(thud_gain.get(id, -99.0)), float(spy.log.back()[2]))
+			elif thuds > 0:
+				off += 1      # a thud with no bump under it
+		check(bumps > 20 and off == 0, "%s: every thud lands on the low point of the bounce (%d bumps, %d off)" % [id, bumps, off])
+		check(heartless == 0, "%s: every bump before the white puffs hearts with its thud" % id)
+		check(waves_seen.size() == 3 and waves_seen[1] - waves_seen[0] > 1.5 and waves_seen[2] - waves_seen[1] > 1.5, "%s: the three waves come well apart (%s)" % [id, str(waves_seen)])
+		var names := {}
+		for e in spy.log:
+			names[String(e[0])] = true
+		var own_thud := String(DN.THUD_OF.get(id, "bump"))
+		check(names.has(own_thud) and names.keys().filter(func(n): return String(n).begins_with("bump")).size() == 1, "%s: their own thud (%s)" % [id, own_thud])
+		if DN.MORNING_SFX.has(id):
+			check(names.has(DN.MORNING_SFX[id]), "%s: their own morning sound (%s)" % [id, DN.MORNING_SFX[id]])
+		check(sd._loop_name() == String(DN.LOOP_OF[id]), "%s: their own background (%s)" % [id, sd._loop_name()])
+		spy.queue_free()
+		sd.queue_free()
+	check(float(thud_gain.clem) > float(thud_gain.aria) and float(thud_gain.aria) > float(thud_gain.delia), "a deeper bounce, a heavier thud (Clem %.1f, Aria %.1f, Delia %.1f dB)" % [thud_gain.clem, thud_gain.aria, thud_gain.delia])
+	# Aria is the v7 baseline (Nero 00:07): her own sea, her bump, the bell, no last word, the v7 length of black
+	check(not DN.THUD_OF.has("aria") and not DN.MORNING_SFX.has("aria") and not DN.LAST_WORDS.has("aria") and DN.LOOP_OF.aria == "sea", "Aria stays as the v7 baseline")
+	var ad := _make("aria", 0.8)
+	check(absf(ad._morning - ad._end_beat - DN.WHITE - DN.BLACK) < 0.001, "Aria's black is as long as in v7")
+	var dd := _make("delia", 0.8)
+	check(dd._morning - dd._end_beat - DN.WHITE - DN.BLACK > 2.0, "a last word gets its own time on the black")
+	check(_make("clem", 0.8, false, "springs")._loop_name() == "spring", "the springs trickle, whoever it is")
+	# the sounds themselves exist, loop and are evened out against the sea
+	var kit = load("res://scripts/warm/warm_sfx.gd").new()
+	root.add_child(kit)
+	for n in kit.LOOPS:
+		var ls: AudioStreamWAV = kit.loop_stream(n)
+		check(ls != null and ls.loop_mode == AudioStreamWAV.LOOP_FORWARD and ls.loop_end == 16 * kit.RATE, "loop %s made, 16 s, looping" % n)
+		check(absf(kit.loop_gain(n)) <= 8.0, "loop %s evened out (%.1f dB)" % [n, kit.loop_gain(n)])
+	for n in ["bump", "bump_low", "bump_spring", "bump_firm", "bump_warm", "kettle", "glass", "match", "rope"]:
+		check(kit._get_stream(n) != null, "sound %s made" % n)
+	kit.queue_free()
 	check(DN.RHYTHM.clem.lift > DN.RHYTHM.delia.lift, "Clem bounces higher than Delia")
 	var r := _make("clem", 0.9, true)
 	check(r.t == 2.0, "reduced motion still starts past the opening line")
