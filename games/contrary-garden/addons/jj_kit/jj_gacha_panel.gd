@@ -46,12 +46,13 @@ var _lv: BoxContainer
 var _rail_title: Label
 var _fence_panel: PanelContainer
 var _back_btn: Button
+var _screen: Control = null   # a jar's own stand screen (look.screen), drawn instead of rail/stage/fence
 const PT_RAIL_H := 136.0
 const PT_FENCE_TOP := 0.66
 
 ## The stage's left edge (the rail sits left of it in landscape, above it in portrait).
 func _sl() -> float:
-	return 0.0 if portrait else RAIL_W
+	return 0.0 if portrait or _screen != null else RAIL_W
 
 ## Turn the phone layout on or off (the host calls this when the screen turns).
 func set_portrait(on: bool) -> void:
@@ -79,6 +80,9 @@ func set_portrait(on: bool) -> void:
 	_rail_title.visible = not on
 	_back_btn.custom_minimum_size.x = 96.0 if on else 0.0
 	_wallet.custom_minimum_size.x = 176.0 if on else 0.0
+	if _screen != null:
+		_stage.anchor_top = 0.0; _stage.anchor_bottom = 1.0
+		_stage.offset_left = 0; _stage.offset_right = 0; _stage.offset_top = 0; _stage.offset_bottom = 0
 
 
 func setup(g, s = null, st: Dictionary = {}, currency_names: Dictionary = {}, theme: Dictionary = {}) -> void:
@@ -382,6 +386,16 @@ func _ready() -> void:
 	_fence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fs.add_child(_fence)
 
+	# A jar may bring its own stand screen (look.screen: a Control script with setup(panel) and
+	# refresh()). The kit keeps the ceremony, results and odds overlays and all the rules.
+	var scr = look.get("screen")
+	if scr != null:
+		_screen = scr.new()
+		_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_screen)
+		_screen.setup(self)
+		for n in [_rail, _fence_panel, _banner_rect, _title, _band]:
+			n.visible = false
 	gacha.changed.connect(_refresh)
 	set_portrait(portrait)
 	_select(current)
@@ -417,6 +431,10 @@ func _select(banner_id: String) -> void:
 
 
 func _refresh() -> void:
+	if _screen != null:
+		if not _hold:
+			_screen.refresh()
+		return
 	if _tabs == null or current == "" or _hold:
 		return
 	var b: Dictionary = gacha.banners[current]

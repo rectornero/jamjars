@@ -414,3 +414,9 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 
 ## v0.14.5 (9 Dec 2026): painted daisy tiers + Frondspike
 - Art desk (CG-025): fern_thistle.png (Frondspike full art), daisy_t3/t4/t5 cut-outs (Titan, Colossus, Plant God) and daisy_t5_cg.png. Cut-outs are the plot models (feet bottom centre, scaled to the footprint). The reveal shows tiers/<sp>_t<lv>_cg.png when it exists, with the cut-out standing in front; else the cut-out alone.
+
+## v0.14.6 (9 Dec 2026): the Merch Stand as a gig poster
+- Nero 10:15 "evolve this interface"; 10:34 "a concert poster can be tried, and we fall back on the second option (featured hero art) if it's bad". Nero 10:33: the two 4★ are on the same banner as the 5★.
+- scripts/merch_poster.gd via kit hook look.screen (kit keeps rules, ceremony, results, odds; rail/stage/fence hidden). Poster per banner: "GRIMGOR'S MERCH STAND PRESENTS", title, HEADLINER (top item, big art, stars), WITH SPECIAL GUESTS (next two 4★+), ALSO ON THE BILL (the rest, small print), footer NO PITY · NO EXPIRY · odds + ODDS button, spotlight line ("ON NOW · week of … · never a deadline"). Swipe or arrows between banners, dots. Ticket stubs PULL ×1 / ×10 (Mulch), smaller Lumens buttons, THE MERCH TABLE = every item with fixed Take prices (Pick a Plant). Big wallet chips and Back; toasts explain how to earn Mulch when short.
+- Landscape: poster drawn in a 790 px tall virtual space and scaled.
+- Art: daisy_t5_cg.png is now the art desk's painterly v3-style God CG (Nero 10:36: focus/reveal art is v3-style CG, plot keeps cartoon models); the cartoon CG stays as daisy_t5_cg_cartoon.png.
