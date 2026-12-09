@@ -1009,7 +1009,7 @@ func _pick_commission() -> void:
 		if not D.is_flower(sp):
 			pool.append(sp)
 	if pool.is_empty():  # nothing non-flower unlocked: draw from every species rather than crash
-		for k in D.SPECIES:
+		for k in D.SPECIES_ORDER:
 			if not D.is_flower(k):
 				pool.append(k)
 	var sp: String = pool[rng.randi_range(0, pool.size() - 1)]

@@ -423,3 +423,10 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 
 ## v0.14.7 (9 Dec 2026): thistle tier ladder
 - Art desk: thistle_t3 (rolling spiked burr Titan), thistle_t4 (many-headed thorn-wall Colossus), thistle_t5 (Plant God) cut-outs + thistle_t5_cg.jpg (v3 painterly CG). Nero 11:35: tiers must not look alike across species. The reveal also loads _cg.jpg.
+
+## v0.14.8 (9 Dec 2026): painted gacha art, the Pitcher Plant, the banner as full art
+- Art desk (CG-026): painted seed packet + ten-pack (tear line at 15.2% / 14% of the height; the strip is the region above it), God of Destruction leaning in (eyes tinted by rarity), Bloodmoon Gala stage art (poster backdrop), Gala Diva full art + plot model, Pitcher Plant full art + seedling/grown/blooming/final models.
+- Nero 12:17: the banner is the 5★'s FULL ART, with the 4★ guests as overlaid framed windows. Posters whose headliner has no full painting keep the classic layout.
+- PITCHER PLANT = first banner-only species (D.BANNER_SPECIES, not in SPECIES_ORDER so the classic year and Card Run never deal it). Bloodmoon Gala 4★: Pitcher (new species, unlocks it in the Quiet Plot + 6 seeds) and Thistle (rerun); Nightshade rerun moved to 3★. Type Doom, genre Sludge metal (metal-genres.json candidate). No pitcher tiers, fusions or songs yet.
+- A featured outfit with a "model" draws its painted plot model instead of the plant (grown forms only).
+- Bug found: textures loaded inside _draw without a held reference draw white; the poster caches them.

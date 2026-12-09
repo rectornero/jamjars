@@ -43,6 +43,15 @@ func setup(p) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
+var _tex_cache := {}
+func _tex(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	return _tex_cache[path]
+
+
 func refresh() -> void:
 	queue_redraw()
 
@@ -260,6 +269,12 @@ func _draw() -> void:
 	var W := size.x
 	var H := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), VELVET)
+	var hp := str(_b().get("hero", ""))
+	var bt: Texture2D = _tex(hp)
+	if bt != null:
+		var bs := bt.get_size()
+		var kk := maxf(W / bs.x, H / bs.y)
+		draw_texture_rect(bt, Rect2((Vector2(W, H) - bs * kk) * 0.5, bs * kk), false, Color(1, 1, 1, 0.22))
 	# spotlights
 	for i in 2:
 		var cx := W * (0.2 + 0.6 * i) + sin(age * 0.4 + i * 2.0) * W * 0.06
@@ -341,34 +356,58 @@ func _poster_body(r: Rect2) -> void:
 	_t(Vector2(x + 3, y + 14 + tf + 3), title, _ft, tf, BLOOD, w)
 	_t(Vector2(x, y + 14 + tf), title, _ft, tf, INK, w)
 	y += 30 + tf
-	# HEADLINER
-	_t(Vector2(x, y + 22), "HEADLINER", _fa, 20, BLOOD, w)
-	var hh := r.size.y * 0.32
-	var ar := Rect2(x + w * 0.2, y + 26, w * 0.6, hh)
-	_art(lu.head.id, ar, hc)
-	_owned_stamp(Vector2(ar.end.x - 10, ar.position.y + 30), lu.head.id)
-	y = ar.end.y + 6
-	var hn := str(lu.head.name).to_upper()
-	_t(Vector2(x, y + 28), hn, _ft, _fit(hn, _ft, 32, w - 60), INK, w)
-	_stars(Vector2(x + w * 0.5, y + 50), STARS[lu.head.rarity], 13.0, Color.WHITE if lu.head.rarity == "legend" else hc)
-	y += 74
-	# SUPPORT
-	if not lu.support.is_empty():
-		_t(Vector2(x, y + 16), "WITH SPECIAL GUESTS", _fa, 16, BLOOD, w)
-		y += 22
-		var sw: float = (w - 60.0) / lu.support.size()
-		var sh := r.size.y * 0.15
+	# Nero 12:17: the 5★'s FULL ART is the banner, and the 4★ guests are framed windows laid over it.
+	var head_art: Texture2D = panel._item_art(lu.head.id)
+	var full: bool = head_art != null and head_art.get_size().x >= 300.0
+	if full:
+		var hw := w - 52.0
+		var ar := Rect2(x + 26, y, hw, r.size.y * 0.55)
+		_cover(head_art, ar, 0.18)
+		draw_rect(ar, INK, false, 4.0)
+		# HEADLINER ribbon across the top of the art
+		var rb := Rect2(ar.position.x, ar.position.y + 10, 190, 34)
+		draw_rect(rb, BLOOD)
+		_t(Vector2(rb.position.x, rb.position.y + 25), "HEADLINER", _fa, 20, PAPER, rb.size.x)
+		_owned_stamp(Vector2(ar.end.x - 70, ar.position.y + 40), lu.head.id)
+		# guest windows over the lower corners
+		var ws: float = hw * 0.34
 		for i in lu.support.size():
 			var it: Dictionary = lu.support[i]
-			var sx: float = x + 30 + i * sw
 			var sc: Color = panel._rcol(it.rarity)
-			var sr := Rect2(sx + sw * 0.2, y, sw * 0.6, sh)
-			_art(it.id, sr, sc)
-			_owned_stamp(Vector2(sr.end.x, sr.position.y + 20), it.id)
-			var nm := str(it.name).to_upper()
-			_t(Vector2(sx, sr.end.y + 20), nm, _fa, _fit(nm, _fa, 18, sw - 10), INK, sw)
-			_stars(Vector2(sx + sw * 0.5, sr.end.y + 38), STARS[it.rarity], 8.0, sc)
-		y += sh + 50
+			var wr := Rect2(ar.position.x + 14 if i == 0 else ar.end.x - 14 - ws, ar.end.y - ws * 1.08, ws, ws)
+			draw_rect(Rect2(wr.position + Vector2(6, 8), wr.size), Color(0, 0, 0, 0.5))
+			draw_rect(wr.grow(6), PAPER)
+			draw_rect(wr, VELVET)
+			var t: Texture2D = panel._item_art(it.id)
+			if t != null and t.get_size().x >= 300.0:
+				_cover(t, wr, 0.15)
+			elif t != null:
+				for k in 3:
+					draw_circle(wr.get_center() + Vector2(0, ws * 0.08), ws * (0.42 - k * 0.1), Color(sc, 0.15 + k * 0.1))
+				var ts := t.get_size()
+				var kk := minf(wr.size.x / ts.x, wr.size.y / ts.y) * 1.15
+				draw_texture_rect(t, Rect2(wr.get_center() - ts * kk * 0.5 + Vector2(0, ws * 0.06), ts * kk), false)
+			else:
+				_art(it.id, wr, sc)
+			draw_rect(wr.grow(6), INK, false, 3.0)
+			var tag := Rect2(wr.position.x - 6, wr.end.y - 4, wr.size.x + 12, 40)
+			draw_rect(tag, INK)
+			var nm := str(it.name).replace(" (new species)", "").replace(": 6 seeds", "").to_upper()
+			_t(Vector2(tag.position.x, tag.position.y + 18), nm, _fa, _fit(nm, _fa, 15, tag.size.x - 8), PAPER, tag.size.x)
+			_stars(Vector2(tag.get_center().x, tag.position.y + 30), STARS[it.rarity], 6.0, sc)
+			var badge := "NEW SPECIES" if it.has("unlock") else ("SPECIAL GUEST" if i == 0 else "SPECIAL GUEST")
+			var bw: float = _fa.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
+			var br := Rect2(wr.get_center().x - bw * 0.5, wr.position.y - 18, bw, 22)
+			draw_rect(br, BLOOD if it.has("unlock") else INK)
+			_t(Vector2(br.position.x, br.position.y + 16), badge, _fa, 13, PAPER, bw)
+			_owned_stamp(Vector2(wr.end.x - 30, wr.position.y + 26), it.id)
+		y = ar.end.y + 52
+		var hn := str(lu.head.name).to_upper()
+		_t(Vector2(x, y), hn, _ft, _fit(hn, _ft, 32, w - 60), INK, w)
+		_stars(Vector2(x + w * 0.5, y + 24), STARS[lu.head.rarity], 13.0, Color.WHITE if lu.head.rarity == "legend" else hc)
+		y += 46
+	else:
+		y = _poster_classic(r, lu, x, w, y, hc)
 	# openers, small print
 	var rest: Array = lu.rest
 	if not rest.is_empty():
@@ -478,3 +517,43 @@ func _table() -> void:
 				var price: int = g.take_price(it.id, cc)
 				_button(Rect2(bx + j * (bw + 6), rr.position.y + 16, bw, rr.size.y - 32), "%d %s" % [price, _cname(cc)], _take.bind(it.id, cc), j == 0, g.can_afford(cc, price), 18)
 				j += 1
+
+
+## A texture filling a rect (cropped, not squashed); bias picks how high the crop sits (0 = top).
+func _cover(t: Texture2D, r: Rect2, bias := 0.5) -> void:
+	var ts := t.get_size()
+	var k := maxf(r.size.x / ts.x, r.size.y / ts.y)
+	var src := r.size / k
+	var off := Vector2((ts.x - src.x) * 0.5, (ts.y - src.y) * bias)
+	draw_texture_rect_region(t, r, Rect2(off, src))
+
+
+## Posters whose headliner has no full painting (the house stand, the Wardrobe): art, then the guests.
+func _poster_classic(r: Rect2, lu: Dictionary, x: float, w: float, y: float, hc: Color) -> float:
+	_t(Vector2(x, y + 22), "HEADLINER", _fa, 20, BLOOD, w)
+	var hh := r.size.y * 0.32
+	var ar := Rect2(x + w * 0.2, y + 26, w * 0.6, hh)
+	_art(lu.head.id, ar, hc)
+	_owned_stamp(Vector2(ar.end.x - 10, ar.position.y + 30), lu.head.id)
+	y = ar.end.y + 6
+	var hn := str(lu.head.name).to_upper()
+	_t(Vector2(x, y + 28), hn, _ft, _fit(hn, _ft, 32, w - 60), INK, w)
+	_stars(Vector2(x + w * 0.5, y + 50), STARS[lu.head.rarity], 13.0, Color.WHITE if lu.head.rarity == "legend" else hc)
+	y += 74
+	if not lu.support.is_empty():
+		_t(Vector2(x, y + 16), "WITH SPECIAL GUESTS", _fa, 16, BLOOD, w)
+		y += 22
+		var sw: float = (w - 60.0) / lu.support.size()
+		var sh := r.size.y * 0.15
+		for i in lu.support.size():
+			var it: Dictionary = lu.support[i]
+			var sx: float = x + 30 + i * sw
+			var sc: Color = panel._rcol(it.rarity)
+			var sr := Rect2(sx + sw * 0.2, y, sw * 0.6, sh)
+			_art(it.id, sr, sc)
+			_owned_stamp(Vector2(sr.end.x, sr.position.y + 20), it.id)
+			var nm := str(it.name).to_upper()
+			_t(Vector2(sx, sr.end.y + 20), nm, _fa, _fit(nm, _fa, 18, sw - 10), INK, sw)
+			_stars(Vector2(sx + sw * 0.5, sr.end.y + 38), STARS[it.rarity], 8.0, sc)
+		y += sh + 50
+	return y

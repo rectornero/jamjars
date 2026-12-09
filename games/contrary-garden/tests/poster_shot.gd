@@ -28,5 +28,8 @@ func _process(_d: float) -> bool:
 		main.merch_root._screen.table_open = true
 	if f == 66:
 		_save("table")
+		main.merch_root._screen.table_open = false
+	if f == 72:
+		_save("gala2")
 		quit()
 	return false

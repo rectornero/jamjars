@@ -47,6 +47,24 @@ const SPECIES := {
 			"W": "Fern of the Screaming Spiral",
 		},
 	},
+	# v0.14.8: the first BANNER-ONLY species (Nero 10:07: new 4★ species appear only through
+	# featured banners). Quiet Plot only; not in SPECIES_ORDER, so the classic year and the Card
+	# Run never deal it. Painted by the art desk for Bloodmoon Gala (CG-026).
+	"pitcher": {
+		"kind": "plant", "common": "pitcher plant", "type": "doom", "genre": "Sludge metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#c96b8a"), "heart": Color("#b6e35a"), "leaf": Color("#7d9a52"),
+		"trait": "spite", "trait_name": "Digest", "trait_help": "Slow, heavy, and it remembers everything it swallows.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Sludge", "suffix": "maw",
+		"forms": {
+			"S": "Pitcher Sprout",
+			"A": "Pitcher Grown",
+			"B": "Pitcher in Bloom",
+			"AF": "The Bottomless Maw",
+			"BF": "The Bottomless Maw",
+			"W": "The Maw Alone",
+		},
+	},
 	"thistle": {
 		"kind": "plant", "common": "thistle", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
 		"petal": Color("#b48ad6"), "heart": Color("#6d4b8f"), "leaf": Color("#6f8f5a"),
@@ -167,6 +185,7 @@ static func crossover(t1: String, t2: String) -> String:
 	return CROSSOVER.get(k[0] + "+" + k[1], "")
 
 const PLANTS := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
+const BANNER_SPECIES := ["pitcher"]   # v0.14.8: species you only get from featured banners
 const FLOWERS := ["amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const SPECIES_ORDER := ["daisy", "fern", "thistle", "rose", "moss", "nightshade", "amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const STARTER_SPECIES := ["daisy", "fern", "thistle", "amp_lily"]

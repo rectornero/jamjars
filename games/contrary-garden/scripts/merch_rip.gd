@@ -63,6 +63,10 @@ var _ft: Font
 var _fa: Font
 var _crack: AudioStream
 var _ended := false
+var _pk_tex: Texture2D          # painted packet (art desk, CG-026); code-drawn when missing
+var _tear_f := 0.15             # tear line as a fraction of the packet height
+var _god_tex: Texture2D
+var _god_eyes: Texture2D
 
 
 func setup(p, res: Array, _taken := false) -> void:
@@ -77,6 +81,13 @@ func setup(p, res: Array, _taken := false) -> void:
 	_ft = panel.style.get("title_font") if panel.style.get("title_font") != null else ThemeDB.fallback_font
 	_fa = panel.style.get("accent_font") if panel.style.get("accent_font") != null else _ft
 	_crack = load("res://assets/audio/crack.wav") if ResourceLoader.exists("res://assets/audio/crack.wav") else null
+	var pk := "res://assets/merch/rip/seed_packet_ten.png" if multi else "res://assets/merch/rip/seed_packet.png"
+	if ResourceLoader.exists(pk):
+		_pk_tex = load(pk)
+		_tear_f = 0.14 if multi else 0.152
+	if ResourceLoader.exists("res://assets/merch/rip/god_peek.png"):
+		_god_tex = load("res://assets/merch/rip/god_peek.png")
+		_god_eyes = load("res://assets/merch/rip/god_peek_eyes.png") if ResourceLoader.exists("res://assets/merch/rip/god_peek_eyes.png") else null
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var skip: Button = panel._button("Skip", _end, false, 14)
 	skip.size = Vector2(96, 40)
@@ -109,7 +120,11 @@ func _pk_size() -> Vector2:
 	var w: float = minf(size.x * 0.52, size.y * 0.42)
 	if multi:
 		w *= 1.08
-	return Vector2(w, w * 1.4)
+	var asp := 1.4
+	if _pk_tex != null:
+		asp = _pk_tex.get_size().y / _pk_tex.get_size().x
+		w = minf(w, size.y * 0.56 / asp)
+	return Vector2(w, w * asp)
 
 
 func _pk_rect() -> Rect2:
@@ -123,7 +138,7 @@ func _pk_rect() -> Rect2:
 
 
 func _tear_y(r: Rect2) -> float:
-	return r.position.y + r.size.y * 0.15
+	return r.position.y + r.size.y * _tear_f
 
 
 func _mouth() -> Vector2:
@@ -444,6 +459,16 @@ func _draw_packet(r: Rect2, a: float) -> void:
 		draw_rect(r.grow(g * (0.6 + 0.4 * pulse)), Color(col, 0.06 * a * (1 + RANK[best] * 0.5)))
 	# body below the tear line
 	var body := Rect2(Vector2(r.position.x, ty), Vector2(r.size.x, r.end.y - ty))
+	if _pk_tex != null:
+		var ts := _pk_tex.get_size()
+		draw_texture_rect_region(_pk_tex, body, Rect2(0, ts.y * _tear_f, ts.x, ts.y * (1.0 - _tear_f)), Color(1, 1, 1, a))
+		if phase in ["drop", "ready"]:
+			var lift2 := Vector2(tear * 10.0, -absf(tear) * 16.0)
+			draw_texture_rect_region(_pk_tex, Rect2(r.position + lift2, Vector2(r.size.x, ty - r.position.y)), Rect2(0, 0, ts.x, ts.y * _tear_f), Color(1, 1, 1, a))
+			var lw2: float = 5.0 + 4.0 * pulse + 40.0 * absf(tear) + 2.0 * RANK[best]
+			draw_line(Vector2(r.position.x + 14, ty), Vector2(r.end.x - 14, ty), Color(col, 0.35 * a), lw2 * 2.2)
+			draw_line(Vector2(r.position.x + 14, ty), Vector2(r.end.x - 14, ty), Color(col.lerp(Color.WHITE, 0.5), 0.9 * a), lw2 * 0.6)
+		return
 	draw_rect(body, Color(PEACH, a))
 	# thorn border
 	var inset := body.grow(-10)
@@ -495,7 +520,11 @@ func _draw_strip() -> void:
 	var s: Dictionary = strip
 	var xf := Transform2D(s.rot, s.p + Vector2(s.w, s.h) * 0.5)
 	draw_set_transform_matrix(xf)
-	_crimp(Rect2(-Vector2(s.w, s.h) * 0.5, Vector2(s.w, s.h)), 1.0)
+	if _pk_tex != null:
+		var ts := _pk_tex.get_size()
+		draw_texture_rect_region(_pk_tex, Rect2(-Vector2(s.w, s.h) * 0.5, Vector2(s.w, s.h)), Rect2(0, 0, ts.x, ts.y * _tear_f))
+	else:
+		_crimp(Rect2(-Vector2(s.w, s.h) * 0.5, Vector2(s.w, s.h)), 1.0)
 	draw_set_transform_matrix(Transform2D())
 
 
@@ -555,6 +584,9 @@ func _draw_god() -> void:
 	if k <= 0.0:
 		return
 	var e := 1.0 - pow(1.0 - k, 3.0)
+	if _god_tex != null:
+		_draw_god_painted(e, k)
+		return
 	var rr := minf(size.x * 0.24, size.y * 0.2)
 	var c := Vector2(size.x + rr * 1.1 - e * rr * 1.8, size.y - rr * 0.5)
 	var body := Color("#2b1d36")
@@ -656,3 +688,25 @@ func _stars(c: Vector2, n: int, color: Color, legend: bool) -> void:
 		for q in pts:
 			sm.append(p + (q - p) * pop)
 		draw_colored_polygon(sm, Color.WHITE if legend else color)
+
+
+## The painted God of Destruction (art desk, CG-026): leans in from the right edge, eyes glow in the
+## pull's colour, and says something kind. The Gods of Destruction are metal fans.
+func _draw_god_painted(e: float, k: float) -> void:
+	var gs := minf(size.x * 0.78, size.y * 0.5)
+	var p := Vector2(size.x - gs * (0.2 + 0.72 * e), size.y - gs * 0.84)
+	var r := Rect2(p, Vector2(gs, gs))
+	draw_texture_rect(_god_tex, r, false)
+	if _god_eyes != null:
+		var pulse := 0.65 + 0.35 * sin(age * 5.0)
+		draw_texture_rect(_god_eyes, r, false, Color(col, pulse))
+		draw_texture_rect(_god_eyes, r.grow(3), false, Color(col.lerp(Color.WHITE, 0.4), 0.35 * pulse))
+	if k >= 1.0:
+		var fs := int(maxf(20.0, gs * 0.05))
+		var tw := _fa.get_string_size(god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var bp := Vector2(maxf(30.0, p.x + gs * 0.05 - tw), p.y + gs * 0.42)
+		var br := Rect2(bp - Vector2(16, fs + 10), Vector2(tw + 32, fs + 26))
+		draw_rect(br, BONE)
+		draw_rect(br, INK, false, 3.0)
+		draw_colored_polygon(PackedVector2Array([br.end - Vector2(30, 0), br.end - Vector2(8, 0), br.end + Vector2(18, 26)]), BONE)
+		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)

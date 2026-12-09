@@ -213,7 +213,17 @@ func _summarise_away(sec: float) -> void:
 ## start. It used to follow the classic year's unlocks (4 starters), which also hid 3 of the 5 flowers
 ## the flower bands need. The collection here is the Band Book, not the seed list.
 func _seeds_plain() -> Array:
-	return D.SPECIES_ORDER.duplicate()
+	var out: Array = D.SPECIES_ORDER.duplicate()
+	out.append_array(_banner_species())
+	return out
+
+## v0.14.8: banner-only species you own (all of them with the greenhouse open or in dev mode).
+func _banner_species() -> Array:
+	var out: Array = []
+	for sp in D.BANNER_SPECIES:
+		if R.unlimited or R.dev_seeds or R.packets.has("unlock_" + sp):
+			out.append(sp)
+	return out
 
 ## Plays the stage-ups that waited while you were away, spread over the first minute or two.
 func _schedule_waits() -> void:
@@ -248,6 +258,8 @@ func _sync_seeds() -> void:
 			continue
 		R.packets[fid] = fc
 		for k in fc - fseen:
+			if it.has("unlock"):
+				R.packets["unlock_" + str(it.unlock)] = 1
 			if it.has("seeds"):
 				R.add_seeds(it.seeds, int(it.n))
 				got.append("%d %s" % [int(it.n), D.SPECIES[it.seeds].common])

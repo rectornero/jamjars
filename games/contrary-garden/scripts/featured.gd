@@ -17,6 +17,7 @@ const START_UNIX := 1796601600   # Monday 7 Dec 2026, 00:00 UTC = week 0
 const BANNERS := [
 	{"id": "bloodmoon_gala", "week": 0, "title": "Bloodmoon Gala",
 		"tagline": "Red carpet, black thorns. The Rose came dressed to kill. Literally.",
+		"hero": "res://assets/merch/banners/bloodmoon_gala/banner.jpg",
 		"cost": {"mulch": 5, "lumens": 1},
 		"rates": {"common": 72.0, "rare": 26.0, "legend": 2.0},
 		"pool": [
@@ -24,8 +25,9 @@ const BANNERS := [
 			{"id": "gala_seed_thistle", "name": "Gala packet: Thistle", "rarity": "common", "seeds": "thistle", "n": 3, "art": "res://assets/models/thistle_S.png", "blurb": "Three thistle seeds. The packet has a bow tie."},
 			{"id": "gala_seed_nightshade", "name": "Gala packet: Nightshade", "rarity": "common", "seeds": "nightshade", "n": 3, "art": "res://assets/models/nightshade_S.png", "blurb": "Three nightshade seeds. Do not eat the canapés."},
 			{"id": "gala_thistle", "name": "Thistle rerun: 6 seeds", "rarity": "rare", "seeds": "thistle", "n": 6, "art": "res://assets/models/thistle_B.png", "blurb": "A base plant back for the Gala, in a tux it refuses to button. Six thistle seeds."},
-			{"id": "gala_nightshade", "name": "Nightshade rerun: 6 seeds", "rarity": "rare", "seeds": "nightshade", "n": 6, "art": "res://assets/models/nightshade_B.png", "blurb": "A base plant back for the Gala, with a poison-green pocket square. Six nightshade seeds."},
-			{"id": "gala_diva", "name": "Gala Diva (Rose outfit)", "rarity": "legend", "skin": true, "species": "rose", "art": "res://assets/models/rose_BF.png", "shout": "KNEEL BEFORE THE GOWN. THEN DIE IN IT.", "blurb": "Black thorn-lace, a crimson veil, skull pearls. Looks only. Rose only. Wear it in the Wardrobe."},
+			{"id": "gala_nightshade", "name": "Nightshade rerun: 6 seeds", "rarity": "common", "seeds": "nightshade", "n": 6, "art": "res://assets/models/nightshade_B.png", "blurb": "A base plant back for the Gala, with a poison-green pocket square. Six nightshade seeds."},
+			{"id": "gala_pitcher", "name": "Pitcher Plant (new species)", "rarity": "rare", "unlock": "pitcher", "seeds": "pitcher", "n": 6, "art": "res://assets/merch/banners/bloodmoon_gala/pitcher_full.jpg", "shout": "I SWALLOW. I DIGEST. I REMEMBER.", "blurb": "A brand-new species, only from banners: sludge metal in a dripping jar. Unlocks it in the Quiet Plot, with six seeds."},
+			{"id": "gala_diva", "name": "Gala Diva (Rose outfit)", "rarity": "legend", "skin": true, "species": "rose", "art": "res://assets/merch/banners/bloodmoon_gala/gala_diva_full.jpg", "model": "res://assets/merch/banners/bloodmoon_gala/gala_diva_model_192.png", "shout": "KNEEL BEFORE THE GOWN. THEN DIE IN IT.", "blurb": "Black thorn-lace, a crimson veil, skull pearls. Looks only. Rose only. Wear it in the Wardrobe."},
 		]},
 ]
 

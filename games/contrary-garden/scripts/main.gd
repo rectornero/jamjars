@@ -3218,6 +3218,11 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 	if tex == null:
 		return false
 	var sk := skin_for(c)
+	var own_model: String = str(FeatT.item(sk).get("model", "")) if sk != "" else ""
+	if own_model != "" and c.get("form", "S") != "S" and ResourceLoader.exists(own_model):
+		# v0.14.8: a featured outfit with its own painted model (art desk) replaces the plant's
+		tex = _paint(own_model)
+		sk = ""
 	if WardT.palette(sk) != "":
 		var rt := _paint_recoloured("res://assets/models/" + file, WardT.palette(sk))
 		if rt != null:
