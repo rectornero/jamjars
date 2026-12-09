@@ -32,6 +32,7 @@ const Calls := preload("res://scripts/features/calls.gd")            # late call
 const Notes := preload("res://scripts/features/notes.gd")            # notes under your door, some mornings
 const Asks := preload("res://scripts/features/asks.gd")              # they ask about you; weeks later they remember
 const Glimpses := preload("res://scripts/features/glimpses.gd")      # someone doing their own thing, seen from the date picker
+const Voices := preload("res://scripts/features/voices.gd")          # keyboard voices + typewriter (stages thread)
 const Photos := preload("res://scripts/features/photos.gd")          # photos they send after some evenings and milestones
 ## Things to do together: one per character, once per route step, never advances the route.
 const MINI := {
@@ -102,6 +103,7 @@ var _story_end := ""
 var _story_coda := ""
 var _earned: Array = []
 var _new_leave_armed := false
+var voices   # keyboard voices + typewriter for the date box (scripts/features/voices.gd)
 var _shelf_back := Callable()   # where the Ship's Log's Back goes: the title, the evening picker or a room
 var _gift_found := ""   # found on tonight's way back, shown on the result card
 var _personal := false   # this scene already had its one personal line (a callback or a guest-card line)
@@ -126,6 +128,8 @@ func _ready() -> void:
 	warm = Warm.new()
 	warm.main = self
 	add_child(warm)
+	voices = Voices.new()   # stages thread: keyboard voices
+	add_child(voices)
 	_apply_volume()
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1137,6 +1141,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		go = true
 	if go:
 		get_viewport().set_input_as_handled()
+		if voices.busy():   # stages thread: a click while a line types shows it whole
+			voices.finish()
+			return
 		_advance()
 
 
@@ -1154,14 +1161,17 @@ func _advance() -> void:
 			_name_lbl.text = ""
 			_text_lbl.text = "[i]%s[/i]" % _txt(st[1])
 			_figure.modulate = Color(1, 1, 1, 0.85)
+			_type("", "")
 		"s":
 			_name_lbl.text = D.CAST[_date_id].name
 			_set_mood(st[1])
 			_text_lbl.text = _txt(st[2])
+			_type(_date_id, st[1])
 		"y":
 			_name_lbl.text = _pname()
 			_text_lbl.text = _txt(st[1])
 			_figure.modulate = Color(1, 1, 1, 0.8)
+			_type("", "")
 		"heart":
 			_add_hearts(int(st[1]), "Favourite place")
 			_advance()
@@ -1180,6 +1190,13 @@ func _advance() -> void:
 					_advance()
 			else:
 				_show_finale_choice(st[1], st[2])
+
+
+## Stages thread: type the line in the speaker's keyboard voice (narration and you type silently).
+func _type(who: String, mood: String) -> void:
+	voices.reduced = _reduced()
+	voices.enabled = bool(save.get("voice_blips", true))
+	voices.type_line(_text_lbl, who, mood)
 
 
 func _add_hearts(n: int, why := "") -> void:
