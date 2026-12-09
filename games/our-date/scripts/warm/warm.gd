@@ -497,3 +497,7 @@ func _room_chip(id: String) -> void:
 		main._save()
 		main._pick_place(id))
 	main.root.add_child(b)
+
+
+func _exit_tree() -> void:
+	Tune.wait_all()   # no tune-building thread outlives the game

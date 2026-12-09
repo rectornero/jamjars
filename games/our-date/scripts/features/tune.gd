@@ -31,6 +31,7 @@ const TUNES := {
 }
 
 static var _cache := {}
+static var _tasks: Array = []
 
 
 static func has(id: String) -> bool:
@@ -82,11 +83,32 @@ static func request(id: String, lvl: int, cb: Callable) -> void:
 	if _cache.has(key):
 		cb.call(_cache[key])
 		return
-	WorkerThreadPool.add_task(func():
-		var st := _build(id, lvl)
-		(func():
-			_cache[key] = st
-			cb.call(st)).call_deferred())
+	var box := {"st": null}
+	var tid := WorkerThreadPool.add_task(func(): box.st = _build(id, lvl))
+	_tasks.append(tid)
+	_poll(tid, key, box, cb)
+
+
+## Hands the built tune over on the main thread once its task is done (checked once a frame, never blocking).
+static func _poll(tid: int, key: String, box: Dictionary, cb: Callable) -> void:
+	if not WorkerThreadPool.is_task_completed(tid):
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree:
+			tree.process_frame.connect(func(): _poll(tid, key, box, cb), CONNECT_ONE_SHOT)
+		return
+	WorkerThreadPool.wait_for_task_completion(tid)
+	_tasks.erase(tid)
+	if box.st != null:
+		_cache[key] = box.st
+	if cb.is_valid():
+		cb.call(box.st)
+
+
+## Wait for any tune still being built (call before the game closes, so no thread outlives it).
+static func wait_all() -> void:
+	for tid in _tasks.duplicate():
+		WorkerThreadPool.wait_for_task_completion(tid)
+	_tasks.clear()
 
 
 static func stream(id: String, lvl: int) -> AudioStreamWAV:
