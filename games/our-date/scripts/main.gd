@@ -85,7 +85,7 @@ var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
 var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
 const LetterBox := preload("res://scripts/ui/letter_box.gd")
 ## Where the letter-paper box sits: beside her (left, away from her figure) or centred full width.
-const LETTER_BESIDE := true
+var letter_beside := true
 
 var settings
 var gacha
@@ -236,8 +236,85 @@ func _reduced() -> bool:
 
 
 func _clear() -> void:
+	_transition_out()
 	for c in root.get_children():
 		c.queue_free()
+
+
+## Screen changes (UX pass 10 Dec): the last frame of the old screen is laid over the new one and
+## leaves in the chosen style. "dissolve" melts through a soft lantern glow, "page" lifts away like a
+## turned page, "sweep" is a band of night sky with sparkles. Reduce motion gives a short plain fade.
+var transition := "dissolve"   # Claude's default until Nero picks (Q2)
+var _tr_layer: CanvasLayer
+var _tr_at := -1.0
+
+
+func _transition_out() -> void:
+	if root == null or root.get_child_count() == 0 or not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if is_instance_valid(_tr_layer) and now - _tr_at < 0.08:   # two clears in one moment: keep the first snapshot
+		return
+	if is_instance_valid(_tr_layer):
+		_tr_layer.queue_free()
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	_tr_at = now
+	_tr_layer = CanvasLayer.new()
+	_tr_layer.layer = 90
+	add_child(_tr_layer)
+	var shot := TextureRect.new()
+	shot.texture = ImageTexture.create_from_image(img)
+	shot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shot.stretch_mode = TextureRect.STRETCH_SCALE
+	shot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tr_layer.add_child(shot)
+	var layer := _tr_layer
+	var tw := create_tween()
+	tw.bind_node(layer)
+	if _reduced():
+		tw.tween_property(shot, "modulate:a", 0.0, 0.18)
+	elif transition == "page":
+		var vs := get_viewport().get_visible_rect().size
+		shot.pivot_offset = Vector2(vs.x, vs.y)
+		var gm := GradientTexture2D.new()
+		var g := Gradient.new()
+		g.set_color(0, Color(0.08, 0.04, 0.12, 0.55))
+		g.set_color(1, Color(0.08, 0.04, 0.12, 0.0))
+		gm.gradient = g
+		gm.width = 70
+		gm.height = 4
+		var et := TextureRect.new()
+		et.texture = gm
+		et.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		et.stretch_mode = TextureRect.STRETCH_SCALE
+		et.size = Vector2(70, vs.y)
+		et.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shot.add_child(et)
+		et.position = Vector2(vs.x, 0)
+		tw.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(shot, "position:x", -vs.x * 1.08, 0.6)
+		tw.tween_property(shot, "rotation", deg_to_rad(-4.0), 0.6)
+	elif transition == "sweep":
+		var sw: Control = preload("res://scripts/ui/night_sweep.gd").new()
+		sw.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tr_layer.add_child(sw)
+		sw.shot = shot
+		tw.tween_property(sw, "p", 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:   # dissolve through a warm lantern glow
+		var glow := ColorRect.new()
+		glow.color = Color(1.0, 0.81, 0.63, 0.0)
+		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tr_layer.add_child(glow)
+		tw.set_parallel(true)
+		tw.tween_property(shot, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(glow, "color:a", 0.26, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_property(glow, "color:a", 0.0, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(layer.queue_free)
 
 
 func _bg(path: String, dim := 0.0) -> void:
@@ -1100,14 +1177,14 @@ func _build_date_screen() -> void:
 	hr.name = "HeartsRow"
 	root.add_child(hr)
 	var lb: Control = LetterBox.new()   # letter paper (Nero 10 Dec 10:03, option A)
-	var lw := 800.0 if LETTER_BESIDE else 1160.0
+	var lw := 690.0 if letter_beside else 1160.0   # beside: ends left of her skirt (Nero 10:09 "still overlaps")
 	lb.high_contrast = settings.get_value("high_contrast")
 	lb.reduced = _reduced()
 	lb.colors = {D.CAST[_date_id].name: Color(D.CAST[_date_id].color)}
 	lb.default_color = C_ROSE
 	lb.busy_fn = func() -> bool: return voices.busy() or _waiting_choice   # the "go on" mark waits for the line and hides during a choice
 	root.add_child(lb)
-	lb.setup(60.0, lw, 704.0, f_body, f_hand, _fs(22), 30, "tap to go on" if OS.has_feature("mobile") else "click, Space or Enter")
+	lb.setup(34.0 if letter_beside else 60.0, lw, 704.0, f_body, f_hand, _fs(22), 30, "tap to go on" if OS.has_feature("mobile") else "click, Space or Enter")
 	lb.enter()
 	_box = lb
 	_name_lbl = lb.name_lbl
