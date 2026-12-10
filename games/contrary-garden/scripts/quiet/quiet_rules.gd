@@ -459,6 +459,10 @@ func _step(dt: float, live: bool) -> void:
 			_grow_up(q, c, before, tl)
 		if is_flower(c) and c.form == "BL":
 			_pollinate(q, c, r * dt / 60.0)
+	holy_clock += dt
+	while holy_clock >= HOLY_EVERY:
+		holy_clock -= HOLY_EVERY
+		add_holy(1)
 	if live:
 		weather_left -= dt
 		if weather_left <= 0.0:
@@ -1045,6 +1049,81 @@ func twin(a: Vector2i) -> Vector2i:
 			best = q
 	return best
 
+# ------------------------------------------------------------------ "all" commands (Nero 14:29)
+## Locked plants are never touched by Merge all or Baptise all.
+static func locked(c: Dictionary) -> bool:
+	return bool(c.get("locked", false))
+
+func toggle_lock(p: Vector2i) -> bool:
+	var c := plant(anchor(p))
+	if c.is_empty():
+		return false
+	if locked(c):
+		c.erase("locked")
+	else:
+		c["locked"] = true
+	return locked(c)
+
+## One pass of Merge all: unlocked plants of the same kind AND the same stage pair up, nearest first,
+## and each pair merges once (press again for the next step). Returns how many merges happened.
+func merge_all() -> int:
+	var n := 0
+	var used := {}
+	var qs: Array = []
+	for q in squares():
+		if not at(q).has("under") and not plant(q).is_empty():
+			qs.append(q)
+	for a in qs:
+		if used.has(a) or plant(a).is_empty() or locked(plant(a)):
+			continue
+		var c := plant(a)
+		var best := Vector2i(-1, -1)
+		var bd := 9999
+		for b in qs:
+			if b == a or used.has(b) or plant(b).is_empty() or locked(plant(b)):
+				continue
+			var o := plant(b)
+			if ident(o) != ident(c) or lvl(o) != lvl(c) or stage(o) != stage(c):
+				continue
+			var d := absi(b.x - a.x) + absi(b.y - a.y)
+			if d < bd and can_merge(a, b) == "ok":
+				bd = d
+				best = b
+		if best.x >= 0:
+			used[a] = true
+			used[best] = true
+			if merge_into(a, best) == "ok":
+				n += 1
+	return n
+
+## Holy water for Baptise all: 1 every HOLY_EVERY seconds (time away counts), up to HOLY_MAX,
+## plus 1 for every 3★ seed packet from the Merch Stand. Never needed: plain watering stays free.
+const HOLY_MAX := 10
+const HOLY_EVERY := 1800.0
+const BAPTISE_S := 3600.0
+var holy := 3
+var holy_clock := 0.0
+
+func add_holy(n: int) -> void:
+	holy = mini(HOLY_MAX, holy + n)
+
+## Baptise all: one holy water, and every unlocked plant runs at full speed for an hour.
+func baptise_all() -> int:
+	if holy <= 0:
+		return -1
+	var n := 0
+	for q in squares():
+		if at(q).has("under"):
+			continue
+		var c := plant(q)
+		if c.is_empty() or locked(c):
+			continue
+		c.water_t = maxf(float(c.water_t), BAPTISE_S)
+		n += 1
+	if n > 0:
+		holy -= 1
+	return n
+
 ## Moves a plant (up to Titan size) to free soil. Bands and bonuses follow where it stands.
 func move(a: Vector2i, to: Vector2i) -> bool:
 	a = anchor(a)
@@ -1256,7 +1335,7 @@ func to_dict() -> Dictionary:
 		"seen": seen_forms.duplicate(), "found_bands": found_bands.duplicate(), "achieved": achieved.duplicate(), "collected": collected,
 		"market": market.duplicate(), "market_prev": market_prev.duplicate(), "market_clock": market_clock, "compost": compost,
 		"seeds": seeds.duplicate(), "packets": packets.duplicate(), "dev_seeds": dev_seeds,
-		"fusions_found": fusions_found.duplicate(), "mulch_due": mulch_due, "trickle": trickle, "tended": tended,
+		"fusions_found": fusions_found.duplicate(), "mulch_due": mulch_due, "trickle": trickle, "tended": tended, "holy": holy, "holy_clock": holy_clock,
 		"stories": stories.duplicate(), "gifts_in": gifts_in.duplicate(), "gift_serial": gift_serial}
 
 func from_dict(d: Dictionary) -> void:
@@ -1314,6 +1393,8 @@ func from_dict(d: Dictionary) -> void:
 	fusions_found = d.get("fusions_found", {})
 	mulch_due = int(d.get("mulch_due", 0))
 	trickle = float(d.get("trickle", 0.0))
+	holy = int(d.get("holy", 3))
+	holy_clock = float(d.get("holy_clock", 0.0))
 	tended = int(d.get("tended", 0))
 	stories = d.get("stories", {})
 	gifts_in = d.get("gifts_in", {})

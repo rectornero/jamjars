@@ -256,5 +256,33 @@ func _initialize() -> void:
 	Fu2.from_dict(gd)
 	ok(Fu2.fusions_found.size() == Fu.fusions_found.size() and Fu2.plant(Vector2i(1, 1)).get("fusion", "") == "choir", "fusions survive a save")
 	ok(Fu.path_rank("collector") >= 1 and V.path_rank("merger") >= 1, "path ranks count")
+	# Nero 14:29: Merge all, Baptise all with holy water, Lock
+	var La = QR.new()
+	La.extend(999); La.extend(999)
+	La.dev_seeds = true
+	var free: Array = []
+	for q in La.squares():
+		if La.is_free(q) and free.size() < 5:
+			free.append(q)
+	for q in free:
+		La.sow(q, "daisy")
+	var lq: Vector2i = free[4]
+	La.toggle_lock(lq)
+	ok(QR.locked(La.plant(lq)), "lock sets the flag")
+	var mn: int = La.merge_all()
+	ok(mn == 2, "merge all pairs four seedlings into two merges (got %d)" % mn)
+	ok(La.plant(lq).get("plus", 0) == 0 and not La.plant(lq).is_empty(), "the locked one is left alone")
+	La.holy = 1
+	var bn: int = La.baptise_all()
+	ok(bn == 2 and La.holy == 0, "baptise all spends one holy water on the unlocked plants (got %d)" % bn)
+	ok(float(La.plant(lq).water_t) <= 0.0, "the locked plant isn't baptised")
+	ok(La.baptise_all() == -1, "no holy water, no baptism")
+	La.tick(QR.HOLY_EVERY * 2.0 + 5.0, false)
+	ok(La.holy == 2, "holy water refills with time (got %d)" % La.holy)
+	var hd: Dictionary = JSON.parse_string(JSON.stringify(La.to_dict()))
+	var Lb = QR.new()
+	Lb.extend(999); Lb.extend(999)
+	Lb.from_dict(hd)
+	ok(Lb.holy == 2 and QR.locked(Lb.plant(lq)), "holy water and locks survive a save")
 	print("quiet_test: %d failure(s)" % fails)
 	quit()

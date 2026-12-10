@@ -236,6 +236,13 @@ func _summarise_away(sec: float) -> void:
 		away_lines.append("%d reached a final form%s." % [fin, (", %d of them wild" % wild) if wild > 0 else ""])
 	if not hyb.is_empty():
 		away_lines.append("Flowers bred seeds: %s." % ", ".join(hyb))
+	# Nero 14:29 "ripening doesn't advance": it does, but slowly (14 days for a Titan), so say how far
+	for q in R.squares():
+		var gc: Dictionary = R.plant(q)
+		if not gc.is_empty() and QR.lvl(gc) in [3, 4]:
+			var need: float = float(QR.RIPE_G[QR.lvl(gc)])
+			var pc := int(100.0 * clampf(float(gc.get("rg", 0.0)) / need, 0.0, 1.0))
+			away_lines.append("%s ripened to %d%%%s." % [QR.ladder_name(gc), pc, " and can merge again" if pc >= 100 else " (dry giants ripen at half speed)"])
 	var ready := 0
 	for r in R.requests:
 		if r.done:
@@ -281,6 +288,7 @@ func _sync_seeds() -> void:
 		var seen: int = int(R.packets.get(sp, 0))
 		if cnt > seen:
 			R.add_seeds(sp, (cnt - seen) * QR.PACKET)
+			R.add_holy(cnt - seen)
 			R.packets[sp] = cnt
 			got.append("%d %s" % [(cnt - seen) * QR.PACKET, D.SPECIES[sp].common])
 	# v0.14.4: featured banners: packets and 4★ reruns give seeds (new 4★ species will unlock)
@@ -781,6 +789,26 @@ func _act(a: String, arg) -> void:
 			_auto_sow(false)
 		"autosow_all":
 			_auto_sow(true)
+		"merge_all":
+			var mn := R.merge_all()
+			if mn > 0:
+				_take_events()
+				_juice("merge", sel if sel.x >= 0 else Vector2i(0, 0))
+				_toast("Merge all: %d %s. Locked plants were left alone; press again for the next step." % [mn, "merge" if mn == 1 else "merges"])
+				_save()
+			else:
+				_toast("Nothing to merge: Merge all pairs plants of the same kind and stage (giants must be ripe and have room).")
+		"baptise_all":
+			var bn := R.baptise_all()
+			if bn < 0:
+				_toast("No holy water left. One more every %d minutes (time away counts), and one with every 3★ seed packet." % int(QR.HOLY_EVERY / 60.0))
+			else:
+				for q in R.squares():
+					if not R.plant(q).is_empty() and not QR.locked(R.plant(q)):
+						splash[q] = 0.0
+				_juice("water", sel if sel.x >= 0 else Vector2i(0, 0))
+				_toast("Baptised %d plants: full speed for an hour. %d holy water left." % [bn, R.holy])
+				_save()
 		"perf_stop":
 			_stop_perform()
 		"perf_next":
@@ -861,6 +889,13 @@ func _act(a: String, arg) -> void:
 				_save()
 			else:
 				_toast(res.why)
+		"dev_ripen":
+			for q in R.squares():
+				var gc: Dictionary = R.plant(q)
+				if not gc.is_empty() and QR.lvl(gc) in [3, 4]:
+					gc["rg"] = float(QR.RIPE_G[QR.lvl(gc)])
+			_toast("Every Titan and Colossus is ripe.")
+			_save()
 		"dev_mulch":
 			if m.gacha != null:
 				m.gacha.add_resource("mulch", 50)
@@ -1033,6 +1068,7 @@ func _ring_actions() -> Array:
 			out.append(["feed", "Feed · %d" % R.compost, "feed", true])
 		if R.feat.market and QR.stage(c) >= 1:
 			out.append(["sell", "Sell · %d" % R.price(ring), "market", true])
+		out.append(["lock", "Unlock" if QR.locked(c) else "Lock", "unlock" if QR.locked(c) else "lock", true])
 		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
 		return out
 	if R.at(ring).t == "pond":
@@ -1061,6 +1097,11 @@ func _ring_act(id: String) -> void:
 			panel = "seeds"
 		"pond", "fill":
 			_pond_msg(R.toggle_pond(q))
+			ring = Vector2i(-1, -1)
+		"lock":
+			var on := R.toggle_lock(q)
+			_toast("Locked: Merge all and Baptise all leave it alone." if on else "Unlocked: the all buttons can use it again.")
+			_save()
 			ring = Vector2i(-1, -1)
 		"water":
 			if R.water(q):
@@ -1813,7 +1854,15 @@ func _draw_zoom() -> void:
 	if AUTO_SOW in ["one", "both"]:
 		_round(Vector2(lx, cy), rad * 1.15, "sow", "Sow", "autosow", null, any)
 	if AUTO_SOW in ["all", "both"]:
-		_round(Vector2(lx + (rad * 2.6 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+		_round(Vector2(lx + (rad * 3.3 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
+	var step := rad * 3.3
+	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
+	_round(Vector2(bx, cy), rad * 1.15, "merge", "Merge all", "merge_all", null, true)
+	_round(Vector2(bx + step, cy), rad * 1.15, "water", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
+	var sl := D.seed_label(seed).capitalize()
+	var cnt := "" if (R.unlimited or R.dev_seeds) and not "+" in seed else " ×%d" % R.seed_count(seed)
+	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "seeds", (sl.left(8) + "." if sl.length() > 9 else sl) + cnt, "panel", "seeds", true)
 
 ## The ring of round actions next to what was touched. Big targets, labels under them.
 func _draw_ring() -> void:
@@ -1973,6 +2022,11 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 			draw_circle(c + Vector2(0, s * 0.1), s * 0.75, col)
 			draw_circle(c + Vector2(0, s * 0.1), s * 0.5, Color(INK, 0.6))
 			_t(c + Vector2(0, s * 0.45), "M", m.rocker, int(s * 1.0), col, true)
+		"lock", "unlock":
+			var bw := s * 0.9
+			draw_rect(Rect2(c + Vector2(-bw / 2, -s * 0.1), Vector2(bw, s * 0.8)), col)
+			var sh := c + Vector2(0, -s * 0.1)
+			draw_arc(sh + (Vector2(s * 0.22, 0) if k == "unlock" else Vector2.ZERO), s * 0.3, PI, TAU if k == "lock" else TAU * 0.92, 16, col, w)
 		"merge":
 			draw_line(c + Vector2(-s * 0.9, -s * 0.7), c + Vector2(0, 0), col, w)
 			draw_line(c + Vector2(s * 0.9, -s * 0.7), c + Vector2(0, 0), col, w)
@@ -2043,7 +2097,7 @@ func _draw_panel() -> void:
 			var skips := [[600, "+10 min"], [3600, "+1 hour"], [6 * 3600, "+6 hours"], [86400, "+1 day"], [7 * 86400, "+1 week"]]
 			for i in skips.size():
 				_button(Rect2(x + (i % 3) * ((w - 16) / 3 + 8), y + 90 + (i / 3) * 70, (w - 16) / 3, 58), skips[i][1], "dev_skip", skips[i][0], false, true, 20)
-			var more := [["dev_seeds", "Seeds: " + ("unlimited" if R.dev_seeds else "limited")], ["dev_weather", "Next weather"], ["dev_song", "Sing now"], ["dev_mulch", "+50 Mulch"], ["dev_request", "New request"], ["dev_classic", "Classic year: " + ("shown" if m.save.get("dev_classic", false) else "hidden")], ["dev_later", "Later systems: " + ("on" if R.feat.bands else "off")], ["dev_plus", "Bud +30"], ["dev_reset", "Reset plot"]]
+			var more := [["dev_seeds", "Seeds: " + ("unlimited" if R.dev_seeds else "limited")], ["dev_weather", "Next weather"], ["dev_song", "Sing now"], ["dev_mulch", "+50 Mulch"], ["dev_ripen", "Ripen giants"], ["dev_request", "New request"], ["dev_classic", "Classic year: " + ("shown" if m.save.get("dev_classic", false) else "hidden")], ["dev_later", "Later systems: " + ("on" if R.feat.bands else "off")], ["dev_plus", "Bud +30"], ["dev_reset", "Reset plot"]]
 			for i in more.size():
 				_button(Rect2(x + (i % 3) * ((w - 16) / 3 + 8), y + 250 + (i / 3) * 70, (w - 16) / 3, 58), more[i][1], more[i][0], null, false, true, 18)
 			_button(Rect2(pr.end.x - 200, pr.end.y - 76, 176, 56), "Close", "close_panel")
@@ -3482,6 +3536,11 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 	var r := _cell_rect(q)
 	var x0 := r.position.x + 8
 	var w := CELL - 16
+	if QR.locked(c):
+		var lc := r.position + Vector2(16, 16)
+		draw_circle(lc, 13, Color(0.08, 0.03, 0.08, 0.85))
+		draw_arc(lc, 13, 0, TAU, 20, Color("#ffd36a", 0.9), 1.5)
+		_icon("lock", lc + Vector2(0, -1), 10, Color("#ffd36a"))
 	if QR.lvl(c) < 3:
 		var nx := R.to_next(c)
 		if nx > 0.0:
@@ -3502,6 +3561,11 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 		if p > 0:
 			var v := clampf(float(p) / QR.TITAN_AT, 0.0, 1.0)
 			_gauge(Rect2(x0 + 4, r.position.y + CELL - 5, w - 8, 3), v, LILAC.lerp(Color("#ffd36a"), v), [0.25, 0.5, 0.75])
+			# Nero 14:29 "merged two Dawnmoss, no counter changed": the carried bonus as a number too
+			var tag := Rect2(x0 + w - 40, r.position.y + 4, 36, 20)
+			draw_rect(tag, Color(0.08, 0.03, 0.08, 0.85))
+			draw_rect(tag, Color(LILAC.lerp(Color("#ffd36a"), v), 0.9), false, 1.5)
+			_t(Vector2(tag.get_center().x, tag.end.y - 4), "+%d" % p, m.rocker, 14, LILAC.lerp(Color("#ffd36a"), v), true)
 	else:
 		# giants: ripening toward their next merge
 		if QR.lvl(c) < 5:
