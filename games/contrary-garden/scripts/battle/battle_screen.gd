@@ -64,6 +64,17 @@ var flash := 0.0
 var rival_new: Array = []    # squares the rival just planted (pop in)
 var sfx := {}
 var reward := 0
+## Skulled One gardeners (Nero 12:17 idea 12): rival busts with won/lost faces, and your own gardener
+## built from the art desk's parts kit (outfit, skull, hat, tool), saved as save.gardener.
+const RIVAL_ART := {"grimgor": "grimgor", "vex": "sister_vex", "kettlebrand": "kettlebrand", "mildew": "mother_mildew"}
+const PARTS := {"outfit": 4, "skull": 3, "hat": 4, "tool": 3}
+const PART_NAMES := {"outfit": ["Leather Jacket", "Overalls", "Lace Choir Robe", "Rose Breastplate"],
+	"skull": ["Ember Eyes", "Goat Skull", "Fanged, Nose Ring"],
+	"hat": ["Straw Hat and Rose", "Thorn Iron Crown", "Toadstool Cap", "Daisy Crown"],
+	"tool": ["Thorn Shears", "Skull Pitchfork", "Horned Watering Can"]}
+var wardrobe := false
+const GARD_R := Rect2(86, 14, 60, 60)
+const RIVAL_FACE_R := Rect2(VW - 168, 6, 160, 160)
 var boff := Vector2.ZERO
 var shown_round := 0
 var shown_weather := "clear"
@@ -378,6 +389,13 @@ func undo() -> void:
 	_sfx("q_tap", 0.1)
 
 func _tap(v: Vector2) -> void:
+	if wardrobe:
+		_tap_wardrobe(v)
+		return
+	if phase == "pick" and GARD_R.grow(10).has_point(v):
+		wardrobe = true
+		_sfx("q_open")
+		return
 	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"]:
 		_sfx("q_tap")
 		close()
@@ -841,6 +859,76 @@ func _after_round() -> void:
 func _arch_rect(i: int) -> Rect2:
 	return Rect2(24 + (i % 2) * 342, 300 + (i / 2) * 430, 330, 410)
 
+func _gardener() -> Dictionary:
+	var g: Dictionary = m.save.get("gardener", {})
+	var out := {}
+	for k2 in PARTS:
+		out[k2] = clampi(int(g.get(k2, 1)), 1, PARTS[k2])
+	return out
+
+## Your gardener, layered outfit > skull > hat > tool on one canvas. flip faces it left.
+func _draw_you(r: Rect2, flip := false, tint := Color.WHITE) -> void:
+	var g := _gardener()
+	if flip:
+		draw_set_transform(boff + Vector2(r.get_center().x, 0) * k, 0.0, Vector2(-k, k))
+		r = Rect2(Vector2(-r.size.x / 2, r.position.y), r.size)
+	for part in ["outfit", "skull", "hat", "tool"]:
+		var t := _tex("battle/gardeners/parts/%s_%d.png" % [part, g[part]])
+		if t != null:
+			draw_texture_rect(t, r, false, tint)
+	if flip:
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+
+## The rival's bust: mood "" (plain), "won" or "lost" (falls back to plain while a face is being painted).
+func _draw_rival(r: Rect2, mood := "", tint := Color.WHITE) -> void:
+	var base: String = RIVAL_ART.get(rival_id, "")
+	if base == "":
+		return
+	var t: Texture2D = null
+	if mood != "":
+		t = _tex("battle/gardeners/%s_%s.png" % [base, mood])
+	if t == null:
+		t = _tex("battle/gardeners/%s.png" % base)
+	if t != null:
+		draw_texture_rect(t, r, false, tint)
+
+func _draw_wardrobe() -> void:
+	draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
+	_t(Vector2(VW / 2, 92), "YOUR GARDENER", m.metal, 48, Color("#f1d6ff"), true)
+	_t(Vector2(VW / 2, 130), "A Skulled One who gardens in secret. Dress them up.", m.rocker, 18, MINT, true)
+	var glow := 0.5 + 0.5 * sin(t_phase * 2.0)
+	draw_circle(Vector2(VW / 2, 420), 230, Color(0.45, 0.2, 0.55, 0.18 + 0.08 * glow))
+	_draw_you(Rect2(VW / 2 - 240, 170, 480, 480))
+	var g := _gardener()
+	var i := 0
+	for part in PARTS:
+		var y := 690 + i * 112
+		_panel(Rect2(40, y, VW - 80, 96), LILAC, 0.9, 18)
+		_t(Vector2(VW / 2, y + 34), part.to_upper(), m.rocker, 18, Color(LILAC, 0.9), true)
+		_t(Vector2(VW / 2, y + 74), PART_NAMES[part][g[part] - 1], m.metal, 30, GOLD, true)
+		_t(Vector2(84, y + 64), "<", m.metal, 48, BONE, true)
+		_t(Vector2(VW - 84, y + 64), ">", m.metal, 48, BONE, true)
+		i += 1
+	_t(Vector2(VW / 2, 1220), "DONE", m.metal, 40, BONE, true)
+
+func _tap_wardrobe(v: Vector2) -> void:
+	if v.y > 1150:
+		wardrobe = false
+		_sfx("q_tap")
+		return
+	var i := 0
+	for part in PARTS:
+		var y := 690 + i * 112
+		if v.y >= y and v.y <= y + 96:
+			var g := _gardener()
+			var d := -1 if v.x < VW / 2 else 1
+			g[part] = (g[part] - 1 + d + PARTS[part]) % PARTS[part] + 1
+			m.save["gardener"] = g
+			m._write_save()
+			_sfx("q_tap", 0.15)
+			return
+		i += 1
+
 func _draw() -> void:
 	if not visible:
 		return
@@ -865,6 +953,8 @@ func _draw() -> void:
 		_draw_board()
 	_draw_shots()
 	_draw_fx()
+	if wardrobe:
+		_draw_wardrobe()
 	if not cut.is_empty():
 		_draw_cut()
 	if flash > 0.0:
@@ -877,7 +967,11 @@ func _draw_back() -> void:
 
 func _draw_pick() -> void:
 	_draw_back()
-	_t(Vector2(VW / 2, 120), "CHOOSE YOUR BAND", m.metal, 48, Color("#f1d6ff"), true)
+	_panel(GARD_R, LILAC, 0.9, 30)
+	_draw_you(GARD_R.grow(4))
+	_t(Vector2(GARD_R.get_center().x, GARD_R.end.y + 18), "YOU", m.rocker, 14, GOLD, true)
+	_draw_rival(Rect2(VW - 136, 8, 128, 128))
+	_t(Vector2(VW / 2, 120), "CHOOSE YOUR BAND", m.metal, 44, Color("#f1d6ff"), true)
 	var rv: Dictionary = B.RIVALS[rival_id]
 	_t(Vector2(VW / 2, 176), "Tonight: %s and a %s deck" % [rv.name, B.ARCHETYPES[rv.arch].name], m.rocker, 24, MINT, true)
 	_t(Vector2(VW / 2, 222), "Best of 5 rounds. Survivors grow. A God that lives wins outright.", m.body, 17, BONE, true)
@@ -1002,6 +1096,13 @@ func _draw_board() -> void:
 				if c.stage >= 1:
 					var lbl: String = B.STAGES[c.stage]
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
+	# the gardeners watch from beside the fence (rival left, you right), with won/lost faces after a round
+	var mood := ""
+	if phase == "round" and not R.last_round.is_empty():
+		mood = ["lost", "won", ""][int(R.last_round.winner)]
+	var hop := absf(sin(t_phase * 8.0)) * 10.0 * hype
+	_draw_rival(Rect2(-6, 452 - hop, 170, 170), mood)
+	_draw_you(Rect2(VW - 164, 466 - hop, 160, 160), true)
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
 		_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
@@ -1316,6 +1417,10 @@ func _draw_over() -> void:
 	else:
 		_t(Vector2(VW / 2, 420), "VICTORY!" if won else ("DEFEAT" if R.winner == 1 else "A DRAW"), m.metal, 96, MINT if won else BLOOD, true)
 		_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], B.RIVALS[rival_id].name], m.rocker, 30, BONE, true)
+	# the two gardeners face off: the rival gloats or sulks, yours cheers or slumps
+	var bob := sin(t_phase * 3.0) * 6.0
+	_draw_rival(Rect2(10, 530 + (bob if R.winner == 1 else 0.0), 340, 340), "won" if R.winner == 1 else ("lost" if won else ""))
+	_draw_you(Rect2(VW - 350, 530 + (bob if won else 0.0), 340, 340), true, Color(1, 1, 1) if won or R.winner == 2 else Color(0.7, 0.66, 0.75))
 	_panel(Rect2(VW / 2 - 190, 880, 380, 110), GOLD)
 	_t(Vector2(VW / 2, 930), "+%d Mulch" % reward, m.metal, 46, GOLD, true)
 	_t(Vector2(VW / 2, 972), "for the Merch Stand", m.rocker, 18, BONE, true)
