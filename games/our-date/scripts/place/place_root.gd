@@ -387,7 +387,7 @@ func show_title() -> void:
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer_ui.add_child(t)
 		x += 175
-	var foot := _label("A Jam Jar from Artache · prototype · Starchasers characters, JJ-only stories", 14, f_body, Color(CREAM, 0.8))
+	var foot := _label("A Jam Jar from Artache · Starchasers characters, JJ-only stories", 14, f_body, Color(CREAM, 0.8))
 	foot.position = Vector2(80, 692)
 	layer_ui.add_child(foot)
 
@@ -1418,7 +1418,7 @@ func show_credits() -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); p.add_child(v)
 	v.add_child(_label("Credits and licences", 28, f_title, INK))
 	for line in [
-		"Evenings with the crew (from Contrary Quest: Our Place), the friendship side of Contrary Quest: Our Place. A Jam Jar prototype by Artache. Directed by Nero.",
+		"Evenings with the crew (from Contrary Quest: Our Place), the friendship side of Contrary Quest: Our Place. A Jam Jar by Artache. Directed by Nero.",
 		"Characters, rooms, props and postcards from Contrary Quest: Starchasers (Artache). Pictures made with",
 		"ChatGPT Images on Nero's account (AI-generated art). Crew looks are the approved Starchasers redesign (11 Nov).",
 		"Original designs of the crew from the Popular Fantasy Character Pack, (C) Yutaro Tsuyuki.",

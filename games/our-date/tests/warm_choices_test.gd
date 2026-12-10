@@ -18,6 +18,10 @@ var opts := [
 
 
 func _initialize() -> void:
+	if DisplayServer.get_name() == "headless":   # drags and the picture need a real display: run it under xvfb without --headless
+		print("warm_choices_test: SKIP (needs a display: xvfb-run godot --path . -s tests/warm_choices_test.gd)")
+		quit()
+		return
 	var bg := ColorRect.new()
 	bg.color = Color("#3a2450")
 	bg.size = Vector2(1280, 720)
@@ -134,9 +138,10 @@ func _process(d: float) -> bool:
 				step = 9; t = 0
 		9:
 			if t > 0.15:
-				var img := root.get_texture().get_image()
-				img.save_png("/tmp/warm_choices.png")
-				print("saved /tmp/warm_choices.png")
+				var img := root.get_texture().get_image()   # null without a display (--headless): skip the picture, don't hang
+				if img:
+					img.save_png("/tmp/warm_choices.png")
+					print("saved /tmp/warm_choices.png")
 				print("warm_choices_test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 				return true
 	return false
