@@ -13,8 +13,10 @@ func _process(_d: float) -> bool:
 	if f == 3:
 		main.show_cards()
 		b = main.battle_root
-		b.rival_id = "grimgor"
+		main.save["quiet"] = {"cells": [{"t": "soil", "p": {"species": "thistle", "form": "F"}}, {"t": "soil", "p": {"species": "daisy", "form": "S"}}]}
+		main.save["headliner_i"] = 1
 		b.open()
+		b.rival_id = "grimgor"
 	if f == 10:
 		_shot("pick")
 		main.save["gardener"] = {"outfit": 4, "skull": 2, "hat": 2, "tool": 2}
@@ -23,7 +25,8 @@ func _process(_d: float) -> bool:
 		_shot("wardrobe")
 		b.wardrobe = false
 		b.start("pit")
-		b.R.put(0, Vector2i(2, 0), b.R._new_plant("thistle"))
+		b._played(b.R.play(0, 0, Vector2i(2, 0)), 0, Vector2i(2, 0), "hl_thistle")
+		b.R.put(0, Vector2i(1, 0), b.R._new_plant("daisy"))
 		b.R.put(1, Vector2i(2, 0), b.R._new_plant("daisy"))
 	if f == 22:
 		_shot("board")

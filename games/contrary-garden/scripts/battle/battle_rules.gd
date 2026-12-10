@@ -123,7 +123,18 @@ const RIVALS := {
 	"mildew": {"name": "Mother Mildew", "arch": "grim", "smarts": 2},
 }
 
+## HEADLINER (Nero 12:17 idea 11, "with limitations"): one plant from your Quiet Plot joins the match.
+## Limits: one per match, a card in every hand until played, starts Grown and never grows past it,
+## can't merge, fuse or be overgrown. It lifts the plants touching it: +1 health, and +1 attack too
+## when its garden twin is Final or a giant (big).
 static func card(id: String) -> Dictionary:
+	if id.begins_with("hl_"):
+		var hsp := id.substr(3)
+		if not UNIT.has(hsp):
+			return {}
+		var hu: Dictionary = UNIT[hsp]
+		return {"name": "Headliner " + str(D.SPECIES[hsp].common).capitalize(), "cost": 1, "target": "soil", "species": hsp, "headliner": true,
+			"text": "Your own %s from the garden takes the stage, Grown (%d health, %d attack). It can't merge or grow, but the plants touching it get +1 health (+1 attack too if it's Final or bigger in your garden). Once per match." % [str(D.SPECIES[hsp].common), int(round(hu.hp * MULT[1])), int(round(hu.atk * MULT[1]))]}
 	if id.begins_with("sow_"):
 		var sp := id.substr(4)
 		if not UNIT.has(sp):
@@ -181,7 +192,7 @@ var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
 
-func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = []) -> void:
+func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
 	var starter := archetype_deck("epic")
 	seed_code = seed_value
 	rng.seed = seed_value
@@ -192,6 +203,8 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	phase = "plant"
 	winner = -1
 	overgod = -1
+	if not headliner.is_empty() and UNIT.has(str(headliner.get("sp", ""))) and not is_flower(str(headliner.sp)):
+		side[0].headliner = {"sp": str(headliner.sp), "big": bool(headliner.get("big", false)), "played": false}
 	_roll_tiles()
 	for s in 2:
 		_draw(s, HAND_START)
@@ -265,6 +278,12 @@ func _start_round() -> void:
 			side[s].discard.append_array(side[s].hand)
 			side[s].hand.clear()
 			_draw(s, HAND_START)
+		var hl: Dictionary = side[s].get("headliner", {})
+		if not hl.is_empty():
+			var hid: String = "hl_" + str(hl.sp)
+			side[s].discard.erase(hid)
+			if not hl.played and not (hid in side[s].hand):
+				side[s].hand.push_front(hid)
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
@@ -354,6 +373,10 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 				"hush": h += 3 + o.stage
 				"ballad": charge_k = 2
 				"ward": ward = true
+			if o.get("hl", false):
+				h += 1
+				if side[s].get("headliner", {}).get("big", false):
+					a += 1
 		if "poison" in abs_ and _alone(s, p):
 			a += 2
 		var mates := bandmates(s, p)
@@ -456,11 +479,15 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 			return not f.is_empty() and not is_flower(f.sp) and f.stage <= 1
 		return not f.is_empty() and not is_flower(f.sp)
 	var c: Dictionary = at(s, p)
+	if id.begins_with("hl_"):
+		return c.is_empty() and not side[s].weeds.has(p) and plantable(s, p)
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			return not side[s].weeds.has(p) and plantable(s, p)
-		return c.sp == cd.species and c.sp2 == "" and c.stage < 5
+		return c.sp == cd.species and c.sp2 == "" and c.stage < 5 and not c.get("hl", false)
 	if c.is_empty():
+		return false
+	if c.get("hl", false) and id in ["overgrow", "ripen", "fuse"]:
 		return false
 	match id:
 		"overgrow":
@@ -482,11 +509,11 @@ func free_soil(s: int) -> Array:
 
 func _fuse_partner(s: int, p: Vector2i) -> Vector2i:
 	var c: Dictionary = at(s, p)
-	if c.is_empty() or c.sp2 != "" or c.stage < 1 or not (c.sp in D.PLANTS):
+	if c.is_empty() or c.sp2 != "" or c.stage < 1 or not (c.sp in D.PLANTS) or c.get("hl", false):
 		return Vector2i(-1, -1)
 	for q in around(p):
 		var o: Dictionary = at(s, q)
-		if not o.is_empty() and o.sp2 == "" and o.stage >= 1 and o.sp != c.sp and o.sp in D.PLANTS:
+		if not o.is_empty() and o.sp2 == "" and o.stage >= 1 and o.sp != c.sp and o.sp in D.PLANTS and not o.get("hl", false):
 			return q
 	return Vector2i(-1, -1)
 
@@ -517,6 +544,14 @@ func play(s: int, i: int, p: Vector2i) -> String:
 			return "bury"
 		sd.bank = int(sd.bank) + 1
 		return "bank"
+	if id.begins_with("hl_"):
+		var hp_ := _new_plant(card(id).species)
+		hp_.stage = 1
+		hp_["hl"] = true
+		side[s].fertile.erase(p)
+		put(s, p, hp_)
+		side[s].headliner.played = true
+		return "headliner"
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			var np := _new_plant(card(id).species)
@@ -931,8 +966,9 @@ func _settle(us: Array, ticks: int) -> void:
 			put(u.side, u.pos, {})
 			side[u.side].graves[u.pos] = true
 			continue
-		if c.stage < 2:
-			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), 2)
+		var cap := 1 if c.get("hl", false) else 2
+		if c.stage < cap:
+			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap)
 			grew.append(c.uid)
 		if c.stage == 5 and tile(u.pos) == "altar":
 			c.god_fights = int(c.god_fights) + 1

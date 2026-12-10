@@ -85,5 +85,29 @@ func _init() -> void:
 	h.fight()
 	var d0 = h.at(0, Vector2i(1, 0))
 	ok(d0.is_empty() or d0.stage == 2, "compost grows a survivor two stages")
+	# Headliner: in every hand until played, Grown, can't merge, can't grow, lifts neighbours
+	var hlb = B.new()
+	hlb.setup(11, "vex", ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle"], [], {"sp": "thistle", "big": true})
+	hlb.tiles.clear()
+	ok(hlb.side[0].hand[0] == "hl_thistle", "headliner card in the first hand")
+	ok(hlb.play(0, 0, Vector2i(2, 0)) == "headliner", "headliner plays")
+	ok(hlb.at(0, Vector2i(2, 0)).stage == 1 and hlb.at(0, Vector2i(2, 0)).hl, "headliner starts Grown")
+	ok(not hlb.can_play(0, "sow_thistle", Vector2i(2, 0)) or hlb.fallback(0, "sow_thistle"), "headliner can't merge")
+	ok(not hlb.direct(0, "sow_thistle", Vector2i(2, 0)), "sow on headliner is not a merge")
+	hlb.put(0, Vector2i(1, 0), hlb._new_plant("thistle"))
+	hlb.put(0, Vector2i(4, 2), hlb._new_plant("thistle"))
+	var with_hl: Dictionary = hlb.stats(0, Vector2i(1, 0))
+	hlb.at(0, Vector2i(2, 0)).hl = false
+	var without: Dictionary = hlb.stats(0, Vector2i(1, 0))
+	hlb.at(0, Vector2i(2, 0)).hl = true
+	ok(with_hl.atk == without.atk + 1 and with_hl.hp == without.hp + 1, "headliner lifts its neighbour")
+	hlb.round_i = 1
+	hlb._start_round()
+	ok(not ("hl_thistle" in hlb.side[0].hand), "a played headliner never comes back")
+	var g2 = B.new()
+	g2.setup(12, "vex", ["sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy"], [], {"sp": "moss"})
+	g2.round_i = 1
+	g2._start_round()
+	ok(g2.side[0].hand.count("hl_moss") == 1, "an unplayed headliner stays in the hand")
 	print("battle_test: %d failures" % fails)
 	quit()

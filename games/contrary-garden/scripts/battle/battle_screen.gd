@@ -80,6 +80,7 @@ signal match_over(info: Dictionary)
 var story := {}
 var tally := {}
 const GARD_R := Rect2(86, 14, 60, 60)
+const HL_R := Rect2(24, 1170, VW - 48, 86)
 const RIVAL_FACE_R := Rect2(VW - 168, 6, 160, 160)
 var boff := Vector2.ZERO
 var shown_round := 0
@@ -142,7 +143,12 @@ func start(a: String) -> void:
 		if sp in m.save.get("unlocked", []):
 			owned.append(sp)
 	R.player_arch = a
-	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), story.get("rival_deck", []))
+	var hl := {}
+	var cands := _headliners()
+	var pick: int = int(m.save.get("headliner_i", 0))
+	if pick > 0 and pick <= cands.size() and not story.get("no_headliner", false):
+		hl = cands[pick - 1]
+	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), story.get("rival_deck", []), hl)
 	if story.has("hand"):
 		R.side[0].hand = (story.hand as Array).duplicate()
 	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
@@ -410,6 +416,13 @@ func _tap(v: Vector2) -> void:
 	if wardrobe:
 		_tap_wardrobe(v)
 		return
+	if phase == "pick" and HL_R.has_point(v):
+		var n := _headliners().size()
+		if n > 0:
+			m.save["headliner_i"] = (int(m.save.get("headliner_i", 0)) + 1) % (n + 1)
+			m._write_save()
+			_sfx("q_tap", 0.15)
+		return
 	if phase == "pick" and GARD_R.grow(10).has_point(v):
 		wardrobe = true
 		_sfx("q_open")
@@ -532,6 +545,14 @@ func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 			_emit(r.get_center(), 30, "chunk", cols, 360, 300)
 			_sfx("q_merge")
 			_float(r.get_center(), B.STAGES[c.stage].to_upper() + "!", GOLD)
+		"headliner":
+			_emit(r.get_center(), 60, "spark", [GOLD, BONE, Color("#ffd9a0")], 420, 200, 1.2)
+			_emit(r.get_center(), 24, "chunk", cols, 320, 260)
+			shake = 0.4
+			flash = 0.4
+			hype = 1.0
+			_sfx("crowd", 0.03)
+			_float(r.get_center(), "HEADLINER!", GOLD, true)
 		"titan", "colossus", "god":
 			_emit(r.get_center(), 70 + 30 * (c.stage - 3), "chunk", cols, 520, 360, 1.4)
 			_splat(cols, 4 + 2 * (c.stage - 3))
@@ -900,6 +921,27 @@ func _after_round() -> void:
 func _arch_rect(i: int) -> Rect2:
 	return Rect2(24 + (i % 2) * 342, 300 + (i / 2) * 430, 330, 410)
 
+## Headliner candidates: the best plant of each battle species in your Quiet Plot.
+func _headliners() -> Array:
+	var best := {}
+	var q: Dictionary = m.save.get("quiet", {})
+	for e in q.get("cells", []):
+		var pc: Dictionary = e.get("p", {})
+		var sp: String = str(pc.get("species", ""))
+		if sp == "" or not B.UNIT.has(sp) or B.is_flower(sp) or pc.has("fusion"):
+			continue
+		var f: String = str(pc.get("form", "S"))
+		var lv: int = 0 if f == "S" else (1 if f in ["A", "B", "BL"] else 2)
+		if pc.has("tier"):
+			lv = int(pc.tier)
+		if not best.has(sp) or lv > int(best[sp]):
+			best[sp] = lv
+	var out: Array = []
+	for sp in best:
+		out.append({"sp": sp, "lv": best[sp], "big": int(best[sp]) >= 2})
+	out.sort_custom(func(a, b): return a.lv > b.lv)
+	return out
+
 func _gardener() -> Dictionary:
 	var g: Dictionary = m.save.get("gardener", {})
 	var out := {}
@@ -1033,6 +1075,22 @@ func _draw_pick() -> void:
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 46), a.name.to_upper(), m.metal, 40, col, true)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), a.type.capitalize() + " band", m.rocker, 20, BONE, true)
 		draw_multiline_string(m.body, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
+	# Headliner strip: bring one plant from your garden (cycles through your best plants, or none)
+	var cands := _headliners()
+	var pick: int = clampi(int(m.save.get("headliner_i", 0)), 0, cands.size())
+	_panel(HL_R, GOLD, 0.92, 18)
+	_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 30), "HEADLINER FROM YOUR GARDEN", m.rocker, 16, GOLD)
+	if cands.is_empty():
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 64), "Grow plants in the Quiet Plot to bring one along.", m.body, 17, BONE)
+	elif pick == 0:
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "None. Tap to pick one of %d." % cands.size(), m.metal, 24, BONE)
+	else:
+		var hc: Dictionary = cands[pick - 1]
+		var mt := _model(hc.sp, "", mini(int(hc.lv), 2))
+		if mt != null:
+			draw_texture_rect(mt, Rect2(HL_R.end.x - 96, HL_R.position.y - 22, 92, 92), false)
+		var lvn: String = B.STAGES[clampi(int(hc.lv), 0, 5)]
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "%s (%s in the garden)%s" % [str(D.SPECIES[hc.sp].common).capitalize(), lvn, "  +1 ATK aura" if hc.big else ""], m.metal, 22, BONE)
 
 func _draw_board() -> void:
 	# header
@@ -1134,7 +1192,16 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
-				if c.stage >= 1:
+				if c.get("hl", false):
+					# the Headliner wears a gold star on its square
+					var sc := Vector2(r.position.x + 16, r.position.y + 16)
+					var pts := PackedVector2Array()
+					for j in 10:
+						pts.append(sc + Vector2.from_angle(-PI / 2 + j * PI / 5) * (12.0 if j % 2 == 0 else 5.0))
+					draw_colored_polygon(pts, GOLD)
+				if c.get("hl", false) and c.stage >= 1:
+					_t(Vector2(r.get_center().x, r.end.y - 6), "HEADLINER", m.rocker, 12, GOLD, true)
+				elif c.stage >= 1:
 					var lbl: String = B.STAGES[c.stage]
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
 	# the gardeners watch from beside the fence (rival left, you right), with won/lost faces after a round
@@ -1211,6 +1278,8 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 		if c.is_empty():
 			return "STARTS GROWN" if R.side[0].fertile.has(p) else "SOW"
 		return "MERGE!" if c.stage < 2 else "MERGE (GIANT)"
+	if id.begins_with("hl_"):
+		return "HEADLINER!"
 	return str(B.card(id).name).to_upper()
 
 func _draw_peek(id: String) -> void:
@@ -1313,6 +1382,8 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 
 func _frame_kind(id: String) -> String:
 	var cd := B.card(id)
+	if cd.get("headliner", false):
+		return "god"
 	if cd.has("species"):
 		return "plant"
 	if cd.get("env", false):
