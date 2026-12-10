@@ -316,14 +316,29 @@ func _ready() -> void:
 	sub.position = Vector2(64, 84)
 	sub.size = Vector2(440, 30)
 	add_child(sub)
+	# the right page gets its own heading, so the talk reads as a page of the log, not a chat dump (1.0 review)
+	var rhead := _label("At the table", 24, f_title, C_PLUM)
+	rhead.position = Vector2(682, 78)
+	rhead.autowrap_mode = TextServer.AUTOWRAP_OFF
+	add_child(rhead)
+	var pen := Line2D.new()   # a soft pink pen stroke under it
+	pen.width = 3.0
+	pen.default_color = Color(C_ROSE, 0.75)
+	pen.joint_mode = Line2D.LINE_JOINT_ROUND
+	pen.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	pen.end_cap_mode = Line2D.LINE_CAP_ROUND
+	for k in 9:
+		pen.add_point(Vector2(682 + k * 24.0, 118 + sin(k * 1.3) * 1.6 + k * 0.2))
+	add_child(pen)
 	_scroll = ScrollContainer.new()
-	_scroll.position = Vector2(682, 92)
-	_scroll.size = Vector2(530, 480)
+	_scroll.position = Vector2(672, 132)
+	_scroll.size = Vector2(556, 446)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # still scrolls by wheel or drag; no grey bar on the paper
 	add_child(_scroll)
 	_list = VBoxContainer.new()
-	_list.custom_minimum_size = Vector2(510, 0)
-	_list.add_theme_constant_override("separation", 10)
+	_list.custom_minimum_size = Vector2(536, 0)
+	_list.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_list)
 	_btns = HBoxContainer.new()
 	_btns.position = Vector2(682, 590)
@@ -388,7 +403,8 @@ func _buttons() -> void:
 	else:
 		_next_btn = _button("On with the day", _finish, true)
 		_btns.add_child(_next_btn)
-	_btns.add_child(_button("Skip breakfast", _finish))
+	if not _queue.is_empty() or (chosen_id == "" and not (plan_d.farce as Dictionary).is_empty()):
+		_btns.add_child(_button("Skip breakfast", _finish))
 	if _next_btn and is_inside_tree():
 		_next_btn.grab_focus.call_deferred()
 
@@ -411,20 +427,40 @@ func _add_line(l: Array) -> void:
 	rt.bbcode_enabled = true
 	rt.fit_content = true
 	rt.scroll_active = false
-	rt.custom_minimum_size = Vector2(500, 0)
+	rt.mouse_filter = Control.MOUSE_FILTER_PASS
 	rt.add_theme_font_override("normal_font", f_hand)
 	rt.add_theme_font_override("bold_font", f_title)
 	rt.add_theme_font_override("italics_font", f_body)
-	rt.add_theme_font_size_override("normal_font_size", _fs(22))
-	rt.add_theme_font_size_override("bold_font_size", _fs(16))
-	rt.add_theme_font_size_override("italics_font_size", _fs(15))
+	rt.add_theme_font_size_override("normal_font_size", _fs(27))
+	rt.add_theme_font_size_override("bold_font_size", _fs(17))
+	rt.add_theme_font_size_override("italics_font_size", _fs(19))
 	rt.add_theme_color_override("default_color", C_INK)
+	rt.add_theme_constant_override("line_separation", -4)
 	var txt: String = str(l[1]).replace("[", "[lb]")
-	if l[0] == "n":
-		rt.text = "[i][color=#5a4a5e]%s[/color][/i]" % txt
-	else:
-		rt.text = "[b][color=#%s]%s[/color][/b]   %s" % [person_color(l[0]).darkened(0.3).to_html(false), person_name(l[0]).to_upper(), txt]
-	_list.add_child(rt)
+	if l[0] == "n":   # the narrator: a darker, bigger aside across the page, no face
+		rt.custom_minimum_size = Vector2(520, 0)
+		rt.text = "[i][color=#4a3854]%s[/color][/i]" % txt
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_left", 10)
+		pad.add_theme_constant_override("margin_top", 4)
+		pad.mouse_filter = Control.MOUSE_FILTER_PASS
+		pad.add_child(rt)
+		_list.add_child(pad)
+	else:   # a speaker: her face chip, her name in her colour, the line in hand
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		var chip := FaceChip.new()
+		chip.setup(str(l[0]), _table._tex.get(str(l[0])) if _table else null, person_color(str(l[0])), f_hand)
+		row.add_child(chip)
+		rt.custom_minimum_size = Vector2(462, 0)
+		rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rt.text = "[b][color=#%s]%s[/color][/b]\n%s" % [person_color(l[0]).darkened(0.35).to_html(false), person_name(l[0]).to_upper(), txt]
+		row.add_child(rt)
+		_list.add_child(row)
+		if not reduced:   # each new line settles in
+			row.modulate.a = 0.0
+			create_tween().tween_property(row, "modulate:a", 1.0, 0.25)
 	if _scroll.is_inside_tree():
 		_scroll_down.call_deferred()
 
@@ -456,8 +492,51 @@ func _finish() -> void:
 	finished.emit()
 
 
+## A tap anywhere on the page goes on, like the date screen (phones: the button is not the only way).
+func _gui_input(e: InputEvent) -> void:
+	var tap: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed)
+	if not tap or _done:
+		return
+	accept_event()
+	if not _queue.is_empty():
+		_show_next()
+
+
 func lines_shown() -> int:
 	return _shown
+
+
+# --- A speaker's face beside her line --------------------------------------------
+
+class FaceChip extends Control:
+	var id := ""
+	var tex
+	var col := Color.WHITE
+	var font: Font
+
+	func setup(who: String, t, c: Color, f: Font) -> void:
+		id = who; tex = t; col = c; font = f
+		custom_minimum_size = Vector2(50, 50)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(25, 25)
+		var r := 21.0
+		draw_circle(c, r + 3, col)
+		if tex:
+			var pts := PackedVector2Array()
+			var uvs := PackedVector2Array()
+			var ts: Vector2 = tex.get_size()
+			var cr: Array = B.CROP.get(id, [0, 0, int(ts.x)])
+			for k in 28:
+				var a := TAU * k / 28.0
+				var d := Vector2(cos(a), sin(a))
+				pts.append(c + d * r)
+				uvs.append(Vector2((cr[0] + cr[2] * (0.5 + d.x * 0.5)) / ts.x, (cr[1] + cr[2] * (0.5 + d.y * 0.5)) / ts.y))
+			draw_colored_polygon(pts, Color.WHITE, uvs, tex)
+		else:
+			draw_circle(c, r, col.lightened(0.4))
+			draw_string(font, c + Vector2(-25, 9), id.substr(0, 1).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 50, 26, col.darkened(0.4))
 
 
 # --- The table, drawn in code ---------------------------------------------------
