@@ -4,6 +4,7 @@ extends SceneTree
 var main
 var f := 0
 func _initialize() -> void:
+	preload("res://scripts/data.gd").ORDER = preload("res://scripts/data.gd").ORDER_ALL.duplicate()   # content checks cover every route, the hidden ones too
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 

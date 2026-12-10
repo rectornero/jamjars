@@ -2,6 +2,10 @@ extends Control
 ## "Evenings with the crew": the Our Place friendship layer inside Our Date.
 ## Our Date instances this full-rect and frees it when `exit` fires.
 const Buses := preload("res://scripts/audio_buses.gd")
+const LetterBox := preload("res://scripts/ui/letter_box.gd")
+const PenButton := preload("res://scripts/ui/pen_button.gd")
+const W_INK := Color("#3a2840")
+const W_ROSE := Color("#c25478")
 
 signal exit
 ## Contrary Quest: Our Place. Screens are built in code: title, the ship (rooms and crew),
@@ -62,6 +66,11 @@ var _typing: Tween
 
 var _tex_cache := {}
 var shot_mode := false
+## One game (Nero 10 Dec 18:52/18:58): the dating game opens this as the afternoon on the ship. Set both before
+## add_child: host_save = the dating save (the crew state lives in host_save["crew"]), day = the dating day.
+var host_save = null
+var day := 0
+var afternoon := false
 
 
 func _ready() -> void:
@@ -73,7 +82,13 @@ func _ready() -> void:
 	settings.path = "user://our_date_settings.cfg"   # one settings file for both modes (1.0 review)
 	settings.load_settings()
 	st = State.new()
-	st.load_save()
+	if host_save != null:
+		afternoon = true
+		st.attach(host_save)
+		st.start_afternoon(day)
+		room = "ourplace" if st.people_in("ourplace").size() > 0 else "galley"
+	else:
+		st.load_save()
 	_make_gacha()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer_room = _full(Control.new()); add_child(layer_room)
@@ -91,7 +106,11 @@ func _ready() -> void:
 	settings.changed.connect(_apply_volume)
 	if not shot_mode:
 		_play_music("res://assets/place/audio/music_home.ogg")
-	show_title()
+	if afternoon:
+		st.intro_seen = true
+		show_ship()
+	else:
+		show_title()
 
 
 func _leave() -> void:
@@ -235,6 +254,9 @@ func _button(t: String, cb: Callable, kind := "", size := 18) -> Button:
 		base = Color(NIGHT, 0.72); fg = CREAM; edge = Color(CREAM, 0.6)
 	elif kind == "choice":
 		base = Color("#fffdf7"); fg = INK; edge = Color(LILAC, 0.8)
+		if afternoon:
+			edge = Color(W_ROSE, 0.55); fg = W_INK
+			b.add_theme_font_override("font", _w_body)
 	var n := _box(base, edge, 999 if kind != "choice" else 12, 18)
 	var h := _box(base.lightened(0.12), GOLD, 999 if kind != "choice" else 12, 18)
 	var p := _box(base.darkened(0.1), GOLD_DEEP, 999 if kind != "choice" else 12, 18)
@@ -477,8 +499,17 @@ func show_ship() -> void:
 				lines.append(["sline", g[0], g[1], g[2]])
 			play_scene(lines, func(): show_ship(), Array(ids)), "primary", 18)
 		db.tooltip_text = "Uses one seat. They'll both still be here to sit with alone."
-		layer_ui.add_child(db)
-		db.position = Vector2(640 - db.get_combined_minimum_size().x / 2.0, 640)
+		if afternoon:   # the same choice, as pink pen on a slip of paper
+			var dp := _paper(20, 8)
+			dp.add_child(_pen("heart", "sit with %s and %s" % [Data.CREW[ids[0]].name, Data.CREW[ids[1]].name], db.pressed.emit, 26))
+			dp.tooltip_text = "Uses one visit. They'll both still be here to visit alone."
+			layer_ui.add_child(dp)
+			dp.position = Vector2(640 - dp.get_combined_minimum_size().x / 2.0, 628)
+			db.visible = false
+			layer_ui.add_child(db)
+		else:
+			layer_ui.add_child(db)
+			db.position = Vector2(640 - db.get_combined_minimum_size().x / 2.0, 640)
 	if room == "ourplace" and st.all_finales() and st.guide_seen:
 		var gb := _button("Gather everyone in Our Place" if not st.gathered else "Gather everyone for a toast", func():
 			var lines := []
@@ -501,7 +532,109 @@ func show_ship() -> void:
 		layer_ui.add_child(gb)
 
 
+## The afternoon in the dating game's warm style: letter paper and pink pen instead of the navy-and-gold bars.
+var _w_title: Font = preload("res://assets/fonts/Cinzel.ttf")
+var _w_hand: Font = preload("res://assets/fonts/Caveat.ttf")
+var _w_body: Font = preload("res://assets/fonts/Nunito.ttf")
+
+
+func _paper(mx := 22, my := 14) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := LetterBox.paper_style("res://assets/ui/letter_paper.png", 60, 40)
+	if sb == null:
+		p.add_theme_stylebox_override("panel", _box(Color("#fbf3e4"), Color("#e0789a", 0.6), 8, 14))
+		return p
+	sb.content_margin_left = mx; sb.content_margin_right = mx
+	sb.content_margin_top = my; sb.content_margin_bottom = my
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+func _wl(t: String, size: int, font: Font, col := W_INK) -> Label:
+	var l := _label(t, size, font, col)
+	return l
+
+
+func _pen(icon: String, word: String, cb: Callable, size := 24) -> Control:
+	var pb: Control = PenButton.new()
+	pb.setup(icon, word, _w_hand, _fs(size))
+	pb.pressed.connect(func(): _click(); cb.call())
+	return pb
+
+
+func _draw_hud_warm() -> void:
+	# the day, on a slip of letter paper, top left
+	var head := _paper(24, 10)
+	head.position = Vector2(16, 12)
+	layer_ui.add_child(head)
+	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", -4); head.add_child(hv)
+	hv.add_child(_wl("Day %d · afternoon on the Contrary" % st.evening, 22, _w_title))
+	var hearts := ""
+	for i in st.sits_max:
+		hearts += "♥ " if i < st.sits_left else "♡ "
+	var left_txt := ("two visits before the evening" if st.sits_left == st.sits_max else ("one more visit" if st.sits_left == 1 else "the visits are done"))
+	hv.add_child(_wl("%s   %s" % [left_txt, hearts.strip_edges()], 24, _w_hand, W_ROSE))
+	# pink-pen options, top right
+	var opts := _paper(18, 8)
+	layer_ui.add_child(opts)
+	var oh := HBoxContainer.new(); oh.add_theme_constant_override("separation", 14); opts.add_child(oh)
+	oh.add_child(_pen("heart", "bonds", func(): show_bonds()))
+	oh.add_child(_pen("log", "Little Contract · %d barley" % gacha.balance("barley"), func(): show_gacha(func(): show_ship())))
+	opts.position = Vector2(1264 - opts.get_combined_minimum_size().x, 12)
+	# the rooms: paper tags down the left, the one you're in marked in pen
+	var rl := VBoxContainer.new()
+	rl.position = Vector2(16, 104)
+	rl.add_theme_constant_override("separation", 6)
+	layer_ui.add_child(rl)
+	for r in Data.ROOM_ORDER:
+		var people: Array = st.people_in(r)
+		var names := []
+		for id in people:
+			names.append(Data.CREW[id].name)
+		var tag := _paper(16, 6)
+		tag.custom_minimum_size = Vector2(236, 0)
+		tag.mouse_filter = Control.MOUSE_FILTER_STOP
+		tag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		if r != room:
+			tag.modulate = Color(1, 1, 1, 0.86)
+		var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", -6); tag.add_child(tv)
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var nm := _wl(("♥  " if r == room else "") + Data.ROOMS[r].name, 16, _w_title, W_ROSE if r == room else W_INK)
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tv.add_child(nm)
+		var who := _wl(", ".join(names) if not names.is_empty() else "nobody this afternoon", 21, _w_hand, Color(W_INK, 0.8 if not names.is_empty() else 0.45))
+		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tv.add_child(who)
+		tag.gui_input.connect(func(e: InputEvent):
+			if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+				_click(); room = r; show_ship())
+		rl.add_child(tag)
+	# where you are
+	var cap := _paper(20, 10)
+	cap.position = Vector2(272, 104)
+	cap.custom_minimum_size = Vector2(0, 0)
+	layer_ui.add_child(cap)
+	var cv := VBoxContainer.new(); cv.add_theme_constant_override("separation", -2); cap.add_child(cv)
+	cv.add_child(_wl(Data.ROOMS[room].name, 22, _w_title))
+	var bl := _wl(Data.ROOMS[room].blurb, 24, _w_hand, Color(W_INK, 0.85))
+	cv.add_child(bl)
+	# on to the evening, bottom right
+	var go := _paper(20, 10)
+	layer_ui.add_child(go)
+	var word := "straight to the evening" if st.sits_left > 0 else "on to the evening"
+	go.add_child(_pen("skip", word, func(): _end_afternoon(), 28))
+	go.position = Vector2(1264 - go.get_combined_minimum_size().x, 720 - 16 - go.get_combined_minimum_size().y)
+	if st.people_in(room).is_empty():
+		var hint := _paper(24, 12)
+		hint.add_child(_wl("Nobody's here this afternoon. Try another room.", 26, _w_hand))
+		layer_ui.add_child(hint)
+		hint.position = Vector2(640 - hint.get_combined_minimum_size().x / 2.0 + 120, 330)
+
+
 func _draw_hud() -> void:
+	if afternoon:
+		_draw_hud_warm()
+		return
 	# top bar
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", _box(Color(NIGHT, 0.82), Color(GOLD, 0.5), 0, 12))
@@ -509,17 +642,18 @@ func _draw_hud() -> void:
 	bar.custom_minimum_size = Vector2(1280, 54)
 	layer_ui.add_child(bar)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 22); bar.add_child(h)
-	h.add_child(_label("Evening %d" % st.evening, 22, f_title, GOLD))
+	h.add_child(_label(("Day %d · afternoon on the Contrary" if afternoon else "Evening %d") % st.evening, 22, f_title, GOLD))
 	var sits := ""
-	for i in State.SITS_PER_EVENING:
-		sits += "● " if i < st.sits_left else "○ "
-	h.add_child(_label("Seats left tonight  " + sits.strip_edges(), 18, f_body, CREAM))
+	for i in st.sits_max:
+		sits += ("♥ " if afternoon else "● ") if i < st.sits_left else ("♡ " if afternoon else "○ ")
+	h.add_child(_label(("Visits left  " if afternoon else "Seats left tonight  ") + sits.strip_edges(), 18, f_body, CREAM))
 	h.add_child(_label("Barley %d" % gacha.balance("barley"), 18, f_body, CREAM))
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(sp)
 	h.add_child(_button("Bonds", func(): show_bonds(), "ghost", 16))
 	h.add_child(_button("Little Contract", func(): show_gacha(func(): show_ship()), "ghost", 16))
-	h.add_child(_button("Settings", func(): show_settings(func(): show_ship()), "ghost", 16))
-	h.add_child(_button("Title", func(): _save(); show_title(), "ghost", 16))
+	if not afternoon:   # one game: settings and the title live in the dating game
+		h.add_child(_button("Settings", func(): show_settings(func(): show_ship()), "ghost", 16))
+		h.add_child(_button("Title", func(): _save(); show_title(), "ghost", 16))
 
 	# room list on the left
 	var rl := VBoxContainer.new()
@@ -551,7 +685,13 @@ func _draw_hud() -> void:
 
 	# end the evening
 	var end_txt := "Turn in for the night" if st.sits_left > 0 else "Turn in (the night is full)"
-	var eb := _button(end_txt, func(): show_evening_end(), "primary" if st.sits_left == 0 else "ghost", 18)
+	if afternoon:
+		end_txt = "Straight to the evening" if st.sits_left > 0 else "On to the evening"
+	var eb := _button(end_txt, func():
+		if afternoon:
+			_end_afternoon()
+		else:
+			show_evening_end(), "primary" if st.sits_left == 0 else "ghost", 18)
 	eb.position = Vector2(1010, 650)
 	layer_ui.add_child(eb)
 
@@ -583,11 +723,11 @@ func _draw_crew_in_room() -> void:
 		holder.add_child(t)
 		var sat: bool = st.sat_with.has(id)
 		var can: bool = not sat and st.sits_left > 0
-		var tag := _panel(Color(NIGHT, 0.82), Color(Data.CREW[id].color))
+		var tag := _paper(16, 8) if afternoon else _panel(Color(NIGHT, 0.82), Color(Data.CREW[id].color))
 		tag.position = Vector2(10, 0)
 		holder.add_child(tag)
 		var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 0); tag.add_child(tv)
-		tv.add_child(_label(Data.CREW[id].name, 20, f_title, CREAM))
+		tv.add_child(_label(Data.CREW[id].name, 20, _w_title if afternoon else f_title, Color(Data.CREW[id].color).darkened(0.4) if afternoon else CREAM))
 		tv.add_child(_lantern_row(id))
 		var kind: String = st.next_kind(id)
 		var hint := ""
@@ -601,7 +741,11 @@ func _draw_crew_in_room() -> void:
 			hint = "Wants to bring you something"
 		else:
 			hint = "Up for a chat"
-		tv.add_child(_label(hint, 13, f_body, Color(CREAM2, 0.9)))
+		if afternoon:
+			hint = hint.replace("tonight", "today").replace("The night is full", "No visits left today")
+			tv.add_child(_label(hint, 20, _w_hand, W_ROSE))
+		else:
+			tv.add_child(_label(hint, 13, f_body, Color(CREAM2, 0.9)))
 		if not can:
 			t.modulate = Color(0.7, 0.7, 0.75)
 		var btn := Button.new()
@@ -872,6 +1016,14 @@ func _build_talk_ui(id: String) -> void:
 	box.add_theme_stylebox_override("panel", _box(Color(CREAM, 0.97), GOLD, 18, 22))
 	box.position = Vector2(120, 470); box.size = Vector2(1040, 230)
 	box.custom_minimum_size = Vector2(1040, 230)
+	if afternoon:   # the dating game's letter paper, full width, like a date's text box
+		var ps := LetterBox.paper_style("res://assets/ui/letter_paper.png", 60, 40)
+		if ps:
+			ps.content_margin_left = 34; ps.content_margin_right = 34
+			ps.content_margin_top = 24; ps.content_margin_bottom = 24
+			box.add_theme_stylebox_override("panel", ps)
+		box.position = Vector2(60, 468); box.size = Vector2(1160, 236)
+		box.custom_minimum_size = Vector2(1160, 236)
 	layer_ui.add_child(box)
 	_talk_box = box
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); box.add_child(h)
@@ -882,7 +1034,7 @@ func _build_talk_ui(id: String) -> void:
 	_talk_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_talk_face.custom_minimum_size = Vector2(110, 110)
 	left.add_child(_talk_face)
-	_talk_name = _label(Data.CREW[id].name, 20, f_title, Color(Data.CREW[id].color).darkened(0.25))
+	_talk_name = _label(Data.CREW[id].name, 20, _w_title if afternoon else f_title, Color(Data.CREW[id].color).darkened(0.25))
 	_talk_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(_talk_name)
 	_talk_lamps = VBoxContainer.new()
@@ -895,7 +1047,7 @@ func _build_talk_ui(id: String) -> void:
 	_talk_text.bbcode_enabled = true
 	_talk_text.fit_content = true
 	_talk_text.scroll_active = false
-	_talk_text.add_theme_font_override("normal_font", f_body)
+	_talk_text.add_theme_font_override("normal_font", _w_body if afternoon else f_body)
 	_talk_text.add_theme_font_size_override("normal_font_size", _fs(22))
 	_talk_text.add_theme_color_override("default_color", INK)
 	_talk_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -904,11 +1056,22 @@ func _build_talk_ui(id: String) -> void:
 	_talk_choices.add_theme_constant_override("separation", 6)
 	right.add_child(_talk_choices)
 	_talk_hint = _label("Click or press Space", 13, f_body, INK_SOFT)
+	if afternoon:
+		_talk_hint.text = ("tap to go on  ♥" if OS.has_feature("mobile") else "click, Space or Enter  ♥")
+		_talk_hint.add_theme_font_override("font", _w_hand)
+		_talk_hint.add_theme_font_size_override("font_size", _fs(20))
+		_talk_hint.add_theme_color_override("font_color", Color(W_ROSE, 0.85))
 	_talk_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_talk_hint)
-	var skip := _button("Leave the talk", func(): _abort_talk(), "ghost", 14)
-	skip.position = Vector2(1100, 14)
-	layer_ui.add_child(skip)
+	if afternoon:
+		var lp := _paper(16, 6)
+		lp.add_child(_pen("close", "leave the talk", func(): _abort_talk(), 22))
+		layer_ui.add_child(lp)
+		lp.position = Vector2(1264 - lp.get_combined_minimum_size().x, 12)
+	else:
+		var skip := _button("Leave the talk", func(): _abort_talk(), "ghost", 14)
+		skip.position = Vector2(1100, 14)
+		layer_ui.add_child(skip)
 
 
 func _abort_talk() -> void:
@@ -1147,6 +1310,12 @@ func _input(e: InputEvent) -> void:
 
 
 # --- Evening end --------------------------------------------------------------------
+
+## One game: the afternoon is over (both visits made, or skipped). Barley for it, then back to the dating day.
+func _end_afternoon() -> void:
+	gacha.add_resource("barley", st.end_afternoon())
+	_leave()
+
 
 func show_evening_end() -> void:
 	var sat: Array = st.sat_with.duplicate()
@@ -1464,12 +1633,14 @@ func show_gacha(back: Callable) -> void:
 # --- Toast --------------------------------------------------------------------------
 
 func _toast(text: String, secs := 2.5) -> void:
-	var p := _panel(Color(NIGHT, 0.9), GOLD)
-	var l := _label(text, 18, f_body, CREAM)
+	var p := _paper(22, 8) if afternoon else _panel(Color(NIGHT, 0.9), GOLD)
+	var l := _label(text.replace("✦ ", "") if afternoon else text, 26 if afternoon else 18, _w_hand if afternoon else f_body, W_ROSE if afternoon else CREAM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 520
 	p.add_child(l)
 	p.position = Vector2(120, 14) if _talk_box != null and is_instance_valid(_talk_box) else Vector2(380, 74)
+	if afternoon:
+		p.position = Vector2(60, 14) if _talk_box != null and is_instance_valid(_talk_box) else Vector2(272, 190)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer_over.add_child(p)
 	var tw := create_tween()

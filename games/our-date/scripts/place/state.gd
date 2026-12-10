@@ -6,6 +6,7 @@ const SaveIO := preload("res://scripts/save_io.gd")
 
 const SAVE_PATH := "user://our_place.json"
 const SITS_PER_EVENING := 3
+const AFTERNOON_VISITS := 2         # one game (Nero 10 Dec 18:58): two crew visits each afternoon of the dating days
 const BARLEY_PER_EVENING := 4
 const BARLEY_PER_SIT := 2
 const BARLEY_NEW_ANSWER := 1
@@ -31,6 +32,8 @@ var liked := {}                   # listen style you found each person loves
 var asked_them := {}              # ask-them topics each person has answered
 var chatter_i := {}               # next chatter line per person
 var duos_seen: Array = []           # duo scenes already shown (JJ-only)
+var sits_max := SITS_PER_EVENING
+var host = null                     # one game: the dating save this crew state lives in (save["crew"]), else null
 
 
 func _init() -> void:
@@ -239,7 +242,7 @@ func end_evening() -> int:
 			b += BARLEY_PER_SIT
 	barley_total += b
 	evening += 1
-	sits_left = SITS_PER_EVENING
+	sits_left = sits_max
 	sat_with = []
 	evening_log = []
 	return b
@@ -286,7 +289,49 @@ func from_dict(d: Dictionary) -> void:
 	liked = d.get("liked", {})
 
 
+## One game: keep this crew state inside the dating save. The first time, an old Evenings-with-the-crew save
+## (our_place.json) is copied in once; the old file is left where it is.
+func attach(dating_save: Dictionary) -> void:
+	host = dating_save
+	sits_max = AFTERNOON_VISITS
+	var d = dating_save.get("crew")
+	if typeof(d) != TYPE_DICTIONARY:
+		d = SaveIO.read_json(SAVE_PATH)
+		if typeof(d) == TYPE_DICTIONARY:
+			dating_save["crew_imported"] = true
+	if typeof(d) == TYPE_DICTIONARY:
+		from_dict(d)
+	player_name = str(dating_save.get("name", player_name))
+	dating_save["crew"] = to_dict()
+
+
+## A new afternoon on day `day`: the crew's schedule follows the dating day, and the visits refill.
+## Returns false when this day's afternoon has already started (coming back to it keeps the visits used).
+func start_afternoon(day: int) -> bool:
+	if host != null and evening == day and int(host.get("crew_day", -1)) == day:
+		return false
+	evening = day
+	sits_left = sits_max
+	sat_with = []
+	evening_log = []
+	if host != null:
+		host["crew_day"] = day
+	return true
+
+
+## The afternoon ends: Barley for it (the same rule as an evening), without moving the day on.
+func end_afternoon() -> int:
+	var day := evening
+	var b := end_evening()
+	evening = day
+	sits_left = 0
+	return b
+
+
 func save() -> void:
+	if host != null:
+		host["crew"] = to_dict()   # the dating game writes it with its own save
+		return
 	var d := to_dict()
 	d["save_version"] = SaveIO.VERSION
 	SaveIO.write_json(SAVE_PATH, d)   # .tmp, then rename; the old save stays as .bak

@@ -551,6 +551,15 @@ class TableArt extends Control:
 	var _t := 0.0
 
 	const TABLE := Rect2(150, 300, 450, 120)
+	## The painted terrace (art desk), when it has landed: drawn into the left page's 4:3 window, and the faces sit
+	## on its seats. Seat centres are fractions of the painting (top row, bottom row; six each, left to right).
+	const PAINTED := "res://assets/bg/breakfast_terrace.jpg"
+	const PAINT_RECT := Rect2(64, 150, 560, 420)
+	const PAINT_TOP_Y := 0.30
+	const PAINT_BOTTOM_Y := 0.78
+	const PAINT_X0 := 0.18
+	const PAINT_X1 := 0.82
+	var _paint: Texture2D
 	const CLOTH := Color("#fbf6ec")
 	const CHECK := Color("#e46b8a")
 	const WOOD := Color("#8a5a3c")
@@ -573,6 +582,7 @@ class TableArt extends Control:
 			(seats_top if i % 2 == 0 else seats_bottom).append(order[i])
 		for id in order:
 			_tex[id] = _load_face(id)
+		_paint = load(PAINTED) if ResourceLoader.exists(PAINTED) else null
 
 	func _load_face(id: String):
 		var path := ("res://assets/figures/%s_neutral.png" % id) if D.CAST.has(id) else ("res://assets/place/faces/%s.png" % id)
@@ -584,11 +594,23 @@ class TableArt extends Control:
 			queue_redraw()
 
 	func _seat_pos(top: bool, i: int) -> Vector2:
+		if _paint:
+			var fx := lerpf(PAINT_X0, PAINT_X1, i / 5.0)
+			return PAINT_RECT.position + PAINT_RECT.size * Vector2(fx, PAINT_TOP_Y if top else PAINT_BOTTOM_Y)
 		var x := TABLE.position.x + TABLE.size.x * (i + 0.5) / 6.0
 		return Vector2(x, TABLE.position.y - 58 if top else TABLE.end.y + 58)
 
 	func _draw() -> void:
 		var f: Font = owner_bf.f_hand if owner_bf else ThemeDB.fallback_font
+		if _paint:   # the painting, taped into the log like a photo, with the faces on its seats
+			draw_rect(PAINT_RECT.grow(10), Color(0, 0, 0, 0.12))
+			draw_rect(PAINT_RECT.grow(6), Color("#fffaf0"))
+			draw_texture_rect(_paint, PAINT_RECT, false)
+			for top in [true, false]:
+				var arr: Array = seats_top if top else seats_bottom
+				for i in arr.size():
+					_portrait(arr[i], _seat_pos(top, i), top, f)
+			return
 		# the terrace boards under the table
 		draw_rect(Rect2(64, 150, 560, 420), Color("#e9d7b5"))
 		for y in range(150, 570, 30):
@@ -683,4 +705,9 @@ class TableArt extends Control:
 		if id == beside:
 			draw_string(f, c + Vector2(r - 4, -r + 12), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C_ROSE)
 		var ny := c.y - r - 10 if top else c.y + r + 22
-		draw_string(f, Vector2(c.x - 40, ny), str(owner_bf.person_name(id)), HORIZONTAL_ALIGNMENT_CENTER, 80, 17, col.darkened(0.45) if not talk else C_ROSE.darkened(0.3))
+		var nm := str(owner_bf.person_name(id))
+		if _paint:   # a little paper tag under the name, so it reads on the painting
+			var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 14.0
+			draw_rect(Rect2(c.x - w / 2.0, ny - 17, w, 22), Color("#fbf3e4", 0.92))
+			draw_rect(Rect2(c.x - w / 2.0, ny + 3, w, 2), Color(col, 0.8))
+		draw_string(f, Vector2(c.x - 40, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, 80, 17, col.darkened(0.45) if not talk else C_ROSE.darkened(0.3))

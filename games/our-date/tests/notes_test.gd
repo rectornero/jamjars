@@ -22,6 +22,7 @@ func _ok(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
+	preload("res://scripts/data.gd").ORDER = preload("res://scripts/data.gd").ORDER_ALL.duplicate()   # content checks cover every route, the hidden ones too
 	_data_checks()
 	_trigger_checks()
 	_morning_checks()

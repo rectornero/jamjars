@@ -70,6 +70,7 @@ const KEEPS := {
 
 const SAVE := "user://our_date.json"
 const VERSION := "1.9.2"
+const ONE_GAME := true          # Nero 10 Dec 18:52: Dates and Evenings with the crew are one game (false = the two old doors)
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
@@ -517,8 +518,12 @@ func _title() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var started: bool = int(save.get("evenings", 0)) > 0
-	v.add_child(_button(("Continue dating" if started else "Dates (18+ romance)"), _begin, true, 22))
-	v.add_child(_button("Evenings with the crew (friends)", _crew_evenings, true, 20))
+	if ONE_GAME:
+		v.add_child(_button(("Continue" if started else "Begin shore leave"), _begin, true, 22))
+	else:
+		v.add_child(_button(("Continue dating" if started else "Dates (18+ romance)"), _begin, true, 22))
+	if not ONE_GAME:   # one game: the crew lives in the afternoons now; the old door stays in the code, hidden
+		v.add_child(_button("Evenings with the crew (friends)", _crew_evenings, true, 20))
 	v.add_child(_button("Keepsake Capsule (free parody gacha)", _open_gacha))
 	v.add_child(_button("Your shelf and memories", _shelf))
 	v.add_child(_button("Settings", _settings))
@@ -544,6 +549,29 @@ func _crew_evenings() -> void:
 	pr.exit.connect(func():
 		_music_key = "-"
 		_title())
+
+
+## One game (Nero 10 Dec 18:52, two visits 18:58): friends by day, dates at night. Once a day, after breakfast,
+## the afternoon on the Contrary (the old Evenings-with-the-crew screens, in afternoon mode). Skippable at once.
+func _afternoon_due() -> bool:
+	return ONE_GAME and str(save.get("afternoon_day", "")) != Breakfast.day_key(save) and str(save.get("breakfast_day", "")) == Breakfast.day_key(save)
+
+
+func _afternoon(ev: int) -> void:
+	_clear()
+	_box = null
+	_music("")
+	var pr = load("res://scripts/place/place_root.gd").new()
+	pr.host_save = save
+	pr.day = ev
+	pr.shot_mode = DisplayServer.get_name() == "headless"
+	pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(pr)
+	pr.exit.connect(func():
+		save["afternoon_day"] = Breakfast.day_key(save)
+		_music_key = "-"
+		_save()
+		_pick_date())
 
 
 func _begin() -> void:
@@ -681,8 +709,12 @@ func _pick_date() -> void:
 		var cd: Control = CrewDays.make_day(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
 		root.add_child(cd)
 		cd.finished.connect(func():
+			save["afternoon_day"] = Breakfast.day_key(save)   # the outing is this day's afternoon
 			_save()
 			_pick_date())
+		return
+	if _afternoon_due():   # one game: after breakfast (or the crew outing), two visits with the crew on the ship
+		_afternoon(ev)
 		return
 	if Profile.nudge_due(save):   # once, from evening 3, if guest-card pages were left for later
 		_guest_card(false, true)
@@ -691,7 +723,7 @@ func _pick_date() -> void:
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = ev
-	book.ribbon_x = 936.0
+	book.ribbon_x = 1249.0 if _card_cols() < 4 else 936.0   # five cards: keep the ribbon off the cards
 	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(book)
 	var head := _label(("Ship's Log · evening %d (time unchained). Who will you ask out?" % ev) if unch else ("Ship's Log · evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 26, f_title, C_PAPER)
@@ -717,15 +749,28 @@ func _pick_date() -> void:
 	root.add_child(cal_b)
 	cal_b.position = Vector2((1000.0 if unch else 1070.0) - cal_b.get_combined_minimum_size().x, 24)
 	# eight dates: two rows of four compact cards between the heading and the bottom bar (64..676)
-	var grid := GridContainer.new()
-	grid.columns = CARD_COLS
+	# rows of cards, each row centred, so five dates sit three over two (girls' version) and eight sit four over four
+	var grid := VBoxContainer.new()
+	grid.name = "Cards"
 	grid.position = Vector2(48, 64)
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.custom_minimum_size = Vector2(1184, 0)
+	grid.add_theme_constant_override("separation", 12)
 	root.add_child(grid)
-	for id in D.ORDER:
-		grid.add_child(_date_card(id))
+	var cols := _card_cols()
+	var row: HBoxContainer
+	for i in D.ORDER.size():
+		if i % cols == 0:
+			row = HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 14)
+			grid.add_child(row)
+		row.add_child(_date_card(D.ORDER[i]))
 	_bottom_bar()
+
+
+## Cards per row: at most CARD_COLS, and never more rows than two when it can be helped.
+func _card_cols() -> int:
+	return clampi(ceili(D.ORDER.size() / 2.0), 1, CARD_COLS)
 
 
 ## The date picker's bottom bar, laid out left to right so nothing overlaps at any text size:
@@ -852,8 +897,11 @@ func _leave_end() -> void:
 func _date_card(id: String) -> Control:
 	## A compact card: the figure on the left, name, title, pitch, hearts, next evening and buttons on the right.
 	var c: Dictionary = D.CAST[id]
-	var rows: int = ceili(float(D.ORDER.size()) / CARD_COLS)
-	var cw: float = floorf((1184.0 - 14.0 * (CARD_COLS - 1)) / CARD_COLS)   # 285
+	var cols := _card_cols()
+	var rows: int = ceili(float(D.ORDER.size()) / cols)
+	var cw: float = floorf((1184.0 - 14.0 * (cols - 1)) / cols)   # 285 for four a row, 385 for three
+	var roomy := cols < 4   # wider cards: a bigger figure and a readable pitch
+	var fw := 120.0 if roomy else 92.0
 	var chh: float = floorf((612.0 - 12.0 * (rows - 1)) / rows)              # 300 for two rows
 	var p := PanelContainer.new()
 	p.custom_minimum_size = Vector2(cw, chh)
@@ -870,11 +918,11 @@ func _date_card(id: String) -> Control:
 	fig.texture = load(O.path(id, "bright" if hearts(id) >= 6 else "neutral", _outfit_of(id)))
 	fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	fig.custom_minimum_size = Vector2(92, 0)
+	fig.custom_minimum_size = Vector2(fw, 0)
 	fig.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
-	left.custom_minimum_size = Vector2(92, 0)
+	left.custom_minimum_size = Vector2(fw, 0)
 	left.add_child(fig)
 	hb.add_child(left)
 	var nk := _unread_note(id)
@@ -882,7 +930,7 @@ func _date_card(id: String) -> Control:
 		var nb := _card_button("♥ A note", func(): _show_note(id, nk), false, 13)
 		nb.tooltip_text = "A note under your door"
 		left.add_child(nb)
-	var iw: float = cw - 22.0 - 6.0 - 92.0
+	var iw: float = cw - 22.0 - 6.0 - fw
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	v.custom_minimum_size = Vector2(iw, 0)
@@ -898,7 +946,7 @@ func _date_card(id: String) -> Control:
 	v.add_child(_label(c.title, 14, f_body, Color(c.color).darkened(0.35)))
 	var big: bool = float(settings.get_value("text_scale")) > 1.01
 	if not big:   # QA: at larger text the pitch pushes the buttons off the card; it stays as a tooltip
-		var pitch := _label(c.pitch, 12, f_body, C_INK)
+		var pitch := _label(c.pitch, 14 if roomy else 12, f_body, C_INK)
 		pitch.custom_minimum_size = Vector2(iw, 0)
 		v.add_child(pitch)
 	else:

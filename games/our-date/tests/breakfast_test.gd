@@ -34,6 +34,7 @@ func check_lines(p: Dictionary, tag: String) -> void:
 
 
 func _initialize() -> void:
+	preload("res://scripts/data.gd").ORDER = preload("res://scripts/data.gd").ORDER_ALL.duplicate()   # content checks cover every route, the hidden ones too
 	# --- the pool ---
 	ok(B.BEATS.size() >= 40, "pool has %d beats" % B.BEATS.size())
 	var ids := {}

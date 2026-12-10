@@ -40,7 +40,13 @@ const CAST := {
 		"pitch": "26. The Contrary's bruiser. Hits things until they're sorry, writes to her brother every port, and is learning to sit still.",
 		"banner": "res://assets/art/banner_mara.jpg"},
 }
-const ORDER := ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]
+## Who you can ask out. Nero 10 Dec 18:55: two versions of Our Place, one with all the girls and one with all the
+## guys; the girls' version is the one being finished (Aria, Delia, Clem, Mara, and Charlotte for now). Everyone else
+## keeps their content in the files, hidden: to build another version, point ORDER at its list (ORDER_ALL = the old 8).
+const ORDER_ALL := ["aria", "matilda", "wilhelm", "martin", "clem", "delia", "charlotte", "mara"]
+const ORDER_GIRLS := ["aria", "clem", "delia", "charlotte", "mara"]
+const ORDER_GUYS := ["wilhelm", "martin"]   # the guys' version, later (more to come)
+static var ORDER: Array = ORDER_GIRLS.duplicate()   # a var so tests can check every content set (ORDER_ALL)
 
 const PLACES := {
 	"bridge": {"name": "The Bridge", "bg": "res://assets/bg/bridge.jpg", "line": "Moored at the resort pier for the night. The stars do all the work."},

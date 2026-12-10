@@ -190,7 +190,7 @@ static func due(save: Dictionary) -> String:
 	if str(bl.get("kind", "")) == "night":
 		return ""   # a night together: you're not in your bunk
 	var was_with: String = str(bl.get("id", ""))
-	if was_with != "" and eligible(save, was_with) and _milestone_tonight(save, was_with):
+	if was_with != "" and D.ORDER.has(was_with) and eligible(save, was_with) and _milestone_tonight(save, was_with):   # only someone you can date in this version
 		return was_with
 	var best := ""
 	var best_c := -1

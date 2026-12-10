@@ -83,6 +83,8 @@ func _move(card: Control, dx: float) -> void:
 
 func _process(d: float) -> bool:
 	t += d
+	if box == null:   # headless: _initialize already printed SKIP
+		return true
 	var cards: Array = box.get_children()
 	match step:
 		0:

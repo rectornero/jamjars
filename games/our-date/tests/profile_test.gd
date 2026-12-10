@@ -30,6 +30,7 @@ func _full_save() -> Dictionary:
 
 
 func _init() -> void:
+	preload("res://scripts/data.gd").ORDER = preload("res://scripts/data.gd").ORDER_ALL.duplicate()   # content checks cover every route, the hidden ones too
 	_data_checks()
 	_pronoun_checks()
 	_line_checks()

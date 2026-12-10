@@ -46,6 +46,7 @@ func _process(_d: float) -> bool:
 	# skip the morning: breakfast eaten, tonight's note read (a call is never due once it's morning)
 	var day := "%d:%d" % [int(s.get("leaves", 1)), int(s.get("evenings", 0))]
 	s["breakfast_day"] = day
+	s["afternoon_day"] = day   # one game: the afternoon on the ship is done too
 	var nk: String = load("res://scripts/features/notes.gd").KEY
 	if not (s.get(nk) is Dictionary):
 		s[nk] = {}

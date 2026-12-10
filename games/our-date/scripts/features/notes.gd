@@ -176,7 +176,7 @@ static func ready(save: Dictionary) -> Array:
 		return out
 	var le := last_evening(save)
 	var order: Array = []
-	if le.has("id"):
+	if le.has("id") and D.ORDER.has(str(le.id)):   # an old save's last evening with someone hidden in this version
 		order.append(le.id)
 	var n: int = D.ORDER.size()
 	var ev := int(save.get("evenings", 0))
