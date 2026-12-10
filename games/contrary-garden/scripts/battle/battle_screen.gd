@@ -66,6 +66,14 @@ var sfx := {}
 var reward := 0
 var boff := Vector2.ZERO
 var shown_round := 0
+var shots: Array = []        # attack props in flight
+var hits: Array = []         # impact bursts
+## How each plant attacks: its prop and its motion.
+const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
+	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts"}
+const STYLE_DUR := {"throw": 0.42, "whip": 0.26, "scythe": 0.3, "flare": 0.22, "fist": 0.34, "spit": 0.4, "jaws": 0.3, "darts": 0.24}
+const PROP := {"thistle": "thistle_burr", "rose": "rose_whip", "fern": "fern_scythe", "daisy": "daisy_flare", "moss": "moss_fist",
+	"nightshade": "nightshade_berry", "pitcher": "pitcher_jaws", "dandelion": "dandelion_seeds"}
 var shown_score := [0, 0]     # the canvas offset this frame (with shake)
 
 func setup(main) -> void:
@@ -243,7 +251,17 @@ func _process(dt: float) -> void:
 	floaters = floaters.filter(func(f): return f.t < 1.1)
 	if not banner.is_empty():
 		banner.t += dt
+	for sh in shots:
+		sh.t += dt
+		if sh.t >= sh.dur and not sh.get("landed", false):
+			sh.landed = true
+			_impact(sh)
+	shots = shots.filter(func(sh): return sh.t < sh.dur + 0.15)
+	for h in hits:
+		h.t += dt
+	hits = hits.filter(func(h): return h.t < 0.3)
 	for u in units.values():
+		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
 		u.lunge = maxf(0.0, u.lunge - dt * 4.0)
 		u.flash = maxf(0.0, u.flash - dt * 4.0)
 	match phase:
@@ -460,18 +478,26 @@ func _fight_tick(dt: float) -> void:
 func _play_event(e: Dictionary) -> void:
 	var to: Dictionary = units.get(e.get("to", -1), {})
 	var fr: Dictionary = units.get(e.get("from", -1), {})
-	if e.has("hp") and not to.is_empty():
+	if e.has("hp") and not to.is_empty() and not (e.kind in ["hit", "ult_hit"] and not fr.is_empty()):
 		to.hp = e.hp
 	match e.kind:
-		"hit", "thorns", "ult_hit":
-			if not fr.is_empty() and not to.is_empty() and e.kind == "hit":
+		"hit", "ult_hit":
+			if not fr.is_empty() and not to.is_empty():
+				# Nero 12:14: over-the-top attacks with animated props, and clear who does what
 				fr.lunge = 1.0
 				fr.dir = (_upos(to) - _upos(fr)).normalized()
+				fr.act = 1.0
+				var big: bool = e.kind == "ult_hit"
+				shots.append({"sp": fr.sp, "a": _upos(fr), "b": _upos(to), "t": 0.0, "dur": STYLE_DUR.get(STYLE.get(fr.sp, "throw"), 0.34) * (1.25 if big else 1.0),
+					"to": e.to, "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
+				_sfx("q_tap", 0.3)
+			elif not to.is_empty():
+				_impact({"b": _upos(to), "to": e.to, "hp": e.hp, "amt": e.amt, "sp": to.sp, "big": false, "kill": false})
+		"thorns":
 			if not to.is_empty():
 				to.flash = 1.0
-				_emit(_upos(to), 10 + e.amt * 2, "chunk", _sap(to.sp), 300, 200, 0.8)
-				_float(_upos(to) + Vector2(randf_range(-14, 14), -30), "-%d" % e.amt, Color("#ff8a8a"))
-				_sfx("hit_" + str(D.SPECIES[fr.sp if not fr.is_empty() else to.sp].type), 0.15)
+				_emit(_upos(to), 8, "chunk", [Color("#7a8a3a"), BONE], 220, 120, 0.6)
+				_float(_upos(to) + Vector2(randf_range(-14, 14), -30), "-%d" % e.amt, Color("#ffb08a"))
 		"ult":
 			if not fr.is_empty():
 				var key := "%d:%s" % [fr.side, fr.sp]
@@ -487,6 +513,10 @@ func _play_event(e: Dictionary) -> void:
 				_emit(_upos(fr), 40, "spark", [GOLD, BONE, TYPE_COL[D.SPECIES[fr.sp].type]], 420, 0, 1.2)
 				shake = 0.5
 		"die":
+			for sh in shots:
+				if sh.to == e.to:
+					sh.kill = true
+					return
 			if not to.is_empty():
 				to.dead = true
 				_emit(_upos(to), 60, "chunk", _sap(to.sp), 520, 340, 1.3)
@@ -510,6 +540,140 @@ func _play_event(e: Dictionary) -> void:
 		"ward":
 			if not to.is_empty():
 				_float(_upos(to) + Vector2(0, -40), "SPARED!", LILAC)
+
+func _impact(sh: Dictionary) -> void:
+	var to: Dictionary = units.get(sh.to, {})
+	if to.is_empty():
+		return
+	to.hp = sh.hp
+	to.flash = 1.0
+	var big: bool = sh.big
+	var k2 := 1.0 + clampf(sh.amt / 6.0, 0.0, 2.0) + (1.0 if big else 0.0)
+	_emit(sh.b, int(12 * k2), "chunk", _sap(to.sp), 320 * k2 * 0.7, 220, 0.9)
+	_emit(sh.b, int(8 * k2), "spark", [BONE, GOLD], 380, 40, 1.0)
+	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big or sh.amt >= 6)
+	shake = maxf(shake, 0.18 * k2)
+	hits.append({"p": sh.b, "t": 0.0, "big": big, "rot": randf() * TAU})
+	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
+	if sh.kill:
+		to.dead = true
+		_emit(sh.b, 60, "chunk", _sap(to.sp), 520, 340, 1.3)
+		_splat(_sap(to.sp), 3)
+		shake = 0.5
+		flash = 0.25
+		_sfx("crack", 0.1)
+
+func _prop(name: String) -> Texture2D:
+	for ext in ["png", "webp"]:
+		var t := _tex("battle/props/%s.%s" % [name, ext])
+		if t != null:
+			return t
+	return null
+
+func _draw_shots() -> void:
+	for sh in shots:
+		var u := clampf(sh.t / sh.dur, 0.0, 1.0)
+		var a: Vector2 = sh.a
+		var b: Vector2 = sh.b
+		var st: String = STYLE.get(sh.sp, "throw")
+		var sc := 2.0 if sh.big else 1.0
+		var col: Color = TYPE_COL[D.SPECIES[sh.sp].type]
+		var tex := _prop(PROP.get(sh.sp, ""))
+		match st:
+			"throw", "spit":
+				var h := -150.0 * sc
+				var p := a.lerp(b, u) + Vector2(0, h * 4.0 * u * (1.0 - u))
+				for i in 6:
+					var uu := maxf(0.0, u - i * 0.04)
+					var pp := a.lerp(b, uu) + Vector2(0, h * 4.0 * uu * (1.0 - uu))
+					draw_circle(pp, (10 - i) * sc * 0.8, Color(col if st == "throw" else Color("#9c5cd6"), 0.25 - i * 0.035))
+				if tex != null:
+					draw_set_transform(boff + p * k, u * 14.0, Vector2(k, k) * sc)
+					draw_texture_rect(tex, Rect2(-40, -40, 80, 80), false)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+				elif st == "throw":
+					draw_circle(p, 18 * sc, Color("#6a7a2a"))
+					for i in 10:
+						var d := Vector2.from_angle(i * TAU / 10.0 + u * 14.0)
+						draw_line(p + d * 14 * sc, p + d * 30 * sc, Color("#d8e0a0"), 3.0 * sc)
+					draw_circle(p, 11 * sc, Color("#9c6ad6"))
+				else:
+					draw_circle(p, 15 * sc, Color("#3a1a5a"))
+					draw_circle(p + Vector2(-4, -5) * sc, 5 * sc, Color(1, 1, 1, 0.6))
+					draw_circle(p + Vector2(0, 16) * sc, 5 * sc, Color("#9c5cd6"))
+			"whip":
+				var reach := sin(minf(u * 1.3, 1.0) * PI * 0.5)
+				var pts := PackedVector2Array()
+				var n := 18
+				var nrm := (b - a).orthogonal().normalized()
+				for i in n + 1:
+					var f := float(i) / n * reach
+					pts.append(a.lerp(b, f) + nrm * sin(f * PI * 2.0 + u * 8.0) * 30.0 * (1.0 - f) * sc)
+				draw_polyline(pts, Color("#3a5a2a"), 9.0 * sc)
+				draw_polyline(pts, Color("#6a9a4a"), 4.0 * sc)
+				for i in range(2, pts.size(), 3):
+					draw_line(pts[i], pts[i] + nrm * 12 * sc, Color("#e8d8c8"), 3.0)
+				draw_circle(pts[pts.size() - 1], 14 * sc, Color("#c2243b"))
+				if tex != null:
+					draw_set_transform(boff + pts[pts.size() - 1] * k, (b - a).angle(), Vector2(k, k) * sc)
+					draw_texture_rect(tex, Rect2(-60, -16, 120, 32), false)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+			"scythe", "jaws":
+				var p := a.lerp(b, minf(u * 1.4, 1.0))
+				var ang := (b - a).angle()
+				if tex != null:
+					draw_set_transform(boff + p * k, ang + (u - 0.5) * 3.0, Vector2(k, k) * sc)
+					draw_texture_rect(tex, Rect2(-50, -50, 100, 100), false)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+				else:
+					var r := 46.0 * sc
+					var c1 := Color("#9fd27a") if st == "scythe" else Color("#c25a7a")
+					draw_arc(p, r, ang - 1.4 + u * 2.4, ang + 0.2 + u * 2.4, 20, c1, 10.0 * sc)
+					draw_arc(p, r * 0.8, ang - 1.2 + u * 2.4, ang + u * 2.4, 16, Color(1, 1, 1, 0.7), 3.0 * sc)
+			"flare", "darts":
+				var n2 := 3 if st == "darts" else 5
+				for i in n2:
+					var off2 := Vector2.from_angle((b - a).angle() + PI / 2) * (i - (n2 - 1) / 2.0) * 16.0 * sc
+					var uu := clampf(u * 1.2 - i * 0.05, 0.0, 1.0)
+					var p := a.lerp(b, uu) + off2 * (1.0 - uu)
+					var dirv := (b - a).normalized()
+					if st == "flare":
+						draw_circle(p, 9 * sc, Color("#fff4c8"))
+						draw_circle(p, 5 * sc, Color("#f2c14e"))
+						draw_line(p, p - dirv * 40 * sc, Color(1, 0.95, 0.7, 0.5), 6.0 * sc)
+					else:
+						draw_line(p - dirv * 22 * sc, p, Color("#e8e0c8"), 3.0 * sc)
+						draw_circle(p - dirv * 24 * sc, 7 * sc, Color(1, 1, 1, 0.6))
+			"fist":
+				var rise := sin(minf(u * 1.2, 1.0) * PI * 0.5)
+				var base := b + Vector2(0, 44)
+				var p := base + Vector2(0, -70 * rise * sc)
+				draw_colored_polygon(PackedVector2Array([base + Vector2(-26, 0) * sc, p + Vector2(-20, 10) * sc, p + Vector2(20, 10) * sc, base + Vector2(26, 0) * sc]), Color("#4a6a2a"))
+				if tex != null:
+					draw_set_transform(boff + p * k, 0.0, Vector2(k, k) * sc)
+					draw_texture_rect(tex, Rect2(-40, -50, 80, 80), false)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+				else:
+					draw_circle(p, 26 * sc, Color("#5f8a48"))
+					for i in 4:
+						draw_circle(p + Vector2(-15 + i * 10, -18) * sc, 8 * sc, Color("#7fb069"))
+				if randf() < 0.5:
+					_emit(base, 1, "dirt", [Color("#5a3a2a")], 160, 160, 0.7)
+	for h in hits:
+		var a2: float = 1.0 - h.t / 0.3
+		if a2 <= 0.0:
+			continue
+		var tex2 := _prop("impact_burst")
+		var r2: float = (40.0 + 80.0 * h.t / 0.3) * (1.6 if h.big else 1.0)
+		if tex2 != null:
+			draw_set_transform(boff + h.p * k, h.rot, Vector2(k, k))
+			draw_texture_rect(tex2, Rect2(-r2, -r2, r2 * 2, r2 * 2), false, Color(1, 1, 1, a2))
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		else:
+			var star := PackedVector2Array()
+			for i in 16:
+				star.append(h.p + Vector2.from_angle(h.rot + i * TAU / 16.0) * (r2 if i % 2 == 0 else r2 * 0.45))
+			draw_colored_polygon(star, Color(1, 0.95, 0.8, 0.75 * a2))
 
 func _end_round() -> void:
 	shown_score = R.score.duplicate()
@@ -575,6 +739,7 @@ func _draw() -> void:
 		_draw_over()
 	else:
 		_draw_board()
+	_draw_shots()
 	_draw_fx()
 	if not cut.is_empty():
 		_draw_cut()
@@ -674,7 +839,22 @@ func _draw_board() -> void:
 			if u.dead:
 				continue
 			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0
-			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash)
+			var act: float = u.get("act", 0.0)
+			if act > 0.0:
+				var rc := _cell(u.side, u.pos)
+				var colA: Color = MINT if u.side == 0 else Color("#ff6b6b")
+				draw_set_transform(boff + (rc.get_center() + Vector2(0, 40)) * k, 0.0, Vector2(k, k * 0.4))
+				draw_arc(Vector2.ZERO, 50, 0, TAU, 32, Color(colA, act), 6.0)
+				draw_circle(Vector2.ZERO, 46, Color(colA, 0.18 * act))
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash, 1.0 + 0.12 * act)
+			if act > 0.3:
+				var rc2 := _cell(u.side, u.pos)
+				var nm: String = D.SPECIES[u.sp].common.to_upper()
+				var fw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
+				var tr := Rect2(rc2.get_center().x - fw / 2, rc2.position.y - 18, fw, 22)
+				_panel(tr, MINT if u.side == 0 else Color("#ff6b6b"), 0.9 * act, 8)
+				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
 			var r := _cell(u.side, u.pos)
 			if not B.is_flower(u.sp):
 				_bar(Rect2(r.position.x + 12, r.end.y - 16, r.size.x - 24, 9), float(u.hp) / maxf(u.max, 1), MINT if u.side == 0 else Color("#ff6b6b"))
@@ -721,7 +901,7 @@ func _draw_board() -> void:
 		var fs := _fit(banner.text, m.metal, int(70 * sc), VW - 40)
 		_t(Vector2(VW / 2, 616), banner.text, m.metal, fs, Color(banner.col, a), true)
 
-func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0) -> void:
+func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0, big := 1.0) -> void:
 	var r := _cell(s, p)
 	var t := _model(sp, sp2, stage)
 	if pop <= 0.0:
@@ -730,7 +910,7 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var bob := sin(t_phase * 2.2 + p.x * 1.3 + s) * 2.5
 	# the 192 px models stand in the lower middle of their canvas; giants fill theirs
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
-	var w: float = CELL * (1.25 if giant else 1.95) * grow
+	var w: float = CELL * (1.25 if giant else 1.95) * grow * big
 	var foot := Vector2(r.get_center().x, r.end.y - 8) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))
