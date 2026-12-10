@@ -560,8 +560,6 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			var np := _new_plant(card(id).species)
-			if s == underdog and not is_flower(np.sp):
-				np.stage = 1
 			if side[s].fertile.has(p):
 				side[s].fertile.erase(p)
 				np.stage = 1
@@ -569,6 +567,8 @@ func play(s: int, i: int, p: Vector2i) -> String:
 				side[s].graves.erase(p)
 				if np.sp == "moss":
 					np.stage = mini(np.stage + 1, 2)
+			if s == underdog and not is_flower(np.sp):
+				np.stage = maxi(int(np.stage), 1)
 			put(s, p, np)
 			what = "sow"
 		else:
