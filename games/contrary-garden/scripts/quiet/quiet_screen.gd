@@ -3673,6 +3673,9 @@ func _draw_act_menu(acts: Array) -> void:
 static var WATER_STYLE := "water"   # "water", "blood", "ichor"
 const WATER_COLS := {"water": [Color("#9ec9ff"), Color("#d6ecff")], "blood": [Color("#b0122a"), Color("#e0263f"), Color("#6e0a18")], "ichor": [Color("#2a0f3a"), Color("#6b2a8c"), Color("#120616")]}
 var fx: Array = []        # particles: {p, v, life, t, col, sz, kind, rot, vr, g}
+## Over the top (Nero 11:11: "MORE fragments, splatter and things"): every count is multiplied.
+static var JUICE_K := 1.8
+var props: Array = []     # the art desk's tools, shown in use for a moment: {tex, p, t, life, kind}
 var stains: Array = []    # wet patches on the soil: {p, r, col, t}
 var splats: Array = []    # sap on the screen glass: {p, r, col, t, blobs}
 var floaters: Array = []  # big rising text: {p, s, col, t, big}
@@ -3710,6 +3713,7 @@ func _shake_off() -> Vector2:
 	return Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 14.0
 
 func _emit(at: Vector2, n: int, kind: String, cols: Array, speed: float, up := 0.0, sz := 1.0, life := 1.0) -> void:
+	n = int(n * JUICE_K)
 	if m.reduce_motion:
 		n = int(ceil(n * 0.3))
 	for i in n:
@@ -3717,7 +3721,7 @@ func _emit(at: Vector2, n: int, kind: String, cols: Array, speed: float, up := 0
 		var v := Vector2.from_angle(a) * speed * randf_range(0.35, 1.0) * CELL / 96.0
 		v.y -= up * CELL / 96.0 * randf_range(0.6, 1.0)
 		fx.append({"p": at, "v": v, "life": life * randf_range(0.7, 1.2), "t": 0.0, "col": cols[i % cols.size()],
-			"sz": sz * randf_range(0.6, 1.3) * CELL / 96.0, "kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9),
+			"sz": sz * randf_range(0.6, 1.3) * CELL / 96.0, "kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9), "tex": _frag_tex() if kind == "chunk" else null,
 			"g": 900.0 if kind in ["chunk", "drop", "dirt", "petal"] else 0.0})
 
 func _float(at: Vector2, txt: String, col: Color, big := false) -> void:
@@ -3732,7 +3736,8 @@ func _splat(cols: Array, n: int) -> void:
 		var r := randf_range(26, 64)
 		for j in randi_range(6, 11):
 			blobs.append([Vector2.from_angle(randf() * TAU) * r * randf_range(0.2, 1.3), r * randf_range(0.12, 0.42), randf_range(0.0, 1.0)])
-		splats.append({"p": p, "r": r, "col": cols[i % cols.size()], "t": 0.0, "blobs": blobs})
+		var sc0: Color = cols[i % cols.size()]
+		splats.append({"p": p, "r": r, "col": sc0, "t": 0.0, "blobs": blobs, "tex": _splat_tex(sc0), "rot": randf_range(-0.6, 0.6)})
 	_qsfx("q_water", 0.2)
 
 func _juice(kind: String, q: Vector2i, x := {}) -> void:
@@ -3744,6 +3749,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 	var dirt := [Color("#5b3a29"), Color("#7b4e3b"), Color("#3e281c")]
 	match kind:
 		"sow":
+			_prop("tool_seed_pouch", mid + Vector2(CELL * 0.35, -CELL * 0.75), 0.6, "shake")
 			_emit(base, 18, "dirt", dirt, 260, 260, 1.0, 0.8)
 			_emit(base + Vector2(0, -CELL * 0.2), 8, "spark", [MINT, Color("#ffd36a")], 140, 120, 0.8, 0.7)
 			squish[q] = [0.0, 0.28]
@@ -3754,6 +3760,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 				_emit(base, 10, "drop", wc, 300, 260, 1.3, 1.0)
 				if randf() < 0.35:
 					_splat(wc, 1)
+			_prop("tool_watering_can", mid + Vector2(-CELL * 0.75, -CELL * 1.15), 0.8, "pour")
 			stains.append({"p": base, "r": CELL * (0.42 if WATER_STYLE != "water" else 0.32), "col": wc[0], "t": 0.0})
 			for i in 30:
 				fx.append({"p": mid + Vector2(-CELL * 0.55 + randf_range(-0.06, 0.06) * CELL, -CELL * 1.25), "v": Vector2(CELL * randf_range(1.6, 2.1), randf_range(-60, 40)), "life": 0.55,
@@ -3762,6 +3769,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 			squish[q] = [0.25, 0.18]
 			_qsfx("q_water")
 		"feed":
+			_prop("tool_compost_sack", mid + Vector2(CELL * 0.45, -CELL * 0.9), 0.7, "pour")
 			_emit(mid + Vector2(0, -CELL * 0.5), 14, "dirt", dirt, 120, -60, 0.9, 0.8)
 			_emit(mid, 12, "spark", [MINT, Color("#d7ff9e")], 180, 160, 0.9, 0.9)
 			squish[q] = [0.0, 0.22]
@@ -3775,6 +3783,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 			_qsfx("q_grow")
 		"lift":
 			var at: Vector2 = x.get("at", base)
+			_prop("tool_trowel", at + Vector2(CELL * 0.3, -CELL * 0.2), 0.55, "dig")
 			_emit(at, 26, "dirt", dirt, 380, 380, 1.1, 1.0)
 			_emit(at + Vector2(0, -CELL * 0.4), 18, "chunk", cols, 420, 420, 1.3, 1.3)
 			_emit(at + Vector2(0, -CELL * 0.4), 22, "drop", cols, 460, 300, 1.0, 1.0)
@@ -3806,8 +3815,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 				_float(mid + Vector2(0, -CELL * 0.7), "FUSED!", LILAC, true)
 			elif plus > 0:
 				_float(mid + Vector2(0, -CELL * 0.7), "+%d" % plus, Color("#ffd36a"), true)
-			if big or randf() < 0.55:
-				_splat(cols, 3 if big else randi_range(1, 2))
+			_splat(cols, 5 if big else randi_range(2, 3))
 			if not x.get("silent", false):
 				_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
 
@@ -3837,6 +3845,9 @@ func _juice_tick(dt: float) -> void:
 		f.p += f.v * dt
 		f.rot += f.vr * dt
 	fx = fx.filter(func(f): return f.t < f.life)
+	for pr in props:
+		pr.t += dt
+	props = props.filter(func(pr): return pr.t < pr.life)
 	for st in stains:
 		st.t += dt
 	stains = stains.filter(func(st): return st.t < 4.0)
@@ -3871,6 +3882,23 @@ func _draw_fx() -> void:
 		m.cv = keep
 	if flash > 0.0:
 		draw_rect(_plot_area(), Color(flash_col, flash * 0.45))
+	for pr in props:
+		var u: float = pr.t / pr.life
+		var pa := clampf(u / 0.12, 0.0, 1.0) * clampf((1.0 - u) / 0.2, 0.0, 1.0)
+		var ang := 0.0
+		var off := Vector2.ZERO
+		match pr.kind:
+			"pour":
+				ang = 0.75 * clampf(u / 0.3, 0.0, 1.0)
+			"shake":
+				ang = sin(pr.t * 40.0) * 0.25
+			"dig":
+				ang = -0.6 + 1.2 * clampf(u / 0.5, 0.0, 1.0)
+				off = Vector2(0, -sin(clampf(u / 0.5, 0.0, 1.0) * PI) * CELL * 0.3)
+		var ps := CELL * 0.85
+		draw_set_transform(pr.p + off, ang, Vector2.ONE)
+		draw_texture_rect(pr.tex, Rect2(Vector2(-ps, -ps) * 0.5, Vector2(ps, ps)), false, Color(1, 1, 1, pa))
+		draw_set_transform(Vector2.ZERO)
 	for st in stains:
 		var sa := clampf((4.0 - st.t) / 1.5, 0.0, 1.0) * clampf(st.t / 0.3, 0.0, 1.0)
 		var sr: float = st.r * (0.6 + 0.4 * clampf(st.t / 0.5, 0.0, 1.0))
@@ -3885,7 +3913,14 @@ func _draw_fx() -> void:
 		var s: float = f.sz
 		match f.kind:
 			"chunk":
-				# a torn leaf or stem fragment, tumbling
+				# a torn leaf, petal or stem fragment (art desk), tinted with the plant's colours, tumbling
+				var ftx: Texture2D = f.get("tex")
+				if ftx != null:
+					var fsz := 26.0 * s
+					draw_set_transform(f.p, f.rot, Vector2(1.0, 0.55 + 0.45 * absf(sin(f.rot * 1.7))))
+					draw_texture_rect(ftx, Rect2(Vector2(-fsz, -fsz) * 0.5, Vector2(fsz, fsz)), false, col.lightened(0.15))
+					draw_set_transform(Vector2.ZERO)
+					continue
 				var d := Vector2.from_angle(f.rot)
 				var o := d.orthogonal()
 				draw_colored_polygon(PackedVector2Array([f.p + d * 7 * s, f.p + o * 3 * s, f.p - d * 5 * s + o * 1.5 * s, f.p - o * 3.5 * s]), col)
@@ -3919,6 +3954,16 @@ func _draw_fx() -> void:
 ## Sap that hit the glass: a few round splats with runs that drip down, then fade.
 func _draw_splats() -> void:
 	for sp in splats:
+		var stx: Texture2D = sp.get("tex")
+		if stx != null:
+			var sa := clampf((2.6 - sp.t) / 0.8, 0.0, 1.0)
+			var pop := 1.0 - exp(-sp.t * 22.0) * cos(sp.t * 30.0) * 0.4
+			var sr: float = sp.r * 2.6 * pop
+			var slide := Vector2(0, minf(sp.t, 2.6) * 10.0)
+			draw_set_transform(sp.p + slide, sp.rot, Vector2.ONE)
+			draw_texture_rect(stx, Rect2(Vector2(-sr, -sr) * 0.5, Vector2(sr, sr)), false, Color(1, 1, 1, 0.92 * sa))
+			draw_set_transform(Vector2.ZERO)
+			continue
 		var a := clampf((2.6 - sp.t) / 0.8, 0.0, 1.0) * clampf(sp.t / 0.06, 0.0, 1.0)
 		var col: Color = sp.col
 		var grow := 1.0 - exp(-sp.t * 18.0)
@@ -4035,3 +4080,29 @@ func _sow_tick(dt: float) -> void:
 			_save()
 	else:
 		sow_q.clear()
+
+
+var _jt := {}
+func _jtex(n: String) -> Texture2D:
+	if not _jt.has(n):
+		var p := "res://assets/quiet/juice/%s.png" % n
+		_jt[n] = load(p) if ResourceLoader.exists(p) else null
+	return _jt[n]
+
+func _frag_tex() -> Texture2D:
+	return _jtex("frag_%s_%d" % [["leaf", "petal", "stem"][randi() % 3], randi_range(1, 8)])
+
+## Painted splat in the nearest family: red for reds and the blood water, ichor for dark violets,
+## green for everything else.
+func _splat_tex(c: Color) -> Texture2D:
+	var fam := "green"
+	if c.v < 0.3 or (c.h > 0.7 and c.h < 0.9 and c.s > 0.3 and c.v < 0.55):
+		fam = "ichor"
+	elif (c.h < 0.06 or c.h > 0.9) and c.s > 0.45:
+		fam = "red"
+	return _jtex("splat_%s_%d" % [fam, randi_range(1, 6)])
+
+func _prop(n: String, at: Vector2, life: float, kind: String) -> void:
+	var tx := _jtex(n)
+	if tx != null and not m.reduce_motion:
+		props.append({"tex": tx, "p": at, "t": 0.0, "life": life, "kind": kind})

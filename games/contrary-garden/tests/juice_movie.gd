@@ -43,22 +43,22 @@ func _process(_d: float) -> bool:
 		q._do_merge(Vector2i(1, 1), Vector2i(2, 1))
 	if f == 260:
 		q._do_fuse(Vector2i(1, 3), Vector2i(2, 3))
-	if f == 320 or f == 400:
+	if f == 320 or f == 470:
 		q.reveal = {}
 		q.reveal_q.clear()
 	if f == 340:
 		q._do_merge(Vector2i(3, 0), Vector2i(4, 0))
-	if f == 420:
+	if f == 480:
 		q.reveal = {}
 		q.reveal_q.clear()
 		q._tap(Vector2i(0, 4))
-	if f == 435:
+	if f == 495:
 		q._ring_act("lift")
-	if f == 445:
+	if f == 505:
 		q._ring_act("lift")
-	if f == 450:
+	if f == 510:
 		q.reveal = {}
 		q.reveal_q.clear()
-	if f == 500:
+	if f == 570:
 		quit()
 	return false
