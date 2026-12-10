@@ -1,8 +1,12 @@
 extends Control
-## The Seed Packet Rip: Contrary Garden's pull ceremony at the Merch Stand (Nero 9 Dec 09:53).
-## A packet slams down; light in the TRUE rarity colour leaks from the crimp from the first frame
-## (no fake-outs); swipe across it (or tap) to tear it; the haul bursts out, best last, and shouts.
-## 5★: pyro, and a God of Destruction leans in to approve (they are kind metal fans).
+## The Seed Packet Rip: Contrary Garden's pull ceremony at the Merch Stand (Nero 9 Dec 09:53,
+## reworked 10 Dec: "ten pulls feel weird: ten packs would feel much better"; cards use the
+## painterly plant art with a focus moment for 4★ and 5★, after Starchasers' deal-and-flip).
+## Every pull is a packet. Light in the TRUE rarity colour leaks from each packet's crimp from the
+## first frame (no fake-outs). Swipe across packets (or tap one, or Rip all) to tear them; each
+## becomes a face-down card that flips. A 4★ or 5★ card then takes the stage: it lifts to the
+## centre, tilts, the foil catches the light, it shouts; on a 5★ a God of Destruction leans in
+## (they are kind metal fans). Results stay as a grid: tap any card to look closer.
 ## Skip always works. Reduce motion and direct takes keep the kit's calm ceremony instead.
 ## Plugged into the kit through look.ceremony (jj_gacha_panel._ceremony).
 
@@ -16,6 +20,9 @@ const MINT := Color("#bfe3c8")
 const INK := Color("#1a1320")
 const BONE := Color("#efe3d3")
 const EMBER := Color("#ff9a3c")
+const GOLD := Color("#ffd36a")
+const CARD_ASP := 1.5
+static var FRAME := "ornate"   # "ornate" (riveted thorn-iron), "thin" (slim metal) or "full" (full-bleed)
 
 const SEED_SHOUTS := [
 	"I WAS BORN IN A PACKET. I WILL DIE IN BATTLE.",
@@ -34,137 +41,168 @@ const GOD_LINES := ["NICE PULL.", "\\m/  RESPECT.", "GOOD TASTE, LITTLE ONE.", "
 
 var panel
 var results: Array = []
-var order: Array = []        # display order: best last
-var best := "common"
-var col := Color.WHITE
 var multi := false
+var cards: Array = []        # {r, rank, col, slot: Rect2, state, t, flip, art, cover, line, done_focus}
+var best := "common"
+var col := Color.WHITE       # the best colour (backdrop tint)
 
-var phase := "drop"          # drop, ready, rip, burst, show, out
-var pt := 0.0                # time in phase
+var phase := "deal"          # deal, ready, show
 var age := 0.0
-var tear := 0.0              # swipe progress 0..1
-var _drag_from = null
-var _drag_max := 0.0
+var pt := 0.0
 var parts: Array = []
+var strips: Array = []
 var shake := 0.0
 var flash := 0.0
-var strip := {}              # the torn top strip in flight
-var pk_alpha := 1.0
-var pk_drop := 0.0           # extra y as the empty packet falls away
-var items: Array = []        # [{node, r, landed}]
-var spawned := 0
-var spawn_t := 0.0
+var flash_col := Color.WHITE
+var queue: Array = []        # card indexes waiting for their focus moment
+var focus := -1              # card index on stage
+var fk := 0.0                # 0..1 lift to the stage
+var ft := 0.0                # time on stage
+var f_back := false          # returning to the slot
+var tilt := 0.0
+var tilt_to := 0.0
 var god := 0.0
 var god_line := ""
-var line := ""
-var banner_r := {}
-var art_half := 0.0
+var _drag := false
+var _drag_pts: Array = []
+var _ripall := false
+var _ripall_t := 0.0
 var _ft: Font
 var _fa: Font
 var _crack: AudioStream
 var _ended := false
-var _pk_tex: Texture2D          # painted packet (art desk, CG-026); code-drawn when missing
-var _tear_f := 0.15             # tear line as a fraction of the packet height
+var _pk_tex: Texture2D
+var _tear_f := 0.106
 var _god_tex: Texture2D
 var _god_eyes: Texture2D
+var _tex_cache := {}
+var _stall: Texture2D
+var _sting: AudioStream
+var trail: Array = []        # the finger's glowing swipe trail: [pos, life]
+var moment := -1.0           # time into the 5★ full-screen moment, -1 when none
+var _slammed := false
+const MOMENT_LEN := 4.8
 
 
 func setup(p, res: Array, _taken := false) -> void:
 	panel = p
 	results = res
 	multi = res.size() > 1
-	order = res.duplicate()
+	var order := res.duplicate()
 	order.sort_custom(func(a, b): return RANK[a.rarity] < RANK[b.rarity])
 	best = order[-1].rarity
 	col = panel._rcol(best)
-	banner_r = order[-1]
 	_ft = panel.style.get("title_font") if panel.style.get("title_font") != null else ThemeDB.fallback_font
 	_fa = panel.style.get("accent_font") if panel.style.get("accent_font") != null else _ft
 	_crack = load("res://assets/audio/crack.wav") if ResourceLoader.exists("res://assets/audio/crack.wav") else null
-	var pk := "res://assets/merch/rip/seed_packet_ten.png" if multi else "res://assets/merch/rip/seed_packet.png"
-	if ResourceLoader.exists(pk):
-		_pk_tex = load(pk)
-		_tear_f = 0.14 if multi else 0.106
-	if ResourceLoader.exists("res://assets/merch/rip/god_peek.png"):
-		_god_tex = load("res://assets/merch/rip/god_peek.png")
-		_god_eyes = load("res://assets/merch/rip/god_peek_eyes.png") if ResourceLoader.exists("res://assets/merch/rip/god_peek_eyes.png") else null
+	_pk_tex = _tex("res://assets/merch/rip/seed_packet.png")
+	_god_tex = _tex("res://assets/merch/rip/god_peek.png")
+	_god_eyes = _tex("res://assets/merch/rip/god_peek_eyes.png")
+	_stall = _tex("res://assets/merch/stall_backdrop.jpg")
+	_sting = load("res://assets/audio/legend_moment.wav") if ResourceLoader.exists("res://assets/audio/legend_moment.wav") else null
+	for r in order:
+		var c := {"r": r, "rank": RANK[r.rarity], "col": panel._rcol(r.rarity), "state": "fly", "t": 0.0, "flip": 0.0, "line": _line_for(r), "done_focus": false}
+		var a := _art_for(r)
+		c["art"] = a[0]
+		c["cover"] = a[1]
+		cards.append(c)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var skip: Button = panel._button("Skip", _end, false, 14)
 	skip.size = Vector2(96, 40)
 	skip.name = "Skip"
 	add_child(skip)
-	_place_skip()
+	if multi:
+		var ra: Button = panel._button("Rip all", _rip_all, true, 16)
+		ra.size = Vector2(150, 52)
+		ra.name = "RipAll"
+		add_child(ra)
 	god_line = GOD_LINES[randi() % GOD_LINES.size()]
-	var b: Dictionary = order[-1]
-	var own: String = str(panel.gacha.item(b.id).get("shout", "")) if panel.gacha != null else ""
-	if own != "":
-		line = own
-	elif str(b.id).begins_with("seed_") or panel.gacha.item(b.id).has("seeds"):
-		line = SEED_SHOUTS[randi() % SEED_SHOUTS.size()]
-	elif b.rarity == "legend":
-		line = "\"%s\"" % panel.look.get("lines", {}).get("legend", "I didn't hoard it. It hoarded me.")
-	else:
-		line = GRIMGOR.get(b.rarity, GRIMGOR.common)
 	panel._play("toss")
 
 
-func _place_skip() -> void:
-	var s = get_node_or_null("Skip")
-	if s != null:
-		s.position = Vector2(size.x - 110, 14)
+func _tex(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	return _tex_cache[path]
+
+
+## The card art: a featured full painting, else the species' painterly v3 card, else the item's own
+## small art on a rarity backdrop. Returns [texture, cover?].
+func _art_for(r: Dictionary) -> Array:
+	var it: Dictionary = panel.gacha.item(r.id) if panel.gacha != null else {}
+	var path := str(it.get("art", ""))
+	if path.contains("/banners/") or path.ends_with("_full.jpg"):
+		return [_tex(path), true]
+	var sp := str(it.get("seeds", it.get("species", "")))
+	if sp == "" and str(r.id).begins_with("seed_"):
+		sp = str(r.id).substr(5)
+	var cp := "res://assets/merch/cards/%s.jpg" % sp
+	if sp != "" and ResourceLoader.exists(cp):
+		return [_tex(cp), true]
+	return [panel._item_art(r.id), false]
+
+
+func _line_for(r: Dictionary) -> String:
+	var it: Dictionary = panel.gacha.item(r.id) if panel.gacha != null else {}
+	var own := str(it.get("shout", ""))
+	if own != "":
+		return own
+	if str(r.id).begins_with("seed_") or it.has("seeds"):
+		return SEED_SHOUTS[randi() % SEED_SHOUTS.size()]
+	if r.rarity == "legend":
+		return "\"%s\"" % panel.look.get("lines", {}).get("legend", "I didn't hoard it. It hoarded me.")
+	return GRIMGOR.get(r.rarity, GRIMGOR.common)
+
+
+func _short(n: String) -> String:
+	var i := n.find("packet: ")
+	if i >= 0:
+		return n.substr(i + 8)
+	return n.replace("Pennant: ", "")
 
 
 # --- layout ---------------------------------------------------------------
 
-func _pk_size() -> Vector2:
-	var w: float = minf(size.x * 0.52, size.y * 0.42)
-	if multi:
-		w *= 1.08
-	var asp := 1.4
-	if _pk_tex != null:
-		asp = _pk_tex.get_size().y / _pk_tex.get_size().x
-		w = minf(w, size.y * 0.56 / asp)
-	return Vector2(w, w * asp)
+func _grid_card() -> Vector2:
+	var w := minf((size.x - 48.0 - 4 * 12.0) / 5.0, (size.y * 0.62 - 22.0) / 2.0 / CARD_ASP)
+	return Vector2(w, w * CARD_ASP)
 
 
-func _pk_rect() -> Rect2:
-	var s := _pk_size()
-	var c := Vector2(size.x * 0.5, size.y * 0.52)
-	var y := c.y - s.y * 0.5
-	if phase == "drop":
-		var k := clampf(pt / 0.42, 0.0, 1.0)
-		y = lerpf(-s.y - 40.0, y, k * k)
-	return Rect2(Vector2(c.x - s.x * 0.5, y + pk_drop), s)
+func _stage_rect() -> Rect2:
+	var h := minf(size.y * 0.6, size.x * 0.74 * CARD_ASP)
+	var w := h / CARD_ASP
+	return Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y * 0.47 - h * 0.5), Vector2(w, h))
 
 
-func _tear_y(r: Rect2) -> float:
-	return r.position.y + r.size.y * _tear_f
-
-
-func _mouth() -> Vector2:
-	var r := Rect2(Vector2(size.x * 0.5 - _pk_size().x * 0.5, size.y * 0.52 - _pk_size().y * 0.5), _pk_size())
-	return Vector2(r.get_center().x, _tear_y(r))
-
-
-func _focus() -> Vector2:
-	return Vector2(size.x * 0.5, size.y * (0.40 if multi else 0.38))
-
-
-func _card_size() -> Vector2:
-	return Vector2(110, 165) if multi else Vector2(200, 300)
-
-
-func _slot(i: int, n: int) -> Vector2:
-	var cs := _card_size()
+func _slot(i: int) -> Rect2:
 	if not multi:
-		return _focus() - cs * 0.5
-	var cols := mini(n, 5)
-	var rows := int(ceil(n / 5.0))
-	var gap := Vector2(14, 22)
-	var w := cols * cs.x + (cols - 1) * gap.x
-	var h := rows * cs.y + (rows - 1) * gap.y
-	var o := _focus() - Vector2(w, h) * 0.5
-	return o + Vector2((i % 5) * (cs.x + gap.x), int(i / 5) * (cs.y + gap.y))
+		return _stage_rect()
+	var cs := _grid_card()
+	var gap := Vector2(12, 22)
+	var w := 5 * cs.x + 4 * gap.x
+	var h := 2 * cs.y + gap.y
+	var o := Vector2(size.x * 0.5 - w * 0.5, size.y * 0.47 - h * 0.5)
+	return Rect2(o + Vector2((i % 5) * (cs.x + gap.x), int(i / 5) * (cs.y + gap.y)), cs)
+
+
+func _place_buttons() -> void:
+	var s = get_node_or_null("Skip")
+	if s != null:
+		s.position = Vector2(size.x - 110, 14)
+	var ra = get_node_or_null("RipAll")
+	if ra != null:
+		ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, _slot(9).end.y + 70.0)
+		ra.visible = phase == "ready" and focus < 0 and _sealed() > 1
+
+
+func _sealed() -> int:
+	var n := 0
+	for c in cards:
+		if c.state in ["fly", "sealed"]:
+			n += 1
+	return n
 
 
 # --- flow -----------------------------------------------------------------
@@ -172,147 +210,200 @@ func _slot(i: int, n: int) -> Vector2:
 func _process(dt: float) -> void:
 	age += dt
 	pt += dt
-	_place_skip()
-	match phase:
-		"drop":
-			if pt >= 0.42:
-				_land()
-		"ready":
-			# the light leaks harder the rarer the packet (honest from the first frame)
-			if randf() < dt * (4.0 + 7.0 * RANK[best]):
-				var r := _pk_rect()
-				_spark(Vector2(randf_range(r.position.x + 20, r.end.x - 20), _tear_y(r)), Vector2(randf_range(-60, 60), randf_range(-160, -60)), col, 0.7)
-		"rip":
-			pk_alpha = 1.0
-			if pt >= 0.55:
-				phase = "burst"
-				pt = 0.0
-				spawn_t = 0.0
-		"burst":
-			pk_drop += dt * 900.0 * clampf(pt, 0.0, 1.0)
-			pk_alpha = maxf(0.0, pk_alpha - dt * 2.2)
-			spawn_t -= dt
-			if spawned < order.size() and spawn_t <= 0.0:
-				_spawn(spawned)
-				spawned += 1
-				var last := spawned == order.size() - 1
-				spawn_t = 0.14 if multi else 0.0
-				if last and multi and RANK[best] >= 1:
-					spawn_t = 0.6   # the best one waits a beat
-			if spawned >= order.size() and pt > 0.5 and spawn_t <= -0.45:
-				phase = "show"
-				pt = 0.0
-				if RANK[best] >= 2:
-					panel._play("legend")
-		"show":
-			god = minf(1.0, god + dt * (1.4 if RANK[best] >= 2 else 0.0))
-			if RANK[best] >= 2 and randf() < dt * 40.0:
-				_pyro()
+	_place_buttons()
+	for i in cards.size():
+		var c: Dictionary = cards[i]
+		c.t += dt
+		match c.state:
+			"fly":
+				if c.t >= 0.35 + i * (0.06 if multi else 0.0):
+					c.state = "sealed"
+					c.t = 0.0
+					shake = maxf(shake, 0.08)
+					_dust(_slot(i))
+			"sealed":
+				if randf() < dt * (2.0 + 4.0 * c.rank):
+					var r := _slot(i)
+					_spark(Vector2(randf_range(r.position.x + 8, r.end.x - 8), r.position.y + r.size.y * 0.12), Vector2(randf_range(-30, 30), randf_range(-110, -40)), c.col, 0.6)
+			"ripped":
+				# the empty packet falls away and a face-down card waits, then flips
+				if c.t >= 0.28:
+					c.state = "flip"
+					c.t = 0.0
+			"flip":
+				c.flip = minf(1.0, c.t / 0.38)
+				if c.flip >= 1.0:
+					c.state = "open"
+					c.t = 0.0
+					_landed(i)
+	if phase == "deal" and cards.all(func(c): return c.state != "fly"):
+		phase = "ready"
+		pt = 0.0
+	if _ripall and focus < 0:
+		_ripall_t -= dt
+		if _ripall_t <= 0.0:
+			var nxt := _next_sealed()
+			if nxt < 0:
+				_ripall = false
+			else:
+				_rip(nxt)
+				_ripall_t = 0.16 if nxt < cards.size() - 1 else 0.0
+				if nxt == cards.size() - 2 and cards[-1].rank >= 1:
+					_ripall_t = 0.55   # the best one waits a beat
+	var tk: Array = []
+	for q in trail:
+		q[1] -= dt
+		if q[1] > 0.0:
+			tk.append(q)
+	trail = tk
+	if moment >= 0.0:
+		moment += dt
+		if moment >= 0.72 and not _slammed:
+			_slammed = true
+			shake = 0.3
+			flash = 0.5
+			flash_col = GOLD
+		if randf() < dt * 60.0:
+			_add("flame", Vector2(randf() * size.x, size.y + 10), Vector2(randf_range(-30, 30), randf_range(-420, -220)), EMBER.lerp(GOLD, randf()), randf_range(1.0, 1.8), randf_range(3, 7))
+		if moment >= MOMENT_LEN:
+			moment = -1.0
+		shake = maxf(0.0, shake - dt)
+		flash = maxf(0.0, flash - dt * 2.4)
+		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 12.0 * shake if shake > 0.0 else Vector2.ZERO
+		_tick_parts(dt)
+		queue_redraw()
+		return
+	# the stage
+	if focus < 0 and not queue.is_empty():
+		_start_focus(queue.pop_front())
+	if focus >= 0:
+		ft += dt
+		fk = maxf(0.0, fk - dt / 0.35) if f_back else minf(1.0, fk + dt / 0.45)
+		tilt = lerpf(tilt, tilt_to, minf(1.0, dt * 6.0))
+		if not f_back:
+			tilt_to = sin(age * 0.9) * 0.6 if not _drag else tilt_to
+		var fc: Dictionary = cards[focus]
+		if fc.rank >= 2:
+			god = minf(1.0, god + dt * 1.3)
+			if randf() < dt * 30.0 and not f_back:
+				_pyro(fc.col)
+		if f_back and fk <= 0.0:
+			focus = -1
+			god = 0.0
+	if phase == "ready" and _sealed() == 0 and focus < 0 and queue.is_empty() and cards.all(func(c): return c.state == "open"):
+		phase = "show"
+		pt = 0.0
 	shake = maxf(0.0, shake - dt)
-	flash = maxf(0.0, flash - dt * 2.2)
-	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 14.0 * shake if shake > 0.0 else Vector2.ZERO
-	if not strip.is_empty():
-		strip.v.y += 1400.0 * dt
-		strip.p += strip.v * dt
-		strip.rot += strip.rs * dt
-		if strip.p.y > size.y + 400:
-			strip = {}
+	flash = maxf(0.0, flash - dt * 2.4)
+	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 12.0 * shake if shake > 0.0 else Vector2.ZERO
+	var keep: Array = []
+	for s in strips:
+		s.v.y += 1500.0 * dt
+		s.p += s.v * dt
+		s.rot += s.rs * dt
+		if s.p.y < size.y + 300:
+			keep.append(s)
+	strips = keep
 	_tick_parts(dt)
 	queue_redraw()
 
 
-func _land() -> void:
-	phase = "ready"
-	pt = 0.0
-	shake = 0.3
-	flash = 0.25
-	var r := _pk_rect()
-	for i in 14:
-		var p := Vector2(randf_range(r.position.x - 20, r.end.x + 20), r.end.y)
-		parts.append({"k": "dust", "p": p, "v": Vector2(randf_range(-160, 160), randf_range(-90, -20)), "life": 0.7, "max": 0.7, "c": Color(BONE, 0.35), "s": randf_range(10, 22), "rot": 0.0, "rs": 0.0})
+func _next_sealed() -> int:
+	for i in cards.size():
+		if cards[i].state == "sealed":
+			return i
+	return -1
 
 
-func _rip() -> void:
+func _rip_all() -> void:
 	if phase != "ready":
 		return
-	phase = "rip"
-	pt = 0.0
-	var r := _pk_rect()
-	var dir := 1.0 if tear >= 0.0 else -1.0
-	strip = {"p": Vector2(r.position.x, r.position.y), "w": r.size.x, "h": _tear_y(r) - r.position.y, "v": Vector2(dir * 520.0, -820.0), "rot": 0.0, "rs": dir * 7.0}
-	tear = 1.0
-	shake = 0.25 + 0.12 * RANK[best]
-	flash = 1.0
+	_ripall = true
+	_ripall_t = 0.0
+
+
+func _rip(i: int) -> void:
+	var c: Dictionary = cards[i]
+	if c.state != "sealed":
+		return
+	c.state = "ripped"
+	c.t = 0.0
+	var r := _slot(i)
+	var ty := r.position.y + r.size.y * _pk_h(r) * _tear_f
+	var dir := 1.0 if randf() < 0.5 else -1.0
+	strips.append({"p": r.position, "w": r.size.x, "h": r.size.y * _pk_h(r) * _tear_f, "v": Vector2(dir * 380.0, -700.0), "rot": 0.0, "rs": dir * 7.0})
+	shake = maxf(shake, (0.1 if multi else 0.25) + 0.06 * c.rank)
+	flash = maxf(flash, 0.35 + 0.2 * c.rank if multi else 1.0)
+	flash_col = c.col
 	if _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
+		a.volume_db = -4.0 if multi else 0.0
 		add_child(a)
 		a.play()
 		a.finished.connect(a.queue_free)
-	panel._play(best)
-	var m := Vector2(r.get_center().x, _tear_y(r))
-	var n: int = 30 + 26 * RANK[best]
-	for i in n:
+	panel._play(c.r.rarity)
+	var m := Vector2(r.get_center().x, ty)
+	var k := r.size.x / 300.0
+	for j in int((18 + 18 * c.rank) * (0.6 if multi else 1.6)):
 		var ang := randf_range(-PI * 0.95, -PI * 0.05)
-		var sp := randf_range(240, 760)
-		var v := Vector2(cos(ang), sin(ang)) * sp
-		match best:
-			"common":
-				_add("leaf", m, v, MINT.lerp(Color("#7fc08f"), randf()), 1.4, randf_range(8, 14))
-			"rare":
-				_add("petal", m, v * 0.7, LAV.lerp(BONE, randf() * 0.4), 1.8, randf_range(9, 15))
-			"epic":
-				_add("spark", m, v * 1.2, col.lerp(LAV, randf()), 0.9, 3)
-			_:
-				_add("spark", m, v * 1.25, EMBER.lerp(Color("#ffe08a"), randf()), 1.1, 3)
-	if RANK[best] >= 2:
-		for i in 5:
-			_bolt(m + Vector2(randf_range(-60, 60), 0), m + Vector2(randf_range(-size.x * 0.4, size.x * 0.4), randf_range(-size.y * 0.45, -size.y * 0.2)))
+		var v := Vector2(cos(ang), sin(ang)) * randf_range(200, 640) * clampf(k * 2.0, 0.6, 1.3)
+		match c.r.rarity:
+			"common": _add("leaf", m, v, MINT.lerp(Color("#7fc08f"), randf()), 1.2, randf_range(6, 12))
+			"rare": _add("petal", m, v * 0.7, LAV.lerp(BONE, randf() * 0.4), 1.6, randf_range(7, 13))
+			_: _add("spark", m, v * 1.2, c.col.lerp(GOLD, randf()), 1.0, 3)
+	if c.rank >= 2:
+		for j in 4:
+			_bolt(m, m + Vector2(randf_range(-size.x * 0.4, size.x * 0.4), randf_range(-size.y * 0.4, -size.y * 0.15)), c.col)
 
 
-func _spawn(i: int) -> void:
-	var r: Dictionary = order[i]
-	var cs := _card_size()
-	var node: Control
-	var art: Texture2D = panel._item_art(r.id)
-	if not multi and art != null:
-		var tr := TextureRect.new()
-		tr.texture = art
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		cs = Vector2(1, 1) * minf(size.x * 0.62, size.y * 0.36)
-		art_half = cs.y * 0.5   # the seedling model is drawn small on its canvas
-		tr.size = cs
-		node = tr
-	else:
-		node = panel._card(r.rarity, r.name, true, cs, r.id)
-	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	node.pivot_offset = cs * 0.5
-	var to := _slot(i, order.size()) if multi or node is not TextureRect else _focus() - cs * 0.5
-	node.position = _mouth() - cs * 0.5
-	node.scale = Vector2(0.15, 0.15)
-	node.rotation = randf_range(-0.6, 0.6)
-	add_child(node)
-	move_child(node, 0)   # under Skip
-	var tw := create_tween().set_parallel()
-	var dur := 0.42 if multi else 0.6
-	tw.tween_property(node, "position", to, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(node, "scale", Vector2.ONE * (1.12 if i == order.size() - 1 and multi else 1.0), dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(node, "rotation", 0.0, dur)
-	items.append({"node": node, "r": r})
-	var c: Color = panel._rcol(r.rarity)
-	var land := to + cs * 0.5
-	get_tree().create_timer(dur * 0.8).timeout.connect(func():
-		if not is_inside_tree():
-			return
-		for k in 10 + 8 * RANK[r.rarity]:
-			var a := randf() * TAU
-			_add("spark", land, Vector2(cos(a), sin(a)) * randf_range(120, 380), c, 0.5, 2)
-		if i == order.size() - 1:
-			flash = 0.45 + 0.15 * RANK[best]
-			shake = maxf(shake, 0.1 + 0.08 * RANK[best])
-		elif RANK[r.rarity] >= 1:
-			panel._play(r.rarity))
+func _landed(i: int) -> void:
+	var c: Dictionary = cards[i]
+	var r := _slot(i)
+	for k in 8 + 8 * c.rank:
+		var a := randf() * TAU
+		_add("spark", r.get_center(), Vector2(cos(a), sin(a)) * randf_range(120, 360), c.col, 0.5, 2)
+	if not multi or c.rank >= 1:
+		queue.append(i)
+
+
+func _start_focus(i: int) -> void:
+	focus = i
+	fk = 0.0
+	ft = 0.0
+	f_back = false
+	god = 0.0
+	var c: Dictionary = cards[i]
+	if c.rank >= 2:
+		# the full-screen moment comes first: art, name, rarity, the shout, its song
+		moment = 0.0
+		_slammed = false
+		parts.clear()
+		if _sting != null:
+			var ap := AudioStreamPlayer.new()
+			ap.stream = _sting
+			add_child(ap)
+			ap.play()
+			ap.finished.connect(ap.queue_free)
+		else:
+			panel._play("legend")
+		return
+	if c.rank >= 1:
+		panel._play(c.r.rarity)
+		flash = 0.6
+		flash_col = c.col
+		shake = 0.15 + 0.1 * c.rank
+
+
+func _leave_focus() -> void:
+	if focus < 0:
+		return
+	if not multi:
+		# a single pull ends here
+		_end()
+		return
+	cards[focus].done_focus = true
+	f_back = true
 
 
 func _end() -> void:
@@ -325,32 +416,47 @@ func _end() -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	var press: bool = e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT
-	if phase == "ready":
-		if press and e.pressed:
-			_drag_from = e.position
-			_drag_max = 0.0
-		elif press and not e.pressed and _drag_from != null:
-			_drag_from = null
-			_rip()   # a tap rips too; a short swipe finishes itself
-		elif e is InputEventMouseMotion and _drag_from != null:
-			var dx: float = e.position.x - _drag_from.x
-			_drag_max = maxf(_drag_max, absf(dx))
-			tear = clampf(dx / _pk_size().x, -1.0, 1.0)
-			if absf(tear) >= 0.6:
-				_drag_from = null
-				_rip()
+	if moment >= 0.0:
+		if press and e.pressed and moment > 0.5:
+			moment = -1.0
 		accept_event()
-	elif press and e.pressed:
-		if phase == "burst":
-			# hurry: everything lands now
-			while spawned < order.size():
-				_spawn(spawned)
-				spawned += 1
-			spawn_t = -1.0
-			pt = maxf(pt, 0.5)
-		elif phase == "show" and pt > 0.4:
+		return
+	if focus >= 0:
+		if press and e.pressed:
+			_drag = true
+		elif press and not e.pressed:
+			_drag = false
+			if ft > 0.5 and not f_back:
+				_leave_focus()
+		elif e is InputEventMouseMotion and _drag:
+			tilt_to = clampf((e.position.x - size.x * 0.5) / (size.x * 0.4), -1.0, 1.0)
+		accept_event()
+		return
+	if phase == "ready" or phase == "deal":
+		if press and e.pressed:
+			_drag = true
+			_hit_rip(e.position)
+		elif press and not e.pressed:
+			_drag = false
+		elif e is InputEventMouseMotion and _drag:
+			_hit_rip(e.position)
+			trail.append([e.position, 0.35])
+		accept_event()
+	elif phase == "show" and press and e.pressed:
+		for i in cards.size():
+			if _slot(i).has_point(e.position):
+				queue.append(i)
+				accept_event()
+				return
+		if pt > 0.4:
 			_end()
 		accept_event()
+
+
+func _hit_rip(p: Vector2) -> void:
+	for i in cards.size():
+		if cards[i].state == "sealed" and _slot(i).grow(6).has_point(p):
+			_rip(i)
 
 
 # --- particles ------------------------------------------------------------
@@ -363,7 +469,13 @@ func _spark(p: Vector2, v: Vector2, c: Color, life: float) -> void:
 	_add("spark", p, v, c, life, 2)
 
 
-func _bolt(a: Vector2, b: Vector2) -> void:
+func _dust(r: Rect2) -> void:
+	for i in 4 if multi else 12:
+		var p := Vector2(randf_range(r.position.x, r.end.x), r.end.y)
+		parts.append({"k": "dust", "p": p, "v": Vector2(randf_range(-120, 120), randf_range(-70, -20)), "life": 0.6, "max": 0.6, "c": Color(BONE, 0.3), "s": randf_range(6, 14), "rot": 0.0, "rs": 0.0})
+
+
+func _bolt(a: Vector2, b: Vector2, c: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 9:
 		var t := i / 8.0
@@ -371,14 +483,13 @@ func _bolt(a: Vector2, b: Vector2) -> void:
 		if i > 0 and i < 8:
 			q += Vector2(randf_range(-26, 26), randf_range(-16, 16))
 		pts.append(q)
-	parts.append({"k": "bolt", "pts": pts, "p": a, "v": Vector2.ZERO, "life": 0.35, "max": 0.35, "c": col.lerp(BONE, 0.4), "s": 4, "rot": 0.0, "rs": 0.0})
+	parts.append({"k": "bolt", "pts": pts, "p": a, "v": Vector2.ZERO, "life": 0.35, "max": 0.35, "c": c.lerp(BONE, 0.4), "s": 4, "rot": 0.0, "rs": 0.0})
 
 
-func _pyro() -> void:
+func _pyro(c: Color) -> void:
 	for side in [0.06, 0.94]:
 		var p := Vector2(size.x * side + randf_range(-30, 30), size.y + 10)
-		var c := EMBER.lerp(Color("#ffe08a"), randf()) if best == "legend" else col.lerp(EMBER, randf() * 0.6)
-		_add("flame", p, Vector2(randf_range(-40, 40), randf_range(-900, -560)), c, randf_range(0.6, 1.0), randf_range(14, 26))
+		_add("flame", p, Vector2(randf_range(-40, 40), randf_range(-900, -560)), EMBER.lerp(GOLD, randf()) if best == "legend" else c.lerp(EMBER, randf() * 0.6), randf_range(0.6, 1.0), randf_range(14, 26))
 
 
 func _tick_parts(dt: float) -> void:
@@ -405,137 +516,483 @@ func _tick_parts(dt: float) -> void:
 
 func _draw() -> void:
 	var dim := clampf(age / 0.3, 0.0, 1.0)
-	draw_rect(Rect2(-position, size), Color(INK, 0.96 * dim))
-	var lit := phase in ["rip", "burst", "show"]
-	if lit:
-		_draw_rays(_focus() if phase != "rip" else _mouth(), 1.0)
-	if phase == "rip" or (phase == "burst" and pk_alpha > 0.0):
-		_draw_column()
-	if phase == "show" or (phase == "burst" and RANK[best] >= 2):
-		_draw_god()
-	if pk_alpha > 0.0:
-		_draw_packet(_pk_rect(), pk_alpha)
-	if not strip.is_empty():
-		_draw_strip()
+	var full := Rect2(-position, size)
+	draw_rect(full, Color(INK, dim))
+	if _stall != null:
+		var bs := _stall.get_size()
+		var kk := maxf(size.x / bs.x, size.y / bs.y) * 1.04
+		draw_texture_rect(_stall, Rect2((size - bs * kk) * 0.5 + Vector2(sin(age * 0.2) * 6.0, 0), bs * kk), false, Color(0.55, 0.5, 0.6, 0.5 * dim))
+		draw_polygon(PackedVector2Array([full.position, Vector2(full.end.x, full.position.y), full.end, Vector2(full.position.x, full.end.y)]),
+			PackedColorArray([Color(INK, 0.55), Color(INK, 0.55), Color(INK, 0.9), Color(INK, 0.9)]))
+	# a soft spotlight from above, tinted by the best pull (honest: it's the best one's colour)
+	for i in 6:
+		draw_circle(Vector2(size.x * 0.5, size.y * 0.42), size.x * (0.9 - i * 0.12), Color(col.darkened(0.5), 0.035 * dim))
+	_draw_rays(Vector2(size.x * 0.5, size.y * 0.45), 0.5 if phase != "deal" else 0.2, col)
+	for i in cards.size():
+		if i == focus:
+			continue
+		_draw_slot(i)
+	for s in strips:
+		_draw_strip(s)
+	if focus >= 0:
+		_draw_stage()
+	_draw_trail()
 	_draw_parts()
 	_draw_texts()
+	if moment >= 0.0 and focus >= 0:
+		_draw_moment(cards[focus])
+		_draw_parts()
 	if flash > 0.0:
-		draw_rect(Rect2(-position, size), Color(col.lerp(Color.WHITE, 0.5), 0.55 * flash))
+		draw_rect(full, Color(flash_col.lerp(Color.WHITE, 0.5), 0.5 * flash))
 
 
-func _draw_rays(c: Vector2, k: float) -> void:
+func _draw_trail() -> void:
+	for i in range(1, trail.size()):
+		var a: Array = trail[i - 1]
+		var b: Array = trail[i]
+		var k: float = b[1] / 0.35
+		draw_line(a[0], b[0], Color(col.lerp(Color.WHITE, 0.6), 0.25 * k), 26.0 * k)
+		draw_line(a[0], b[0], Color(1, 1, 1, 0.85 * k), 7.0 * k)
+	if not trail.is_empty():
+		draw_circle(trail[-1][0], 14.0, Color(1, 1, 1, 0.35))
+
+
+## The 5★ moment (Nero 10:33: "a full-screen moment with the card name, the rarity, and a shout
+## song"): a slash of light, the painting fills the screen and drifts, letterbox bars, the name
+## slams in gold, the stars pop with the rarity, then the shout types itself out over the song.
+func _draw_moment(c: Dictionary) -> void:
+	var u := moment
+	var full := Rect2(-position, size)
+	var W := size.x
+	var H := size.y
+	draw_rect(full, Color(0, 0, 0, 1))
+	var tex: Texture2D = c.art
+	var ia := clampf((u - 0.22) / 0.3, 0.0, 1.0)
+	if tex != null and ia > 0.0:
+		var ts := tex.get_size()
+		var z := 1.16 - 0.1 * clampf(u / MOMENT_LEN, 0.0, 1.0)
+		var asp := W / H
+		var reg := Rect2(Vector2.ZERO, ts)
+		if ts.x / ts.y > asp:
+			reg.size.x = ts.y * asp
+		else:
+			reg.size.y = ts.x / asp
+		reg.size /= z
+		reg.position = (ts - reg.size) * Vector2(0.5, 0.35) + Vector2(0, ts.y * 0.04 * clampf(u / MOMENT_LEN, 0.0, 1.0))
+		reg.position = reg.position.clamp(Vector2.ZERO, ts - reg.size)
+		draw_texture_rect_region(tex, full, reg, Color(1, 1, 1, ia))
+	# grade: dark at the bottom for the type, a warm wash from the top
+	draw_polygon(PackedVector2Array([Vector2(0, H * 0.45), Vector2(W, H * 0.45), Vector2(W, H), Vector2(0, H)]),
+		PackedColorArray([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.0), Color(INK, 0.95), Color(INK, 0.95)]))
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, H * 0.3), Vector2(0, H * 0.3)]),
+		PackedColorArray([Color(EMBER, 0.25), Color(GOLD, 0.2), Color(EMBER, 0.0), Color(EMBER, 0.0)]))
+	# light streaks
+	for i in 6:
+		var k := fmod(u * 0.35 + i * 0.17, 1.0)
+		var x := lerpf(-W * 0.5, W * 1.2, k)
+		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 18, 0), Vector2(x + 18 - H * 0.5, H), Vector2(x - H * 0.5, H)]), Color(GOLD, 0.05))
+	# the slash that opens it
+	if u < 0.45:
+		var k2 := clampf(u / 0.3, 0.0, 1.0)
+		var w2 := lerpf(4.0, 160.0, k2)
+		var al := 1.0 - clampf((u - 0.2) / 0.25, 0.0, 1.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(-W * 0.2, H * 0.7 + w2), Vector2(-W * 0.2, H * 0.7 - w2), Vector2(W * 1.2, H * 0.3 - w2), Vector2(W * 1.2, H * 0.3 + w2)]), Color(1, 0.95, 0.85, al))
+	# letterbox
+	var lb := H * 0.075 * clampf(u / 0.4, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, W, lb), Color.BLACK)
+	draw_rect(Rect2(0, H - lb, W, lb), Color.BLACK)
+	draw_line(Vector2(0, lb), Vector2(W, lb), Color(GOLD, 0.6), 2.0)
+	draw_line(Vector2(0, H - lb), Vector2(W, H - lb), Color(GOLD, 0.6), 2.0)
+	# the name slams in
+	var nm := _short(str(c.r.name)).to_upper()
+	var subt := ""
+	var pi := nm.find(" (")
+	if pi > 0:
+		subt = nm.substr(pi + 2).trim_suffix(")")
+		nm = nm.substr(0, pi)
+	if u >= 0.7:
+		var k3 := clampf((u - 0.7) / 0.18, 0.0, 1.0)
+		var sc := lerpf(2.2, 1.0, 1.0 - pow(1.0 - k3, 3.0))
+		var fs := _fit(nm, _ft, 84, W - 70.0)
+		var ny := H * 0.67
+		draw_set_transform(Vector2(W * 0.5, ny), 0.0, Vector2(sc, sc))
+		for g in 3:
+			draw_string_outline(_ft, Vector2(-W * 0.5, 0), nm, HORIZONTAL_ALIGNMENT_CENTER, W, fs, 18 - g * 5, Color(EMBER, 0.12 * k3))
+		draw_string_outline(_ft, Vector2(-W * 0.5, 0), nm, HORIZONTAL_ALIGNMENT_CENTER, W, fs, 10, Color(INK, k3))
+		draw_string(_ft, Vector2(-W * 0.5, 0), nm, HORIZONTAL_ALIGNMENT_CENTER, W, fs, Color(GOLD.lerp(Color.WHITE, 0.25 * (1.0 - k3)), k3))
+		draw_set_transform(Vector2.ZERO)
+		if subt != "":
+			var sa := clampf((u - 0.95) * 5.0, 0.0, 1.0)
+			draw_string_outline(_fa, Vector2(0, ny - fs - 6), subt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, 6, Color(INK, sa))
+			draw_string(_fa, Vector2(0, ny - fs - 6), subt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color(BONE, sa))
+		# rarity: stars pop, then the word
+		var st: int = STARS[c.r.rarity]
+		for j in st:
+			var pop := clampf((u - 1.05 - j * 0.09) * 7.0, 0.0, 1.0)
+			if pop <= 0.0:
+				continue
+			var p := Vector2(W * 0.5 + (j - (st - 1) * 0.5) * 54.0, ny + 52.0)
+			_star(p, 24.0 * (1.0 + 0.5 * (1.0 - pop)), Color(INK, pop), 1.3)
+			_star(p, 24.0 * (1.0 + 0.5 * (1.0 - pop)), Color(GOLD, pop), 1.0)
+		var ra := clampf((u - 1.6) * 4.0, 0.0, 1.0)
+		if ra > 0.0:
+			var word := "%d-STAR %s" % [st, "LEGEND" if c.r.rarity == "legend" else "EPIC"]
+			var sp := "  ".join(word.split(""))
+			draw_string(_fa, Vector2(0, ny + 102.0), sp, HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color(BONE, ra))
+	# the shout types itself out
+	if u >= 1.9:
+		var line: String = c.line
+		var nch := clampi(int((u - 1.9) * 34.0), 0, line.length())
+		var shown := line.substr(0, nch)
+		var jit := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (2.0 if nch < line.length() else 0.6)
+		var fs2 := 30
+		var lw := W - 90.0
+		draw_multiline_string_outline(_fa, Vector2(45, H * 0.84) + jit, shown, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, 8, Color(INK, 1.0))
+		draw_multiline_string(_fa, Vector2(45, H * 0.84) + jit, shown, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, Color(1, 0.97, 0.92))
+	if u > 2.6:
+		var a2 := 0.45 + 0.35 * sin(age * 4.0)
+		draw_string(_fa, Vector2(0, H - lb - 14), "tap to continue", HORIZONTAL_ALIGNMENT_CENTER, W, 16, Color(BONE, a2))
+
+
+func _draw_rays(c: Vector2, k: float, cc: Color) -> void:
 	var n := 14
 	var rr := maxf(size.x, size.y)
 	for i in n:
-		var a := age * 0.35 + TAU * i / n
-		var w := 0.09
-		var pts := PackedVector2Array([c, c + Vector2(cos(a - w), sin(a - w)) * rr, c + Vector2(cos(a + w), sin(a + w)) * rr])
-		draw_colored_polygon(pts, Color(col, 0.09 * k))
-	for i in 5:
-		draw_circle(c, 220.0 - i * 38.0, Color(col, 0.05 + i * 0.03))
+		var a := age * 0.3 + TAU * i / n
+		var w := 0.08
+		draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - w), sin(a - w)) * rr, c + Vector2(cos(a + w), sin(a + w)) * rr]), Color(cc, 0.08 * k))
 
 
-func _draw_column() -> void:
-	var m := _mouth()
-	var a := 1.0 if phase == "rip" else pk_alpha
-	var w := _pk_size().x * (0.45 + 0.25 * sin(age * 30.0) * 0.1)
-	for i in 4:
-		var ww := w * (1.0 - i * 0.22)
-		var pts := PackedVector2Array([m + Vector2(-ww * 0.35, 0), m + Vector2(ww * 0.35, 0), Vector2(m.x + ww, -20), Vector2(m.x - ww, -20)])
-		draw_colored_polygon(pts, Color(col.lerp(Color.WHITE, i * 0.25), (0.18 + i * 0.12) * a))
+func _pk_h(r: Rect2) -> float:
+	# the packet's height as a share of the card slot (the painted packet is a little squatter)
+	if _pk_tex == null:
+		return 1.0
+	var asp := _pk_tex.get_size().y / _pk_tex.get_size().x
+	return minf(1.0, r.size.x * asp / r.size.y)
 
 
-func _draw_packet(r: Rect2, a: float) -> void:
-	var tremble := Vector2.ZERO
-	if phase == "ready" and RANK[best] >= 2:
-		tremble = Vector2(sin(age * 47.0), cos(age * 39.0)) * (1.5 + RANK[best])
-	r.position += tremble
-	var ty := _tear_y(r)
-	# shadow and glow
-	draw_rect(Rect2(r.position + Vector2(10, 14), r.size), Color(0, 0, 0, 0.35 * a))
-	var pulse := 0.5 + 0.5 * sin(age * 6.0)
-	for i in 4:
-		var g := 26.0 - i * 6.0
-		draw_rect(r.grow(g * (0.6 + 0.4 * pulse)), Color(col, 0.06 * a * (1 + RANK[best] * 0.5)))
-	# body below the tear line
-	var body := Rect2(Vector2(r.position.x, ty), Vector2(r.size.x, r.end.y - ty))
+func _draw_slot(i: int) -> void:
+	var c: Dictionary = cards[i]
+	var r := _slot(i)
+	match c.state:
+		"fly":
+			var k := clampf(c.t / 0.35, 0.0, 1.0)
+			var from := Vector2(size.x * 0.5 - r.size.x * 0.5, -r.size.y - 30)
+			var p := from.lerp(r.position, 1.0 - pow(1.0 - k, 3.0))
+			if c.t < 0.0:
+				return
+			_draw_packet(Rect2(p, r.size), c, 1.0)
+		"sealed":
+			_draw_packet(r, c, 1.0)
+		"ripped":
+			var k := clampf(c.t / 0.28, 0.0, 1.0)
+			_draw_card(r, c, 0.0, 0.0, 1.0, false)
+			_draw_packet(Rect2(r.position + Vector2(0, k * k * r.size.y * 0.9), r.size), c, 1.0 - k, true)
+		"flip", "open":
+			var lift := 0.0
+			if c.state == "open" and c.t < 0.3:
+				lift = sin(c.t / 0.3 * PI) * 0.06
+			_draw_card(r.grow(r.size.x * lift), c, c.flip, 0.0, 1.0, false)
+
+
+func _draw_packet(r: Rect2, c: Dictionary, a: float, torn := false) -> void:
+	var h := r.size.y * _pk_h(r)
+	var pr := Rect2(Vector2(r.position.x, r.position.y + (r.size.y - h) * 0.5), Vector2(r.size.x, h))
+	var ty := pr.position.y + pr.size.y * _tear_f
+	var pulse := 0.5 + 0.5 * sin(age * 6.0 + r.position.x * 0.02)
+	draw_rect(Rect2(pr.position + Vector2(5, 8), pr.size), Color(0, 0, 0, 0.35 * a))
+	for i in 3:
+		draw_rect(pr.grow((10.0 - i * 3.0) * (0.6 + 0.4 * pulse)), Color(c.col, 0.07 * a * (1 + c.rank * 0.6)))
 	if _pk_tex != null:
 		var ts := _pk_tex.get_size()
-		draw_texture_rect_region(_pk_tex, body, Rect2(0, ts.y * _tear_f, ts.x, ts.y * (1.0 - _tear_f)), Color(1, 1, 1, a))
-		if phase in ["drop", "ready"]:
-			var lift2 := Vector2(tear * 10.0, -absf(tear) * 16.0)
-			draw_texture_rect_region(_pk_tex, Rect2(r.position + lift2, Vector2(r.size.x, ty - r.position.y)), Rect2(0, 0, ts.x, ts.y * _tear_f), Color(1, 1, 1, a))
-			var lw2: float = 5.0 + 4.0 * pulse + 40.0 * absf(tear) + 2.0 * RANK[best]
-			draw_line(Vector2(r.position.x + 14, ty), Vector2(r.end.x - 14, ty), Color(col, 0.35 * a), lw2 * 2.2)
-			draw_line(Vector2(r.position.x + 14, ty), Vector2(r.end.x - 14, ty), Color(col.lerp(Color.WHITE, 0.5), 0.9 * a), lw2 * 0.6)
-		return
-	draw_rect(body, Color(PEACH, a))
-	# thorn border
-	var inset := body.grow(-10)
-	_thorn_line(inset.position, Vector2(inset.end.x, inset.position.y), a)
-	_thorn_line(Vector2(inset.end.x, inset.position.y), inset.end, a)
-	_thorn_line(inset.end, Vector2(inset.position.x, inset.end.y), a)
-	_thorn_line(Vector2(inset.position.x, inset.end.y), inset.position, a)
-	draw_rect(body, Color(INK, a), false, 4.0)
-	# label
-	var lab := Rect2(Vector2(r.position.x + r.size.x * 0.12, ty + r.size.y * 0.08), Vector2(r.size.x * 0.76, r.size.y * 0.56))
-	draw_rect(lab, Color(LAV, a))
-	draw_rect(lab, Color(INK, a), false, 3.0)
-	var fs := int(r.size.x * 0.085)
-	draw_string(_fa, Vector2(lab.position.x, lab.position.y + fs + 8), "GRIMGOR'S", HORIZONTAL_ALIGNMENT_CENTER, lab.size.x, fs, Color(INK, a))
-	var big := int(r.size.x * 0.17)
-	draw_string(_ft, Vector2(lab.position.x, lab.end.y - 14), "TEN-PACK" if multi else "SEEDS", HORIZONTAL_ALIGNMENT_CENTER, lab.size.x, int(big * (0.72 if multi else 1.0)), Color(INK, a))
-	_skull(lab.get_center() + Vector2(0, -r.size.y * 0.01), r.size.x * 0.17, a)
-	var small := int(r.size.x * 0.05)
-	draw_string(_fa, Vector2(r.position.x, r.end.y - 22), "HANDS OFF  •  NET WT: SOME", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, small, Color(INK, 0.8 * a))
-	# crimped top strip (lifts as you swipe)
-	if phase in ["drop", "ready"]:
-		var lift := Vector2(tear * 10.0, -absf(tear) * 16.0)
-		_crimp(Rect2(r.position + lift, Vector2(r.size.x, ty - r.position.y)), a)
-		# the light leaking from the tear line, in the true colour
-		var lw: float = 5.0 + 4.0 * pulse + 40.0 * absf(tear) + 2.0 * RANK[best]
-		draw_line(Vector2(r.position.x + 4, ty), Vector2(r.end.x - 4, ty), Color(col, 0.35 * a), lw * 2.2)
-		draw_line(Vector2(r.position.x + 4, ty), Vector2(r.end.x - 4, ty), Color(col.lerp(Color.WHITE, 0.5), 0.9 * a), lw * 0.6)
+		if torn:
+			draw_texture_rect_region(_pk_tex, Rect2(Vector2(pr.position.x, ty), Vector2(pr.size.x, pr.end.y - ty)), Rect2(0, ts.y * _tear_f, ts.x, ts.y * (1.0 - _tear_f)), Color(1, 1, 1, a))
+		else:
+			draw_texture_rect(_pk_tex, pr, false, Color(1, 1, 1, a))
+	else:
+		draw_rect(pr, Color(PEACH, a))
+		draw_rect(pr, Color(INK, a), false, 3.0)
+	if not torn:
+		var lw: float = 2.0 + 2.0 * pulse + 1.5 * c.rank
+		draw_line(Vector2(pr.position.x + 6, ty), Vector2(pr.end.x - 6, ty), Color(c.col, 0.4 * a), lw * 2.4)
+		draw_line(Vector2(pr.position.x + 6, ty), Vector2(pr.end.x - 6, ty), Color(c.col.lerp(Color.WHITE, 0.55), 0.95 * a), lw * 0.7)
 
 
-func _crimp(r: Rect2, a: float) -> void:
-	var dark := PEACH.darkened(0.16)
-	var pts := PackedVector2Array()
-	var teeth := 14
-	pts.append(Vector2(r.position.x, r.end.y))
-	for i in teeth + 1:
-		var x := r.position.x + r.size.x * i / teeth
-		pts.append(Vector2(x, r.position.y + (0.0 if i % 2 == 0 else 10.0)))
-	pts.append(Vector2(r.end.x, r.end.y))
-	draw_colored_polygon(pts, Color(dark, a))
-	var k := r.position.x + 8.0
-	while k < r.end.x - 4.0:
-		draw_line(Vector2(k, r.position.y + 14), Vector2(k, r.end.y - 4), Color(INK, 0.25 * a), 2.0)
-		k += 9.0
-	pts.append(pts[0])
-	draw_polyline(pts, Color(INK, a), 3.0)
-
-
-func _draw_strip() -> void:
-	var s: Dictionary = strip
-	var xf := Transform2D(s.rot, s.p + Vector2(s.w, s.h) * 0.5)
-	draw_set_transform_matrix(xf)
+func _draw_strip(s: Dictionary) -> void:
+	draw_set_transform_matrix(Transform2D(s.rot, s.p + Vector2(s.w, s.h) * 0.5))
 	if _pk_tex != null:
 		var ts := _pk_tex.get_size()
 		draw_texture_rect_region(_pk_tex, Rect2(-Vector2(s.w, s.h) * 0.5, Vector2(s.w, s.h)), Rect2(0, 0, ts.x, ts.y * _tear_f))
 	else:
-		_crimp(Rect2(-Vector2(s.w, s.h) * 0.5, Vector2(s.w, s.h)), 1.0)
+		draw_rect(Rect2(-Vector2(s.w, s.h) * 0.5, Vector2(s.w, s.h)), PEACH.darkened(0.15))
 	draw_set_transform_matrix(Transform2D())
 
 
-func _thorn_line(a: Vector2, b: Vector2, al: float) -> void:
-	var d := b - a
-	var n := int(d.length() / 22.0)
-	var nrm := d.normalized().orthogonal()
-	draw_line(a, b, Color(INK, 0.7 * al), 2.0)
-	for i in n:
-		var p := a + d * (i + 0.5) / n
-		draw_colored_polygon(PackedVector2Array([p - d.normalized() * 4, p + d.normalized() * 4, p + nrm * 7]), Color(INK, 0.7 * al))
+## A collectible card at r. flip 0 = face down, 1 = face up. tl = tilt -1..1 (fake 3D: skew plus art
+## parallax). big = on the stage (foil sweeps, bigger type).
+func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: bool) -> void:
+	var sx := absf(cos(flip * PI))
+	var face := flip > 0.5
+	var ctr := r.get_center()
+	var s := r.size
+	draw_set_transform_matrix(Transform2D(tl * 0.05, Vector2(maxf(0.02, sx), 1.0), tl * 0.06, ctr))
+	var lr := Rect2(-s * 0.5, s)
+	var rc: Color = c.col
+	var gold: bool = c.rank >= 2
+	# shadow and rarity glow (honest from the start)
+	draw_rect(Rect2(lr.position + Vector2(s.x * 0.04, s.y * 0.03), s), Color(0, 0, 0, 0.45 * a))
+	var gl := 3 if not big else 6
+	for i in gl:
+		draw_rect(lr.grow((gl - i) * (2.0 if not big else 4.0) * (1.0 + 0.3 * sin(age * 4.0))), Color(rc, (0.05 + 0.04 * c.rank) * a))
+	var orn := FRAME == "ornate"
+	var bleed := FRAME == "full"
+	var m := maxf(3.0, s.x * (0.052 if orn else 0.045))
+	if bleed:
+		m = maxf(1.5, s.x * 0.008)
+		draw_rect(lr, Color(GOLD if gold else rc, a))
+	elif orn:
+		_iron_frame(lr, m, rc, gold, a)
+	else:
+		draw_rect(lr, Color(rc.darkened(0.45), a))
+		draw_rect(lr.grow(-m * 0.35), Color(rc.lerp(Color.WHITE, 0.2), a), false, maxf(1.0, m * 0.25))
+	var ar := lr.grow(-m)
+	if not face:
+		_card_back(ar, c, a)
+	else:
+		draw_rect(ar, Color(INK, a))
+		var tex: Texture2D = c.art
+		if tex == null:
+			_pennant(ar, c, tl, a)
+		if tex != null:
+			var ts := tex.get_size()
+			if c.cover:
+				var asp := ar.size.x / ar.size.y
+				var reg := Rect2(Vector2.ZERO, ts)
+				if ts.x / ts.y > asp:
+					reg.size.x = ts.y * asp
+				else:
+					reg.size.y = ts.x / asp
+				var slack := Vector2(ts.x - reg.size.x, ts.y - reg.size.y)
+				# parallax: the painting slides a little under the frame as the card tilts
+				var zoom := 0.94 if big else 1.0
+				var rs2 := reg.size * zoom
+				reg.position = (ts - rs2) * 0.5 + slack * 0.0 + Vector2(-tl * ts.x * 0.025, 0.0)
+				reg.size = rs2
+				reg.position = reg.position.clamp(Vector2.ZERO, ts - reg.size)
+				draw_texture_rect_region(tex, ar, reg, Color(1, 1, 1, a))
+			else:
+				_backdrop(ar, rc, a)
+				var k := minf(ar.size.x / ts.x, ar.size.y * 0.7 / ts.y) * 0.95
+				var ds := ts * k
+				draw_texture_rect(tex, Rect2(ar.get_center() - ds * 0.5 + Vector2(-tl * 4.0, -ar.size.y * 0.04), ds), false, Color(1, 1, 1, a))
+		# nameplate: a dark fade at the bottom
+		var np := ar.size.y * 0.3
+		var y0 := ar.end.y - np
+		draw_polygon(PackedVector2Array([Vector2(ar.position.x, y0), Vector2(ar.end.x, y0), ar.end, Vector2(ar.position.x, ar.end.y)]),
+			PackedColorArray([Color(INK, 0.0), Color(INK, 0.0), Color(INK, 0.95 * a), Color(INK, 0.95 * a)]))
+		var nm := _short(str(c.r.name)).to_upper()
+		var fs := _fit(nm, _ft, int(ar.size.x * 0.16), ar.size.x - m * 2.0)
+		var ny := ar.end.y - ar.size.y * 0.075
+		draw_string_outline(_ft, Vector2(ar.position.x, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, fs, maxi(2, fs / 5), Color(INK, a))
+		draw_string(_ft, Vector2(ar.position.x, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, fs, Color((GOLD if gold else BONE), a))
+		# stars along the top, on a dark ribbon
+		var st: int = STARS[c.r.rarity]
+		var sr := ar.size.x * 0.055
+		var rib := Rect2(ar.position, Vector2(ar.size.x, sr * 3.2))
+		draw_polygon(PackedVector2Array([rib.position, Vector2(rib.end.x, rib.position.y), rib.end, Vector2(rib.position.x, rib.end.y)]),
+			PackedColorArray([Color(INK, 0.85 * a), Color(INK, 0.85 * a), Color(INK, 0.0), Color(INK, 0.0)]))
+		for j in st:
+			var p := Vector2(ar.get_center().x + (j - (st - 1) * 0.5) * sr * 2.3, ar.position.y + sr * 1.4)
+			_star(p, sr, Color(INK, a), 1.35)
+			_star(p, sr, Color(GOLD if gold else rc.lerp(Color.WHITE, 0.3), a), 1.0)
+		if c.r.get("new", false):
+			var tag := "NEW"
+			var tfs := maxi(9, int(ar.size.x * 0.09))
+			var tw := _fa.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x + 10
+			var tr := Rect2(Vector2(ar.end.x - tw - 4, ar.position.y + sr * 3.0), Vector2(tw, tfs + 6))
+			draw_rect(tr, Color(MINT, a))
+			draw_string(_fa, Vector2(tr.position.x, tr.end.y - 4), tag, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, tfs, Color(INK, a))
+		# the foil: a diagonal band of light. Every card gets one pass as it flips; 4★+ keep shining.
+		var sweep := -1.0
+		if c.state == "open" and c.t < 0.8:
+			sweep = c.t / 0.8
+		elif big and c.rank >= 1:
+			sweep = fmod(age * 0.45, 1.6)
+		if sweep >= 0.0 and sweep <= 1.0:
+			_foil(ar, sweep, rc, a * (0.5 + 0.25 * c.rank), gold)
+		if big and c.rank >= 1:
+			# holo glitter scattered over the card
+			for j in 14 + 10 * c.rank:
+				var h := fmod(j * 0.618, 1.0)
+				var v := fmod(j * 0.371 + 0.13, 1.0)
+				var tw2 := 0.5 + 0.5 * sin(age * 5.0 + j * 1.7 + tl * 3.0)
+				if tw2 > 0.75:
+					var gp := ar.position + Vector2(h, v) * ar.size
+					var gs := (tw2 - 0.75) * 4.0 * maxf(3.0, s.x * 0.012)
+					draw_line(gp - Vector2(gs, 0), gp + Vector2(gs, 0), Color(1, 1, 1, 0.8 * a), 1.5)
+					draw_line(gp - Vector2(0, gs), gp + Vector2(0, gs), Color(1, 1, 1, 0.8 * a), 1.5)
+	if orn:
+		_iron_bosses(lr, m, rc, gold, a, face)
+		draw_set_transform_matrix(Transform2D())
+		return
+	if bleed:
+		# an edge light in the rarity colour instead of a frame
+		for i in 4:
+			draw_rect(lr.grow(-i * 2.0), Color((GOLD if gold else rc).lerp(Color.WHITE, 0.3), (0.5 - i * 0.12) * a), false, 2.0)
+		draw_set_transform_matrix(Transform2D())
+		return
+	# corner thorns
+	for cx in [-1.0, 1.0]:
+		for cy in [-1.0, 1.0]:
+			var cp := Vector2(lr.size.x * 0.5 * cx, lr.size.y * 0.5 * cy)
+			var tlen := m * 2.2
+			draw_colored_polygon(PackedVector2Array([cp, cp - Vector2(cx * tlen, 0), cp - Vector2(cx * m * 0.9, cy * m * 0.9), cp - Vector2(0, cy * tlen)]), Color(rc.lerp(Color.WHITE, 0.35) if not gold else GOLD, a))
+	draw_set_transform_matrix(Transform2D())
+
+
+## Riveted thorn-iron: a dark forged frame, bevelled, with a rarity-coloured inner lip.
+## Light thorn-iron (Nero 10:33 "thorn is a bit heavy"): a slim forged band with a rarity lip,
+## fine thorns, a few rivets and small spiked corner studs.
+func _iron_frame(lr: Rect2, m: float, rc: Color, gold: bool, a: float) -> void:
+	var gc := GOLD if gold else rc
+	var iron_hi := Color("#5a4e63").lerp(rc, 0.22)
+	var iron_lo := Color("#1b1420")
+	draw_polygon(PackedVector2Array([lr.position, Vector2(lr.end.x, lr.position.y), lr.end, Vector2(lr.position.x, lr.end.y)]),
+		PackedColorArray([Color(iron_hi, a), Color(iron_hi.darkened(0.2), a), Color(iron_lo, a), Color(iron_lo.lightened(0.1), a)]))
+	var lw := maxf(1.0, m * 0.1)
+	draw_rect(lr.grow(-lw * 0.5), Color(gc.lerp(Color.WHITE, 0.25), 0.8 * a), false, lw)
+	draw_rect(lr.grow(-m + lw * 0.5), Color(gc, a), false, lw * 1.1)
+	# fine thorns along the band's middle
+	var band := lr.grow(-m * 0.5)
+	var step := lr.size.x * 0.16
+	var tl2 := m * 0.28
+	var tc := Color(gc.lerp(iron_lo, 0.55), 0.9 * a)
+	var x := band.position.x + step
+	while x < band.end.x - step * 0.6:
+		for yy in [band.position.y, band.end.y]:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - tl2 * 0.7, yy), Vector2(x + tl2 * 0.7, yy), Vector2(x + tl2 * 0.9, yy - tl2 * 0.5)]), tc)
+		x += step
+	var y := band.position.y + step
+	while y < band.end.y - step * 0.6:
+		for xx in [band.position.x, band.end.x]:
+			draw_colored_polygon(PackedVector2Array([Vector2(xx, y - tl2 * 0.7), Vector2(xx, y + tl2 * 0.7), Vector2(xx + tl2 * 0.5, y + tl2 * 0.9)]), tc)
+		y += step
+	var rr := maxf(1.0, m * 0.11)
+	for fx in [0.35, 0.65]:
+		_rivet(Vector2(lr.position.x + lr.size.x * fx, lr.position.y + m * 0.5), rr, a)
+		_rivet(Vector2(lr.position.x + lr.size.x * fx, lr.end.y - m * 0.5), rr, a)
+	for fy in [0.33, 0.5, 0.67]:
+		_rivet(Vector2(lr.position.x + m * 0.5, lr.position.y + lr.size.y * fy), rr, a)
+		_rivet(Vector2(lr.end.x - m * 0.5, lr.position.y + lr.size.y * fy), rr, a)
+
+
+func _rivet(p: Vector2, r: float, a: float) -> void:
+	draw_circle(p + Vector2(r * 0.3, r * 0.4), r, Color(0, 0, 0, 0.45 * a))
+	draw_circle(p, r, Color("#7a6d80", a))
+	draw_circle(p - Vector2(r * 0.3, r * 0.3), r * 0.45, Color("#e8dce9", 0.8 * a))
+
+
+## Small spiked studs on the corners and a slim rarity gem at the bottom.
+func _iron_bosses(lr: Rect2, m: float, rc: Color, gold: bool, a: float, _face: bool) -> void:
+	var gc := GOLD if gold else rc
+	for cx in [-1.0, 1.0]:
+		for cy in [-1.0, 1.0]:
+			var cp := Vector2(lr.size.x * 0.5 * cx, lr.size.y * 0.5 * cy) - Vector2(cx, cy) * m * 0.5
+			var br := m * 0.55
+			var an := atan2(cy, cx)
+			var tip := cp + Vector2.from_angle(an) * br * 2.3
+			var sd := Vector2.from_angle(an).orthogonal() * br * 0.5
+			draw_colored_polygon(PackedVector2Array([cp + sd, tip, cp - sd]), Color(gc.darkened(0.35), a))
+			draw_circle(cp, br, Color("#2b2330", a))
+			draw_arc(cp, br, 0, TAU, 16, Color(gc, a), maxf(1.0, m * 0.1))
+			draw_circle(cp - Vector2(br, br) * 0.25, br * 0.3, Color(gc.lerp(Color.WHITE, 0.6), 0.8 * a))
+	var gp := Vector2(0, lr.size.y * 0.5 - m * 0.5)
+	var gs := m * 0.75
+	draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs * 1.4, 0), gp + Vector2(0, -gs), gp + Vector2(gs * 1.4, 0), gp + Vector2(0, gs)]), Color("#1d1522", a))
+	draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs, 0), gp + Vector2(0, -gs * 0.7), gp + Vector2(gs, 0), gp + Vector2(0, gs * 0.7)]), Color(gc, a))
+	draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs * 0.5, -gs * 0.05), gp + Vector2(0, -gs * 0.55), gp + Vector2(gs * 0.15, -gs * 0.2)]), Color(1, 1, 1, (0.5 + 0.4 * sin(age * 3.0)) * a))
+
+
+func _card_back(r: Rect2, c: Dictionary, a: float) -> void:
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([Color("#3a2347", a), Color("#2a1834", a), Color("#140b1a", a), Color("#1d1026", a)]))
+	var ctr := r.get_center()
+	var rr := r.size.x * 0.22
+	for i in 4:
+		draw_circle(ctr, rr * (1.6 - i * 0.18), Color(c.col, (0.06 + 0.05 * c.rank) * a))
+	draw_arc(ctr, rr * 1.25, 0, TAU, 40, Color(c.col, 0.7 * a), maxf(1.5, r.size.x * 0.012))
+	_skull(ctr, rr, a)
+	var bw := maxf(1.0, r.size.x * 0.01)
+	draw_rect(r.grow(-r.size.x * 0.06), Color(c.col, 0.45 * a), false, bw)
+
+
+## Items with no picture (the fence pennants): a felt pennant hanging on a rope, drawn in code.
+func _pennant(r: Rect2, c: Dictionary, tl: float, a: float) -> void:
+	var rc: Color = c.col
+	_backdrop(r, rc, a)
+	var top := r.position.y + r.size.y * 0.16
+	var w := r.size.x * 0.74
+	var cx := r.get_center().x - tl * 4.0
+	draw_line(Vector2(r.position.x + 4, top - 6), Vector2(r.end.x - 4, top - 6), Color(BONE.darkened(0.3), a), maxf(2.0, r.size.x * 0.012))
+	var sw := sin(age * 1.3 + r.position.x) * r.size.x * 0.02
+	var tip := Vector2(cx + sw, top + r.size.y * 0.56)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - w * 0.5, top), Vector2(cx + w * 0.5, top), tip + Vector2(0, r.size.y * 0.02)]), Color(0, 0, 0, 0.35 * a))
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - w * 0.5, top), Vector2(cx + w * 0.5, top), tip]), Color(rc.darkened(0.15), a))
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - w * 0.5, top), Vector2(cx + w * 0.5, top), Vector2(cx + w * 0.5, top + r.size.y * 0.04), Vector2(cx - w * 0.5, top + r.size.y * 0.04)]), Color(INK, 0.5 * a))
+	var nm := _short(str(c.r.name))
+	var fs := _fit(nm, _ft, int(r.size.x * 0.13), w * 0.7)
+	draw_string(_ft, Vector2(cx - w * 0.5, top + r.size.y * 0.17), nm, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(INK, a))
+	_skull(Vector2(cx + sw * 0.5, top + r.size.y * 0.3), r.size.x * 0.07, a)
+
+
+func _backdrop(r: Rect2, rc: Color, a: float) -> void:
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([Color(rc.darkened(0.55), a), Color(rc.darkened(0.7), a), Color(INK, a), Color(INK, a)]))
+	for i in 5:
+		draw_circle(r.get_center() + Vector2(0, -r.size.y * 0.06), r.size.x * (0.5 - i * 0.08), Color(rc, 0.06 * a))
+
+
+func _foil(r: Rect2, u: float, rc: Color, a: float, gold: bool) -> void:
+	var w := r.size.x * 0.32
+	var x := lerpf(r.position.x - w - r.size.y * 0.4, r.end.x + w, u)
+	var c1 := Color(GOLD if gold else rc.lerp(Color.WHITE, 0.6), 0.0)
+	var c2 := Color(1, 1, 1, 0.45 * a)
+	var sk := r.size.y * 0.4
+	var p := PackedVector2Array([Vector2(x, r.end.y), Vector2(x + w * 0.5, r.end.y), Vector2(x + w * 0.5 + sk, r.position.y), Vector2(x + sk, r.position.y)])
+	var q := PackedVector2Array([Vector2(x + w * 0.5, r.end.y), Vector2(x + w, r.end.y), Vector2(x + w + sk, r.position.y), Vector2(x + w * 0.5 + sk, r.position.y)])
+	_clip_poly(p, r, PackedColorArray([c1, c2, c2, c1]))
+	_clip_poly(q, r, PackedColorArray([c2, c1, c1, c2]))
+
+
+## Draws a quad clipped to r (Geometry2D), colours by vertex as in the unclipped quad.
+func _clip_poly(p: PackedVector2Array, r: Rect2, cols: PackedColorArray) -> void:
+	var box := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	var res := Geometry2D.intersect_polygons(p, box)
+	for poly in res:
+		var cc := PackedColorArray()
+		for v in poly:
+			# colour from the nearest original vertex pair along x
+			var t := clampf((v.x - p[0].x - (r.end.y - v.y) / r.size.y * (p[3].x - p[0].x)) / maxf(1.0, p[1].x - p[0].x), 0.0, 1.0)
+			cc.append(cols[0].lerp(cols[1], t))
+		if poly.size() >= 3:
+			draw_polygon(poly, cc)
+
+
+func _star(p: Vector2, rad: float, c: Color, k: float) -> void:
+	if rad * k < 1.0:
+		return
+	var pts := PackedVector2Array()
+	for j in 10:
+		var an := -PI * 0.5 + j * PI / 5.0
+		pts.append(p + Vector2(cos(an), sin(an)) * rad * k * (1.0 if j % 2 == 0 else 0.45))
+	draw_colored_polygon(pts, c)
+
+
+func _fit(t: String, f: Font, fs: int, w: float) -> int:
+	var s := fs
+	while s > 9 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > w:
+		s -= 1
+	return s
 
 
 func _skull(c: Vector2, rr: float, a: float) -> void:
@@ -547,7 +1004,7 @@ func _skull(c: Vector2, rr: float, a: float) -> void:
 			var ang := lerpf(-PI * 0.5, PI * 0.9, t)
 			var rad := rr * (0.55 + 0.45 * t)
 			pts.append(c + Vector2(s * (rr * 0.45 + cos(ang) * rad * 0.6 + t * rr * 0.5), -rr * 0.55 + sin(ang) * rad * 0.5 - t * rr * 0.2))
-		draw_polyline(pts, Color(INK, a), rr * 0.2)
+		draw_polyline(pts, Color(BONE.darkened(0.25), a), rr * 0.2)
 	draw_circle(c, rr * 0.62, Color(BONE, a))
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-rr * 0.42, rr * 0.2), c + Vector2(rr * 0.42, rr * 0.2), c + Vector2(rr * 0.2, rr * 0.95), c + Vector2(-rr * 0.2, rr * 0.95)]), Color(BONE, a))
 	for s in [-1.0, 1.0]:
@@ -578,135 +1035,104 @@ func _draw_parts() -> void:
 				draw_colored_polygon(PackedVector2Array([q.p + Vector2(0, -s * 1.8), q.p + Vector2(s * 0.6, 0), q.p + Vector2(0, s * 0.5), q.p + Vector2(-s * 0.6, 0)]), c)
 
 
-func _draw_god() -> void:
-	# A God of Destruction leans in from the right edge. Huge, horned, delighted.
-	var k := god if phase == "show" else 0.0
-	if k <= 0.0:
-		return
-	var e := 1.0 - pow(1.0 - k, 3.0)
-	if _god_tex != null:
-		_draw_god_painted(e, k)
-		return
-	var rr := minf(size.x * 0.24, size.y * 0.2)
-	var c := Vector2(size.x + rr * 1.1 - e * rr * 1.8, size.y - rr * 0.5)
-	var body := Color("#2b1d36")
-	# shoulders
-	draw_circle(c + Vector2(rr * 0.4, rr * 1.5), rr * 1.3, body)
-	# horns: long, curling back
-	for s in [-1.0, 1.0]:
-		var pts := PackedVector2Array()
-		for i in 16:
-			var t := i / 15.0
-			var ang := lerpf(PI * 1.1, PI * 2.3, t) if s < 0 else lerpf(-0.1, -1.3, t)
-			var base := c + Vector2(s * rr * 0.55, -rr * 0.6)
-			pts.append(base + Vector2(cos(ang) * rr * (0.4 + t * 0.9) * (1 if s > 0 else 1), sin(ang) * rr * (0.4 + t * 0.9)) + Vector2(s * t * rr * 0.6, -t * rr * 0.4))
-		draw_polyline(pts, body, rr * 0.28)
-		draw_polyline(pts, Color(col, 0.35), rr * 0.05)
-	draw_circle(c, rr, body)
-	draw_rect(Rect2(c + Vector2(-rr * 0.55, 0), Vector2(rr * 1.1, rr * 0.95)), body)
-	# eyes: glow in the pull's colour
-	var blink := 1.0 if fmod(age, 3.1) > 0.12 else 0.15
-	for s in [-1.0, 1.0]:
-		var ep := c + Vector2(s * rr * 0.36, -rr * 0.05)
+## The stage: the focused card lifts from its slot to the centre, the room darkens, rays turn in
+## its colour; 4★ get a lilac halo, 5★ a gold beam, pyro and a God of Destruction leaning in.
+func _draw_stage() -> void:
+	var c: Dictionary = cards[focus]
+	var e := 1.0 - pow(1.0 - fk, 3.0)
+	var from := _slot(focus)
+	var to := _stage_rect()
+	var r := Rect2(from.position.lerp(to.position, e), from.size.lerp(to.size, e))
+	draw_rect(Rect2(-position, size), Color(INK, 0.75 * e))
+	var rc: Color = c.col
+	if c.rank >= 1:
+		_draw_rays(to.get_center(), 1.4 * e, rc)
+	if c.rank >= 2:
+		# a beam from above
+		var bw := to.size.x * 0.7
 		for i in 4:
-			draw_circle(ep, rr * (0.32 - i * 0.06), Color(col, 0.18 + i * 0.15))
-		draw_rect(Rect2(ep - Vector2(rr * 0.14, rr * 0.05 * blink), Vector2(rr * 0.28, rr * 0.1 * blink)), Color.WHITE)
-	# a grin
-	draw_arc(c + Vector2(0, rr * 0.35), rr * 0.35, 0.3, PI - 0.3, 12, Color(col, 0.8), 4.0)
-	# the bubble
-	if k >= 1.0:
-		var fs := int(maxf(20.0, rr * 0.2))
-		var tw := _fa.get_string_size(god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var bp := Vector2(maxf(30.0, c.x - rr * 1.25 - tw), c.y - rr * 0.75)
-		var br := Rect2(bp - Vector2(16, fs + 10), Vector2(tw + 32, fs + 26))
+			var ww := bw * (1.0 - i * 0.2)
+			draw_colored_polygon(PackedVector2Array([Vector2(to.get_center().x - ww * 0.3, -10), Vector2(to.get_center().x + ww * 0.3, -10), Vector2(to.get_center().x + ww, to.end.y), Vector2(to.get_center().x - ww, to.end.y)]), Color(GOLD.lerp(Color.WHITE, i * 0.2), (0.04 + i * 0.025) * e))
+	for i in 5:
+		draw_circle(to.get_center(), to.size.x * (0.95 - i * 0.12), Color(rc, (0.03 + 0.02 * c.rank) * e))
+	if c.rank >= 2:
+		_draw_god(c)
+	var bob := sin(ft * 2.2) * 6.0 * e
+	r.position.y += bob
+	var grow := 1.0 + (0.06 * sin(clampf(ft / 0.5, 0.0, 1.0) * PI) if c.rank >= 1 else 0.0)
+	r = r.grow_individual(r.size.x * (grow - 1.0) * 0.5, r.size.y * (grow - 1.0) * 0.5, r.size.x * (grow - 1.0) * 0.5, r.size.y * (grow - 1.0) * 0.5)
+	_draw_card(r, c, 1.0, tilt * e, 1.0, true)
+	if e < 0.98 or f_back:
+		return
+	# the blurb under the card (the name and stars are on the card itself)
+	var w := size.x
+	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	if sub != "":
+		var bw2 := minf(w - 60.0, to.size.x * 1.15)
+		var bx := w * 0.5 - bw2 * 0.5
+		if c.rank >= 2:
+			bx = maxf(20.0, w * 0.5 - bw2 * 0.5 - w * 0.12)
+		draw_multiline_string(_fa, Vector2(bx, to.end.y + 40.0), sub, HORIZONTAL_ALIGNMENT_CENTER if c.rank < 2 else HORIZONTAL_ALIGNMENT_LEFT, bw2 * (0.7 if c.rank >= 2 else 1.0), 17, 4, Color(BONE, 0.85))
+	var pop2 := clampf((ft - 0.3) * 5.0, 0.0, 1.0)
+	if pop2 > 0.0:
+		var t: String = c.line
+		var sz := 20
+		var tw := minf(w - 50.0, _fa.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 36.0)
+		sz = _fit(t, _fa, sz, tw - 24.0)
+		var sy := to.position.y - 26.0
+		var br := Rect2(Vector2(w * 0.5 - tw * 0.5, sy - sz - 12), Vector2(tw, sz + 24))
+		br = Rect2(br.get_center() - br.size * 0.5 * pop2, br.size * pop2)
 		draw_rect(br, BONE)
 		draw_rect(br, INK, false, 3.0)
-		draw_colored_polygon(PackedVector2Array([br.end - Vector2(30, 0), br.end - Vector2(8, 0), br.end + Vector2(18, 26)]), BONE)
+		if pop2 >= 1.0:
+			draw_string(_fa, Vector2(br.position.x, sy), t, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, sz, INK)
+	if ft > 0.8:
+		var a := 0.55 + 0.45 * sin(age * 4.0)
+		draw_string(_fa, Vector2(0, size.y - 34), "drag to tilt · tap to go on", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, a))
+
+
+func _draw_god(c: Dictionary) -> void:
+	var k := god
+	if k <= 0.0 or _god_tex == null:
+		return
+	var e := 1.0 - pow(1.0 - k, 3.0)
+	var gs := minf(size.x * 0.78, size.y * 0.5)
+	var p := Vector2(size.x - gs * (0.2 + 0.72 * e), size.y - gs * 0.84)
+	var r := Rect2(p, Vector2(gs, gs))
+	draw_texture_rect(_god_tex, r, false, Color(1, 1, 1, 0.9))
+	if _god_eyes != null:
+		var pulse := 0.65 + 0.35 * sin(age * 5.0)
+		draw_texture_rect(_god_eyes, r, false, Color(c.col, pulse))
+		draw_texture_rect(_god_eyes, r.grow(3), false, Color(c.col.lerp(Color.WHITE, 0.4), 0.35 * pulse))
+	if k >= 1.0:
+		var fs := int(maxf(18.0, gs * 0.045))
+		var tw := _fa.get_string_size(god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var bp := Vector2(maxf(24.0, p.x + gs * 0.12 - tw), p.y + gs * 0.18)
+		var br := Rect2(bp - Vector2(14, fs + 8), Vector2(tw + 28, fs + 22))
+		draw_rect(br, BONE)
+		draw_rect(br, INK, false, 3.0)
+		draw_colored_polygon(PackedVector2Array([br.end - Vector2(28, 0), br.end - Vector2(8, 0), br.end + Vector2(16, 22)]), BONE)
 		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
 
 func _draw_texts() -> void:
 	var w := size.x
+	if focus >= 0:
+		return
 	if phase == "ready":
-		var r := _pk_rect()
-		var y := r.end.y + 56.0
+		var y := (_slot(9).end.y if multi else _slot(0).end.y) + 40.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		draw_string_outline(_ft, Vector2(0, y), "SWIPE TO RIP", HORIZONTAL_ALIGNMENT_CENTER, w, 34, 8, Color(INK, a))
-		draw_string(_ft, Vector2(0, y), "SWIPE TO RIP", HORIZONTAL_ALIGNMENT_CENTER, w, 34, Color(col.lerp(BONE, 0.3), a))
-		var ax := w * 0.5 + sin(age * 4.0) * r.size.x * 0.32
-		var ay := _tear_y(r) - 26.0
-		draw_colored_polygon(PackedVector2Array([Vector2(ax + 18, ay), Vector2(ax - 6, ay - 14), Vector2(ax - 6, ay + 14)]), Color(BONE, a))
-		draw_string(_fa, Vector2(0, y + 34), "or tap", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.6))
-	if phase == "show" or (phase == "burst" and spawned >= order.size()):
-		var b: Dictionary = banner_r
-		var cs := _card_size()
-		var base_y := (_slot(order.size() - 1, order.size()).y + cs.y + 40.0) if multi else (_focus().y + maxf(cs.y * 0.5, art_half) + 44.0)
-		if multi:
-			base_y = _slot(order.size() - 1, order.size()).y + cs.y * 1.12 + 44.0
-		var bc: Color = panel._rcol(b.rarity)
-		var nm := str(b.name).to_upper()
-		var fs := 30 if not multi else 24
-		draw_string_outline(_ft, Vector2(0, base_y), nm, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 8, INK)
-		draw_string(_ft, Vector2(0, base_y), nm, HORIZONTAL_ALIGNMENT_CENTER, w, fs, bc.lerp(BONE, 0.2))
-		_stars(Vector2(w * 0.5, base_y + 30), STARS[b.rarity], bc, b.rarity == "legend")
-		if b.get("new", false):
-			draw_string(_fa, Vector2(0, base_y + 78), "NEW", HORIZONTAL_ALIGNMENT_CENTER, w, 20, MINT)
-		# the shout
-		var sy := (_slot(0, order.size()).y - 34.0) if multi else (_focus().y - maxf(cs.y * 0.5, art_half * 0.6) - 30.0)
-		var sz := 22
-		var t := line
-		var tw := minf(w - 60.0, _fa.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 36.0)
-		var br := Rect2(Vector2(w * 0.5 - tw * 0.5, sy - sz - 12), Vector2(tw, sz + 26))
-		var pop := clampf(pt * 6.0, 0.0, 1.0) if phase == "show" else 0.0
-		if pop > 0.0:
-			draw_rect(br, Color(BONE, pop))
-			draw_rect(br, Color(INK, pop), false, 3.0)
-			draw_string(_fa, Vector2(br.position.x, sy), t, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, sz, Color(INK, pop))
-		if phase == "show" and pt > 0.6:
+		var t := "SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP"
+		draw_string_outline(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
+		if not multi:
+			draw_string(_fa, Vector2(0, y + 32), "or tap", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.6))
+	elif phase == "show":
+		var top := _slot(0).position.y - 30.0
+		draw_string_outline(_ft, Vector2(0, top), "THE HAUL", HORIZONTAL_ALIGNMENT_CENTER, w, 32, 8, INK)
+		draw_string(_ft, Vector2(0, top), "THE HAUL", HORIZONTAL_ALIGNMENT_CENTER, w, 32, col.lerp(BONE, 0.3))
+		var y := _slot(cards.size() - 1).end.y + 44.0
+		draw_string(_fa, Vector2(0, y), "tap a card to look closer", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.7))
+		if pt > 0.4:
 			var a := 0.55 + 0.45 * sin(age * 4.0)
-			draw_string(_fa, Vector2(0, size.y - 40), "tap to continue", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(BONE, a))
-
-
-func _stars(c: Vector2, n: int, color: Color, legend: bool) -> void:
-	var gap := 40.0
-	var x0 := c.x - (n - 1) * gap * 0.5
-	for i in n:
-		var p := Vector2(x0 + i * gap, c.y)
-		var pts := PackedVector2Array()
-		for k in 10:
-			var a := -PI * 0.5 + k * PI / 5.0
-			var rad := 16.0 if k % 2 == 0 else 7.0
-			pts.append(p + Vector2(cos(a), sin(a)) * rad)
-		var pop := clampf((pt - i * 0.08) * 6.0, 0.0, 1.0) if phase == "show" else 1.0
-		if pop <= 0.0:
-			continue
-		var big := PackedVector2Array()
-		for q in pts:
-			big.append(p + (q - p) * (1.0 + 0.35 * pop) * pop)
-		draw_colored_polygon(big, INK)
-		var sm := PackedVector2Array()
-		for q in pts:
-			sm.append(p + (q - p) * pop)
-		draw_colored_polygon(sm, Color.WHITE if legend else color)
-
-
-## The painted God of Destruction (art desk, CG-026): leans in from the right edge, eyes glow in the
-## pull's colour, and says something kind. The Gods of Destruction are metal fans.
-func _draw_god_painted(e: float, k: float) -> void:
-	var gs := minf(size.x * 0.78, size.y * 0.5)
-	var p := Vector2(size.x - gs * (0.2 + 0.72 * e), size.y - gs * 0.84)
-	var r := Rect2(p, Vector2(gs, gs))
-	draw_texture_rect(_god_tex, r, false)
-	if _god_eyes != null:
-		var pulse := 0.65 + 0.35 * sin(age * 5.0)
-		draw_texture_rect(_god_eyes, r, false, Color(col, pulse))
-		draw_texture_rect(_god_eyes, r.grow(3), false, Color(col.lerp(Color.WHITE, 0.4), 0.35 * pulse))
-	if k >= 1.0:
-		var fs := int(maxf(20.0, gs * 0.05))
-		var tw := _fa.get_string_size(god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var bp := Vector2(maxf(30.0, p.x + gs * 0.05 - tw), p.y + gs * 0.42)
-		var br := Rect2(bp - Vector2(16, fs + 10), Vector2(tw + 32, fs + 26))
-		draw_rect(br, BONE)
-		draw_rect(br, INK, false, 3.0)
-		draw_colored_polygon(PackedVector2Array([br.end - Vector2(30, 0), br.end - Vector2(8, 0), br.end + Vector2(18, 26)]), BONE)
-		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
+			draw_string(_fa, Vector2(0, size.y - 40), "tap anywhere else to continue", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(BONE, a))

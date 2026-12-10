@@ -16,6 +16,8 @@ const MINT := Color("#bfe3c8")
 const LILAC := Color("#c9a6dc")
 const SPECTRE := Color("#f1d6ff")
 const VELVET := Color("#2b1d33")
+const SURROUND_FILE := "hedge.png"
+const SURROUND_TINT := Color(0.62, 0.55, 0.66)
 const TILE_FILE := {"soil": "soil.png", "gravel": "scorched.png", "moss": "soil_moss.png", "fog": "frost.png", "stage": "path.png", "pond": "soil_wet.png"}
 const TILE_TINT := {"soil": Color(1, 1, 1), "gravel": Color(1, 0.86, 0.78), "moss": Color(0.9, 1, 0.9), "fog": Color(0.82, 0.86, 0.95), "stage": Color(0.82, 0.72, 1.0), "pond": Color(0.8, 0.85, 1.0)}
 
@@ -1072,8 +1074,7 @@ func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, 
 	draw_multiline_string(font if font != null else m.body, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
-	draw_rect(r, Color(EMBER, 0.85) if on else Color(INK, 0.9 if enabled else 0.5))
-	draw_rect(r, BONE if on else Color(LILAC, 0.8 if enabled else 0.3), false, 2.0)
+	_skin_button(r, on, enabled)
 	var f: Font = m.rocker
 	var s := fs
 	while s > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > r.size.x - 12:
@@ -1126,20 +1127,41 @@ func _draw() -> void:
 	if not reveal.is_empty():
 		_draw_reveal()
 
-## The dusk-to-lavender sky, only inside r.
+## The ground around the plot, only inside r (10 Dec polish: no more flat purple). The painted
+## thorn hedge, tiled on a screen-aligned grid so every strip lines up, under a night gradient.
+const SURROUND_TILE := 132.0
 func _sky(r: Rect2) -> void:
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
 		return
-	var n := 24
+	var tex = m._tile_file(SURROUND_FILE)
+	if tex == null:
+		draw_rect(r, Color("#1d1024"))
+	else:
+		var ts: Vector2 = tex.get_size()
+		var x0 := floorf(r.position.x / SURROUND_TILE) * SURROUND_TILE
+		var y0 := floorf(r.position.y / SURROUND_TILE) * SURROUND_TILE
+		var y := y0
+		while y < r.end.y:
+			var x := x0
+			while x < r.end.x:
+				var cell := Rect2(x, y, SURROUND_TILE, SURROUND_TILE)
+				var part := cell.intersection(r)
+				if part.size.x > 0.0 and part.size.y > 0.0:
+					var src := Rect2((part.position - cell.position) / SURROUND_TILE * ts, part.size / SURROUND_TILE * ts)
+					draw_texture_rect_region(tex, part, src, SURROUND_TINT)
+				x += SURROUND_TILE
+			y += SURROUND_TILE
+	# night falls toward the bottom and the edges
+	var n := 16
 	for i in n:
 		var k := float(i) / n
 		var band := Rect2(0, H() * k, size.x, H() / n + 1).intersection(r)
 		if band.size.y > 0.0:
-			draw_rect(band, Color("#3a2347").lerp(Color("#140b1a"), k))
+			draw_rect(band, Color(Color("#2a1438").lerp(Color("#07030a"), k), 0.35 + 0.35 * k))
 
 func _draw_header(W: float) -> void:
 	var hh := 104.0 if PT else 72.0
-	draw_rect(Rect2(0, 0, W, hh), Color(INK, 0.75))
+	_iron_bar(Rect2(0, 0, W, hh))
 	var rad := 38.0 if PT else 28.0
 	var cy := hh / 2.0
 	_round(Vector2(14 + rad, cy), rad, "back", "", "back")
@@ -1167,14 +1189,22 @@ func _draw_header(W: float) -> void:
 func _draw_plot() -> void:
 	var tl := R.tiles()
 	var nxt: Vector2i = QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
-	# the next extension, faint, so you can see where the fence will go
-	for y in nxt.y:
-		for x in nxt.x:
-			var q := Vector2i(x, y)
-			if not R.inside(q):
-				var r := _cell_rect(q)
-				draw_rect(r.grow(-2), Color(1, 1, 1, 0.04))
-				draw_rect(r.grow(-2), Color(LILAC, 0.18), false, 1.0)
+	# the next extension: one dashed line where the fence will go, not a wall of empty boxes
+	var ext := Rect2(ORG, Vector2(nxt) * CELL)
+	var bed := Rect2(ORG, Vector2(R.size()) * CELL)
+	if ext.size != bed.size:
+		draw_rect(ext, Color(0, 0, 0, 0.18))
+		_dashed_rect(ext.grow(-3), Color(LILAC, 0.35), 2.0, 14.0)
+	# the bed: a stone kerb and a soft shadow, so the plot reads as a raised garden bed
+	var kerb := maxf(6.0, CELL * 0.09)
+	draw_rect(Rect2(bed.position + Vector2(kerb * 0.6, kerb * 1.4), bed.size + Vector2(kerb, kerb)), Color(0, 0, 0, 0.45))
+	var stone = m._tile_file("stone.png")
+	if stone != null:
+		draw_texture_rect(stone, bed.grow(kerb), true, Color(0.72, 0.66, 0.74))
+	else:
+		draw_rect(bed.grow(kerb), Color("#5a4b5e"))
+	draw_rect(bed.grow(kerb), Color(0, 0, 0, 0.5), false, 2.0)
+	draw_rect(bed.grow(1), Color(0, 0, 0, 0.55), false, 3.0)
 	var sw := sin(m.t_total * 0.6)
 	for q in R.squares():
 		var r := _cell_rect(q)
@@ -1196,7 +1226,7 @@ func _draw_plot() -> void:
 				draw_circle(Vector2(fx, r.position.y + CELL * (0.3 + 0.25 * i)), CELL * 0.18, Color(0.9, 0.92, 1.0, 0.18))
 		elif t == "stage":
 			draw_rect(Rect2(r.position + Vector2(0, CELL - 6), Vector2(CELL, 6)), Color("#7b3fe4", 0.7))
-		draw_rect(r, Color(0, 0, 0, 0.18), false, 1.0)
+		draw_rect(r, Color(0, 0, 0, 0.07), false, 1.0)
 	if sel.x >= 0 and R.inside(sel):
 		draw_rect(_foot_rect(R.anchor(sel)).grow(-2), Color(EMBER, 0.7), false, 3.0)
 	if dig_armed.x >= 0:
@@ -1334,6 +1364,130 @@ func _draw_plot() -> void:
 		_draw_clues(q, c)
 	_draw_twin_hints()
 
+## 10 Dec polish: forged-iron panels instead of flat purple boxes. A dark bevelled plate with a
+## lilac inner lip, rivets along the edge and spiked bosses on the corners (same family as the
+## thorn-iron gacha cards).
+static var UI_SKIN := "iron"   # "iron" (forged, riveted), "glass" (dark glass), "lacquer" (black + gold rules)
+
+func _iron_panel(r: Rect2, accent := LILAC) -> void:
+	if UI_SKIN == "glass":
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#1a1022", 0.86)
+		sb.set_corner_radius_all(18)
+		sb.shadow_color = Color(0, 0, 0, 0.5)
+		sb.shadow_size = 14
+		sb.border_color = Color(accent, 0.45)
+		sb.set_border_width_all(1)
+		draw_style_box(sb, r)
+		var hl := StyleBoxFlat.new()
+		hl.bg_color = Color(1, 1, 1, 0.05)
+		hl.set_corner_radius_all(16)
+		draw_style_box(hl, Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y * 0.35)))
+		return
+	if UI_SKIN == "lacquer":
+		draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, 0.5))
+		draw_rect(r, Color("#0c080e"))
+		var g := Color("#d9b56a")
+		draw_rect(r.grow(-5), Color(g, 0.9), false, 2.0)
+		draw_rect(r.grow(-10), Color(g, 0.45), false, 1.0)
+		for c in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+			var d: Vector2 = (r.get_center() - c).normalized()
+			var cp: Vector2 = c + d * 14.0
+			draw_colored_polygon(PackedVector2Array([cp + Vector2(0, -9), cp + Vector2(9, 0), cp + Vector2(0, 9), cp + Vector2(-9, 0)]), g)
+			draw_colored_polygon(PackedVector2Array([cp + Vector2(0, -4), cp + Vector2(4, 0), cp + Vector2(0, 4), cp + Vector2(-4, 0)]), Color("#0c080e"))
+		return
+	draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, 0.45))
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([Color("#3a2f42"), Color("#2c2233"), Color("#120b16"), Color("#1a1120")]))
+	var b := 10.0
+	var inner := r.grow(-b)
+	draw_polygon(PackedVector2Array([inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]),
+		PackedColorArray([Color("#24182c"), Color("#1e1426"), Color("#0f0913"), Color("#140c19")]))
+	draw_rect(r.grow(-1), Color("#6a5a72"), false, 2.0)
+	draw_rect(inner, Color(0, 0, 0, 0.6), false, 3.0)
+	draw_rect(inner.grow(-2), Color(accent, 0.55), false, 1.5)
+	var n := maxi(2, int(r.size.x / 90.0))
+	for i in n + 1:
+		var x := r.position.x + 22 + (r.size.x - 44) * i / n
+		_rivet(Vector2(x, r.position.y + b * 0.5))
+		_rivet(Vector2(x, r.end.y - b * 0.5))
+	var nv := maxi(1, int(r.size.y / 90.0))
+	for i in nv + 1:
+		var y := r.position.y + 22 + (r.size.y - 44) * i / nv
+		_rivet(Vector2(r.position.x + b * 0.5, y))
+		_rivet(Vector2(r.end.x - b * 0.5, y))
+	for c in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		var d: Vector2 = (r.get_center() - c).normalized()
+		var cp: Vector2 = c + d * 8.0
+		for j in 3:
+			var an := atan2(-d.y, -d.x) + (j - 1) * 0.8
+			var tip := cp + Vector2.from_angle(an) * 16.0
+			var sd := Vector2.from_angle(an).orthogonal() * 4.0
+			draw_colored_polygon(PackedVector2Array([cp + sd, tip, cp - sd]), Color("#140c19"))
+		draw_circle(cp, 7.0, Color("#2b2330"))
+		draw_arc(cp, 7.0, 0, TAU, 16, Color(accent, 0.9), 1.5)
+
+func _skin_button(r: Rect2, on: bool, enabled: bool) -> void:
+	var dim := 1.0 if enabled else 0.45
+	match UI_SKIN:
+		"glass":
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(EMBER, 0.85) if on else Color("#2a1a34", 0.8 * dim)
+			sb.set_corner_radius_all(int(minf(r.size.y * 0.5, 14.0)))
+			sb.border_color = Color(BONE if on else LILAC, 0.5 * dim)
+			sb.set_border_width_all(1)
+			draw_style_box(sb, r)
+		"lacquer":
+			draw_rect(r, Color("#d9b56a") if on else Color("#140e16", dim))
+			draw_rect(r.grow(-3), Color("#d9b56a", 0.85 * dim), false, 1.5)
+		_:
+			draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(0, 0, 0, 0.45 * dim))
+			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+				PackedColorArray([Color("#4a3c52", dim), Color("#3e3246", dim), Color("#1c1322", dim), Color("#221828", dim)]) if not on else
+				PackedColorArray([Color("#ffb066"), Color("#ff9a3c"), Color("#c2532a"), Color("#d0602e")]))
+			draw_line(r.position + Vector2(3, 2), Vector2(r.end.x - 3, r.position.y + 2), Color(1, 1, 1, 0.18 * dim), 1.5)
+			draw_rect(r, Color(0, 0, 0, 0.7 * dim), false, 2.0)
+			draw_rect(r.grow(-3), Color(LILAC if not on else BONE, 0.35 * dim), false, 1.0)
+			if r.size.x > 60:
+				_rivet(Vector2(r.position.x + 8, r.get_center().y))
+				_rivet(Vector2(r.end.x - 8, r.get_center().y))
+
+func _iron_bar(r: Rect2) -> void:
+	if UI_SKIN == "glass":
+		draw_rect(r, Color("#140c1a", 0.82))
+		draw_line(Vector2(0, r.end.y), Vector2(r.end.x, r.end.y), Color(LILAC, 0.35), 1.0)
+		return
+	if UI_SKIN == "lacquer":
+		draw_rect(r, Color("#0c080e", 0.96))
+		draw_line(Vector2(0, r.end.y - 3), Vector2(r.end.x, r.end.y - 3), Color("#d9b56a", 0.9), 2.0)
+		draw_line(Vector2(0, r.end.y + 1), Vector2(r.end.x, r.end.y + 1), Color("#d9b56a", 0.4), 1.0)
+		return
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([Color("#2c2233", 0.97), Color("#2c2233", 0.97), Color("#120b16", 0.97), Color("#120b16", 0.97)]))
+	draw_line(Vector2(0, r.end.y - 1), Vector2(r.end.x, r.end.y - 1), Color("#6a5a72"), 2.0)
+	draw_line(Vector2(0, r.end.y + 2), Vector2(r.end.x, r.end.y + 2), Color(0, 0, 0, 0.5), 4.0)
+	var x := 30.0
+	while x < r.end.x:
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 4, r.end.y), Vector2(x + 4, r.end.y), Vector2(x, r.end.y + 9)]), Color("#3a2f42"))
+		x += 44.0
+
+func _rivet(p: Vector2) -> void:
+	draw_circle(p + Vector2(1, 1.5), 3.2, Color(0, 0, 0, 0.5))
+	draw_circle(p, 3.2, Color("#6d6073"))
+	draw_circle(p - Vector2(1, 1), 1.4, Color("#d8cbd9", 0.8))
+
+func _dashed_rect(r: Rect2, c: Color, w: float, dash: float) -> void:
+	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
+	for i in 4:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L := a.distance_to(b)
+		var d := (b - a) / L
+		var t := 0.0
+		while t < L:
+			draw_line(a + d * t, a + d * minf(L, t + dash), c, w)
+			t += dash * 2.0
+
 func _draw_weather() -> void:
 	var a := Rect2(ORG, Vector2(R.size()) * CELL)
 	match R.weather:
@@ -1392,8 +1546,7 @@ func _note(at: Vector2, sz: float, col: Color, double := false) -> void:
 ## The card under the plot (portrait) or beside it (landscape): what you touched, in words.
 func _draw_card() -> void:
 	var r := _card_rect()
-	draw_rect(r, Color(INK, 0.88))
-	draw_rect(r, Color(LILAC, 0.6), false, 2.0)
+	_iron_panel(r)
 	var x := r.position.x + 18
 	var y := r.position.y + 34
 	var w := r.size.x - 36
@@ -1650,8 +1803,7 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 func _draw_panel() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var pr := Rect2(24, 140, 672, 900) if PT else Rect2(200, 40, 880, 640)
-	draw_rect(pr, Color(VELVET, 0.98))
-	draw_rect(pr, LILAC, false, 3.0)
+	_iron_panel(pr)
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
 	var w := pr.size.x - 48

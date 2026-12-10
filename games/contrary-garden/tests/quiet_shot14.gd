@@ -6,10 +6,14 @@ var f := 0
 var tag := "land"
 const QR := preload("res://scripts/quiet/quiet_rules.gd")
 func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--skin="):
+			load("res://scripts/quiet/quiet_screen.gd").UI_SKIN = a.substr(7)
+			tag = "SKIN" + a.substr(7)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	if "--portrait" in OS.get_cmdline_user_args():
-		tag = "pt"
+		tag = tag.replace("SKIN", "pt_") if tag.begins_with("SKIN") else "pt"
 func _save(n: String) -> void:
 	root.get_texture().get_image().save_png("/tmp/q14_%s_%s.png" % [tag, n])
 func _process(_d: float) -> bool:
