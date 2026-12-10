@@ -597,12 +597,19 @@ func _draw_moment(c: Dictionary) -> void:
 		var w2 := lerpf(4.0, 160.0, k2)
 		var al := 1.0 - clampf((u - 0.2) / 0.25, 0.0, 1.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-W * 0.2, H * 0.7 + w2), Vector2(-W * 0.2, H * 0.7 - w2), Vector2(W * 1.2, H * 0.3 - w2), Vector2(W * 1.2, H * 0.3 + w2)]), Color(1, 0.95, 0.85, al))
-	# letterbox
-	var lb := H * 0.075 * clampf(u / 0.4, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, W, lb), Color.BLACK)
-	draw_rect(Rect2(0, H - lb, W, lb), Color.BLACK)
-	draw_line(Vector2(0, lb), Vector2(W, lb), Color(GOLD, 0.6), 2.0)
-	draw_line(Vector2(0, H - lb), Vector2(W, H - lb), Color(GOLD, 0.6), 2.0)
+	# the art desk's gold-thorn overlay frames the moment on phones; letterbox bars otherwise
+	var ov := _tex_cached("res://assets/merch/cards/five_star_overlay.png")
+	if ov != null and H > W:
+		var ok := clampf(u / 0.4, 0.0, 1.0)
+		draw_texture_rect(ov, Rect2(0, -H * 0.06 * (1.0 - ok), W, H * (1.0 + 0.12 * (1.0 - ok))), false, Color(1, 1, 1, ok))
+	var lb := 0.0 if (ov != null and H > W) else H * 0.075 * clampf(u / 0.4, 0.0, 1.0)
+	if lb <= 0.0:
+		pass
+	else:
+		draw_rect(Rect2(0, 0, W, lb), Color.BLACK)
+		draw_rect(Rect2(0, H - lb, W, lb), Color.BLACK)
+		draw_line(Vector2(0, lb), Vector2(W, lb), Color(GOLD, 0.6), 2.0)
+		draw_line(Vector2(0, H - lb), Vector2(W, H - lb), Color(GOLD, 0.6), 2.0)
 	# the name slams in
 	var nm := _short(str(c.r.name)).to_upper()
 	var subt := ""

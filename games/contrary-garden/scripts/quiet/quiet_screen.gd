@@ -512,7 +512,14 @@ func _toast(s: String) -> void:
 ## (the fence, the Band Book, More) are round buttons in the header.
 
 func _plot_area() -> Rect2:
+	if PT and _backdrop() != null:
+		# the painted night garden's raised bed (art desk: soil at x 6-94%, y 14-68%)
+		return Rect2(size.x * 0.06, maxf(112.0, H() * 0.14), size.x * 0.88, H() * 0.68 - maxf(112.0, H() * 0.14))
 	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, 824, 632)
+
+static var BACKDROP := true
+func _backdrop() -> Texture2D:
+	return _qtex("ui/plot_backdrop_portrait.png") if PT and BACKDROP else null
 
 func _card_rect() -> Rect2:
 	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(856, 80, 408, 632)
@@ -1156,8 +1163,12 @@ func _draw() -> void:
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
 		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
+		if _backdrop() != null:
+			tr.position.y = a.end.y + (_card_rect().position.y - a.end.y - 58) * 0.5
 		if ACT_STYLE == "bar" and not _ring_actions().is_empty():
 			tr.position.y -= (104.0 if PT else 84.0) + 8.0
+			if _backdrop() != null:
+				tr.position.y = a.end.y - 66
 		_plaque(tr, MINT, ta)
 		_wrap(tr.position + Vector2(14, 24), toast, 16, Color(BONE, ta), tr.size.x - 28, 2)
 	if panel != "":
@@ -1172,6 +1183,16 @@ func _draw() -> void:
 const SURROUND_TILE := 132.0
 func _sky(r: Rect2) -> void:
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		return
+	var bd := _backdrop()
+	if bd != null:
+		# screen-fixed painted backdrop, covering the whole screen
+		var ts := bd.get_size()
+		var k := maxf(size.x / ts.x, H() / ts.y)
+		var part := r.intersection(Rect2(Vector2.ZERO, Vector2(size.x, H())))
+		if part.size.x > 0.0 and part.size.y > 0.0:
+			var off := (Vector2(size.x, H()) - ts * k) * 0.5
+			draw_texture_rect_region(bd, part, Rect2((part.position - off) / k, part.size / k))
 		return
 	var tex = m._tile_file(SURROUND_FILE)
 	if tex == null:
@@ -1696,7 +1717,7 @@ func _draw_ring() -> void:
 		return
 	var cell := _cell_center(ring) if ring_ext else _foot_rect(ring).get_center()
 	var a := _plot_area()
-	var rad := 44.0 if PT else 34.0
+	var rad := 33.0 if PT else 27.0
 	if ACT_STYLE == "flat":
 		rad = 32.0 if PT else 26.0
 	var k := clampf(ring_t / 0.14, 0.0, 1.0)
@@ -3418,7 +3439,7 @@ func _menu_tile(r: Rect2, icon: String, label: String, action: String, arg) -> v
 ## it well organized and accessible). ACT_STYLE: "ring" (painted medallions round the plant),
 ## "flat" (the same ring, small flat buttons with line icons), "bar" (a docked action bar along the
 ## bottom of the plot, always in the same place), "menu" (a short labelled list beside the plant).
-static var ACT_STYLE := "bar"
+static var ACT_STYLE := "ring"   # Nero 11:00: the painted ring, smaller (he first picked the bar, then changed his mind)
 
 func _flat_round(c: Vector2, rad: float, icon: String, label: String, id: String, hot: bool, on: bool) -> void:
 	draw_circle(c + Vector2(0, 2), rad, Color(0, 0, 0, 0.35))
@@ -3438,6 +3459,9 @@ func _draw_act_bar(acts: Array) -> void:
 	var a := _plot_area()
 	var h := 104.0 if PT else 84.0
 	var r := Rect2(a.position.x + 8, a.end.y - h - 8, a.size.x - 16, h)
+	if _backdrop() != null:
+		# below the painted bed, on the flagstones, so the plot stays clear
+		r = Rect2(16, a.end.y + (_card_rect().position.y - a.end.y - h) * 0.5, size.x - 32, h)
 	var u := clampf(ring_t / 0.14, 0.0, 1.0)
 	r.position.y += (1.0 - u) * 30.0
 	_brackets((_cell_rect(ring) if ring_ext else _foot_rect(ring)).grow(-3), EMBER, 3.5)
