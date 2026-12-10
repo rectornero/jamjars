@@ -740,16 +740,25 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 	var rc: Color = c.col
 	var gold: bool = c.rank >= 2
 	# shadow and rarity glow (honest from the start)
-	draw_rect(Rect2(lr.position + Vector2(s.x * 0.04, s.y * 0.03), s), Color(0, 0, 0, 0.45 * a))
-	var gl := 3 if not big else 6
-	for i in gl:
-		draw_rect(lr.grow((gl - i) * (2.0 if not big else 4.0) * (1.0 + 0.3 * sin(age * 4.0))), Color(rc, (0.05 + 0.04 * c.rank) * a))
 	var orn := FRAME == "ornate"
+	var painted := orn and _frame_tex(gold) != null
+	# the painted frame has a clear margin: hug its real edge so no slab shows round it
+	var body := lr.grow(-s.x * 0.03) if painted else lr
+	draw_rect(Rect2(body.position + Vector2(s.x * 0.03, s.y * 0.025), body.size), Color(0, 0, 0, 0.4 * a))
+	var gl := 3 if not big else 6
+	var gk := 0.45 if painted else 1.0
+	for i in gl:
+		draw_rect(body.grow((gl - i) * (2.0 if not big else 3.5) * (1.0 + 0.3 * sin(age * 4.0))), Color(rc, (0.05 + 0.04 * c.rank) * a * gk))
 	var bleed := FRAME == "full"
 	var m := maxf(3.0, s.x * (0.052 if orn else 0.045))
+	var ptex: Texture2D = _frame_tex(gold) if orn else null
 	if bleed:
 		m = maxf(1.5, s.x * 0.008)
 		draw_rect(lr, Color(GOLD if gold else rc, a))
+	elif ptex != null:
+		# the art desk's painted steel frame goes on top at the end; the art runs under its band
+		m = s.x * 0.042
+		draw_rect(lr.grow(-s.x * 0.03), Color(INK, a))
 	elif orn:
 		_iron_frame(lr, m, rc, gold, a)
 	else:
@@ -831,6 +840,18 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 					var gs := (tw2 - 0.75) * 4.0 * maxf(3.0, s.x * 0.012)
 					draw_line(gp - Vector2(gs, 0), gp + Vector2(gs, 0), Color(1, 1, 1, 0.8 * a), 1.5)
 					draw_line(gp - Vector2(0, gs), gp + Vector2(0, gs), Color(1, 1, 1, 0.8 * a), 1.5)
+	if ptex != null:
+		var tint: Color = Color.WHITE if (gold and _frame_tex_gold != null) else (GOLD if gold else rc).lerp(Color.WHITE, 0.5)
+		draw_texture_rect(ptex, lr, false, Color(tint, a))
+		# the rarity gem in the frame's socket
+		var gp := Vector2(0, lr.size.y * 0.443)
+		var gs := s.x * 0.03
+		var gc := GOLD if gold else rc
+		draw_circle(gp, gs * 1.15, Color(0, 0, 0, 0.6 * a))
+		draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs, 0), gp + Vector2(0, -gs * 1.1), gp + Vector2(gs, 0), gp + Vector2(0, gs * 1.1)]), Color(gc, a))
+		draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs * 0.5, -gs * 0.05), gp + Vector2(0, -gs * 0.75), gp + Vector2(gs * 0.15, -gs * 0.25)]), Color(1, 1, 1, (0.55 + 0.4 * sin(age * 3.0)) * a))
+		draw_set_transform_matrix(Transform2D())
+		return
 	if orn:
 		_iron_bosses(lr, m, rc, gold, a, face)
 		draw_set_transform_matrix(Transform2D())
@@ -853,6 +874,19 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 ## Riveted thorn-iron: a dark forged frame, bevelled, with a rarity-coloured inner lip.
 ## Light thorn-iron (Nero 10:33 "thorn is a bit heavy"): a slim forged band with a rarity lip,
 ## fine thorns, a few rivets and small spiked corner studs.
+var _frame_tex_steel: Texture2D
+var _frame_tex_gold: Texture2D
+var _frame_loaded := false
+func _frame_tex(gold: bool) -> Texture2D:
+	if not _frame_loaded:
+		_frame_loaded = true
+		_frame_tex_steel = _tex("res://assets/merch/cards/frame_steel.png")
+		_frame_tex_gold = _tex("res://assets/merch/cards/frame_gold.png")
+	if gold and _frame_tex_gold != null:
+		return _frame_tex_gold
+	return _frame_tex_steel
+
+
 func _iron_frame(lr: Rect2, m: float, rc: Color, gold: bool, a: float) -> void:
 	var gc := GOLD if gold else rc
 	var iron_hi := Color("#5a4e63").lerp(rc, 0.22)
