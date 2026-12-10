@@ -69,7 +69,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.9.2"
+const VERSION := "1.9.3"
 const ONE_GAME := true          # Nero 10 Dec 18:52: Dates and Evenings with the crew are one game (false = the two old doors)
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
