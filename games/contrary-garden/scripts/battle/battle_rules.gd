@@ -188,9 +188,9 @@ const WEATHER := {
 }
 var player_arch := ""
 var rival_arch := ""
-## Comeback rule (balance thread, waiting on Nero): the loser of a round gets +3 water next round,
-## and plant seedlings it sows that round start Grown. Off until Nero says yes.
-static var COMEBACK := false
+## Comeback rule (Nero picked it 13:29): the loser of a round gets +3 water next round,
+## and plant seedlings it sows that round start Grown. On.
+static var COMEBACK := true
 var underdog := -1         # balance hook: overrides the rival's band when set
 var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"

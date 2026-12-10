@@ -998,6 +998,10 @@ func _after_round() -> void:
 	shown_weather = R.weather
 	t_phase = 0.0
 	var grew: int = R.last_round.grew.size()
+	if R.underdog == 0:
+		_float(Vector2(VW / 2, 900), "COMEBACK: +3 WATER, SEEDLINGS START GROWN", WATER, true)
+	elif R.underdog == 1:
+		_float(Vector2(VW / 2, 300), "%s GETS A COMEBACK BOOST" % _rname().to_upper(), Color("#ff9a9a"), true)
 	info = "Round %d. %s %s: %s" % [R.round_i + 1, ("%d survivors grew. " % grew) if grew > 0 else "", B.WEATHER[R.weather].name, B.WEATHER[R.weather].help]
 	for s in 2:
 		for p in R.plants(s):
@@ -1202,6 +1206,10 @@ func _overlay_bg() -> void:
 	else:
 		draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
 
+const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise": "icon_heal", "mosh": "icon_attack",
+	"fuse": "icon_fuse", "anthem": "icon_charge", "seed_burst": "icon_grow", "weeds": "icon_bury", "frost": "icon_freeze",
+	"uproot": "icon_uproot"}
+
 ## One hand card as a big readable row: the card face on the left, name, cost and the full text.
 func _draw_row(r: Rect2, id: String, on: bool) -> void:
 	var cd := B.card(id)
@@ -1223,11 +1231,16 @@ func _draw_row(r: Rect2, id: String, on: bool) -> void:
 		var u: Dictionary = B.UNIT[cd.species]
 		tag = "FLOWER, NEVER DIES" if B.is_flower(cd.species) else "PLANT  %d HP  %d ATK  %s" % [u.hp, u.atk, str(D.SPECIES[cd.species].type).to_upper()]
 	_t(Vector2(x, r.position.y + 56), tag, m.rocker, 15, MINT if ok else Color(MINT, 0.5))
+	var ic: String = EFFECT_ICON.get(id, "headliner_star" if cd.get("headliner", false) else "")
+	if ic != "":
+		var it := _tex("battle/cards_ui/%s.png" % ic)
+		if it != null:
+			draw_texture_rect(it, Rect2(Vector2(x + tw - 46, r.position.y + 34), Vector2(44, 44)), false, Color(1, 1, 1) if ok else Color(1, 1, 1, 0.5))
 	var txt: String = str(cd.text)
 	if not ok:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	var lines := int((r.size.y - 70) / 21.0)
-	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
+	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
 
 func _draw_cardlist() -> void:
 	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.93))
