@@ -337,6 +337,7 @@ func _process(dt: float) -> void:
 		sh[2] += dt
 	shouts = shouts.filter(func(sh): return sh[2] < 3.2)
 	ring_t += dt
+	_juice_tick(dt)
 	for k in pops.keys():
 		pops[k] += dt
 		if pops[k] > 1.8:
@@ -397,12 +398,12 @@ func _take_events() -> void:
 				if c.is_empty():
 					continue
 				rings.append([e.at, 0.0, EMBER if e.kind == "final" else MINT])
+				_juice("grow", e.at, {"final": e.kind == "final"})
 				_shout(e.at, "grow")
 				if _want_reveal("%s:%s" % [QR.ident(c), c.form], e.first):
 					_queue_reveal(e.at, true)
 				elif e.first:
 					_toast("New form: %s. Its song is in the Songbook." % QR.form_name(c))
-				m._sfx("chord")
 			"wild":
 				rings.append([e.at, 0.0, Color("#9ec9ff")])
 				_toast("The storm got into it. A wild form!")
@@ -538,7 +539,7 @@ func _lay() -> void:
 	if zoom > 1.01:
 		lim += Vector2(CELL, CELL) * 0.5
 	pan = pan.clamp(-lim, lim)
-	ORG = a.position + (a.size - full) / 2.0 + pan
+	ORG = a.position + (a.size - full) / 2.0 + pan + _shake_off()
 
 func _zmax() -> float:
 	return maxf(1.0, 320.0 / maxf(FIT, 1.0))
@@ -931,7 +932,8 @@ func _do_merge(a: Vector2i, b: Vector2i) -> void:
 			var na := _find_plant_like(c)
 			pops[na] = 0.0
 			rings.append([na, 0.0, EMBER])
-			m._sfx("slam")
+			var nc0 := R.plant(na)
+			_juice("titan" if QR.lvl(nc0) >= 3 else "merge", na, {"plus": int(nc0.get("plus", 0)), "from": _cell_center(b)})
 			var nc := R.plant(na)
 			if QR.lvl(nc) == 5 and m.has_method("skin_for"):
 				var sk: String = m.skin_for(nc)
@@ -962,7 +964,7 @@ func _do_fuse(a: Vector2i, b: Vector2i) -> void:
 			var q := R.anchor(a)
 			pops[q] = 0.0
 			rings.append([q, 0.0, LILAC])
-			m._sfx("slam")
+			_juice("fuse", q, {"from": _cell_center(b)})
 			_toast("Fused: %s!" % QR.form_name(R.plant(q)))
 			sel = q
 			_take_events()
@@ -1035,7 +1037,7 @@ func _ring_act(id: String) -> void:
 			if R.sow(q, seed):
 				rings.append([q, 0.0, MINT])
 				pops[q] = 0.0
-				m._sfx("chord")
+				_juice("sow", q)
 				if "+" in seed and R.pouch.get(seed, 0) <= 0:
 					seed = _seeds_plain()[0] if not _seeds_plain().is_empty() else "daisy"
 				_save()
@@ -1049,6 +1051,7 @@ func _ring_act(id: String) -> void:
 			if R.water(q):
 				rings.append([q, 0.0, Color("#9ec9ff")])
 				splash[q] = 0.0
+				_juice("water", q)
 				_toast("Watered: full speed for the next 20 minutes, wherever it stands.")
 			ring = Vector2i(-1, -1)
 		"sell":
@@ -1059,7 +1062,7 @@ func _ring_act(id: String) -> void:
 		"feed":
 			if R.feed(q):
 				pops[q] = 0.0
-				m._sfx("chord")
+				_juice("feed", q)
 				_toast("Fed. It gulps the compost down and grows a little. Compost %d." % R.compost)
 				_save()
 			ring = Vector2i(-1, -1)
@@ -1083,10 +1086,12 @@ func _ring_act(id: String) -> void:
 			if dig_armed != q:
 				dig_armed = q
 			else:
+				var gone := R.plant(q)
+				var fr0 := _foot_rect(q)
 				R.dig(q)
 				dig_armed = Vector2i(-1, -1)
 				ring = Vector2i(-1, -1)
-				m._sfx("crack")
+				_juice("lift", q, {"c": gone, "at": fr0.get_center() + Vector2(0, fr0.size.y * 0.3)})
 				_save()
 
 func _tap(q: Vector2i) -> void:
@@ -1099,6 +1104,9 @@ func _tap(q: Vector2i) -> void:
 	ring_ext = false
 	ring_t = 0.0
 	dig_armed = Vector2i(-1, -1)
+	if not R.plant(q).is_empty():
+		squish[q] = [0.0, 0.10]
+	_qsfx("q_tap", 0.15)
 
 
 # ------------------------------------------------------------------ drawing
@@ -1142,6 +1150,7 @@ func _draw() -> void:
 	_sky(Rect2(Vector2.ZERO, size))
 	_draw_plot()
 	_draw_critters()
+	_draw_fx()
 	_draw_weather()
 	for r in rings:
 		var u: float = r[1] / 2.4
@@ -1160,6 +1169,7 @@ func _draw() -> void:
 		_draw_zoom()
 	_draw_ring()
 	_draw_drag()
+	_draw_splats()
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
 		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
@@ -1408,6 +1418,10 @@ func _draw_plot() -> void:
 		if gtex == null and lv < 3:
 			gtex = _fusion_model(c)
 			fmod = gtex != null
+		var sq: Array = squish.get(q, [])
+		if not sq.is_empty():
+			var sv: float = sq[1] * sin(sq[0] * 22.0) * exp(-sq[0] * 5.0)
+			draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0 + sv, 1.0 - sv), 0.0, base) * Transform2D(0.0, -base))
 		if gtex != null:
 			# painted fusion models share the 192 canvas of assets/models (plant ~108 px tall)
 			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) if fmod else QR.foot(c) * 1.15)
@@ -1419,6 +1433,8 @@ func _draw_plot() -> void:
 			draw_texture_rect(gtex, Rect2(base.x - gw / 2.0, base.y - gh, gw, gh), false)
 		else:
 			m._draw_plant(base, c, sc, 0.0 if m.reduce_motion else sw * 0.05 + sin(m.t_total * 0.9 + q.x * 1.7 + q.y) * 0.04)
+		if not sq.is_empty():
+			draw_set_transform_matrix(Transform2D())
 		m.cv = keep
 		m.rage = 0.0
 		_draw_merge_fx(base, c, q, true)
@@ -3537,3 +3553,225 @@ func _draw_act_menu(acts: Array) -> void:
 		_t(Vector2(rr.position.x + 50, rr.get_center().y + 6), ac[1], m.rocker, 18 if PT else 15, col)
 		if hot:
 			btns.append([rr, "ring", ac[0]])
+
+
+# ------------------------------------------------------------------ juice (10 Dec)
+## Nero 11:02: every base action must feel rewarding (animation, drawing, sound). 11:03: "super
+## splatter, fragments flying all over, juice spraying around and on the screen sometimes, but it's
+## all plants, so it's mostly fun" (licence row CG-030: Fruit Ninja checked, kept to our own look).
+var fx: Array = []        # particles: {p, v, life, t, col, sz, kind, rot, vr, g}
+var splats: Array = []    # sap on the screen glass: {p, r, col, t, blobs}
+var floaters: Array = []  # big rising text: {p, s, col, t, big}
+var squish := {}          # square -> [seconds, strength]
+var shake := 0.0
+var flash := 0.0
+var flash_col := Color.WHITE
+var _qs := {}
+
+func _qsfx(n: String, var_pitch := 0.06) -> void:
+	if not _qs.has(n):
+		var path := "res://assets/audio/%s.wav" % n
+		if not ResourceLoader.exists(path):
+			_qs[n] = null
+			return
+		var pl := AudioStreamPlayer.new()
+		pl.stream = load(path)
+		pl.volume_db = -4.0
+		pl.max_polyphony = 4
+		add_child(pl)
+		_qs[n] = pl
+	var pp: AudioStreamPlayer = _qs[n]
+	if pp != null:
+		pp.pitch_scale = 1.0 + randf_range(-var_pitch, var_pitch)
+		pp.play()
+
+func _sap(c: Dictionary) -> Array:
+	# a plant's juice: its leaf green and its petal colour
+	var sp: Dictionary = D.SPECIES.get(str(c.get("species", "daisy")), {})
+	return [sp.get("leaf", Color("#7fb069")), sp.get("petal", Color("#f6f1e7")), sp.get("heart", Color("#f2c14e"))]
+
+func _shake_off() -> Vector2:
+	if shake <= 0.01 or m.reduce_motion:
+		return Vector2.ZERO
+	return Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 14.0
+
+func _emit(at: Vector2, n: int, kind: String, cols: Array, speed: float, up := 0.0, sz := 1.0, life := 1.0) -> void:
+	if m.reduce_motion:
+		n = int(ceil(n * 0.3))
+	for i in n:
+		var a := randf() * TAU
+		var v := Vector2.from_angle(a) * speed * randf_range(0.35, 1.0) * CELL / 96.0
+		v.y -= up * CELL / 96.0 * randf_range(0.6, 1.0)
+		fx.append({"p": at, "v": v, "life": life * randf_range(0.7, 1.2), "t": 0.0, "col": cols[i % cols.size()],
+			"sz": sz * randf_range(0.6, 1.3) * CELL / 96.0, "kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9),
+			"g": 900.0 if kind in ["chunk", "drop", "dirt", "petal"] else 0.0})
+
+func _float(at: Vector2, txt: String, col: Color, big := false) -> void:
+	floaters.append({"p": at, "s": txt, "col": col, "t": 0.0, "big": big})
+
+func _splat(cols: Array, n: int) -> void:
+	if m.reduce_motion:
+		return
+	for i in n:
+		var p := Vector2(randf_range(0.08, 0.92) * size.x, randf_range(0.15, 0.75) * H())
+		var blobs: Array = []
+		var r := randf_range(26, 64)
+		for j in randi_range(6, 11):
+			blobs.append([Vector2.from_angle(randf() * TAU) * r * randf_range(0.2, 1.3), r * randf_range(0.12, 0.42), randf_range(0.0, 1.0)])
+		splats.append({"p": p, "r": r, "col": cols[i % cols.size()], "t": 0.0, "blobs": blobs})
+	_qsfx("q_water", 0.2)
+
+func _juice(kind: String, q: Vector2i, x := {}) -> void:
+	var c := R.plant(q)
+	var cols: Array = _sap(c) if not c.is_empty() else _sap(x.get("c", {}))
+	var fr := _foot_rect(q) if R.inside(q) else Rect2(_cell_center(q) - Vector2(CELL, CELL) * 0.5, Vector2(CELL, CELL))
+	var base := fr.get_center() + Vector2(0, fr.size.y * 0.3)
+	var mid := fr.get_center()
+	var dirt := [Color("#5b3a29"), Color("#7b4e3b"), Color("#3e281c")]
+	match kind:
+		"sow":
+			_emit(base, 18, "dirt", dirt, 260, 260, 1.0, 0.8)
+			_emit(base + Vector2(0, -CELL * 0.2), 8, "spark", [MINT, Color("#ffd36a")], 140, 120, 0.8, 0.7)
+			squish[q] = [0.0, 0.28]
+			_qsfx("q_sow")
+		"water":
+			for i in 14:
+				fx.append({"p": mid + Vector2(randf_range(-0.35, 0.35) * CELL, -CELL * randf_range(1.0, 1.6)), "v": Vector2(randf_range(-20, 20), randf_range(250, 420)), "life": 0.5,
+					"t": -i * 0.025, "col": Color("#9ec9ff"), "sz": randf_range(2.5, 4.5) * CELL / 96.0, "kind": "rain", "rot": 0.0, "vr": 0.0, "g": 600.0})
+			_emit(base, 16, "drop", [Color("#9ec9ff"), Color("#d6ecff"), cols[0]], 240, 200, 1.0, 0.8)
+			squish[q] = [0.25, 0.18]
+			_qsfx("q_water")
+		"feed":
+			_emit(mid + Vector2(0, -CELL * 0.5), 14, "dirt", dirt, 120, -60, 0.9, 0.8)
+			_emit(mid, 12, "spark", [MINT, Color("#d7ff9e")], 180, 160, 0.9, 0.9)
+			squish[q] = [0.0, 0.22]
+			_qsfx("q_feed")
+		"grow":
+			var fin: bool = x.get("final", false)
+			_emit(mid, 22 if fin else 14, "spark", [Color("#ffd36a"), SPECTRE, cols[1]], 320, 120, 1.1, 1.0)
+			_emit(mid, 10 if fin else 6, "petal", [cols[1], cols[2]], 260, 300, 1.2, 1.4)
+			squish[q] = [0.0, 0.3]
+			_float(mid + Vector2(0, -CELL * 0.6), "FINAL FORM!" if fin else "GREW!", Color("#ffd36a") if fin else MINT, fin)
+			_qsfx("q_grow")
+		"lift":
+			var at: Vector2 = x.get("at", base)
+			_emit(at, 26, "dirt", dirt, 380, 380, 1.1, 1.0)
+			_emit(at + Vector2(0, -CELL * 0.4), 18, "chunk", cols, 420, 420, 1.3, 1.3)
+			_emit(at + Vector2(0, -CELL * 0.4), 22, "drop", cols, 460, 300, 1.0, 1.0)
+			shake = maxf(shake, 0.35)
+			if randf() < 0.3:
+				_splat(cols, 1)
+			_qsfx("q_lift")
+		"merge", "titan", "fuse":
+			var big := kind == "titan"
+			var from: Vector2 = x.get("from", mid)
+			# the partner's sap is sucked in along the drag line
+			for i in 16:
+				var p0 := from.lerp(mid, randf() * 0.5) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * CELL * 0.3
+				fx.append({"p": p0, "v": (mid - p0) * 3.0, "life": 0.35, "t": 0.0, "col": cols[i % 2], "sz": 3.0 * CELL / 96.0, "kind": "spark", "rot": 0.0, "vr": 0.0, "g": 0.0})
+			var k := 2.0 if big else 1.0
+			_emit(mid, int(26 * k), "chunk", cols + [Color("#ffd36a")] if big else cols, 520 * k, 380, 1.3 * (1.3 if big else 1.0), 1.4)
+			_emit(mid, int(34 * k), "drop", cols, 600 * k, 340, 1.1, 1.2)
+			_emit(mid, int(16 * k), "spark", [Color("#ffd36a"), SPECTRE, LILAC if kind == "fuse" else EMBER], 420 * k, 80, 1.2, 1.0)
+			if kind == "fuse":
+				_emit(mid, 20, "petal", [LILAC, cols[1], SPECTRE], 360, 300, 1.4, 1.6)
+			flash = 0.9 if big else 0.55
+			flash_col = Color("#fff2c8") if kind != "fuse" else Color("#f1d6ff")
+			shake = maxf(shake, 1.0 if big else 0.5)
+			squish[q] = [0.0, 0.42 if big else 0.32]
+			var plus := int(x.get("plus", 0))
+			if big:
+				_float(mid + Vector2(0, -CELL), QR.ladder_name(c).to_upper() + "!", Color("#ffd36a"), true)
+			elif kind == "fuse":
+				_float(mid + Vector2(0, -CELL * 0.7), "FUSED!", LILAC, true)
+			elif plus > 0:
+				_float(mid + Vector2(0, -CELL * 0.7), "+%d" % plus, Color("#ffd36a"), true)
+			if big or randf() < 0.55:
+				_splat(cols, 3 if big else randi_range(1, 2))
+			_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
+
+func _juice_tick(dt: float) -> void:
+	shake = maxf(0.0, shake - dt * 2.2)
+	flash = maxf(0.0, flash - dt * 2.5)
+	for k in squish.keys():
+		squish[k][0] += dt
+		if squish[k][0] > 1.2:
+			squish.erase(k)
+	for f in fx:
+		f.t += dt
+		if f.t < 0.0:
+			continue
+		f.v.y += f.g * dt
+		f.v *= 1.0 - (1.6 if f.kind == "petal" else 0.6) * dt
+		if f.kind == "petal":
+			f.v.x += sin(f.t * 6.0 + f.rot) * 120.0 * dt
+		f.p += f.v * dt
+		f.rot += f.vr * dt
+	fx = fx.filter(func(f): return f.t < f.life)
+	for sp in splats:
+		sp.t += dt
+	splats = splats.filter(func(sp): return sp.t < 2.6)
+	for fl in floaters:
+		fl.t += dt
+	floaters = floaters.filter(func(fl): return fl.t < 1.4)
+
+func _draw_fx() -> void:
+	if flash > 0.0:
+		draw_rect(_plot_area(), Color(flash_col, flash * 0.45))
+	for f in fx:
+		if f.t < 0.0:
+			continue
+		var u: float = f.t / f.life
+		var a := clampf(1.0 - (u - 0.6) / 0.4, 0.0, 1.0)
+		var col: Color = Color(f.col, a)
+		var s: float = f.sz
+		match f.kind:
+			"chunk":
+				# a torn leaf or stem fragment, tumbling
+				var d := Vector2.from_angle(f.rot)
+				var o := d.orthogonal()
+				draw_colored_polygon(PackedVector2Array([f.p + d * 7 * s, f.p + o * 3 * s, f.p - d * 5 * s + o * 1.5 * s, f.p - o * 3.5 * s]), col)
+				draw_line(f.p - d * 4 * s, f.p + d * 6 * s, Color(col.darkened(0.35), a), 1.0)
+			"drop":
+				var vv: Vector2 = f.v
+				var tail := vv.normalized() * minf(vv.length() * 0.03, 10.0) * s
+				draw_line(f.p - tail, f.p, Color(col, a * 0.7), 3.0 * s)
+				draw_circle(f.p, 2.6 * s, col)
+				draw_circle(f.p - Vector2(0.8, 0.8) * s, 0.9 * s, Color(1, 1, 1, 0.6 * a))
+			"rain":
+				draw_line(f.p, f.p + Vector2(0, 9 * s / 3.0), col, 2.0)
+			"dirt":
+				draw_rect(Rect2(f.p - Vector2(2, 2) * s, Vector2(4, 4) * s), col)
+			"petal":
+				var pts := PackedVector2Array()
+				for i in 8:
+					var an := i * TAU / 8.0
+					pts.append(f.p + Vector2(cos(an) * 6.0 * s, sin(an) * 3.0 * s * absf(sin(f.rot))).rotated(f.rot * 0.3))
+				draw_colored_polygon(pts, col)
+			_:
+				draw_circle(f.p, 2.2 * s, col)
+				draw_circle(f.p, 4.5 * s, Color(col, a * 0.25))
+	for fl in floaters:
+		var u2: float = fl.t / 1.4
+		var pop := 1.0 + 0.6 * exp(-fl.t * 10.0) * sin(fl.t * 30.0)
+		var fs := int((38 if fl.big else 24) * pop)
+		var a2 := clampf((1.0 - u2) / 0.3, 0.0, 1.0)
+		_t(fl.p + Vector2(0, -60.0 * (1.0 - exp(-fl.t * 3.0))), fl.s, m.metal, fs, Color(fl.col, a2), true)
+
+## Sap that hit the glass: a few round splats with runs that drip down, then fade.
+func _draw_splats() -> void:
+	for sp in splats:
+		var a := clampf((2.6 - sp.t) / 0.8, 0.0, 1.0) * clampf(sp.t / 0.06, 0.0, 1.0)
+		var col: Color = sp.col
+		var grow := 1.0 - exp(-sp.t * 18.0)
+		var c: Vector2 = sp.p
+		draw_circle(c, sp.r * 0.55 * grow, Color(col, 0.75 * a))
+		for b in sp.blobs:
+			var bp: Vector2 = c + b[0] * grow
+			draw_circle(bp, b[1] * grow, Color(col, 0.7 * a))
+			if b[2] > 0.55:
+				# a run of sap sliding down the glass
+				var run: float = minf(sp.t, 2.0) * 34.0 * b[2]
+				draw_line(bp, bp + Vector2(0, run), Color(col, 0.6 * a), b[1] * 0.6)
+				draw_circle(bp + Vector2(0, run), b[1] * 0.45, Color(col, 0.7 * a))
+		draw_circle(c - Vector2(sp.r * 0.18, sp.r * 0.2), sp.r * 0.12 * grow, Color(1, 1, 1, 0.35 * a))
