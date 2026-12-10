@@ -16,9 +16,9 @@ extends RefCounted
 const ORDER := ["market", "pier", "lighthouse", "cliff"]
 const OPENS := {"market": 3, "pier": 5, "lighthouse": 8, "cliff": 11}    # evening it opens (from 1)
 const PLACES := {
-	"market": {"name": "The Lantern Market", "bg": "res://assets/bg/resort_market.png",
+	"market": {"name": "The Lantern Market", "bg": "res://assets/bg/resort_market.jpg",
 		"line": "Stalls under paper lanterns, the smell of grilled corn and sugar. Someone is selling one very large fish."},
-	"pier": {"name": "The Night Pier", "bg": "res://assets/bg/resort_pier.png",
+	"pier": {"name": "The Night Pier", "bg": "res://assets/bg/resort_pier.jpg",
 		"line": "The long pier after dark. The fishing boats knock softly together, and the lamps go all the way out to sea."},
 	"lighthouse": {"name": "The Lighthouse Gallery", "bg": "res://assets/bg/resort_lighthouse.png",
 		"line": "The iron walkway around the lamp, high above the resort. The beam goes round over your heads."},

@@ -37,7 +37,7 @@ const OUTINGS := [
 		["clem", "Cider's on the house. The house is me. The cider's warm. Don't ask."],
 		["aria", "I made a seating plan. Then I threw it in the fire. That's growth. Lucene, write that down."],
 		["mara", "I'll find the best sticks! I know where the sticks are! I always know where the sticks are!"]]},
-	{"id": "lanterns", "title": "The lantern evening", "bg": "res://assets/bg/resort_market.png", "verb": "Walk with %s",
+	{"id": "lanterns", "title": "The lantern evening", "bg": "res://assets/bg/resort_market.jpg", "verb": "Walk with %s",
 	 "where": "under the paper lanterns",
 	 "open": "The resort hangs paper lanterns over the market lane. Lucene has a list of every stall. Nero has already eaten from three.",
 	 "again": "The lanterns are up again. Lucene has a new list. The sweet-bun stall has a new sign: 'NO, NERO.'",
