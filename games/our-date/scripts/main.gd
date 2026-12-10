@@ -86,6 +86,7 @@ var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
 const LetterBox := preload("res://scripts/ui/letter_box.gd")
 const SaveIO := preload("res://scripts/save_io.gd")
 const Buses := preload("res://scripts/audio_buses.gd")
+const Bridges := preload("res://scripts/features/bridges.gd")   # one line on the day card that carries the last part of the day over
 const DayCard := preload("res://scripts/ui/day_card.gd")
 ## Story flow (UX pass 10 Dec): a short card opens the morning and the evening of each day. Claude's lines.
 const MORNING_MOODS := ["gulls on the rail, steam on the springs", "the sea flat as a plate, someone singing in the galley",
@@ -272,6 +273,9 @@ func _day_card(part: String, n: int) -> void:
 	if part == "evening" and Weather.rain(save):
 		line = "rain tonight"
 		mood = "the lanterns hiss under the awnings, and the springs are warmer than ever"
+	var bridge: String = Bridges.morning(save) if part == "morning" else Bridges.evening(save)
+	if bridge != "":
+		line = bridge
 	var dc: Control = DayCard.new()
 	var add := func():
 		if not is_instance_valid(root):

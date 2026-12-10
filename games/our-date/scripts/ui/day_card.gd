@@ -77,7 +77,9 @@ func _draw() -> void:
 	var h := size.y
 	for i in 24:   # a soft sky, top to bottom, a little see-through so the screen below shows faintly
 		var a := 0.9
-		draw_rect(Rect2(0, h * i / 24.0, size.x, h / 24.0 + 1.0), Color(_veil_top.lerp(_veil_bot, i / 23.0), a))
+		var y0 := floorf(h * i / 24.0)
+		var y1 := floorf(h * (i + 1) / 24.0)   # bands meet edge to edge: an overlap would show as a darker line through the see-through veil
+		draw_rect(Rect2(0, y0, size.x, y1 - y0), Color(_veil_top.lerp(_veil_bot, i / 23.0), a))
 	var c := size * Vector2(0.5, 0.5)
 	for k in 3:   # a faint glow behind the words
 		draw_circle(c, 260.0 - k * 70.0, Color(1, 1, 1, 0.05))
