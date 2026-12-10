@@ -83,6 +83,9 @@ const C_SOFT := Color("#cdb8de")
 var f_title: Font = preload("res://assets/fonts/Cinzel.ttf")
 var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
 var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
+const LetterBox := preload("res://scripts/ui/letter_box.gd")
+## Where the letter-paper box sits: beside her (left, away from her figure) or centred full width.
+const LETTER_BESIDE := true
 
 var settings
 var gacha
@@ -1096,32 +1099,19 @@ func _build_date_screen() -> void:
 	hr.add_theme_constant_override("outline_size", 4)
 	hr.name = "HeartsRow"
 	root.add_child(hr)
-	_box = PanelContainer.new()
-	_box.add_theme_stylebox_override("panel", _panel_box(Color(C_PAPER, 0.96), 16, C_ROSE))
-	_box.position = Vector2(60, 500)
-	_box.size = Vector2(1160, 196)
-	_box.custom_minimum_size = Vector2(1160, 196)
-	_box.mouse_filter = Control.MOUSE_FILTER_PASS
-	root.add_child(_box)
-	var v := VBoxContainer.new()
-	v.mouse_filter = Control.MOUSE_FILTER_PASS
-	_box.add_child(v)
-	_name_lbl = _label("", 22, f_title, C_ROSE.darkened(0.2))
-	v.add_child(_name_lbl)
-	_text_lbl = RichTextLabel.new()
-	_text_lbl.bbcode_enabled = true
-	_text_lbl.fit_content = true
-	_text_lbl.custom_minimum_size = Vector2(1120, 110)
-	_text_lbl.add_theme_font_override("normal_font", f_body)
-	_text_lbl.add_theme_font_override("italics_font", f_body)
-	_text_lbl.add_theme_font_size_override("normal_font_size", _fs(22))
-	_text_lbl.add_theme_font_size_override("italics_font_size", _fs(21))
-	_text_lbl.add_theme_color_override("default_color", C_INK)
-	_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(_text_lbl)
-	var hint := _label("tap to go on" if OS.has_feature("mobile") else "click, Space or Enter", 12, f_body, Color(C_INK, 0.5))
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.add_child(hint)
+	var lb: Control = LetterBox.new()   # letter paper (Nero 10 Dec 10:03, option A)
+	var lw := 800.0 if LETTER_BESIDE else 1160.0
+	lb.high_contrast = settings.get_value("high_contrast")
+	lb.reduced = _reduced()
+	lb.colors = {D.CAST[_date_id].name: Color(D.CAST[_date_id].color)}
+	lb.default_color = C_ROSE
+	lb.busy_fn = func() -> bool: return voices.busy() or _waiting_choice   # the "go on" mark waits for the line and hides during a choice
+	root.add_child(lb)
+	lb.setup(60.0, lw, 704.0, f_body, f_hand, _fs(22), 30, "tap to go on" if OS.has_feature("mobile") else "click, Space or Enter")
+	lb.enter()
+	_box = lb
+	_name_lbl = lb.name_lbl
+	_text_lbl = lb.text_lbl
 	if Weather.rain(save) and _kind != "night":   # rain over the date, and its sound, very quiet
 		root.add_child(Weather.make_fx())
 		var rs: AudioStream = warm.sfx.loop_stream("rain") if warm and warm.sfx else null
