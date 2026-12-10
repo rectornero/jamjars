@@ -83,6 +83,13 @@ var tally := {}
 ## A friend pastes it and fights a bot that plays your band with your look. Offline, no server.
 var friend := {}             # {arch, g:{outfit,skull,hat,tool}, hl:{sp,big}} while a friend's code is loaded
 var friends_open := false
+## Nero 13:24: pick a card on a big readable list, THEN place it on the board.
+var pmode := "cards"          # cards (the list), board (look at the gardens), place (a card is chosen)
+const LIST_TOP := 104.0
+const LIST_BOT := 1100.0
+const SEE_R := Rect2(14, 1112, 330, 66)
+const CARDS_R := Rect2(14, 1066, VW - 28, 120)
+const CHANGE_R := Rect2(VW - 168, 1080, 140, 92)
 ## Rival barks (story thread's scripts/story/rival_lines.gd), typed out with keyboard-voice blips
 var bark := {}               # {text, t, shown}
 var voices: Node = null
@@ -147,10 +154,8 @@ func close() -> void:
 func start(a: String) -> void:
 	arch = a
 	R = B.new()
-	var owned: Array = []
-	for sp in B.SWAP:
-		if sp in m.save.get("unlocked", []):
-			owned.append(sp)
+	# Nero 13:30: battles always use the banner species at full strength; owning one is cosmetic
+	var owned: Array = B.SWAP.keys()
 	R.player_arch = a
 	var hl := {}
 	var cands := _headliners()
@@ -161,7 +166,7 @@ func start(a: String) -> void:
 	var rdeck: Array = story.get("rival_deck", [])
 	if not friend.is_empty():
 		R.rival_arch = friend.arch
-		rdeck = B.archetype_deck(friend.arch, [])
+		rdeck = B.archetype_deck(friend.arch, B.SWAP.keys())
 	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
@@ -170,6 +175,7 @@ func start(a: String) -> void:
 		R.side[0].hand = (story.hand as Array).duplicate()
 	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
 	phase = "plant"
+	pmode = "cards"
 	sel = -1
 	shown_round = 0
 	shown_score = [0, 0]
@@ -223,6 +229,10 @@ func _ult_song(sp: String) -> void:
 			return
 	_sfx("legend_moment", 0.0)
 
+## Banner species you don't own fight at full strength but wear a plain look (Nero 13:30).
+func _owned(sp: String) -> bool:
+	return not B.SWAP.has(sp) or sp in m.save.get("unlocked", []) or m.save.get("greenhouse", false)
+
 func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 	if sp2 != "":
 		var key: String = D.cross_key(sp, sp2).replace("+", "_")
@@ -238,6 +248,8 @@ func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 	return _tex("models/%s_%s.png" % [sp, ["S", "B", "BF", "BF", "BF", "BF"][stage]])
 
 func _art(sp: String, stage: int) -> Texture2D:
+	if not _owned(sp):
+		return null
 	if stage >= 5:
 		for ext in ["png", "jpg"]:
 			var t := _tex("quiet/tiers/%s_t5_cg.%s" % [sp, ext])
@@ -382,7 +394,7 @@ func _gui_input(e: InputEvent) -> void:
 	var v2: Vector2 = (e.position - off) / k
 	if e.pressed:
 		var ci := -1
-		if phase == "plant":
+		if phase == "plant" and pmode == "strip":
 			var hand: Array = R.side[0].hand
 			for i in hand.size():
 				if _card_rect(i, hand.size()).has_point(v2):
@@ -483,10 +495,56 @@ func _tap(v: Vector2) -> void:
 				else:
 					open()
 
+func _row_rect(i: int, n: int) -> Rect2:
+	var h := minf(150.0, (LIST_BOT - LIST_TOP) / maxf(n, 1))
+	return Rect2(18, LIST_TOP + i * h, VW - 36, h - 8)
+
+func _any_playable() -> bool:
+	for id in R.side[0].hand:
+		if B.cost(id) <= R.side[0].water:
+			return true
+	return false
+
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
+	if UNDO_R.has_point(v) and not undo_stack.is_empty():
+		undo()
+		pmode = "cards"
+		return
+	if pmode == "cards" and not FIGHT_R.has_point(v):
+		if SEE_R.has_point(v):
+			pmode = "board"
+			_sfx("q_tap")
+			return
+		for i in hand.size():
+			if _row_rect(i, hand.size()).has_point(v):
+				var cd := B.card(hand[i])
+				if B.cost(hand[i]) > R.side[0].water:
+					info = "Not enough water for %s this round." % cd.name
+					_float(v, "NEED %d WATER" % B.cost(hand[i]), WATER)
+					_sfx("q_tap", 0.3)
+					return
+				sel = i
+				pmode = "place"
+				info = "Tap a glowing square to play %s." % cd.name
+				if R.fallback(0, hand[i]):
+					info = "%s has no target: tap an empty square of yours to bury it (the next seedling there starts Grown)." % cd.name
+					if R.free_soil(0).is_empty():
+						info = "%s has no target and your garden is full: tap any square to bank +1 water for next round." % cd.name
+				_sfx("q_tap")
+				return
+		return
+	if pmode == "board" and CARDS_R.has_point(v):
+		pmode = "cards"
+		_sfx("q_tap")
+		return
+	if pmode == "place" and CHANGE_R.has_point(v):
+		pmode = "cards"
+		sel = -1
+		_sfx("q_tap")
+		return
 	for i in hand.size():
-		if _card_rect(i, hand.size()).has_point(v):
+		if pmode == "strip" and _card_rect(i, hand.size()).has_point(v):
 			sel = -1 if sel == i else i
 			if sel >= 0:
 				var cd := B.card(hand[i])
@@ -537,6 +595,8 @@ func _tap_plant(v: Vector2) -> void:
 						undo_stack.append(snap)
 						_played(what, 1 if foe else 0, p, id)
 						sel = -1
+						pmode = "cards" if _any_playable() else "board"
+						info = "Pick another card, or FIGHT!" if pmode == "cards" else "Out of water. Press FIGHT!"
 					else:
 						_sfx("q_tap", 0.3)
 					return
@@ -937,10 +997,15 @@ func _after_round() -> void:
 		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
 	phase = "plant"
+	pmode = "cards"
 	shown_round = R.round_i
 	shown_weather = R.weather
 	t_phase = 0.0
 	var grew: int = R.last_round.grew.size()
+	if R.underdog == 0:
+		_float(Vector2(VW / 2, 900), "COMEBACK: +3 WATER, SEEDLINGS START GROWN", WATER, true)
+	elif R.underdog == 1:
+		_float(Vector2(VW / 2, 300), "%s GETS A COMEBACK BOOST" % _rname().to_upper(), Color("#ff9a9a"), true)
 	info = "Round %d. %s %s: %s" % [R.round_i + 1, ("%d survivors grew. " % grew) if grew > 0 else "", B.WEATHER[R.weather].name, B.WEATHER[R.weather].help]
 	for s in 2:
 		for p in R.plants(s):
@@ -1145,6 +1210,53 @@ func _overlay_bg() -> void:
 	else:
 		draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
 
+const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise": "icon_heal", "mosh": "icon_attack",
+	"fuse": "icon_fuse", "anthem": "icon_charge", "seed_burst": "icon_grow", "weeds": "icon_bury", "frost": "icon_freeze",
+	"uproot": "icon_uproot"}
+
+## One hand card as a big readable row: the card face on the left, name, cost and the full text.
+func _draw_row(r: Rect2, id: String, on: bool) -> void:
+	var cd := B.card(id)
+	var ok: bool = B.cost(id) <= R.side[0].water
+	_panel(r, GOLD if on else (LILAC if ok else Color(0.4, 0.35, 0.45)), 0.95, 16)
+	var ch := r.size.y - 12
+	_draw_card(Rect2(r.position + Vector2(8, 6), Vector2(ch * 2.0 / 3.0, ch)), id, on)
+	var x := r.position.x + 18 + ch * 2.0 / 3.0
+	var tw := r.end.x - x - (160 if on else 16)
+	var nm: String = str(cd.name).replace("Sow ", "")
+	_t(Vector2(x, r.position.y + 34), nm, m.metal, _fit(nm, m.metal, 30, tw - 70), GOLD if ok else Color(BONE, 0.5))
+	# cost as water drops at the right of the name
+	for k2 in B.cost(id):
+		var c := Vector2(r.position.x + x - r.position.x + tw - 10 - k2 * 18, r.position.y + 24)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -11), c + Vector2(7, 2), c + Vector2(0, 9), c + Vector2(-7, 2)]), WATER if ok else Color(0.3, 0.35, 0.4))
+	var kind := _frame_kind(id)
+	var tag: String = {"plant": "PLANT", "spell": "SPELL", "blight": "HITS THE RIVAL", "god": "DEATH GOD" if not cd.get("headliner", false) else "HEADLINER"}[kind]
+	if cd.has("species") and not cd.get("headliner", false):
+		var u: Dictionary = B.UNIT[cd.species]
+		tag = "FLOWER, NEVER DIES" if B.is_flower(cd.species) else "PLANT  %d HP  %d ATK  %s" % [u.hp, u.atk, str(D.SPECIES[cd.species].type).to_upper()]
+	_t(Vector2(x, r.position.y + 56), tag, m.rocker, 15, MINT if ok else Color(MINT, 0.5))
+	var ic: String = EFFECT_ICON.get(id, "headliner_star" if cd.get("headliner", false) else "")
+	if ic != "":
+		var it := _tex("battle/cards_ui/%s.png" % ic)
+		if it != null:
+			draw_texture_rect(it, Rect2(Vector2(x + tw - 46, r.position.y + 34), Vector2(44, 44)), false, Color(1, 1, 1) if ok else Color(1, 1, 1, 0.5))
+	var txt: String = str(cd.text)
+	if not ok:
+		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
+	var lines := int((r.size.y - 70) / 21.0)
+	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
+
+func _draw_cardlist() -> void:
+	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.93))
+	var hand: Array = R.side[0].hand
+	if hand.is_empty():
+		_t(Vector2(VW / 2, 500), "No cards left. Press FIGHT!", m.metal, 34, BONE, true)
+	for i in hand.size():
+		_draw_row(_row_rect(i, hand.size()), hand[i], false)
+	_panel(SEE_R, MINT, 0.92, 18)
+	_t(SEE_R.get_center() + Vector2(0, 9), "SEE THE GARDENS", m.rocker, 22, BONE, true)
+	_t(Vector2(SEE_R.end.x + 20, SEE_R.get_center().y + 7), "Tap a card to play it", m.rocker, 18, Color(LILAC, 0.9))
+
 func _draw_wardrobe() -> void:
 	_overlay_bg()
 	_t(Vector2(VW / 2, 92), "YOUR GARDENER", m.metal, 48, Color("#f1d6ff"), true)
@@ -1204,6 +1316,8 @@ func _draw() -> void:
 		_draw_over()
 	else:
 		_draw_board()
+	if phase == "plant" and pmode == "cards" and not wardrobe and not friends_open:
+		_draw_cardlist()
 	_draw_shots()
 	_draw_fx()
 	if cut.is_empty() and phase != "pick":
@@ -1396,10 +1510,28 @@ func _draw_board() -> void:
 		_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
 		draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
-		for i in hand.size():
-			if not drag.is_empty() and drag.card == i:
-				continue
-			_draw_card(_card_rect(i, hand.size()), hand[i], i == sel)
+		if phase == "plant" and pmode == "place" and sel >= 0 and sel < hand.size():
+			# glowing squares where the chosen card can go
+			var id: String = hand[sel]
+			var fb: bool = R.fallback(0, id)
+			var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not fb
+			var pulse := 0.55 + 0.45 * sin(t_phase * 6.0)
+			for y in B.ROWS:
+				for x in B.COLS:
+					var p := Vector2i(x, y)
+					if R.can_play(0, id, p):
+						var rr := _cell(1 if foe else 0, p)
+						draw_rect(rr.grow(2), Color(MINT, 0.18 * pulse))
+						draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
+			_draw_row(CARDS_R, id, true)
+			_panel(CHANGE_R, LILAC, 0.95, 16)
+			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
+		elif phase == "plant" and pmode == "board":
+			_panel(CARDS_R, GOLD, 0.92, 20)
+			_t(CARDS_R.get_center() + Vector2(0, 14), "MY CARDS (%d)" % hand.size(), m.metal, 40, GOLD, true)
+		elif phase == "rival":
+			for i in hand.size():
+				_draw_card(_card_rect(i, hand.size()), hand[i], false)
 		# undo
 		if not undo_stack.is_empty() and phase == "plant":
 			_panel(UNDO_R, LILAC, 0.92, 18)
@@ -1547,7 +1679,8 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	if t != null:
 		# rival plants face you: mirror around the foot
 		draw_set_transform(boff + foot * k, 0.0, Vector2(-k if s == 1 else k, k))
-		draw_texture_rect(t, Rect2(rr.position - foot, rr.size), false, Color(1, 1, 1).lerp(Color(1, 0.5, 0.5), fl))
+		var plain := Color(1, 1, 1) if _owned(sp) else Color(0.62, 0.6, 0.68)
+		draw_texture_rect(t, Rect2(rr.position - foot, rr.size), false, plain.lerp(Color(1, 0.5, 0.5), fl))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	else:
 		draw_circle(foot + Vector2(0, -w * 0.4), w * 0.3, D.SPECIES[sp].petal)
@@ -1666,7 +1799,7 @@ func _draw_cut() -> void:
 	var t: float = cut.t
 	var a := clampf(t * 5.0, 0.0, 1.0) * clampf((2.6 - t) * 4.0, 0.0, 1.0)
 	draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.03, 0.88 * a))
-	var art := _tex("battle/ult/%s.jpg" % cut.sp)
+	var art := _tex("battle/ult/%s.jpg" % cut.sp) if _owned(cut.sp) else null
 	if art == null:
 		art = _art(cut.sp, cut.stage)
 	if art != null:

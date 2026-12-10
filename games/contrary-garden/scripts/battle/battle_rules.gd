@@ -188,9 +188,9 @@ const WEATHER := {
 }
 var player_arch := ""
 var rival_arch := ""
-## Comeback rule (balance thread, waiting on Nero): the loser of a round gets +3 water next round,
-## and plant seedlings it sows that round start Grown. Off until Nero says yes.
-static var COMEBACK := false
+## Comeback rule (Nero picked it 13:29): the loser of a round gets +3 water next round,
+## and plant seedlings it sows that round start Grown. On.
+static var COMEBACK := true
 var underdog := -1         # balance hook: overrides the rival's band when set
 var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
@@ -560,8 +560,6 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			var np := _new_plant(card(id).species)
-			if s == underdog and not is_flower(np.sp):
-				np.stage = 1
 			if side[s].fertile.has(p):
 				side[s].fertile.erase(p)
 				np.stage = 1
@@ -569,6 +567,8 @@ func play(s: int, i: int, p: Vector2i) -> String:
 				side[s].graves.erase(p)
 				if np.sp == "moss":
 					np.stage = mini(np.stage + 1, 2)
+			if s == underdog and not is_flower(np.sp):
+				np.stage = maxi(int(np.stage), 1)
 			put(s, p, np)
 			what = "sow"
 		else:
