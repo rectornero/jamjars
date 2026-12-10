@@ -154,10 +154,8 @@ func close() -> void:
 func start(a: String) -> void:
 	arch = a
 	R = B.new()
-	var owned: Array = []
-	for sp in B.SWAP:
-		if sp in m.save.get("unlocked", []):
-			owned.append(sp)
+	# Nero 13:30: battles always use the banner species at full strength; owning one is cosmetic
+	var owned: Array = B.SWAP.keys()
 	R.player_arch = a
 	var hl := {}
 	var cands := _headliners()
@@ -168,7 +166,7 @@ func start(a: String) -> void:
 	var rdeck: Array = story.get("rival_deck", [])
 	if not friend.is_empty():
 		R.rival_arch = friend.arch
-		rdeck = B.archetype_deck(friend.arch, [])
+		rdeck = B.archetype_deck(friend.arch, B.SWAP.keys())
 	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
@@ -231,6 +229,10 @@ func _ult_song(sp: String) -> void:
 			return
 	_sfx("legend_moment", 0.0)
 
+## Banner species you don't own fight at full strength but wear a plain look (Nero 13:30).
+func _owned(sp: String) -> bool:
+	return not B.SWAP.has(sp) or sp in m.save.get("unlocked", []) or m.save.get("greenhouse", false)
+
 func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 	if sp2 != "":
 		var key: String = D.cross_key(sp, sp2).replace("+", "_")
@@ -246,6 +248,8 @@ func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 	return _tex("models/%s_%s.png" % [sp, ["S", "B", "BF", "BF", "BF", "BF"][stage]])
 
 func _art(sp: String, stage: int) -> Texture2D:
+	if not _owned(sp):
+		return null
 	if stage >= 5:
 		for ext in ["png", "jpg"]:
 			var t := _tex("quiet/tiers/%s_t5_cg.%s" % [sp, ext])
@@ -1675,7 +1679,8 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	if t != null:
 		# rival plants face you: mirror around the foot
 		draw_set_transform(boff + foot * k, 0.0, Vector2(-k if s == 1 else k, k))
-		draw_texture_rect(t, Rect2(rr.position - foot, rr.size), false, Color(1, 1, 1).lerp(Color(1, 0.5, 0.5), fl))
+		var plain := Color(1, 1, 1) if _owned(sp) else Color(0.62, 0.6, 0.68)
+		draw_texture_rect(t, Rect2(rr.position - foot, rr.size), false, plain.lerp(Color(1, 0.5, 0.5), fl))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	else:
 		draw_circle(foot + Vector2(0, -w * 0.4), w * 0.3, D.SPECIES[sp].petal)
@@ -1794,7 +1799,7 @@ func _draw_cut() -> void:
 	var t: float = cut.t
 	var a := clampf(t * 5.0, 0.0, 1.0) * clampf((2.6 - t) * 4.0, 0.0, 1.0)
 	draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.03, 0.88 * a))
-	var art := _tex("battle/ult/%s.jpg" % cut.sp)
+	var art := _tex("battle/ult/%s.jpg" % cut.sp) if _owned(cut.sp) else null
 	if art == null:
 		art = _art(cut.sp, cut.stage)
 	if art != null:
