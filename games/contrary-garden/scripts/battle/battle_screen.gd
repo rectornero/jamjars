@@ -73,6 +73,12 @@ const PART_NAMES := {"outfit": ["Leather Jacket", "Overalls", "Lace Choir Robe",
 	"hat": ["Straw Hat and Rose", "Thorn Iron Crown", "Toadstool Cap", "Daisy Crown"],
 	"tool": ["Thorn Shears", "Skull Pitchfork", "Horned Watering Can"]}
 var wardrobe := false
+## Story mode hooks (story thread, scripts/story/): set `story` before open().
+## story = {rival, arch?, rival_deck?, hand?, no_mulch?}. With arch set the band pick is skipped.
+## match_over fires when a match ends; in story mode close() and PLAY AGAIN go back to m.show_story().
+signal match_over(info: Dictionary)
+var story := {}
+var tally := {}
 const GARD_R := Rect2(86, 14, 60, 60)
 const RIVAL_FACE_R := Rect2(VW - 168, 6, 160, 160)
 var boff := Vector2.ZERO
@@ -113,10 +119,19 @@ func open() -> void:
 	info = ""
 	var keys: Array = B.RIVALS.keys()
 	rival_id = keys[randi() % keys.size()]
+	if not story.is_empty():
+		rival_id = str(story.get("rival", rival_id))
+		if story.has("arch"):
+			start(str(story.arch))
+			return
 	queue_redraw()
 
 func close() -> void:
 	visible = false
+	if not story.is_empty() and m.has_method("show_story"):
+		story = {}
+		m.show_story()
+		return
 	m._show_title()
 
 func start(a: String) -> void:
@@ -127,7 +142,10 @@ func start(a: String) -> void:
 		if sp in m.save.get("unlocked", []):
 			owned.append(sp)
 	R.player_arch = a
-	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned))
+	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), story.get("rival_deck", []))
+	if story.has("hand"):
+		R.side[0].hand = (story.hand as Array).duplicate()
+	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
 	phase = "plant"
 	sel = -1
 	shown_round = 0
@@ -419,7 +437,10 @@ func _tap(v: Vector2) -> void:
 			t_phase = 99.0
 		"over":
 			if Rect2(VW / 2 - 150, 1040, 300, 80).has_point(v):
-				open()
+				if not story.is_empty():
+					close()
+				else:
+					open()
 
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
@@ -496,6 +517,10 @@ func _tap_plant(v: Vector2) -> void:
 func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 	var r := _cell(s, p)
 	var c: Dictionary = R.at(s, p)
+	if s == 0 and not tally.is_empty():
+		if what in ["merge", "titan", "colossus", "god", "fuse"]:
+			tally.merges += 1
+		tally.giants = maxi(int(tally.giants), int(c.get("stage", 0)))
 	var sp: String = c.get("sp", "moss")
 	var cols := _sap(sp)
 	var big := what in ["titan", "colossus", "god", "fuse"]
@@ -579,6 +604,17 @@ func _begin_fight() -> void:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
 			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO}
 	events = R.log.duplicate()
+	if not tally.is_empty():
+		var mine := {}
+		for u in R.start_units:
+			if u.side == 0:
+				mine[u.uid] = true
+				tally.giants = maxi(int(tally.giants), int(u.stage))
+		for e in R.log:
+			if e.kind == "ult" and mine.has(e.get("from", -1)):
+				tally.ults += 1
+			elif e.kind == "die" and mine.has(e.get("to", -1)):
+				tally.lost += 1
 	ev_i = 0
 	clock = 0.0
 	cut = {}
@@ -837,9 +873,14 @@ func _after_round() -> void:
 		reward = 8 if R.winner == 0 else 3
 		if R.overgod == 0:
 			reward = 20
-		if m.gacha != null:
+		if story.get("no_mulch", false):
+			reward = 0
+		if m.gacha != null and reward > 0:
 			m.gacha.add_resource("mulch", reward)
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
+		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
+		info.merge(tally)
+		match_over.emit(info)
 		return
 	phase = "plant"
 	shown_round = R.round_i

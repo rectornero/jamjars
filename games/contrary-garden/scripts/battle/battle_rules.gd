@@ -181,12 +181,12 @@ var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
 
-func setup(seed_value: int, rival_id := "grimgor", deck: Array = []) -> void:
+func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = []) -> void:
 	var starter := archetype_deck("epic")
 	seed_code = seed_value
 	rng.seed = seed_value
 	rival = rival_id
-	side = [_new_side(deck if not deck.is_empty() else starter), _new_side(ARCHETYPES[RIVALS[rival_id].arch].deck)]
+	side = [_new_side(deck if not deck.is_empty() else starter), _new_side(rival_deck if not rival_deck.is_empty() else ARCHETYPES[RIVALS[rival_id].arch].deck)]
 	round_i = 0
 	score = [0, 0]
 	phase = "plant"

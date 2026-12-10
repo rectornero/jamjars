@@ -250,7 +250,7 @@ func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void
 
 func _dock() -> void:
 	var pt := _pt()
-	var items := [["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"], ["merch", "Merch Stand", "res://assets/quiet/ui/icon_merch.png"],
+	var items := [["story", "Story", "res://assets/quiet/ui/icon_book.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"], ["merch", "Merch Stand", "res://assets/quiet/ui/icon_merch.png"],
 		["perfect", "Perfect Plant", "res://assets/quiet/ui/icon_sow.png"], ["settings", "Settings", "res://assets/quiet/ui/icon_settings.png"]]
 	var rad := 42.0 if pt else 34.0
 	var y := size.y - (110.0 if pt else 70.0)
@@ -306,6 +306,8 @@ func _gui_input(e: InputEvent) -> void:
 			m.show_quiet()
 		"cards":
 			m.show_cards()
+		"story":
+			m.show_story()
 		"shed":
 			m.show_shed()
 		"merch":
