@@ -3902,6 +3902,10 @@ func _draw_fx() -> void:
 	for st in stains:
 		var sa := clampf((4.0 - st.t) / 1.5, 0.0, 1.0) * clampf(st.t / 0.3, 0.0, 1.0)
 		var sr: float = st.r * (0.6 + 0.4 * clampf(st.t / 0.5, 0.0, 1.0))
+		var stx := _jtex("stain_%s_%d" % ["red" if WATER_STYLE == "blood" else "green", 1 + (int(st.p.x) % 2)]) if WATER_STYLE != "water" else null
+		if stx != null:
+			draw_texture_rect(stx, Rect2(st.p - Vector2(sr * 1.3, sr * 0.75), Vector2(sr * 2.6, sr * 1.5)), false, Color(1, 1, 1, 0.9 * sa))
+			continue
 		draw_colored_polygon(_oval(st.p, sr, sr * 0.38), Color(st.col, 0.55 * sa))
 		draw_colored_polygon(_oval(st.p + Vector2(-sr * 0.2, -sr * 0.06), sr * 0.3, sr * 0.08), Color(1, 1, 1, 0.25 * sa))
 	for f in fx:
