@@ -1289,9 +1289,21 @@ func _qtex_abs(path: String) -> Texture2D:
 	return _qtex_cache[path]
 
 ## Garden dressing: tufts, pebbles and tiny blooms along each square's edges (fixed per square).
+## Art desk ground props (Nero OK 13:25): one small painted prop in a corner of some squares,
+## kept sparse so the plot never looks clogged again.
+const GROUND_PROPS := ["stones", "mushrooms", "skullflowers", "fern", "pebblering", "vine", "stones", "mushrooms"]
+
 func _dress(q: Vector2i, r: Rect2) -> void:
 	var h := (q.x * 7919 + q.y * 104729) % 1000
-	var n := 2 + h % 3
+	if h % 5 < 2:
+		var pn: String = GROUND_PROPS[(h / 5) % GROUND_PROPS.size()]
+		var gt := _qtex_abs("res://assets/quiet/ground/ground_%s.png" % pn)
+		if gt != null:
+			var sz := CELL * 0.34
+			var right := (h / 40) % 2 == 0
+			var foot := r.position + Vector2(r.size.x - sz * 0.55 if right else sz * 0.55, r.size.y - CELL * 0.04)
+			draw_texture_rect(gt, Rect2(foot - Vector2(sz / 2, sz), Vector2(sz, sz)), false, Color(0.92, 0.9, 0.94))
+	var n := 1 + h % 2
 	for i in n:
 		var hh := (h * (i + 3) * 31) % 997
 		var edge := hh % 4
