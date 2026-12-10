@@ -315,6 +315,7 @@ func _lesson(s: Dictionary) -> void:
 		set_process(true)
 	else:
 		P.data.flags["garden_opened"] = true
+		m.save["story_return"] = true   # main._show_title() comes back to the story map (build thread hook)
 		_save()
 		visible = false
 		m.show_quiet()
