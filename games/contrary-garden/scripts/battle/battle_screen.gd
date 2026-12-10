@@ -688,7 +688,7 @@ func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 		"merge", "grow":
 			_emit(r.get_center(), 30, "chunk", cols, 360, 300)
 			_sfx("q_merge")
-			_float(r.get_center(), B.STAGES[c.stage].to_upper() + "!", GOLD)
+			_float(r.get_center(), _merge_label(c), GOLD)
 		"headliner":
 			_emit(r.get_center(), 60, "spark", [GOLD, BONE, Color("#ffd9a0")], 420, 200, 1.2)
 			_emit(r.get_center(), 24, "chunk", cols, 320, 260)
@@ -1715,6 +1715,7 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
+				_draw_merge_pips(r, c)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
 					var star := _tex("battle/cards_ui/headliner_star.png")
@@ -1896,6 +1897,29 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 					var d := Vector2.from_angle(i * 0.7)
 					draw_line(c + d * 24, c + d * 38, Color("#d8cbb8"), 2.0)
 	_t(Vector2(r.get_center().x, r.position.y + 16), B.TILES[t].name.to_upper(), m.rocker, 11, Color(GOLD, 0.85), true)
+
+## Nero 14:29 "colossus doesn't evolve to god": past Final a merge only adds a point, so say how far it is.
+func _merge_label(c: Dictionary) -> String:
+	var st := int(c.get("stage", 0))
+	if st < 2 or st >= 5:
+		return B.STAGES[st].to_upper() + "!"
+	return "%s %d/%d" % [B.STAGES[st + 1].to_upper(), int(c.get("pts", 0)), B.GIANT_PTS[st]]
+
+## Merge points toward the next giant stage, as pips at the top of the square (Final, Titan, Colossus).
+func _draw_merge_pips(r: Rect2, c: Dictionary) -> void:
+	var st := int(c.get("stage", 0))
+	if st < 2 or st >= 5 or c.get("sp2", "") != "" or c.get("hl", false) or B.is_flower(str(c.get("sp", ""))):
+		return
+	var need: int = B.GIANT_PTS[st]
+	var have := int(c.get("pts", 0))
+	var w := 14.0
+	var x0 := r.get_center().x - (need * w + (need - 1) * 4.0) / 2.0
+	for i in need:
+		var q := Rect2(x0 + i * (w + 4.0), r.position.y + 4, w, 8)
+		draw_rect(q, GOLD if i < have else Color(0.1, 0.05, 0.1, 0.75))
+		draw_rect(q, Color(GOLD, 0.9), false, 1.5)
+	if st == 4 and have >= need - 1:
+		_t(Vector2(r.get_center().x, r.position.y + 28), "GOD NEXT", m.rocker, 13, GOLD, true)
 
 func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0, big := 1.0) -> void:
 	var r := _cell(s, p)
