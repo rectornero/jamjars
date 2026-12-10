@@ -1149,12 +1149,15 @@ func _draw() -> void:
 	_draw_shouts()
 	_draw_header(W)
 	_draw_card()
-	_draw_zoom()
+	if not (ACT_STYLE == "bar" and not _ring_actions().is_empty()):
+		_draw_zoom()
 	_draw_ring()
 	_draw_drag()
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
 		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
+		if ACT_STYLE == "bar" and not _ring_actions().is_empty():
+			tr.position.y -= (104.0 if PT else 84.0) + 8.0
 		_plaque(tr, MINT, ta)
 		_wrap(tr.position + Vector2(14, 24), toast, 16, Color(BONE, ta), tr.size.x - 28, 2)
 	if panel != "":
@@ -1685,9 +1688,17 @@ func _draw_ring() -> void:
 	var acts := _ring_actions()
 	if acts.is_empty():
 		return
+	if ACT_STYLE == "bar":
+		_draw_act_bar(acts)
+		return
+	if ACT_STYLE == "menu":
+		_draw_act_menu(acts)
+		return
 	var cell := _cell_center(ring) if ring_ext else _foot_rect(ring).get_center()
 	var a := _plot_area()
 	var rad := 44.0 if PT else 34.0
+	if ACT_STYLE == "flat":
+		rad = 32.0 if PT else 26.0
 	var k := clampf(ring_t / 0.14, 0.0, 1.0)
 	var n := acts.size()
 	_brackets((_cell_rect(ring) if ring_ext else _foot_rect(ring)).grow(-3), EMBER, 3.5)
@@ -1718,7 +1729,10 @@ func _draw_ring() -> void:
 		p.x = clampf(p.x, rad + 6, size.x - rad - 6)
 		p.y = clampf(p.y, a.position.y + rad, a.end.y - rad - 24)
 		var ac: Array = acts[i]
-		_round(p, rad * (0.7 + 0.3 * k), ac[2], ac[1], "ring", ac[0], ac[3], ac[0] == "lift" and dig_armed == ring)
+		if ACT_STYLE == "flat":
+			_flat_round(p, rad * (0.7 + 0.3 * k), ac[2], ac[1], ac[0], ac[3], ac[0] == "lift" and dig_armed == ring)
+		else:
+			_round(p, rad * (0.7 + 0.3 * k), ac[2], ac[1], "ring", ac[0], ac[3], ac[0] == "lift" and dig_armed == ring)
 
 ## A round button: icon inside (a painted one from assets/quiet/ui when it exists), label under it.
 func _round(c: Vector2, rad: float, icon: String, label: String, action: String, arg = null, hot := true, on := false) -> void:
@@ -3398,3 +3412,104 @@ func _menu_tile(r: Rect2, icon: String, label: String, action: String, arg) -> v
 		_icon(icon, c, rad * 0.5, BONE)
 	_t(Vector2(r.get_center().x, r.end.y - r.size.y * 0.1), label, m.rocker, 20 if PT else 18, BONE, true)
 	btns.append([r, action, arg])
+
+
+## Plant actions (10 Dec, Nero 10:54: the painted medallion ring on the plants felt heavy; he wants
+## it well organized and accessible). ACT_STYLE: "ring" (painted medallions round the plant),
+## "flat" (the same ring, small flat buttons with line icons), "bar" (a docked action bar along the
+## bottom of the plot, always in the same place), "menu" (a short labelled list beside the plant).
+static var ACT_STYLE := "bar"
+
+func _flat_round(c: Vector2, rad: float, icon: String, label: String, id: String, hot: bool, on: bool) -> void:
+	draw_circle(c + Vector2(0, 2), rad, Color(0, 0, 0, 0.35))
+	draw_circle(c, rad, Color(EMBER, 0.95) if on else Color(_pc("well", 1), 0.94))
+	draw_arc(c, rad - 1, 0, TAU, 40, Color(LILAC, 0.8 if hot else 0.25), 1.5)
+	_icon(icon, c, rad * 0.45, INK if on else (BONE if hot else Color(BONE, 0.35)))
+	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
+	var fs := 15 if PT else 13
+	var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_t(Vector2(c.x, c.y + rad + fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.4), true)
+	hit = hit.merge(Rect2(c.x - lw / 2, c.y + rad, lw, fs + 6))
+	if hot:
+		btns.append([hit, "ring", id])
+
+## A docked bar: the selected thing's name on the left edge, equal-width buttons, big hit areas.
+func _draw_act_bar(acts: Array) -> void:
+	var a := _plot_area()
+	var h := 104.0 if PT else 84.0
+	var r := Rect2(a.position.x + 8, a.end.y - h - 8, a.size.x - 16, h)
+	var u := clampf(ring_t / 0.14, 0.0, 1.0)
+	r.position.y += (1.0 - u) * 30.0
+	_brackets((_cell_rect(ring) if ring_ext else _foot_rect(ring)).grow(-3), EMBER, 3.5)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(_pc("well", 1), 0.96)
+	sb.set_corner_radius_all(16)
+	sb.border_color = Color(LILAC, 0.45)
+	sb.set_border_width_all(1)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 12
+	draw_style_box(sb, r)
+	var n := acts.size()
+	var gap := 6.0
+	var bw := (r.size.x - 16 - gap * (n - 1)) / n
+	for i in n:
+		var ac: Array = acts[i]
+		var br := Rect2(r.position.x + 8 + i * (bw + gap), r.position.y + 8, bw, r.size.y - 16)
+		var hot: bool = ac[3]
+		var on: bool = ac[0] == "lift" and dig_armed == ring
+		var bsb := StyleBoxFlat.new()
+		bsb.set_corner_radius_all(11)
+		bsb.bg_color = Color(EMBER, 0.95) if on else (Color(1, 1, 1, 0.06) if hot else Color(1, 1, 1, 0.02))
+		draw_style_box(bsb, br)
+		var ic := Vector2(br.get_center().x, br.position.y + br.size.y * 0.38)
+		_icon(ac[2], ic, minf(br.size.y * 0.17, bw * 0.2), INK if on else (BONE if hot else Color(BONE, 0.3)))
+		var lab: String = ac[1]
+		var fs := 15 if PT else 13
+		while fs > 10 and m.rocker.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > bw - 8:
+			fs -= 1
+		_t(Vector2(br.get_center().x, br.end.y - 12), lab, m.rocker, fs, INK if on else (BONE if hot else Color(BONE, 0.35)), true)
+		if hot:
+			btns.append([br, "ring", ac[0]])
+
+## A short labelled list beside the plant, like a context menu: one row per action.
+func _draw_act_menu(acts: Array) -> void:
+	var a := _plot_area()
+	var fr := _cell_rect(ring) if ring_ext else _foot_rect(ring)
+	_brackets(fr.grow(-3), EMBER, 3.5)
+	var rh := 52.0 if PT else 42.0
+	var w := 210.0 if PT else 180.0
+	var h := rh * acts.size() + 12
+	var right := fr.end.x + 10 + w < a.end.x
+	var x := fr.end.x + 10 if right else fr.position.x - 10 - w
+	x = clampf(x, a.position.x + 6, a.end.x - w - 6)
+	var y := clampf(fr.get_center().y - h / 2, a.position.y + 6, a.end.y - h - 6)
+	var r := Rect2(x, y, w, h)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(_pc("well", 1), 0.96)
+	sb.set_corner_radius_all(14)
+	sb.border_color = Color(LILAC, 0.45)
+	sb.set_border_width_all(1)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 10
+	draw_style_box(sb, r)
+	var tip := Vector2(r.position.x if right else r.end.x, fr.get_center().y)
+	tip.y = clampf(tip.y, r.position.y + 16, r.end.y - 16)
+	var d := -1.0 if right else 1.0
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -9), tip + Vector2(d * 9, 0), tip + Vector2(0, 9)]), Color(_pc("well", 1), 0.96))
+	for i in acts.size():
+		var ac: Array = acts[i]
+		var rr := Rect2(r.position.x + 6, r.position.y + 6 + i * rh, w - 12, rh)
+		var hot: bool = ac[3]
+		var on: bool = ac[0] == "lift" and dig_armed == ring
+		if on:
+			var hs := StyleBoxFlat.new()
+			hs.bg_color = Color(EMBER, 0.95)
+			hs.set_corner_radius_all(9)
+			draw_style_box(hs, rr)
+		if i > 0:
+			draw_line(Vector2(rr.position.x + 10, rr.position.y), Vector2(rr.end.x - 10, rr.position.y), Color(1, 1, 1, 0.07), 1.0)
+		var col := INK if on else (BONE if hot else Color(BONE, 0.35))
+		_icon(ac[2], Vector2(rr.position.x + 24, rr.get_center().y), rh * 0.2, col)
+		_t(Vector2(rr.position.x + 50, rr.get_center().y + 6), ac[1], m.rocker, 18 if PT else 15, col)
+		if hot:
+			btns.append([rr, "ring", ac[0]])

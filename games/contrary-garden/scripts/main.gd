@@ -919,6 +919,12 @@ func _build_title() -> void:
 	gentle_check.toggled.connect(func(on): save["gentle"] = on; _write_save())
 	title_root.add_child(gentle_check)
 	gentle_check.visible = classic
+	# 10 Dec (Nero 10:46): the new title sits on top; the old one shows again only with the
+	# classic year switched on in Dev tools
+	title_hero = load("res://scripts/ui/title_hero.gd").new()
+	title_root.add_child(title_hero)
+	title_hero.setup(self)
+	title_hero.visible = not classic
 
 ## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
 ## (inspect, help, settings) don't count, so their own keys still close them.
@@ -963,6 +969,7 @@ func _begin_from_title() -> void:
 		tut.begin()
 
 var title_panel: StyleBox
+var title_hero: Control
 func _draw_title_bg() -> void:
 	var c := title_root
 	var w := c.size.x
@@ -1389,6 +1396,8 @@ func _show_title() -> void:
 				b.visible = classic
 	if gentle_check != null:
 		gentle_check.visible = classic
+	if title_hero != null:
+		title_hero.visible = not classic
 	end_root.visible = false
 	herb_root.visible = false
 	ui_root.visible = false

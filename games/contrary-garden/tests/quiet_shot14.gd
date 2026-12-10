@@ -10,6 +10,9 @@ func _initialize() -> void:
 		if a.begins_with("--skin="):
 			load("res://scripts/quiet/quiet_screen.gd").UI_SKIN = a.substr(7)
 			tag = "SKIN" + a.substr(7)
+		if a.begins_with("--act="):
+			load("res://scripts/quiet/quiet_screen.gd").ACT_STYLE = a.substr(6)
+			tag = "SKIN" + a.substr(6)
 		if a.begins_with("--pal="):
 			load("res://scripts/quiet/quiet_screen.gd").set_palette(a.substr(6))
 			tag = "SKIN" + a.substr(6)
