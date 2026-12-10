@@ -14,7 +14,7 @@ const D := preload("res://scripts/data.gd")
 const MAXW := 12
 const MAXH := 16
 ## Plot sizes by extension tier, and the Mulch each extension costs.
-static var SIZES: Array = [Vector2i(4, 4), Vector2i(6, 6), Vector2i(8, 8), Vector2i(10, 10), Vector2i(10, 12)]
+static var SIZES: Array = [Vector2i(4, 4), Vector2i(6, 6), Vector2i(8, 8), Vector2i(12, 12), Vector2i(12, 16)]
 const EXT_COST := [0, 20, 60, 150, 300]
 ## Growth points (1 a minute at the base rate) to grow up and to reach the final form.
 const ADULT_G := 12.0
@@ -97,7 +97,7 @@ const PACKET := 3
 ## 3 Titan (1 tile, drawn big), 4 Colossus (2x2 tiles), 5 Plant God of Destruction (3x3 tiles).
 ## Big ones lift the plants around them (aura) and sell for a fortune.
 const TIER_NAME := {3: "Titan", 4: "Colossus", 5: "Plant God of Destruction"}
-static var TIER_FOOT: Dictionary = {3: 4, 4: 5, 5: 6}
+static var TIER_FOOT: Dictionary = {3: 4, 4: 6, 5: 8}   # DECIDED Nero 14:53 (option A)
 ## Hybrids and fusions (anything with two parents) stand on 2x2.
 static var FUSION_FOOT := 2
 const TIER_AURA := {3: [1, 0.25], 4: [2, 0.5], 5: [3, 1.0]}

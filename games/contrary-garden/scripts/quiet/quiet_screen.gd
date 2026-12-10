@@ -1563,6 +1563,13 @@ func _draw_plot() -> void:
 				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color(WATER_COLS.get(WATER_STYLE, WATER_COLS["water"])[0], 1.0 - spl / 1.2))
 		_draw_merge_fx(base, c, q, false)
 		var gtex: Texture2D = _qtex("tiers/%s_t%d.png" % [c.species, lv]) if lv >= 3 else null
+		var hid: String = str(c.fusion) if c.has("fusion") else (c.species + "_" + c.graft if c.get("graft", "") != "" else "")
+		if lv >= 3 and hid != "":
+			# a hybrid/fusion giant wears its own art, never the base species' ladder; until the art
+			# desk paints <id>_t3..t5 it stands as its own final model, scaled to its block
+			gtex = _qtex("tiers/%s_t%d.png" % [hid, lv])
+			if gtex == null:
+				gtex = _qtex("fusions/%s_model.png" % hid)
 		var fmod := false
 		if gtex == null and lv < 3:
 			gtex = _fusion_model(c)
@@ -3126,7 +3133,14 @@ func _draw_reveal() -> void:
 		kind = "evolution"
 	# the painting: tier CG, fusion art, or the plant's own painterly card crop
 	var art: Texture2D = null
-	if lv >= 3:
+	var hyb: bool = reveal.has("fusion") or reveal.get("graft", "") != ""
+	if lv >= 3 and hyb:
+		# a hybrid/fusion giant: its own CG when painted, else its own fusion art (never the base ladder)
+		var hid: String = str(reveal.fusion) if reveal.has("fusion") else sp + "_" + str(reveal.graft)
+		art = _qtex("tiers/%s_t%d_cg.jpg" % [hid, lv])
+		if art == null:
+			art = _qtex("fusions/%s.png" % hid)
+	if lv >= 3 and art == null and not hyb:
 		art = _qtex("tiers/%s_t%d_cg.png" % [sp, lv])
 		if art == null:
 			art = _qtex("tiers/%s_t%d_cg.jpg" % [sp, lv])
@@ -3650,7 +3664,20 @@ func _fusion_model(c: Dictionary) -> Texture2D:
 		id = str(c.fusion)
 	elif c.get("graft", "") != "":
 		id = c.species + "_" + c.graft
-	return _qtex("fusions/%s_model.png" % id) if id != "" else null
+	if id == "":
+		return null
+	# the art desk painted each hybrid/fusion at every stage (quiet-art/fusions/stages): a seedling
+	# no longer wears the grown model (Nero 14:35: "fusions are reusing wrong assets")
+	var st := ""
+	match str(c.get("form", "S")):
+		"S": st = "seedling"
+		"A": st = "grown"
+		"B": st = "blooming"
+	if st != "":
+		var t := _qtex("fusions/stages/%s_%s.png" % [id, st])
+		if t != null:
+			return t
+	return _qtex("fusions/%s_model.png" % id)
 
 
 ## 10 Dec styling pass (Nero 10:43: text, bars, tiles and the fan-out still looked scuffed).
