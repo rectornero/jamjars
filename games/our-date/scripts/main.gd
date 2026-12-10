@@ -69,7 +69,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.8"
+const VERSION := "1.9.1"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
@@ -84,6 +84,13 @@ var f_title: Font = preload("res://assets/fonts/Cinzel.ttf")
 var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
 var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
 const LetterBox := preload("res://scripts/ui/letter_box.gd")
+const DayCard := preload("res://scripts/ui/day_card.gd")
+## Story flow (UX pass 10 Dec): a short card opens the morning and the evening of each day. Claude's lines.
+const MORNING_MOODS := ["gulls on the rail, steam on the springs", "the sea flat as a plate, someone singing in the galley",
+	"sun on the deck, and coffee already going round", "a breeze off the water, towels drying on every rail",
+	"the bell for breakfast, rung twice because nobody came", "salt on the windows, bread in the oven"]
+const EVENING_MOODS := ["the lanterns are coming on along the shore", "the sky goes pink over the pier",
+	"the market lights up, one stall at a time", "the springs steam in the cool air", "the sea goes quiet and dark blue"]
 ## Where the letter-paper box sits: beside her (left, away from her figure) or centred full width.
 var letter_beside := false   # Nero 10 Dec 10:30: full width, "more readable"
 
@@ -247,6 +254,29 @@ func _clear() -> void:
 var transition := "dissolve"   # Claude's default until Nero picks (Q2)
 var _tr_layer: CanvasLayer
 var _tr_at := -1.0
+
+
+## Opens a part of the day once: "morning" before the first morning screen, "evening" before the picker.
+## The card lands on top of the screen that is built in the same call (added at the end of the frame).
+func _day_card(part: String, n: int) -> void:
+	var key := "%d:%s" % [n, part]
+	if String(save.get("day_card", "")) == key or DisplayServer.get_name() == "headless":
+		return
+	save["day_card"] = key
+	var title := "Day %d" % n if part == "morning" else "Evening %d" % n
+	var line := "morning on Halcyon Shore" if part == "morning" else "the evening is yours"
+	var moods: Array = MORNING_MOODS if part == "morning" else EVENING_MOODS
+	var mood: String = moods[n % moods.size()]
+	if part == "evening" and Weather.rain(save):
+		line = "rain tonight"
+		mood = "the lanterns hiss under the awnings, and the springs are warmer than ever"
+	var dc: Control = DayCard.new()
+	var add := func():
+		if not is_instance_valid(root):
+			return
+		root.add_child(dc)
+		dc.setup(part, title, line, mood, {"title": f_title, "hand": f_hand, "body": f_body}, _reduced())
+	add.call_deferred()
 
 
 func _transition_out() -> void:
@@ -563,6 +593,7 @@ func _pick_date() -> void:
 	YourNotes.deliver(save)   # the note you left last night: her answer is on your phone now (no screen of its own)
 	var late := Calls.due(save)   # some nights a date rings before the morning (pick up, or let it ring for a voicemail)
 	if late != "":
+		_day_card("morning", ev)
 		var lc: Control = Calls.make(save, late, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
 		root.add_child(lc)
 		lc.finished.connect(func(_answered: bool):
@@ -571,6 +602,7 @@ func _pick_date() -> void:
 		return
 	var note := Notes.morning(save)   # some mornings a note under your door (at most one a morning, before breakfast)
 	if not note.is_empty():
+		_day_card("morning", ev)
 		var nv: Control = Notes.make(save, note, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
 		root.add_child(nv)
 		nv.finished.connect(func():
@@ -578,6 +610,7 @@ func _pick_date() -> void:
 			_pick_date())
 		return
 	if Breakfast.due(save):   # once a day, before the evening is picked (skippable)
+		_day_card("morning", ev)
 		var bf: Control = Breakfast.make(save, {"text_scale": float(settings.get_value("text_scale")), "reduced": _reduced()})
 		bf.plan_d.lines.append_array(Profile.lines(save, "", "breakfast"))   # the crew mention your guest card, every other morning
 		# one closeness line at most a breakfast: last night's caller first (it's about last night), else someone
@@ -601,6 +634,7 @@ func _pick_date() -> void:
 	if Profile.nudge_due(save):   # once, from evening 3, if guest-card pages were left for later
 		_guest_card(false, true)
 		return
+	_day_card("evening", ev)
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = ev
