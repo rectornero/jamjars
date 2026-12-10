@@ -10,6 +10,9 @@ func _initialize() -> void:
 		if a.begins_with("--skin="):
 			load("res://scripts/quiet/quiet_screen.gd").UI_SKIN = a.substr(7)
 			tag = "SKIN" + a.substr(7)
+		if a.begins_with("--pal="):
+			load("res://scripts/quiet/quiet_screen.gd").set_palette(a.substr(6))
+			tag = "SKIN" + a.substr(6)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	if "--portrait" in OS.get_cmdline_user_args():

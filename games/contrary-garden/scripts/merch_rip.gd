@@ -765,6 +765,16 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		draw_rect(lr, Color(rc.darkened(0.45), a))
 		draw_rect(lr.grow(-m * 0.35), Color(rc.lerp(Color.WHITE, 0.2), a), false, maxf(1.0, m * 0.25))
 	var ar := lr.grow(-m)
+	var btex := _tex_cached("res://assets/merch/cards/card_back.png") if not face else null
+	if not face and btex != null:
+		# the art desk's painted back carries its own border: it fills the whole card
+		draw_texture_rect(btex, lr.grow(-s.x * 0.03) if ptex != null else lr, false, Color(1, 1, 1, a))
+		var bc := lr.get_center() + Vector2(0, -lr.size.y * 0.03)
+		for i in 4:
+			draw_circle(bc, s.x * (0.26 - i * 0.03), Color(c.col, (0.05 + 0.05 * c.rank) * a * (0.7 + 0.3 * sin(age * 3.0))))
+		draw_arc(bc, s.x * 0.235, 0, TAU, 48, Color(c.col, 0.85 * a), maxf(1.5, s.x * 0.012))
+		draw_set_transform_matrix(Transform2D())
+		return
 	if not face:
 		_card_back(ar, c, a)
 	else:
@@ -1170,3 +1180,10 @@ func _draw_texts() -> void:
 		if pt > 0.4:
 			var a := 0.55 + 0.45 * sin(age * 4.0)
 			draw_string(_fa, Vector2(0, size.y - 40), "tap anywhere else to continue", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(BONE, a))
+
+
+var _tc := {}
+func _tex_cached(p: String) -> Texture2D:
+	if not _tc.has(p):
+		_tc[p] = load(p) if ResourceLoader.exists(p) else null
+	return _tc[p]

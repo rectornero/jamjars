@@ -13,11 +13,41 @@ const INK := Color("#1d1024")
 const BONE := Color("#efe3d3")
 const EMBER := Color("#ff9a3c")
 const MINT := Color("#bfe3c8")
-const LILAC := Color("#c9a6dc")
-const SPECTRE := Color("#f1d6ff")
-const VELVET := Color("#2b1d33")
+static var LILAC := Color("#c9a6dc")   # the accent: set by the palette (10 Dec: Nero unsure on the purple)
+static var SPECTRE := Color("#f1d6ff")
+static var VELVET := Color("#2b1d33")
 const SURROUND_FILE := "hedge.png"
-const SURROUND_TINT := Color(0.62, 0.55, 0.66)
+static var SURROUND_TINT := Color(0.62, 0.55, 0.66)
+## Palettes for the forged-iron skin. iron = plate top-left, top-right, bottom-right, bottom-left;
+## well = the sunken inner plate; edge = the bright bevel; sky = night gradient top and bottom.
+const PALS := {
+	"plum": {"accent": "#c9a6dc", "title": "#f1d6ff", "velvet": "#2b1d33", "tint": [0.62, 0.55, 0.66],
+		"iron": ["#3a2f42", "#2c2233", "#120b16", "#1a1120"], "well": ["#24182c", "#1e1426", "#0f0913", "#140c19"],
+		"edge": "#6a5a72", "rivet": "#6d6073", "btn": ["#4a3c52", "#3e3246", "#1c1322", "#221828"], "sky": ["#2a1438", "#07030a"]},
+	"gunmetal": {"accent": "#e2a75e", "title": "#f6e7cf", "velvet": "#26292e", "tint": [0.56, 0.58, 0.62],
+		"iron": ["#41454c", "#33363c", "#121417", "#1a1c20"], "well": ["#24272c", "#1f2226", "#0c0d0f", "#121417"],
+		"edge": "#767b84", "rivet": "#7d828a", "btn": ["#4b5058", "#3f434a", "#1b1d21", "#212428"], "sky": ["#1c2128", "#050607"]},
+	"oxblood": {"accent": "#e4b866", "title": "#f8e2cc", "velvet": "#301619", "tint": [0.68, 0.5, 0.5],
+		"iron": ["#4a2a2e", "#3a2024", "#150a0c", "#1e0f12"], "well": ["#2a1518", "#241215", "#0e0607", "#14090b"],
+		"edge": "#86585c", "rivet": "#8a6266", "btn": ["#56323a", "#48292f", "#1e0d10", "#261215"], "sky": ["#3a1016", "#070203"]},
+	"verdigris": {"accent": "#8fd6ae", "title": "#e8f4e0", "velvet": "#1d2a25", "tint": [0.52, 0.62, 0.56],
+		"iron": ["#334039", "#28332d", "#0d1310", "#131b17"], "well": ["#1c2621", "#18211c", "#0a0e0c", "#0f1512"],
+		"edge": "#5f7a6c", "rivet": "#6c877a", "btn": ["#3c4b43", "#323f38", "#151d19", "#1a231f"], "sky": ["#13281e", "#040806"]},
+}
+static var PAL := "plum"
+static var P: Dictionary = PALS["plum"]
+static func set_palette(id: String) -> void:
+	if not PALS.has(id):
+		id = "plum"
+	PAL = id
+	P = PALS[id]
+	LILAC = Color(P.accent)
+	SPECTRE = Color(P.title)
+	VELVET = Color(P.velvet)
+	SURROUND_TINT = Color(P.tint[0], P.tint[1], P.tint[2])
+static func _pc(k: String, i := -1, a := 1.0) -> Color:
+	var v = P[k]
+	return Color(v[i] if i >= 0 else v, a)
 const TILE_FILE := {"soil": "soil.png", "gravel": "scorched.png", "moss": "soil_moss.png", "fog": "frost.png", "stage": "path.png", "pond": "soil_wet.png"}
 const TILE_TINT := {"soil": Color(1, 1, 1), "gravel": Color(1, 0.86, 0.78), "moss": Color(0.9, 1, 0.9), "fog": Color(0.82, 0.86, 0.95), "stage": Color(0.82, 0.72, 1.0), "pond": Color(0.8, 0.85, 1.0)}
 
@@ -401,7 +431,7 @@ func _take_events() -> void:
 					_queue_reveal(e.at, true, "fusion")
 			"story":
 				var st := QS.by_id(e.id)
-				_toast("A story unlocked: %s. Read it under More > Stories." % st.get("title", "?"))
+				_toast("A story unlocked: %s. Read it in More > Journal." % st.get("title", "?"))
 			"achievement":
 				_toast("Achievement: %s." % e.name)
 	R.events.clear()
@@ -1068,10 +1098,18 @@ func _tap(q: Vector2i) -> void:
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
+	var sh := Color(0, 0, 0, 0.55 * col.a)
+	if fs >= 24:
+		draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 8), sh)
+		draw_string_outline(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, Color(0, 0, 0, 0.8 * col.a))
+	else:
+		draw_string(font, Vector2(x + 1, pos.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
 	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> void:
-	draw_multiline_string(font if font != null else m.body, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
+	var fo: Font = font if font != null else m.body
+	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
+	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
 	_skin_button(r, on, enabled)
@@ -1117,8 +1155,7 @@ func _draw() -> void:
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
 		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
-		draw_rect(tr, Color(INK, 0.92 * ta))
-		draw_rect(tr, Color(MINT, ta), false, 2.0)
+		_plaque(tr, MINT, ta)
 		_wrap(tr.position + Vector2(14, 24), toast, 16, Color(BONE, ta), tr.size.x - 28, 2)
 	if panel != "":
 		_draw_panel()
@@ -1157,7 +1194,7 @@ func _sky(r: Rect2) -> void:
 		var k := float(i) / n
 		var band := Rect2(0, H() * k, size.x, H() / n + 1).intersection(r)
 		if band.size.y > 0.0:
-			draw_rect(band, Color(Color("#2a1438").lerp(Color("#07030a"), k), 0.35 + 0.35 * k))
+			draw_rect(band, Color(_pc("sky", 0).lerp(_pc("sky", 1), k), 0.35 + 0.35 * k))
 
 func _draw_header(W: float) -> void:
 	var hh := 104.0 if PT else 72.0
@@ -1226,9 +1263,16 @@ func _draw_plot() -> void:
 				draw_circle(Vector2(fx, r.position.y + CELL * (0.3 + 0.25 * i)), CELL * 0.18, Color(0.9, 0.92, 1.0, 0.18))
 		elif t == "stage":
 			draw_rect(Rect2(r.position + Vector2(0, CELL - 6), Vector2(CELL, 6)), Color("#7b3fe4", 0.7))
-		draw_rect(r, Color(0, 0, 0, 0.07), false, 1.0)
+		# each square a touch lighter or darker, so the bed reads as worked soil, not a grid
+		var hv := float((q.x * 73 + q.y * 151) % 7) / 6.0
+		draw_rect(r, Color(1, 0.9, 0.8, 0.05 * hv) if hv > 0.5 else Color(0, 0, 0, 0.09 * (1.0 - hv)))
+		draw_line(r.position + Vector2(CELL * 0.1, CELL), r.end - Vector2(CELL * 0.1, 0), Color(0, 0, 0, 0.1), 1.0)
+	# the kerb throws a soft shadow onto the soil; the far corners fall into the night
+	for i in 5:
+		var k := float(i)
+		draw_rect(bed.grow(-k * 3.0), Color(0, 0, 0, 0.11), false, 3.0)
 	if sel.x >= 0 and R.inside(sel):
-		draw_rect(_foot_rect(R.anchor(sel)).grow(-2), Color(EMBER, 0.7), false, 3.0)
+		_brackets(_foot_rect(R.anchor(sel)).grow(-3), EMBER)
 	if dig_armed.x >= 0:
 		draw_rect(_cell_rect(dig_armed).grow(-4), Color("#c2243b"), false, 3.0)
 	# band links on the borders between members
@@ -1317,8 +1361,7 @@ func _draw_plot() -> void:
 			var ptxt := "+%d" % plus
 			var pw: float = m.rocker.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10
 			var pbr := Rect2(pr0.end.x - pw - 4, pr0.position.y + 4, pw, 20)
-			draw_rect(pbr, Color(INK, 0.85))
-			draw_rect(pbr, Color("#ffd36a"), false, 1.5)
+			_plaque(pbr, Color("#ffd36a"))
 			_t(pbr.position + Vector2(5, 15), ptxt, m.rocker, 14, Color("#ffd36a"))
 		if c.has("fusion") or c.get("graft", "") != "":
 			var fr0 := _cell_rect(q)
@@ -1398,12 +1441,12 @@ func _iron_panel(r: Rect2, accent := LILAC) -> void:
 		return
 	draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, 0.45))
 	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
-		PackedColorArray([Color("#3a2f42"), Color("#2c2233"), Color("#120b16"), Color("#1a1120")]))
+		PackedColorArray([_pc("iron", 0), _pc("iron", 1), _pc("iron", 2), _pc("iron", 3)]))
 	var b := 10.0
 	var inner := r.grow(-b)
 	draw_polygon(PackedVector2Array([inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]),
-		PackedColorArray([Color("#24182c"), Color("#1e1426"), Color("#0f0913"), Color("#140c19")]))
-	draw_rect(r.grow(-1), Color("#6a5a72"), false, 2.0)
+		PackedColorArray([_pc("well", 0), _pc("well", 1), _pc("well", 2), _pc("well", 3)]))
+	draw_rect(r.grow(-1), _pc("edge"), false, 2.0)
 	draw_rect(inner, Color(0, 0, 0, 0.6), false, 3.0)
 	draw_rect(inner.grow(-2), Color(accent, 0.55), false, 1.5)
 	var n := maxi(2, int(r.size.x / 90.0))
@@ -1423,8 +1466,8 @@ func _iron_panel(r: Rect2, accent := LILAC) -> void:
 			var an := atan2(-d.y, -d.x) + (j - 1) * 0.8
 			var tip := cp + Vector2.from_angle(an) * 16.0
 			var sd := Vector2.from_angle(an).orthogonal() * 4.0
-			draw_colored_polygon(PackedVector2Array([cp + sd, tip, cp - sd]), Color("#140c19"))
-		draw_circle(cp, 7.0, Color("#2b2330"))
+			draw_colored_polygon(PackedVector2Array([cp + sd, tip, cp - sd]), _pc("well", 3))
+		draw_circle(cp, 7.0, _pc("iron", 1))
 		draw_arc(cp, 7.0, 0, TAU, 16, Color(accent, 0.9), 1.5)
 
 func _skin_button(r: Rect2, on: bool, enabled: bool) -> void:
@@ -1443,7 +1486,7 @@ func _skin_button(r: Rect2, on: bool, enabled: bool) -> void:
 		_:
 			draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(0, 0, 0, 0.45 * dim))
 			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
-				PackedColorArray([Color("#4a3c52", dim), Color("#3e3246", dim), Color("#1c1322", dim), Color("#221828", dim)]) if not on else
+				PackedColorArray([_pc("btn", 0, dim), _pc("btn", 1, dim), _pc("btn", 2, dim), _pc("btn", 3, dim)]) if not on else
 				PackedColorArray([Color("#ffb066"), Color("#ff9a3c"), Color("#c2532a"), Color("#d0602e")]))
 			draw_line(r.position + Vector2(3, 2), Vector2(r.end.x - 3, r.position.y + 2), Color(1, 1, 1, 0.18 * dim), 1.5)
 			draw_rect(r, Color(0, 0, 0, 0.7 * dim), false, 2.0)
@@ -1463,17 +1506,17 @@ func _iron_bar(r: Rect2) -> void:
 		draw_line(Vector2(0, r.end.y + 1), Vector2(r.end.x, r.end.y + 1), Color("#d9b56a", 0.4), 1.0)
 		return
 	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
-		PackedColorArray([Color("#2c2233", 0.97), Color("#2c2233", 0.97), Color("#120b16", 0.97), Color("#120b16", 0.97)]))
-	draw_line(Vector2(0, r.end.y - 1), Vector2(r.end.x, r.end.y - 1), Color("#6a5a72"), 2.0)
+		PackedColorArray([_pc("iron", 1, 0.97), _pc("iron", 1, 0.97), _pc("iron", 2, 0.97), _pc("iron", 2, 0.97)]))
+	draw_line(Vector2(0, r.end.y - 1), Vector2(r.end.x, r.end.y - 1), _pc("edge"), 2.0)
 	draw_line(Vector2(0, r.end.y + 2), Vector2(r.end.x, r.end.y + 2), Color(0, 0, 0, 0.5), 4.0)
 	var x := 30.0
 	while x < r.end.x:
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 4, r.end.y), Vector2(x + 4, r.end.y), Vector2(x, r.end.y + 9)]), Color("#3a2f42"))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 4, r.end.y), Vector2(x + 4, r.end.y), Vector2(x, r.end.y + 9)]), _pc("iron", 0))
 		x += 44.0
 
 func _rivet(p: Vector2) -> void:
 	draw_circle(p + Vector2(1, 1.5), 3.2, Color(0, 0, 0, 0.5))
-	draw_circle(p, 3.2, Color("#6d6073"))
+	draw_circle(p, 3.2, _pc("rivet"))
 	draw_circle(p - Vector2(1, 1), 1.4, Color("#d8cbd9", 0.8))
 
 func _dashed_rect(r: Rect2, c: Color, w: float, dash: float) -> void:
@@ -1647,7 +1690,7 @@ func _draw_ring() -> void:
 	var rad := 44.0 if PT else 34.0
 	var k := clampf(ring_t / 0.14, 0.0, 1.0)
 	var n := acts.size()
-	draw_rect((_cell_rect(ring) if ring_ext else _foot_rect(ring)).grow(-2), Color(EMBER, 0.9), false, 4.0)
+	_brackets((_cell_rect(ring) if ring_ext else _foot_rect(ring)).grow(-3), EMBER, 3.5)
 	var pos: Array = []
 	if n <= 3:
 		# a short arc over (or under) the square
@@ -1679,22 +1722,24 @@ func _draw_ring() -> void:
 
 ## A round button: icon inside (a painted one from assets/quiet/ui when it exists), label under it.
 func _round(c: Vector2, rad: float, icon: String, label: String, action: String, arg = null, hot := true, on := false) -> void:
-	draw_circle(c + Vector2(0, 3), rad, Color(0, 0, 0, 0.35))
-	draw_circle(c, rad, Color(EMBER, 0.95) if on else (Color(VELVET, 0.97) if hot else Color(INK, 0.75)))
-	draw_arc(c, rad, 0, TAU, 48, BONE if on else (Color(LILAC, 0.95) if hot else Color(LILAC, 0.3)), 2.5)
 	var tex: Texture2D = _qtex("ui/icon_%s.png" % icon)
 	var col := INK if on else (BONE if hot else Color(BONE, 0.4))
 	if tex != null:
-		draw_texture_rect(tex, Rect2(c - Vector2(rad, rad) * 0.72, Vector2(rad, rad) * 1.44), false, Color(1, 1, 1, 1.0 if hot else 0.45))
+		# the art desk's painted medallions carry their own rim
+		draw_circle(c + Vector2(0, rad * 0.1), rad * 1.02, Color(0, 0, 0, 0.45))
+		draw_texture_rect(tex, Rect2(c - Vector2(rad, rad) * 1.08, Vector2(rad, rad) * 2.16), false, Color(1, 1, 1, 1.0 if hot else 0.45))
+		if on:
+			draw_arc(c, rad * 1.06, 0, TAU, 48, Color(EMBER, 0.95), 3.0)
 	else:
+		_medallion(c, rad, on, hot)
+		_icon(icon, c + Vector2(1, 1.5), rad * 0.5, Color(0, 0, 0, 0.5))
 		_icon(icon, c, rad * 0.5, col)
 	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
 	if label != "":
 		var fs := 16 if PT else 14
 		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
 		var lr := Rect2(c.x - lw / 2, c.y + rad + 4, lw, fs + 10)
-		draw_rect(lr, Color(INK, 0.9))
-		draw_rect(lr, Color(LILAC, 0.5 if hot else 0.2), false, 1.0)
+		_plaque(lr, LILAC, 1.0 if hot else 0.5)
 		_t(lr.position + Vector2(8, fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.45))
 		hit = hit.merge(lr)
 	if hot:
@@ -1807,6 +1852,13 @@ func _draw_panel() -> void:
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
 	var w := pr.size.x - 48
+	if panel in ["stories", "paths", "achievements"]:
+		# the Journal: three tabs on one book
+		var tabs := [["stories", "Stories"], ["paths", "Your paths"], ["achievements", "Achievements"]]
+		var tw2 := minf(200.0, (pr.size.x - 40) / 3.0)
+		for i in tabs.size():
+			var tr := Rect2(pr.position.x + 20 + i * (tw2 + 6), pr.position.y - 46, tw2, 50)
+			_button(tr, tabs[i][1], "panel", tabs[i][0], panel == tabs[i][0], true, 17)
 	match panel:
 		"letter":
 			_t(Vector2(x, y), "FAN MAIL", m.metal, 34, SPECTRE)
@@ -1822,18 +1874,21 @@ func _draw_panel() -> void:
 		"seeds":
 			_draw_seeds(pr)
 		"more":
+			# 10 Dec (Nero 10:44): icons, and far fewer choices. Six tiles; help, dev and the
+			# title moved into Settings, stories/paths/achievements into the Journal.
 			_t(Vector2(x, y), "MORE", m.metal, 34, SPECTRE)
-			var it := [["panel", "songs", "Songbook"], ["panel", "tree", "Fusion Tree"], ["panel", "paths", "Your paths"], ["panel", "stories", "Stories"],
-				["panel", "friends", "Friends"], ["merch", null, "The Merch Stand"], ["panel", "achievements", "Achievements"], ["panel", "settings", "Settings"],
-				["panel", "help", "How it works"], ["panel", "dev", "Dev tools"], ["back", null, "Back to the title"]]
+			var it := [["songbook", "Songbook", "panel", "songs"], ["journal", "Journal", "panel", "stories"], ["tree", "Fusion Tree", "panel", "tree"],
+				["merch", "Merch Stand", "merch", null], ["friends", "Friends", "panel", "friends"], ["settings", "Settings", "panel", "settings"]]
 			if R.feat.market:
-				it.insert(5, ["market", null, "Market prices"])
+				it.insert(4, ["sell", "Market", "market", null])
 			if R.feat.bands:
-				it.insert(2, ["panel", "book", "Band Book"])
-			var bw := (w - 12) / 2.0
+				it.insert(3, ["band", "Band Book", "panel", "book"])
+			var cols := 3 if PT or it.size() <= 6 else 4
+			var tw := (w - 16.0 * (cols - 1)) / cols
+			var th := tw * 1.08
 			for i in it.size():
-				_button(Rect2(x + (i % 2) * (bw + 12), y + 30 + (i / 2) * 84, bw, 72), it[i][2], it[i][0], it[i][1], false, true, 21)
-			_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
+				_menu_tile(Rect2(x + (i % cols) * (tw + 16), y + 30 + (i / cols) * (th + 16), tw, th), it[i][0], it[i][1], it[i][2], it[i][3])
+			_close_btn(pr)
 		"book":
 			_draw_book(pr)
 		"dev":
@@ -3099,6 +3154,10 @@ func _draw_settings(pr: Rect2) -> void:
 	_t(Vector2(x, y + 390), "Featured banners", m.rocker, 18, EMBER)
 	_button(Rect2(x, y + 410, w, 62), "Time unchained: every banner open, no dates" if un else "Unchain time", "unchain", not un, un, true, 20)
 	_wrap(Vector2(x, y + 486), "Each week a new featured banner lights up at the Merch Stand. Banners never close: past ones stay open, and every plant can be taken directly. Unchain time opens all of them now and hides every date.", 15, Color(BONE, 0.8), w)
+	var bw := (w - 216.0 - 16.0) / 3.0
+	var ex := [["How it works", "panel", "help"], ["Dev tools", "panel", "dev"], ["To the title", "back", null]]
+	for i in ex.size():
+		_button(Rect2(x + i * (bw + 8), pr.end.y - 76, bw, 56), ex[i][0], ex[i][1], ex[i][2], false, true, 17)
 	_close_btn(pr)
 
 func _draw_shouts() -> void:
@@ -3189,25 +3248,21 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 			var bc: Color = Color("#ffd36a") if near else MINT
 			if near and not m.reduce_motion:
 				bc = Color(bc, 0.6 + 0.4 * sin(m.t_total * 6.0))
-			draw_rect(Rect2(x0, r.position.y + CELL - 10, w, 5), Color(INK, 0.65))
-			draw_rect(Rect2(x0, r.position.y + CELL - 10, w * u, 5), bc)
+			var gh := maxf(5.0, CELL * 0.065)
+			_gauge(Rect2(x0 + 4, r.position.y + CELL - gh - 7, w - 8, gh), u, bc)
 			if near:
-				_t(Vector2(r.get_center().x, r.position.y + CELL - 13), "ALMOST", m.rocker, 11, Color("#ffd36a"), true)
+				_t(Vector2(r.get_center().x, r.position.y + CELL - gh - 11), "ALMOST", m.rocker, 11, Color("#ffd36a"), true)
 		var p := int(c.get("plus", 0))
 		if p > 0:
 			var v := clampf(float(p) / QR.TITAN_AT, 0.0, 1.0)
-			draw_rect(Rect2(x0, r.position.y + CELL - 4, w, 3), Color(INK, 0.65))
-			draw_rect(Rect2(x0, r.position.y + CELL - 4, w * v, 3), LILAC.lerp(Color("#ffd36a"), v))
-			for k in [0.25, 0.5, 0.75]:
-				draw_rect(Rect2(x0 + w * k, r.position.y + CELL - 4, 1, 3), Color(INK, 0.8))
+			_gauge(Rect2(x0 + 4, r.position.y + CELL - 5, w - 8, 3), v, LILAC.lerp(Color("#ffd36a"), v), [0.25, 0.5, 0.75])
 	else:
 		# giants: ripening toward their next merge
 		if QR.lvl(c) < 5:
 			var need: float = QR.RIPE_G.get(QR.lvl(c), 1.0)
 			var v2 := clampf(float(c.get("rg", 0.0)) / need, 0.0, 1.0)
 			var fr := _foot_rect(q)
-			draw_rect(Rect2(fr.position.x + 8, fr.end.y - 6, fr.size.x - 16, 4), Color(INK, 0.65))
-			draw_rect(Rect2(fr.position.x + 8, fr.end.y - 6, (fr.size.x - 16) * v2, 4), Color("#ffd36a"))
+			_gauge(Rect2(fr.position.x + 12, fr.end.y - 9, fr.size.x - 24, 6), v2, Color("#ffd36a"))
 
 ## When a plant is selected: its twins pulse gold with what a merge would give (a crown when it makes
 ## a Titan), and fusion partners pulse lilac with what they'd make (or ??? before it's discovered).
@@ -3243,10 +3298,9 @@ func _draw_twin_hints() -> void:
 func _tag(at: Vector2, s: String, col: Color) -> void:
 	var fs := 12
 	var tw: float = m.rocker.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
-	var br := Rect2(at.x - tw / 2.0, at.y - 10, tw, 18)
-	draw_rect(br, Color(INK, 0.9))
-	draw_rect(br, col, false, 1.5)
-	_t(br.position + Vector2(5, 13), s, m.rocker, fs, col)
+	var br := Rect2(at.x - tw / 2.0 - 4, at.y - 11, tw + 8, 20)
+	_plaque(br, col)
+	_t(br.position + Vector2(9, 14), s, m.rocker, fs, col)
 
 ## A fusion's own painted model (art desk: assets/quiet/fusions/<id>_model.png), or null.
 func _fusion_model(c: Dictionary) -> Texture2D:
@@ -3256,3 +3310,91 @@ func _fusion_model(c: Dictionary) -> Texture2D:
 	elif c.get("graft", "") != "":
 		id = c.species + "_" + c.graft
 	return _qtex("fusions/%s_model.png" % id) if id != "" else null
+
+
+## 10 Dec styling pass (Nero 10:43: text, bars, tiles and the fan-out still looked scuffed).
+## A small forged plaque for tags and labels: rounded dark plate, bevel, coloured rule.
+func _plaque(r: Rect2, col: Color, a := 1.0) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(_pc("well", 1), 0.94 * a)
+	sb.set_corner_radius_all(int(minf(r.size.y * 0.5, 9.0)))
+	sb.border_color = Color(col, 0.85 * a)
+	sb.set_border_width_all(1)
+	sb.shadow_color = Color(0, 0, 0, 0.45 * a)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 2)
+	draw_style_box(sb, r)
+	draw_line(r.position + Vector2(6, 2), Vector2(r.end.x - 6, r.position.y + 2), Color(1, 1, 1, 0.12 * a), 1.0)
+
+## A capsule gauge in an iron case: gradient fill, gloss, a bright cap at the end of the fill.
+func _gauge(r: Rect2, u: float, col: Color, ticks: Array = []) -> void:
+	var rad := int(r.size.y * 0.5 + 1)
+	var case := StyleBoxFlat.new()
+	case.bg_color = Color(0.02, 0.01, 0.03, 0.82)
+	case.set_corner_radius_all(rad + 1)
+	case.border_color = Color(_pc("edge"), 0.9)
+	case.set_border_width_all(1)
+	draw_style_box(case, r.grow(1.5))
+	u = clampf(u, 0.0, 1.0)
+	if u > 0.0:
+		var fr := Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * u), r.size.y))
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = col
+		fill.set_corner_radius_all(rad)
+		draw_style_box(fill, fr)
+		var top := StyleBoxFlat.new()
+		top.bg_color = Color(1, 1, 1, 0.28)
+		top.set_corner_radius_all(rad)
+		draw_style_box(top, Rect2(fr.position + Vector2(1, 0.5), Vector2(fr.size.x - 2, fr.size.y * 0.45)))
+		draw_circle(Vector2(fr.end.x - r.size.y * 0.5, fr.get_center().y), r.size.y * 0.75, Color(col.lightened(0.5), 0.35))
+	for k in ticks:
+		draw_rect(Rect2(r.position.x + r.size.x * k, r.position.y, 1, r.size.y), Color(0, 0, 0, 0.7))
+
+## Glowing corner brackets instead of a plain box round the selected square.
+func _brackets(r: Rect2, col: Color, th := 3.0) -> void:
+	var L := minf(r.size.x, r.size.y) * 0.26
+	var pulse := 1.0 if m.reduce_motion else 0.75 + 0.25 * sin(m.t_total * 4.0)
+	for i in 4:
+		var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)][i] as Vector2
+		var dx := L if i in [0, 3] else -L
+		var dy := L if i in [0, 1] else -L
+		for g in [[th * 3.0, 0.18], [th, 1.0]]:
+			draw_polyline(PackedVector2Array([c + Vector2(dx, 0), c, c + Vector2(0, dy)]), Color(col, g[1] * pulse), g[0])
+	draw_rect(r, Color(col, 0.08 * pulse))
+
+## A forged medallion button face: dark dished iron, bevel light from the top, accent rim.
+func _medallion(c: Vector2, rad: float, on: bool, hot: bool) -> void:
+	draw_circle(c + Vector2(0, rad * 0.1), rad * 1.04, Color(0, 0, 0, 0.45))
+	var rim_lo := _pc("iron", 2)
+	var rim_hi := _pc("edge")
+	draw_circle(c, rad, rim_lo)
+	draw_arc(c, rad - 2.0, PI * 1.05, PI * 1.95, 24, Color(rim_hi, 0.9 if hot else 0.4), 3.0)
+	var face_hi := Color("#ffb066") if on else _pc("btn", 0)
+	var face_lo := Color("#c2532a") if on else _pc("btn", 2)
+	var n := 6
+	for i in n:
+		var k := float(i) / n
+		draw_circle(c - Vector2(0, rad * 0.12 * (1.0 - k)), rad * (0.84 - 0.1 * k), face_lo.lerp(face_hi, k * 0.9))
+	draw_arc(c, rad * 0.84, 0, TAU, 48, Color(0, 0, 0, 0.55), 2.0)
+	draw_arc(c, rad * 0.93, 0, TAU, 48, Color(BONE if on else LILAC, 0.95 if hot else 0.3), 2.0)
+	for j in 4:
+		var rp := c + Vector2.from_angle(PI * 0.25 + j * PI * 0.5) * rad * 0.885
+		draw_circle(rp, maxf(1.6, rad * 0.05), _pc("rivet", -1, 0.9 if hot else 0.4))
+	if not hot:
+		draw_circle(c, rad, Color(0, 0, 0, 0.35))
+
+
+## A big menu tile: the painted medallion icon over a forged plate, the name under it.
+func _menu_tile(r: Rect2, icon: String, label: String, action: String, arg) -> void:
+	_skin_button(r, false, true)
+	var rad := minf(r.size.x, r.size.y) * 0.3
+	var c := Vector2(r.get_center().x, r.position.y + r.size.y * 0.42)
+	var tex: Texture2D = _qtex("ui/icon_%s.png" % icon)
+	if tex != null:
+		draw_circle(c + Vector2(0, rad * 0.12), rad * 1.02, Color(0, 0, 0, 0.45))
+		draw_texture_rect(tex, Rect2(c - Vector2(rad, rad) * 1.08, Vector2(rad, rad) * 2.16), false)
+	else:
+		_medallion(c, rad, false, true)
+		_icon(icon, c, rad * 0.5, BONE)
+	_t(Vector2(r.get_center().x, r.end.y - r.size.y * 0.1), label, m.rocker, 20 if PT else 18, BONE, true)
+	btns.append([r, action, arg])
