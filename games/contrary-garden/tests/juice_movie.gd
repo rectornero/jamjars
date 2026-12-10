@@ -43,7 +43,7 @@ func _process(_d: float) -> bool:
 		q._do_merge(Vector2i(1, 1), Vector2i(2, 1))
 	if f == 260:
 		q._do_fuse(Vector2i(1, 3), Vector2i(2, 3))
-	if f == 300 or f == 330 or f == 360:
+	if f == 320 or f == 400:
 		q.reveal = {}
 		q.reveal_q.clear()
 	if f == 340:

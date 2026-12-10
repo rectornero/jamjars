@@ -311,7 +311,8 @@ func _process(dt: float) -> void:
 	if not visible or R == null:
 		return
 	PT = m.portrait
-	if reveal.is_empty() and not reveal_q.is_empty() and panel == "" and cer.is_empty() and perf.is_empty():
+	reveal_hold = maxf(0.0, reveal_hold - dt)
+	if reveal.is_empty() and not reveal_q.is_empty() and panel == "" and cer.is_empty() and perf.is_empty() and reveal_hold <= 0.0:
 		reveal = reveal_q.pop_front()
 		if reveal.new:
 			m._sfx("riff")
@@ -926,6 +927,9 @@ func _do_merge(a: Vector2i, b: Vector2i) -> void:
 	if a.x < 0 or b.x < 0:
 		return
 	var c := R.plant(R.anchor(a))
+	var pb := R.plant(R.anchor(b)).duplicate(true)
+	var from := last_drop if last_drop != Vector2.ZERO else _plant_base(R.anchor(b))
+	last_drop = Vector2.ZERO
 	var res := R.merge_into(a, b)
 	match res:
 		"ok":
@@ -933,7 +937,8 @@ func _do_merge(a: Vector2i, b: Vector2i) -> void:
 			pops[na] = 0.0
 			rings.append([na, 0.0, EMBER])
 			var nc0 := R.plant(na)
-			_juice("titan" if QR.lvl(nc0) >= 3 else "merge", na, {"plus": int(nc0.get("plus", 0)), "from": _cell_center(b)})
+			var jk := "titan" if QR.lvl(nc0) >= 3 else "merge"
+			_fly(pb, from, _plant_base(na), 0.48 if jk == "titan" else 0.34, jk, na, {"plus": int(nc0.get("plus", 0)), "from": from})
 			var nc := R.plant(na)
 			if QR.lvl(nc) == 5 and m.has_method("skin_for"):
 				var sk: String = m.skin_for(nc)
@@ -958,13 +963,16 @@ func _do_merge(a: Vector2i, b: Vector2i) -> void:
 func _do_fuse(a: Vector2i, b: Vector2i) -> void:
 	if a.x < 0 or b.x < 0:
 		return
+	var pf := R.plant(R.anchor(b)).duplicate(true)
+	var ffrom := last_drop if last_drop != Vector2.ZERO else _plant_base(R.anchor(b))
+	last_drop = Vector2.ZERO
 	var res := R.fuse_into(a, b)
 	match res:
 		"ok":
 			var q := R.anchor(a)
 			pops[q] = 0.0
 			rings.append([q, 0.0, LILAC])
-			_juice("fuse", q, {"from": _cell_center(b)})
+			_fly(pf, ffrom, _plant_base(q), 0.58, "fuse", q, {"from": ffrom})
 			_toast("Fused: %s!" % QR.form_name(R.plant(q)))
 			sel = q
 			_take_events()
@@ -1411,7 +1419,7 @@ func _draw_plot() -> void:
 		if spl >= 0.0:
 			for j in 6:
 				var dv := Vector2.from_angle(-PI / 2.0 + (j - 2.5) * 0.4)
-				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color("#9ec9ff", 1.0 - spl / 1.2))
+				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color(WATER_COLS.get(WATER_STYLE, WATER_COLS["water"])[0], 1.0 - spl / 1.2))
 		_draw_merge_fx(base, c, q, false)
 		var gtex: Texture2D = _qtex("tiers/%s_t%d.png" % [c.species, lv]) if lv >= 3 else null
 		var fmod := false
@@ -2079,6 +2087,7 @@ func _draw_drag() -> void:
 func _drop(p: Vector2) -> void:
 	var from := drag_from
 	drag_from = Vector2i(-1, -1)
+	last_drop = drag_pos + Vector2(0, CELL * 0.3)
 	drag_pos = Vector2.ZERO
 	var over := _cell_at(p)
 	if over.x < 0 or from.x < 0:
@@ -3559,7 +3568,11 @@ func _draw_act_menu(acts: Array) -> void:
 ## Nero 11:02: every base action must feel rewarding (animation, drawing, sound). 11:03: "super
 ## splatter, fragments flying all over, juice spraying around and on the screen sometimes, but it's
 ## all plants, so it's mostly fun" (licence row CG-030: Fruit Ninja checked, kept to our own look).
+## Nero 11:05: "Water is just water for now, what if it looks like gore for fun?"
+static var WATER_STYLE := "water"   # "water", "blood", "ichor"
+const WATER_COLS := {"water": [Color("#9ec9ff"), Color("#d6ecff")], "blood": [Color("#b0122a"), Color("#e0263f"), Color("#6e0a18")], "ichor": [Color("#2a0f3a"), Color("#6b2a8c"), Color("#120616")]}
 var fx: Array = []        # particles: {p, v, life, t, col, sz, kind, rot, vr, g}
+var stains: Array = []    # wet patches on the soil: {p, r, col, t}
 var splats: Array = []    # sap on the screen glass: {p, r, col, t, blobs}
 var floaters: Array = []  # big rising text: {p, s, col, t, big}
 var squish := {}          # square -> [seconds, strength]
@@ -3635,10 +3648,16 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 			squish[q] = [0.0, 0.28]
 			_qsfx("q_sow")
 		"water":
-			for i in 14:
-				fx.append({"p": mid + Vector2(randf_range(-0.35, 0.35) * CELL, -CELL * randf_range(1.0, 1.6)), "v": Vector2(randf_range(-20, 20), randf_range(250, 420)), "life": 0.5,
-					"t": -i * 0.025, "col": Color("#9ec9ff"), "sz": randf_range(2.5, 4.5) * CELL / 96.0, "kind": "rain", "rot": 0.0, "vr": 0.0, "g": 600.0})
-			_emit(base, 16, "drop", [Color("#9ec9ff"), Color("#d6ecff"), cols[0]], 240, 200, 1.0, 0.8)
+			var wc: Array = WATER_COLS.get(WATER_STYLE, WATER_COLS["water"])
+			if WATER_STYLE != "water":
+				_emit(base, 10, "drop", wc, 300, 260, 1.3, 1.0)
+				if randf() < 0.35:
+					_splat(wc, 1)
+			stains.append({"p": base, "r": CELL * (0.42 if WATER_STYLE != "water" else 0.32), "col": wc[0], "t": 0.0})
+			for i in 30:
+				fx.append({"p": mid + Vector2(-CELL * 0.55 + randf_range(-0.06, 0.06) * CELL, -CELL * 1.25), "v": Vector2(CELL * randf_range(1.6, 2.1), randf_range(-60, 40)), "life": 0.55,
+					"t": -i * 0.025, "col": wc[i % wc.size()], "sz": randf_range(2.5, 4.5) * CELL / 96.0, "kind": "rain", "rot": 0.0, "vr": 0.0, "g": 600.0})
+			_emit(base, 16, "drop", wc + [cols[0]], 240, 200, 1.0, 0.8)
 			squish[q] = [0.25, 0.18]
 			_qsfx("q_water")
 		"feed":
@@ -3688,9 +3707,18 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 				_float(mid + Vector2(0, -CELL * 0.7), "+%d" % plus, Color("#ffd36a"), true)
 			if big or randf() < 0.55:
 				_splat(cols, 3 if big else randi_range(1, 2))
-			_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
+			if not x.get("silent", false):
+				_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
 
 func _juice_tick(dt: float) -> void:
+	for fl in flights:
+		fl.t += dt
+		if fl.t >= fl.dur and not fl.done:
+			fl.done = true
+			var jx: Dictionary = fl.x
+			jx["silent"] = true
+			_juice(fl.kind, fl.q, jx)
+	flights = flights.filter(func(fl): return not fl.done)
 	shake = maxf(0.0, shake - dt * 2.2)
 	flash = maxf(0.0, flash - dt * 2.5)
 	for k in squish.keys():
@@ -3708,6 +3736,9 @@ func _juice_tick(dt: float) -> void:
 		f.p += f.v * dt
 		f.rot += f.vr * dt
 	fx = fx.filter(func(f): return f.t < f.life)
+	for st in stains:
+		st.t += dt
+	stains = stains.filter(func(st): return st.t < 4.0)
 	for sp in splats:
 		sp.t += dt
 	splats = splats.filter(func(sp): return sp.t < 2.6)
@@ -3716,8 +3747,34 @@ func _juice_tick(dt: float) -> void:
 	floaters = floaters.filter(func(fl): return fl.t < 1.4)
 
 func _draw_fx() -> void:
+	for fl in flights:
+		var u: float = clampf(fl.t / fl.dur, 0.0, 1.0)
+		var e := u * u * (3.0 - 2.0 * u) if fl.kind != "fuse" else u * u
+		var p: Vector2 = fl.from.lerp(fl.to, e) + Vector2(0, -sin(u * PI) * CELL * (0.9 if fl.kind == "titan" else 0.6))
+		if fl.kind == "fuse":
+			p += Vector2.from_angle(u * TAU * 1.5) * CELL * 0.35 * (1.0 - u)
+		# a trail of sap behind it
+		var tc: Array = _sap(fl.c)
+		for i in 5:
+			var ub := clampf(u - i * 0.06, 0.0, 1.0)
+			var tp: Vector2 = fl.from.lerp(fl.to, ub * ub * (3.0 - 2.0 * ub)) + Vector2(0, -sin(ub * PI) * CELL * 0.6)
+			draw_circle(tp + Vector2(0, -CELL * 0.3), CELL * 0.06 * (1.0 - i * 0.15), Color(tc[i % 2], 0.5 * (1.0 - i * 0.18)))
+		var keep = m.cv
+		m.cv = self
+		m.rage = 1.0
+		var sc := CELL / 82.0 * (1.0 - 0.45 * u * u) * (1.0 + 0.15 * sin(u * PI))
+		draw_set_transform_matrix(Transform2D(u * TAU * (0.25 if fl.kind != "fuse" else 1.0) * (1 if fl.from.x < fl.to.x else -1), p) * Transform2D(0.0, -p))
+		m._draw_plant(p, fl.c, sc, 0.0)
+		draw_set_transform_matrix(Transform2D())
+		m.rage = 0.0
+		m.cv = keep
 	if flash > 0.0:
 		draw_rect(_plot_area(), Color(flash_col, flash * 0.45))
+	for st in stains:
+		var sa := clampf((4.0 - st.t) / 1.5, 0.0, 1.0) * clampf(st.t / 0.3, 0.0, 1.0)
+		var sr: float = st.r * (0.6 + 0.4 * clampf(st.t / 0.5, 0.0, 1.0))
+		draw_colored_polygon(_oval(st.p, sr, sr * 0.38), Color(st.col, 0.55 * sa))
+		draw_colored_polygon(_oval(st.p + Vector2(-sr * 0.2, -sr * 0.06), sr * 0.3, sr * 0.08), Color(1, 1, 1, 0.25 * sa))
 	for f in fx:
 		if f.t < 0.0:
 			continue
@@ -3775,3 +3832,23 @@ func _draw_splats() -> void:
 				draw_line(bp, bp + Vector2(0, run), Color(col, 0.6 * a), b[1] * 0.6)
 				draw_circle(bp + Vector2(0, run), b[1] * 0.45, Color(col, 0.7 * a))
 		draw_circle(c - Vector2(sp.r * 0.18, sp.r * 0.2), sp.r * 0.12 * grow, Color(1, 1, 1, 0.35 * a))
+
+
+## Merges and fusions are no longer instant (Nero 11:05): the partner leaps from its own square in
+## an arc, trailing sap, and lands in the other; the splatter and the shout come on impact.
+var flights: Array = []
+var last_drop := Vector2.ZERO
+var reveal_hold := 0.0
+
+func _plant_base(q: Vector2i) -> Vector2:
+	var fr := _foot_rect(q)
+	return Vector2(fr.get_center().x, fr.end.y - CELL * 0.08)
+
+func _fly(c: Dictionary, from: Vector2, to: Vector2, dur: float, kind: String, q: Vector2i, x: Dictionary) -> void:
+	if m.reduce_motion:
+		_juice(kind, q, x)
+		return
+	reveal_hold = dur + 1.1   # let the landing and the splatter play before any full-screen reveal
+	flights.append({"c": c, "from": from, "to": to, "t": 0.0, "dur": dur, "kind": kind, "q": q, "x": x, "done": false})
+	squish[q] = [0.0, 0.12]
+	_qsfx("q_titan" if kind == "titan" else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)

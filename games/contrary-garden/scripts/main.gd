@@ -265,11 +265,8 @@ func _load_audio() -> void:
 			p.volume_db = -6.0 if n != "ambient" else -14.0
 			add_child(p)
 			audio[n] = p
-	if audio.has("ambient"):
-		var s: AudioStreamWAV = audio.ambient.stream
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_end = s.data.size() / 2
-		audio.ambient.play()
+	# 10 Dec (Nero 11:07: "a sound that gets repeated ad nauseam ... like a bell, one note, it loops
+	# automatically"): the 8 s ambient drone looped forever on every screen. It no longer plays.
 
 func _sfx(n: String) -> void:
 	if audio.has(n) and is_instance_valid(audio[n]):
