@@ -49,7 +49,15 @@ func _skins() -> Array:
 	for it in load("res://scripts/featured.gd").all_items():   # v0.14.4: featured outfits
 		if it.get("skin", false):
 			out.append(it)
-	return out
+	# story mode outfits (Nero 15:04: one place to set every skin)
+	var SS = load("res://scripts/story/story_skins.gd")
+	if SS != null:
+		for id in SS.names():
+			var d: Dictionary = SS.item(id)
+			if not d.is_empty():
+				out.append(d)
+	# only what this species can wear (Nero 13:34: no long bland lists)
+	return out.filter(func(it): return str(it.get("id", "")) == "" or str(it.get("species", "")) in ["", species])
 
 ## v0.10.5: portrait on phones (main.portrait): species chips on top, the plant, then the skins.
 func _pt() -> bool:

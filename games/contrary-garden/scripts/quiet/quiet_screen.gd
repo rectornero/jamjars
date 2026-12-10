@@ -974,6 +974,9 @@ func _act(a: String, arg) -> void:
 		"merch":
 			_save()
 			m._show_merch()
+		"wardrobe":
+			panel = ""
+			_open_wardrobe("")
 		"battle":
 			_save()
 			visible = false
@@ -983,6 +986,13 @@ func _act(a: String, arg) -> void:
 			perf = {}
 			m.set_meta("battle_back", "quiet")
 			m.show_cards()
+
+func _open_wardrobe(sp: String) -> void:
+	_save()
+	m.show_wardrobe()
+	if sp != "" and m.ward_root != null and D.SPECIES.has(sp):
+		m.ward_root.species = sp
+		m.ward_root.queue_redraw()
 
 ## Merges the plant at b into the one at a (drag or the ring's Merge) and says how it went.
 func _do_merge(a: Vector2i, b: Vector2i) -> void:
@@ -1088,6 +1098,7 @@ func _ring_actions() -> Array:
 			out.append(["feed", "Feed · %d" % R.compost, "feed", true])
 		if R.feat.market and QR.stage(c) >= 1:
 			out.append(["sell", "Sell · %d" % R.price(ring), "market", true])
+		out.append(["skin", "Skin", "wardrobe", true])
 		out.append(["lock", "Unlock" if QR.locked(c) else "Lock", "unlock" if QR.locked(c) else "lock", true])
 		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
 		return out
@@ -1118,6 +1129,10 @@ func _ring_act(id: String) -> void:
 		"pond", "fill":
 			_pond_msg(R.toggle_pond(q))
 			ring = Vector2i(-1, -1)
+		"skin":
+			# Nero 15:04: set plant skins from the plant itself
+			ring = Vector2i(-1, -1)
+			_open_wardrobe(str(R.plant(R.anchor(q)).get("species", "")))
 		"lock":
 			var on := R.toggle_lock(q)
 			_toast("Locked: Merge all and Baptise all leave it alone." if on else "Unlocked: the all buttons can use it again.")
@@ -2063,6 +2078,11 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 				draw_colored_polygon(pts.slice(0, 4), Color(0.1, 0.05, 0.12, 0.9))
 				draw_polyline(pts, col, w)
 			_star(c + Vector2(s * 0.22, s * 0.1), s * 0.3, col)
+		"wardrobe":
+			# a coat hanger
+			draw_arc(c + Vector2(0, -s * 0.55), s * 0.18, PI, TAU * 1.15, 10, col, w)
+			draw_line(c + Vector2(0, -s * 0.37), c + Vector2(0, -s * 0.2), col, w)
+			draw_polyline(PackedVector2Array([c + Vector2(-s * 0.85, s * 0.45), c + Vector2(0, -s * 0.2), c + Vector2(s * 0.85, s * 0.45), c + Vector2(-s * 0.85, s * 0.45)]), col, w)
 		"lock", "unlock":
 			var bw := s * 0.9
 			draw_rect(Rect2(c + Vector2(-bw / 2, -s * 0.1), Vector2(bw, s * 0.8)), col)
@@ -2121,7 +2141,7 @@ func _draw_panel() -> void:
 			# title moved into Settings, stories/paths/achievements into the Journal.
 			_t(Vector2(x, y), "MORE", m.metal, 34, SPECTRE)
 			var it := [["songbook", "Songbook", "panel", "songs"], ["journal", "Journal", "panel", "stories"], ["tree", "Fusion Tree", "panel", "tree"],
-				["merch", "Merch Stand", "merch", null], ["friends", "Friends", "panel", "friends"], ["settings", "Settings", "panel", "settings"]]
+				["merch", "Merch Stand", "merch", null], ["wardrobe", "Plant Skins", "wardrobe", null], ["friends", "Friends", "panel", "friends"], ["settings", "Settings", "panel", "settings"]]
 			if R.feat.market:
 				it.insert(4, ["sell", "Market", "market", null])
 			if R.feat.bands:
