@@ -1,0 +1,119 @@
+# ACT IV · THE DAMP · Mother Mildew, the lantern keeper under the river bank (Blight band).
+# Teaches: poison, frost, weeds, uproot, weather per round, the Gods' own cards (Reaper's Visit, Black Hail).
+# Speakers: You, Mildew, Grimgor, Vex, Kettlebrand. Mildew is sweet, ancient and fond of rot; she keeps nearly
+# saying the banned word "compost" and catching herself.
+
+@ d1_intro
+== The Damp · Night 13 | Wet Rot
+[bg the_damp]
+[music story_mildew]
+-- Under the river bank, where the bridge washes away every spring, there is a cave that smells like a very old library that has been loved to death.
+-- A lantern bobs toward you. Inside it, dandelion fluff glows like it's thinking about something sad and nice.
+[show Mildew]
+Mildew (smug): Oh, look at you. Look at those horns. Green as a pond. Come in, dear, come in out of the dry.
+You: Mother Mildew? Kettlebrand said to bring a coat.
+Mildew: He always says that. He's so sweet. He thinks the damp gets into your bones.
+Mildew (dark): It does, dear. That's the nice part.
+[cg mildew_cave]
+-- The cave walls are a garden. Mushrooms in rows like choir pews. Moss in curtains. Things that glow, things that drip, things that are very slowly becoming other things.
+Mildew: Everything comes back to the soil, dear. Everything is co—
+-- She stops. She coughs delicately into a handkerchief made of lichen.
+Mildew (smug): ...everything is "returning to service". That's how we say it down here.
+[cg off]
+Mildew: Grimgor grows. Vex sings. Kettlebrand waits. I make sure the other patch doesn't.
+Mildew: My plants poison what they hit. Weeds choke an empty square. Frost freezes a rival plant for a fight. Uproot pulls a young one right back down to a seed.
+Mildew (dark): It sounds unkind. It isn't. It's just the other half of growing.
+-- Tonight you fight with the Blight band: rot their patch before it gets big. Freeze their best. Choke their empty soil.
+[slam WET ROT]
+
+@ d1_after
+[bg the_damp]
+[show Mildew hurt]
+Mildew (hurt): Oh. Oh, you rotted my rot. That's never happened. I feel so... preserved.
+[show Mildew smug]
+Mildew: Come back tomorrow, dear. Bring Grimgor's beard if you can get it off him. There's a whole ecosystem in there.
+
+@ d2_intro
+== The Damp · Night 14 | Fog Is Cancelled
+[bg the_damp_fog]
+[music story_mildew]
+[show Mildew]
+-- Fog fills the cave. In the Marrow Country, fog has never been beaten in a fight. Fog-fighting is officially cancelled.
+Mildew: Weather, dear. Every round the sky changes its mind. Rain, heat, eclipse, fog.
+Mildew: Read it at the top of the patch before you sow. Hold your finger on it and it tells you what it does to everyone.
+[show Grimgor]
+Grimgor (shout): I'VE BEEN FIGHTING THE RAIN SINCE BREAKFAST. IT'S WINNING.
+Mildew (smug): Grimgor, dear, you're dripping on my morels.
+Grimgor (hurt): Sorry, Mother.
+-- Grimgor, a retired champion of the Pit of Ninety Days, goes and stands in the corner like a boy.
+Mildew (dark): The trick with weather is the same as the trick with everything. Don't fight it. Wait for it to help you.
+-- Tonight, choose any band. Play to the weather.
+[slam FOG IS CANCELLED]
+
+@ d2_after
+[bg the_damp_fog]
+[show Mildew smug]
+Mildew: There. Take a Riot Poppy. It makes everything beside it hit harder and break sooner. Like a good wedding.
+Mildew: My wedding lasted nine days. Nobody won. We just ran out of guests.
+
+@ d3_intro
+== The Damp · Night 15 | Black Hail
+[bg the_damp_deep]
+[music story_mildew]
+[show Mildew]
+-- Deep in the Damp there is a small shrine. On it are two cards, face down, very old, very polite-looking.
+Mildew (dark): Flowers never die, dear. You know that. Nothing in a drill can touch them.
+Mildew: Nothing but the Gods.
+[cg gods_cards]
+-- She turns the cards over. One shows a tall, kind skeleton in a cardigan, holding a lantern. One shows a cloud that has clearly just sneezed.
+Mildew: Reaper's Visit. A God of Destruction stops by for a chat and, very politely, takes one rival flower home with them.
+Mildew: Black Hail. A God sneezes. A whole column of rival flowers, gone.
+Mildew (smug): The Gods are lovely, really. Like big fans at a gig. They only get rough when they're excited.
+[cg off]
+-- Tonight you fight with the Blight band again. Use the Gods' cards on her flowers, and keep a big plant standing.
+[slam BLACK HAIL]
+
+@ d3_after
+[bg the_damp_deep]
+[show Mildew]
+Mildew: You used the Gods' cards so nicely. You even said thank you. I heard you.
+You: I didn't say anything.
+Mildew (dark): You said it in your horns, dear. They went a little greener.
+
+@ d4_intro
+== The Damp · Night 16 | Mother's Lantern
+[bg the_damp_lantern]
+[music story_boss]
+[show Mildew]
+-- The lantern hangs in the middle of the cave. The dandelion fluff inside is spinning, faster and faster.
+Mildew: Thirteen, dear. Do you know why I keep a lantern full of dandelion fluff?
+You: No, Mother.
+Mildew (dark): Every bit of fluff is a wish somebody made. Then they blew it away, and I caught it.
+Mildew: Grimgor's is in there. Vex's. Kettlebrand's, from before he stopped talking. Every gardener on the lane made the same wish, and every one of them blew it away because they were frightened of it.
+[cg mildew_lantern]
+-- The lantern opens. A hundred wishes float out, glowing. They all say the same thing, very quietly, in a hundred voices.
+-- Let me keep it.
+[flash]
+[cg off]
+Mildew (shout): SO LET'S SEE IF YOU'RE FRIGHTENED, DEAR.
+[shake]
+Mildew: Full blight. Everything I've got. Choose your band.
+[slam THE LANTERN OPENS]
+[sfx slam]
+
+@ d4_after
+[bg the_damp_lantern]
+[music story_low]
+[show Mildew hurt]
+Mildew (hurt): Well. Well, well, well. Not frightened at all.
+-- She catches one last bit of fluff out of the air and puts it in your hand. It's warm.
+Mildew: That one's yours, dear. You made it on the first night, in your Gran's kitchen, with a daisy in your boot.
+Mildew: Don't blow it away.
+[show Mildew]
+Mildew (dark): Now. I'm afraid I have to tell you something.
+Mildew: Tomorrow is the first night of the Frost. The Gardening Inquiry meets at the Bone Altar.
+Mildew: And someone has finally accused someone.
+You: Who?
+Mildew (smug): You, dear. I did.
+[shake]
+[slam ACCUSED]

@@ -1,0 +1,162 @@
+# ACT I · EAST FENCE · Grimgor the Hoarder (Mosh band). Teaches: sowing, FIGHT, merging twins, your own plot.
+# Format: story/README.md. Speakers: You, Grimgor, Gran, Vorga. Art by key: bg_<key>, cg_<key> (assets/story/).
+
+@ prologue
+== Prologue | Little Thirteen
+[bg marrow_dawn]
+[music story_low]
+-- Four in the morning. The brawl bell rings over the Marrow Country, and every house on the lane answers it with a headbutt.
+[sfx bell]
+[shake]
+-- Your Gran wins. Gran always wins. She is a hundred and four and she fights with a soup ladle she calls Opinion.
+Gran (smug): Gravel porridge, Little Thirteen. You lost, you cook. Put your back into the gravel.
+You: Yes, Gran.
+-- You have no name yet. Nobody on the lane does until they win a fight that matters. You are Little Thirteen, and you have lost to the porridge pot twice this week.
+[cg boot_seedling]
+-- And in your left boot, wrapped in a sock, there is a seedling.
+-- A daisy. Two leaves. You found it growing out of a crack in the Bone Altar's bottom step, and you didn't brush it off.
+-- You should have brushed it off. Everyone knows that. Your horns have been itching for three days, and this morning, in the well bucket, they looked a little... green.
+[cg off]
+Gran (dark): What's in the boot?
+[choice]
+> Lie badly {flag:liar}
+You: A rock. A fighting rock. For... fighting.
+Gran (smug): Good. Hit something with it before supper.
+> Lie worse {flag:liar}
+You: My other foot.
+Gran: ...You've always been an odd one. Eat your gravel.
+> Say nothing and chew {flag:quiet}
+-- You chew. Gran watches you chew. Gran has watched a lot of people chew in a hundred and four years and she does not say anything, which is worse.
+[/choice]
+-- That night, you take the daisy and climb the lane toward the East Fence, where the old champion Grimgor keeps a patch under a tarp marked WEAPONS.
+-- Everyone knows what is under the tarp. Nobody has ever said it out loud.
+[slam THE GREENHORN TRIALS]
+[sfx slam]
+
+@ e1_intro
+== East Fence · Night 1 | Under the Tarp
+[bg east_fence_night]
+[music story_grimgor]
+-- The tarp says WEAPONS in letters a foot tall. Under it, something is humming a lullaby in a key that makes the fence posts sweat.
+[show Grimgor]
+Grimgor (shout): WHO GOES THERE. Name yourself, or be named by my fist!
+You: Little Thirteen, sir.
+Grimgor: Thirteen. Thirteen. Your Gran is the ladle woman. She broke my nose at my own wedding. Lovely woman. I cried.
+-- He sniffs the air. He sniffs your boot.
+Grimgor (dark): ...You've got something in there that's ALIVE, and you've been keeping it that way. On purpose.
+[shake]
+Grimgor (smug): Ha! A greenhorn! At my fence! Oh, this is the best night of the Frost.
+-- He lifts the tarp. Under it is a garden that has clearly been through several wars and won most of them. Thistles the size of war-boars turn their heads to look at you.
+[cg grimgor_tarp]
+Grimgor: Listen close, sprout. Down here we don't "garden". We DRILL. Your plants against mine, square by square, until someone's patch is all hurt and no hope.
+Grimgor: Drag a seed card from your hand onto an empty square. That's sowing. Each card costs water, and you get more water every round.
+Grimgor: When you've planted what you can afford, hit FIGHT and keep your hands OFF. That's the hard part. Holding still while they fight.
+Grimgor (dark): Holding still is how you love something, Thirteen. Your Gran never told you that, eh? No. She wouldn't.
+[cg off]
+Grimgor: First to win three rounds wins the drill. I'll go easy. I'll only use my small thistles.
+Grimgor (smug): My small thistles have killed a horse.
+[slam DRILL!]
+
+@ e1_after
+[bg east_fence_night]
+[show Grimgor hurt]
+Grimgor (hurt): You... beat the small thistles.
+-- Something wet glints in his eye sockets. He wipes it with a fist the size of a bucket.
+Grimgor (shout): I'M NOT CRYING. IT'S POLLEN. ALSO I'M CRYING.
+[show Grimgor smug]
+Grimgor: Come back tomorrow night. Bring the daisy. I'll teach you the thing that makes the whole Marrow Country lie awake.
+You: What thing?
+Grimgor (dark): Twins.
+
+@ e2_intro
+== East Fence · Night 2 | Twins
+[bg east_fence_night]
+[show Grimgor]
+Grimgor: Here's a secret they'd chip your horns for. Sow a seed on top of a plant of the SAME kind, and they don't fight. They MERGE.
+Grimgor: Two seedlings make a Grown. Two Grown make a Final. A Final is a plant that has stopped being afraid of anything.
+[cg twins_merge]
+-- He sows a thistle on a thistle. They hold each other for a second, very gently, and then become one much larger thistle that headbutts the moon.
+[sfx q_merge]
+[flash]
+Grimgor (smug): Beautiful. Look at it. LOOK AT IT. It's going to hurt so many things.
+[cg off]
+Grimgor: Survivors grow on their own too, one stage each round they live through. So keep your plants alive, and pile twins on twins.
+You: Isn't that just... looking after them?
+-- Grimgor goes very still. A war-boar three houses away stops snoring.
+Grimgor (dark): We don't use that phrase at the fence, Thirteen.
+Grimgor: We say "stockpiling munitions".
+[slam TWINS!]
+
+@ e2_after
+[bg east_fence_night]
+[show Grimgor smug]
+Grimgor: Your Final is uglier than mine, which means it's better. Don't tell anyone I said that. Don't tell anyone ANYTHING.
+Grimgor: Here. Thistle seeds. From the beard.
+-- They are warm. You do not ask why they are warm.
+Grimgor: Now. Every drill-champion has their own patch. Somewhere nobody looks. Have you got one?
+[choice]
+> Behind the well {flag:patch_well}
+Grimgor: The well. Where your cousin Wellbreaker got her name. Respectful. Damp. Good.
+> Under my bed {flag:patch_bed}
+Grimgor (hurt): Under your BED. Where the draught is. You'd give your plants the DRAUGHT.
+Grimgor (smug): ...Hard. I like it.
+> On the roof {flag:patch_roof}
+Grimgor: The roof! Closer to the Gods. They'll see it. They'll judge it. Oh, you're brave.
+[/choice]
+
+@ e3_intro
+== East Fence · Night 3 | Your Own Tarp
+[bg your_patch]
+[show Grimgor]
+Grimgor: Here's your tarp. I painted it myself.
+[cg your_tarp]
+-- It says WEAPONS. Under that, smaller, it says (FOR FIGHTING). Under that, smaller still, a tiny flower that he tried to scrub out and couldn't.
+[cg off]
+Grimgor: Out here the drills end. In your patch, nothing ends. Plants grow while you sleep, while you brawl, while your Gran makes you carry the anvil to church.
+Grimgor: Sow seeds from your bag. Drag a plant onto its twin to merge it, same as the drill. Grown, Final, and then... the big ones. We'll get to the big ones.
+Grimgor (dark): And nothing in there can wilt or die if it's near water. That's the one soft rule I allow. Don't tell the Inquiry.
+-- Lift your tarp. The goals for tonight are on the stage card. Come back here when you're done; the patch keeps growing either way.
+[slam LIFT THE TARP]
+
+@ e3_after
+[bg your_patch]
+[show Grimgor smug]
+Grimgor: Three plants. Three! When I was your age I had one, a nettle, and I hid it in my helmet for a year. Wore the helmet to bed.
+Grimgor: Got a rash shaped like love.
+You: Is that why your horns are green underneath?
+Grimgor (shout): THEY ARE NOT GREEN UNDERNEATH.
+Grimgor (hurt): ...How did you see underneath.
+
+@ e4_intro
+== East Fence · Night 4 | Grimgor's Beard
+[bg east_fence_storm]
+[music story_boss]
+-- Thunder. Not weather: Grimgor has climbed onto the fence and is shouting at the sky until it agrees to thunder.
+[show Grimgor shout]
+Grimgor (shout): THIRTEEN! You have learned SOWING. You have learned TWINS. You have lifted YOUR OWN TARP.
+Grimgor (shout): Now you will face the Hoarder at full strength. Every seed I have ever been given. Most of them are in the BEARD.
+[cg grimgor_beard]
+[shake]
+-- He shakes his beard. Seeds rain onto the patch like hail. Each one lands, sprouts, and screams a power chord.
+[flash]
+Grimgor: My band is MOSH. When my plants kill, they get angrier. When they're angry enough, they fuse into things that should not exist.
+Grimgor (dark): And I do not hold back with family. And you, sprout, are suddenly family. I don't make the rules. I just break everyone who does.
+[cg off]
+-- Choose your band. Any band. This is a real drill now, no small thistles.
+[slam THE HOARDER RISES]
+[sfx slam]
+
+@ e4_after
+[bg east_fence_dawn]
+[music story_low]
+[show Grimgor hurt]
+-- Dawn. Grimgor sits in the wreck of his patch with a thistle in his lap, stroking its spikes the wrong way so they stay sharp.
+Grimgor (hurt): Twenty-six years married. Five rounds of seven I lose the vows. I know how to lose, Thirteen. I'm the best loser in the Marrow Country.
+Grimgor: But I never lost to a greenhorn. That's new. That's... that's a scar I'll want to show people.
+[show Grimgor smug]
+Grimgor: A rose. Take it. It was my mother's. She's a hundred and nine and she's going to beat me so hard when she finds out.
+[sfx legend_moment]
+-- New plant: Rose. It looks at you like you owe it money.
+Grimgor (dark): Go north, to the Order's fence. Sister Vex will have heard by now. The nuns hear EVERYTHING.
+Grimgor: And Thirteen? If she asks, you never saw my tarp.
+Grimgor (hurt): ...Tell her the nettle-helmet thing, though. She'll laugh. She never laughs.
