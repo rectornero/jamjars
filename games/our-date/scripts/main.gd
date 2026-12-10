@@ -84,6 +84,7 @@ var f_title: Font = preload("res://assets/fonts/Cinzel.ttf")
 var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
 var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
 const LetterBox := preload("res://scripts/ui/letter_box.gd")
+const SaveIO := preload("res://scripts/save_io.gd")
 const DayCard := preload("res://scripts/ui/day_card.gd")
 ## Story flow (UX pass 10 Dec): a short card opens the morning and the evening of each day. Claude's lines.
 const MORNING_MOODS := ["gulls on the rail, steam on the springs", "the sea flat as a plate, someone singing in the galley",
@@ -166,18 +167,16 @@ func _ready() -> void:
 
 func _load() -> void:
 	save = {"name": "", "hearts": {}, "step": {}, "ended": {}, "evenings": 0, "dates": 0, "tones": {}, "ending": {}, "found": {}, "mg": {}, "leaves": 1, "unchained": false, "leave_found": [], "seed": randi() % 100000 + 1}
-	if FileAccess.file_exists(SAVE):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-		if d is Dictionary:
-			save.merge(d, true)
+	var d = SaveIO.read_json(SAVE)   # falls back to the .bak if the save is broken
+	if d is Dictionary:
+		save.merge(d, true)
+	save["save_version"] = SaveIO.VERSION
 
 
 func _save() -> void:
 	if gacha != null:
 		save["gacha"] = gacha.to_dict()
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(save, "\t"))
+	SaveIO.write_json(SAVE, save)   # .tmp, then rename; the old save stays as .bak
 
 
 func _pname() -> String:

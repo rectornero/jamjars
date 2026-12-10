@@ -2,6 +2,7 @@ extends RefCounted
 ## Rules and save for Our Place. No real clock anywhere: an evening is a turn the player ends.
 
 const Data := preload("res://scripts/place/data.gd")
+const SaveIO := preload("res://scripts/save_io.gd")
 
 const SAVE_PATH := "user://our_place.json"
 const SITS_PER_EVENING := 3
@@ -286,16 +287,13 @@ func from_dict(d: Dictionary) -> void:
 
 
 func save() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(to_dict(), "\t"))
+	var d := to_dict()
+	d["save_version"] = SaveIO.VERSION
+	SaveIO.write_json(SAVE_PATH, d)   # .tmp, then rename; the old save stays as .bak
 
 
 func load_save() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return false
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	var d = JSON.parse_string(f.get_as_text())
+	var d = SaveIO.read_json(SAVE_PATH)   # falls back to the .bak if the save is broken
 	if typeof(d) != TYPE_DICTIONARY:
 		return false
 	from_dict(d)
@@ -303,5 +301,4 @@ func load_save() -> bool:
 
 
 func wipe() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	SaveIO.wipe(SAVE_PATH)
