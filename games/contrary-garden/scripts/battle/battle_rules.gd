@@ -29,7 +29,7 @@ const GIANT_PTS := [0, 0, 1, 2, 4]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
-	"daisy": {"hp": 4, "atk": 1, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
+	"daisy": {"hp": 5, "atk": 1, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
 	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
@@ -39,7 +39,7 @@ const UNIT := {
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
 	"moss": {"hp": 10, "atk": 2, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
-	"nightshade": {"hp": 5, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
+	"nightshade": {"hp": 6, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
 	"pitcher": {"hp": 11, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
@@ -524,7 +524,7 @@ const REACH := {"thistle": "melee", "moss": "melee", "pitcher": "melee", "rose":
 	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob"}
 const REACH_NAME := {"melee": "MELEE", "pierce": "PIERCE", "ranged": "RANGED", "lob": "LOB"}
 const REACH_HELP := {"melee": "Hits the nearest enemy, front row first.", "pierce": "Hits the nearest enemy, and the one behind it for half.",
-	"ranged": "Hits the weakest enemy anywhere.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
+	"ranged": "Hits the weakest enemy, nearest columns first.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
 const ROW_NAME := ["FRONT", "MIDDLE", "BACK"]
 
 static func reach(sp: String) -> String:
@@ -813,7 +813,7 @@ func _target(us: Array, me: Dictionary) -> Dictionary:
 	for f in foes:
 		var k: int = absi(f.pos.x - me.pos.x) * 10 + f.pos.y
 		if rc == "ranged":
-			k = int(f.hp) * 10 + absi(f.pos.x - me.pos.x)
+			k = int(f.hp) * 10 + absi(f.pos.x - me.pos.x) * 40
 		elif rc == "lob":
 			k = absi(f.pos.x - me.pos.x) * 10 + (ROWS - 1 - int(f.pos.y))
 		if k < bk:
