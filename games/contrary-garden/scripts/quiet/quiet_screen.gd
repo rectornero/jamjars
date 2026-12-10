@@ -48,6 +48,8 @@ static func set_palette(id: String) -> void:
 static func _pc(k: String, i := -1, a := 1.0) -> Color:
 	var v = P[k]
 	return Color(v[i] if i >= 0 else v, a)
+## Nero 11:20 "the tileset is still bland": classic (code tiles), painted (art desk soil), garden (painted soil + dressing).
+static var TILESET := "classic"
 const TILE_FILE := {"soil": "soil.png", "gravel": "scorched.png", "moss": "soil_moss.png", "fog": "frost.png", "stage": "path.png", "pond": "soil_wet.png"}
 const TILE_TINT := {"soil": Color(1, 1, 1), "gravel": Color(1, 0.86, 0.78), "moss": Color(0.9, 1, 0.9), "fog": Color(0.82, 0.86, 0.95), "stage": Color(0.82, 0.72, 1.0), "pond": Color(0.8, 0.85, 1.0)}
 
@@ -1281,6 +1283,49 @@ func _draw_header(W: float) -> void:
 		_t(Vector2(420, 62), "Nothing here can die. Take your time.", m.body, 13, Color(MINT, 0.7))
 
 
+func _qtex_abs(path: String) -> Texture2D:
+	if not _qtex_cache.has(path):
+		_qtex_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _qtex_cache[path]
+
+## Garden dressing: tufts, pebbles and tiny blooms along each square's edges (fixed per square).
+func _dress(q: Vector2i, r: Rect2) -> void:
+	var h := (q.x * 7919 + q.y * 104729) % 1000
+	var n := 2 + h % 3
+	for i in n:
+		var hh := (h * (i + 3) * 31) % 997
+		var edge := hh % 4
+		var u := float(hh % 89) / 89.0
+		var pos: Vector2
+		match edge:
+			0: pos = r.position + Vector2(u * r.size.x, CELL * 0.08)
+			1: pos = r.position + Vector2(u * r.size.x, r.size.y - CELL * 0.06)
+			2: pos = r.position + Vector2(CELL * 0.07, u * r.size.y)
+			_: pos = r.position + Vector2(r.size.x - CELL * 0.07, u * r.size.y)
+		var kind := hh % 5
+		if kind <= 1:
+			var leaf := _qtex_abs("res://assets/quiet/juice/frag_leaf_%d.png" % (1 + hh % 8))
+			if leaf != null:
+				for j in 3:
+					var a := -PI / 2 + (j - 1) * 0.5
+					draw_set_transform(pos + Vector2(j - 1, 0) * CELL * 0.05, a + PI / 2, Vector2.ONE)
+					var sz := CELL * 0.16
+					draw_texture_rect(leaf, Rect2(-sz / 2, -sz, sz, sz), false, Color("#5f8a48").lerp(Color("#8fb86a"), float(j) / 2.0))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		elif kind == 2:
+			for j in 3:
+				var pp := pos + Vector2((j - 1) * CELL * 0.05, (j % 2) * CELL * 0.025)
+				draw_circle(pp + Vector2(1, 2), CELL * 0.03, Color(0, 0, 0, 0.35))
+				draw_circle(pp, CELL * 0.03, Color("#8c8294").lerp(Color("#b3a9b8"), float(j) / 2.0))
+		elif kind == 3:
+			draw_circle(pos, CELL * 0.035, Color("#f2c14e"))
+			for j in 5:
+				draw_circle(pos + Vector2.from_angle(j * TAU / 5.0) * CELL * 0.04, CELL * 0.025, Color("#f6f1e7"))
+		else:
+			draw_rect(Rect2(pos + Vector2(-CELL * 0.012, -CELL * 0.05), Vector2(CELL * 0.024, CELL * 0.05)), Color("#d8cbb8"))
+			draw_colored_polygon(_oval(pos + Vector2(0, -CELL * 0.055), CELL * 0.045, CELL * 0.025), Color("#a8324a"))
+			draw_circle(pos + Vector2(-CELL * 0.015, -CELL * 0.06), CELL * 0.008, Color(1, 1, 1, 0.8))
+
 func _draw_plot() -> void:
 	var tl := R.tiles()
 	var nxt: Vector2i = QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
@@ -1305,10 +1350,17 @@ func _draw_plot() -> void:
 		var r := _cell_rect(q)
 		var t: String = tl.get(q, "soil")
 		var tex = m._tile_file(TILE_FILE[t])
-		if tex != null:
+		var painted: Texture2D = _qtex_abs("res://assets/battle/soil_you.png") if TILESET != "classic" and t in ["soil", "moss", "gravel"] else null
+		if painted != null:
+			var ps := float(painted.get_width())
+			var o := Vector2((q.x * 37 + q.y * 61) % 3, (q.x * 13 + q.y * 29) % 3) * ps / 6.0
+			draw_texture_rect_region(painted, r, Rect2(o, Vector2(ps, ps) * 0.5), TILE_TINT[t])
+		elif tex != null:
 			draw_texture_rect(tex, r, false, TILE_TINT[t])
 		else:
 			draw_rect(r, Color("#7b4e3b"))
+		if TILESET == "garden" and t != "pond":
+			_dress(q, r)
 		if t == "pond":
 			var c := r.get_center()
 			draw_colored_polygon(_oval(c, CELL * 0.4, CELL * 0.3), Color("#4f6fa8"))

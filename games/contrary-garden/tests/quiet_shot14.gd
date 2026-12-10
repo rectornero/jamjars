@@ -13,6 +13,9 @@ func _initialize() -> void:
 		if a.begins_with("--act="):
 			load("res://scripts/quiet/quiet_screen.gd").ACT_STYLE = a.substr(6)
 			tag = "SKIN" + a.substr(6)
+		if a.begins_with("--tiles="):
+			load("res://scripts/quiet/quiet_screen.gd").TILESET = a.substr(8)
+			tag = "SKIN" + a.substr(8)
 		if a.begins_with("--pal="):
 			load("res://scripts/quiet/quiet_screen.gd").set_palette(a.substr(6))
 			tag = "SKIN" + a.substr(6)
