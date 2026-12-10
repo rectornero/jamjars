@@ -1311,11 +1311,15 @@ func _draw_board() -> void:
 				var r := _cell(s, p)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
-					var sc := Vector2(r.position.x + 16, r.position.y + 16)
-					var pts := PackedVector2Array()
-					for j in 10:
-						pts.append(sc + Vector2.from_angle(-PI / 2 + j * PI / 5) * (12.0 if j % 2 == 0 else 5.0))
-					draw_colored_polygon(pts, GOLD)
+					var star := _tex("battle/cards_ui/headliner_star.png")
+					if star != null:
+						draw_texture_rect(star, Rect2(r.position + Vector2(-4, -4), Vector2(40, 40)), false)
+					else:
+						var sc := Vector2(r.position.x + 16, r.position.y + 16)
+						var pts := PackedVector2Array()
+						for j in 10:
+							pts.append(sc + Vector2.from_angle(-PI / 2 + j * PI / 5) * (12.0 if j % 2 == 0 else 5.0))
+						draw_colored_polygon(pts, GOLD)
 				if c.get("hl", false) and c.stage >= 1:
 					_t(Vector2(r.get_center().x, r.end.y - 6), "HEADLINER", m.rocker, 12, GOLD, true)
 				elif c.stage >= 1:
@@ -1603,7 +1607,9 @@ func _draw_cut() -> void:
 	var t: float = cut.t
 	var a := clampf(t * 5.0, 0.0, 1.0) * clampf((2.6 - t) * 4.0, 0.0, 1.0)
 	draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.03, 0.88 * a))
-	var art := _art(cut.sp, cut.stage)
+	var art := _tex("battle/ult/%s.jpg" % cut.sp)
+	if art == null:
+		art = _art(cut.sp, cut.stage)
 	if art != null:
 		var z := 1.05 + t * 0.06
 		var h := VH * 0.78 * z
