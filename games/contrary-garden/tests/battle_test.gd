@@ -109,5 +109,21 @@ func _init() -> void:
 	g2.round_i = 1
 	g2._start_round()
 	ok(g2.side[0].hand.count("hl_moss") == 1, "an unplayed headliner stays in the hand")
+	# Fuse: a touching partner of another kind first, else it pulls one from the deck
+	var fz = B.new()
+	fz.setup(11, "vex", ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_rose", "fuse", "fuse"])
+	fz.side[0].hand = ["fuse", "fuse"]
+	fz.side[0].pile = ["sow_thistle", "sow_rose", "sow_thistle"]
+	fz.side[0].discard = []
+	fz.side[0].water = 8
+	fz.put(0, Vector2i(2, 0), fz._new_plant("thistle"))
+	ok(fz.can_play(0, "fuse", Vector2i(2, 0)), "fuse playable on a lone plant when the deck holds another kind")
+	var held: int = fz.side[0].pile.count("sow_rose") + fz.side[0].discard.count("sow_rose")
+	ok(fz.play(0, 0, Vector2i(2, 0)) == "fuse" and fz.at(0, Vector2i(2, 0)).sp2 == "rose", "fuse pulls the rose from the deck")
+	ok(fz.side[0].pile.count("sow_rose") + fz.side[0].discard.count("sow_rose") == held - 1, "the pulled card leaves the deck")
+	fz.put(0, Vector2i(0, 0), fz._new_plant("thistle"))
+	ok(not fz.can_play(0, "fuse", Vector2i(0, 0)) or fz.side[0].water < 2, "no other kind left: fuse has no target")
+	fz.put(0, Vector2i(1, 0), fz._new_plant("daisy"))
+	ok(fz.play(0, 0, Vector2i(0, 0)) == "fuse" and fz.at(0, Vector2i(1, 0)).sp == "daisy" and fz.at(0, Vector2i(1, 0)).stage == 0, "touching partner leaves a seedling")
 	print("battle_test: %d failures" % fails)
 	quit()

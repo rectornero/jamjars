@@ -59,10 +59,10 @@ const SPELLS := {
 		"text": "A Final or bigger plant counts two merges at once. The road to a God."},
 	"baptise": {"name": "Baptise", "cost": 1, "target": "plant",
 		"text": "This round: +4 health here and +2 on each plant touching it."},
-	"mosh": {"name": "Mosh", "cost": 2, "target": "plant",
+	"mosh": {"name": "Mosh", "cost": 1, "target": "plant",
 		"text": "A plant takes a scar: +2 attack for the rest of the match."},
-	"fuse": {"name": "Fuse", "cost": 3, "target": "grown",
-		"text": "A grown plant fuses with a grown plant of another kind touching it into their hybrid: both skills, both bodies."},
+	"fuse": {"name": "Fuse", "cost": 2, "target": "plant",
+		"text": "A plant fuses with a plant of another kind touching it. Nothing touching? It pulls one from your deck. Both skills, both bodies."},
 	"anthem": {"name": "Anthem", "cost": 1, "target": "plant",
 		"text": "A plant starts the fight with its ultimate half charged."},
 	"seed_burst": {"name": "Seed Burst", "cost": 3, "target": "none",
@@ -86,8 +86,8 @@ const ARCHETYPES := {
 		"deck": ["sow_fern", "sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_pitcher", "sow_amp_lily", "sow_requiem_orchid",
 			"overgrow", "overgrow", "overgrow", "overgrow", "baptise", "baptise", "ripen", "ripen"]},
 	"pit": {"name": "Mosh", "type": "pit", "how": "Fuse plants into hybrids and hit hard.",
-		"deck": ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_riot_poppy",
-			"sow_riot_poppy", "sow_rose", "sow_daisy", "fuse", "fuse", "mosh", "mosh", "reaper", "overgrow"]},
+		"deck": ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_riot_poppy",
+			"sow_riot_poppy", "sow_rose", "sow_daisy", "fuse", "mosh", "mosh", "reaper", "overgrow"]},
 	"epic": {"name": "Choir", "type": "epic", "how": "Swarm the plot with cheap small plants that lift each other.",
 		"deck": ["sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_hush_tulip", "sow_ballad_iris",
 			"seed_burst", "seed_burst", "seed_burst", "anthem", "anthem", "baptise", "baptise", "overgrow"]},
@@ -500,7 +500,7 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 		"ripen":
 			return c.stage >= 2 and c.stage < 5
 		"fuse":
-			return not _fuse_partner(s, p).x < 0
+			return _fuse_partner(s, p).x >= 0 or _fuse_pull(s, p) != ""
 	return true
 
 func free_soil(s: int) -> Array:
@@ -512,15 +512,37 @@ func free_soil(s: int) -> Array:
 				out.append(p)
 	return out
 
+## Lowest stage a plant needs to fuse (1 = Grown). A static so sims can try other rules.
+static var FUSE_MIN := 0
+## Banner species may fuse too (needs hybrid art for those pairs).
+static var FUSE_BANNER := false
+
+static func fusible(sp: String) -> bool:
+	return sp in D.PLANTS or (FUSE_BANNER and sp in D.BANNER_SPECIES)
+
 func _fuse_partner(s: int, p: Vector2i) -> Vector2i:
 	var c: Dictionary = at(s, p)
-	if c.is_empty() or c.sp2 != "" or c.stage < 1 or not (c.sp in D.PLANTS) or c.get("hl", false):
+	if c.is_empty() or c.sp2 != "" or c.stage < FUSE_MIN or not fusible(c.sp) or c.get("hl", false):
 		return Vector2i(-1, -1)
 	for q in around(p):
 		var o: Dictionary = at(s, q)
-		if not o.is_empty() and o.sp2 == "" and o.stage >= 1 and o.sp != c.sp and o.sp in D.PLANTS and not o.get("hl", false):
+		if not o.is_empty() and o.sp2 == "" and o.stage >= FUSE_MIN and o.sp != c.sp and fusible(o.sp) and not o.get("hl", false):
 			return q
 	return Vector2i(-1, -1)
+
+## Fuse with nothing to fuse with touching it (Nero 13:48, "I can't play it"): the plant pulls
+## the next plant card of another kind out of your draw pile (or discard) and fuses with that.
+func _fuse_pull(s: int, p: Vector2i) -> String:
+	var c: Dictionary = at(s, p)
+	if c.is_empty() or c.sp2 != "" or c.stage < FUSE_MIN or not fusible(c.sp) or c.get("hl", false):
+		return ""
+	for src in ["pile", "discard"]:
+		var a: Array = side[s][src]
+		for i in range(a.size() - 1, -1, -1):
+			var id: String = a[i]
+			if id.begins_with("sow_") and id.substr(4) != c.sp and fusible(id.substr(4)):
+				return id.substr(4)
+	return ""
 
 func targets(s: int, id: String) -> Array:
 	var out: Array = []
@@ -627,11 +649,21 @@ func play(s: int, i: int, p: Vector2i) -> String:
 				what = "uproot"
 			"fuse":
 				var q := _fuse_partner(s, p)
-				var o: Dictionary = at(s, q)
-				c.sp2 = o.sp
-				c.stage = maxi(int(c.stage), int(o.stage))
-				c.scars = int(c.scars) + int(o.scars)
-				put(s, q, {})
+				if q.x >= 0:
+					var o: Dictionary = at(s, q)
+					c.sp2 = o.sp
+					c.stage = maxi(int(c.stage), int(o.stage))
+					c.scars = int(c.scars) + int(o.scars)
+					# the partner leaves a seedling behind, so a fusion never costs a body (balance thread 14:10)
+					put(s, q, _new_plant(o.sp))
+				else:
+					var sp2 := _fuse_pull(s, p)
+					c.sp2 = sp2
+					for src in ["pile", "discard"]:
+						var at_i: int = side[s][src].rfind("sow_" + sp2)
+						if at_i >= 0:
+							side[s][src].remove_at(at_i)
+							break
 				what = "fuse"
 	return what
 
@@ -779,6 +811,7 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 		_die(us, dst, t)
 		if arch_of(src.side) == "pit" and src.hp > 0:
 			src.atk += 1
+			log.append({"t": t, "kind": "pit", "to": src.uid})
 	if kind == "hit" and src.hp > 0:
 		for y in ROWS:
 			if tile(Vector2i(src.pos.x, y)) == "hedge":
