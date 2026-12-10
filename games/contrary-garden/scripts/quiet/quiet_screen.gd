@@ -339,6 +339,7 @@ func _process(dt: float) -> void:
 	shouts = shouts.filter(func(sh): return sh[2] < 3.2)
 	ring_t += dt
 	_juice_tick(dt)
+	_sow_tick(dt)
 	for k in pops.keys():
 		pops[k] += dt
 		if pops[k] > 1.8:
@@ -774,6 +775,10 @@ func _act(a: String, arg) -> void:
 		"fit":
 			zoom = 1.0
 			pan = Vector2.ZERO
+		"autosow":
+			_auto_sow(false)
+		"autosow_all":
+			_auto_sow(true)
 		"perf_stop":
 			_stop_perform()
 		"perf_next":
@@ -1119,8 +1124,18 @@ func _tap(q: Vector2i) -> void:
 
 # ------------------------------------------------------------------ drawing
 
+## Nero 11:12: "bigger, easier-to-read text: it's a casual game". Every string on the Quiet Plot
+## goes through _t or _wrap, so the scale lives here: small text grows most, nothing under 16 px.
+static var TEXT_K := 1.18
+static var TEXT_MIN := 16
+func _fs(fs: int) -> int:
+	if fs >= 30:
+		return fs
+	return maxi(TEXT_MIN, int(round(fs * TEXT_K)))
+
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
-	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
+	fs = _fs(fs)
+	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x / 2.0 if center else 0.0)
 	var sh := Color(0, 0, 0, 0.55 * col.a)
 	if fs >= 24:
 		draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 8), sh)
@@ -1130,6 +1145,7 @@ func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := fals
 	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> void:
+	fs = _fs(fs)
 	var fo: Font = font if font != null else m.body
 	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
 	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
@@ -1138,7 +1154,7 @@ func _button(r: Rect2, label: String, action: String, arg = null, on := false, e
 	_skin_button(r, on, enabled)
 	var f: Font = m.rocker
 	var s := fs
-	while s > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > r.size.x - 12:
+	while s > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(s)).x > r.size.x - 12:
 		s -= 1
 	_t(r.get_center() + Vector2(0, s * 0.36), label, f, s, INK if on else (BONE if enabled else Color(BONE, 0.4)), true)
 	if enabled:
@@ -1354,7 +1370,7 @@ func _draw_plot() -> void:
 			pull[q] = (cen - _cell_center(q)) * k
 		var nm := QR.band_name(fb.key)
 		var fs := 13
-		var nw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
+		var nw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16
 		var br := Rect2(Vector2(cen.x - nw / 2, plat.position.y - 2), Vector2(nw, 20))
 		draw_rect(br, Color(INK, 0.85 * a))
 		draw_rect(br, Color(EMBER, a), false, 1.5)
@@ -1401,7 +1417,7 @@ func _draw_plot() -> void:
 		if plus > 0 and lv < 3:
 			var pr0 := _cell_rect(q)
 			var ptxt := "+%d" % plus
-			var pw: float = m.rocker.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10
+			var pw: float = m.rocker.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(14)).x + 10
 			var pbr := Rect2(pr0.end.x - pw - 4, pr0.position.y + 4, pw, 20)
 			_plaque(pbr, Color("#ffd36a"))
 			_t(pbr.position + Vector2(5, 15), ptxt, m.rocker, 14, Color("#ffd36a"))
@@ -1609,7 +1625,7 @@ func _draw_song() -> void:
 	var c := _cell_center(q) + Vector2(0, -CELL * 0.75)
 	var s: String = song.line
 	var fs := 18
-	var w: float = m.metal.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28
+	var w: float = m.metal.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 28
 	var r := Rect2(c - Vector2(w / 2, 34), Vector2(w, 34))
 	r.position.x = clampf(r.position.x, 8, size.x - w - 8)
 	var pa := _plot_area()
@@ -1654,7 +1670,7 @@ func _draw_card() -> void:
 		_t(Vector2(x, y), QR.ladder_name(c), m.rocker, 22, Color("#ffd36a") if QR.lvl(c) >= 3 else SPECTRE)
 		if R.feat.market and QR.stage(c) >= 1:
 			var ws := "Worth about %d Mulch" % R.price(sel)
-			_t(Vector2(r.end.x - 18 - m.body.get_string_size(ws, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, y + 26), ws, m.body, 14, Color(EMBER, 0.9))
+			_t(Vector2(r.end.x - 18 - m.body.get_string_size(ws, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(14)).x, y + 26), ws, m.body, 14, Color(EMBER, 0.9))
 		_t(Vector2(x, y + 26), "%s · %s%s" % [D.TYPES[ty].name, D.SPECIES[c.species].genre, " · flower" if QR.is_flower(c) else ""], m.body, 15, D.TYPES[ty].tint.lightened(0.3))
 		var rt: Dictionary = R.rate(sel)
 		var nx := R.to_next(c)
@@ -1727,6 +1743,13 @@ func _draw_zoom() -> void:
 	_round(Vector2(cx, cy - rad * 2 - 10), rad, "plus", "", "zoom", 1.25, zoom < _zmax() - 0.01)
 	if zoom > 1.01:
 		_round(Vector2(cx, cy - rad * 4 - 20), rad, "fit", "", "fit", null)
+	# auto sow (Nero 11:05): bottom-left, opposite the zoom
+	var lx := a.position.x + rad + 10
+	var any := not _free_soil().is_empty() and R.has_seed(seed)
+	if AUTO_SOW in ["one", "both"]:
+		_round(Vector2(lx, cy), rad * 1.15, "sow", "Sow", "autosow", null, any)
+	if AUTO_SOW in ["all", "both"]:
+		_round(Vector2(lx + (rad * 2.6 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
 
 ## The ring of round actions next to what was touched. Big targets, labels under them.
 func _draw_ring() -> void:
@@ -1796,7 +1819,7 @@ func _round(c: Vector2, rad: float, icon: String, label: String, action: String,
 	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
 	if label != "":
 		var fs := 16 if PT else 14
-		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
+		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16
 		var lr := Rect2(c.x - lw / 2, c.y + rad + 4, lw, fs + 10)
 		_plaque(lr, LILAC, 1.0 if hot else 0.5)
 		_t(lr.position + Vector2(8, fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.45))
@@ -1991,7 +2014,7 @@ func _draw_panel() -> void:
 			var yy := y + 30
 			for s in lines:
 				_wrap(Vector2(x, yy), s, 15 if PT else 14, BONE, w)
-				yy += (21 if PT else 19) * ceilf(m.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if PT else 14).x / w) + (12 if PT else 8)
+				yy += (21 if PT else 19) * ceilf(m.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(15 if PT else 14)).x / w) + (12 if PT else 8)
 			_button(Rect2(pr.get_center().x - 110, pr.end.y - 76, 220, 56), "Start gardening", "close_panel", null, true)
 		"away":
 			_t(Vector2(x, y), "WHILE YOU WERE AWAY", m.metal, 34, SPECTRE)
@@ -2022,7 +2045,7 @@ func _draw_panel() -> void:
 				draw_rect(cr, Color(INK, 0.9))
 				draw_rect(cr, MINT if q.done else Color(LILAC, 0.5), false, 2.0)
 				_t(cr.position + Vector2(14, 26), q.who, m.rocker, 16, EMBER)
-				_t(cr.position + Vector2(cr.size.x - 14 - m.rocker.get_string_size("+%d Mulch" % q.reward, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 26), "+%d Mulch" % q.reward, m.rocker, 16, MINT)
+				_t(cr.position + Vector2(cr.size.x - 14 - m.rocker.get_string_size("+%d Mulch" % q.reward, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(16)).x, 26), "+%d Mulch" % q.reward, m.rocker, 16, MINT)
 				_wrap(cr.position + Vector2(14, 50), "\"%s\"" % QR.request_text(q), 15, BONE, cr.size.x - 28, 3)
 				var by := cr.end.y - 50
 				if q.done:
@@ -2180,7 +2203,7 @@ func _draw_market(pr: Rect2) -> void:
 		var arrow := "▲" if mood > prev + 0.005 else ("▼" if mood < prev - 0.005 else "·")
 		_t(rr.position + Vector2(4, 19), D.SPECIES[sp].common.capitalize(), m.body, 14, BONE)
 		var ms := "%d%% %s" % [roundi(mood * 100.0), arrow]
-		_t(Vector2(rr.end.x - 8 - m.body.get_string_size(ms, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, rr.position.y + 19), ms, m.body, 14, MINT if mood >= 1.0 else Color("#ff8a8a"))
+		_t(Vector2(rr.end.x - 8 - m.body.get_string_size(ms, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(14)).x, rr.position.y + 19), ms, m.body, 14, MINT if mood >= 1.0 else Color("#ff8a8a"))
 	_button(Rect2(pr.end.x - 200, pr.end.y - 84, 176, 64), "Close", "close_panel", null, false, true, 20)
 
 ## A trader's face: the painted portrait from assets/quiet/market/ when it lands, else horns and a skull.
@@ -2229,7 +2252,7 @@ func _draw_seeds(pr: Rect2) -> void:
 		if not have:
 			draw_rect(cr.grow(-2), Color(0, 0, 0, 0.55))
 		var fs := 16
-		while fs > 11 and m.rocker.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 10:
+		while fs > 11 and m.rocker.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x > cw - 10:
 			fs -= 1
 		_t(Vector2(cr.get_center().x, cr.end.y - 12), lbl, m.rocker, fs, BONE if have else Color(BONE, 0.45), true)
 		btns.append([cr, "seed", k])
@@ -2314,7 +2337,7 @@ func _draw_cg(key: String, a: float, t: float) -> void:
 	# the title card
 	var nm := QR.band_name(key)
 	var fs := 46 if PT else 52
-	while fs > 22 and m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 48:
+	while fs > 22 and m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x > W - 48:
 		fs -= 2
 	var ty := Hh * (0.16 if PT else 0.14)
 	_t(Vector2(W / 2 + 3, ty + 3), nm, m.metal, fs, Color(Color("#c2243b"), a), true)
@@ -2690,7 +2713,7 @@ func _draw_perform() -> void:
 	# the words: name, genre, and a shouted line every four beats
 	var nm: String = perf.name
 	var fs := 42 if PT else 46
-	while fs > 22 and m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 40:
+	while fs > 22 and m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x > W - 40:
 		fs -= 2
 	_t(Vector2(W / 2 + 3, 58), nm, m.metal, fs, Color("#c2243b"), true)
 	_t(Vector2(W / 2, 55), nm, m.metal, fs, SPECTRE, true)
@@ -2699,7 +2722,7 @@ func _draw_perform() -> void:
 	var li := int(beat / 4.0)
 	var la := sin(fmod(beat, 4.0) / 4.0 * PI)
 	var line: String = lines[(li * 7 + perf.cells[0].x) % lines.size()]
-	var lw: float = m.metal.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 32
+	var lw: float = m.metal.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(22)).x + 32
 	var top := _perf_spot(0) - Vector2(0, sc * 120.0 + 40.0)
 	var br := Rect2(clampf(top.x - lw / 2.0, 8, W - lw - 8), top.y, lw, 40)
 	draw_rect(br, Color(INK, 0.9 * la))
@@ -2912,6 +2935,8 @@ func _draw_critters() -> void:
 ## Look). The painting is the per-level art from assets/quiet/tiers/ when the art desk has made it,
 ## else the species' painted sheet; the plant itself stands in front, breathing.
 func _draw_reveal() -> void:
+	# 10 Dec (Nero 11:11): the painterly plant, full screen, animated in code (not a card), with
+	# its name, what is happening (evolution, merge or fusion), and a small chart of its line on top.
 	var W := size.x
 	var Hh := size.y
 	var t: float = reveal.t
@@ -2919,88 +2944,164 @@ func _draw_reveal() -> void:
 	var lv: int = reveal.lvl
 	var tint: Color = D.TYPES[D.SPECIES[sp].type].tint
 	var a := clampf(t * 4.0, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, W, Hh), Color(0.04, 0.01, 0.07, 0.96 * a))
-	var cx := W / 2.0
-	var spin: float = 0.0 if m.reduce_motion else m.t_total * 0.3
-	var cy := Hh * 0.38
-	for k in 16:
-		var a0: float = spin + k * TAU / 16.0
-		var L := maxf(W, Hh)
-		draw_colored_polygon(PackedVector2Array([Vector2(cx, cy), Vector2(cx, cy) + Vector2.from_angle(a0) * L, Vector2(cx, cy) + Vector2.from_angle(a0 + 0.1) * L]), Color(tint, 0.13 * a))
-	var tcut: Texture2D = _qtex("tiers/%s_t%d.png" % [sp, lv]) if lv >= 3 else null
-	var tcg: Texture2D = _qtex("tiers/%s_t%d_cg.png" % [sp, lv]) if lv >= 3 else null   # 0.14.5: a full CG when painted
-	if tcg == null and lv >= 3:
-		tcg = _qtex("tiers/%s_t%d_cg.jpg" % [sp, lv])   # the art desk saves newer CGs as JPEG
-	var art: Texture2D = tcg if tcg != null else tcut
-	if reveal.has("fusion") or reveal.get("graft", "") != "":
-		# fusion art waits on the art desk: assets/quiet/fusions/<id>.png
-		art = _qtex("fusions/%s.png" % (reveal.fusion if reveal.has("fusion") else sp + "_" + reveal.graft))
-	elif art == null:
-		art = m._paint("res://assets/concept/sheet_%s.webp" % sp)
-	var sa := clampf((t - 0.15) / 0.4, 0.0, 1.0)
-	if art != null:
-		var ts := art.get_size()
-		var maxw := W - 40.0 if PT else W * 0.56
-		var maxh := Hh * (0.42 if PT else 0.62)
-		var k := minf(maxw / ts.x, maxh / ts.y)
-		var r := Rect2(cx - ts.x * k / 2.0, (120.0 if PT else 96.0), ts.x * k, ts.y * k)
-		draw_rect(r.grow(8), Color(INK, sa))
-		draw_texture_rect(art, r, false, Color(1, 1, 1, sa))
-		draw_rect(r.grow(8), Color("#ffd36a", sa) if lv >= 3 else Color(EMBER, sa), false, 3.0)
-		cy = r.end.y
 	var c := {"type": "plant", "species": sp, "form": reveal.form, "graft": reveal.get("graft", ""), "g": 0.0, "look": ""}
 	if lv >= 3:
 		c["tier"] = lv
 	if reveal.has("fusion"):
 		c["fusion"] = reveal.fusion
-	var keep = m.cv
-	m.cv = self
-	m.rage = 0.4
-	m.sprite_anim = ""
-	var big := (3.2 if PT else 2.2) * (1.0 + 0.15 * maxi(0, lv - 2))
-	var foot := Vector2(cx, minf(Hh - 120.0, cy + (330.0 if PT else 210.0)))
-	if not PT:
-		foot = Vector2(W * 0.86, Hh - 110.0)
-		big = 2.4
-	var pop := 1.0 + sin(clampf(t / 0.6, 0.0, 1.0) * PI) * 0.15
-	var ftex := _fusion_model(c) if lv < 3 else null
-	if tcut != null and tcg != null:
-		# the tier's own cut-out stands in front of its CG
-		var cw := minf(W * (0.52 if PT else 0.3), tcut.get_size().x * (0.9 if PT else 0.55)) * pop
-		var ch := cw * tcut.get_size().y / tcut.get_size().x
-		var room := foot.y - cy - 8.0
-		if PT and ch > room and room > 80.0:
-			ch = room
-			cw = ch * tcut.get_size().x / tcut.get_size().y
-		draw_texture_rect(tcut, Rect2(foot.x - cw / 2.0, foot.y - ch, cw, ch), false)
-	elif tcut != null:
-		pass   # the cut-out is already the big painting
-	elif ftex != null:
-		var fw := 192.0 * big * pop * 0.62
-		draw_texture_rect(ftex, Rect2(foot.x - fw / 2.0, foot.y - fw * 186.0 / 192.0, fw, fw), false)
-	else:
-		m._draw_plant(foot, c, big * pop, 0.0 if m.reduce_motion else sin(m.t_total * 1.6) * 0.05)
-	m.rage = 0.0
-	m.cv = keep
+	var kind := "look"
+	if reveal.has("fusion") or reveal.get("graft", "") != "" or reveal.get("why", "") == "fusion":
+		kind = "fusion"
+	elif lv >= 3 or reveal.get("why", "") == "merge":
+		kind = "merge"
+	elif reveal.new:
+		kind = "evolution"
+	# the painting: tier CG, fusion art, or the plant's own painterly card crop
+	var art: Texture2D = null
+	if lv >= 3:
+		art = _qtex("tiers/%s_t%d_cg.png" % [sp, lv])
+		if art == null:
+			art = _qtex("tiers/%s_t%d_cg.jpg" % [sp, lv])
+		if art == null:
+			art = _qtex("tiers/%s_t%d.png" % [sp, lv])
+	if art == null and kind == "fusion":
+		art = _qtex("fusions/%s.png" % (reveal.fusion if reveal.has("fusion") else sp + "_" + reveal.graft))
+	if art == null:
+		var cp := "res://assets/merch/cards/%s.jpg" % sp
+		if not _qtex_cache.has(cp):
+			_qtex_cache[cp] = load(cp) if ResourceLoader.exists(cp) else null
+		art = _qtex_cache[cp]
+	if art == null:
+		art = m._paint("res://assets/concept/sheet_%s.webp" % sp)
+	draw_rect(Rect2(0, 0, W, Hh), Color(0.03, 0.01, 0.05, a))
+	if art != null:
+		var ts := art.get_size()
+		var zoom := 1.0 + (0.0 if m.reduce_motion else 0.08 * exp(-t * 0.6) + 0.015 * sin(t * 0.7))
+		var k := maxf(W / ts.x, Hh / ts.y) * zoom
+		var src := Vector2(W, Hh) / k
+		var foc := Vector2(0.5, 0.42)
+		var pos := (ts * foc - src * 0.5 + Vector2(sin(t * 0.4) * ts.x * 0.01, 0)).clamp(Vector2.ZERO, ts - src)
+		var breathe := 0.0 if m.reduce_motion else sin(t * 1.6) * 0.006
+		var sway := 0.0 if m.reduce_motion else sin(t * 0.9) * 0.012
+		# breathing and a slow sway, pivoting on the bottom of the screen
+		var piv := Vector2(W * 0.5, Hh)
+		draw_set_transform_matrix(Transform2D(Vector2(1.0 - breathe * 0.5, 0), Vector2(sway, 1.0 + breathe), piv) * Transform2D(0.0, -piv))
+		draw_texture_rect_region(art, Rect2(-20, -20, W + 40, Hh + 40), Rect2(pos, src), Color(1, 1, 1, clampf((t - 0.05) / 0.35, 0.0, 1.0)))
+		draw_set_transform_matrix(Transform2D())
+	# grade: dark at top for the chart, dark at the bottom for the name
+	for i in 20:
+		var k0 := float(i) / 20.0
+		var k1 := float(i + 1) / 20.0
+		var c0 := Color(0.02, 0.0, 0.04, (0.75 * clampf(1.0 - k0 / 0.22, 0.0, 1.0) + 0.92 * pow(clampf((k0 - 0.55) / 0.45, 0.0, 1.0), 1.5)) * a)
+		var c1 := Color(0.02, 0.0, 0.04, (0.75 * clampf(1.0 - k1 / 0.22, 0.0, 1.0) + 0.92 * pow(clampf((k1 - 0.55) / 0.45, 0.0, 1.0), 1.5)) * a)
+		draw_polygon(PackedVector2Array([Vector2(0, Hh * k0), Vector2(W, Hh * k0), Vector2(W, Hh * k1), Vector2(0, Hh * k1)]), PackedColorArray([c0, c0, c1, c1]))
+	# a light sweep across the painting, and motes in the plant's colours
+	if not m.reduce_motion:
+		var sx := fmod(t * 0.35, 1.6) - 0.3
+		var lx := W * sx
+		draw_colored_polygon(PackedVector2Array([Vector2(lx - 60, 0), Vector2(lx + 20, 0), Vector2(lx - 220, Hh), Vector2(lx - 300, Hh)]), Color(1, 0.95, 0.85, 0.06 * a))
+		var cols := _sap(c)
+		for i in 26:
+			var ph := float(i) * 0.37
+			var y := fmod(1.0 - fmod(t * (0.04 + 0.03 * fmod(ph, 1.0)) + ph, 1.0), 1.0) * Hh
+			var x := fmod(ph * 271.0, W) + sin(t + ph) * 14.0
+			draw_circle(Vector2(x, y), 2.0 + fmod(ph * 3.0, 2.0), Color(cols[i % 3], 0.5 * a))
+	# the entrance: a white slash and a burst, for new things
+	if reveal.new and t < 0.6 and not m.reduce_motion:
+		var u := t / 0.6
+		var w2 := lerpf(2.0, 140.0, clampf(u * 3.0, 0.0, 1.0))
+		draw_colored_polygon(PackedVector2Array([Vector2(-W * 0.2, Hh * 0.62 + w2), Vector2(-W * 0.2, Hh * 0.62 - w2), Vector2(W * 1.2, Hh * 0.38 - w2), Vector2(W * 1.2, Hh * 0.38 + w2)]), Color(1, 0.96, 0.88, 1.0 - u))
+	_reveal_chart(kind, c, lv, a)
+	# what is happening, and the name
 	var head := "IN YOUR GARDEN"
 	if reveal.new:
-		head = ["NEW FORM", "GROWN UP", "FINAL FORM", "TITAN!", "COLOSSUS!", "PLANT GOD OF DESTRUCTION"][clampi(lv, 0, 5)]
-		if reveal.get("why", "") == "fusion":
-			head = "FUSION!"
-	var fs := 40 if PT else 44
-	while fs > 20 and m.metal.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 40:
-		fs -= 2
-	_t(Vector2(cx + 3, 63), head, m.metal, fs, Color("#c2243b", a), true)
-	_t(Vector2(cx, 60), head, m.metal, fs, Color("#ffd36a" if lv >= 3 else SPECTRE, a), true)
-	var nm := QR.ladder_name(c) if lv >= 3 else QR.form_name(c)
-	_t(Vector2(cx, 96), nm + "  ·  " + D.SPECIES[sp].genre, m.rocker, 18, Color(EMBER, a), true)
-	var sh_lines: Dictionary = QS.SHOUTS.get("fusion" if reveal.get("why", "") == "fusion" else ("merge" if lv >= 3 else "grow"), {})
+		match kind:
+			"fusion":
+				head = "FUSION"
+			"merge":
+				head = ["MERGE", "MERGE", "MERGE", "TITAN!", "COLOSSUS!", "PLANT GOD OF DESTRUCTION"][clampi(lv, 0, 5)]
+			_:
+				head = ["EVOLUTION", "EVOLUTION · GROWN UP", "EVOLUTION · FINAL FORM"][clampi(lv, 0, 2)]
+	var cx := W / 2.0
+	var hy := Hh * (0.74 if PT else 0.7)
+	var slam := 1.0 + (0.0 if m.reduce_motion else 1.2 * exp(-maxf(0.0, t - 0.2) * 9.0))
+	var hfs := int((26 if PT else 24) * minf(slam, 1.6))
+	_t(Vector2(cx, hy), head, m.rocker, hfs, Color("#ffd36a" if lv >= 3 or kind == "fusion" else EMBER, a), true)
+	var nm := (QR.ladder_name(c) if lv >= 3 else QR.form_name(c)).to_upper()
+	var nfs := 64 if PT else 60
+	while nfs > 26 and m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(nfs)).x > W - 50:
+		nfs -= 2
+	var ny := hy + nfs * 1.05
+	var na := clampf((t - 0.25) / 0.3, 0.0, 1.0)
+	_t(Vector2(cx, ny + (1.0 - na) * 30.0), nm, m.metal, nfs, Color(BONE, na), true)
+	_t(Vector2(cx, ny + 34), D.SPECIES[sp].genre.to_upper() + "  ·  " + D.TYPES[D.SPECIES[sp].type].name.to_upper(), m.rocker, 17, Color(tint.lightened(0.35), na), true)
+	var sh_lines: Dictionary = QS.SHOUTS.get("fusion" if kind == "fusion" else ("merge" if lv >= 3 else "grow"), {})
 	var sl: Array = sh_lines.get(D.SPECIES[sp].type, [])
-	if reveal.new and not sl.is_empty() and t > 0.5:
-		_t(Vector2(cx, Hh - 70), "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()], m.rocker, 20, Color(BONE, clampf((t - 0.5) * 3.0, 0.0, 1.0)), true)
-	if t > 0.7:
-		var pulse := 1.0 if m.reduce_motion else 0.7 + 0.3 * sin(m.t_total * 4.0)
-		_t(Vector2(cx, Hh - 30), "Tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)
+	if reveal.new and not sl.is_empty() and t > 0.6:
+		var line := "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()]
+		var shown := line.substr(0, int((t - 0.6) * 40.0))
+		_wrap(Vector2(40, ny + 74), shown, 22, Color(BONE, 0.95), W - 80, 3, m.rocker)
+	if t > 0.9:
+		var pulse := 1.0 if m.reduce_motion else 0.6 + 0.4 * sin(m.t_total * 4.0)
+		_t(Vector2(cx, Hh - 28), "tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)
+
+## The small chart on top: the evolution line, the merge ladder, or the fusion recipe.
+func _reveal_chart(kind: String, c: Dictionary, lv: int, a: float) -> void:
+	var W := size.x
+	var nodes: Array = []   # [label, state]: 0 past, 1 now, 2 ahead
+	var joiner := "›"
+	if kind == "fusion":
+		var parts: Array = []
+		if c.has("fusion") and QR.FUSIONS.has(c.fusion):
+			for o in QR.FUSIONS[c.fusion].of:
+				parts.append(QR.fusion_name(o) if QR.FUSIONS.has(o) else str(o).replace("+", " × ").capitalize())
+		else:
+			parts = [str(c.species).capitalize(), str(c.get("graft", "?")).capitalize()]
+		for p2 in parts:
+			nodes.append([p2, 0])
+		nodes.append([QR.form_name(c), 1])
+		joiner = "+"
+	elif kind == "merge" or lv >= 3:
+		var lad := ["Final", "Titan", "Colossus", "God"]
+		for i in lad.size():
+			var li := i + 2
+			nodes.append([lad[i], 0 if li < lv else (1 if li == lv else 2)])
+		if lv < 3:
+			nodes[0][1] = 1
+	else:
+		var st := ["Seedling", "Grown", "Final", "Titan", "Colossus", "God"]
+		var cur := QR.stage(c)
+		for i in st.size():
+			nodes.append([st[i], 0 if i < cur else (1 if i == cur else 2)])
+	var fs := 15 if PT else 14
+	var gap := 22.0
+	var total := 0.0
+	for nd in nodes:
+		total += m.rocker.get_string_size(nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 22.0
+	total += gap * (nodes.size() - 1)
+	while total > W - 30 and fs > 10:
+		fs -= 1
+		total = 0.0
+		for nd in nodes:
+			total += m.rocker.get_string_size(nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 22.0
+		total += gap * (nodes.size() - 1)
+	var x := (W - total) / 2.0
+	var y := 28.0 if PT else 18.0
+	for i in nodes.size():
+		var nd: Array = nodes[i]
+		var w: float = m.rocker.get_string_size(nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 22.0
+		var r := Rect2(x, y, w, fs + 16)
+		var col: Color = Color("#ffd36a") if nd[1] == 1 else (Color(BONE, 0.85) if nd[1] == 0 else Color(BONE, 0.35))
+		_plaque(r, col, a * (1.0 if nd[1] != 2 else 0.6))
+		if nd[1] == 1:
+			var gl := 0.5 + 0.5 * sin(m.t_total * 4.0)
+			draw_rect(r.grow(3), Color(col, 0.35 * gl * a), false, 2.0)
+		_t(Vector2(r.get_center().x, r.end.y - 9), nd[0], m.rocker, fs, Color(col, a), true)
+		x += w
+		if i < nodes.size() - 1:
+			var jn := joiner if not (kind == "fusion" and i == nodes.size() - 2) else "="
+			_t(Vector2(x + gap / 2.0, r.end.y - 8), jn, m.rocker, fs + 2, Color(BONE, 0.6 * a), true)
+			x += gap
 
 
 # ------------------------------------------------------------------ v0.14 panels: Songbook, Fusion Tree, paths, stories, friends, settings
@@ -3230,7 +3331,7 @@ func _draw_shouts() -> void:
 		var tip := Vector2(fr.get_center().x, maxf(_plot_area().position.y + 34.0, fr.position.y - CELL * 0.35 - sh[2] * 6.0))
 		var txt: String = sh[1]
 		var fs := 15
-		var tw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var tw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x
 		var br := Rect2(tip.x - tw / 2.0 - 10, tip.y - 30, tw + 20, 28)
 		br.position.x = clampf(br.position.x, 4.0, size.x - br.size.x - 4.0)
 		draw_rect(br, Color(BONE, 0.95 * a))
@@ -3357,7 +3458,7 @@ func _draw_twin_hints() -> void:
 
 func _tag(at: Vector2, s: String, col: Color) -> void:
 	var fs := 12
-	var tw: float = m.rocker.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
+	var tw: float = m.rocker.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 10
 	var br := Rect2(at.x - tw / 2.0 - 4, at.y - 11, tw + 8, 20)
 	_plaque(br, col)
 	_t(br.position + Vector2(9, 14), s, m.rocker, fs, col)
@@ -3473,7 +3574,7 @@ func _flat_round(c: Vector2, rad: float, icon: String, label: String, id: String
 	_icon(icon, c, rad * 0.45, INK if on else (BONE if hot else Color(BONE, 0.35)))
 	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
 	var fs := 15 if PT else 13
-	var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x
 	_t(Vector2(c.x, c.y + rad + fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.4), true)
 	hit = hit.merge(Rect2(c.x - lw / 2, c.y + rad, lw, fs + 6))
 	if hot:
@@ -3514,7 +3615,7 @@ func _draw_act_bar(acts: Array) -> void:
 		_icon(ac[2], ic, minf(br.size.y * 0.17, bw * 0.2), INK if on else (BONE if hot else Color(BONE, 0.3)))
 		var lab: String = ac[1]
 		var fs := 15 if PT else 13
-		while fs > 10 and m.rocker.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > bw - 8:
+		while fs > 10 and m.rocker.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x > bw - 8:
 			fs -= 1
 		_t(Vector2(br.get_center().x, br.end.y - 12), lab, m.rocker, fs, INK if on else (BONE if hot else Color(BONE, 0.35)), true)
 		if hot:
@@ -3852,3 +3953,85 @@ func _fly(c: Dictionary, from: Vector2, to: Vector2, dur: float, kind: String, q
 	flights.append({"c": c, "from": from, "to": to, "t": 0.0, "dur": dur, "kind": kind, "q": q, "x": x, "done": false})
 	squish[q] = [0.0, 0.12]
 	_qsfx("q_titan" if kind == "titan" else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
+
+
+## Auto sow (Nero 11:05: "auto sow (selects tiles automatically)"). AUTO_SOW: "one" = a Sow button
+## that plants the picked seed on the best free square; "all" = Sow all fills every free square;
+## "both" = the two buttons side by side.
+static var AUTO_SOW := "both"
+var sow_q: Array = []   # squares waiting to be sown by Sow all, one every 0.08 s for a cascade
+var sow_t := 0.0
+
+func _free_soil() -> Array:
+	var out: Array = []
+	for q in R.squares():
+		if R.can_sow(q):
+			out.append(q)
+	return out
+
+## Best square: beside a plant of the same species (a merge waiting to happen), near a pond, then
+## near the middle of the bed.
+func _best_spot(sp: String, taken: Array = []) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var bs := -1e9
+	var cen := Vector2(R.size()) * 0.5
+	for q in _free_soil():
+		if q in taken:
+			continue
+		var sc := -Vector2(q).distance_to(cen) * 0.3
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = q + d
+			if not R.inside(n):
+				continue
+			var c := R.plant(n)
+			if not c.is_empty() and str(c.species) == sp.split("+")[0]:
+				sc += 5.0
+			if R.at(n).t == "pond":
+				sc += 3.0
+		for t2 in taken:
+			if (t2 - q).length_squared() == 1:
+				sc += 4.0
+		if sc > bs:
+			bs = sc
+			best = q
+	return best
+
+func _auto_sow(all: bool) -> void:
+	if not R.has_seed(seed):
+		_toast("No %s seeds left. Seeds picks another; the Merch Stand has packets." % D.seed_label(seed))
+		return
+	var taken: Array = []
+	var n := 0
+	while true:
+		var q := _best_spot(seed, taken)
+		if q.x < 0:
+			break
+		taken.append(q)
+		n += 1
+		if not all:
+			break
+		if not (R.unlimited or R.dev_seeds) and n >= R.seed_count(seed):
+			break
+	if taken.is_empty():
+		_toast("No free soil left. Extend the fence, or lift something.")
+		return
+	sow_q += taken
+	sow_t = 0.0
+	ring = Vector2i(-1, -1)
+
+func _sow_tick(dt: float) -> void:
+	if sow_q.is_empty():
+		return
+	sow_t -= dt
+	if sow_t > 0.0:
+		return
+	sow_t = 0.08
+	var q: Vector2i = sow_q.pop_front()
+	if R.sow(q, seed):
+		pops[q] = 0.0
+		rings.append([q, 0.0, MINT])
+		_juice("sow", q)
+		if sow_q.is_empty():
+			_save()
+	else:
+		sow_q.clear()
