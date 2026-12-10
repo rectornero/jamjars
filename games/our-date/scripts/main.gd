@@ -550,12 +550,41 @@ func _begin() -> void:
 func _name_entry() -> void:
 	_clear()
 	_bg("res://assets/bg/galley.jpg", 0.55)
-	var v := _center_column(560)
-	v.add_child(_label("You're the newest crewmate aboard the Contrary, signed on just in time for shore leave: the ship is tied up at the pier of Halcyon Springs, a seaside resort with hot springs, and the whole crew is on holiday.\nWhat does the crew call you?", 22))
+	# the crew roster on a sheet of the letter paper (1.0 review: text sat straight on the busy painting)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+	var sheet := PanelContainer.new()
+	var paper: StyleBox = LetterBox.paper_style("res://assets/ui/log_paper.png", 60, 60)
+	if paper == null or settings.get_value("high_contrast"):
+		paper = _panel_box(C_PAPER, 8, C_ROSE)
+	paper.content_margin_left = 56; paper.content_margin_right = 56
+	paper.content_margin_top = 40; paper.content_margin_bottom = 40
+	sheet.add_theme_stylebox_override("panel", paper)
+	sheet.custom_minimum_size = Vector2(640, 0)
+	sheet.rotation = deg_to_rad(-0.4)
+	cc.add_child(sheet)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	sheet.add_child(v)
+	v.add_child(_label("The Contrary · crew roster", 34, f_hand, C_ROSE.darkened(0.15)))
+	v.add_child(_label("You're the newest crewmate aboard the Contrary, signed on just in time for shore leave: the ship is tied up at the pier of Halcyon Springs, a seaside resort with hot springs, and the whole crew is on holiday.", 20, f_body, C_INK))
+	v.add_child(_label("What does the crew call you?", 22, f_body, C_INK))
 	var le := LineEdit.new()
 	le.placeholder_text = "Stargazer"
 	le.max_length = 16
-	le.add_theme_font_size_override("font_size", _fs(24))
+	le.add_theme_font_override("font", f_hand)
+	le.add_theme_font_size_override("font_size", _fs(36))
+	le.add_theme_color_override("font_color", C_INK)
+	le.add_theme_color_override("font_placeholder_color", Color(C_INK, 0.35))
+	le.add_theme_color_override("caret_color", C_ROSE)
+	var line := StyleBoxFlat.new()   # written on a ruled line, no box
+	line.bg_color = Color(1, 1, 1, 0)
+	line.border_color = Color(C_ROSE, 0.7)
+	line.border_width_bottom = 2
+	line.content_margin_left = 6; line.content_margin_bottom = 2
+	for st in ["normal", "focus", "read_only"]:
+		le.add_theme_stylebox_override(st, line)
 	v.add_child(le)
 	var go := func():
 		save.name = le.text.strip_edges() if le.text.strip_edges() != "" else "Stargazer"
