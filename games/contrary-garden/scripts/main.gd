@@ -1398,6 +1398,8 @@ func _show_title() -> void:
 	end_root.visible = false
 	herb_root.visible = false
 	ui_root.visible = false
+	if story_root != null:
+		story_root.visible = false
 	queue_redraw()
 
 func _start(gentle: bool) -> void:
@@ -2001,6 +2003,26 @@ func show_quiet() -> void:
 	title_root.visible = false
 	ui_root.visible = false
 	quiet_root.open()
+	queue_redraw()
+
+## Story mode (story thread owns scripts/story/): lazy-loaded like the battle screen.
+var story_root: Control
+func show_story() -> void:
+	if not ResourceLoader.exists("res://scripts/story/story_screen.gd"):
+		_show_title()
+		return
+	if story_root == null:
+		story_root = load("res://scripts/story/story_screen.gd").new()
+		add_child(story_root)
+		story_root.setup(self)
+	move_child(story_root, get_child_count() - 1)
+	screen = "story"
+	title_root.visible = false
+	ui_root.visible = false
+	if battle_root != null:
+		battle_root.visible = false
+	story_root.visible = true
+	story_root.open()
 	queue_redraw()
 
 ## Kept for callers from before the Shed (UI thread, title): opens the Shed.

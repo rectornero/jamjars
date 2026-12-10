@@ -73,7 +73,20 @@ const PART_NAMES := {"outfit": ["Leather Jacket", "Overalls", "Lace Choir Robe",
 	"hat": ["Straw Hat and Rose", "Thorn Iron Crown", "Toadstool Cap", "Daisy Crown"],
 	"tool": ["Thorn Shears", "Skull Pitchfork", "Horned Watering Can"]}
 var wardrobe := false
+## Story mode hooks (story thread, scripts/story/): set `story` before open().
+## story = {rival, arch?, rival_deck?, hand?, no_mulch?}. With arch set the band pick is skipped.
+## match_over fires when a match ends; in story mode close() and PLAY AGAIN go back to m.show_story().
+signal match_over(info: Dictionary)
+var story := {}
+var tally := {}
+## Friend battles by code (Nero 12:17 idea 13): your code carries your band, gardener and Headliner.
+## A friend pastes it and fights a bot that plays your band with your look. Offline, no server.
+var friend := {}             # {arch, g:{outfit,skull,hat,tool}, hl:{sp,big}} while a friend's code is loaded
+var friends_open := false
+var friend_msg := ""
+const FRIEND_R := Rect2(VW - 196, 1170, 172, 86)
 const GARD_R := Rect2(86, 14, 60, 60)
+const HL_R := Rect2(24, 1170, VW - 232, 86)
 const RIVAL_FACE_R := Rect2(VW - 168, 6, 160, 160)
 var boff := Vector2.ZERO
 var shown_round := 0
@@ -113,10 +126,19 @@ func open() -> void:
 	info = ""
 	var keys: Array = B.RIVALS.keys()
 	rival_id = keys[randi() % keys.size()]
+	if not story.is_empty():
+		rival_id = str(story.get("rival", rival_id))
+		if story.has("arch"):
+			start(str(story.arch))
+			return
 	queue_redraw()
 
 func close() -> void:
 	visible = false
+	if not story.is_empty() and m.has_method("show_story"):
+		story = {}
+		m.show_story()
+		return
 	m._show_title()
 
 func start(a: String) -> void:
@@ -127,7 +149,23 @@ func start(a: String) -> void:
 		if sp in m.save.get("unlocked", []):
 			owned.append(sp)
 	R.player_arch = a
-	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned))
+	var hl := {}
+	var cands := _headliners()
+	var pick: int = int(m.save.get("headliner_i", 0))
+	if pick > 0 and pick <= cands.size() and not story.get("no_headliner", false):
+		hl = cands[pick - 1]
+	m.save["battle_arch"] = a
+	var rdeck: Array = story.get("rival_deck", [])
+	if not friend.is_empty():
+		R.rival_arch = friend.arch
+		rdeck = B.archetype_deck(friend.arch, [])
+	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
+	if not friend.is_empty() and not friend.hl.is_empty():
+		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
+		R.side[1].hand.push_front("hl_" + str(friend.hl.sp))
+	if story.has("hand"):
+		R.side[0].hand = (story.hand as Array).duplicate()
+	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
 	phase = "plant"
 	sel = -1
 	shown_round = 0
@@ -392,6 +430,21 @@ func _tap(v: Vector2) -> void:
 	if wardrobe:
 		_tap_wardrobe(v)
 		return
+	if friends_open:
+		_tap_friends(v)
+		return
+	if phase == "pick" and FRIEND_R.has_point(v):
+		friends_open = true
+		friend_msg = ""
+		_sfx("q_open")
+		return
+	if phase == "pick" and HL_R.has_point(v):
+		var n := _headliners().size()
+		if n > 0:
+			m.save["headliner_i"] = (int(m.save.get("headliner_i", 0)) + 1) % (n + 1)
+			m._write_save()
+			_sfx("q_tap", 0.15)
+		return
 	if phase == "pick" and GARD_R.grow(10).has_point(v):
 		wardrobe = true
 		_sfx("q_open")
@@ -419,7 +472,10 @@ func _tap(v: Vector2) -> void:
 			t_phase = 99.0
 		"over":
 			if Rect2(VW / 2 - 150, 1040, 300, 80).has_point(v):
-				open()
+				if not story.is_empty():
+					close()
+				else:
+					open()
 
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
@@ -454,7 +510,7 @@ func _tap_plant(v: Vector2) -> void:
 				rival_new.append(p)
 		phase = "rival"
 		t_phase = 0.0
-		info = "%s plants..." % B.RIVALS[rival_id].name
+		info = "%s plants..." % _rname()
 		return
 	for s in 2:
 		for y in B.ROWS:
@@ -496,6 +552,10 @@ func _tap_plant(v: Vector2) -> void:
 func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 	var r := _cell(s, p)
 	var c: Dictionary = R.at(s, p)
+	if s == 0 and not tally.is_empty():
+		if what in ["merge", "titan", "colossus", "god", "fuse"]:
+			tally.merges += 1
+		tally.giants = maxi(int(tally.giants), int(c.get("stage", 0)))
 	var sp: String = c.get("sp", "moss")
 	var cols := _sap(sp)
 	var big := what in ["titan", "colossus", "god", "fuse"]
@@ -507,6 +567,14 @@ func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 			_emit(r.get_center(), 30, "chunk", cols, 360, 300)
 			_sfx("q_merge")
 			_float(r.get_center(), B.STAGES[c.stage].to_upper() + "!", GOLD)
+		"headliner":
+			_emit(r.get_center(), 60, "spark", [GOLD, BONE, Color("#ffd9a0")], 420, 200, 1.2)
+			_emit(r.get_center(), 24, "chunk", cols, 320, 260)
+			shake = 0.4
+			flash = 0.4
+			hype = 1.0
+			_sfx("crowd", 0.03)
+			_float(r.get_center(), "HEADLINER!", GOLD, true)
 		"titan", "colossus", "god":
 			_emit(r.get_center(), 70 + 30 * (c.stage - 3), "chunk", cols, 520, 360, 1.4)
 			_splat(cols, 4 + 2 * (c.stage - 3))
@@ -579,6 +647,17 @@ func _begin_fight() -> void:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
 			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO}
 	events = R.log.duplicate()
+	if not tally.is_empty():
+		var mine := {}
+		for u in R.start_units:
+			if u.side == 0:
+				mine[u.uid] = true
+				tally.giants = maxi(int(tally.giants), int(u.stage))
+		for e in R.log:
+			if e.kind == "ult" and mine.has(e.get("from", -1)):
+				tally.ults += 1
+			elif e.kind == "die" and mine.has(e.get("to", -1)):
+				tally.lost += 1
 	ev_i = 0
 	clock = 0.0
 	cut = {}
@@ -837,9 +916,14 @@ func _after_round() -> void:
 		reward = 8 if R.winner == 0 else 3
 		if R.overgod == 0:
 			reward = 20
-		if m.gacha != null:
+		if story.get("no_mulch", false):
+			reward = 0
+		if m.gacha != null and reward > 0:
 			m.gacha.add_resource("mulch", reward)
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
+		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
+		info.merge(tally)
+		match_over.emit(info)
 		return
 	phase = "plant"
 	shown_round = R.round_i
@@ -858,6 +942,112 @@ func _after_round() -> void:
 
 func _arch_rect(i: int) -> Rect2:
 	return Rect2(24 + (i % 2) * 342, 300 + (i / 2) * 430, 330, 410)
+
+## Headliner candidates: the best plant of each battle species in your Quiet Plot.
+func _headliners() -> Array:
+	var best := {}
+	var q: Dictionary = m.save.get("quiet", {})
+	for e in q.get("cells", []):
+		var pc: Dictionary = e.get("p", {})
+		var sp: String = str(pc.get("species", ""))
+		if sp == "" or not B.UNIT.has(sp) or B.is_flower(sp) or pc.has("fusion"):
+			continue
+		var f: String = str(pc.get("form", "S"))
+		var lv: int = 0 if f == "S" else (1 if f in ["A", "B", "BL"] else 2)
+		if pc.has("tier"):
+			lv = int(pc.tier)
+		if not best.has(sp) or lv > int(best[sp]):
+			best[sp] = lv
+	var out: Array = []
+	for sp in best:
+		out.append({"sp": sp, "lv": best[sp], "big": int(best[sp]) >= 2})
+	out.sort_custom(func(a, b): return a.lv > b.lv)
+	return out
+
+func _rname() -> String:
+	return "Your friend" if not friend.is_empty() else str(B.RIVALS[rival_id].name)
+
+func _rarch() -> String:
+	return str(friend.arch) if not friend.is_empty() else str(B.RIVALS[rival_id].arch)
+
+func my_code() -> String:
+	var hl := {}
+	var cands := _headliners()
+	var pick: int = int(m.save.get("headliner_i", 0))
+	if pick > 0 and pick <= cands.size():
+		hl = {"sp": cands[pick - 1].sp, "big": cands[pick - 1].big}
+	var d := {"a": str(m.save.get("battle_arch", "epic")), "g": _gardener(), "h": hl}
+	var raw := JSON.stringify(d)
+	var b64 := Marshalls.utf8_to_base64(raw).replace("=", "").replace("+", "-").replace("/", "_")
+	return "CGB-%s-%04X" % [b64, hash(raw) & 0xFFFF]
+
+static func read_code(code: String) -> Dictionary:
+	code = code.strip_edges().replace(" ", "").replace("\n", "")
+	if not code.begins_with("CGB-"):
+		return {}
+	var parts := code.split("-")
+	if parts.size() < 3:
+		return {}
+	var body := "-".join(parts.slice(1, parts.size() - 1)).replace("-", "+").replace("_", "/")
+	while body.length() % 4 != 0:
+		body += "="
+	var raw := Marshalls.base64_to_utf8(body)
+	if raw == "" or ("%04X" % [hash(raw) & 0xFFFF]) != parts[parts.size() - 1]:
+		return {}
+	var d = JSON.parse_string(raw)
+	if not (d is Dictionary) or not B.ARCHETYPES.has(str(d.get("a", ""))):
+		return {}
+	var g: Dictionary = d.get("g", {}) if d.get("g", {}) is Dictionary else {}
+	var gg := {}
+	for k2 in PARTS:
+		gg[k2] = clampi(int(g.get(k2, 1)), 1, PARTS[k2])
+	var hl := {}
+	var h = d.get("h", {})
+	if h is Dictionary and B.UNIT.has(str(h.get("sp", ""))) and not B.is_flower(str(h.get("sp", ""))):
+		hl = {"sp": str(h.sp), "big": bool(h.get("big", false))}
+	return {"arch": str(d.a), "g": gg, "hl": hl}
+
+func _draw_friends() -> void:
+	draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.94))
+	_t(Vector2(VW / 2, 92), "FRIEND BATTLES", m.metal, 48, Color("#f1d6ff"), true)
+	draw_multiline_string(m.body, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
+	_draw_you(Rect2(VW / 2 - 130, 240, 260, 260))
+	var code := my_code()
+	_panel(Rect2(40, 520, VW - 80, 120), LILAC, 0.9, 14)
+	draw_multiline_string(m.body, Vector2(60, 552), code, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
+	_panel(Rect2(VW / 2 - 200, 660, 400, 80), GOLD, 0.95, 20)
+	_t(Vector2(VW / 2, 712), "COPY MY CODE", m.metal, 32, BONE, true)
+	_panel(Rect2(VW / 2 - 240, 790, 480, 80), MINT, 0.95, 20)
+	_t(Vector2(VW / 2, 842), "PASTE A FRIEND'S CODE", m.metal, 30, BONE, true)
+	if friend_msg != "":
+		draw_multiline_string(m.body, Vector2(50, 910), friend_msg, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
+	if not friend.is_empty():
+		_panel(Rect2(VW / 2 - 200, 1000, 400, 70), BLOOD, 0.9, 20)
+		_t(Vector2(VW / 2, 1046), "BACK TO THE BOT", m.rocker, 24, BONE, true)
+	_t(Vector2(VW / 2, 1220), "DONE", m.metal, 40, BONE, true)
+
+func _tap_friends(v: Vector2) -> void:
+	if v.y > 1150:
+		friends_open = false
+		_sfx("q_tap")
+		return
+	if Rect2(VW / 2 - 200, 660, 400, 80).has_point(v):
+		DisplayServer.clipboard_set(my_code())
+		friend_msg = "Copied. Paste it in any chat to a friend."
+		_sfx("q_tap")
+	elif Rect2(VW / 2 - 240, 790, 480, 80).has_point(v):
+		var f := read_code(DisplayServer.clipboard_get())
+		if f.is_empty():
+			friend_msg = "No friend code on the clipboard. Copy the whole CGB-... code first."
+			_sfx("growl", 0.05)
+		else:
+			friend = f
+			friend_msg = "Loaded: a %s band%s. Pick your band to fight them." % [B.ARCHETYPES[f.arch].name, (" with Headliner " + str(D.SPECIES[f.hl.sp].common).capitalize()) if not f.hl.is_empty() else ""]
+			_sfx("crowd", 0.03)
+	elif not friend.is_empty() and Rect2(VW / 2 - 200, 1000, 400, 70).has_point(v):
+		friend = {}
+		friend_msg = "Back to the house rivals."
+		_sfx("q_tap")
 
 func _gardener() -> Dictionary:
 	var g: Dictionary = m.save.get("gardener", {})
@@ -881,6 +1071,12 @@ func _draw_you(r: Rect2, flip := false, tint := Color.WHITE) -> void:
 
 ## The rival's bust: mood "" (plain), "won" or "lost" (falls back to plain while a face is being painted).
 func _draw_rival(r: Rect2, mood := "", tint := Color.WHITE) -> void:
+	if not friend.is_empty():
+		for part in ["outfit", "skull", "hat", "tool"]:
+			var pt := _tex("battle/gardeners/parts/%s_%d.png" % [part, friend.g[part]])
+			if pt != null:
+				draw_texture_rect(pt, r, false, tint if mood != "lost" else Color(0.7, 0.66, 0.75))
+		return
 	var base: String = RIVAL_ART.get(rival_id, "")
 	if base == "":
 		return
@@ -955,6 +1151,8 @@ func _draw() -> void:
 	_draw_fx()
 	if wardrobe:
 		_draw_wardrobe()
+	if friends_open:
+		_draw_friends()
 	if not cut.is_empty():
 		_draw_cut()
 	if flash > 0.0:
@@ -972,8 +1170,7 @@ func _draw_pick() -> void:
 	_t(Vector2(GARD_R.get_center().x, GARD_R.end.y + 18), "YOU", m.rocker, 14, GOLD, true)
 	_draw_rival(Rect2(VW - 136, 8, 128, 128))
 	_t(Vector2(VW / 2, 120), "CHOOSE YOUR BAND", m.metal, 44, Color("#f1d6ff"), true)
-	var rv: Dictionary = B.RIVALS[rival_id]
-	_t(Vector2(VW / 2, 176), "Tonight: %s and a %s deck" % [rv.name, B.ARCHETYPES[rv.arch].name], m.rocker, 24, MINT, true)
+	_t(Vector2(VW / 2, 176), "Tonight: %s and a %s deck" % [_rname(), B.ARCHETYPES[_rarch()].name], m.rocker, 24, MINT, true)
 	_t(Vector2(VW / 2, 222), "Best of 5 rounds. Survivors grow. A God that lives wins outright.", m.body, 17, BONE, true)
 	var ids: Array = B.ARCHETYPES.keys()
 	var face := {"doom": "fern", "pit": "thistle", "epic": "daisy", "grim": "nightshade"}
@@ -992,6 +1189,25 @@ func _draw_pick() -> void:
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 46), a.name.to_upper(), m.metal, 40, col, true)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), a.type.capitalize() + " band", m.rocker, 20, BONE, true)
 		draw_multiline_string(m.body, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
+	_panel(FRIEND_R, MINT, 0.92, 18)
+	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 38), "FRIENDS", m.metal, 28, BONE, true)
+	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 66), "loaded!" if not friend.is_empty() else "codes", m.rocker, 16, GOLD if not friend.is_empty() else MINT, true)
+	# Headliner strip: bring one plant from your garden (cycles through your best plants, or none)
+	var cands := _headliners()
+	var pick: int = clampi(int(m.save.get("headliner_i", 0)), 0, cands.size())
+	_panel(HL_R, GOLD, 0.92, 18)
+	_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 30), "HEADLINER FROM YOUR GARDEN", m.rocker, 16, GOLD)
+	if cands.is_empty():
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 64), "Grow plants in the Quiet Plot to bring one along.", m.body, 17, BONE)
+	elif pick == 0:
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "None. Tap to pick one of %d." % cands.size(), m.metal, 24, BONE)
+	else:
+		var hc: Dictionary = cands[pick - 1]
+		var mt := _model(hc.sp, "", mini(int(hc.lv), 2))
+		if mt != null:
+			draw_texture_rect(mt, Rect2(HL_R.end.x - 96, HL_R.position.y - 22, 92, 92), false)
+		var lvn: String = B.STAGES[clampi(int(hc.lv), 0, 5)]
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "%s (%s in the garden)%s" % [str(D.SPECIES[hc.sp].common).capitalize(), lvn, "  +1 ATK aura" if hc.big else ""], m.metal, 22, BONE)
 
 func _draw_board() -> void:
 	# header
@@ -1000,7 +1216,7 @@ func _draw_board() -> void:
 	_draw_back()
 	_t(Vector2(96, 46), "ROUND %d" % (shown_round + 1), m.metal, 34, Color("#f1d6ff"))
 	var wx: Dictionary = B.WEATHER[shown_weather]
-	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, B.RIVALS[rival_id].name, wx.name], m.rocker, 16, MINT)
+	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
 	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
 	if wi != null:
 		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
@@ -1013,7 +1229,7 @@ func _draw_board() -> void:
 		for n in shown_score[s]:
 			draw_circle(Vector2(VW - 230 + pip * 44, 46), 11, MINT if s == 0 else BLOOD)
 			pip += 1
-	_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [B.RIVALS[rival_id].name.to_upper(), B.ARCHETYPES[B.RIVALS[rival_id].arch].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
+	_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [_rname().to_upper(), B.ARCHETYPES[_rarch()].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
 	# grids
 	for s in 2:
 		var tint := Color("#5c3c3c") if s == 1 else Color("#6e4634")
@@ -1093,7 +1309,16 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
-				if c.stage >= 1:
+				if c.get("hl", false):
+					# the Headliner wears a gold star on its square
+					var sc := Vector2(r.position.x + 16, r.position.y + 16)
+					var pts := PackedVector2Array()
+					for j in 10:
+						pts.append(sc + Vector2.from_angle(-PI / 2 + j * PI / 5) * (12.0 if j % 2 == 0 else 5.0))
+					draw_colored_polygon(pts, GOLD)
+				if c.get("hl", false) and c.stage >= 1:
+					_t(Vector2(r.get_center().x, r.end.y - 6), "HEADLINER", m.rocker, 12, GOLD, true)
+				elif c.stage >= 1:
 					var lbl: String = B.STAGES[c.stage]
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
 	# the gardeners watch from beside the fence (rival left, you right), with won/lost faces after a round
@@ -1170,6 +1395,8 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 		if c.is_empty():
 			return "STARTS GROWN" if R.side[0].fertile.has(p) else "SOW"
 		return "MERGE!" if c.stage < 2 else "MERGE (GIANT)"
+	if id.begins_with("hl_"):
+		return "HEADLINER!"
 	return str(B.card(id).name).to_upper()
 
 func _draw_peek(id: String) -> void:
@@ -1272,6 +1499,8 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 
 func _frame_kind(id: String) -> String:
 	var cd := B.card(id)
+	if cd.get("headliner", false):
+		return "god"
 	if cd.has("species"):
 		return "plant"
 	if cd.get("env", false):
@@ -1390,7 +1619,7 @@ func _draw_cut() -> void:
 	if line != "":
 		var n := int(clampf((t - 0.4) * 28.0, 0, line.length()))
 		_t(Vector2(VW / 2, 1090), line.substr(0, n), m.rocker, _fit(line, m.rocker, 30, VW - 60), Color(GOLD, a), true)
-	var who := "YOUR %s" % D.SPECIES[cut.sp].common.to_upper() if cut.side == 0 else "%s'S %s" % [B.RIVALS[rival_id].name.to_upper(), D.SPECIES[cut.sp].common.to_upper()]
+	var who := "YOUR %s" % D.SPECIES[cut.sp].common.to_upper() if cut.side == 0 else "%s'S %s" % [_rname().to_upper(), D.SPECIES[cut.sp].common.to_upper()]
 	_t(Vector2(VW / 2, 70), who, m.rocker, 24, Color(BONE, a), true)
 
 func _draw_over() -> void:
@@ -1413,10 +1642,10 @@ func _draw_over() -> void:
 			var rise := clampf(t_phase / 3.0, 0, 1)
 			draw_texture_rect(art, Rect2(VW / 2 - w / 2, VH * 0.9 - h * 0.55 * rise, w, h), false, Color(0.7, 0.75, 1.0, 0.85))
 		_t(Vector2(VW / 2, 200), "THE OVERGOD RISES", m.metal, 58, GOLD, true)
-		_t(Vector2(VW / 2, 250), ("Your" if R.overgod == 0 else B.RIVALS[rival_id].name + "'s") + " Plant God lived. The sky is theirs now.", m.rocker, 20, BONE, true)
+		_t(Vector2(VW / 2, 250), ("Your" if R.overgod == 0 else _rname() + "'s") + " Plant God lived. The sky is theirs now.", m.rocker, 20, BONE, true)
 	else:
 		_t(Vector2(VW / 2, 420), "VICTORY!" if won else ("DEFEAT" if R.winner == 1 else "A DRAW"), m.metal, 96, MINT if won else BLOOD, true)
-		_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], B.RIVALS[rival_id].name], m.rocker, 30, BONE, true)
+		_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], _rname()], m.rocker, 30, BONE, true)
 	# the two gardeners face off: the rival gloats or sulks, yours cheers or slumps
 	var bob := sin(t_phase * 3.0) * 6.0
 	_draw_rival(Rect2(10, 530 + (bob if R.winner == 1 else 0.0), 340, 340), "won" if R.winner == 1 else ("lost" if won else ""))
