@@ -709,7 +709,7 @@ func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 			_splat(cols, 4)
 			shake = 0.5
 			_sfx("q_fuse")
-			_float(r.get_center(), "FUSION!", GOLD, true)
+			_float(r.get_center(), "FUSED WITH %s!" % str(c.get("sp2", "")).replace("_", " ").to_upper(), GOLD, true)
 		"water":
 			_emit(r.get_center(), 24, "drop", [WATER, Color("#c8ecff")], 240, 200)
 			_sfx("q_water")
@@ -808,6 +808,23 @@ func _fight_tick(dt: float) -> void:
 	if ev_i >= events.size() and clock > (events.back().t * TICK if not events.is_empty() else 0.0) + 0.8:
 		_end_round()
 
+## Fuse preview: a gold link to the touching partner, or "+ ROSE FROM DECK" when it pulls one.
+func _draw_fuse_hint(p: Vector2i, rr: Rect2) -> void:
+	var q: Vector2i = R._fuse_partner(0, p)
+	if q.x >= 0:
+		var a := rr.get_center()
+		var b := _cell(0, q).get_center()
+		draw_line(a, b, Color(GOLD, 0.95), 6.0)
+		draw_circle(a.lerp(b, 0.5), 15, Color("#2a1a2a"))
+		draw_circle(a.lerp(b, 0.5), 15, GOLD, false, 3.0)
+		_t(a.lerp(b, 0.5) + Vector2(0, 7), "+", m.rocker, 22, GOLD, true)
+	else:
+		var sp: String = R._fuse_pull(0, p)
+		if sp != "":
+			var tag := Rect2(rr.position.x - 4, rr.position.y + 2, rr.size.x + 8, 24)
+			draw_rect(tag, Color("#2a1a2a", 0.92))
+			_t(tag.get_center() + Vector2(0, 6), "+" + sp.replace("_", " ").to_upper() + " (DECK)", m.rocker, 13, GOLD, true)
+
 func _play_event(e: Dictionary) -> void:
 	var to: Dictionary = units.get(e.get("to", -1), {})
 	var fr: Dictionary = units.get(e.get("from", -1), {})
@@ -826,6 +843,11 @@ func _play_event(e: Dictionary) -> void:
 				_sfx("q_tap", 0.3)
 			elif not to.is_empty():
 				_impact({"b": _upos(to), "to": e.to, "hp": e.hp, "amt": e.amt, "sp": to.sp, "big": false, "kill": false})
+		"pit":
+			# Mosh Pit trait: a kill gives +1 attack for the match (balance thread asked for it to show)
+			if not to.is_empty():
+				_emit(_upos(to), 14, "spark", [Color("#ff5a3a"), GOLD], 220, 60, 0.8)
+				_float(_upos(to) + Vector2(0, -54), "MOSH PIT +1 ATK", Color("#ff7a4a"), true)
 		"thorns":
 			if not to.is_empty():
 				to.flash = 1.0
@@ -1735,6 +1757,8 @@ func _draw_board() -> void:
 						var rr := _cell(1 if foe else 0, p)
 						draw_rect(rr.grow(2), Color(MINT, 0.18 * pulse))
 						draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
+						if id == "fuse" and not fb:
+							_draw_fuse_hint(p, rr)
 			_draw_row(CARDS_R, id, true)
 			_panel(CHANGE_R, LILAC, 0.95, 16)
 			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
