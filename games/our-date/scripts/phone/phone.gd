@@ -129,7 +129,7 @@ func _fs(n: int) -> int:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_voices = Voices.new()
 	add_child(_voices)
@@ -182,7 +182,7 @@ func _clear_page() -> void:
 	if _page != null and is_instance_valid(_page):
 		_page.queue_free()
 	_page = Control.new()
-	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_page)
 	var bar := _label("Halcyon Shore", 15, f_body, C_SOFT)
@@ -258,7 +258,7 @@ func _avatar(who: String, d := 64) -> Control:
 	s.set_corner_radius_all(d / 2)
 	p.add_theme_stylebox_override("panel", s)
 	var l := _label("✦" if who == "crew" else _name(who).substr(0, 1), int(d * 0.42), f_title, C_NIGHT)
-	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(l)
@@ -583,7 +583,7 @@ func _photo(who: String, key: String, caption: String, fresh := false) -> void:
 		s.set_corner_radius_all(14)
 		ph.add_theme_stylebox_override("panel", s)
 		var cam := _label("photo", 22, f_hand, Color(C_PAPER, 0.8))
-		cam.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cam.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		cam.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cam.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ph.add_child(cam)

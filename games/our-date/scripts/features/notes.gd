@@ -651,7 +651,7 @@ static func spreads(save: Dictionary) -> int:
 static func make_page(save: Dictionary, opts := {}) -> Control:
 	var page := Control.new()
 	page.name = "NotesPage"
-	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fill_page(page, save, int(opts.get("spread", 0)), float(opts.get("text_scale", 1.0)))
 	return page
 
@@ -666,7 +666,7 @@ static func _fill_page(page: Control, save: Dictionary, spread: int, ts: float) 
 	var book := LogBook.new()
 	book.font_hand = font("hand")
 	book.page_no = 70 + spread
-	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.add_child(book)
 	var head := Label.new()
 	head.text = "Ship's Log · notes under your door"

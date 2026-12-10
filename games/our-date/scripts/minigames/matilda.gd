@@ -175,7 +175,7 @@ func _ready() -> void:
 
 	var bg_rect := ColorRect.new()
 	bg_rect.color = C_NIGHT
-	bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg_rect)
 	if ResourceLoader.exists("res://assets/bg/dock.jpg"):
@@ -183,12 +183,12 @@ func _ready() -> void:
 		bg.texture = load("res://assets/bg/dock.jpg")
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bg)
 	var dim := ColorRect.new()
 	dim.color = Color(C_NIGHT, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
@@ -250,7 +250,7 @@ func _ready() -> void:
 func _overlay() -> Control:
 	var layer := ColorRect.new()
 	layer.color = Color(C_NIGHT, 0.72)
-	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(layer)
 	return layer
@@ -258,7 +258,7 @@ func _overlay() -> Control:
 
 func _card(layer: Control) -> VBoxContainer:
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(center)
 	var panel := PanelContainer.new()
 	var sb := _box(C_PAPER, 22, C_GOLD, 3)

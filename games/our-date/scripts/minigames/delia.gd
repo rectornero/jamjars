@@ -188,7 +188,7 @@ func _ready() -> void:
 	_pick_variant()
 
 	bg = TextureRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -197,7 +197,7 @@ func _ready() -> void:
 	add_child(bg)
 
 	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(C_NIGHT, 0.55)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -212,7 +212,7 @@ func _ready() -> void:
 	_set_mood("neutral", 0.0)
 
 	stage = Control.new()
-	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.draw.connect(_draw_stage)
 	add_child(stage)

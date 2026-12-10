@@ -173,7 +173,7 @@ static func make_card(m: Dictionary, text_scale := 1.0) -> Control:
 static func make_page(save: Dictionary, spread := 0, text_scale := 1.0) -> Control:
 	var page := Control.new()
 	page.name = "MomentsAlbum"
-	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fill(page, save, spread, text_scale)
 	return page
 
@@ -190,7 +190,7 @@ static func _fill(page: Control, save: Dictionary, spread: int, text_scale: floa
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = 50 + spread
-	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.add_child(book)
 	var head := _label(HEADER, roundi(26 * text_scale), f_title, PAPER)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF

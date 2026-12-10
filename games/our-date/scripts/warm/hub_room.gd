@@ -27,7 +27,7 @@ var _vig: GradientTexture2D
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_soft = _radial(PackedFloat32Array([0.0, 0.55, 1.0]), PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.28), Color(1, 1, 1, 0)]))
 	_vig = _radial(PackedFloat32Array([0.0, 0.62, 1.0]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.12), Color(0, 0, 0, 0.72)]))
 

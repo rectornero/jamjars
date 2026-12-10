@@ -97,7 +97,7 @@ func setup(p_ctx: Dictionary, p_fonts: Dictionary, p_reduced := false, p_scale :
 	reduced = p_reduced
 	fscale = p_scale
 	contrast = p_contrast
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	_skew = FontVariation.new()
@@ -143,7 +143,7 @@ func _build() -> void:
 		room.painted = figure.painted()
 	front = Control.new()
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	front.set_anchors_preset(Control.PRESET_FULL_RECT)
+	front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	front.draw.connect(func(): room.paint_front(front))
 	add_child(front)
 	_build_top()

@@ -55,7 +55,7 @@ static func steps(save: Dictionary, id: String, place: String) -> Array:
 
 static func make_fx() -> Control:
 	var fx := RainFx.new()
-	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.name = "Rain"
 	return fx

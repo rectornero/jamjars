@@ -141,8 +141,10 @@ func _ready() -> void:
 	voices = Voices.new()   # stages thread: keyboard voices
 	add_child(voices)
 	_apply_volume()
+	mouse_filter = Control.MOUSE_FILTER_PASS   # taps on the scene fall through to _unhandled_input (advance the text)
 	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--shot"):
@@ -238,14 +240,14 @@ func _clear() -> void:
 func _bg(path: String, dim := 0.0) -> void:
 	var t := TextureRect.new()
 	t.texture = load(path)
-	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	root.add_child(t)
 	if dim > 0.0:
 		var r := ColorRect.new()
 		r.color = Color(C_NIGHT, dim)
-		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(r)
 
@@ -253,7 +255,7 @@ func _bg(path: String, dim := 0.0) -> void:
 func _fill(col: Color) -> void:
 	var r := ColorRect.new()
 	r.color = col
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(r)
 
 
@@ -304,7 +306,7 @@ func _button(t: String, cb: Callable, primary := false, size := 20) -> Button:
 
 func _center_column(width := 520, y := 0.5) -> VBoxContainer:
 	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.offset_top = (y - 0.5) * 720.0 * 2.0 if y > 0.5 else 0.0
 	root.add_child(cc)
 	var v := VBoxContainer.new()
@@ -403,7 +405,7 @@ func _crew_evenings() -> void:
 	_box = null
 	_music("")
 	var pr = load("res://scripts/place/place_root.gd").new()
-	pr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(pr)
 	pr.exit.connect(func():
 		_music_key = "-"
@@ -523,7 +525,7 @@ func _pick_date() -> void:
 	book.font_hand = f_hand
 	book.page_no = ev
 	book.ribbon_x = 936.0
-	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(book)
 	var head := _label(("Ship's Log · evening %d (time unchained). Who will you ask out?" % ev) if unch else ("Ship's Log · evening %d of %d. Who will you ask out?" % [ev, LN.LEAVE_NIGHTS]), 26, f_title, C_PAPER)
 	if Weather.rain(save):
@@ -978,7 +980,7 @@ func _minigame(id: String) -> void:
 	g.font_title = f_title
 	g.font_body = f_body
 	g.font_hand = f_hand
-	g.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(g)
 	g.finished.connect(func(score: int): _mini_done(id, score))
 
@@ -1099,8 +1101,10 @@ func _build_date_screen() -> void:
 	_box.position = Vector2(60, 500)
 	_box.size = Vector2(1160, 196)
 	_box.custom_minimum_size = Vector2(1160, 196)
+	_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	root.add_child(_box)
 	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	_box.add_child(v)
 	_name_lbl = _label("", 22, f_title, C_ROSE.darkened(0.2))
 	v.add_child(_name_lbl)
@@ -1115,7 +1119,7 @@ func _build_date_screen() -> void:
 	_text_lbl.add_theme_color_override("default_color", C_INK)
 	_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_text_lbl)
-	var hint := _label("click, Space or Enter", 12, f_body, Color(C_INK, 0.5))
+	var hint := _label("tap to go on" if OS.has_feature("mobile") else "click, Space or Enter", 12, f_body, Color(C_INK, 0.5))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(hint)
 	if Weather.rain(save) and _kind != "night":   # rain over the date, and its sound, very quiet
@@ -1336,7 +1340,7 @@ func _closer() -> void:
 	c.font_title = f_title
 	c.font_body = f_body
 	c.font_hand = f_hand
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(c)
 	c.finished.connect(_lights_out)
 	c.declined.connect(_declined)
@@ -1366,7 +1370,7 @@ func _lights_out() -> void:
 	lo.font_title = f_title
 	lo.font_body = f_body
 	lo.font_hand = f_hand
-	lo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _kind == "night" and not _replay:   # every other night, a short talk in the dark before the morning
 		var pt: Dictionary = Pillow.talk_for(save, _date_id, N.nights(save, _date_id) + 1)
 		if not pt.is_empty():
@@ -1505,7 +1509,7 @@ func _book(bg: String, page: int) -> void:
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = page
-	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(book)
 
 
@@ -1616,11 +1620,11 @@ func _result_card(id: String, pc: int) -> void:
 func _note_pick(id: String, btn: Button) -> void:
 	var veil := ColorRect.new()
 	veil.color = Color(0, 0, 0, 0.55)
-	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.name = "NoteVeil"
 	root.add_child(veil)
 	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.add_child(cc)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
@@ -1688,7 +1692,7 @@ func _open_gacha(to_shelf := false) -> void:
 	for b in gacha.banners.values():
 		b["art"] = load("res://assets/bg/beach.jpg")
 	panel.setup(gacha, settings, {"font": f_body, "title_font": f_title, "accent_font": f_title}, {"postcards": "Postcards", "lumens": "Lumens"})
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(panel)
 	panel.closed.connect(func():
 		_save()

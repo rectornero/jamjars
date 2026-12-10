@@ -415,11 +415,11 @@ class Picker extends Control:
 
 	func build(save: Dictionary, id: String, fs: float) -> void:
 		name = "GiftPicker"
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		var dim := ColorRect.new()
 		dim.color = Color(0.07, 0.04, 0.09, 0.55)
-		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(dim)
 		var pc := PanelContainer.new()
 		var sb := StyleBoxFlat.new()
@@ -577,15 +577,15 @@ class Page extends Control:
 		save = s
 		fs = font_scale
 		name = "GiftPage"
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var bg := ColorRect.new()
 		bg.color = Color("#22152f")
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(bg)
 		var book := LogBook.new()
 		book.font_hand = load(F_HAND)
 		book.page_no = 77
-		book.set_anchors_preset(Control.PRESET_FULL_RECT)
+		book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(book)
 		var head := Self._lbl("Ship's Log · what they like", 26, F_TITLE, C_PAPER, 1.0)
 		head.autowrap_mode = TextServer.AUTOWRAP_OFF

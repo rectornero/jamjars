@@ -81,7 +81,7 @@ func _ready() -> void:
 		tr.texture = bg
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		tr.modulate = Color(1, 1, 1, 0.35)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(tr)

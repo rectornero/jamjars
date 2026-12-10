@@ -93,7 +93,7 @@ func build_date(root: Control, id: String, bond: float) -> Control:
 	portrait.noticed.connect(_on_noticed)
 	root.add_child(portrait)
 	light = Light.new()
-	light.set_anchors_preset(Control.PRESET_FULL_RECT)
+	light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	light.setup(reduced())
 	root.add_child(light)
 	# Your own heart, resting on the corner of the page.

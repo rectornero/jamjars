@@ -212,7 +212,7 @@ class CalendarPage extends Control:
 	var _list: VBoxContainer
 
 	func _init() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		f_title = _font("res://assets/fonts/Cinzel.ttf")
 		f_hand = _font("res://assets/fonts/Caveat.ttf")

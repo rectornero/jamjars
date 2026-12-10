@@ -198,7 +198,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	_ui = Control.new()
-	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
 	# the words, bottom left
@@ -267,7 +267,7 @@ func _build_ui() -> void:
 	_hurry_btn.pressed.connect(_hurry)
 	_ui.add_child(_hurry_btn)
 	_fade = ColorRect.new()
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.color = Color(C_WARM_BLACK, 0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)

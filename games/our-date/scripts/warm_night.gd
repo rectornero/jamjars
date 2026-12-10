@@ -128,7 +128,7 @@ func _ready() -> void:
 
 func _layer() -> Control:
 	var c := Control.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(c)

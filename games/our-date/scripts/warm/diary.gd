@@ -118,7 +118,7 @@ static func write(sv: Dictionary, pid: String, act: String) -> Array:
 # --- building the screen ---------------------------------------------------------------
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 40
 	if mode == "read":

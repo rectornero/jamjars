@@ -29,11 +29,11 @@ var _shade: Control               # the room's light, clipped to the figure
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_shade = Control.new()
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.draw.connect(_draw_shade)
 	add_child(_shade)
 

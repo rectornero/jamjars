@@ -35,7 +35,7 @@ func setup(p_steps: Array, p_who: String, p_player: String, p_title: String, p_f
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 45
 	_name = _lab(fonts.get("title"), 24, accent)

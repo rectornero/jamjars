@@ -189,11 +189,11 @@ static func ending_beat(save: Dictionary, id: String) -> Array:
 static func make_page(save: Dictionary, opts := {}) -> Control:
 	var page := Control.new()
 	page.name = "CluesPage"
-	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var book := LogBook.new()
 	book.font_hand = opts.get("hand", null)
 	book.page_no = int(opts.get("page_no", 77))
-	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.add_child(book)
 	var fs: Callable = opts.get("fs", Callable())
 	var sz := func(n: int) -> int: return int(fs.call(n)) if fs.is_valid() else n

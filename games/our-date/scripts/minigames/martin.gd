@@ -276,14 +276,14 @@ func _build_ui() -> void:
 	var bg := TextureRect.new()
 	if ResourceLoader.exists("res://assets/bg/beach_night.jpg"):
 		bg.texture = load("res://assets/bg/beach_night.jpg")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var dim := ColorRect.new()
 	dim.color = Color(C_NIGHT, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
@@ -374,7 +374,7 @@ func _build_ui() -> void:
 func _overlay() -> Control:
 	var o := ColorRect.new()
 	o.color = Color(C_NIGHT, 0.7)
-	o.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	o.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(o)
 	return o
