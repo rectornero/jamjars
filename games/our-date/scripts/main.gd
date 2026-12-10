@@ -251,7 +251,7 @@ func _clear() -> void:
 ## Screen changes (UX pass 10 Dec): the last frame of the old screen is laid over the new one and
 ## leaves in the chosen style. "dissolve" melts through a soft lantern glow, "page" lifts away like a
 ## turned page, "sweep" is a band of night sky with sparkles. Reduce motion gives a short plain fade.
-var transition := "dissolve"   # Claude's default until Nero picks (Q2)
+var transition := "dissolve"   # Nero 10 Dec 13:33 picked "A · Warm dissolve"
 var _tr_layer: CanvasLayer
 var _tr_at := -1.0
 
@@ -340,10 +340,27 @@ func _transition_out() -> void:
 		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_tr_layer.add_child(glow)
+		var leak: TextureRect = null
+		if ResourceLoader.exists("res://assets/ui/glow_leak.jpg"):   # the lantern light leak (art desk), added on top
+			leak = TextureRect.new()
+			leak.texture = load("res://assets/ui/glow_leak.jpg")
+			leak.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			leak.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			leak.stretch_mode = TextureRect.STRETCH_SCALE
+			leak.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			leak.material = mat
+			leak.modulate = Color(1, 1, 1, 0)
+			_tr_layer.add_child(leak)
 		tw.set_parallel(true)
 		tw.tween_property(shot, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_property(glow, "color:a", 0.26, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(glow, "color:a", 0.18 if leak else 0.26, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if leak:
+			tw.tween_property(leak, "modulate:a", 0.7, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tw.chain().tween_property(glow, "color:a", 0.0, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		if leak:
+			tw.tween_property(leak, "modulate:a", 0.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(layer.queue_free)
 
 
