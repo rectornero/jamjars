@@ -136,6 +136,7 @@ func _ready() -> void:
 	if ResourceLoader.exists("res://scripts/fx/gallery_look.gd"):
 		GalleryT = load("res://scripts/fx/gallery_look.gd")
 	_load_save()
+	_setup_buses()
 	_load_audio()
 	_load_sprites()
 	_setup_gacha()
@@ -255,6 +256,57 @@ func _unlocked() -> Array:
 	return D.SPECIES_ORDER.duplicate() if save.greenhouse else save.unlocked
 
 # ================================================================= audio
+
+## QA 1.0 (10 Dec): one Settings with music, sound and voice volumes. Three buses under Master;
+## every player that comes in on Master is a sound effect, songs and story music ask for Music,
+## story voices for Voice. Volumes are 0..10 steps, saved.
+const BUSES := ["Music", "SFX", "Voice"]
+func _setup_buses() -> void:
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) < 0:
+			var i := AudioServer.bus_count
+			AudioServer.add_bus(i)
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, &"Master")
+	if not get_tree().node_added.is_connected(_route_audio):
+		get_tree().node_added.connect(_route_audio)
+	apply_settings()
+
+func _route_audio(n: Node) -> void:
+	if (n is AudioStreamPlayer or n is AudioStreamPlayer2D) and n.bus == &"Master":
+		n.bus = &"SFX"
+
+## Volume step 0..10 for a bus (default 8: a little headroom).
+func vol(b: String) -> int:
+	return clampi(int(save.get("vol_" + b.to_lower(), 8)), 0, 10)
+
+func set_vol(b: String, v: int) -> void:
+	save["vol_" + b.to_lower()] = clampi(v, 0, 10)
+	_write_save()
+	apply_settings()
+
+## Text size 0 normal, 1 large, 2 larger; text speed 0 slow, 1 normal, 2 fast, 3 instant.
+func text_size() -> int:
+	return clampi(int(save.get("text_size", 1 if save.get("big_text", false) else 0)), 0, 2)
+
+func text_speed() -> int:
+	return clampi(int(save.get("text_speed", 1)), 0, 3)
+
+## Letters a second for typed text at the reader's speed (base = the scene's own speed).
+func cps(base: float) -> float:
+	return base * [0.6, 1.0, 1.7, 1000.0][text_speed()]
+
+func apply_settings() -> void:
+	for b in BUSES:
+		var i := AudioServer.get_bus_index(b)
+		if i >= 0:
+			var v := vol(b)
+			AudioServer.set_bus_mute(i, v == 0)
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.001, v / 10.0)) + 1.9)   # 8/10 = 0 dB
+	reduce_motion = bool(save.get("reduce_motion", false))
+	big_text = text_size() > 0
+	var QS = load("res://scripts/quiet/quiet_screen.gd")
+	QS.TEXT_K = [1.18, 1.32, 1.48][text_size()]
 
 func _load_audio() -> void:
 	for n in ["chord", "riff", "ambient", "frost", "slam", "growl"]:
@@ -1041,7 +1093,7 @@ func _build_settings() -> void:
 	var toggles := [
 		["Swear the Oath of Hurt (2 Abstains a season, crueller summer and winter)", oath, func(on): oath = on],
 		["Open the greenhouse (unlock every seed and form now)", save.greenhouse, func(on): save.greenhouse = on; gacha.unlock_all(on); _write_save()],
-		["Reduce motion (no shaking or flashing)", reduce_motion, func(on): reduce_motion = on],
+		["Reduce motion (no shaking or flashing)", reduce_motion, func(on): reduce_motion = on; save["reduce_motion"] = on; _write_save()],
 		["Painted plants (off: the hand-drawn vector plants)", save.get("pixel", true), func(on): save["pixel"] = on; _write_save()],
 		["Large text", big_text, func(on): big_text = on; save["big_text"] = on; _write_save(); _apply_text_size()],
 		["First-time tips from Sister Vex", save.get("tips", true), func(on): save["tips"] = on; _write_save()],
@@ -1079,11 +1131,11 @@ func _build_help() -> void:
 	help_root.visible = false
 	var v: VBoxContainer = help_root.get_child(0).get_child(0)
 	v.custom_minimum_size = Vector2(900, 0)
-	var t := _label(v, "Field Manual", metal, 48, Color("#f1d6ff"))
+	var t := _label(v, "Field Manual: the Classic Year", metal, 48, Color("#f1d6ff"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[color=#ff9a3c]This is the old Classic Year mode, kept as an extra. The Quiet Plot, Card Battles and Story have their own How it works in Settings.[/color]\n[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -1974,6 +2026,7 @@ func show_cards() -> void:
 	# 10 Dec (Nero 11:22-11:27): the Card Run is now a grid auto-battle against a bot.
 	# The old solo run stays reachable with the dev flag dev_old_cards.
 	if not save.get("dev_old_cards", false):
+		save["battles_opened"] = int(save.get("battles_opened", 0)) + 1   # the Quiet Plot tutorial watches this
 		if battle_root == null:
 			battle_root = load("res://scripts/battle/battle_screen.gd").new()
 			add_child(battle_root)
@@ -2009,6 +2062,14 @@ func show_quiet() -> void:
 	ui_root.visible = false
 	quiet_root.open()
 	queue_redraw()
+
+## QA 1.0: the one Settings lives on the Quiet Plot's iron panel. From the title it opens over the
+## garden and its Close comes back to the title.
+func open_settings() -> void:
+	show_quiet()
+	quiet_root.panel = "settings"
+	quiet_root.set_meta("settings_back", true)
+	quiet_root.queue_redraw()
 
 ## Story mode (story thread owns scripts/story/): lazy-loaded like the battle screen.
 var story_root: Control

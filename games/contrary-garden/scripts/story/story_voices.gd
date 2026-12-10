@@ -33,6 +33,7 @@ var _count := 0
 func _ready() -> void:
 	for i in 4:
 		var p := AudioStreamPlayer.new()
+		p.bus = &"Voice" if AudioServer.get_bus_index(&"Voice") >= 0 else &"Master"   # Settings > Voices
 		add_child(p)
 		players.append(p)
 

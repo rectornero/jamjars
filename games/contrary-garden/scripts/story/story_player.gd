@@ -96,6 +96,7 @@ func setup(main, voice_node, f: Dictionary) -> void:
 	size = Vector2(VW, VH)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	music = AudioStreamPlayer.new()
+	music.bus = &"Music" if AudioServer.get_bus_index(&"Music") >= 0 else &"Master"   # Settings > Music
 	add_child(music)
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
@@ -341,14 +342,16 @@ func _say(k: String, md: String, line: String, raw_who := "") -> void:
 		_shake(0.5)
 		lab.add_theme_font_size_override("normal_font_size", 34)
 	else:
-		lab.add_theme_font_size_override("normal_font_size", 29 if nar else 30)
-		lab.add_theme_font_size_override("italics_font_size", 29)
+		var tk: int = [0, 3, 6][m.text_size()] if m != null and m.has_method("text_size") else 0   # Settings > Text size
+		lab.add_theme_font_size_override("normal_font_size", (29 if nar else 30) + tk)
+		lab.add_theme_font_size_override("italics_font_size", 29 + tk)
 	log_lines.append(("[color=#a08cb0][i]%s[/i][/color]" % line) if nar else ("[b]%s[/b]  %s" % [plate.text, line]))
 	lab.visible_ratio = 0.0
 	if tween != null:
 		tween.kill()
 	tween = create_tween()
-	TW.add(tween, lab, 48.0 if md != "dark" else 34.0)
+	var base := 48.0 if md != "dark" else 34.0
+	TW.add(tween, lab, m.cps(base) if m != null and m.has_method("cps") else base)   # Settings > Text speed
 	if voices != null and not nar:
 		voices.watch(lab, raw_who if raw_who != "" else k, md)
 	waiting = "line"
