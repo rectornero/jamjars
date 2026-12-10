@@ -38,7 +38,14 @@ static func item(id: String) -> Dictionary:
 		if it.id == id:
 			return it
 	var f: Dictionary = load("res://scripts/featured.gd").item(id)   # v0.14.4: featured outfits
-	return f if f.get("skin", false) else {}
+	if f.get("skin", false):
+		return f
+	# story mode outfits (story thread, scripts/story/story_skins.gd)
+	if ResourceLoader.exists("res://scripts/story/story_skins.gd"):
+		var st: Dictionary = load("res://scripts/story/story_skins.gd").item(id)
+		if st.get("skin", false):
+			return st
+	return {}
 
 ## Can this skin be worn by this species? (species-only skins say so on their card)
 static func fits(id: String, species: String) -> bool:

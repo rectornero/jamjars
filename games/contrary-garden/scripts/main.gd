@@ -1384,6 +1384,11 @@ func _draw_perfect() -> void:
 # ================================================================= flow
 
 func _show_title() -> void:
+	# story lessons send you into the Quiet Plot; closing it returns to the story map
+	if save.get("story_return", false):
+		save.erase("story_return")
+		show_story()
+		return
 	screen = "title"
 	title_root.visible = true
 	var classic: bool = save.get("dev_classic", false)

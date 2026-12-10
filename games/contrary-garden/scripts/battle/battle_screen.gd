@@ -83,6 +83,9 @@ var tally := {}
 ## A friend pastes it and fights a bot that plays your band with your look. Offline, no server.
 var friend := {}             # {arch, g:{outfit,skull,hat,tool}, hl:{sp,big}} while a friend's code is loaded
 var friends_open := false
+## Rival barks (story thread's scripts/story/rival_lines.gd), typed out with keyboard-voice blips
+var bark := {}               # {text, t, shown}
+var voices: Node = null
 var friend_msg := ""
 const FRIEND_R := Rect2(VW - 196, 1170, 172, 86)
 const GARD_R := Rect2(86, 14, 60, 60)
@@ -177,6 +180,8 @@ func start(a: String) -> void:
 	peek_card = ""
 	undo_stack.clear()
 	info = "Round 1. Drag a card onto a square. Hold a card to read it. Then FIGHT!"
+	bark = {}
+	_bark("start")
 	_sfx("q_open")
 	queue_redraw()
 
@@ -296,6 +301,7 @@ func _bar(r: Rect2, u: float, col: Color) -> void:
 func _process(dt: float) -> void:
 	if not visible:
 		return
+	_tick_bark(dt)
 	var sz := size if size.x > 0 else Vector2(VW, VH)
 	k = minf(sz.x / VW, sz.y / VH)
 	off = (sz - Vector2(VW, VH) * k) / 2.0
@@ -715,6 +721,7 @@ func _play_event(e: Dictionary) -> void:
 				if not cut_seen.has(key) and not m.reduce_motion:
 					cut_seen[key] = true
 					cut = {"sp": fr.sp, "stage": fr.stage, "name": e.name, "side": fr.side, "t": 0.0}
+					_bark("ult" if fr.side == 1 else "your_ult")
 					_ult_song(fr.sp)
 				else:
 					_float(_upos(fr) + Vector2(0, -50), str(e.name).to_upper() + "!", GOLD, true)
@@ -902,9 +909,12 @@ func _end_round() -> void:
 	var w: int = R.last_round.winner
 	if R.overgod >= 0:
 		banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
+		_bark("overgod")
 		_sfx("legend_moment", 0.0)
 	else:
 		banner = {"text": ["ROUND WON!", "ROUND LOST", "DRAW"][w], "col": [MINT, BLOOD, LILAC][w], "t": 0.0}
+		if w < 2:
+			_bark("round_lost" if w == 0 else "round_won")
 		_sfx("crowd" if w == 0 else "growl", 0.03)
 	units.clear()
 
@@ -924,6 +934,7 @@ func _after_round() -> void:
 		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
 		info.merge(tally)
 		match_over.emit(info)
+		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
 	phase = "plant"
 	shown_round = R.round_i
@@ -963,6 +974,44 @@ func _headliners() -> Array:
 		out.append({"sp": sp, "lv": best[sp], "big": int(best[sp]) >= 2})
 	out.sort_custom(func(a, b): return a.lv > b.lv)
 	return out
+
+func _bark(event: String) -> void:
+	if not friend.is_empty() or not ResourceLoader.exists("res://scripts/story/rival_lines.gd"):
+		return
+	var line: String = load("res://scripts/story/rival_lines.gd").line(rival_id, event)
+	if line == "":
+		return
+	bark = {"text": line, "t": 0.0, "shown": 0}
+	if voices == null and ResourceLoader.exists("res://scripts/story/story_voices.gd"):
+		voices = load("res://scripts/story/story_voices.gd").new()
+		add_child(voices)
+
+func _tick_bark(dt: float) -> void:
+	if bark.is_empty():
+		return
+	bark.t += dt
+	var n := mini(int(bark.t * 34.0), str(bark.text).length())
+	while bark.shown < n:
+		bark.shown += 1
+		if voices != null and bark.shown % 2 == 1 and not m.reduce_motion:
+			voices.blip(rival_id, str(bark.text)[bark.shown - 1], "", false)
+	if bark.t > 1.0 + str(bark.text).length() / 34.0 + 1.8:
+		bark = {}
+
+func _draw_bark(anchor: Vector2) -> void:
+	if bark.is_empty():
+		return
+	var txt: String = str(bark.text).substr(0, int(bark.shown))
+	var w := 430.0
+	var r := Rect2(anchor, Vector2(w, 86))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.96, 0.92, 0.86, 0.96)
+	sb.set_corner_radius_all(18)
+	sb.border_color = Color("#2a1a2a")
+	sb.set_border_width_all(3)
+	draw_style_box(sb, r)
+	draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
+	draw_multiline_string(m.body, r.position + Vector2(16, 30), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
 
 func _rname() -> String:
 	return "Your friend" if not friend.is_empty() else str(B.RIVALS[rival_id].name)
@@ -1008,7 +1057,7 @@ static func read_code(code: String) -> Dictionary:
 	return {"arch": str(d.a), "g": gg, "hl": hl}
 
 func _draw_friends() -> void:
-	draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.94))
+	_overlay_bg()
 	_t(Vector2(VW / 2, 92), "FRIEND BATTLES", m.metal, 48, Color("#f1d6ff"), true)
 	draw_multiline_string(m.body, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
 	_draw_you(Rect2(VW / 2 - 130, 240, 260, 260))
@@ -1088,8 +1137,16 @@ func _draw_rival(r: Rect2, mood := "", tint := Color.WHITE) -> void:
 	if t != null:
 		draw_texture_rect(t, r, false, tint)
 
+func _overlay_bg() -> void:
+	var bgt := _tex("battle/overlay_bg.jpg")
+	if bgt != null:
+		draw_texture_rect(bgt, Rect2(0, 0, VW, VH), false)
+		draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.55))
+	else:
+		draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
+
 func _draw_wardrobe() -> void:
-	draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
+	_overlay_bg()
 	_t(Vector2(VW / 2, 92), "YOUR GARDENER", m.metal, 48, Color("#f1d6ff"), true)
 	_t(Vector2(VW / 2, 130), "A Skulled One who gardens in secret. Dress them up.", m.rocker, 18, MINT, true)
 	var glow := 0.5 + 0.5 * sin(t_phase * 2.0)
@@ -1149,6 +1206,8 @@ func _draw() -> void:
 		_draw_board()
 	_draw_shots()
 	_draw_fx()
+	if cut.is_empty() and phase != "pick":
+		_draw_bark(Vector2(150, 540) if phase == "over" else Vector2(140, 388))
 	if wardrobe:
 		_draw_wardrobe()
 	if friends_open:
