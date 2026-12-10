@@ -114,6 +114,7 @@ var code_edit: LineEdit         # the friend-code box (Friends panel only)
 var gift_code := ""             # the last code you made
 var gift_seed := ""             # the seed picked to give
 var list_page := 0              # page of the Songbook / Fusion Tree / Stories
+var tree_sel := ""              # the Fusion Tree entry tapped (its parents and children light up)
 var story_id := ""              # the vignette being read
 const QS := preload("res://scripts/quiet/quiet_stories.gd")
 const CER_SLIDE := 1.4
@@ -236,6 +237,13 @@ func _summarise_away(sec: float) -> void:
 		away_lines.append("%d reached a final form%s." % [fin, (", %d of them wild" % wild) if wild > 0 else ""])
 	if not hyb.is_empty():
 		away_lines.append("Flowers bred seeds: %s." % ", ".join(hyb))
+	# Nero 14:29 "ripening doesn't advance": it does, but slowly (14 days for a Titan), so say how far
+	for q in R.squares():
+		var gc: Dictionary = R.plant(q)
+		if not gc.is_empty() and QR.lvl(gc) in [3, 4]:
+			var need: float = float(QR.RIPE_G[QR.lvl(gc)])
+			var pc := int(100.0 * clampf(float(gc.get("rg", 0.0)) / need, 0.0, 1.0))
+			away_lines.append("%s ripened to %d%%%s." % [QR.ladder_name(gc), pc, " and can merge again" if pc >= 100 else " (dry giants ripen at half speed)"])
 	var ready := 0
 	for r in R.requests:
 		if r.done:
@@ -281,6 +289,7 @@ func _sync_seeds() -> void:
 		var seen: int = int(R.packets.get(sp, 0))
 		if cnt > seen:
 			R.add_seeds(sp, (cnt - seen) * QR.PACKET)
+			R.add_holy(cnt - seen)
 			R.packets[sp] = cnt
 			got.append("%d %s" % [(cnt - seen) * QR.PACKET, D.SPECIES[sp].common])
 	# v0.14.4: featured banners: packets and 4★ reruns give seeds (new 4★ species will unlock)
@@ -781,6 +790,34 @@ func _act(a: String, arg) -> void:
 			_auto_sow(false)
 		"autosow_all":
 			_auto_sow(true)
+		"merge_all":
+			var mn := R.merge_all()
+			if mn > 0:
+				_take_events()
+				_juice("merge", sel if sel.x >= 0 else Vector2i(0, 0))
+				_toast("Merge all: %d %s. Locked plants were left alone; press again for the next step." % [mn, "merge" if mn == 1 else "merges"])
+				_save()
+			else:
+				_toast("Nothing to merge: Merge all pairs plants of the same kind and stage (giants must be ripe and have room).")
+		"fuse_all":
+			var fn := R.fuse_all()
+			if fn > 0:
+				_take_events()
+				_save()
+				_toast("Auto fuse: %d %s. Locked plants were left alone." % [fn, "fusion" if fn == 1 else "fusions"])
+			else:
+				_toast("Nothing to fuse: two grown plants of different kinds that make something (and room for the 2x2 hybrid).")
+		"baptise_all":
+			var bn := R.baptise_all()
+			if bn < 0:
+				_toast("No holy water left. One more every %d minutes (time away counts), and one with every 3★ seed packet." % int(QR.HOLY_EVERY / 60.0))
+			else:
+				for q in R.squares():
+					if not R.plant(q).is_empty() and not QR.locked(R.plant(q)):
+						splash[q] = 0.0
+				_juice("water", sel if sel.x >= 0 else Vector2i(0, 0))
+				_toast("Baptised %d plants: full speed for an hour. %d holy water left." % [bn, R.holy])
+				_save()
 		"perf_stop":
 			_stop_perform()
 		"perf_next":
@@ -836,6 +873,8 @@ func _act(a: String, arg) -> void:
 			_toast("Time unchained. Every featured banner is open, with no dates." if arg else "Dates are back: one featured banner a week (past ones stay open).")
 		"page":
 			list_page = maxi(0, list_page + int(arg))
+		"tree_sel":
+			tree_sel = "" if tree_sel == str(arg) else str(arg)
 		"listen":
 			_listen(str(arg))
 		"read":
@@ -861,6 +900,13 @@ func _act(a: String, arg) -> void:
 				_save()
 			else:
 				_toast(res.why)
+		"dev_ripen":
+			for q in R.squares():
+				var gc: Dictionary = R.plant(q)
+				if not gc.is_empty() and QR.lvl(gc) in [3, 4]:
+					gc["rg"] = float(QR.RIPE_G[QR.lvl(gc)])
+			_toast("Every Titan and Colossus is ripe.")
+			_save()
 		"dev_mulch":
 			if m.gacha != null:
 				m.gacha.add_resource("mulch", 50)
@@ -928,6 +974,15 @@ func _act(a: String, arg) -> void:
 		"merch":
 			_save()
 			m._show_merch()
+		"battle":
+			_save()
+			visible = false
+			player.stop()
+			if perf_player != null:
+				perf_player.stop()
+			perf = {}
+			m.set_meta("battle_back", "quiet")
+			m.show_cards()
 
 ## Merges the plant at b into the one at a (drag or the ring's Merge) and says how it went.
 func _do_merge(a: Vector2i, b: Vector2i) -> void:
@@ -1033,6 +1088,7 @@ func _ring_actions() -> Array:
 			out.append(["feed", "Feed · %d" % R.compost, "feed", true])
 		if R.feat.market and QR.stage(c) >= 1:
 			out.append(["sell", "Sell · %d" % R.price(ring), "market", true])
+		out.append(["lock", "Unlock" if QR.locked(c) else "Lock", "unlock" if QR.locked(c) else "lock", true])
 		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
 		return out
 	if R.at(ring).t == "pond":
@@ -1061,6 +1117,11 @@ func _ring_act(id: String) -> void:
 			panel = "seeds"
 		"pond", "fill":
 			_pond_msg(R.toggle_pond(q))
+			ring = Vector2i(-1, -1)
+		"lock":
+			var on := R.toggle_lock(q)
+			_toast("Locked: Merge all and Baptise all leave it alone." if on else "Unlocked: the all buttons can use it again.")
+			_save()
 			ring = Vector2i(-1, -1)
 		"water":
 			if R.water(q):
@@ -1274,6 +1335,8 @@ func _draw_header(W: float) -> void:
 	_round(Vector2(bx, cy), rad, "more", "", "panel", "more", true, panel == "more")
 	_round(Vector2(bx - rad * 2 - 12, cy), rad, "book", "", "panel", "tree", true, panel == "tree")
 	_round(Vector2(bx - rad * 4 - 24, cy), rad, "fence", "", "panel", "requests", true, panel == "requests")
+	# Nero 14:35: the Card Run sits on top of the plot
+	_round(Vector2(bx - rad * 6 - 36, cy), rad, "battle", "", "battle", null, true)
 	if ready > 0 or R.requests.size() > 0:
 		var bc := Vector2(bx - rad * 4 - 24 + rad * 0.7, cy - rad * 0.7)
 		draw_circle(bc, 13, MINT if ready > 0 else LILAC)
@@ -1461,9 +1524,10 @@ func _draw_plot() -> void:
 		m.cv = self
 		m.rage = 0.6 if singing else 0.0
 		m.sprite_anim = ""
-		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c))
+		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c)) * QR.foot(c)
 		if lv >= 3:
-			sc = CELL / 82.0 * [1.55, 2.5, 3.6][lv - 3]
+			# giants fill their block (Nero 14:29: Titans 4x4, the rest scaled)
+			sc = CELL / 82.0 * maxf(1.55, QR.foot(c) * 0.9)
 		var pt: float = pops.get(q, -1.0)
 		if pt >= 0.0:
 			# a stage-up (or a fresh sowing): a column of light, a ring of sparks, the plant pops
@@ -1502,6 +1566,13 @@ func _draw_plot() -> void:
 				draw_circle(base + Vector2(0, -CELL * 0.1) + dv * CELL * spl * 0.9 + Vector2(0, spl * spl * CELL * 0.6), 4.0, Color(WATER_COLS.get(WATER_STYLE, WATER_COLS["water"])[0], 1.0 - spl / 1.2))
 		_draw_merge_fx(base, c, q, false)
 		var gtex: Texture2D = _qtex("tiers/%s_t%d.png" % [c.species, lv]) if lv >= 3 else null
+		var hid: String = str(c.fusion) if c.has("fusion") else (c.species + "_" + c.graft if c.get("graft", "") != "" else "")
+		if lv >= 3 and hid != "":
+			# a hybrid/fusion giant wears its own art, never the base species' ladder; until the art
+			# desk paints <id>_t3..t5 it stands as its own final model, scaled to its block
+			gtex = _qtex("tiers/%s_t%d.png" % [hid, lv])
+			if gtex == null:
+				gtex = _qtex("fusions/%s_model.png" % hid)
 		var fmod := false
 		if gtex == null and lv < 3:
 			gtex = _fusion_model(c)
@@ -1512,7 +1583,7 @@ func _draw_plot() -> void:
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0 + sv, 1.0 - sv), 0.0, base) * Transform2D(0.0, -base))
 		if gtex != null:
 			# painted fusion models share the 192 canvas of assets/models (plant ~108 px tall)
-			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) if fmod else QR.foot(c) * 1.15)
+			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) * QR.foot(c) if fmod else QR.foot(c) * 1.15)
 			var gh := gw * gtex.get_size().y / gtex.get_size().x
 			if not fmod and gh > CELL * QR.foot(c) * 1.3:
 				# tall painted giants keep their footprint's height (0.14.5: the standalone God model)
@@ -1813,7 +1884,16 @@ func _draw_zoom() -> void:
 	if AUTO_SOW in ["one", "both"]:
 		_round(Vector2(lx, cy), rad * 1.15, "sow", "Sow", "autosow", null, any)
 	if AUTO_SOW in ["all", "both"]:
-		_round(Vector2(lx + (rad * 2.6 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+		_round(Vector2(lx + (rad * 3.0 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
+	var step := rad * 3.0
+	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
+	_round(Vector2(bx, cy), rad * 1.15, "merge", "Merge all", "merge_all", null, true)
+	_round(Vector2(bx + step, cy), rad * 1.15, "fusion", "Auto fuse", "fuse_all", null, true)
+	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "water", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
+	var sl := D.seed_label(seed).capitalize()
+	var cnt := "" if (R.unlimited or R.dev_seeds) and not "+" in seed else " ×%d" % R.seed_count(seed)
+	_round(Vector2(bx + step * 3.0, cy), rad * 1.15, "seeds", (sl.left(8) + "." if sl.length() > 9 else sl) + cnt, "panel", "seeds", true)
 
 ## The ring of round actions next to what was touched. Big targets, labels under them.
 func _draw_ring() -> void:
@@ -1973,6 +2053,21 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 			draw_circle(c + Vector2(0, s * 0.1), s * 0.75, col)
 			draw_circle(c + Vector2(0, s * 0.1), s * 0.5, Color(INK, 0.6))
 			_t(c + Vector2(0, s * 0.45), "M", m.rocker, int(s * 1.0), col, true)
+		"battle":
+			for j in 2:
+				var o := Vector2(-s * 0.28 + j * s * 0.5, j * s * 0.1)
+				var pts := PackedVector2Array()
+				var rot := -0.25 + j * 0.45
+				for v in [Vector2(-0.38, -0.55), Vector2(0.38, -0.55), Vector2(0.38, 0.55), Vector2(-0.38, 0.55), Vector2(-0.38, -0.55)]:
+					pts.append(c + o + (v * s * 1.5).rotated(rot))
+				draw_colored_polygon(pts.slice(0, 4), Color(0.1, 0.05, 0.12, 0.9))
+				draw_polyline(pts, col, w)
+			_star(c + Vector2(s * 0.22, s * 0.1), s * 0.3, col)
+		"lock", "unlock":
+			var bw := s * 0.9
+			draw_rect(Rect2(c + Vector2(-bw / 2, -s * 0.1), Vector2(bw, s * 0.8)), col)
+			var sh := c + Vector2(0, -s * 0.1)
+			draw_arc(sh + (Vector2(s * 0.22, 0) if k == "unlock" else Vector2.ZERO), s * 0.3, PI, TAU if k == "lock" else TAU * 0.92, 16, col, w)
 		"merge":
 			draw_line(c + Vector2(-s * 0.9, -s * 0.7), c + Vector2(0, 0), col, w)
 			draw_line(c + Vector2(s * 0.9, -s * 0.7), c + Vector2(0, 0), col, w)
@@ -1994,6 +2089,8 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 func _draw_panel() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var pr := Rect2(24, 140, 672, 900) if PT else Rect2(200, 40, 880, 640)
+	if panel == "tree":
+		pr = Rect2(10, 108, 700, 1160) if PT else Rect2(60, 20, 1160, 680)
 	_iron_panel(pr)
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
@@ -2043,7 +2140,7 @@ func _draw_panel() -> void:
 			var skips := [[600, "+10 min"], [3600, "+1 hour"], [6 * 3600, "+6 hours"], [86400, "+1 day"], [7 * 86400, "+1 week"]]
 			for i in skips.size():
 				_button(Rect2(x + (i % 3) * ((w - 16) / 3 + 8), y + 90 + (i / 3) * 70, (w - 16) / 3, 58), skips[i][1], "dev_skip", skips[i][0], false, true, 20)
-			var more := [["dev_seeds", "Seeds: " + ("unlimited" if R.dev_seeds else "limited")], ["dev_weather", "Next weather"], ["dev_song", "Sing now"], ["dev_mulch", "+50 Mulch"], ["dev_request", "New request"], ["dev_classic", "Classic year: " + ("shown" if m.save.get("dev_classic", false) else "hidden")], ["dev_later", "Later systems: " + ("on" if R.feat.bands else "off")], ["dev_plus", "Bud +30"], ["dev_reset", "Reset plot"]]
+			var more := [["dev_seeds", "Seeds: " + ("unlimited" if R.dev_seeds else "limited")], ["dev_weather", "Next weather"], ["dev_song", "Sing now"], ["dev_mulch", "+50 Mulch"], ["dev_ripen", "Ripen giants"], ["dev_request", "New request"], ["dev_classic", "Classic year: " + ("shown" if m.save.get("dev_classic", false) else "hidden")], ["dev_later", "Later systems: " + ("on" if R.feat.bands else "off")], ["dev_plus", "Bud +30"], ["dev_reset", "Reset plot"]]
 			for i in more.size():
 				_button(Rect2(x + (i % 3) * ((w - 16) / 3 + 8), y + 250 + (i / 3) * 70, (w - 16) / 3, 58), more[i][1], more[i][0], null, false, true, 18)
 			_button(Rect2(pr.end.x - 200, pr.end.y - 76, 176, 56), "Close", "close_panel")
@@ -3041,7 +3138,14 @@ func _draw_reveal() -> void:
 		kind = "evolution"
 	# the painting: tier CG, fusion art, or the plant's own painterly card crop
 	var art: Texture2D = null
-	if lv >= 3:
+	var hyb: bool = reveal.has("fusion") or reveal.get("graft", "") != ""
+	if lv >= 3 and hyb:
+		# a hybrid/fusion giant: its own CG when painted, else its own fusion art (never the base ladder)
+		var hid: String = str(reveal.fusion) if reveal.has("fusion") else sp + "_" + str(reveal.graft)
+		art = _qtex("tiers/%s_t%d_cg.jpg" % [hid, lv])
+		if art == null:
+			art = _qtex("fusions/%s.png" % hid)
+	if lv >= 3 and art == null and not hyb:
 		art = _qtex("tiers/%s_t%d_cg.png" % [sp, lv])
 		if art == null:
 			art = _qtex("tiers/%s_t%d_cg.jpg" % [sp, lv])
@@ -3265,33 +3369,152 @@ func _draw_songs(pr: Rect2) -> void:
 	_pager(pr, pages)
 	_close_btn(pr)
 
+## Nero 14:29: "Fusion tree is really hard to read: make an actual fusion tree with everything
+## unsealed and little icons". A real tree: the six base plants on top, the 15 hybrids, then each
+## ring of fusions down to The First Garden. Every entry shows its name and art; tap one to light
+## its parents and children and read how it's made. Icons: quiet-art/ui/tree/<id>.png when the art
+## desk paints them, else a crop of the entry's own painting.
+func _tree_key(id: String) -> String:
+	return id.replace("+", "_")
+
+func _tree_tex(id: String) -> Array:
+	var t := _qtex("ui/tree/%s.png" % _tree_key(id))
+	if t != null:
+		return [t, Rect2(Vector2.ZERO, t.get_size())]
+	if D.SPECIES.has(id):
+		var cp := "res://assets/merch/cards/%s.jpg" % id
+		if not _qtex_cache.has(cp):
+			_qtex_cache[cp] = load(cp) if ResourceLoader.exists(cp) else null
+		t = _qtex_cache[cp]
+	else:
+		t = _qtex("fusions/%s.png" % _tree_key(id))
+	if t == null:
+		return []
+	var sz := t.get_size()
+	var side := sz.x * 0.78
+	return [t, Rect2(Vector2((sz.x - side) / 2.0, sz.y * 0.1), Vector2(side, side))]
+
+func _tree_layout(pr: Rect2) -> Dictionary:
+	var ids := QR.fusion_ids()
+	var rows: Array = [D.PLANTS.duplicate(), [], [], [], []]
+	for id in ids:
+		rows[QR.fusion_gen(id)].append(id)
+	var pos := {}
+	var size_of := {}
+	var x0 := pr.position.x + 20
+	var w := pr.size.x - 40
+	var y := pr.position.y + (118 if PT else 96)
+	var lines: Array = [[rows[0], 80.0 if PT else 64.0]]
+	if PT:
+		lines.append([rows[1].slice(0, 5), 62.0])
+		lines.append([rows[1].slice(5, 10), 62.0])
+		lines.append([rows[1].slice(10, 15), 62.0])
+	else:
+		lines.append([rows[1].slice(0, 8), 56.0])
+		lines.append([rows[1].slice(8, 15), 56.0])
+	lines.append([rows[2], 78.0 if PT else 64.0])
+	lines.append([rows[3], 92.0 if PT else 72.0])
+	lines.append([rows[4], 110.0 if PT else 84.0])
+	for ln in lines:
+		var arr: Array = ln[0]
+		var ic: float = ln[1]
+		var step := w / float(arr.size())
+		for i in arr.size():
+			pos[arr[i]] = Vector2(x0 + step * (i + 0.5), y + ic / 2.0)
+			size_of[arr[i]] = ic
+		y += ic + (40.0 if PT else 30.0)
+	return {"pos": pos, "size": size_of, "bottom": y}
+
+func _tree_found(id: String) -> bool:
+	return D.SPECIES.has(id) or R.fusions_found.has(id)
+
 func _draw_tree(pr: Rect2) -> void:
 	var x := pr.position.x + 24
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
 	var ids := QR.fusion_ids()
 	_t(Vector2(x, y), "THE FUSION TREE", m.metal, 34, SPECTRE)
-	_wrap(Vector2(x, y + 24), "Drag a grown plant onto a different grown plant to fuse them. Two different kinds make a hybrid; the higher rings take two SPECIFIC fusions. %d of %d found." % [R.fusions_found.size(), ids.size()], 14, Color(BONE, 0.8), w, 3)
-	var rows := 9 if PT else 6
-	var pages := ceili(ids.size() / float(rows))
-	list_page = clampi(list_page, 0, pages - 1)
-	var yy := y + 84
-	var ring_name := ["", "First ring", "Second ring", "Third ring", "The top"]
-	for i in range(list_page * rows, mini(ids.size(), (list_page + 1) * rows)):
-		var id: String = ids[i]
-		var got := R.fusions_found.has(id)
-		var g := QR.fusion_gen(id)
-		var rr := Rect2(x, yy, w, 68)
-		draw_rect(rr, Color(INK, 0.9))
-		draw_rect(rr, (Color("#ffd36a") if g >= 3 else EMBER) if got else Color(LILAC, 0.3), false, 1.5)
-		var par: Array = QR.fusion_parents(id)
-		var pn: Array = []
-		for p2 in par:
-			pn.append(QR.fusion_name(p2) if (QR.FUSIONS.has(p2) or "+" in p2) else D.SPECIES[p2].common)
-		_t(rr.position + Vector2(14, 24), (QR.fusion_name(id) if got else "???") + "  ·  " + ring_name[g], m.rocker, 16, SPECTRE if got else Color(BONE, 0.55))
-		_wrap(rr.position + Vector2(14, 46), (" + ".join(pn)) if got else R.fusion_hint(id), 12, Color(MINT, 0.85) if got else Color(BONE, 0.5), w - 28, 2)
-		yy += 74
-	_pager(pr, pages)
+	_wrap(Vector2(x, y + 24), "Fuse two grown plants of different kinds into their hybrid, then the right two hybrids into the next ring. %d of %d found. Tap any entry." % [R.fusions_found.size(), ids.size()], 14, Color(BONE, 0.8), w, 2)
+	var lay := _tree_layout(pr)
+	var pos: Dictionary = lay.pos
+	var sz: Dictionary = lay.size
+	var lit := {}
+	if tree_sel != "":
+		lit[tree_sel] = true
+		if not D.SPECIES.has(tree_sel):
+			for p2 in QR.fusion_parents(tree_sel):
+				lit[str(p2)] = true
+		for id in ids:
+			if tree_sel in QR.fusion_parents(id):
+				lit[id] = true
+	# branches: every child to its two parents, the lit ones in gold
+	for id in ids:
+		for p2 in QR.fusion_parents(id):
+			var pk := str(p2)
+			if not pos.has(pk):
+				continue
+			var a: Vector2 = pos[pk] + Vector2(0, sz[pk] / 2.0 + 14)
+			var b: Vector2 = pos[id] - Vector2(0, sz[id] / 2.0)
+			var on: bool = tree_sel != "" and lit.has(id) and lit.has(pk) and (id == tree_sel or pk == tree_sel)
+			var col := Color("#ffd36a", 0.95) if on else Color(LILAC, 0.16 if tree_sel != "" else 0.28)
+			var pts := PackedVector2Array()
+			for k in 13:
+				var f := k / 12.0
+				var mid := a.lerp(b, f)
+				pts.append(Vector2(mid.x, lerpf(a.y, b.y, f * f * (3.0 - 2.0 * f))))
+			draw_polyline(pts, col, 3.0 if on else 1.4)
+	# nodes
+	for id in pos:
+		var c: Vector2 = pos[id]
+		var r: float = sz[id] / 2.0
+		var found := _tree_found(id)
+		var g := 0 if D.SPECIES.has(id) else QR.fusion_gen(id)
+		var rim: Color = [Color(BONE, 0.8), EMBER, Color("#c07aff"), Color("#ffd36a"), Color("#ffffff")][g]
+		var dim := 1.0 if (tree_sel == "" or lit.has(id)) else 0.45
+		draw_circle(c + Vector2(0, 3), r + 3, Color(0, 0, 0, 0.5))
+		var tx: Array = _tree_tex(id)
+		var box := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+		if not tx.is_empty():
+			draw_texture_rect_region(tx[0], box, tx[1], Color(1, 1, 1, dim) if found else Color(0.55, 0.5, 0.62, dim))
+		else:
+			draw_rect(box, Color(INK, dim))
+		if _qtex("ui/tree/%s.png" % _tree_key(id)) != null:
+			# the art desk's round portraits carry their own iron rim: a ring of the ring's colour
+			draw_arc(c, r + 2, 0, TAU, 40, Color(rim, (1.0 if found else 0.5) * dim), 4.0 if id == tree_sel else 2.5)
+		else:
+			draw_rect(box, Color(rim, (1.0 if found else 0.5) * dim), false, 3.0 if id == tree_sel else 2.0)
+		if found and not D.SPECIES.has(id):
+			# found: a small gold star on the rim
+			_star(c + Vector2(r * 0.72, -r * 0.72), 8.0, Color("#ffd36a", dim))
+		var nm: String = D.SPECIES[id].common.capitalize() if D.SPECIES.has(id) else QR.fusion_name(id)
+		nm = nm.trim_prefix("The ")
+		var room: float = (pr.size.x - 40) / 5.0 - 6.0
+		var fs: int = 13 if r < 36 else 15
+		while fs > 9 and m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x > room:
+			fs -= 1
+		_t(c + Vector2(0, r + 15), nm, m.rocker, fs, Color(SPECTRE if found else BONE, dim), true)
+		btns.append([box.grow(6), "tree_sel", id])
+	# the chosen entry, read out
+	var ib := Rect2(pr.position.x + 20, pr.end.y - (150 if PT else 120), pr.size.x - 260, 96 if PT else 80)
+	_plaque(ib, LILAC, 1.0)
+	if tree_sel == "":
+		_wrap(ib.position + Vector2(14, 24), "Gold rims are rarer rings. A star marks what you've found; nothing is hidden, so tap any entry to see what makes it.", 14, Color(BONE, 0.85), ib.size.x - 28, 3)
+	else:
+		var nm2: String = D.SPECIES[tree_sel].common.capitalize() if D.SPECIES.has(tree_sel) else QR.fusion_name(tree_sel)
+		_t(ib.position + Vector2(14, 26), nm2 + ("" if _tree_found(tree_sel) else "  ·  not found yet"), m.rocker, 17, SPECTRE)
+		var how := ""
+		if D.SPECIES.has(tree_sel):
+			var kids: Array = []
+			for id in ids:
+				if tree_sel in QR.fusion_parents(id):
+					kids.append(QR.fusion_name(id))
+			how = "A base plant. Fuses into: " + ", ".join(kids) + "."
+		else:
+			var pn: Array = []
+			for p2 in QR.fusion_parents(tree_sel):
+				pn.append(QR.fusion_name(str(p2)) if (QR.FUSIONS.has(str(p2)) or "+" in str(p2)) else D.SPECIES[str(p2)].common.capitalize())
+			how = "Made from %s + %s (both grown, side by side or dragged together)." % [pn[0], pn[1]]
+		_wrap(ib.position + Vector2(14, 50), how, 14, Color(MINT, 0.9), ib.size.x - 28, 3)
 	_close_btn(pr)
 
 func _draw_paths(pr: Rect2) -> void:
@@ -3482,6 +3705,11 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 	var r := _cell_rect(q)
 	var x0 := r.position.x + 8
 	var w := CELL - 16
+	if QR.locked(c):
+		var lc := r.position + Vector2(16, 16)
+		draw_circle(lc, 13, Color(0.08, 0.03, 0.08, 0.85))
+		draw_arc(lc, 13, 0, TAU, 20, Color("#ffd36a", 0.9), 1.5)
+		_icon("lock", lc + Vector2(0, -1), 10, Color("#ffd36a"))
 	if QR.lvl(c) < 3:
 		var nx := R.to_next(c)
 		if nx > 0.0:
@@ -3502,6 +3730,11 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 		if p > 0:
 			var v := clampf(float(p) / QR.TITAN_AT, 0.0, 1.0)
 			_gauge(Rect2(x0 + 4, r.position.y + CELL - 5, w - 8, 3), v, LILAC.lerp(Color("#ffd36a"), v), [0.25, 0.5, 0.75])
+			# Nero 14:29 "merged two Dawnmoss, no counter changed": the carried bonus as a number too
+			var tag := Rect2(x0 + w - 40, r.position.y + 4, 36, 20)
+			draw_rect(tag, Color(0.08, 0.03, 0.08, 0.85))
+			draw_rect(tag, Color(LILAC.lerp(Color("#ffd36a"), v), 0.9), false, 1.5)
+			_t(Vector2(tag.get_center().x, tag.end.y - 4), "+%d" % p, m.rocker, 14, LILAC.lerp(Color("#ffd36a"), v), true)
 	else:
 		# giants: ripening toward their next merge
 		if QR.lvl(c) < 5:
@@ -3555,7 +3788,20 @@ func _fusion_model(c: Dictionary) -> Texture2D:
 		id = str(c.fusion)
 	elif c.get("graft", "") != "":
 		id = c.species + "_" + c.graft
-	return _qtex("fusions/%s_model.png" % id) if id != "" else null
+	if id == "":
+		return null
+	# the art desk painted each hybrid/fusion at every stage (quiet-art/fusions/stages): a seedling
+	# no longer wears the grown model (Nero 14:35: "fusions are reusing wrong assets")
+	var st := ""
+	match str(c.get("form", "S")):
+		"S": st = "seedling"
+		"A": st = "grown"
+		"B": st = "blooming"
+	if st != "":
+		var t := _qtex("fusions/stages/%s_%s.png" % [id, st])
+		if t != null:
+			return t
+	return _qtex("fusions/%s_model.png" % id)
 
 
 ## 10 Dec styling pass (Nero 10:43: text, bars, tiles and the fan-out still looked scuffed).
