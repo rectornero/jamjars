@@ -18,12 +18,15 @@ var on := false:
 		on = v
 		queue_redraw()
 var _hover := false
+var _tex: Texture2D   # the art desk's painted doodle (assets/ui/pen_<icon>.png); the code-drawn one is the fallback
 var _t := 0.0
 
 
 func setup(p_icon: String, p_word: String, p_font: Font, p_size := 22) -> void:
 	icon = p_icon
 	word = p_word
+	var tp := "res://assets/ui/pen_%s.png" % icon
+	_tex = load(tp) if ResourceLoader.exists(tp) else null
 	font = p_font
 	font_size = p_size
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -60,7 +63,10 @@ func _pen(a: Vector2, b: Vector2, col: Color, w := 1.8) -> void:
 func _draw() -> void:
 	var col := PINK_DARK if (_hover or on) else PINK
 	var c := Vector2(11, 17)
-	match icon:
+	if _tex:
+		var wob := sin(_t * 9.0) * 0.8 if _hover else 0.0
+		draw_texture_rect(_tex, Rect2(-3, 3 + wob, 28, 28), false, Color(0.82, 0.72, 0.8) if (_hover or on) else Color.WHITE)
+	match "" if _tex else icon:
 		"hide":   # a closed eye: a soft downward lid line with three lashes
 			var pts := PackedVector2Array()
 			for i in 9:

@@ -49,6 +49,7 @@ var _t := 0.0
 var _last_ch := -1.0
 var options_row: HBoxContainer
 var _painted: StyleBoxTexture
+var _tape: StyleBoxTexture
 var pens := {}
 
 
@@ -77,6 +78,17 @@ func setup(x: float, width: float, bottom: float, f_body: Font, f_hand: Font, bo
 	text_lbl.resized.connect(_fit)
 	hint = Label.new()
 	hint.text = hint_text + "  ♥"
+	var hp := "res://assets/ui/pen_heart.png"
+	if ResourceLoader.exists(hp):   # the painted pink-pen heart instead of the heart glyph
+		hint.text = hint_text + "      "
+		var hr := TextureRect.new()
+		hr.texture = load(hp)
+		hr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hr.size = Vector2(22, 22)
+		hr.position = Vector2(276, 3)
+		hr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint.add_child(hr)
 	hint.add_theme_font_override("font", f_hand)
 	hint.add_theme_font_size_override("font_size", 20)
 	hint.add_theme_color_override("font_color", Color(INK, 0.55))
@@ -94,7 +106,17 @@ func setup(x: float, width: float, bottom: float, f_body: Font, f_hand: Font, bo
 	tab_box.shadow_color = Color(0, 0, 0, 0.25)
 	tab_box.shadow_size = 5
 	tab_box.shadow_offset = Vector2(0, 3)
-	tab.add_theme_stylebox_override("panel", tab_box)
+	var tape := "res://assets/ui/name_tab.png"
+	if ResourceLoader.exists(tape):   # the art desk's washi tape, tinted to the speaker's colour
+		_tape = StyleBoxTexture.new()
+		_tape.texture = load(tape)
+		_tape.texture_margin_left = 12; _tape.texture_margin_right = 34
+		_tape.texture_margin_top = 12; _tape.texture_margin_bottom = 12
+		_tape.content_margin_left = 22; _tape.content_margin_right = 30
+		_tape.content_margin_top = 2; _tape.content_margin_bottom = 4
+		tab.add_theme_stylebox_override("panel", _tape)
+	else:
+		tab.add_theme_stylebox_override("panel", tab_box)
 	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tab.position = Vector2(24, -26)
 	add_child(tab)
@@ -177,6 +199,8 @@ func _name_changed() -> void:
 	tab_box.bg_color = Color(colors.get(n, default_color))
 	if high_contrast:
 		tab_box.bg_color = tab_box.bg_color.darkened(0.35)
+	if _tape:
+		_tape.modulate_color = tab_box.bg_color.lightened(0.08)
 	queue_redraw()
 	if not reduced:   # the tab hops a little when someone else speaks
 		tab.pivot_offset = Vector2(0, tab.size.y)
@@ -224,7 +248,7 @@ func _draw() -> void:
 	_draw_fold()
 
 
-func _draw_fold() -> void:   # the little fold under the name tab
-	if tab and tab.visible:
+func _draw_fold() -> void:   # the little fold under the name tab (the washi tape needs none)
+	if tab and tab.visible and _tape == null:
 		var tb := tab.position.y + tab.size.y
 		draw_colored_polygon(PackedVector2Array([Vector2(24, tb), Vector2(34, tb), Vector2(24, tb + 8)]), tab_box.bg_color.darkened(0.3))
