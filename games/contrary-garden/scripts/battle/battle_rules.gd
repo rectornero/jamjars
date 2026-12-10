@@ -176,6 +176,7 @@ const WEATHER := {
 	"fog": {"name": "Fog", "help": "Everyone waits 2 ticks before the first swing."},
 }
 var player_arch := ""
+var rival_arch := ""         # balance hook: overrides the rival's band when set
 var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
@@ -397,7 +398,7 @@ func epic_count(s: int) -> int:
 
 func arch_of(s: int) -> String:
 	if s == 1:
-		return str(RIVALS[rival].arch)
+		return rival_arch if rival_arch != "" else str(RIVALS[rival].arch)
 	return player_arch
 
 func _alone(s: int, p: Vector2i) -> bool:
@@ -848,7 +849,11 @@ func fight() -> void:
 				alive[u.side] += 1
 		if alive[0] == 0 or alive[1] == 0:
 			break
-		for u in us:
+		# fairness (balance thread): the sides take turns acting first in a tick
+		var order: Array = us.duplicate()
+		if t % 2 == 0:
+			order.reverse()
+		for u in order:
 			if u.hp <= 0:
 				continue
 			if not is_flower(u.sp) and u.hp < u.max_hp:
