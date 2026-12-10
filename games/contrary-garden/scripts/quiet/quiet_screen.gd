@@ -49,7 +49,7 @@ static func _pc(k: String, i := -1, a := 1.0) -> Color:
 	var v = P[k]
 	return Color(v[i] if i >= 0 else v, a)
 ## Nero 11:20 "the tileset is still bland": classic (code tiles), painted (art desk soil), garden (painted soil + dressing).
-static var TILESET := "classic"
+static var TILESET := "garden"   # Nero 12:12: C, a bit lighter
 const TILE_FILE := {"soil": "soil.png", "gravel": "scorched.png", "moss": "soil_moss.png", "fog": "frost.png", "stage": "path.png", "pond": "soil_wet.png"}
 const TILE_TINT := {"soil": Color(1, 1, 1), "gravel": Color(1, 0.86, 0.78), "moss": Color(0.9, 1, 0.9), "fog": Color(0.82, 0.86, 0.95), "stage": Color(0.82, 0.72, 1.0), "pond": Color(0.8, 0.85, 1.0)}
 
@@ -1354,7 +1354,7 @@ func _draw_plot() -> void:
 		if painted != null:
 			var ps := float(painted.get_width())
 			var o := Vector2((q.x * 37 + q.y * 61) % 3, (q.x * 13 + q.y * 29) % 3) * ps / 6.0
-			draw_texture_rect_region(painted, r, Rect2(o, Vector2(ps, ps) * 0.5), TILE_TINT[t])
+			draw_texture_rect_region(painted, r, Rect2(o, Vector2(ps, ps) * 0.5), TILE_TINT[t] * Color(1.4, 1.36, 1.32))
 		elif tex != null:
 			draw_texture_rect(tex, r, false, TILE_TINT[t])
 		else:
