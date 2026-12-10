@@ -15,8 +15,8 @@ const EMBER := Color("#ff9a3c")
 const LILAC := Color("#c9a6dc")
 const MINT := Color("#bfe3c8")
 const BONE := Color("#efe3d3")
-const HIT_X := 300.0
-const LANE_Y := 600.0
+var HIT_X := 300.0
+var LANE_Y := 600.0
 const SPEED := 340.0          # lane pixels per second
 const JUDGES := ["vorga", "hush", "seldom"]
 
@@ -53,6 +53,36 @@ var auto := false             # Ghost Year: play every verse on Assist, no click
 var juice = StageFx.new()
 var call_k := -1              # the last note of the call that already sent its sound wave
 var verdict_lit := false      # the verdict show has started
+# Portrait on phones (Nero 8 Dec): the rival sings at the top, you at the bottom, the lane under you.
+var P := false
+var ME := Vector2(330, 520)
+var THEM := Vector2(950, 520)
+var CX := 640.0
+func _lay() -> void:
+	P = size.y > size.x
+	CX = size.x / 2.0
+	if P:
+		ME = Vector2(220, 960)
+		THEM = Vector2(500, 560)
+		LANE_Y = minf(size.y - 190.0, 1090.0)
+		HIT_X = 110.0
+		btn_row.position = Vector2(12, 100)
+		btn_row.scale = Vector2(0.84, 0.84)
+	else:
+		ME = Vector2(330, 520)
+		THEM = Vector2(950, 520)
+		LANE_Y = 600.0
+		HIT_X = 300.0
+		btn_row.position = Vector2(470, 26)
+		btn_row.scale = Vector2.ONE
+
+func _mouth(mine: bool) -> Vector2:
+	return (ME + Vector2(62, -132)) if mine else (THEM + Vector2(-62, -132))
+
+## Centred text that wraps inside w.
+func _textw(pos: Vector2, s: String, font: Font, fs: int, col: Color, w: float) -> void:
+	draw_multiline_string(font, Vector2(pos.x - w / 2.0, pos.y), s, HORIZONTAL_ALIGNMENT_CENTER, w, fs, -1, col)
+
 var pit_skip := PackedFloat32Array()   # x centres the pit crowd leaves clear (the bowing singers)
 var shake_off := Vector2.ZERO  # this frame's shake offset, so the fx can hand the transform back
 
@@ -179,16 +209,16 @@ func _enter(s: String) -> void:
 			last = sh.resolve(verse, gr)
 			if not last.get("forfeit", false):
 				juice.calm = m.reduce_motion
-				juice.grade_burst(gr, Vector2(250, 300), Vector2(1030, 300))
+				juice.grade_burst(gr, Vector2(150, 640) if P else Vector2(250, 300), Vector2(570, 640) if P else Vector2(1030, 300))
 			if last.win:
 				_sfx("crowd")
 				_kick(12 if last.super_heavy else 6)
-				_burst(Vector2(330, 420), 30, EMBER)
+				_burst(ME + Vector2(0, -100), 30, EMBER)
 				if last.super_heavy:
 					_flash(0.5)
 			else:
 				_sfx("crack")
-				_burst(Vector2(330, 420), 14, Color(LILAC, 0.8), true)
+				_burst(ME + Vector2(0, -100), 14, Color(LILAC, 0.8), true)
 		"verdict":
 			player.stop()
 			var v: String = sh.verdict()
@@ -196,7 +226,7 @@ func _enter(s: String) -> void:
 			_sfx("frost" if v == "GREENHORN" else "riff")
 			if v == "MASTER CARETAKER":
 				_flash(0.6)
-				_burst(Vector2(640, 330), 60, EMBER)
+				_burst(Vector2(CX, 330), 60, EMBER)
 
 func _next_after_result() -> void:
 	verse += 1
@@ -272,7 +302,7 @@ func _press(down: bool) -> void:
 		down_at = t
 		_hit_sound(ShowT.song_type(sh.mine[verse]))
 		_word_pop()
-		juice.press_pop(_press_quality(t), Vector2(392, 388), Vector2(HIT_X, LANE_Y), _tint(sh.mine[verse]))
+		juice.press_pop(_press_quality(t), _mouth(true), Vector2(HIT_X, LANE_Y), _tint(sh.mine[verse]))
 		bang = 1.0
 	elif not down and down_at >= 0.0:
 		presses.append([down_at, t])
@@ -285,7 +315,7 @@ func _word_pop() -> void:
 	var k := presses.size() + auto_next
 	words.append([w[k % w.size()], 0.0, 0])
 	_burst(Vector2(330, 400), 8, D.SPECIES[c.species].petal)
-	juice.shout_wave(Vector2(392, 388), 0.0, _tint(c), sh.volume(c))
+	juice.shout_wave(_mouth(true), (THEM - ME).angle() if P else 0.0, _tint(c), sh.volume(c))
 
 ## Looks only: a type's colour, lifted where it would sink into the dusk.
 func _tint(c: Dictionary) -> Color:
@@ -344,18 +374,31 @@ func _lineup_click(pos: Vector2) -> void:
 	queue_redraw()
 
 func _slot_x(i: int) -> float:
+	if P:
+		return 540.0
 	var k: int = sh.slots()
 	return 640.0 + (i - (k - 1) / 2.0) * 330.0
 
+## Top of a line-up card: theirs and yours side by side in rows on a phone, in columns on PC.
+func _slot_y(i: int, mine: bool) -> float:
+	if P:
+		return 272.0 + i * 196.0
+	return 420.0 if mine else 214.0
+
+func _bench_y() -> float:
+	return (272.0 + sh.slots() * 196.0 + 20.0) if P else 612.0
+
 func _slot_at(p: Vector2) -> int:
+	_lay()
 	for i in sh.slots():
-		if Rect2(Vector2(_slot_x(i) - 140, 420), Vector2(280, 170)).has_point(p):
+		if Rect2(Vector2(_slot_x(i) - 140, _slot_y(i, true)), Vector2(280, 170)).has_point(p):
 			return i
 	return -1
 
 func _bench_at(p: Vector2) -> int:
+	_lay()
 	for i in sh.bench.size():
-		if Rect2(Vector2(210 + i * 96 - 40, 612), Vector2(80, 96)).has_point(p):
+		if Rect2(Vector2(210 + i * 96 - 40, _bench_y()), Vector2(80, 96)).has_point(p):
 			return i
 	return -1
 
@@ -423,7 +466,7 @@ func _process(dt: float) -> void:
 				if auto_next < notes.size() and now() >= notes[auto_next][0]:
 					_hit_sound(ty)
 					_word_pop()
-					juice.press_pop(1, Vector2(392, 388), Vector2(HIT_X, LANE_Y), _tint(sh.mine[verse]))
+					juice.press_pop(1, _mouth(true), Vector2(HIT_X, LANE_Y), _tint(sh.mine[verse]))
 					auto_next += 1
 					bang = 1.0
 			if now() > ShowT.phrase_len(ty) + 0.35:
@@ -454,7 +497,7 @@ func _juice_frame(dt: float) -> void:
 				k = i
 		if k > call_k:
 			call_k = k
-			juice.shout_wave(Vector2(888, 388), PI, _tint(c), sh.volume(c))
+			juice.shout_wave(_mouth(false), (ME - THEM).angle() if P else PI, _tint(c), sh.volume(c))
 	elif state == "response":
 		juice.foc_x = 330.0
 	elif state == "verdict" and not verdict_lit:
@@ -462,7 +505,7 @@ func _juice_frame(dt: float) -> void:
 		pit_skip.clear()
 		for i in sh.slots():
 			if not sh.mine[i].is_empty():
-				pit_skip.append(250.0 + i * 390.0)
+				pit_skip.append((140.0 + i * 220.0) if P else (250.0 + i * 390.0))
 		var v: String = sh.verdict()
 		juice.verdict_start(2 if v == "MASTER CARETAKER" else (1 if v == "CARETAKER" else 0))
 	juice.update(dt)
@@ -490,6 +533,7 @@ func _burst(at: Vector2, n: int, col: Color, smoke := false) -> void:
 # ------------------------------------------------------------------ drawing
 
 func _draw() -> void:
+	_lay()
 	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0 else Vector2.ZERO
 	draw_set_transform(off)
 	shake_off = off
@@ -503,7 +547,7 @@ func _draw() -> void:
 			_draw_verse()
 	if state in ["intro", "call", "response", "result", "verdict"]:
 		# the front row along the bottom edge; everything it could reach is below the lane and the text
-		juice.draw_pit(self, m.t_total, bang, Vector2.ZERO, pit_skip)
+		juice.draw_pit(self, m.t_total, bang, Vector2(0, size.y - 720.0) if P else Vector2.ZERO, pit_skip)
 	for p in fx:
 		draw_circle(p.pos, p.size, Color(p.col, clampf(p.life * 1.5, 0, 1)))
 	draw_set_transform(Vector2.ZERO)
@@ -531,6 +575,10 @@ func _draw_stage() -> void:
 	# painted ground under the singers (v0.8)
 	var soil = m._tile("soil") if m.spr.get("tiles", {}).has("tiles") else null
 	if soil != null:
+		if P:
+			for j in int((size.y - 766.0) / 82.0) + 1:
+				for i in 9:
+					draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 766 + j * 82, 82, 82), false, Color(0.3, 0.26, 0.36))
 		for i in 16:
 			draw_texture_rect(soil, Rect2(i * 82, 520, 82, 82), false, Color(0.62, 0.52, 0.66))
 			draw_texture_rect(m._tile("soil_deep"), Rect2(i * 82, 602, 82, 82), false, Color(0.45, 0.38, 0.5))
@@ -566,12 +614,12 @@ func _draw_stage() -> void:
 		draw_polyline(PackedVector2Array([Vector2(px, 222), Vector2(px + 17 + sw, 254), Vector2(px + 34, 222)]), INK, 2.0)
 		draw_circle(Vector2(px + 17 + sw * 0.5, 232), 3, INK)
 	# header
-	_text(Vector2(28, 62), "THE SHOUT-OFF", m.metal, 52, Color("#f1d6ff"))
+	_text(Vector2(20 if P else 28, 54 if P else 62), "THE SHOUT-OFF", m.metal, 44 if P else 52, Color("#f1d6ff"))
 	var rv: Dictionary = ShowT.RIVALS[sh.rival_id]
-	_text(Vector2(34, 96), "vs %s · judged by the Gods of Death" % rv.name, m.rocker, 20, EMBER)
+	_text(Vector2(24 if P else 34, 86 if P else 96), "vs %s · judged by the Gods of Death" % rv.name, m.rocker, 16 if P else 20, EMBER)
 	if state != "lineup" and state != "calibrate" and sh.slots() > 0:
 		var tally := "Verses %d - %d" % [sh.wins(), sh.losses()]
-		_text(Vector2(1250 - m.metal.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x, 62), tally, m.metal, 40, BONE)
+		_text(Vector2(size.x - 30 - m.metal.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x, 62 if not P else 140), tally, m.metal, 40, BONE)
 
 func _plant(at: Vector2, c: Dictionary, sc: float, flip := false, rage := 0.0) -> void:
 	if c.is_empty():
@@ -621,30 +669,38 @@ func _card(x: float, y: float, c: Dictionary, rival: bool, hl: bool) -> void:
 func _draw_lineup() -> void:
 	if sh.slots() == 0:
 		return
-	_text(Vector2(640, 140), ShowT.stage_line(sh.rival_id, sh.g.seed_code), m.body, 15, Color(BONE, 0.95), true)
+	if P:
+		_textw(Vector2(CX, 172), ShowT.stage_line(sh.rival_id, sh.g.seed_code), m.body, 15, Color(BONE, 0.95), size.x - 40)
+	else:
+		_text(Vector2(640, 140), ShowT.stage_line(sh.rival_id, sh.g.seed_code), m.body, 15, Color(BONE, 0.95), true)
 	for i in sh.slots():
 		var x: float = _slot_x(i)
-		_card(x, 214, sh.theirs[i], true, false)
-		_card(x, 420, sh.mine[i], false, sel == i or hover_slot == i)
+		_card(180.0 if P else x, _slot_y(i, false), sh.theirs[i], true, false)
+		_card(x, _slot_y(i, true), sh.mine[i], false, sel == i or hover_slot == i)
 		# the pairing's preview: everything but your timing
 		var pv: Dictionary = sh.preview(sh.mine[i], sh.theirs[i])
 		var good: bool = pv.me > pv.them or (pv.me == pv.them and not sh.mine[i].is_empty() and sh.mine[i].scars > sh.theirs[i].scars)
 		var close: bool = absi(pv.me - pv.them) <= 1
 		var col := MINT if good else (EMBER if close else BLOOD)
 		var s := "VERSE %d   %d vs %d" % [i + 1, pv.me, pv.them]
-		_text(Vector2(x, 410), s, m.metal, 20, col, true)
+		var ly: float = _slot_y(i, true) - 10.0
+		_text(Vector2(CX if P else x, ly), s, m.metal, 20, col, true)
 		if pv.edge != 0:
-			_text(Vector2(x + 100, 410), "%+d type" % pv.edge, m.body, 12, col)
+			_text(Vector2((CX if P else x) + 100, ly), "%+d type" % pv.edge, m.body, 12, col)
 	if sh.bench.size() > 0:
-		_text(Vector2(30, 640), "Bench", m.metal, 20, Color(BONE, 0.7))
+		var by := _bench_y()
+		_text(Vector2(30, by + 28), "Bench", m.metal, 20, Color(BONE, 0.7))
 		for i in sh.bench.size():
 			var bx: float = 210.0 + i * 96.0
 			if i == sel_bench or i == hover_bench:
-				draw_rect(Rect2(Vector2(bx - 40, 612), Vector2(80, 96)), Color(BLOOD, 0.3))
-			_plant(Vector2(bx, 700), sh.bench[i], 0.55)
-			_text(Vector2(bx, 624), str(sh.volume(sh.bench[i])), m.metal, 16, EMBER, true)
-	var tip := "Click two of your plants to swap them, or a bench plant then a slot. Timing adds -1 to +2 to your side."
-	_text(Vector2(640, 714), tip, m.body, 12, Color(BONE, 0.6), true)
+				draw_rect(Rect2(Vector2(bx - 40, by), Vector2(80, 96)), Color(BLOOD, 0.3))
+			_plant(Vector2(bx, by + 88), sh.bench[i], 0.55)
+			_text(Vector2(bx, by + 12), str(sh.volume(sh.bench[i])), m.metal, 16, EMBER, true)
+	var tip := "%s two of your plants to swap them, or a bench plant then a slot. Timing adds -1 to +2 to your side." % ("Tap" if P else "Click")
+	if P:
+		_textw(Vector2(CX, _bench_y() + 130), tip, m.body, 14, Color(BONE, 0.7), size.x - 40)
+	else:
+		_text(Vector2(640, 714), tip, m.body, 12, Color(BONE, 0.6), true)
 
 func _draw_verse() -> void:
 	var a: Dictionary = sh.mine[verse]
@@ -653,21 +709,23 @@ func _draw_verse() -> void:
 	var singing_them := state == "call"
 	var lunge_me := 20.0 * bang if singing_me else 0.0
 	var lunge_them := 20.0 * bang if singing_them else 0.0
-	_plant(Vector2(330 + lunge_me, 520), a, 2.1, false, 1.0 if singing_me else 0.3)
-	_plant(Vector2(950 - lunge_them, 520), b, 2.1, true, 1.0 if singing_them else 0.3)
+	_plant(ME + Vector2(lunge_me, 0), a, 2.1, false, 1.0 if singing_me else 0.3)
+	_plant(THEM - Vector2(lunge_them, 0), b, 2.1, true, 1.0 if singing_them else 0.3)
 	juice.draw(self, 0)   # sound waves and particles: under the name plates, the lane, the words and the result card
 	# Gods' Favourite (Wardrobe legend skin): the crowd chants its name while it sings. Looks only.
 	if singing_me and m.skin_for(a) == "skin_halo":
 		var w0 := GardenT.form_name(a).get_slice(" ", 0).to_upper()
 		var chant := "%s! %s! %s!" % [w0, w0, w0]
 		var wob := 0.0 if m.reduce_motion else sin(m.t_total * 8.0) * 3.0
-		_text(Vector2(640, 138 + wob), chant, m.metal, 30, Color("#efe3d3", 0.9), true)
-	for side in [[330.0, a], [950.0, b]]:
+		_text(Vector2(CX, (138 if not P else 230) + wob), chant, m.metal, 30, Color("#efe3d3", 0.9), true)
+	for side in [[ME, a], [THEM, b]]:
 		var nm := GardenT.form_name(side[1])
 		var nw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_rect(Rect2(side[0] - nw / 2 - 40, 266, nw + 56, 30), Color(INK, 0.78))
-		_sigil(Vector2(side[0] - nw / 2 - 20, 281), side[1])
-		_text(Vector2(side[0] + 8, 289), nm, m.rocker, 20, BONE, true)
+		var px: float = clampf(side[0].x, nw / 2 + 44, size.x - nw / 2 - 20)
+		var py: float = (side[0].y + 16) if P else 266.0
+		draw_rect(Rect2(px - nw / 2 - 40, py, nw + 56, 30), Color(INK, 0.78))
+		_sigil(Vector2(px - nw / 2 - 20, py + 15), side[1])
+		_text(Vector2(px + 8, py + 23), nm, m.rocker, 20, BONE, true)
 	# the lane
 	var ty_me := ShowT.song_type(a)
 	var ty_them := ShowT.song_type(b)
@@ -676,7 +734,8 @@ func _draw_verse() -> void:
 		var t: float = now() if state != "intro" else -1.5
 		var win: float = ShowT.window(a) if state == "response" else 0.1
 		var tc: Color = D.TYPES[ty].tint
-		draw_rect(Rect2(40, LANE_Y - 26, 1200, 52), Color(0, 0, 0, 0.45))
+		var lane_end: float = size.x - 40.0
+		draw_rect(Rect2(40 if not P else 16, LANE_Y - 26, lane_end - (40 if not P else 16), 52), Color(0, 0, 0, 0.45))
 		draw_rect(Rect2(HIT_X - win * SPEED, LANE_Y - 26, win * 2 * SPEED, 52), Color(MINT, 0.18))
 		draw_line(Vector2(HIT_X, LANE_Y - 30), Vector2(HIT_X, LANE_Y + 30), BONE, 3.0)
 		var notes := ShowT.note_times(ty)
@@ -684,7 +743,7 @@ func _draw_verse() -> void:
 			var n: Array = notes[i]
 			var x0: float = HIT_X + (n[0] - t) * SPEED
 			var x1: float = HIT_X + (n[1] - t) * SPEED
-			if x1 < 20 or x0 > 1260:
+			if x1 < 20 or x0 > size.x - 20:
 				continue
 			if n[1] > n[0]:
 				draw_rect(Rect2(x0, LANE_Y - 9, x1 - x0, 18), Color(tc, 0.75))
@@ -693,11 +752,15 @@ func _draw_verse() -> void:
 		# count-in beats
 		for k in ShowT.SONGS[ty].count:
 			var x: float = HIT_X + (k * ShowT.beat_len(ty) - t) * SPEED
-			if x > 20 and x < 1260:
+			if x > 20 and x < size.x - 20:
 				draw_line(Vector2(x, LANE_Y - 16), Vector2(x, LANE_Y + 16), Color(BONE, 0.4), 2.0)
-		var who := "%s's plant calls" % ShowT.RIVALS[sh.rival_id].name.split(" ")[0] if state != "response" else ("Your plant answers%s" % (" on its own (Let them sing)" if sh.assist else ": Space or click on each note, hold the long ones"))
-		_text(Vector2(40, LANE_Y - 36), who, m.body, 14, BONE)
-		_text(Vector2(1240 - 260, LANE_Y - 36), "%s · %s" % [D.TYPES[ty].name, ShowT.SONGS[ty].style], m.body, 14, tc)
+		var who := "%s's plant calls" % ShowT.RIVALS[sh.rival_id].name.split(" ")[0] if state != "response" else ("Your plant answers%s" % (" on its own (Let them sing)" if sh.assist else (": tap anywhere on each note, hold the long ones" if P else ": Space or click on each note, hold the long ones")))
+		if P:
+			_text(Vector2(16, LANE_Y + 52), who, m.body, 14, BONE, false, size.x - 32)
+			_text(Vector2(16, LANE_Y - 36), "%s · %s" % [D.TYPES[ty].name, ShowT.SONGS[ty].style], m.body, 14, tc)
+		else:
+			_text(Vector2(40, LANE_Y - 36), who, m.body, 14, BONE)
+			_text(Vector2(1240 - 260, LANE_Y - 36), "%s · %s" % [D.TYPES[ty].name, ShowT.SONGS[ty].style], m.body, 14, tc)
 		if state == "response" and not sh.assist:
 			for pr in presses:
 				var px: float = HIT_X + (pr[0] - t) * SPEED
@@ -705,7 +768,8 @@ func _draw_verse() -> void:
 					draw_line(Vector2(px, LANE_Y + 20), Vector2(px, LANE_Y + 34), EMBER, 3.0)
 		juice.draw(self, 1)   # press rings, sized to stay inside the lane strip
 	# shouted words over the singer
-	var sx := 540.0 if state == "response" else 740.0   # words fly toward the rival, clear of faces and names
+	var sx := (540.0 if state == "response" else 740.0) if not P else CX
+	var wy := 420.0 if not P else 700.0   # words fly toward the rival, clear of faces and names
 	if state == "call":
 		var line := ShowT.shout(ty_them, sh.g.seed_code + verse * 5 + 1)
 		var w: PackedStringArray = line.replace("...", " ").split(" ", false)
@@ -716,40 +780,46 @@ func _draw_verse() -> void:
 				k = i
 		if k >= 0:
 			var age: float = now() - notes2[k][0]
-			_text(Vector2(sx, 420 - age * 40), w[k % w.size()], m.metal, int(46 + (1.0 - minf(age, 1.0)) * 14), Color(EMBER, clampf(1.2 - age, 0, 1)), true)
+			_text(Vector2(sx, wy - age * 40), w[k % w.size()], m.metal, int(46 + (1.0 - minf(age, 1.0)) * 14), Color(EMBER, clampf(1.2 - age, 0, 1)), true)
 	for wd in words:
-		_text(Vector2(sx, 420 - wd[1] * 40), wd[0], m.metal, int(46 + (1.0 - minf(wd[1], 1.0)) * 14), Color(EMBER, clampf(1.2 - wd[1], 0, 1)), true)
+		_text(Vector2(sx, wy - wd[1] * 40), wd[0], m.metal, int(46 + (1.0 - minf(wd[1], 1.0)) * 14), Color(EMBER, clampf(1.2 - wd[1], 0, 1)), true)
 	if state == "intro":
-		_text(Vector2(640, 360), "VERSE %d" % (verse + 1), m.metal, 64, BONE, true)
-		_text(Vector2(640, 400), "Watch the call. Then answer it in your own type's song.", m.body, 16, Color(BONE, 0.8), true)
+		var iy := 360.0 if not P else 660.0
+		if P:
+			draw_rect(Rect2(0, iy - 70, size.x, 170), Color(0.06, 0.03, 0.08, 0.7))
+		_text(Vector2(CX, iy), "VERSE %d" % (verse + 1), m.metal, 64, BONE, true)
+		_textw(Vector2(CX, iy + 40), "Watch the call. Then answer it in your own type's song.", m.body, 16, Color(BONE, 0.8), size.x - 40)
 		if verse > 0:
 			var tl := ShowT.stage_line(sh.rival_id + "_taunt", sh.g.seed_code + verse)
-			_text(Vector2(640, 436), "%s: %s" % [ShowT.RIVALS[sh.rival_id].name.split(" ")[0], tl], m.rocker, 17, EMBER, true)
+			_textw(Vector2(CX, iy + 80), "%s: %s" % [ShowT.RIVALS[sh.rival_id].name.split(" ")[0], tl], m.rocker, 17, EMBER, size.x - 40)
 	if state == "result":
 		_draw_result(a, b)
 
 func _draw_result(a: Dictionary, b: Dictionary) -> void:
-	draw_rect(Rect2(250, 300, 780, 330), Color(0.06, 0.03, 0.08, 0.88))
-	draw_rect(Rect2(250, 300, 780, 330), Color(LILAC, 0.6), false, 2.0)
+	var rr := Rect2(250, 300, 780, 330) if not P else Rect2(16, 380, size.x - 32, 470)
+	draw_rect(rr, Color(0.06, 0.03, 0.08, 0.88))
+	draw_rect(rr, Color(LILAC, 0.6), false, 2.0)
+	var oy := 0.0 if not P else 80.0
+	var tw := rr.size.x - 40.0
 	var gname: String = ShowT.GRADES[last.grade]
 	var head := "YOUR VERSE" if last.win else "HOARSE"
-	_text(Vector2(640, 360), head, m.metal, 56, MINT if last.win else BLOOD, true)
+	_text(Vector2(CX, 360 + oy), head, m.metal, 56, MINT if last.win else BLOOD, true)
 	if last.super_heavy:
-		_text(Vector2(640, 400), "SUPER HEAVY", m.metal, 34, EMBER, true)
+		_text(Vector2(CX, 400 + oy), "SUPER HEAVY", m.metal, 34, EMBER, true)
 	var me_parts := "power %d + rarity %d%s + timing %+d (%s%s)" % [sh.g.power(a) - a.get("fury", 0), ShowT.rarity(a), (" %+d type" % last.edge) if last.edge != 0 else "", last.grade, gname, ", Let them sing" if sh.assist else ""]
-	_text(Vector2(640, 440), "You  %d   vs   %d  them" % [last.me, last.them], m.metal, 30, BONE, true)
-	_text(Vector2(640, 464), me_parts, m.body, 13, Color(BONE, 0.8), true)
+	_text(Vector2(CX, 440 + oy), "You  %d   vs   %d  them" % [last.me, last.them], m.metal, 30, BONE, true)
+	_textw(Vector2(CX, 464 + oy), me_parts, m.body, 13, Color(BONE, 0.8), tw)
 	if not sh.assist and graded.has("notes") and graded.notes > 0:
-		_text(Vector2(640, 484), "%d of %d notes hit, %d perfect%s" % [graded.hits, graded.notes, graded.perfect, (", %d stray" % graded.stray) if graded.stray > 0 else ""], m.body, 13, Color(BONE, 0.7), true)
+		_text(Vector2(CX, 484 + oy * 1.3), "%d of %d notes hit, %d perfect%s" % [graded.hits, graded.notes, graded.perfect, (", %d stray" % graded.stray) if graded.stray > 0 else ""], m.body, 13, Color(BONE, 0.7), true)
 	var key := "super_heavy" if last.super_heavy else ("hoarse" if not last.win else "verse_won")
 	if last.get("forfeit", false):
 		key = "forfeit"
 	if key != "":
-		_text(Vector2(640, 512), ShowT.stage_line(key, sh.g.seed_code + verse), m.body, 13, Color(BONE, 0.85), true)
+		_textw(Vector2(CX, 512 + oy * 1.5), ShowT.stage_line(key, sh.g.seed_code + verse), m.body, 13, Color(BONE, 0.85), tw)
 	var jid: String = JUDGES[verse % 3]
 	var jn: String = L.SPEAKERS[jid].name
-	_text(Vector2(640, 556), "%s: \"%s\"" % [jn, ShowT.judge_line(jid, last.margin, sh.g.seed_code / 3 + verse)], m.rocker, 17, LILAC, true)
-	_text(Vector2(640, 610), "Click or Space to go on", m.body, 12, Color(BONE, 0.5), true)
+	_textw(Vector2(CX, 556 + oy * 2.0), "%s: \"%s\"" % [jn, ShowT.judge_line(jid, last.margin, sh.g.seed_code / 3 + verse)], m.rocker, 17, LILAC, tw)
+	_text(Vector2(CX, rr.end.y - 16), ("Tap" if P else "Click or Space") + " to go on", m.body, 12, Color(BONE, 0.5), true)
 
 func _draw_verdict() -> void:
 	var v: String = sh.verdict()
@@ -757,21 +827,21 @@ func _draw_verdict() -> void:
 	juice.draw(self, 0)   # the verdict show sits under every line of text
 	draw_set_transform(shake_off)
 	if sh.slots() == 0:
-		_text(Vector2(640, 300), "You brought nothing. Respect.", m.rocker, 30, BONE, true)
+		_text(Vector2(CX, 300), "You brought nothing. Respect.", m.rocker, 30, BONE, true)
 	else:
-		_text(Vector2(640, 290), "Shout-Off %s %d - %d" % ["won" if sh.won() else "lost", sh.wins(), sh.losses()], m.rocker, 30, BONE, true)
+		_text(Vector2(CX, 290), "Shout-Off %s %d - %d" % ["won" if sh.won() else "lost", sh.wins(), sh.losses()], m.rocker, 30, BONE, true)
 	# v0.8: your singers take a bow on the stage floor, and a win rains pastel petals
 	for i in sh.slots():
 		var c: Dictionary = sh.mine[i]
 		if not c.is_empty():
 			var won_v: bool = i < sh.verses.size() and sh.verses[i].get("win", false)
-			_plant(Vector2(250 + i * 390, 690), c, 1.25, false, 1.0 if won_v else 0.0)
+			_plant(Vector2(140 + i * 220, size.y - 30) if P else Vector2(250 + i * 390, 690), c, 1.25, false, 1.0 if won_v else 0.0)
 	if sh.won():
 		var cols := [MINT, LILAC, Color("#ffb38a"), Color("#f1d6ff")]
 		for i in 46:
 			var t: float = 0.0 if m.reduce_motion else m.t_total
-			var x := fmod(i * 97.3 + t * (14.0 + (i % 3) * 9.0), 1280.0)
-			var y := fmod(i * 53.1 + t * (55.0 + (i % 5) * 14.0), 720.0)
+			var x := fmod(i * 97.3 + t * (14.0 + (i % 3) * 9.0), size.x)
+			var y := fmod(i * 53.1 + t * (55.0 + (i % 5) * 14.0), size.y)
 			var rot := t * (1.0 + i % 4) + i
 			var q := Vector2.from_angle(rot) * 6.0
 			var q2 := q.orthogonal() * 0.5
@@ -780,19 +850,19 @@ func _draw_verdict() -> void:
 	if v == "MASTER CARETAKER":
 		for i in 18:
 			var ang: float = float(i) / 18 * TAU + m.t_total
-			var p: Vector2 = Vector2(640, 380) + Vector2.from_angle(ang) * Vector2(420, 90)
+			var p: Vector2 = Vector2(CX, 380) + Vector2.from_angle(ang) * (Vector2(300, 90) if P else Vector2(420, 90))
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 0), p + Vector2(0, -30), p + Vector2(7, 0)]), Color(EMBER, 0.8))
-	_text(Vector2(640, 410), v, m.metal, fs, col, true)
+	_text(Vector2(CX, 410), v, m.metal, fs if not P else int(fs * 0.62), col, true)
 	var key: String = {"MASTER CARETAKER": "verdict_master", "CARETAKER": "verdict_caretaker", "GREENHORN": "verdict_greenhorn"}[v]
-	_text(Vector2(640, 470), ShowT.stage_line(key, sh.g.seed_code), m.body, 15, Color(BONE, 0.9), true)
-	_text(Vector2(640, 500), "Commission %s · Shout-Off %s" % ["met" if sh.g.won else "failed", "won" if sh.won() else "lost"], m.body, 14, Color(BONE, 0.7), true)
-	_text(Vector2(640, 560), "Click or Space for the year's end", m.body, 12, Color(BONE, 0.5), true)
+	_textw(Vector2(CX, 470), ShowT.stage_line(key, sh.g.seed_code), m.body, 15, Color(BONE, 0.9), size.x - 60)
+	_text(Vector2(CX, 530 if P else 500), "Commission %s · Shout-Off %s" % ["met" if sh.g.won else "failed", "won" if sh.won() else "lost"], m.body, 14, Color(BONE, 0.7), true)
+	_text(Vector2(CX, 580), ("Tap" if P else "Click or Space") + " for the year's end", m.body, 12, Color(BONE, 0.5), true)
 
 func _draw_calibrate() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.03, 0.08, 0.85))
-	_text(Vector2(640, 300), "Tap Space on every beat you hear", m.metal, 40, BONE, true)
-	_text(Vector2(640, 340), "Two clicks, then four slow drums. Taps heard: %d" % calib.size(), m.body, 16, Color(BONE, 0.8), true)
+	_text(Vector2(CX, 300), "Tap on every beat you hear" if P else "Tap Space on every beat you hear", m.metal, 34 if P else 40, BONE, true)
+	_text(Vector2(CX, 340), "Two clicks, then four slow drums. Taps heard: %d" % calib.size(), m.body, 16, Color(BONE, 0.8), true)
 	var b := ShowT.beat_len("doom")
 	var k := int(now() / b)
 	for i in 6:
-		draw_circle(Vector2(490 + i * 60, 400), 16, EMBER if i == k else Color(BONE, 0.3))
+		draw_circle(Vector2(CX - 150 + i * 60, 400), 16, EMBER if i == k else Color(BONE, 0.3))

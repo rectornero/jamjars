@@ -9,6 +9,7 @@ const L := preload("res://scripts/lines.gd")
 const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
+const FeatT := preload("res://scripts/featured.gd")  # v0.14.4 weekly featured banners
 const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe (cosmetic plant skins)
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
@@ -30,8 +31,8 @@ const C_MINT := Color("#bfe3c8")
 const C_LILAC := Color("#c9a6dc")   # Thorn Lilac, Pastel Metal sheet addition
 const C_SPECTRE := Color("#e6dcff")
 
-const CELL := 82.0
-const PLOT := Vector2(30, 128)   # UI overhaul layout (mockup ui-v1-1)
+var CELL := 82.0
+var PLOT := Vector2(30, 128)   # UI overhaul layout (mockup ui-v1-1); portrait moves it (_layout_play)
 
 var g: Garden
 var metal: Font
@@ -61,7 +62,7 @@ var merch_root: Control       # the Merch Stand panel while it is open
 var gallery_root: Control     # v0.9.2: the year's gallery, before the end card
 var dig_mode := false         # v0.9.2: D: dig or fill furrows (free, not a gesture, not a touch)
 var risk := {}                # v0.9.2: p -> {wilt, dies} for tonight, refreshed with the panel
-const CISTERN_RECT := Rect2(212, 5, 128, 46)
+var CISTERN_RECT := Rect2(212, 5, 128, 46)
 var skin_preview := ""        # a skin being tried on in the Wardrobe (owned or not)
 var ghost_t := 0.0
 var bot
@@ -185,6 +186,7 @@ func _setup_gacha() -> void:
 	gacha.wallet = load("res://addons/jj_kit/jj_lumens_stub.gd").open("contrary-garden")
 	gacha.add_banner(MerchT.BANNER.duplicate(true))
 	gacha.add_banner(WardT.BANNER.duplicate(true))
+	sync_featured()
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
 	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
@@ -209,15 +211,37 @@ func _show_merch() -> void:
 			"legend": "I didn't hoard it. It hoarded me."},
 		"sounds": {"common": snd.call("hit_pit"), "rare": snd.call("chord"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("slam")},
 	})
+	th["ceremony"] = load("res://scripts/merch_rip.gd")
+	th["screen"] = load("res://scripts/merch_poster.gd")   # v0.14.6: the stand as a gig poster (Nero 10:34)   # v0.14.3: the Seed Packet Rip (Nero 9 Dec 09:53)
 	var st = load("res://addons/jj_kit/jj_settings.gd").new()
 	st.set_value("reduce_motion", reduce_motion)
 	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
 	p.setup(gacha, st, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"}, th)
+	p.portrait = portrait_ok   # v0.10.5: the stand turns upright on phones
 	add_child(p)
 	merch_root = p
 	p.closed.connect(func():
 		p.queue_free()
 		merch_root = null)
+
+## v0.14.4: featured banners (scripts/featured.gd). Every banner's items are registered so owned
+## ones always resolve; the stand lists only banners whose week has started (all when time is
+## unchained), newest featured first. Ended ones stay open for good (the Pick a Plant shelf).
+func sync_featured() -> void:
+	if gacha == null:
+		return
+	var unchained: bool = save.get("unchain_time", false)
+	var shown: Array = []
+	for b in FeatT.banners(Time.get_unix_time_from_system(), true):
+		gacha.add_banner(b)   # registers items; no spotlight yet
+	for b in FeatT.banners(Time.get_unix_time_from_system(), unchained):
+		gacha.add_banner(b)
+		shown.append(b.id)
+	var order: Array = shown.duplicate()
+	for id in gacha.banner_order:
+		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
+			order.append(id)
+	gacha.banner_order = order
 
 ## Owned pennants (or all, with the greenhouse open), for the Shout-Off fence.
 func pennants() -> Array:
@@ -241,11 +265,8 @@ func _load_audio() -> void:
 			p.volume_db = -6.0 if n != "ambient" else -14.0
 			add_child(p)
 			audio[n] = p
-	if audio.has("ambient"):
-		var s: AudioStreamWAV = audio.ambient.stream
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_end = s.data.size() / 2
-		audio.ambient.play()
+	# 10 Dec (Nero 11:07: "a sound that gets repeated ad nauseam ... like a bell, one note, it loops
+	# automatically"): the 8 s ambient drone looped forever on every screen. It no longer plays.
 
 func _sfx(n: String) -> void:
 	if audio.has(n) and is_instance_valid(audio[n]):
@@ -299,8 +320,8 @@ func _rich(parent: Node, size: int) -> RichTextLabel:
 # gesture plates, today's pips, Abstain and Bring the Night along the bottom.
 
 const TOPBAR_H := 56.0
-const GBAR_Y := 632.0
-const RCOL := Vector2(598, 64)
+var GBAR_Y := 632.0
+var RCOL := Vector2(598, 64)
 const RCOL_W := 664.0
 const SHED := [
 	["listen", "Listen", "Free and unlimited: click a plant to hear what it thinks of you. Touches nothing. (L)"],
@@ -354,6 +375,7 @@ func _build_ui() -> void:
 
 	# --- the Shed: free, always there, never touches a plant
 	var shed := HBoxContainer.new()
+	shed_bar = shed
 	shed.add_theme_constant_override("separation", 6)
 	shed.position = Vector2(1262 - SHED.size() * 64, 3)
 	ui_root.add_child(shed)
@@ -402,6 +424,13 @@ func _build_ui() -> void:
 	undo_btn.custom_minimum_size = undo_btn.size
 	undo_btn.tooltip_text = "Gentle mode: take back today's last gesture. (Ctrl+Z)"
 	undo_btn.pressed.connect(_undo)
+
+	# portrait only: flips the slot under the garden between the plant card and the fence letter
+	slot_btn = _button(ui_root, "Card / Letter", 13, "chip")
+	slot_btn.size = Vector2(118, 40)
+	slot_btn.custom_minimum_size = slot_btn.size
+	slot_btn.visible = false
+	slot_btn.pressed.connect(func(): slot_card = not slot_card; _refresh())
 
 	abstain_btn = _button(ui_root, "Abstain", 26, "primary")
 	abstain_btn.position = Vector2(956, GBAR_Y + 6)
@@ -698,6 +727,7 @@ func _overlay_root(with_panel := true) -> Control:
 	v.add_theme_constant_override("separation", 14)
 	v.custom_minimum_size = Vector2(760, 0)
 	cc.add_child(v)
+	overlay_vs.append(v)
 	if with_panel:
 		# the thorn panel sits behind the content and follows its size
 		var pnl := Panel.new()
@@ -705,10 +735,118 @@ func _overlay_root(with_panel := true) -> Control:
 		pnl.show_behind_parent = true
 		pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cc.add_child(pnl)
-		v.resized.connect(func(): pnl.custom_minimum_size = (v.size + Vector2(72, 60)).min(Vector2(1276, 716)))
+		v.resized.connect(func(): pnl.custom_minimum_size = (v.size + Vector2(72, 60)).min(get_viewport_rect().size - Vector2(4, 4)))
 	return r
 
 # ================================================================= title
+var title_grid: GridContainer
+var shed_bar: HBoxContainer
+var slot_btn: Button
+var overlay_vs: Array = []     # every _overlay_root content box, narrowed to the phone in portrait
+var overlay_w := {}            # its designed min width
+var slot_card := true         # portrait: show the plant card (true) or the fence letter in the slot
+
+## Classic year layout: landscape as designed (1280 x 720), or portrait on phones (720 wide).
+func _layout_play() -> void:
+	if shed_bar == null:
+		return
+	var W: float = 720.0 if portrait else 1280.0
+	var H: float = maxf(1280.0, get_viewport_rect().size.y) if portrait else 720.0
+	if portrait:
+		CELL = 98.0
+		PLOT = Vector2(16, 182)
+		GBAR_Y = H - 172.0
+		RCOL = Vector2(28, PLOT.y + CELL * D.SIZE + 12)
+		CISTERN_RECT = Rect2(16, 58, 128, 46)
+		shed_bar.position = Vector2(W - 8 - SHED.size() * 64, 56)
+	else:
+		CELL = 82.0
+		PLOT = Vector2(30, 128)
+		GBAR_Y = 632.0
+		RCOL = Vector2(598, 64)
+		CISTERN_RECT = Rect2(212, 5, 128, 46)
+		shed_bar.position = Vector2(1262 - SHED.size() * 64, 3)
+	for i in D.GESTURE_ORDER.size():
+		var b: Button = btns[D.GESTURE_ORDER[i]]
+		var pw: float = floorf((696.0 - 6.0 * (D.GESTURE_ORDER.size() - 1)) / D.GESTURE_ORDER.size())
+		b.position = Vector2((12 + i * (pw + 6)) if portrait else (20 + i * 130), GBAR_Y + 6)
+		b.size = Vector2(pw if portrait else 122, 78)
+		b.custom_minimum_size = b.size
+	var row2 := GBAR_Y + 88.0
+	pips.position = Vector2(12, row2 - 4) if portrait else Vector2(808, GBAR_Y + 2)
+	undo_btn.position = Vector2(160, row2 + 48) if portrait else Vector2(838, GBAR_Y + 58)
+	slot_btn.position = Vector2(160, row2 + 2)
+	slot_btn.visible = portrait
+	abstain_btn.position = Vector2(290, row2) if portrait else Vector2(956, GBAR_Y + 6)
+	end_btn.position = Vector2(460, row2) if portrait else Vector2(1120, GBAR_Y + 6)
+	end_btn.size = Vector2(240 if portrait else 142, 78)
+	end_btn.custom_minimum_size = end_btn.size
+	card.position = RCOL
+	letter.position = RCOL if portrait else RCOL + Vector2(0, 332)
+	if g != null:
+		_refresh()
+
+# ---- portrait on phones (Nero 8 Dec 12:10-12:11: "portrait instead of landscape, for the entire game,
+# on mobile"). Screens that have a portrait layout (title, Card Run) switch the phone to portrait and
+# the canvas to 720 wide; screens not redone yet turn it back to landscape while they are open.
+var portrait := false
+var portrait_ok := OS.has_feature("mobile") or "--portrait" in OS.get_cmdline_user_args()
+
+func _want_portrait() -> bool:
+	# v0.10.5: every screen has a portrait layout now, so a phone stays upright for the whole game
+	# (Nero 12:11: "For the entire game", "On mobile"). PC stays landscape unless run with --portrait.
+	return portrait_ok
+
+func _vis(r) -> bool:
+	return r != null and is_instance_valid(r) and r.visible
+
+func _apply_portrait(on: bool) -> void:
+	portrait = on
+	get_tree().root.content_scale_size = Vector2i(720, 1280) if on else Vector2i(1280, 720)
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT if on else DisplayServer.SCREEN_LANDSCAPE)
+	_layout_title()
+	_layout_play()
+	for v in overlay_vs:
+		if not is_instance_valid(v):
+			continue
+		if not overlay_w.has(v):
+			overlay_w[v] = v.custom_minimum_size.x
+		v.custom_minimum_size.x = minf(overlay_w[v], 640.0) if on else overlay_w[v]
+		v.size = Vector2.ZERO
+	if inspect_tex != null:
+		inspect_tex.position = Vector2(24, 76)
+		inspect_tex.size = Vector2(672, 448) if on else Vector2(840, 560)
+		var iv: Control = inspect_name.get_parent()
+		iv.position = Vector2(24, 540) if on else Vector2(888, 76)
+		iv.size = Vector2(672, 600) if on else Vector2(370, 600)
+		inspect_name.custom_minimum_size.x = 672.0 if on else 370.0
+		inspect_lbl.custom_minimum_size.x = 630.0 if on else 330.0
+	if herb_draw != null:
+		herb_draw.custom_minimum_size = Vector2(640, 600) if on else Vector2(1180, 300)
+		herb_text.custom_minimum_size.x = 620.0 if on else 1100.0
+	if _vis(merch_root) and merch_root.has_method("set_portrait"):
+		merch_root.set_portrait(on)
+	if perfect_row != null:
+		perfect_row.vertical = on
+		perfect_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		perfect_lbl.custom_minimum_size.x = 640.0 if on else 1100.0
+		perfect_draw.custom_minimum_size = Vector2(600, 420)
+	_fit_gallery()
+
+func _layout_title() -> void:
+	if title_grid == null:
+		return
+	title_grid.columns = 2 if portrait else 3
+	title_grid.position = Vector2(44, 660) if portrait else Vector2(56, 430)
+	var big := [Vector2(340, 70), Vector2(300, 70), Vector2(300, 70), Vector2(340, 54), Vector2(300, 54), Vector2(300, 54), Vector2(340, 54), Vector2(300, 54), Vector2(340, 54), Vector2(300, 54)]
+	var kids := title_grid.get_children()
+	for i in kids.size():
+		kids[i].custom_minimum_size = Vector2(308, 74 if i < 2 else 62) if portrait else big[mini(i, big.size() - 1)]
+	title_grid.size = Vector2.ZERO
+	if gentle_check != null:
+		gentle_check.position = Vector2(392, 996) if portrait else Vector2(60, 656)
+
 func _build_title() -> void:
 	title_root = Control.new()
 	title_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -717,25 +855,47 @@ func _build_title() -> void:
 	title_root.draw.connect(_draw_title_bg)
 	add_child(title_root)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	title_grid = grid
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 12)
 	grid.position = Vector2(56, 440)
 	title_root.add_child(grid)
-	var b1 := _button(grid, "Begin the year", 30, "primary")
-	b1.custom_minimum_size = Vector2(340, 70)
+	# v0.10 (Nero 8 Dec 2026): the Card Run is the main mode; the classic year stays as it was
+	var b0 := _button(grid, "Play the Card Run", 30, "primary")
+	b0.custom_minimum_size = Vector2(340, 70)
+	b0.tooltip_text = "Pick one of three cards each touch, build your deck, keep a rich garden alive for three weekly gigs."
+	b0.pressed.connect(show_cards)
+	var bq := _button(grid, "The Quiet Plot", 26, "primary")
+	bq.custom_minimum_size = Vector2(300, 70)
+	bq.tooltip_text = "A slow garden with no hurry: plants grow by the minute, even while you're away, bands sing on their own, nothing can die."
+	bq.pressed.connect(show_quiet)
+	# v0.13 (Nero 17:27 "Drop the classic year, we keep the roguelite"): the classic year, its
+	# tutorial and the Ghost Year leave the title. The code stays; Dev tools in the Quiet Plot can
+	# bring the buttons back (save key dev_classic).
+	var classic: bool = save.get("dev_classic", false)
+	var b1 := _button(grid, "Classic year (the puzzle)", 19)
+	b1.visible = classic
+	b1.custom_minimum_size = Vector2(300, 70)
+	b1.tooltip_text = "The original 40-day garden: stillness, ripples, the Struggle and the Shout-Off. Hard."
 	b1.pressed.connect(_begin_from_title)
 	var fw := _button(grid, "The First Week (tutorial)", 19)
 	fw.custom_minimum_size = Vector2(300, 70)
-	fw.tooltip_text = "Sister Vex teaches you over the fence, a few days at a time. About five minutes, skippable."
+	fw.tooltip_text = "Sister Vex teaches you the classic year over the fence, a few days at a time. About five minutes, skippable."
 	fw.pressed.connect(func(): _start(true); tut.begin())
+	fw.visible = classic
 	var gy := _button(grid, "Watch a Ghost Year", 18)
 	gy.custom_minimum_size = Vector2(340, 54)
 	gy.tooltip_text = "A careful ghost gardener plays a whole year in about a minute. Press F for faster, click to stop. Nothing it finds is saved."
 	gy.pressed.connect(_start_ghost)
+	gy.visible = classic
+	var sh := _button(grid, "The Shed (minigames)", 18)
+	sh.custom_minimum_size = Vector2(300, 54)
+	sh.tooltip_text = "Six quick games with a plant from your plot, and the Wardrobe. They pay Mulch and never touch a garden."
+	sh.pressed.connect(show_shed)
 	var ms := _button(grid, "Merch Stand", 18)
 	ms.custom_minimum_size = Vector2(300, 54)
-	ms.tooltip_text = "A free parody gacha: fence pennants for the Shout-Off. Odds printed, everything also takeable directly. Pay with Mulch from finished years."
+	ms.tooltip_text = "A free parody gacha: seed packets for the Quiet Plot and fence pennants. Odds printed, everything also takeable directly. Pay with Mulch from your gardens."
 	ms.pressed.connect(_show_merch)
 	var pp := _button(grid, "The Perfect Plant", 18)
 	pp.custom_minimum_size = Vector2(340, 54)
@@ -755,6 +915,13 @@ func _build_title() -> void:
 	gentle_check.position = Vector2(60, 650)
 	gentle_check.toggled.connect(func(on): save["gentle"] = on; _write_save())
 	title_root.add_child(gentle_check)
+	gentle_check.visible = classic
+	# 10 Dec (Nero 10:46): the new title sits on top; the old one shows again only with the
+	# classic year switched on in Dev tools
+	title_hero = load("res://scripts/ui/title_hero.gd").new()
+	title_root.add_child(title_hero)
+	title_hero.setup(self)
+	title_hero.visible = not classic
 
 ## v0.9: true while a full-screen overlay owns the keys. With ui_only, the I/F1/Esc overlays
 ## (inspect, help, settings) don't count, so their own keys still close them.
@@ -799,11 +966,12 @@ func _begin_from_title() -> void:
 		tut.begin()
 
 var title_panel: StyleBox
+var title_hero: Control
 func _draw_title_bg() -> void:
 	var c := title_root
 	var w := c.size.x
 	var h := c.size.y
-	var horizon := 404.0
+	var horizon := 660.0 if portrait else 404.0
 	for i in 20:
 		var t := float(i) / 20
 		c.draw_rect(Rect2(0, horizon * t, w, horizon / 20 + 1), C_SKY.lerp(C_SKY2, t))
@@ -824,7 +992,7 @@ func _draw_title_bg() -> void:
 	var fade := clampf((cyc - floorf(cyc) - 0.88) / 0.12, 0.0, 1.0)
 	var sheet := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[idx])
 	if sheet != null:
-		var r := Rect2(660, 36, 570, 380)
+		var r := Rect2(150, 382, 420, 280) if portrait else Rect2(660, 36, 570, 380)
 		if title_panel == null:
 			title_panel = SkinT.panel("dark", 0)  # made once, not a new StyleBox every frame
 		title_panel.draw(c.get_canvas_item(), r.grow(14))
@@ -833,7 +1001,6 @@ func _draw_title_bg() -> void:
 			var nxt := _paint("res://assets/concept/sheet_%s.webp" % D.SPECIES_ORDER[(idx + 1) % D.SPECIES_ORDER.size()])
 			if nxt != null:
 				c.draw_texture_rect(nxt, r, false, Color(1, 1, 1, fade))
-	c.draw_string(rocker, Vector2(420, 670), "T: the Shed's games · W: the Wardrobe", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#efe3d3"))
 	# v0.8: your grandest known form of each plant, rocking on the soil (silhouettes until met)
 	var keep_cv = cv
 	cv = c
@@ -845,7 +1012,8 @@ func _draw_title_bg() -> void:
 				best = f
 		var pc := {"type": "plant", "species": spn, "form": best, "graft": "", "scars": 1 if best.ends_with("F") else 0, "water": 2, "still": 0}
 		sil = best == "S" and not _known(D.SPECIES[spn].forms["S"]) and save.years == 0
-		_draw_plant(Vector2(792 + i * 84, 672), pc, 1.12, 0.0 if reduce_motion else sin(t_total * 2.1 + i * 1.3) * 0.09)
+		var ppos := Vector2(60 + (i % 6) * 120, h - 150 + (i / 6) * 110) if portrait else Vector2(792 + i * 84, 672)
+		_draw_plant(ppos, pc, 1.12, 0.0 if reduce_motion else sin(t_total * 2.1 + i * 1.3) * 0.09)
 		sil = false
 	cv = keep_cv
 	# the logo
@@ -915,7 +1083,7 @@ func _build_help() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -1030,6 +1198,7 @@ func _build_herbarium() -> void:
 		b.pressed.connect(func(): herb_sp = sp; _fill_herbarium())
 	herb_draw = Control.new()
 	herb_draw.custom_minimum_size = Vector2(1180, 300)
+	overlay_w[v] = 1180.0
 	herb_draw.draw.connect(_draw_herb)
 	v.add_child(herb_draw)
 	herb_text = _rich(v, 15)
@@ -1056,6 +1225,8 @@ const RITUALS := [
 ]
 const PERFECTION := 1000000000
 
+var perfect_row: BoxContainer   # v0.10.5: plant beside the rituals, or above them in portrait
+
 func _build_perfect() -> void:
 	perfect_root = _overlay_root()
 	perfect_root.visible = false
@@ -1063,9 +1234,10 @@ func _build_perfect() -> void:
 	v.custom_minimum_size = Vector2(1100, 0)
 	var t := _label(v, "The Perfect Plant", metal, 52, Color("#f1d6ff"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	v.add_child(row)
+	perfect_row = row
 	perfect_draw = Control.new()
 	perfect_draw.custom_minimum_size = Vector2(600, 420)
 	perfect_draw.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1212,11 +1384,27 @@ func _draw_perfect() -> void:
 # ================================================================= flow
 
 func _show_title() -> void:
+	# story lessons send you into the Quiet Plot; closing it returns to the story map
+	if save.get("story_return", false):
+		save.erase("story_return")
+		show_story()
+		return
 	screen = "title"
 	title_root.visible = true
+	var classic: bool = save.get("dev_classic", false)
+	if title_grid != null:
+		for b in title_grid.get_children():
+			if b is Button and b.text in ["Classic year (the puzzle)", "The First Week (tutorial)", "Watch a Ghost Year"]:
+				b.visible = classic
+	if gentle_check != null:
+		gentle_check.visible = classic
+	if title_hero != null:
+		title_hero.visible = not classic
 	end_root.visible = false
 	herb_root.visible = false
 	ui_root.visible = false
+	if story_root != null:
+		story_root.visible = false
 	queue_redraw()
 
 func _start(gentle: bool) -> void:
@@ -1290,15 +1478,41 @@ func _show_gallery() -> void:
 		gallery_root.gui_input.connect(func(e):
 			if e is InputEventMouseButton and e.pressed:
 				gallery_root.visible = false)
-		gallery_root.draw.connect(func(): _draw_gallery())
-	gallery_root.set_meta("plants", alive)
-	gallery_root.set_meta("t0", t_total)
+		# the stage is drawn at 1280 x 720 on a child; on a portrait phone it is scaled to the width
+		gallery_view = Control.new()
+		gallery_view.size = Vector2(1280, 720)
+		gallery_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gallery_root.add_child(gallery_view)
+		gallery_view.draw.connect(func(): _draw_gallery())
+		gallery_root.draw.connect(_draw_gallery_bg)
+	_fit_gallery()
+	gallery_view.set_meta("plants", alive)
+	gallery_view.set_meta("t0", t_total)
 	move_child(gallery_root, get_child_count() - 1)
 	gallery_root.visible = true
 	gallery_root.queue_redraw()
+	gallery_view.queue_redraw()
+
+var gallery_view: Control
+
+func _draw_gallery_bg() -> void:
+	if portrait:
+		gallery_root.draw_rect(Rect2(Vector2.ZERO, gallery_root.size), Color("#0d0712"))
+
+## Portrait: show the middle 1180 px of the 1280-wide gallery stage across the phone's width.
+func _fit_gallery() -> void:
+	if gallery_view == null:
+		return
+	if portrait:
+		var k := 720.0 / 1180.0
+		gallery_view.scale = Vector2(k, k)
+		gallery_view.position = Vector2(-50.0 * k, (get_viewport_rect().size.y - 720.0 * k) / 2.0)
+	else:
+		gallery_view.scale = Vector2.ONE
+		gallery_view.position = Vector2.ZERO
 
 func _draw_gallery() -> void:
-	var gc := gallery_root
+	var gc := gallery_view
 	var plants: Array = gc.get_meta("plants", [])
 	if plants.is_empty():
 		return
@@ -1662,7 +1876,8 @@ func _show_end() -> void:
 	for ch in end_root.get_child(0).get_child(0).get_children():
 		ch.queue_free()
 	var v: VBoxContainer = end_root.get_child(0).get_child(0)
-	v.custom_minimum_size = Vector2(1000, 0)
+	v.custom_minimum_size = Vector2(640 if portrait else 1000, 0)
+	overlay_w[v] = 1000.0
 	var head := "The Commission Stands" if g.won else "The Frost Has Spoken"
 	if ghost:
 		head = "The Ghost's Year Ends"
@@ -1752,6 +1967,69 @@ func show_wardrobe() -> void:
 	move_child(ward_root, get_child_count() - 1)
 	ward_root.open()
 
+## v0.10: the Card Run (scripts/cards/), the main mode since Nero's patch plan of 8 Dec 2026.
+var cards_root: Control
+var battle_root: Control
+func show_cards() -> void:
+	# 10 Dec (Nero 11:22-11:27): the Card Run is now a grid auto-battle against a bot.
+	# The old solo run stays reachable with the dev flag dev_old_cards.
+	if not save.get("dev_old_cards", false):
+		if battle_root == null:
+			battle_root = load("res://scripts/battle/battle_screen.gd").new()
+			add_child(battle_root)
+			battle_root.setup(self)
+		move_child(battle_root, get_child_count() - 1)
+		screen = "cards"
+		title_root.visible = false
+		ui_root.visible = false
+		battle_root.open()
+		queue_redraw()
+		return
+	if cards_root == null:
+		cards_root = load("res://scripts/cards/card_screen.gd").new()
+		add_child(cards_root)
+		cards_root.setup(self)
+	move_child(cards_root, get_child_count() - 1)
+	screen = "cards"
+	title_root.visible = false
+	ui_root.visible = false
+	cards_root.open()
+	queue_redraw()
+
+## v0.11: the Quiet Plot (scripts/quiet/), the slow peaceful garden (Nero 8 Dec 13:16).
+var quiet_root: Control
+func show_quiet() -> void:
+	if quiet_root == null:
+		quiet_root = load("res://scripts/quiet/quiet_screen.gd").new()
+		add_child(quiet_root)
+		quiet_root.setup(self)
+	move_child(quiet_root, get_child_count() - 1)
+	screen = "quiet"
+	title_root.visible = false
+	ui_root.visible = false
+	quiet_root.open()
+	queue_redraw()
+
+## Story mode (story thread owns scripts/story/): lazy-loaded like the battle screen.
+var story_root: Control
+func show_story() -> void:
+	if not ResourceLoader.exists("res://scripts/story/story_screen.gd"):
+		_show_title()
+		return
+	if story_root == null:
+		story_root = load("res://scripts/story/story_screen.gd").new()
+		add_child(story_root)
+		story_root.setup(self)
+	move_child(story_root, get_child_count() - 1)
+	screen = "story"
+	title_root.visible = false
+	ui_root.visible = false
+	if battle_root != null:
+		battle_root.visible = false
+	story_root.visible = true
+	story_root.open()
+	queue_redraw()
+
 ## Kept for callers from before the Shed (UI thread, title): opens the Shed.
 func show_duel() -> void:
 	show_shed()
@@ -1781,7 +2059,7 @@ func _beaten_by(t: String) -> String:
 func _fill_herbarium() -> void:
 	herb_draw.queue_redraw()
 	if herb_sp == "crosses":
-		var txt := "[center][b]Hybrids[/b]: bred by flowers. A blooming flower left alone with two different adult plants beside it gives you one hybrid seed, once a season. The hybrid grows as the first plant, with the other's colours, the higher power, the lower thirst and [b]both[/b] traits.\n\n"
+		var txt := "[center][b]Hybrids[/b]: bred by flowers. A blooming flower left alone with two different adult plants within 2 steps of it (diagonals count) gives you one hybrid seed, once a year. The hybrid grows as the first plant, with the other's colours, the higher power, the lower thirst and [b]both[/b] traits.\n\n"
 		var found := 0
 		for i in D.PLANTS.size():
 			for j in range(i + 1, D.PLANTS.size()):
@@ -1800,7 +2078,7 @@ func _fill_herbarium() -> void:
 	var tp: Dictionary = D.TYPES[sp.type]
 	var txt := "[center][b]%s[/b] · common %s · [b]Type: %s[/b] (%s) · beats %s, falls to %s\n" % [sp.forms.S, sp.common, tp.name, sp.genre.to_lower(), D.TYPES[D.BEATS[sp.type]].name, _beaten_by(sp.type)]
 	if sp.kind == "flower":
-		txt += "A flower. It never fights. Bud to bloom after %d still nights. Thirst %d.\n[b]Anthem, %s:[/b] %s Played every night it is left untouched; a touch silences it till dawn.\nIn bloom, it breeds two different adult plants beside it into a hybrid seed, once a season." % [sp.adult, sp.thirst, sp.anthem_name, sp.anthem_help]
+		txt += "A flower. It never fights. Bud to bloom after %d still nights. Thirst %d.\n[b]Anthem, %s:[/b] %s Played every night it is left untouched; a touch silences it till dawn.\nIn bloom, it breeds two different adult plants within 2 steps of it into a hybrid seed, once a year." % [sp.adult, sp.thirst, sp.anthem_name, sp.anthem_help]
 	else:
 		txt += "Power %d · thirst %d · %d still nights to adult, %d more to its final form.\n[b]Trait, %s:[/b] %s\n" % [sp.base, sp.thirst, sp.adult, sp.final, sp.trait_name, sp.trait_help]
 		var wn: String = sp.forms.W
@@ -1824,11 +2102,12 @@ func _draw_herb() -> void:
 			var parts := key.split("+")
 			var c := {"species": parts[0], "graft": parts[1], "form": "BF", "scars": 1, "still": 0, "type": "plant"}
 			sil = not _known(D.cross_name(key))
-			_draw_plant(Vector2(110 + i * 190, 190), c, 1.6, 0.0)
+			var cp := Vector2(110 + i * 190, 190) if not portrait else Vector2(110 + (i % 3) * 210, 200 + (i / 3) * 280)
+			_draw_plant(cp, c, 1.6, 0.0)
 			sil = false
 			var nm: String = D.cross_name(key) if _known(D.cross_name(key)) else "? ? ?"
 			var w := rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(rocker, Vector2(110 + i * 190 - w / 2, 222), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff"))
+			cv.draw_string(rocker, Vector2(cp.x - w / 2, cp.y + 32), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff"))
 			i += 1
 		return
 	var sp: Dictionary = D.SPECIES[herb_sp]
@@ -1841,11 +2120,12 @@ func _draw_herb() -> void:
 		for k in keys:
 			if k == "S" or _known(sp.forms[k]):
 				any_known = true
-		var sr := Rect2(0, 4, 438, 292)
+		var sr := Rect2(0, 4, 438, 292) if not portrait else Rect2(20, 4, 600, 400)
 		cv.draw_texture_rect(sheet, sr, false, Color.WHITE if any_known else Color(0.12, 0.08, 0.16))
 		cv.draw_rect(sr, Color("#c9a6dc"), false, 2.0)
-		left = 452.0
-	var step := (1180.0 - left) / keys.size()
+		left = 452.0 if not portrait else 0.0
+	var step := ((1180.0 - left) if not portrait else 640.0) / keys.size()
+	var fy := 236.0 if not portrait else 540.0
 	for i in keys.size():
 		var k: String = keys[i]
 		var n: String = sp.forms[k]
@@ -1854,11 +2134,13 @@ func _draw_herb() -> void:
 		sil = not known
 		var x := left + step * (i + 0.5)
 		var hsc := (2.4 if keys.size() <= 2 else 1.5) if left > 0 else 1.7
-		_draw_plant(Vector2(x, 236), c, hsc, sin(t_total * 2.0 + i) * 0.05)
+		if portrait:
+			hsc = 1.6 if keys.size() <= 2 else 0.95
+		_draw_plant(Vector2(x, fy), c, hsc, sin(t_total * 2.0 + i) * 0.05)
 		sil = false
 		var label := n if known else "? ? ?"
 		var w := rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15).x
-		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, 262), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15, Color("#f1d6ff") if known else Color("#8a7a96"))
+		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, fy + 26), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15 if not portrait else 12, Color("#f1d6ff") if known else Color("#8a7a96"))
 
 func _react(event: String) -> void:
 	var r := g.reaction(event)
@@ -1954,6 +2236,14 @@ func _refresh() -> void:
 	card_draw.queue_redraw()
 	letter_box.visible = not dusk and gesture != "sow"
 	seed_box.visible = not dusk and gesture == "sow"
+	if portrait and card != null:
+		# one slot under the garden: the plant card, or the letter when it matters (Dusk, seed bag)
+		var show_card := slot_card and card_cell.x >= 0 and not dusk and gesture != "sow"
+		card.visible = show_card
+		letter.visible = not show_card
+	elif card != null:
+		card.visible = true
+		letter.visible = true
 	dusk_box.visible = dusk
 	if dusk:
 		dusk_lbl.text = _dusk_text()
@@ -2100,6 +2390,8 @@ func _refresh() -> void:
 # ================================================================= effects
 
 func _process(dt: float) -> void:
+	if portrait_ok and _want_portrait() != portrait:
+		_apply_portrait(not portrait)
 	if screen == "title" and title_root != null and title_root.visible:
 		title_root.queue_redraw()
 	t_total += dt
@@ -2199,6 +2491,7 @@ func _process(dt: float) -> void:
 		top.queue_redraw()
 	if gallery_root != null and gallery_root.visible:
 		gallery_root.queue_redraw()
+		gallery_view.queue_redraw()
 
 func _hit(sec: float) -> void:
 	hitstop = minf(sec, 0.06) if reduce_motion else sec
@@ -2364,7 +2657,7 @@ func _draw() -> void:
 	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0 else Vector2.ZERO
 	cv.draw_set_transform(off)
 	_draw_backdrop()
-	if g != null and screen != "title":
+	if g != null and screen not in ["title", "cards"]:
 		_draw_header()
 		_draw_neighbours()
 		_draw_plot()
@@ -2394,10 +2687,10 @@ func _draw_top() -> void:
 		var a := minf(1.0, abstain_t) * minf(1.0, (2.0 - abstain_t) * 3.0)
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.05, 0.14, 0.6 * a))
 		var w := metal.get_string_size("ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110).x
-		cv.draw_string(metal, Vector2(640 - w / 2, 390), "ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(C_EMBER, a))
+		cv.draw_string(metal, Vector2(size.x / 2 - w / 2, 390), "ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(C_EMBER, a))
 		for i in 24:
 			var ang := float(i) / 24 * TAU + t_total
-			var base := Vector2(640, 350) + Vector2.from_angle(ang) * Vector2(300, 120)
+			var base := Vector2(size.x / 2, 350) + Vector2.from_angle(ang) * Vector2(300, 120)
 			cv.draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), base + Vector2(0, -26 * a), base + Vector2(6, 0)]), Color(C_EMBER, a * 0.8))
 	if stamp_t > 0:
 		var a2 := minf(1.0, stamp_t * 3.0)
@@ -2414,7 +2707,8 @@ func _draw_top() -> void:
 		# v0.8: over the bottom of the dispatch panel, so it never hides the plot or a Neighbour strip
 		var maxw := 580.0
 		var sz := body.get_multiline_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16)
-		var r := Rect2(Vector2(930 - minf(sz.x, maxw) / 2 - 14, 606 - sz.y - 16), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
+		var tc := Vector2(size.x / 2, GBAR_Y - 20) if portrait else Vector2(930, 606)
+		var r := Rect2(Vector2(tc.x - minf(sz.x, maxw) / 2 - 14, tc.y - sz.y - 16), Vector2(minf(sz.x, maxw) + 28, sz.y + 16))
 		var ta := minf(1.0, toast_t * 2.0)
 		cv.draw_rect(r, Color(C_INK, 0.9 * ta))
 		cv.draw_rect(r, Color(C_LILAC, ta), false, 2.0)
@@ -2449,13 +2743,14 @@ func _draw_header() -> void:
 	while x < size.x:
 		cv.draw_colored_polygon(PackedVector2Array([Vector2(x, TOPBAR_H), Vector2(x + 6, TOPBAR_H + 9), Vector2(x + 12, TOPBAR_H)]), C_INK)
 		x += 26
-	cv.draw_string(metal, Vector2(20, 31), "Contrary Garden", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("#f1d6ff"))
-	cv.draw_string(rocker, Vector2(22, 49), "My Grass Looks Darker", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_EMBER)
+	if not portrait:
+		cv.draw_string(metal, Vector2(20, 31), "Contrary Garden", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("#f1d6ff"))
+		cv.draw_string(rocker, Vector2(22, 49), "My Grass Looks Darker", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_EMBER)
 	var day := g.day if g.day <= D.YEAR_DAYS else D.YEAR_DAYS
 	var d := "Day %d · %s" % [day, g.season_name()]
 	if ghost:
 		d += " · Ghost Year"
-	var cx := 560.0
+	var cx := 330.0 if portrait else 560.0
 	var dw := metal.get_string_size(d, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	cv.draw_string(metal, Vector2(cx - dw / 2, 28), d, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, C_PATH)
 	# the 40-night track: one tick a night, coloured by season, ending in the Frost skull
@@ -2619,7 +2914,7 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		if c.water - g.thirst(c) < 0:
 			cv.draw_circle(r.position + Vector2(8 + c.water * 9, 9), 4.0, C_BLOOD, false, 2.0)
 		var ft := "%d/%d" % [c.still, D.SPECIES[c.species].adult] if c.form == "S" else ("hush" if c.touched else "anthem")
-		var crossing: bool = c.form == "BL" and g.cross_preview(p) != ""  # v0.9.5: two different adults beside a singing flower
+		var crossing: bool = c.form == "BL" and g.cross_preview(p) != ""  # v0.9.5: two different adults within reach of a singing flower
 		if crossing:
 			ft = "CROSS"
 		cv.draw_string(body, r.position + Vector2(r.size.x - 50, r.size.y - 6), ft, HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, C_MINT if crossing else Color("#ffe9d6"))
@@ -2971,6 +3266,11 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 	if tex == null:
 		return false
 	var sk := skin_for(c)
+	var own_model: String = str(FeatT.item(sk).get("model", "")) if sk != "" else ""
+	if own_model != "" and c.get("form", "S") != "S" and ResourceLoader.exists(own_model):
+		# v0.14.8: a featured outfit with its own painted model (art desk) replaces the plant's
+		tex = _paint(own_model)
+		sk = ""
 	if WardT.palette(sk) != "":
 		var rt := _paint_recoloured("res://assets/models/" + file, WardT.palette(sk))
 		if rt != null:
@@ -3548,10 +3848,10 @@ func _draw_cutin_band(ev: Dictionary, t: float, a: float) -> void:
 	var tin := clampf((t - 0.55) / 0.12, 0, 1)
 	var ease_in := 1.0 - pow(1.0 - tin, 3)
 	var dx := (1.0 - ease_in) * 900.0
-	var y0 := 205.0
-	var y1 := 585.0
+	var y0 := 205.0 if not portrait else 300.0
+	var y1 := 585.0 if not portrait else 680.0
 	var sl := (y1 - y0) * tan(deg_to_rad(15))
-	var x0 := 470.0 + dx
+	var x0 := (470.0 if not portrait else -40.0) + dx
 	var form: String = ev.form
 	var c1 := Color("#7b3fe4")
 	var c2 := Color("#2b1d40")
@@ -3574,7 +3874,7 @@ func _draw_cutin_band(ev: Dictionary, t: float, a: float) -> void:
 	if bust != null:
 		var w := 760.0
 		var h := w * 360.0 / 640.0
-		var pos := Vector2(520.0 + dx, (y0 + y1) / 2.0 - h / 2.0 + 10.0)
+		var pos := Vector2((520.0 if not portrait else -20.0) + dx, (y0 + y1) / 2.0 - h / 2.0 + 10.0)
 		var pulse := 1.0 + (0.0 if reduce_motion else maxf(0.0, 0.06 - (t - 0.67) * 0.2))
 		var r := Rect2(pos - Vector2(w, h) * (pulse - 1.0) / 2.0, Vector2(w, h) * pulse)
 		cv.draw_texture_rect(bust, r, false, Color(1, 1, 1, a))
@@ -3586,6 +3886,9 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 	if t >= 0.55 and painted:
 		_draw_cutin_band(ev, t, dim)
 	var center := Vector2(300, 470) if (painted and t >= 0.55) else Vector2(640, 430)
+	var ecx := size.x / 2.0
+	if portrait:
+		center = Vector2(ecx, 1000)
 	var fake := {"species": ev.species, "form": ev.form, "scars": 1, "still": 0}
 	var before_form: String = "S" if ev.form.length() == 1 else ev.form.substr(0, 1)
 	var before := {"species": ev.species, "form": before_form, "scars": 0}
@@ -3598,28 +3901,28 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 	if t > 0.6:
 		var a := clampf((t - 0.6) / 0.25, 0, 1) * dim
 		var title: String = ev.name
-		var fs := 58
+		var fs := 58 if not portrait else 40
 		var w := metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		cv.draw_string(metal, Vector2(640 - w / 2, 150), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f1d6ff", a))
+		cv.draw_string(metal, Vector2(ecx - w / 2, 150), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f1d6ff", a))
 		var sub := "common %s · %s%s" % [D.SPECIES[ev.species].common, D.SPECIES[ev.species].genre.to_lower(), "   ·   WILD FORM" if ev.get("wild", false) else ""]
 		var w2 := body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		cv.draw_string(body, Vector2(640 - w2 / 2, 182), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e9dcf2", a))
+		cv.draw_string(body, Vector2(ecx - w2 / 2, 182), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e9dcf2", a))
 		if ev.first:
 			var nf := "NEW FORM PRESSED INTO THE HERBARIUM"
 			var w3 := rocker.get_string_size(nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-			cv.draw_string(rocker, Vector2(640 - w3 / 2, 622), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
+			cv.draw_string(rocker, Vector2(ecx - w3 / 2, 622 if not portrait else 1090), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
 		if ev.has("seed"):
 			var sd := "+1 seed in your bag: %s" % D.seed_label(ev.seed)
 			var w4 := body.get_string_size(sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(body, Vector2(640 - w4 / 2, 648), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
+			cv.draw_string(body, Vector2(ecx - w4 / 2, 648 if not portrait else 1116), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
 		var hint := "click to continue"
-		cv.draw_string(body, Vector2(600, 672), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
+		cv.draw_string(body, Vector2(ecx - 40, 672 if not portrait else 1140), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
 	# v0.9.2: the first time, the full painted sheet takes the stage and stays until you click
 	if ev.first and not ghost and t >= 1.4:
 		var sheet := _paint("res://assets/concept/sheet_%s.webp" % ev.species)
 		if sheet:
 			var sa := clampf((t - 1.4) / 0.5, 0, 1) * dim
-			var sr := Rect2(560, 205, 600, 400)
+			var sr := Rect2(20, 230, size.x - 40, (size.x - 40) / 1.5) if portrait else Rect2(560, 205, 600, 400)
 			cv.draw_rect(sr.grow(6), Color(C_INK, sa))
 			cv.draw_texture_rect(sheet, sr, false, Color(1, 1, 1, sa))
 			cv.draw_rect(sr.grow(6), Color(C_EMBER, sa), false, 3.0)

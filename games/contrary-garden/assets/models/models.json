@@ -70,6 +70,22 @@
    "hush_tulip_BL": "flowers_hush_tulip_BL.png",
    "ballad_iris_BL": "flowers_ballad_iris_BL.png",
    "requiem_orchid_BL": "flowers_requiem_orchid_BL.png"
+  },
+  "pitcher": {
+   "S": "pitcher_S.png",
+   "A": "pitcher_A.png",
+   "B": "pitcher_B.png",
+   "AF": "pitcher_AF.png",
+   "BF": "pitcher_BF.png",
+   "W": "pitcher_W.png"
+  },
+  "dandelion": {
+   "S": "dandelion_S.png",
+   "A": "dandelion_A.png",
+   "B": "dandelion_B.png",
+   "AF": "dandelion_AF.png",
+   "BF": "dandelion_BF.png",
+   "W": "dandelion_W.png"
   }
  }
 }

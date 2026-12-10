@@ -5,6 +5,7 @@ config_version=5
 config/name="Contrary Garden: My Grass Looks Darker"
 config/description="A Jam Jars game by Artache."
 run/main_scene="res://main.tscn"
+config/icon="res://assets/models/daisy_BF.png"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]
@@ -12,8 +13,11 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=1
 
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=1

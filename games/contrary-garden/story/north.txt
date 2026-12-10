@@ -1,0 +1,129 @@
+# ACT II · NORTH FENCE · Sister Vex, battle-nun of the Order of the Notched Blade (Choir band).
+# Teaches: flowers (never die, lift their neighbours), ultimates, the Merch Stand. Speakers: You, Vex, Grimgor.
+
+@ n1_intro
+== North Fence · Night 5 | The Culling
+[bg north_fence_night]
+[music story_vex]
+-- The Order's fence is very clean. Every post has been sharpened. Every sharpened post has a small bell on it, and every bell has been told to be quiet.
+[show Vex]
+Vex (dark): Little Thirteen. The greenhorn who made Grimgor cry pollen.
+Vex: The whole Order heard. We heard it during silent prayer. It was very loud silent prayer.
+You: Are you going to report me to the Inquiry?
+Vex (smug): Child. I am going to do something much worse. I am going to TEACH you.
+[cg vex_shears]
+-- She opens her habit. Inside, sewn in rows like holy relics: shears. Forty pairs. Each has a name engraved on the handle. One just says MERCY, and it has never been used.
+[sfx crack]
+Vex: In the Order, we do not say "pruning". We say "the culling". We cut what we love back to the bone so it comes back angrier.
+Vex (dark): But some things... you cannot cut. Some things just stand there and make everyone around them better. It is unbearable.
+[cg off]
+Vex: Flowers, Thirteen. Sow a flower and it never dies in a drill. Plants cannot even aim at it. It only lifts the plants touching it.
+Vex: An Amp Lily gives them attack. A Requiem Orchid lets them survive one killing blow. Put them in the MIDDLE of your patch, touching as many as you can.
+Vex (smug): The only things that can take a flower are the Gods themselves, and the Gods only visit by card. Rarely. Politely.
+-- Tonight you fight with the Overgrowth band: big, slow ferns that hate dying. Sister Vex fights with a swarm of daisies that sing in Latin.
+[slam THE CULLING]
+
+@ n1_after
+[bg north_fence_night]
+[show Vex hurt]
+Vex (hurt): My daisies. My little choir. You trampled the altos.
+Vex: ...Good. They were flat.
+[show Vex]
+Vex: Take a Hush Tulip. It makes everything beside it a little harder to kill. It was a gift from my brother. He is eight.
+Vex (dark): He trains for the top bunk every night. He has not won it yet. He will win it the year I let him, which is never, because I love him.
+
+@ n2_intro
+== North Fence · Night 6 | The Merch Stand
+[bg merch_stand_night]
+[music story_grimgor]
+[show Grimgor smug]
+Grimgor: Psst. Thirteen. Over here. Behind the stall that is definitely not mine.
+-- Grimgor stands behind a merch stand covered in tour shirts for bands that don't exist. A sign says SEEDS (WEAPONS). Another sign says NO REFUNDS (WEAPONS).
+[show Vex]
+Vex (dark): Grimgor. You told me you burned this stall.
+Grimgor (hurt): I did burn it. It grew back. That's what stalls do when you love them.
+[cg merch_stand]
+Grimgor: Here's how it works, sprout. You've been earning Mulch every drill. Mulch is what the Merch Stand eats.
+Grimgor: Spend Mulch, rip open a seed packet, see what's inside. Seeds, plants nobody's seen, outfits for your little monsters. Every packet shows its odds on the front. No tricks.
+Vex: And everything on the stand can be taken directly for a fixed price, if you are patient. Patience is a weapon. The Order has a whole shelf of it.
+Grimgor (smug): And it costs Mulch only. Never real coin. The Gods would never forgive us. Mother Vorga once broke a merchant over her knee for a loot crate.
+[cg off]
+-- Here are 25 Mulch to start. Open the stand from this stage, rip a packet, and come back. Your seeds go straight to your patch.
+[slam RIP IT OPEN]
+
+@ n2_after
+[bg merch_stand_night]
+[show Grimgor smug]
+Grimgor: Look at that face. That's the face of someone who has ripped a packet. I've seen it in the mirror ten thousand times.
+[show Vex smug]
+Vex: He keeps every empty packet. In the beard.
+Grimgor (shout): THE BEARD IS A PRIVATE ARCHIVE.
+
+@ n3_intro
+== North Fence · Night 7 | Hymn of Teeth
+[bg north_chapel]
+[music story_vex]
+[show Vex]
+-- Inside the Order's chapel the pews face a window, and behind the window is a quince tree, and the quince tree is wearing a tiny wimple.
+Vex (dark): Do not look at the quince.
+You: I'm not looking at the—
+Vex (shout): YOU ARE LOOKING AT IT WITH YOUR WHOLE SKULL.
+[shake]
+Vex: ...Forgive me. Tonight's lesson is the hymn. Every plant that fights fills its song. When the song is full, it sings its ULTIMATE.
+[cg vex_choir_ult]
+-- Somewhere in the patch a daisy fills its song. It rises on a beam of light, opens its mouth, and sings a single, piercingly sweet note about how it will bury you under the floorboards.
+[flash]
+[sfx legend_moment]
+Vex (smug): The Dawn Burst. Heals every ally. The first ultimate of each plant in a drill plays out in full, so the Gods can watch.
+Vex: Ballad Irises fill the hymn twice as fast for plants touching them. The Anthem card starts a plant half full. Use them.
+[cg off]
+-- Tonight you both sing with the Choir band. Make the hymn louder than hers.
+[slam HYMN OF TEETH]
+
+@ n3_after
+[bg north_chapel]
+[show Vex hurt]
+Vex (hurt): You hit the high note. The high note is MINE. I have been hitting it since I was six.
+Vex: ...It was a very good high note.
+[show Vex]
+Vex: Take a Ballad Iris. Take it before I change my mind and cull it out of envy. I have done that. Twice. I am in confession about it every Tuesday.
+
+@ n4_intro
+== North Fence · Night 8 | The Quince
+[bg north_chapel_storm]
+[music story_boss]
+[show Vex]
+-- The bells on the fence posts are ringing. All of them. Nobody gave them permission.
+Vex (dark): Thirteen. I want to tell you about my fourth bond.
+-- Every Skulled One swears three: the Oath of Hurt, the Quota, the Horn Tithe. Nobody mentions the fourth until you are grown. It is the thing you would rather die than admit you love.
+[cg vex_quince]
+Vex: It is the quince. I have pruned it back to the bone every winter for thirty years. Every spring it comes back and it is MORE. It does not even notice I am cruel to it. It just loves the light.
+Vex (hurt): I am so jealous of it I cannot breathe. It does nothing, on purpose, and it is beautiful.
+[cg off]
+Vex (shout): AND SO I WILL NOT LOSE TO SOMEONE WHO HAS NOT EVEN PRUNED YET.
+[shake]
+Vex: The full choir, Thirteen. Every daisy of the Order. Every hymn. Choose your band.
+[slam THE ORDER SINGS]
+[sfx slam]
+
+@ n4_after
+[bg north_chapel_dawn]
+[music story_low]
+[show Vex hurt]
+-- Dawn in the chapel. Sister Vex is kneeling in front of the window. She is not praying. She is looking at the quince, and the quince is looking back.
+Vex: I lost.
+Vex: The Order teaches that losing is honourable. I had always thought that was something we said to the losers.
+[choice]
+> Tell her the nettle-helmet story {flag:told_nettle}
+-- You tell her about Grimgor's nettle, and the helmet he wore to bed, and the rash shaped like love.
+-- Sister Vex makes a sound you have never heard a Skulled One make. It starts like a cough. It ends like a bell.
+Vex (smug): He did NOT.
+> Sit with her and look at the quince {flag:sat_quince}
+-- You sit. The quince does nothing. It does it beautifully. After a while, Sister Vex's shoulders come down from around her horns.
+Vex: ...Thank you for not saying anything. Nobody ever doesn't say anything.
+[/choice]
+[show Vex]
+Vex: Take this moss. It was growing on the chapel step and I never culled it. I told myself it was an oversight.
+[sfx legend_moment]
+-- New plant: Moss. It is very soft and it would fight a bear.
+Vex (dark): Go to the Kettle Yard. Kettlebrand does not speak much. When he does, write it down. He says one important thing a year.
