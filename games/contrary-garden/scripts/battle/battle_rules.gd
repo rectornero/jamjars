@@ -25,15 +25,15 @@ const GOD_HOLD := 1
 const STAGES := ["Seedling", "Grown", "Final", "Titan", "Colossus", "God"]
 const MULT := [1.0, 1.6, 2.3, 3.4, 5.0, 8.0]
 ## Merge points a Final+ plant needs to climb to the next giant tier.
-const GIANT_PTS := [0, 0, 1, 2, 3]
+const GIANT_PTS := [0, 0, 1, 2, 4]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
 	"daisy": {"hp": 4, "atk": 1, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
-	"fern": {"hp": 7, "atk": 1, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
+	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
-	"thistle": {"hp": 7, "atk": 2, "spd": 3, "cost": 3, "ab": "thorns", "ult": "Burr Charge",
+	"thistle": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
 	"rose": {"hp": 5, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
@@ -41,7 +41,7 @@ const UNIT := {
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
 	"nightshade": {"hp": 5, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
-	"pitcher": {"hp": 9, "atk": 2, "spd": 3, "cost": 3, "ab": "digest", "ult": "Swallow",
+	"pitcher": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
 	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
@@ -65,7 +65,7 @@ const SPELLS := {
 		"text": "A grown plant fuses with a grown plant of another kind touching it into their hybrid: both skills, both bodies."},
 	"anthem": {"name": "Anthem", "cost": 1, "target": "plant",
 		"text": "A plant starts the fight with its ultimate half charged."},
-	"seed_burst": {"name": "Seed Burst", "cost": 2, "target": "none",
+	"seed_burst": {"name": "Seed Burst", "cost": 3, "target": "none",
 		"text": "Two daisy seedlings pop up on empty squares of your garden."},
 	"weeds": {"name": "Weeds", "cost": 1, "target": "foe_soil",
 		"text": "Weeds choke an empty square in the rival's garden: nothing can be sown there for a round."},
@@ -133,7 +133,7 @@ static func card(id: String) -> Dictionary:
 		if not UNIT.has(hsp):
 			return {}
 		var hu: Dictionary = UNIT[hsp]
-		return {"name": "Headliner " + str(D.SPECIES[hsp].common).capitalize(), "cost": 1, "target": "soil", "species": hsp, "headliner": true,
+		return {"name": "Headliner " + str(D.SPECIES[hsp].common).capitalize(), "cost": 3, "target": "soil", "species": hsp, "headliner": true,
 			"text": "Your own %s from the garden takes the stage, Grown (%d health, %d attack). It can't merge or grow, but the plants touching it get +1 health (+1 attack too if it's Final or bigger in your garden). Once per match." % [str(D.SPECIES[hsp].common), int(round(hu.hp * MULT[1])), int(round(hu.atk * MULT[1]))]}
 	if id.begins_with("sow_"):
 		var sp := id.substr(4)
@@ -187,7 +187,11 @@ const WEATHER := {
 	"fog": {"name": "Fog", "help": "Everyone waits 2 ticks before the first swing."},
 }
 var player_arch := ""
-var rival_arch := ""         # balance hook: overrides the rival's band when set
+var rival_arch := ""
+## Comeback rule (balance thread, waiting on Nero): the loser of a round gets +3 water next round,
+## and plant seedlings it sows that round start Grown. Off until Nero says yes.
+static var COMEBACK := false
+var underdog := -1         # balance hook: overrides the rival's band when set
 var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
@@ -199,6 +203,7 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	rival = rival_id
 	side = [_new_side(deck if not deck.is_empty() else starter), _new_side(rival_deck if not rival_deck.is_empty() else ARCHETYPES[RIVALS[rival_id].arch].deck)]
 	round_i = 0
+	underdog = -1
 	score = [0, 0]
 	phase = "plant"
 	winner = -1
@@ -271,7 +276,7 @@ func _start_round() -> void:
 	var w: Array = ["clear", "clear", "rain", "heat", "eclipse", "fog"]
 	weather = "clear" if round_i == 0 else w[rng.randi_range(0, w.size() - 1)]
 	for s in 2:
-		side[s].water = water_for(round_i) + int(side[s].bank)
+		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0)
 		side[s].bank = 0
 		# Nero 12:21: each round you redraw a full hand
 		if round_i > 0:
@@ -555,6 +560,8 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			var np := _new_plant(card(id).species)
+			if s == underdog and not is_flower(np.sp):
+				np.stage = 1
 			if side[s].fertile.has(p):
 				side[s].fertile.erase(p)
 				np.stage = 1
@@ -978,6 +985,7 @@ func _settle(us: Array, ticks: int) -> void:
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
 		score[w] += 1
+	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
 	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp}
 	for s in 2:
 		if gods[s] >= GOD_HOLD and overgod < 0:

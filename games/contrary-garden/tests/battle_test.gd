@@ -47,9 +47,9 @@ func _init() -> void:
 	p.stage = 2
 	g.tiles = {Vector2i(2, 1): "altar"}
 	g.put(0, Vector2i(2, 1), p)
-	for k in 6:
+	for k in 7:
 		g._climb(p, true)
-	ok(p.stage == 5, "six merges past Final make a God (got %d)" % p.stage)
+	ok(p.stage == 5, "seven merges past Final make a God (got %d)" % p.stage)
 	g.side[1].grid[0] = g._new_plant("daisy")
 	g.side[0].hand.clear()
 	g.side[1].hand.clear()

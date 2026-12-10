@@ -1,0 +1,124 @@
+# FINALE · THE BONE ALTAR · The Gardening Inquiry (all four rivals, back to back), judged by the Gods of Death.
+# Lore: the Inquiry meets each first night of frost; nobody was ever accused because nobody dared. Twist: the four
+# gardeners ARE the Inquiry, and the accusation is the old secret Trial of the Master Caretaker.
+# Speakers: You, Grimgor, Vex, Kettlebrand, Mildew, Vorga (Mother Vorga, Who Counts the Scars), Hush (the Unbroken Hush), Gran.
+
+@ finale_intro
+== The Bone Altar · First Night of Frost | The Inquiry
+[bg bone_altar]
+[music story_boss]
+-- The first frost. The whole Marrow Country is on the hill, stamping their hooves to keep warm, because an accusation has never happened and nobody wants to miss it.
+-- Your Gran is in the front row. She has brought Opinion.
+[show Grimgor]
+Grimgor (shout): THE GARDENING INQUIRY IS IN SESSION.
+-- Four hooded figures stand around the Bone Altar. One of them is enormous and has a beard sticking out of its hood. One is jingling faintly. One is silent. One is damp.
+[show Vex]
+Vex (dark): Little Thirteen. You stand accused of the worst crime in the Marrow Country.
+[show Kettlebrand]
+Kettlebrand: ...
+Kettlebrand: Gardening.
+[show Mildew]
+Mildew (smug): Keeping something alive. On purpose. And holding very still while it was in danger.
+-- The crowd gasps. Somebody faints. Somebody else headbutts the one who fainted to wake them up. It's a nice crowd.
+[choice]
+> Plead guilty {flag:guilty}
+You (shout): Guilty! I did it! I did it every night! I'd do it again!
+-- The crowd gasps again, harder. Gran's ladle twitches.
+> Plead "stockpiling munitions" {flag:munitions}
+You: I was stockpiling munitions.
+Grimgor (hurt): ...That's MY line.
+> Point at their horns {flag:pointed}
+-- You point, slowly, at the four hoods. Under each one, if you look, the horns are green.
+-- Grimgor pulls his hood lower. Vex pulls hers lower. Kettlebrand, who has stopped hiding, does not.
+[/choice]
+[cg vorga_descends]
+-- The sky opens. Not like weather. Like a door.
+[flash]
+[sfx legend_moment]
+-- Down the moonlight walks a grandmother the size of the hill, knitting with two spears. Behind her drifts a silence with eyes. Behind that comes a woman carrying a basket of last flowers.
+[show Vorga]
+Vorga: Hello, dears. Don't get up. Well. Kneel, but don't get up.
+Vorga (smug): I'm Mother Vorga. I count scars. This is the Unbroken Hush. That's Saint Seldom. She's shy.
+[show Hush]
+Hush: Proceed.
+[cg off]
+[show Vorga]
+Vorga: An accusation! At last! Do you know how long we've waited? We built the whole Inquiry so someone would finally dare.
+Vorga (dark): This isn't a trial for criminals, sweetheart. It's the Trial of the Master Caretaker. And these four are your judges' judges.
+Vorga: Four drills. One after another. Grimgor, Vex, Kettlebrand, Mildew. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal.
+-- Win four duels in a row. Lose one, and the gauntlet starts again whenever you like.
+[slam THE INQUIRY]
+[sfx slam]
+
+@ finale_between
+[bg bone_altar]
+[show Vorga smug]
+Vorga: Ooh, that left a scar. Lovely. Next!
+[sfx crowd]
+
+@ finale_after
+[bg bone_altar_dawn]
+[music story_low]
+-- Four drills. Four patches, wrecked and glorious. Steam comes off the hill. The crowd has stopped breathing.
+[show Vorga]
+Vorga: Well.
+Vorga: I've buried every war. I've counted every bruise in the Marrow Country since the First Skulled fought the mountain.
+Vorga (hurt): Nothing in a war surprises me. But a garden...
+-- She wipes her eye socket with a spear.
+Vorga: Something kept alive through all that struggle, by someone who held still. Oh, it gets me every time.
+[show Hush]
+Hush: Never lost.
+Hush: ...Until tonight.
+Hush: Good.
+[show Grimgor hurt]
+Grimgor (hurt): I'M NOT CRYING. IT'S FROST.
+Grimgor (shout): ALSO I'M CRYING.
+[show Gran]
+-- And then your Gran walks up the hill with her ladle.
+-- The crowd parts. She stops in front of you. She looks at your horns. Green, root to tip.
+Gran (dark): So.
+Gran: That's what was in the boot.
+[choice]
+> "It was a daisy, Gran." {flag:told_gran}
+Gran: ...
+-- She lifts the ladle. You brace. She taps your horn with it, once, gently, the way she used to when you were small enough to fit in the porridge pot.
+Gran: Your grandad grew turnips.
+Gran (smug): Under the floor. For sixty years. Worst-kept secret on the lane. Everybody knew. Nobody said.
+> Hold out the warm fluff from Mildew's lantern {flag:wish_gran}
+-- She looks at it for a long time.
+Gran: Your grandad had one of those. Turnips. Under the floor. Sixty years.
+Gran (smug): He never blew it away either.
+[/choice]
+-- Behind you, all four Inquisitors pull their hoods down. Green horns, all of them. Then someone in the crowd pulls their hood down. Then someone else.
+[cg green_horns]
+-- One by one, all across the hill, under the first frost, the Marrow Country shows its horns.
+[flash]
+[sfx crowd]
+[cg off]
+
+@ epilogue
+== Epilogue | Your Won Name
+[bg night_sky]
+[music story_low]
+[show Vorga smug]
+Vorga: Now then. A Skulled One who wins a fight that matters gets a name. And that was a fight that mattered, dear. That mattered to US.
+Vorga: What shall we call you?
+[choice]
+> Greenhorn {name:Greenhorn}
+Vorga (smug): Ha! Take the slur and wear it like a crown. Oh, I like you.
+> Trowel-Hand {name:Trowel-Hand}
+Vorga: The old insult. Your grandad would be proud. He was a Trowel-Hand too, you know. We all watched.
+> Daisy {name:Daisy}
+Vorga (hurt): After the first one. In the boot. Oh, stop it, I'm already crying, I've got spears in my hands.
+> Thirteen, still {name:Thirteen}
+Vorga: You'd keep the number? Because it's where you started? ...That's the most Skulled thing I've ever heard.
+[/choice]
+-- High above the Bone Altar, the night sky shifts. Something too big to fit in the world settles among the stars to watch your patch. Then another.
+[cg overgods_sky]
+-- The Overgods. The Gods of Destruction were always fans. Now they're YOUR fans.
+[cg off]
+[show Grimgor smug]
+Grimgor: Come by the fence tomorrow, {name}. Same time. I'll go easy on you.
+Grimgor (dark): I won't go easy on you.
+-- The Trials are over. The drills never end. Nobody here would want them to.
+[slam {NAME}]
