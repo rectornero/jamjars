@@ -24,7 +24,7 @@ def p_roots_giant(s):  # softer: only Final+ plants (stage 2+) drop to a seedlin
 
 def p_underdog(s):  # the round loser gets +2 water next round
     s = rep(s, "var next_uid := 1\n", "var next_uid := 1\nvar underdog := -1\n")
-    s = rep(s, "\t\tside[s].water = water_for(round_i)\n", "\t\tside[s].water = water_for(round_i) + (UNDERDOG_WATER if s == underdog else 0)\n")
+    s = rep(s, "\t\tside[s].water = water_for(round_i) + int(side[s].bank)\n", "\t\tside[s].water = water_for(round_i) + int(side[s].bank) + (UNDERDOG_WATER if s == underdog else 0)\n")
     s = rep(s, "const GOD_HOLD := 1\n", "const GOD_HOLD := 1\nconst UNDERDOG_WATER := 2\n")
     return rep(s, "\tif w < 2:\n\t\tscore[w] += 1\n", "\tunderdog = 1 - w if w < 2 else -1\n\tif w < 2:\n\t\tscore[w] += 1\n")
 
@@ -32,8 +32,8 @@ def p_underdog3(s):
     return p_underdog(s).replace("const UNDERDOG_WATER := 2", "const UNDERDOG_WATER := 3")
 
 def p_strike(s):  # nobody always strikes first: side order alternates every tick
-    return rep(s, "\t\tfor u in us:\n\t\t\tif u.hp <= 0:\n\t\t\t\tcontinue\n\t\t\tif u.poison",
-        "\t\tvar order: Array = us.duplicate()\n\t\tif t % 2 == 0:\n\t\t\torder.reverse()\n\t\tfor u in order:\n\t\t\tif u.hp <= 0:\n\t\t\t\tcontinue\n\t\t\tif u.poison")
+    return rep(s, "\t\tfor u in us:\n\t\t\tif u.hp <= 0:\n\t\t\t\tcontinue\n\t\t\tif not is_flower(u.sp) and u.hp < u.max_hp:",
+        "\t\tvar order: Array = us.duplicate()\n\t\tif t % 2 == 0:\n\t\t\torder.reverse()\n\t\tfor u in order:\n\t\t\tif u.hp <= 0:\n\t\t\t\tcontinue\n\t\t\tif not is_flower(u.sp) and u.hp < u.max_hp:")
 
 def p_fallback(s):
     """Every card is always playable (Nero 12:21). With no real target it does a weaker thing:
@@ -98,8 +98,8 @@ func _fb_value(s: int, id: String, p: Vector2i) -> float:
     return s
 
 def p_revenge(s):  # the round loser's new seedlings start Grown next round (needs underdog)
-    return rep(s, "\t\t\tput(s, p, _new_plant(card(id).species))\n\t\t\twhat = \"sow\"\n",
-        "\t\t\tput(s, p, _new_plant(card(id).species))\n\t\t\tif s == underdog and not is_flower(card(id).species):\n\t\t\t\tat(s, p).stage = 1\n\t\t\twhat = \"sow\"\n")
+    return rep(s, "\t\t\tput(s, p, np)\n\t\t\twhat = \"sow\"\n",
+        "\t\t\tif s == underdog and not is_flower(np.sp):\n\t\t\t\tnp.stage = maxi(int(np.stage), 1)\n\t\t\tput(s, p, np)\n\t\t\twhat = \"sow\"\n")
 
 def p_nogrow_win(s):  # survivors grow only on the side that LOST the round (or a drawn round)
     return rep(s, "\t\tif c.stage < 2:\n\t\t\tc.stage += 1\n\t\t\tgrew.append(c.uid)\n",
