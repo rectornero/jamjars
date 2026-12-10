@@ -41,7 +41,7 @@ const UNIT := {
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
 	"nightshade": {"hp": 5, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
-	"pitcher": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
+	"pitcher": {"hp": 11, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
 	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
@@ -388,7 +388,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		match type_of(c):
 			"pit": a += mini(mates, 2)
 			"doom": h += 2 * mates
-			"epic": h += epic_count(s) - 1
+			"epic": h += mini(epic_count(s) - 1, 2)
 	var venom := 0
 	if not is_flower(c.sp) and type_of(c) == "grim":
 		venom = bandmates(s, p)
@@ -719,7 +719,7 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 	if id.begins_with("sow_"):
 		var sp: String = cd.species
 		if not c.is_empty():
-			return 9.0 + c.stage * 2.0
+			return 3.5 + c.stage * 3.0
 		var u: Dictionary = UNIT[sp]
 		var v := 5.0
 		if is_flower(sp):

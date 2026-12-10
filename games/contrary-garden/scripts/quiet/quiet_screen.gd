@@ -798,6 +798,14 @@ func _act(a: String, arg) -> void:
 				_save()
 			else:
 				_toast("Nothing to merge: Merge all pairs plants of the same kind and stage (giants must be ripe and have room).")
+		"fuse_all":
+			var fn := R.fuse_all()
+			if fn > 0:
+				_take_events()
+				_save()
+				_toast("Auto fuse: %d %s. Locked plants were left alone." % [fn, "fusion" if fn == 1 else "fusions"])
+			else:
+				_toast("Nothing to fuse: two grown plants of different kinds that make something (and room for the 2x2 hybrid).")
 		"baptise_all":
 			var bn := R.baptise_all()
 			if bn < 0:
@@ -963,6 +971,15 @@ func _act(a: String, arg) -> void:
 		"merch":
 			_save()
 			m._show_merch()
+		"battle":
+			_save()
+			visible = false
+			player.stop()
+			if perf_player != null:
+				perf_player.stop()
+			perf = {}
+			m.set_meta("battle_back", "quiet")
+			m.show_cards()
 
 ## Merges the plant at b into the one at a (drag or the ring's Merge) and says how it went.
 func _do_merge(a: Vector2i, b: Vector2i) -> void:
@@ -1315,6 +1332,8 @@ func _draw_header(W: float) -> void:
 	_round(Vector2(bx, cy), rad, "more", "", "panel", "more", true, panel == "more")
 	_round(Vector2(bx - rad * 2 - 12, cy), rad, "book", "", "panel", "tree", true, panel == "tree")
 	_round(Vector2(bx - rad * 4 - 24, cy), rad, "fence", "", "panel", "requests", true, panel == "requests")
+	# Nero 14:35: the Card Run sits on top of the plot
+	_round(Vector2(bx - rad * 6 - 36, cy), rad, "battle", "", "battle", null, true)
 	if ready > 0 or R.requests.size() > 0:
 		var bc := Vector2(bx - rad * 4 - 24 + rad * 0.7, cy - rad * 0.7)
 		draw_circle(bc, 13, MINT if ready > 0 else LILAC)
@@ -1502,9 +1521,10 @@ func _draw_plot() -> void:
 		m.cv = self
 		m.rage = 0.6 if singing else 0.0
 		m.sprite_anim = ""
-		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c))
+		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c)) * QR.foot(c)
 		if lv >= 3:
-			sc = CELL / 82.0 * [1.55, 2.5, 3.6][lv - 3]
+			# giants fill their block (Nero 14:29: Titans 4x4, the rest scaled)
+			sc = CELL / 82.0 * maxf(1.55, QR.foot(c) * 0.9)
 		var pt: float = pops.get(q, -1.0)
 		if pt >= 0.0:
 			# a stage-up (or a fresh sowing): a column of light, a ring of sparks, the plant pops
@@ -1553,7 +1573,7 @@ func _draw_plot() -> void:
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0 + sv, 1.0 - sv), 0.0, base) * Transform2D(0.0, -base))
 		if gtex != null:
 			# painted fusion models share the 192 canvas of assets/models (plant ~108 px tall)
-			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) if fmod else QR.foot(c) * 1.15)
+			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) * QR.foot(c) if fmod else QR.foot(c) * 1.15)
 			var gh := gw * gtex.get_size().y / gtex.get_size().x
 			if not fmod and gh > CELL * QR.foot(c) * 1.3:
 				# tall painted giants keep their footprint's height (0.14.5: the standalone God model)
@@ -1854,15 +1874,16 @@ func _draw_zoom() -> void:
 	if AUTO_SOW in ["one", "both"]:
 		_round(Vector2(lx, cy), rad * 1.15, "sow", "Sow", "autosow", null, any)
 	if AUTO_SOW in ["all", "both"]:
-		_round(Vector2(lx + (rad * 3.3 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+		_round(Vector2(lx + (rad * 3.0 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
 	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
-	var step := rad * 3.3
+	var step := rad * 3.0
 	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
 	_round(Vector2(bx, cy), rad * 1.15, "merge", "Merge all", "merge_all", null, true)
-	_round(Vector2(bx + step, cy), rad * 1.15, "water", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
+	_round(Vector2(bx + step, cy), rad * 1.15, "fusion", "Auto fuse", "fuse_all", null, true)
+	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "water", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
 	var sl := D.seed_label(seed).capitalize()
 	var cnt := "" if (R.unlimited or R.dev_seeds) and not "+" in seed else " ×%d" % R.seed_count(seed)
-	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "seeds", (sl.left(8) + "." if sl.length() > 9 else sl) + cnt, "panel", "seeds", true)
+	_round(Vector2(bx + step * 3.0, cy), rad * 1.15, "seeds", (sl.left(8) + "." if sl.length() > 9 else sl) + cnt, "panel", "seeds", true)
 
 ## The ring of round actions next to what was touched. Big targets, labels under them.
 func _draw_ring() -> void:
@@ -2022,6 +2043,16 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 			draw_circle(c + Vector2(0, s * 0.1), s * 0.75, col)
 			draw_circle(c + Vector2(0, s * 0.1), s * 0.5, Color(INK, 0.6))
 			_t(c + Vector2(0, s * 0.45), "M", m.rocker, int(s * 1.0), col, true)
+		"battle":
+			for j in 2:
+				var o := Vector2(-s * 0.28 + j * s * 0.5, j * s * 0.1)
+				var pts := PackedVector2Array()
+				var rot := -0.25 + j * 0.45
+				for v in [Vector2(-0.38, -0.55), Vector2(0.38, -0.55), Vector2(0.38, 0.55), Vector2(-0.38, 0.55), Vector2(-0.38, -0.55)]:
+					pts.append(c + o + (v * s * 1.5).rotated(rot))
+				draw_colored_polygon(pts.slice(0, 4), Color(0.1, 0.05, 0.12, 0.9))
+				draw_polyline(pts, col, w)
+			_star(c + Vector2(s * 0.22, s * 0.1), s * 0.3, col)
 		"lock", "unlock":
 			var bw := s * 0.9
 			draw_rect(Rect2(c + Vector2(-bw / 2, -s * 0.1), Vector2(bw, s * 0.8)), col)

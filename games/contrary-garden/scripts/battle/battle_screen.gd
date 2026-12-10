@@ -157,6 +157,11 @@ func close() -> void:
 		story = {}
 		m.show_story()
 		return
+	if m.has_meta("battle_back"):
+		# opened from the top of the Quiet Plot (Nero 14:35): go back there
+		m.remove_meta("battle_back")
+		m.show_quiet()
+		return
 	m._show_title()
 
 func start(a: String) -> void:

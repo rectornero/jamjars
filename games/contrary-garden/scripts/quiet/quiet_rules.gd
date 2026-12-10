@@ -9,10 +9,12 @@ extends RefCounted
 
 const D := preload("res://scripts/data.gd")
 
-const MAXW := 7
-const MAXH := 8
+## Nero 14:29: "Titans need to occupy a titanic space: 4x4. Scale the rest accordingly. Fusions
+## should also occupy a 2x2." The plot grows to fit. Statics so the size options can be compared.
+const MAXW := 12
+const MAXH := 16
 ## Plot sizes by extension tier, and the Mulch each extension costs.
-const SIZES := [Vector2i(4, 4), Vector2i(5, 5), Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 8)]
+static var SIZES: Array = [Vector2i(4, 4), Vector2i(6, 6), Vector2i(8, 8), Vector2i(10, 10), Vector2i(10, 12)]
 const EXT_COST := [0, 20, 60, 150, 300]
 ## Growth points (1 a minute at the base rate) to grow up and to reach the final form.
 const ADULT_G := 12.0
@@ -95,7 +97,9 @@ const PACKET := 3
 ## 3 Titan (1 tile, drawn big), 4 Colossus (2x2 tiles), 5 Plant God of Destruction (3x3 tiles).
 ## Big ones lift the plants around them (aura) and sell for a fortune.
 const TIER_NAME := {3: "Titan", 4: "Colossus", 5: "Plant God of Destruction"}
-const TIER_FOOT := {3: 1, 4: 2, 5: 3}
+static var TIER_FOOT: Dictionary = {3: 4, 4: 5, 5: 6}
+## Hybrids and fusions (anything with two parents) stand on 2x2.
+static var FUSION_FOOT := 2
 const TIER_AURA := {3: [1, 0.25], 4: [2, 0.5], 5: [3, 1.0]}
 const LVL_PRICE := [0, 4, 10, 30, 90, 300]
 ## Nero 17:18: reaching a God "must take years". A Titan must ripen 14 days of growth and a Colossus
@@ -206,6 +210,9 @@ func add_seeds(sp: String, n: int) -> void:
 func sow(p: Vector2i, seed: String) -> bool:
 	if not can_sow(p) or not has_seed(seed):
 		return false
+	var np := new_plant(seed)
+	if new_foot(np) > 1 and _room(p, new_foot(np), []).x < 0:
+		return false
 	if "+" in seed:
 		fusions_found[seed] = true
 		pouch[seed] -= 1
@@ -213,7 +220,7 @@ func sow(p: Vector2i, seed: String) -> bool:
 			pouch.erase(seed)
 	elif not (unlimited or dev_seeds):
 		seeds[seed] = int(seeds.get(seed, 0)) - 1
-	at(p).p = new_plant(seed)
+	place(p, np)
 	var sw: Dictionary = stats.get("sown", {})
 	sw[seed] = true
 	stats["sown"] = sw
@@ -221,6 +228,7 @@ func sow(p: Vector2i, seed: String) -> bool:
 
 ## Lift a plant out. A hybrid goes back in the pouch as a seed; nothing else is lost or paid.
 func dig(p: Vector2i) -> bool:
+	p = anchor(p)
 	if not inside(p) or at(p).p.is_empty():
 		return false
 	var c: Dictionary = at(p).p
@@ -879,7 +887,38 @@ static func lvl(c: Dictionary) -> int:
 	return stage(c)
 
 static func foot(c: Dictionary) -> int:
-	return int(TIER_FOOT.get(lvl(c), 1))
+	if c.is_empty():
+		return 1
+	if c.has("fk"):
+		return int(c.fk)     # the size it was placed at (older saves keep their old sizes)
+	return new_foot(c)
+
+## The size a plant takes when it is placed now.
+static func new_foot(c: Dictionary) -> int:
+	if lvl(c) >= 3:
+		return int(TIER_FOOT.get(lvl(c), 1))
+	if not D.is_flower(str(c.get("species", ""))) and ("+" in ident(c) or ident(c).begins_with("F:")):
+		return FUSION_FOOT
+	return 1
+
+## Puts c down on a k x k block that holds a (k from new_foot), using a's own squares, the squares in
+## also_free and free soil. Marks the other squares as under it. Returns the corner, or (-1,-1).
+func place(a: Vector2i, c: Dictionary, also_free: Array = []) -> Vector2i:
+	var k := new_foot(c)
+	c.erase("fk")
+	if k == 1:
+		at(a).p = c
+		return a
+	var c0 := _room(a, k, also_free)
+	if c0.x < 0:
+		return c0
+	at(c0).p = c
+	c["fk"] = k
+	for y in k:
+		for x in k:
+			if Vector2i(x, y) != Vector2i.ZERO:
+				at(c0 + Vector2i(x, y))["under"] = c0
+	return c0
 
 ## The square that holds the plant covering p (p itself, or the corner of a big one).
 func anchor(p: Vector2i) -> Vector2i:
@@ -930,7 +969,7 @@ static func ladder_name(c: Dictionary) -> String:
 ## Where the plant at a could stand at size k: a k x k block containing a whose squares are a's own
 ## or free soil (no pond, no other plant). Returns the block's corner, or (-1,-1).
 func _room(a: Vector2i, k: int, also_free: Array) -> Vector2i:
-	var mine := foot_cells(a)
+	var mine: Array = foot_cells(a) if not plant(a).is_empty() else []
 	for oy in range(k - 1, -1, -1):
 		for ox in range(k - 1, -1, -1):
 			var c0 := a - Vector2i(ox, oy)
@@ -962,7 +1001,7 @@ func can_merge(a: Vector2i, b: Vector2i) -> String:
 	if not ripe(c) or not ripe(o):
 		return "ripen"
 	var nl := lvl(c) + 1 if lvl(c) >= 3 else (3 if merge_plus(c, o) >= TITAN_AT else 0)
-	var k: int = TIER_FOOT.get(nl, 1)
+	var k: int = TIER_FOOT.get(nl, 1) if nl >= 3 else new_foot(c)
 	if k > 1 and _room(a, k, foot_cells(b)).x < 0:
 		return "room"
 	return "ok"
@@ -1007,18 +1046,12 @@ func merge_into(a: Vector2i, b: Vector2i) -> String:
 		c.look = o.look
 	c.erase("stars")
 	var nl := lvl(c)
-	var k: int = TIER_FOOT.get(nl, 1)
 	var at_q := a
-	if k > 1:
-		var c0 := _room(a, k, b_foot)
+	if new_foot(c) > 1 or foot(c) > 1:
+		var mine := foot_cells(a)
 		_clear_foot(a)
 		at(a).p = {}
-		at(c0).p = c
-		at_q = c0
-		for y in k:
-			for x in k:
-				if Vector2i(x, y) != Vector2i.ZERO:
-					at(c0 + Vector2i(x, y))["under"] = c0
+		at_q = place(a, c, b_foot + mine)
 	stats["merges"] = int(stats.get("merges", 0)) + 1
 	stats["top_tier"] = maxi(int(stats.get("top_tier", 0)), nl)
 	var first := false
@@ -1094,6 +1127,34 @@ func merge_all() -> int:
 			used[best] = true
 			if merge_into(a, best) == "ok":
 				n += 1
+	return n
+
+## Auto fuse (Nero 14:35): one pass, every unlocked plant fuses with its nearest unlocked partner
+## that makes something (hybrids, then the fusion tree). Returns how many fusions happened.
+func fuse_all() -> int:
+	var n := 0
+	var used := {}
+	for a in squares():
+		a = anchor(a)
+		if used.has(a) or plant(a).is_empty() or locked(plant(a)):
+			continue
+		var best := Vector2i(-1, -1)
+		var bd := 9999
+		for b in squares():
+			if at(b).has("under") or b == a or used.has(b) or plant(b).is_empty() or locked(plant(b)):
+				continue
+			var d := absi(b.x - a.x) + absi(b.y - a.y)
+			if d < bd and can_fuse(a, b) == "ok":
+				bd = d
+				best = b
+		if best.x >= 0:
+			used[best] = true
+			if fuse_into(a, best) == "ok":
+				n += 1
+				used[anchor(a)] = true
+				for e in events:
+					if e.kind == "fusion":
+						used[e.at] = true
 	return n
 
 ## Holy water for Baptise all: 1 every HOLY_EVERY seconds (time away counts), up to HOLY_MAX,
@@ -1330,7 +1391,7 @@ func to_dict() -> Dictionary:
 		if c.has("under"):
 			e["under"] = [c.under.x, c.under.y]
 		cs.append(e)
-	return {"v": 1, "tier": tier, "cells": cs, "weather": weather, "weather_left": weather_left, "pouch": pouch.duplicate(),
+	return {"v": 1, "w": MAXW, "tier": tier, "cells": cs, "weather": weather, "weather_left": weather_left, "pouch": pouch.duplicate(),
 		"requests": requests.duplicate(true), "req_clock": req_clock, "req_serial": req_serial, "stats": stats.duplicate(true),
 		"seen": seen_forms.duplicate(), "found_bands": found_bands.duplicate(), "achieved": achieved.duplicate(), "collected": collected,
 		"market": market.duplicate(), "market_prev": market_prev.duplicate(), "market_clock": market_clock, "compost": compost,
@@ -1341,11 +1402,20 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	tier = int(d.get("tier", 0))
 	var cs: Array = d.get("cells", [])
-	for i in mini(cs.size(), cells.size()):
-		cells[i] = {"t": str(cs[i].get("t", "soil")), "p": cs[i].get("p", {})}
-		if cs[i].has("under"):
-			cells[i]["under"] = cs[i].under
+	var ow := int(d.get("w", 7))         # saves before 10 Dec 14:40 were 7 squares wide
+	var legacy := not d.has("w")
+	for j in cs.size():
+		var op := Vector2i(j % ow, j / ow)
+		if op.x >= MAXW or op.y >= MAXH:
+			continue
+		var i := _i(op)
+		cells[i] = {"t": str(cs[j].get("t", "soil")), "p": cs[j].get("p", {})}
+		if cs[j].has("under"):
+			cells[i]["under"] = cs[j].under
 		var c: Dictionary = cells[i].p
+		if legacy and not c.is_empty() and not c.has("fk"):
+			# keep what was already planted at the size it was planted (Titans 1, Colossi 2, Gods 3)
+			c["fk"] = int({3: 1, 4: 2, 5: 3}.get(lvl(c), 1))
 		if not c.is_empty():
 			for k in ["g", "pollen", "water_t"]:
 				c[k] = float(c.get(k, 0.0))
@@ -1519,7 +1589,15 @@ func can_fuse(a: Vector2i, b: Vector2i) -> String:
 		return "young"
 	if lvl(c) > 2 or lvl(o) > 2:
 		return "giant"
-	return "ok" if fuse_result(c, o) != "" else "nomatch"
+	var id := fuse_result(c, o)
+	if id == "":
+		return "nomatch"
+	var probe := new_plant(str(FUSIONS[id].host)) if FUSIONS.has(id) else new_plant(id)
+	if FUSIONS.has(id):
+		probe["fusion"] = id
+	if new_foot(probe) > 1 and _room(a, new_foot(probe), foot_cells(b)).x < 0:
+		return "room"
+	return "ok"
 
 ## Fuses b into a. The new plant stands on a, as grown as the younger of the two.
 func fuse_into(a: Vector2i, b: Vector2i) -> String:
@@ -1542,8 +1620,12 @@ func fuse_into(a: Vector2i, b: Vector2i) -> String:
 	n.form = line + ("F" if l >= 2 else "")
 	n.g = FINAL_G if l >= 2 else ADULT_G
 	n.look = c.look if c.look != "" else o.look
+	var free: Array = foot_cells(a) + foot_cells(b)
+	_clear_foot(b)
 	at(b).p = {}
-	at(a).p = n
+	_clear_foot(a)
+	at(a).p = {}
+	a = place(a, n, free)
 	var first := not fusions_found.has(id)
 	fusions_found[id] = true
 	stats["fusions"] = int(stats.get("fusions", 0)) + 1

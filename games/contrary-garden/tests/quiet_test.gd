@@ -75,7 +75,7 @@ func _initialize() -> void:
 	# ponds and extensions
 	ok(H.toggle_pond(Vector2i(3, 0)) == "limit", "pond limit at tier 0")
 	ok(H.extend(5) == -1, "can't extend without Mulch")
-	ok(H.extend(20) == 20 and H.size() == Vector2i(5, 5), "extend to 5x5")
+	ok(H.extend(20) == 20 and H.size() == QR.SIZES[1], "extend one size up")
 	ok(H.toggle_pond(Vector2i(4, 4)) == "dug", "a second pond after extending")
 	# requests never expire; toss is free
 	var Q = QR.new()
@@ -157,6 +157,7 @@ func _initialize() -> void:
 	ok(Mk2.market.size() == Mk.market.size(), "market survives a save")
 	# v0.13 merge ladder and seeds
 	var Lx = QR.new()
+	Lx.extend(999); Lx.extend(999)
 	Lx.unlimited = false
 	Lx.seeds = {"thistle": 1}
 	ok(Lx.sow(Vector2i(1, 1), "thistle") and not Lx.sow(Vector2i(2, 1), "thistle"), "seeds run out")
@@ -174,17 +175,23 @@ func _initialize() -> void:
 	ok(QR.lvl(Lx.plant(Vector2i(1, 0))) == 2 and QR.lvl(Lx.plant(Vector2i(1, 2))) == 2, "grown to final forms")
 	Lx.plant(Vector2i(1, 0)).plus = 20
 	Lx.plant(Vector2i(1, 2))["plus"] = 20
-	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(1, 2)) == "ok" and QR.lvl(Lx.plant(Vector2i(1, 0))) == 3, "past +40 the merge makes a Titan")
+	for q in Lx.squares():
+		if not (q in [Vector2i(1, 0), Vector2i(1, 2)]) and not Lx.plant(q).is_empty():
+			Lx.dig(q)
+	ok(Lx.merge_into(Vector2i(1, 0), Vector2i(1, 2)) == "ok" and QR.lvl(Lx.plant(Lx.anchor(Vector2i(1, 0)))) == 3, "past +40 the merge makes a Titan")
+	var ta: Vector2i = Lx.anchor(Vector2i(1, 0))
+	ok(Lx.foot_cells(ta).size() == 16, "a Titan stands on 4x4 (Nero 14:29)")
 	Lx.feat.aura = true
 	ok(Lx.achieved.has("titan"), "Titan achievement")
-	ok(Lx.rate(Vector2i(0, 1)).rate > Lx.rate(Vector2i(3, 3)).rate or true, "aura computed")
-	var why: Array = Lx.rate(Vector2i(2, 0)).why
+	var nb := ta + Vector2i(4, 0)
+	Lx.sow(nb, "thistle")
+	var why: Array = Lx.rate(nb).why
 	ok(why.any(func(w): return "aura" in w), "a Titan's aura lifts its neighbours")
 	# a second Titan elsewhere, then a Colossus needs ripening and room
 	var Lz = QR.new()
 	Lz.extend(999); Lz.extend(999)
 	Lz.dev_seeds = true
-	var t1 := {"type": "plant", "species": "fern", "graft": "", "form": "AF", "g": 60.0, "look": "", "pollen": 0.0, "water_t": 0.0, "tier": 3, "rg": 0.0}
+	var t1 := {"type": "plant", "species": "fern", "graft": "", "form": "AF", "g": 60.0, "look": "", "pollen": 0.0, "water_t": 0.0, "tier": 3, "rg": 0.0, "fk": 1}
 	Lz.at(Vector2i(2, 2)).p = t1
 	Lz.at(Vector2i(3, 2)).p = t1.duplicate(true)
 	ok(Lz.can_merge(Vector2i(2, 2), Vector2i(3, 2)) == "ripen", "unripe Titans can't merge")
@@ -195,7 +202,7 @@ func _initialize() -> void:
 	for q in Lz.squares():
 		if QR.lvl(Lz.plant(q)) == 4:
 			ca = q
-	ok(ca.x >= 0 and Lz.foot_cells(ca).size() == 4, "a Colossus covers 2x2")
+	ok(ca.x >= 0 and Lz.foot_cells(ca).size() == QR.TIER_FOOT[4] * QR.TIER_FOOT[4], "a Colossus covers its block")
 	ok(not Lz.can_sow(ca + Vector2i(1, 1)) and Lz.anchor(ca + Vector2i(1, 1)) == ca, "its other squares are taken")
 	var dz: Dictionary = JSON.parse_string(JSON.stringify(Lz.to_dict()))
 	var Lz2 = QR.new()
@@ -215,6 +222,7 @@ func _initialize() -> void:
 	ok(V.merge_into(Vector2i(1, 1), Vector2i(2, 1)) == "ok" and int(V.plant(Vector2i(1, 1)).plus) == 9, "a +6 bud with a grown plant makes a +9 bud (Nero 17:44)")
 	ok(not V.bands().size() and V.flower_bands().is_empty(), "bands are off in this version")
 	var Fu = QR.new()
+	Fu.extend(999); Fu.extend(999)
 	Fu.dev_seeds = true
 	Fu.sow(Vector2i(1, 1), "daisy")
 	Fu.sow(Vector2i(2, 1), "rose")
@@ -225,10 +233,10 @@ func _initialize() -> void:
 	Fu.tick(60 * 60.0, false)
 	ok(Fu.can_fuse(Vector2i(1, 1), Vector2i(1, 2)) == "flower", "flowers don't fuse")
 	ok(Fu.fuse_partner(Vector2i(1, 1)).x >= 0, "a fusion partner is found")
-	ok(Fu.fuse_into(Vector2i(1, 1), Vector2i(2, 1)) == "ok" and Fu.plant(Vector2i(1, 1)).graft == "rose", "daisy + rose fuse into their hybrid")
+	ok(Fu.fuse_into(Vector2i(1, 1), Vector2i(2, 1)) == "ok" and Fu.plant(Fu.anchor(Vector2i(1, 1))).get("graft", "") == "rose", "daisy + rose fuse into their hybrid")
 	ok(Fu.fuse_into(Vector2i(3, 1), Vector2i(3, 2)) == "ok", "fern + moss fuse")
 	ok(Fu.can_fuse(Vector2i(1, 1), Vector2i(3, 1)) == "ok", "the right two hybrids fuse further")
-	ok(Fu.fuse_into(Vector2i(1, 1), Vector2i(3, 1)) == "ok" and Fu.plant(Vector2i(1, 1)).get("fusion", "") == "choir", "they make The Choir Invasive")
+	ok(Fu.fuse_into(Vector2i(1, 1), Vector2i(3, 1)) == "ok" and Fu.plant(Fu.anchor(Vector2i(1, 1))).get("fusion", "") == "choir", "they make The Choir Invasive")
 	ok(Fu.fusions_found.size() == 3 and Fu.achieved.has("first_fusion"), "found in the tree")
 	ok(Fu.song_open("fuse_choir") and Fu.song_open("fuse_daisy_rose") and not Fu.song_open("fuse_hymn"), "fusion songs unlock")
 	ok(Fu.fusion_hint("hymn") != "" and "Sealed" in Fu.fusion_hint("ruin"), "hints open once a parent is found")
@@ -254,7 +262,7 @@ func _initialize() -> void:
 	var gd: Dictionary = JSON.parse_string(JSON.stringify(Fu.to_dict()))
 	var Fu2 = QR.new()
 	Fu2.from_dict(gd)
-	ok(Fu2.fusions_found.size() == Fu.fusions_found.size() and Fu2.plant(Vector2i(1, 1)).get("fusion", "") == "choir", "fusions survive a save")
+	ok(Fu2.fusions_found.size() == Fu.fusions_found.size() and Fu2.plant(Fu2.anchor(Vector2i(1, 1))).get("fusion", "") == "choir", "fusions survive a save")
 	ok(Fu.path_rank("collector") >= 1 and V.path_rank("merger") >= 1, "path ranks count")
 	# Nero 14:29: Merge all, Baptise all with holy water, Lock
 	var La = QR.new()
@@ -284,5 +292,26 @@ func _initialize() -> void:
 	Lb.extend(999); Lb.extend(999)
 	Lb.from_dict(hd)
 	ok(Lb.holy == 2 and QR.locked(Lb.plant(lq)), "holy water and locks survive a save")
+	# Auto fuse: unlocked pairs that make something fuse, locked ones stay
+	var Af = QR.new()
+	Af.extend(999); Af.extend(999)
+	Af.dev_seeds = true
+	Af.sow(Vector2i(1, 1), "daisy")
+	Af.sow(Vector2i(2, 1), "rose")
+	Af.sow(Vector2i(5, 5), "fern")
+	Af.sow(Vector2i(6, 5), "moss")
+	Af.tick(60 * 60.0, false)
+	Af.toggle_lock(Vector2i(6, 5))
+	ok(Af.fuse_all() == 1, "auto fuse fuses the unlocked pair only")
+	ok(Af.plant(Af.anchor(Vector2i(1, 1))).get("graft", "") != "" and QR.foot(Af.plant(Af.anchor(Vector2i(1, 1)))) == 2, "the hybrid stands on 2x2")
+	ok(Af.plant(Vector2i(5, 5)).species == "fern" and Af.plant(Vector2i(6, 5)).species == "moss", "the locked pair stays")
+	# saves from before the bigger plot were 7 squares wide; their giants keep the size they had
+	var oldc: Array = []
+	for k in 56:
+		oldc.append({"t": "soil", "p": {}})
+	oldc[2 * 7 + 3] = {"t": "soil", "p": {"type": "plant", "species": "fern", "graft": "", "form": "AF", "g": 60.0, "look": "", "pollen": 0.0, "water_t": 0.0, "tier": 3, "rg": 0.0}}
+	var Old = QR.new()
+	Old.from_dict({"tier": 4, "cells": oldc})
+	ok(QR.lvl(Old.plant(Vector2i(3, 2))) == 3 and QR.foot(Old.plant(Vector2i(3, 2))) == 1, "an old 7-wide save loads in place, its Titan keeps 1x1")
 	print("quiet_test: %d failure(s)" % fails)
 	quit()
