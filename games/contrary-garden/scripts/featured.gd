@@ -59,6 +59,22 @@ static func banners(now_unix: float, unchained: bool) -> Array:
 			d["highlight"] = {"label": "week of " + Time.get_date_string_from_unix_time(int(start)), "ends_unix": start + WEEK}
 		out.append(d)
 	out.reverse()
+	# QA 1.0 (P2-11): past the last scheduled week the stand never runs dry: each week one older
+	# banner comes back as an Encore at the front (in turn), until a new banner is added.
+	var wk := int(floor((now_unix - START_UNIX) / WEEK))
+	var last := 0
+	for b in BANNERS:
+		last = maxi(last, int(b.week))
+	if not unchained and wk > last and not out.is_empty():
+		var pick: String = BANNERS[wk % BANNERS.size()].id
+		for i in out.size():
+			if out[i].id == pick:
+				var e: Dictionary = out[i]
+				var ws := float(START_UNIX + wk * WEEK)
+				e["highlight"] = {"label": "Encore · week of " + Time.get_date_string_from_unix_time(int(ws)), "ends_unix": ws + WEEK}
+				out.remove_at(i)
+				out.push_front(e)
+				break
 	return out
 
 

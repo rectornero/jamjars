@@ -2743,14 +2743,20 @@ func _perform(kind: String) -> void:
 	if ResourceLoader.exists(path) and not m.save.get("mute", false):
 		perf_player.stream = load(path)
 		perf_player.play()
+		m.duck_music(true)
 	R.stats["performs"] = int(R.stats.get("performs", 0)) + 1
 	R.check_achievements()
 	_take_events()
+
+func _unduck() -> void:
+	if perf.is_empty():
+		m.duck_music(false)
 
 func _stop_perform() -> void:
 	perf = {}
 	perf_parts.clear()
 	perf_player.stop()
+	m.duck_music(false)
 	next_song = maxf(next_song, 15.0)
 
 ## The next act: the next plant (or band) on the plot after this one, in reading order.
@@ -3390,6 +3396,9 @@ func _listen(slot: String) -> void:
 	player.stop()
 	perf_player.stream = load(path)
 	perf_player.play()
+	m.duck_music(true)
+	if not perf_player.finished.is_connected(_unduck):
+		perf_player.finished.connect(_unduck)
 	_toast("Playing: %s." % _slot_name(slot))
 
 func _draw_songs(pr: Rect2) -> void:

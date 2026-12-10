@@ -190,6 +190,7 @@ func _setup_gacha() -> void:
 	sync_featured()
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
+	_hide_lumens()
 	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
 
 ## The Merch Stand (template thread's themed panel with the look thread's art, Nero 14:44 "the
@@ -221,9 +222,12 @@ func _show_merch() -> void:
 	p.portrait = portrait_ok   # v0.10.5: the stand turns upright on phones
 	add_child(p)
 	merch_root = p
+	var back_slot := music_slot
+	play_music("merch")
 	p.closed.connect(func():
 		p.queue_free()
-		merch_root = null)
+		merch_root = null
+		play_music(back_slot))
 
 ## v0.14.4: featured banners (scripts/featured.gd). Every banner's items are registered so owned
 ## ones always resolve; the stand lists only banners whose week has started (all when time is
@@ -243,6 +247,18 @@ func sync_featured() -> void:
 		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
 			order.append(id)
 	gacha.banner_order = order
+	_hide_lumens()
+
+## QA 1.0 (P2-10): Lumens are a stub until the Artache wallet exists, so no price shows them.
+## Flip LUMENS_LIVE when the wallet is real.
+const LUMENS_LIVE := false
+func _hide_lumens() -> void:
+	if LUMENS_LIVE or gacha == null:
+		return
+	for id in gacha.banners:
+		var b: Dictionary = gacha.banners[id]
+		if b.has("cost") and b.cost.size() > 1:
+			b.cost.erase("lumens")
 
 ## Owned pennants (or all, with the greenhouse open), for the Shout-Off fence.
 func pennants() -> Array:
@@ -275,6 +291,46 @@ func _setup_buses() -> void:
 func _route_audio(n: Node) -> void:
 	if (n is AudioStreamPlayer or n is AudioStreamPlayer2D) and n.bus == &"Master":
 		n.bus = &"SFX"
+
+## QA 1.0 (P1-1): background loops, one per place. Drop res://assets/music/<slot>.ogg (or .mp3) and
+## it plays, looped, on the Music bus with a short crossfade; no file = silence (never a code drone:
+## Nero 11:07 hated the looping bell). Slots: title, plot, battle, story_map, merch. The plot pauses
+## its loop while a plant sings. design/suno-loops.md has the Suno prompts.
+const MUSIC_SLOTS := ["title", "plot", "battle", "story_map", "merch"]
+var music_a: AudioStreamPlayer
+var music_slot := ""
+func play_music(slot: String) -> void:
+	if slot == music_slot:
+		return
+	music_slot = slot
+	var st: AudioStream = null
+	for ext in ["ogg", "mp3"]:
+		var p := "res://assets/music/%s.%s" % [slot, ext]
+		if slot != "" and ResourceLoader.exists(p):
+			st = load(p)
+			break
+	if st is AudioStreamOggVorbis or st is AudioStreamMP3:
+		st.loop = true
+	var old := music_a
+	if old != null:
+		var tw := create_tween()
+		tw.tween_property(old, "volume_db", -40.0, 0.8)
+		tw.tween_callback(old.queue_free)
+	music_a = null
+	if st == null:
+		return
+	music_a = AudioStreamPlayer.new()
+	music_a.bus = &"Music"
+	music_a.stream = st
+	music_a.volume_db = -40.0
+	add_child(music_a)
+	music_a.play()
+	create_tween().tween_property(music_a, "volume_db", -6.0, 0.8)
+
+## Hush the loop under a song or cutscene (on) and bring it back (off).
+func duck_music(on: bool) -> void:
+	if music_a != null:
+		create_tween().tween_property(music_a, "volume_db", -40.0 if on else -6.0, 0.4)
 
 ## Volume step 0..10 for a bus (default 8: a little headroom).
 func vol(b: String) -> int:
@@ -1442,6 +1498,7 @@ func _show_title() -> void:
 		show_story()
 		return
 	screen = "title"
+	play_music("title")
 	title_root.visible = true
 	var classic: bool = save.get("dev_classic", false)
 	if title_grid != null:
@@ -2027,6 +2084,7 @@ func show_cards() -> void:
 	# The old solo run stays reachable with the dev flag dev_old_cards.
 	if not save.get("dev_old_cards", false):
 		save["battles_opened"] = int(save.get("battles_opened", 0)) + 1   # the Quiet Plot tutorial watches this
+		play_music("battle")
 		if battle_root == null:
 			battle_root = load("res://scripts/battle/battle_screen.gd").new()
 			add_child(battle_root)
@@ -2058,6 +2116,7 @@ func show_quiet() -> void:
 		quiet_root.setup(self)
 	move_child(quiet_root, get_child_count() - 1)
 	screen = "quiet"
+	play_music("plot")
 	title_root.visible = false
 	ui_root.visible = false
 	quiet_root.open()
@@ -2083,6 +2142,7 @@ func show_story() -> void:
 		story_root.setup(self)
 	move_child(story_root, get_child_count() - 1)
 	screen = "story"
+	play_music("story_map")
 	title_root.visible = false
 	ui_root.visible = false
 	if battle_root != null:
