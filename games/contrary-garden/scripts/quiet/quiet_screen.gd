@@ -2100,12 +2100,31 @@ func _draw_drag() -> void:
 		draw_rect(_foot_rect(oa) if not R.plant(oa).is_empty() else _cell_rect(over), Color(MINT, 0.9) if ok else (Color(LILAC, 0.8) if free else Color("#c2243b", 0.6)), false, 4.0)
 		if ok:
 			_t(_foot_rect(oa).get_center() - Vector2(0, CELL * 0.6), "MERGE!", m.metal, 22, EMBER, true)
+	# it does not want to go (Nero 11:20): it thrashes, kicks its roots and sheds bits as you carry it
+	var tt: float = m.t_total
+	var fb := drag_pos + Vector2(0, CELL * 0.3)
+	var jit := Vector2(sin(tt * 37.0) * 3.0, cos(tt * 29.0) * 2.0) * (0.0 if m.reduce_motion else 1.0)
+	var rot := (sin(tt * 13.0) * 0.28 + sin(tt * 31.0) * 0.08) * (0.0 if m.reduce_motion else 1.0)
+	var sq := 0.12 * sin(tt * 18.0)
+	var piv := fb + jit
+	# roots kicking under it
+	var rc: Color = _sap(c)[0].darkened(0.3)
+	for i in 4:
+		var rx := (i - 1.5) * CELL * 0.09
+		var kick := sin(tt * 20.0 + i * 1.7) * CELL * 0.08
+		draw_line(piv + Vector2(rx, -2), piv + Vector2(rx + kick, CELL * 0.16), rc, 3.0)
 	var keep = m.cv
 	m.cv = self
-	m.rage = 0.8
-	m._draw_plant(drag_pos + Vector2(0, CELL * 0.3), c, CELL / 82.0 * 1.1, sin(m.t_total * 8.0) * 0.08)
+	m.rage = 1.0
+	draw_set_transform_matrix(Transform2D(rot, Vector2(1.0 + sq, 1.0 - sq), 0.0, piv) * Transform2D(0.0, -fb))
+	m._draw_plant(fb, c, CELL / 82.0 * 1.1, 0.0)
+	draw_set_transform_matrix(Transform2D())
 	m.rage = 0.0
 	m.cv = keep
+	if not m.reduce_motion and randf() < 0.25:
+		_emit(piv + Vector2(randf_range(-1, 1) * CELL * 0.2, -CELL * 0.4), 1, "chunk", _sap(c), 160, 120, 0.8, 0.8)
+	if not m.reduce_motion and randf() < 0.3:
+		_emit(piv + Vector2(0, -CELL * 0.5), 1, "drop", [Color("#d6ecff")], 120, 160, 0.6, 0.5)
 
 func _drop(p: Vector2) -> void:
 	var from := drag_from
@@ -3040,7 +3059,9 @@ func _draw_reveal() -> void:
 	if reveal.new and not sl.is_empty() and t > 0.6:
 		var line := "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()]
 		var shown := line.substr(0, int((t - 0.6) * 40.0))
-		_wrap(Vector2(40, ny + 74), shown, 22, Color(BONE, 0.95), W - 80, 3, m.rocker)
+		var qf := _fs(22)
+		draw_multiline_string(m.rocker, Vector2(40, ny + 74) + Vector2(1, 2), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
+		draw_multiline_string(m.rocker, Vector2(40, ny + 74), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
 	if t > 0.9:
 		var pulse := 1.0 if m.reduce_motion else 0.6 + 0.4 * sin(m.t_total * 4.0)
 		_t(Vector2(cx, Hh - 28), "tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)
@@ -3728,17 +3749,13 @@ func _float(at: Vector2, txt: String, col: Color, big := false) -> void:
 	floaters.append({"p": at, "s": txt, "col": col, "t": 0.0, "big": big})
 
 func _splat(cols: Array, n: int) -> void:
+	# Nero 11:20: stains felt bad. Now torn plant bits slap onto the glass, cling, slide and drop off.
 	if m.reduce_motion:
 		return
 	for i in n:
-		var p := Vector2(randf_range(0.08, 0.92) * size.x, randf_range(0.15, 0.75) * H())
-		var blobs: Array = []
-		var r := randf_range(26, 64)
-		for j in randi_range(6, 11):
-			blobs.append([Vector2.from_angle(randf() * TAU) * r * randf_range(0.2, 1.3), r * randf_range(0.12, 0.42), randf_range(0.0, 1.0)])
-		var sc0: Color = cols[i % cols.size()]
-		splats.append({"p": p, "r": r, "col": sc0, "t": 0.0, "blobs": blobs, "tex": _splat_tex(sc0), "rot": randf_range(-0.6, 0.6)})
-	_qsfx("q_water", 0.2)
+		var p := Vector2(randf_range(0.1, 0.9) * size.x, randf_range(0.18, 0.7) * H())
+		splats.append({"p": p, "tex": _frag_tex(), "col": cols[i % cols.size()], "t": -i * 0.05, "rot": randf() * TAU, "sz": randf_range(70, 130), "vy": 0.0})
+	_qsfx("q_tap", 0.3)
 
 func _juice(kind: String, q: Vector2i, x := {}) -> void:
 	var c := R.plant(q)
@@ -3798,7 +3815,11 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 			for i in 16:
 				var p0 := from.lerp(mid, randf() * 0.5) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * CELL * 0.3
 				fx.append({"p": p0, "v": (mid - p0) * 3.0, "life": 0.35, "t": 0.0, "col": cols[i % 2], "sz": 3.0 * CELL / 96.0, "kind": "spark", "rot": 0.0, "vr": 0.0, "g": 0.0})
-			var k := 2.0 if big else 1.0
+			# bigger merges raise more of everything (Nero 11:20)
+			var lvn := QR.lvl(c) if not c.is_empty() else 0
+			var k := clampf(1.0 + float(x.get("plus", 0)) / 12.0, 1.0, 3.0)
+			if big:
+				k = [2.4, 3.4, 4.6][clampi(lvn - 3, 0, 2)]
 			_emit(mid, int(26 * k), "chunk", cols + [Color("#ffd36a")] if big else cols, 520 * k, 380, 1.3 * (1.3 if big else 1.0), 1.4)
 			_emit(mid, int(34 * k), "drop", cols, 600 * k, 340, 1.1, 1.2)
 			_emit(mid, int(16 * k), "spark", [Color("#ffd36a"), SPECTRE, LILAC if kind == "fuse" else EMBER], 420 * k, 80, 1.2, 1.0)
@@ -3815,7 +3836,8 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 				_float(mid + Vector2(0, -CELL * 0.7), "FUSED!", LILAC, true)
 			elif plus > 0:
 				_float(mid + Vector2(0, -CELL * 0.7), "+%d" % plus, Color("#ffd36a"), true)
-			_splat(cols, 5 if big else randi_range(2, 3))
+			_splat(cols, int(2 + k * 1.5))
+			shake = maxf(shake, 0.35 + 0.2 * k)
 			if not x.get("silent", false):
 				_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
 
@@ -3853,7 +3875,10 @@ func _juice_tick(dt: float) -> void:
 	stains = stains.filter(func(st): return st.t < 4.0)
 	for sp in splats:
 		sp.t += dt
-	splats = splats.filter(func(sp): return sp.t < 2.6)
+		if sp.t > 0.7:
+			sp.vy += (sp.t - 0.7) * 220.0 * dt
+			sp.rot += dt * 0.3
+	splats = splats.filter(func(sp): return sp.t < 2.8)
 	for fl in floaters:
 		fl.t += dt
 	floaters = floaters.filter(func(fl): return fl.t < 1.4)
@@ -3955,34 +3980,23 @@ func _draw_fx() -> void:
 		var a2 := clampf((1.0 - u2) / 0.3, 0.0, 1.0)
 		_t(fl.p + Vector2(0, -60.0 * (1.0 - exp(-fl.t * 3.0))), fl.s, m.metal, fs, Color(fl.col, a2), true)
 
-## Sap that hit the glass: a few round splats with runs that drip down, then fade.
+## Plant bits stuck on the glass: a slap (squash), a cling, then they slide down and drop off.
 func _draw_splats() -> void:
 	for sp in splats:
-		var stx: Texture2D = sp.get("tex")
-		if stx != null:
-			var sa := clampf((2.6 - sp.t) / 0.8, 0.0, 1.0)
-			var pop := 1.0 - exp(-sp.t * 22.0) * cos(sp.t * 30.0) * 0.4
-			var sr: float = sp.r * 2.6 * pop
-			var slide := Vector2(0, minf(sp.t, 2.6) * 10.0)
-			draw_set_transform(sp.p + slide, sp.rot, Vector2.ONE)
-			draw_texture_rect(stx, Rect2(Vector2(-sr, -sr) * 0.5, Vector2(sr, sr)), false, Color(1, 1, 1, 0.92 * sa))
-			draw_set_transform(Vector2.ZERO)
+		if sp.t < 0.0:
 			continue
-		var a := clampf((2.6 - sp.t) / 0.8, 0.0, 1.0) * clampf(sp.t / 0.06, 0.0, 1.0)
-		var col: Color = sp.col
-		var grow := 1.0 - exp(-sp.t * 18.0)
-		var c: Vector2 = sp.p
-		draw_circle(c, sp.r * 0.55 * grow, Color(col, 0.75 * a))
-		for b in sp.blobs:
-			var bp: Vector2 = c + b[0] * grow
-			draw_circle(bp, b[1] * grow, Color(col, 0.7 * a))
-			if b[2] > 0.55:
-				# a run of sap sliding down the glass
-				var run: float = minf(sp.t, 2.0) * 34.0 * b[2]
-				draw_line(bp, bp + Vector2(0, run), Color(col, 0.6 * a), b[1] * 0.6)
-				draw_circle(bp + Vector2(0, run), b[1] * 0.45, Color(col, 0.7 * a))
-		draw_circle(c - Vector2(sp.r * 0.18, sp.r * 0.2), sp.r * 0.12 * grow, Color(1, 1, 1, 0.35 * a))
-
+		var tx: Texture2D = sp.tex
+		if tx == null:
+			continue
+		var a := clampf((2.8 - sp.t) / 0.5, 0.0, 1.0)
+		var slap := 1.0 + 0.5 * exp(-sp.t * 14.0)
+		var sz: float = sp.sz * slap
+		var pos: Vector2 = sp.p + Vector2(0, sp.vy)
+		draw_set_transform(pos + Vector2(4, 6), sp.rot, Vector2(1.0, 0.8))
+		draw_texture_rect(tx, Rect2(Vector2(-sz, -sz) * 0.5, Vector2(sz, sz)), false, Color(0, 0, 0, 0.35 * a))
+		draw_set_transform(pos, sp.rot, Vector2(1.0, 0.8 + 0.2 / slap))
+		draw_texture_rect(tx, Rect2(Vector2(-sz, -sz) * 0.5, Vector2(sz, sz)), false, Color(Color(sp.col).lightened(0.1), a))
+		draw_set_transform(Vector2.ZERO)
 
 ## Merges and fusions are no longer instant (Nero 11:05): the partner leaps from its own square in
 ## an arc, trailing sap, and lands in the other; the splatter and the shout come on impact.
