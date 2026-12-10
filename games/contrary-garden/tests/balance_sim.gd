@@ -14,7 +14,7 @@ extends SceneTree
 var B
 ## The garden plant each band brings as its Headliner when hl=1 (or hl=2 for a big one), side 0 only.
 const HL_SP := {"doom": "pitcher", "pit": "thistle", "epic": "rose", "grim": "nightshade"}
-var args := {"hl": "0", "tiles": "1", "weather": "1", "n": "200", "rules": "res://scripts/battle/battle_rules.gd", "owned": "1", "csv": ""}
+var args := {"seat0": "0", "s0": "2", "only": "", "hl": "0", "tiles": "1", "weather": "1", "n": "200", "rules": "res://scripts/battle/battle_rules.gd", "owned": "1", "csv": ""}
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -60,14 +60,14 @@ func _init() -> void:
 			var key: String = "%s|%s" % [a, b]
 			win[key] = 0
 			games[key] = 0
-			for seat in 2:
+			for seat in ([0] if args.seat0 == "1" else [0, 1]):
 				for k in n:
 					seed += 1
 					var decks := [B.archetype_deck(a, owned), B.archetype_deck(b, owned)]
 					if seat == 1:
 						decks = [decks[1], decks[0]]
 					var r := _match(seed * 7919, decks, [a, b] if seat == 0 else [b, a])
-					var a_side := seat
+					var a_side: int = seat
 					games[key] += 1
 					tot += 1
 					if r.winner == a_side:
@@ -211,7 +211,8 @@ func _init() -> void:
 func _load_rules(path: String):
 	var src := FileAccess.get_file_as_string(path)
 	src = src.replace("func arch_of(s: int) -> String:\n", "var side_arch := [\"\", \"\"]\nfunc arch_of(s: int) -> String:\n\tif side_arch[s] != \"\":\n\t\treturn side_arch[s]\n")
-	src = src.replace("var smarts: int = RIVALS[rival].smarts if s == 1 else 2", "var smarts: int = 2")
+	src = src.replace("var smarts: int = RIVALS[rival].smarts if s == 1 else 2", "var smarts: int = 2 if s != 0 else HARNESS_S0")
+	src = src.replace("const COLS := 5\n", "const COLS := 5\nconst HARNESS_S0 := %d\n" % int(args.s0))
 	var gs := GDScript.new()
 	gs.source_code = src
 	var err := gs.reload()
