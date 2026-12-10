@@ -674,6 +674,9 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		return 0.6
 	var c: Dictionary = at(s, p)
 	var cd := card(id)
+	if id.begins_with("hl_"):
+		# the Headliner goes centre stage, where the most plants can touch it
+		return 8.0 + (2.0 if p.y == 1 else 0.0) - absf(p.x - 2) * 0.5
 	if id.begins_with("sow_"):
 		var sp: String = cd.species
 		if not c.is_empty():
