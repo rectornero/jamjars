@@ -66,6 +66,7 @@ var sfx := {}
 var reward := 0
 var boff := Vector2.ZERO
 var shown_round := 0
+var shown_weather := "clear"
 var shots: Array = []        # attack props in flight
 var hits: Array = []         # impact bursts
 ## How each plant attacks: its prop and its motion.
@@ -103,11 +104,13 @@ func start(a: String) -> void:
 	for sp in B.SWAP:
 		if sp in m.save.get("unlocked", []):
 			owned.append(sp)
+	R.player_arch = a
 	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned))
 	phase = "plant"
 	sel = -1
 	shown_round = 0
 	shown_score = [0, 0]
+	shown_weather = R.weather
 	cut_seen.clear()
 	info = "Round 1. Tap a card, then a square. Then FIGHT!"
 	_sfx("q_open")
@@ -324,6 +327,10 @@ func _tap_plant(v: Vector2) -> void:
 				info = "%s (%d water): %s" % [cd.name, cd.cost, cd.text]
 				if cd.cost > R.side[0].water:
 					info = "Not enough water for %s this round." % cd.name
+				elif R.fallback(0, hand[i]):
+					info = "%s has no target. Bury it in an empty square: the next seedling sown there starts a stage up." % cd.name
+					if R.free_soil(0).is_empty():
+						info = "%s has no target and your garden is full: play it anywhere to bank +1 water for next round." % cd.name
 			_sfx("q_tap")
 			return
 	if FIGHT_R.has_point(v):
@@ -349,8 +356,9 @@ func _tap_plant(v: Vector2) -> void:
 					continue
 				if sel >= 0:
 					var id: String = hand[sel]
-					var foe: bool = str(B.card(id).get("target", "")).begins_with("foe")
-					var none: bool = str(B.card(id).get("target", "")) == "none"
+					var fb: bool = R.fallback(0, id)
+					var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not fb
+					var none: bool = str(B.card(id).get("target", "")) == "none" and not fb
 					if (s == 1) != foe and not none:
 						return
 					var what: String = R.play(0, sel, p)
@@ -361,6 +369,12 @@ func _tap_plant(v: Vector2) -> void:
 						_sfx("q_tap", 0.3)
 					return
 				var c: Dictionary = R.at(s, p)
+				if c.is_empty():
+					if R.tile(p) != "":
+						info = "%s: %s" % [B.TILES[R.tile(p)].name, B.TILES[R.tile(p)].help]
+					elif R.side[s].graves.has(p):
+						info = "Grave. " + B.GRAVE_HELP
+					return
 				if not c.is_empty():
 					var st: Dictionary = R.stats(s, p)
 					var u: Dictionary = B.UNIT[c.sp]
@@ -398,6 +412,13 @@ func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 			_float(r.get_center(), "FUSION!", GOLD, true)
 		"water":
 			_emit(r.get_center(), 24, "drop", [WATER, Color("#c8ecff")], 240, 200)
+			_sfx("q_water")
+		"bury":
+			_emit(r.get_center(), 22, "dirt", [Color("#5a3a2a"), Color("#8a6a4a")], 240, 260)
+			_float(r.get_center(), "FERTILE", MINT)
+			_sfx("q_feed")
+		"bank":
+			_float(Vector2(120, 1190), "+1 WATER NEXT ROUND", WATER)
 			_sfx("q_water")
 		"weeds":
 			_emit(r.get_center(), 18, "chunk", [Color("#4f6b3a"), Color("#2f4a24")], 220, 200)
@@ -548,12 +569,13 @@ func _impact(sh: Dictionary) -> void:
 	to.hp = sh.hp
 	to.flash = 1.0
 	var big: bool = sh.big
-	var k2 := 1.0 + clampf(sh.amt / 6.0, 0.0, 2.0) + (1.0 if big else 0.0)
-	_emit(sh.b, int(12 * k2), "chunk", _sap(to.sp), 320 * k2 * 0.7, 220, 0.9)
-	_emit(sh.b, int(8 * k2), "spark", [BONE, GOLD], 380, 40, 1.0)
-	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big or sh.amt >= 6)
-	shake = maxf(shake, 0.18 * k2)
-	hits.append({"p": sh.b, "t": 0.0, "big": big, "rot": randf() * TAU})
+	var k2 := (2.0 + clampf(sh.amt / 6.0, 0.0, 2.0)) if big else 0.5
+	_emit(sh.b, int(12 * k2), "chunk", _sap(to.sp), 320 * maxf(k2, 0.8) * 0.7, 220, 0.9 if big else 0.6)
+	if big:
+		_emit(sh.b, 20, "spark", [BONE, GOLD], 380, 40, 1.0)
+		shake = maxf(shake, 0.4)
+		hits.append({"p": sh.b, "t": 0.0, "big": true, "rot": randf() * TAU})
+	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
 	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
 	if sh.kill:
 		to.dead = true
@@ -576,7 +598,7 @@ func _draw_shots() -> void:
 		var a: Vector2 = sh.a
 		var b: Vector2 = sh.b
 		var st: String = STYLE.get(sh.sp, "throw")
-		var sc := 2.0 if sh.big else 1.0
+		var sc := 2.0 if sh.big else 0.6   # Nero 12:19: plain attacks stay small, ultimates go big
 		var col: Color = TYPE_COL[D.SPECIES[sh.sp].type]
 		var tex := _prop(PROP.get(sh.sp, ""))
 		match st:
@@ -702,9 +724,10 @@ func _after_round() -> void:
 		return
 	phase = "plant"
 	shown_round = R.round_i
+	shown_weather = R.weather
 	t_phase = 0.0
 	var grew: int = R.last_round.grew.size()
-	info = "Round %d. %s" % [R.round_i + 1, ("%d survivors grew a stage." % grew) if grew > 0 else "Plant, then FIGHT!"]
+	info = "Round %d. %s %s: %s" % [R.round_i + 1, ("%d survivors grew. " % grew) if grew > 0 else "", B.WEATHER[R.weather].name, B.WEATHER[R.weather].help]
 	for s in 2:
 		for p in R.plants(s):
 			if R.at(s, p).uid in R.last_round.grew:
@@ -778,7 +801,11 @@ func _draw_board() -> void:
 	draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
 	_draw_back()
 	_t(Vector2(96, 46), "ROUND %d" % (shown_round + 1), m.metal, 34, Color("#f1d6ff"))
-	_t(Vector2(98, 78), "%s band vs %s" % [B.ARCHETYPES[arch].name, B.RIVALS[rival_id].name], m.rocker, 18, MINT)
+	var wx: Dictionary = B.WEATHER[shown_weather]
+	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, B.RIVALS[rival_id].name, wx.name], m.rocker, 16, MINT)
+	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+	if wi != null:
+		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
 	for i in B.ROUNDS:
 		var c := Vector2(VW - 230 + i * 44, 46)
 		draw_circle(c, 15, Color(0.1, 0.06, 0.12))
@@ -809,6 +836,7 @@ func _draw_board() -> void:
 					draw_texture_rect_region(soil, r.grow(-2), Rect2(Vector2((x * 37 + y * 61) % 3, (x * 13 + y * 29) % 3) * soil.get_width() / 6.0, Vector2(soil.get_width(), soil.get_height()) * 0.5))
 				else:
 					draw_rect(Rect2(r.position + Vector2(8, 8), r.size - Vector2(16, 16)), Color(1, 1, 1, 0.03))
+				_draw_tile(s, p, r)
 				if R.side[s].weeds.has(p):
 					var w := _tex("quiet/juice/frag_leaf_%d.png" % (1 + (x + y) % 8))
 					for kx in 3:
@@ -829,7 +857,7 @@ func _draw_board() -> void:
 	if phase == "plant" and sel >= 0 and sel < R.side[0].hand.size():
 		var id: String = R.side[0].hand[sel]
 		if B.cost(id) <= R.side[0].water:
-			var foe: bool = str(B.card(id).get("target", "")).begins_with("foe")
+			var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not R.fallback(0, id)
 			var pulse := 0.5 + 0.5 * sin(t_phase * 6.0)
 			for p in R.targets(0, id):
 				draw_rect(_cell(1 if foe else 0, p).grow(-2), Color(GOLD, 0.35 + 0.4 * pulse), false, 4.0)
@@ -900,6 +928,64 @@ func _draw_board() -> void:
 		draw_rect(Rect2(0, 530, VW, 120), Color(0, 0, 0, 0.6 * a))
 		var fs := _fit(banner.text, m.metal, int(70 * sc), VW - 40)
 		_t(Vector2(VW / 2, 616), banner.text, m.metal, fs, Color(banner.col, a), true)
+
+func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
+	var t: String = R.tile(p)
+	if R.side[s].graves.has(p) and R.at(s, p).is_empty():
+		var g := _tex("battle/tiles/tile_grave.png")
+		if g != null:
+			draw_texture_rect(g, r, false)
+		else:
+			var c := r.get_center() + Vector2(0, 8)
+			draw_rect(Rect2(c + Vector2(-16, -20), Vector2(32, 34)), Color("#8a8294"))
+			draw_circle(c + Vector2(0, -20), 16, Color("#8a8294"))
+			draw_line(c + Vector2(0, -26), c + Vector2(0, 0), Color("#3a3240"), 3.0)
+			draw_line(c + Vector2(-8, -16), c + Vector2(8, -16), Color("#3a3240"), 3.0)
+	if R.side[s].fertile.has(p) and R.at(s, p).is_empty():
+		var c2 := r.get_center()
+		for i in 5:
+			draw_circle(c2 + Vector2.from_angle(i * 1.3) * 22, 7, Color("#7fb069", 0.8))
+		draw_circle(c2, 12, Color("#a8d08a", 0.9))
+		_t(Vector2(c2.x, r.end.y - 10), "FERTILE", m.rocker, 11, MINT, true)
+	if t == "":
+		return
+	var tx := _tex("battle/tiles/tile_%s.png" % t)
+	var pulse := 0.5 + 0.5 * sin(t_phase * 2.0 + p.x)
+	if tx != null:
+		draw_texture_rect(tx, r, false)
+	else:
+		var c := r.get_center()
+		match t:
+			"altar":
+				draw_circle(c, 46, Color(0.8, 0.85, 1.0, 0.12 + 0.1 * pulse))
+				draw_rect(Rect2(c + Vector2(-34, 8), Vector2(68, 22)), Color("#d8cbb8"))
+				draw_rect(Rect2(c + Vector2(-26, -4), Vector2(52, 14)), Color("#ece2d2"))
+				draw_circle(c + Vector2(0, -18), 9, Color("#f4f0ff"))
+			"pond":
+				draw_set_transform(boff + c * k, 0.0, Vector2(k, k * 0.62))
+				draw_circle(Vector2.ZERO, 46, Color("#3f5f98"))
+				draw_circle(Vector2(0, -4), 38, Color("#6f96d2"))
+				draw_arc(Vector2.ZERO, 14 + 24 * pulse, 0, TAU, 24, Color(1, 1, 1, 0.4 * (1.0 - pulse)), 2.0)
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			"spotlight":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -60), c + Vector2(10, -60), c + Vector2(48, 44), c + Vector2(-48, 44)]), Color(1, 0.95, 0.7, 0.14 + 0.08 * pulse))
+				draw_circle(c + Vector2(0, 30), 40, Color(1, 0.95, 0.7, 0.12))
+			"amp":
+				draw_rect(Rect2(c + Vector2(-30, -36), Vector2(60, 72)), Color("#1c1420"))
+				draw_rect(Rect2(c + Vector2(-30, -36), Vector2(60, 72)), Color("#6a5a72"), false, 3.0)
+				draw_circle(c + Vector2(0, -8), 16 + 2 * pulse, Color("#3a2e40"))
+				draw_circle(c + Vector2(0, 22), 7, Color("#3a2e40"))
+			"compost":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 30), c + Vector2(-20, -14), c + Vector2(10, -20), c + Vector2(44, 30)]), Color("#4a3020"))
+				for i in 3:
+					draw_circle(c + Vector2(-18 + i * 18, -28 - 10 * fmod(t_phase + i * 0.3, 1.0)), 5, Color(1, 1, 1, 0.15))
+			"hedge":
+				for i in 7:
+					draw_circle(c + Vector2(-36 + i * 12, 6 + (i % 2) * 8), 18, Color("#2f4a24").lerp(Color("#4f6b3a"), float(i % 3) / 2.0))
+				for i in 9:
+					var d := Vector2.from_angle(i * 0.7)
+					draw_line(c + d * 24, c + d * 38, Color("#d8cbb8"), 2.0)
+	_t(Vector2(r.get_center().x, r.position.y + 16), B.TILES[t].name.to_upper(), m.rocker, 11, Color(GOLD, 0.85), true)
 
 func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0, big := 1.0) -> void:
 	var r := _cell(s, p)

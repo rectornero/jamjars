@@ -45,6 +45,7 @@ func _init() -> void:
 	g.setup(5, "kettlebrand")
 	var p := g._new_plant("fern")
 	p.stage = 2
+	g.tiles = {Vector2i(2, 1): "altar"}
 	g.put(0, Vector2i(2, 1), p)
 	for k in 6:
 		g._climb(p, true)
@@ -68,5 +69,21 @@ func _init() -> void:
 			m.bot_plan(0)
 			m.end_planting()
 		ok(m.phase == "over", "match %d ends" % s)
+	# tiles: hedge/pond can't be sown, moss on a grave starts Grown, compost grows two stages
+	var h = B.new()
+	h.setup(9, "vex")
+	h.tiles = {Vector2i(0, 0): "pond", Vector2i(1, 0): "compost", Vector2i(4, 2): "altar"}
+	h.side[0].hand = ["sow_moss", "sow_daisy"]
+	h.side[0].water = 8
+	ok(not h.can_play(0, "sow_moss", Vector2i(0, 0)), "no sowing on a pond")
+	h.side[0].graves[Vector2i(2, 2)] = true
+	h.play(0, 0, Vector2i(2, 2))
+	ok(h.at(0, Vector2i(2, 2)).stage == 1, "moss on a grave starts Grown")
+	h.play(0, 0, Vector2i(1, 0))
+	h.side[1].hand.clear()
+	h.put(1, Vector2i(4, 2), h._new_plant("hush_tulip"))
+	h.fight()
+	var d0 = h.at(0, Vector2i(1, 0))
+	ok(d0.is_empty() or d0.stage == 2, "compost grows a survivor two stages")
 	print("battle_test: %d failures" % fails)
 	quit()
