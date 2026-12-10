@@ -11,6 +11,11 @@ const DEFAULTS := {
 	"hold_to_repeat": true,   # holding a button repeats it (clicker bits never need mashing)
 	"master_volume": 0.8,
 	"music_volume": 0.7,
+	"sound_volume": 0.8,      # sound effects (Our Place: Sound bus)
+	"voices_volume": 0.8,     # keyboard voices / typing blips (Voices bus)
+	"ambience_volume": 0.8,   # sea, rain, loops (Ambience bus)
+	"text_speed": 1.0,        # how fast lines type: 0.5 .. 2.0
+	"auto_speed": 1.0,        # auto-read pace: 0.5 (slow) .. 2.0 (quick)
 	"show_odds_always": true, # locked on: odds are never hidden (kept here so the screen can say so)
 }
 

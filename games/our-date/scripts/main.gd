@@ -69,7 +69,7 @@ const KEEPS := {
 }
 
 const SAVE := "user://our_date.json"
-const VERSION := "1.9.1"
+const VERSION := "1.9.2"
 const CARD_COLS := 4         # the date picker: two rows of four cards (v1.3, eight dates)
 
 const C_NIGHT := Color("#22152f")
@@ -85,6 +85,7 @@ var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
 var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
 const LetterBox := preload("res://scripts/ui/letter_box.gd")
 const SaveIO := preload("res://scripts/save_io.gd")
+const Buses := preload("res://scripts/audio_buses.gd")
 const DayCard := preload("res://scripts/ui/day_card.gd")
 ## Story flow (UX pass 10 Dec): a short card opens the morning and the evening of each day. Claude's lines.
 const MORNING_MOODS := ["gulls on the rail, steam on the springs", "the sea flat as a plate, someone singing in the galley",
@@ -144,7 +145,9 @@ func _ready() -> void:
 			it.name = it.name.replace("{name}", _pname())
 		gacha.add_banner(b)
 	gacha.from_dict(save.get("gacha", {}))
+	Buses.ensure()
 	music = AudioStreamPlayer.new()
+	music.bus = Buses.bus("Music")
 	add_child(music)
 	warm = Warm.new()
 	warm.main = self
@@ -279,7 +282,7 @@ func _day_card(part: String, n: int) -> void:
 
 
 func _transition_out() -> void:
-	if root == null or root.get_child_count() == 0 or not is_inside_tree() or DisplayServer.get_name() == "headless":
+	if root == null or root.get_child_count() == 0 or not is_inside_tree() or DisplayServer.get_name() == "headless" or transition == "none":
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if is_instance_valid(_tr_layer) and now - _tr_at < 0.08:   # two clears in one moment: keep the first snapshot
@@ -459,10 +462,11 @@ func _music(key: String) -> void:
 
 
 func _apply_volume() -> void:
-	if music == null:
-		return
-	var v: float = float(settings.get_value("master_volume")) * float(settings.get_value("music_volume"))
-	music.volume_db = linear_to_db(max(v, 0.0001))
+	Buses.apply(settings)   # master, music, sound, voices and ambience are buses (settings sliders)
+	if music != null:
+		music.volume_db = 0.0
+	if voices:
+		voices.speed = float(settings.get_value("text_speed"))
 
 
 # --- Age gate ---------------------------------------------------------------
@@ -1284,6 +1288,7 @@ func _build_date_screen() -> void:
 		var rs: AudioStream = warm.sfx.loop_stream("rain") if warm and warm.sfx else null
 		if rs:
 			var rp := AudioStreamPlayer.new()
+			rp.bus = Buses.bus("Ambience")
 			rp.stream = rs
 			rp.volume_db = -26.0
 			rp.autoplay = true
@@ -1457,7 +1462,7 @@ func _date_tick(dt: float) -> void:
 			return
 		_auto_wait += dt
 		var n := _text_lbl.get_parsed_text().length() if _text_lbl else 0
-		if _auto_wait >= 1.1 + n * 0.035:
+		if _auto_wait >= (1.1 + n * 0.035) / maxf(float(settings.get_value("auto_speed")), 0.25):
 			_auto_wait = 0.0
 			_advance()
 
@@ -2206,30 +2211,121 @@ func _new_leave() -> void:
 
 
 func _settings() -> void:
+	# one sheet of the letter paper, three small groups, pink-pen sliders (1.0 review P2; Nero: no long bland lists)
 	_clear()
-	_fill(C_NIGHT)
-	var v := _center_column(560)
-	v.add_child(_label("Settings", 32, f_title, C_GOLD))
-	var ts := float(settings.get_value("text_scale"))
-	v.add_child(_button("Text size: %d%%" % int(ts * 100), func():
-		var n: float = {1.0: 1.25, 1.25: 1.5}.get(ts, 1.0)
-		settings.set_value("text_scale", n)
-		_settings()))
-	v.add_child(_button("Reduce motion: %s" % ("on" if _reduced() else "off"), func():
-		settings.set_value("reduce_motion", not _reduced())
-		_settings()))
-	v.add_child(_button("High contrast: %s" % ("on" if settings.get_value("high_contrast") else "off"), func():
-		settings.set_value("high_contrast", not settings.get_value("high_contrast"))
-		_settings()))
-	var mv := float(settings.get_value("music_volume"))
-	v.add_child(_button("Music: %d%%" % int(round(mv * 100)), func():
-		settings.set_value("music_volume", 0.0 if mv >= 0.95 else snappedf(mv + 0.25, 0.05))
-		_settings()))
-	v.add_child(_label("Odds are always shown in the Keepsake Capsule. That one isn't a setting.", 14, f_body, C_SOFT))
-	v.add_child(_button("Change your name", func():
+	_bg("res://assets/bg/galley.jpg", 0.6)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+	var sheet := PanelContainer.new()
+	var paper: StyleBox = LetterBox.paper_style("res://assets/ui/letter_paper.png", 60, 40)
+	if paper == null or settings.get_value("high_contrast"):
+		paper = _panel_box(C_PAPER, 8, C_ROSE)
+	paper.content_margin_left = 54; paper.content_margin_right = 54
+	paper.content_margin_top = 34; paper.content_margin_bottom = 30
+	sheet.add_theme_stylebox_override("panel", paper)
+	sheet.custom_minimum_size = Vector2(1080, 0)
+	cc.add_child(sheet)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	sheet.add_child(v)
+	v.add_child(_label("Settings", 40, f_hand, C_ROSE.darkened(0.15)))
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 60)
+	v.add_child(cols)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+	left.add_child(_label("Reading", 22, f_title, C_INK))
+	_pen_slider(left, "Text size", "text_scale", 1.0, 1.5, 0.25, func(x): return "%d%%" % int(round(x * 100)), true)
+	_pen_slider(left, "Text speed", "text_speed", 0.5, 2.0, 0.25, func(x): return "slow" if x < 0.8 else ("quick" if x > 1.3 else "gentle"))
+	_pen_slider(left, "Auto-read pace", "auto_speed", 0.5, 2.0, 0.25, func(x): return "slow" if x < 0.8 else ("quick" if x > 1.3 else "gentle"))
+	left.add_child(_label("Comfort", 22, f_title, C_INK))
+	_pen_toggle(left, "Reduce motion", "reduce_motion")
+	_pen_toggle(left, "High contrast", "high_contrast", true)
+	right.add_child(_label("Sound", 22, f_title, C_INK))
+	for row in [["Everything", "master_volume"], ["Music", "music_volume"], ["Sounds", "sound_volume"], ["Voices", "voices_volume"], ["Sea and rain", "ambience_volume"]]:
+		_pen_slider(right, row[0], row[1], 0.0, 1.0, 0.05, func(x): return "off" if x <= 0.0 else "%d%%" % int(round(x * 100)))
+	right.add_child(_label("Odds are always shown in the Keepsake Capsule. That one isn't a setting.", 14, f_body, Color(C_INK, 0.6)))
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 24)
+	v.add_child(foot)
+	var nm: Control = LetterBox.PenButton.new()
+	nm.setup("log", "change your name", f_hand, 24)
+	nm.pressed.connect(func():
 		save.name = ""
-		_name_entry()))
-	v.add_child(_button("Back", _title, true))
+		_name_entry())
+	foot.add_child(nm)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(sp)
+	foot.add_child(_button("Back", _title, true))
+
+
+## A row on the settings sheet: handwritten name, a pink-pen slider with the painted heart as its knob, the value.
+## rebuild: the page is built again after a change (text size changes every label).
+func _pen_slider(parent: Control, title: String, key: String, lo: float, hi: float, step: float, fmt: Callable, rebuild := false) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	var l := _label(title, 26, f_hand, C_INK)
+	l.custom_minimum_size = Vector2(150, 0)
+	row.add_child(l)
+	var sl := HSlider.new()
+	sl.min_value = lo; sl.max_value = hi; sl.step = step
+	sl.value = float(settings.get_value(key))
+	sl.custom_minimum_size = Vector2(220, 30)
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(C_ROSE, 0.25)
+	track.content_margin_top = 2; track.content_margin_bottom = 2
+	track.set_corner_radius_all(2)
+	var fill := track.duplicate()
+	fill.bg_color = Color("#e0789a")
+	sl.add_theme_stylebox_override("slider", track)
+	sl.add_theme_stylebox_override("grabber_area", fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
+	if ResourceLoader.exists("res://assets/ui/pen_heart.png"):
+		var knob := _knob_tex()
+		sl.add_theme_icon_override("grabber", knob)
+		sl.add_theme_icon_override("grabber_highlight", knob)
+	row.add_child(sl)
+	var val := _label(fmt.call(sl.value), 22, f_hand, C_ROSE.darkened(0.2))
+	val.custom_minimum_size = Vector2(70, 0)
+	row.add_child(val)
+	sl.value_changed.connect(func(x: float):
+		val.text = fmt.call(x)
+		if not rebuild:
+			settings.set_value(key, x))
+	if rebuild:
+		sl.drag_ended.connect(func(_c: bool):
+			settings.set_value(key, sl.value)
+			_settings())
+
+
+var _knob: Texture2D
+func _knob_tex() -> Texture2D:
+	if _knob == null:
+		var img: Image = (load("res://assets/ui/pen_heart.png") as Texture2D).get_image()
+		img.resize(26, 26, Image.INTERPOLATE_LANCZOS)
+		_knob = ImageTexture.create_from_image(img)
+	return _knob
+
+
+func _pen_toggle(parent: Control, title: String, key: String, rebuild := false) -> void:
+	var on := bool(settings.get_value(key))
+	var b: Control = LetterBox.PenButton.new()
+	b.setup("close" if on else "hide", "%s: %s" % [title.to_lower(), "on" if on else "off"], f_hand, 26)
+	b.on = on
+	b.pressed.connect(func():
+		settings.set_value(key, not bool(settings.get_value(key)))
+		_settings())
+	parent.add_child(b)
 
 
 func _credits() -> void:

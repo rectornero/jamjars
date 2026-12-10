@@ -620,6 +620,7 @@ func _ready() -> void:
 		_sfx.setup(-4.0)
 	if _sfx.has_method("loop_stream"):
 		_sea = AudioStreamPlayer.new()
+		_sea.bus = "Ambience" if AudioServer.get_bus_index("Ambience") != -1 else "Master"
 		var ln := _loop_name()
 		_sea.stream = _sfx.loop_stream(ln)
 		_sea_base = -30.0 + float(_sfx.get("_bus_db")) + (float(_sfx.loop_gain(ln)) if _sfx.has_method("loop_gain") else 0.0)
@@ -632,6 +633,7 @@ func _ready() -> void:
 		_sfx.call("_get_stream", THUD_OF.get(who_id, "bump"))
 	elif ResourceLoader.exists(cs):
 		_chime = AudioStreamPlayer.new()
+		_chime.bus = "Sound" if AudioServer.get_bus_index("Sound") != -1 else "Master"
 		_chime.stream = load(cs)
 		_chime.volume_db = -16.0   # the morning bell, a little softer (Nero 9 Dec 00:02)
 		add_child(_chime)

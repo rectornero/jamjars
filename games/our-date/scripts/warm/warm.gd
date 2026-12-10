@@ -61,10 +61,7 @@ func _ready() -> void:
 
 
 func apply_volume() -> void:
-	var v := 0.8
-	if main != null and main.get("settings") != null:
-		v = float(main.settings.get_value("master_volume"))
-	sfx.setup(linear_to_db(maxf(v, 0.0001)))
+	sfx.setup(0.0)   # master and sound volume are applied on the buses (settings sliders, main._apply_volume)
 
 
 func reduced() -> bool:

@@ -1,6 +1,7 @@
 extends Control
 ## "Evenings with the crew": the Our Place friendship layer inside Our Date.
 ## Our Date instances this full-rect and frees it when `exit` fires.
+const Buses := preload("res://scripts/audio_buses.gd")
 
 signal exit
 ## Contrary Quest: Our Place. Screens are built in code: title, the ship (rooms and crew),
@@ -67,8 +68,9 @@ func _ready() -> void:
 	f_title = _weight("res://assets/place/fonts/Oxanium.ttf", 700)
 	f_body = _weight("res://assets/place/fonts/Nunito.ttf", 600)
 	f_hand = _weight("res://assets/place/fonts/Caveat.ttf", 700)
+	Buses.ensure()
 	settings = S.new()
-	settings.path = "user://our_place_settings.cfg"
+	settings.path = "user://our_date_settings.cfg"   # one settings file for both modes (1.0 review)
 	settings.load_settings()
 	st = State.new()
 	st.load_save()
@@ -79,9 +81,9 @@ func _ready() -> void:
 	layer_over = _full(Control.new()); add_child(layer_over)
 	layer_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	music = AudioStreamPlayer.new(); add_child(music)
-	sfx = AudioStreamPlayer.new(); add_child(sfx)
-	voice = AudioStreamPlayer.new(); add_child(voice)
+	music = AudioStreamPlayer.new(); add_child(music); music.bus = Buses.bus("Music")
+	sfx = AudioStreamPlayer.new(); add_child(sfx); sfx.bus = Buses.bus("Sound")
+	voice = AudioStreamPlayer.new(); add_child(voice); voice.bus = Buses.bus("Voices")
 	voice.stream = _make_blip()
 	_voice_timer = Timer.new(); _voice_timer.wait_time = 0.075; add_child(_voice_timer)
 	_voice_timer.timeout.connect(_voice_tick)
@@ -120,11 +122,10 @@ func _save() -> void:
 
 
 func _apply_volume() -> void:
-	var mv: float = settings.get_value("master_volume")
-	var mu: float = settings.get_value("music_volume")
-	music.volume_db = linear_to_db(maxf(0.001, mv * mu * 0.8))
-	sfx.volume_db = linear_to_db(maxf(0.001, mv))
-	voice.volume_db = linear_to_db(maxf(0.001, mv * 0.22))
+	Buses.apply(settings)   # master, music, sound and voices live on the buses now
+	music.volume_db = linear_to_db(0.8)
+	sfx.volume_db = 0.0
+	voice.volume_db = linear_to_db(0.22)
 
 
 ## A soft 40 ms "talk" blip: a sine with its octave, shaped so it never clicks.

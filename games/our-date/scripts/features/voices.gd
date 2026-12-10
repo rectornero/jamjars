@@ -27,6 +27,7 @@ const PUNCT := " .,!?;:-\n\"'()…"
 const PAUSE := {".": 0.22, "!": 0.22, "?": 0.24, ",": 0.1, "…": 0.3, ";": 0.12, ":": 0.12}
 
 var enabled := true
+var speed := 1.0   # settings "text_speed" (0.5 .. 2.0)
 var reduced := false
 var _label: RichTextLabel
 var _who := ""
@@ -43,6 +44,7 @@ var _next := 0
 func _ready() -> void:
 	for i in 4:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Voices" if AudioServer.get_bus_index("Voices") != -1 else "Master"
 		add_child(p)
 		_players.append(p)
 
@@ -80,9 +82,9 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		_wait -= delta
 		return
-	var speed := CPS * (0.8 if _mood == "dozing" else 1.0)
+	var cps := CPS * speed * (0.8 if _mood == "dozing" else 1.0)
 	var before := int(_shown)
-	_shown += delta * speed
+	_shown += delta * cps
 	var now := mini(int(_shown), _text.length())
 	for i in range(before, now):
 		var ch := _text[i]

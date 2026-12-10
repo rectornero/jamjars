@@ -31,6 +31,7 @@ func setup(bus_volume_db: float = 0.0) -> void:
 	if _players.is_empty():
 		for i in POOL:
 			var p := AudioStreamPlayer.new()
+			p.bus = "Sound" if AudioServer.get_bus_index("Sound") != -1 else "Master"
 			p.name = "Voice%d" % i
 			add_child(p)
 			_players.append(p)

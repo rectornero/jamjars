@@ -111,6 +111,7 @@ func _ready() -> void:
 		var s: AudioStream = load("res://assets/place/audio/amb_chime.wav") as AudioStream
 		if s:
 			_chime = AudioStreamPlayer.new()
+			_chime.bus = "Sound" if AudioServer.get_bus_index("Sound") != -1 else "Master"
 			_chime.stream = s
 			_chime.volume_db = -10.0
 			add_child(_chime)
