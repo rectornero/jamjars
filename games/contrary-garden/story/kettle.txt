@@ -1,0 +1,151 @@
+# ACT III · KETTLE YARD · Kettlebrand the smith (Overgrowth band). Teaches: giants (Titan, Colossus, God),
+# Long Ripening, special squares (the altar), the merge ladder in your own plot. Speakers: You, Kettlebrand, Vex, Grimgor.
+# Kettlebrand speaks in very few words. Long silences are written as "..." lines: keep them.
+
+@ k1_intro
+== Kettle Yard · Night 9 | Slow Iron
+[bg kettle_yard]
+[music story_kettle]
+-- The Kettle Yard is a forge that makes only kettles. Nobody on the lane knows why. Nobody has ever needed this many kettles.
+-- There are hundreds. Stacked to the roof. Every one of them is warm.
+[show Kettlebrand]
+Kettlebrand: ...
+Kettlebrand: Greenhorn.
+You: Little Thirteen, sir. Grimgor and Sister Vex sent me.
+Kettlebrand: ...
+Kettlebrand: I know.
+[cg kettle_lids]
+-- He lifts the lid off the nearest kettle. Inside, packed in dark soil, there is a fern. It is enormous. It has been folded in on itself like a sleeping dog, and it is breathing.
+-- He lifts another lid. Another fern. Another. Every kettle in the yard.
+Kettlebrand: Forty years.
+[cg off]
+Kettlebrand (dark): A Final that keeps merging... does not stop.
+Kettlebrand: Titan. Colossus. God.
+-- He says "God" so quietly that the kettles stop ticking to hear it.
+Kettlebrand: Merge twins past Final. Each merge adds up. The Long Ripening card counts as two.
+Kettlebrand: ...
+Kettlebrand: Be slow.
+-- Tonight you fight with the Overgrowth band: you have the same slow iron he does. Keep one plant alive and feed it everything.
+[slam SLOW IRON]
+
+@ k1_after
+[bg kettle_yard]
+[show Kettlebrand hurt]
+Kettlebrand (hurt): ...
+Kettlebrand: Good.
+-- He puts a kettle in your arms. It is warm. Something inside it shifts in its sleep.
+Kettlebrand: Don't open it until spring.
+You: What's in it?
+Kettlebrand: ...
+Kettlebrand: Spring.
+
+@ k2_intro
+== Kettle Yard · Night 10 | The Ladder
+[bg your_patch]
+[music story_low]
+[show Grimgor]
+Grimgor: Thirteen! Kettlebrand came to your patch! He never leaves the yard! He walked here! The whole lane is talking! Quietly! In fear!
+[show Kettlebrand]
+Kettlebrand: ...
+Kettlebrand: Show me.
+-- He looks at your patch for a long time. Long enough for a seedling to grow. It does, nervously.
+Kettlebrand: In the drill, giants last one night.
+Kettlebrand: Here, they last.
+Kettlebrand (dark): A Final, merged on its twin. Then wait. A Titan ripens for days. Then a Colossus. Then...
+-- He looks up at the sky. Nobody on the lane looks up at the sky. It's considered showing off.
+Kettlebrand: ...years.
+[show Grimgor smug]
+Grimgor: He means it's a long road. He means I've never made a God and neither has anyone we know. He means "good luck". That's a whole sentence for him. Treasure it.
+-- Visit your patch and reach for the first rung: a Final, then a Titan if you can. Your patch keeps growing when you're away.
+[slam CLIMB]
+
+@ k2_after
+[bg your_patch]
+[show Kettlebrand]
+Kettlebrand: ...
+Kettlebrand: Hm.
+[show Grimgor smug]
+Grimgor: "Hm"! He said "hm" at your patch! I got "hm" ONCE in thirty years and it was about a horseshoe!
+Kettlebrand: Orchid.
+-- He hands you a Requiem Orchid, very carefully, with tongs.
+Kettlebrand: For the brave ones.
+
+@ k3_intro
+== Kettle Yard · Night 11 | The Altar Square
+[bg kettle_yard_glow]
+[music story_kettle]
+[show Kettlebrand]
+-- Tonight the patch has strange squares in it. A grave. A pond. A spotlight. An amp stack humming to itself.
+Kettlebrand: Squares.
+Kettlebrand: Read them.
+-- Hold your finger on a square to read what it does. A grave makes moss sown there start bigger. A pond keeps the thirsty ones happy. The amp stack makes anything on it louder, which means angrier.
+[cg altar_square]
+-- And one square is an altar. A beam of moonlight falls on it and on nothing else.
+Kettlebrand (dark): A God that stands on the altar for one whole fight...
+Kettlebrand: ...rises.
+Kettlebrand: Overgod.
+[flash]
+-- The word goes through the yard like a dropped anvil. Kettles rattle their lids.
+[cg off]
+Kettlebrand: Not tonight.
+Kettlebrand: Tonight, merge.
+[slam THE ALTAR SQUARE]
+
+@ k3_after
+[bg kettle_yard_glow]
+[show Kettlebrand]
+Kettlebrand: ...
+Kettlebrand: Tomorrow I fight you for real.
+You: Will you go easy on me?
+Kettlebrand: ...
+Kettlebrand (smug): No.
+-- It's the most words he has said in a row all week. You feel very honoured and very afraid.
+
+@ k4_intro
+== Kettle Yard · Night 12 | The Kettle Boils
+[bg kettle_yard_boil]
+[music story_boss]
+-- Every kettle in the yard is whistling. Hundreds of them, one long chord, in a key the Gods use for weddings.
+[shake]
+[show Kettlebrand shout]
+Kettlebrand (shout): ...
+Kettlebrand (shout): THIRTEEN.
+[cg kettlebrand_god]
+-- Behind him, the biggest kettle in the yard splits along its seams. Out of it unfolds forty years of fern. It keeps unfolding. It is still unfolding. It has a face now, a calm one, and the face is very far up.
+[flash]
+[sfx q_titan]
+Kettlebrand: This is my God.
+Kettlebrand (dark): Let me see yours.
+[cg off]
+-- Choose your band. If your own God stands on the altar for a whole fight, it rises into an Overgod and the drill is won outright. Kettlebrand knows this. Kettlebrand has been waiting forty years for someone to try.
+[slam THE KETTLE BOILS]
+[sfx slam]
+
+@ k4_after
+[bg kettle_yard_dawn]
+[music story_low]
+[show Kettlebrand hurt]
+-- The kettles have stopped whistling. Dawn comes into the yard through a hole in the roof that was not there yesterday.
+Kettlebrand (hurt): ...
+Kettlebrand: I made kettles for forty years.
+Kettlebrand: So nobody would see the ferns.
+Kettlebrand: ...
+Kettlebrand: You let yours be seen.
+[choice]
+> Say "they deserved to be seen" {flag:seen}
+Kettlebrand: ...
+-- He takes off his mask. Under it his skull is like anyone's, except his horns are green from root to tip. Completely, gloriously green.
+Kettlebrand: Yes.
+> Say nothing. Hand him back his warm kettle {flag:kettle_back}
+-- He looks at the kettle. He gives it back to you.
+Kettlebrand: Keep it.
+Kettlebrand: It likes you.
+[/choice]
+Kettlebrand: Nightshade.
+-- He gives you a sprig of nightshade wrapped in a fireproof cloth.
+[sfx legend_moment]
+-- New plant: Nightshade. It is polite until it isn't.
+Kettlebrand (dark): The Damp.
+Kettlebrand: Mother Mildew.
+Kettlebrand: ...
+Kettlebrand: Bring a coat.

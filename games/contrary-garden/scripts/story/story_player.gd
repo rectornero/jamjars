@@ -1,0 +1,642 @@
+extends Control
+## Plays one Greenhorn Trials scene (story thread, 10 Dec). Lives on the story screen's 720x1280 stage, so every
+## child is in canvas pixels. Staging follows Starchasers (docs/vn-staging.md there): the speaker stands waist-up
+## near the middle behind the box and is lit, the others dim; a mood change swaps the face (the rival busts'
+## _won and _lost paintings). Cute metal, over the top: [slam TEXT] hits the screen with a shake and a flash,
+## CGs fill the screen with a slow push-in, and the Skulled Ones talk in dark keyboard voices (story_voices.gd).
+## Tap (or Space / Enter) types the line out, then moves on. AUTO plays on by itself, SKIP ends the scene,
+## LOG shows the lines so far. Reduce motion turns off shake, flash and the push-in.
+
+signal finished(flags: Dictionary)
+
+const TW := preload("res://scripts/story/typewriter.gd")
+const VW := 720.0
+const VH := 1280.0
+const BONE := Color("#efe3d3")
+const LILAC := Color("#c9a6dc")
+const GOLD := Color("#f2c14e")
+const PLUM := Color("#1c1124")
+const INK := Color("#0c0710")
+
+## Cast: display name, bust file stem (assets/battle/gardeners or assets/story/busts), plate colour.
+const CAST := {
+	"grimgor": {"name": "Grimgor", "bust": "res://assets/battle/gardeners/grimgor", "col": Color("#ff9a5a")},
+	"vex": {"name": "Sister Vex", "bust": "res://assets/battle/gardeners/sister_vex", "col": Color("#f2c14e")},
+	"kettlebrand": {"name": "Kettlebrand", "bust": "res://assets/battle/gardeners/kettlebrand", "col": Color("#b48cff")},
+	"mildew": {"name": "Mother Mildew", "bust": "res://assets/battle/gardeners/mother_mildew", "col": Color("#a8e66a")},
+	"vorga": {"name": "Mother Vorga", "bust": "res://assets/story/busts/vorga", "col": Color("#fff2c8")},
+	"hush": {"name": "The Unbroken Hush", "bust": "res://assets/story/busts/hush", "col": Color("#9ab8ff")},
+	"gran": {"name": "Gran", "bust": "res://assets/story/busts/gran", "col": Color("#e8b0c8")},
+	"you": {"name": "", "bust": "", "col": Color("#a8e6cf")},
+}
+const FACE := {"smug": "_won", "bright": "_won", "hurt": "_lost", "sad": "_lost"}
+## Until the art desk paints a background, these stand in (all painted, all ours).
+const BG_FALLBACK := {"night_sky": "res://assets/story/bg/night_sky.jpg"}
+const BG_DEFAULT := "res://assets/quiet/ui/plot_night_portrait.jpg"
+## Dawn, storm, fog and glow versions are the base painting tinted in code (art request: paint them only if asked).
+const BG_VARIANT := {"east_fence_dawn": ["east_fence_night", Color(1.15, 0.9, 0.85)], "east_fence_storm": ["east_fence_night", Color(0.6, 0.6, 0.85)],
+	"north_chapel_dawn": ["north_chapel", Color(1.2, 1.0, 0.85)], "north_chapel_storm": ["north_chapel", Color(0.6, 0.6, 0.85)],
+	"kettle_yard_glow": ["kettle_yard", Color(1.2, 0.85, 0.7)], "kettle_yard_boil": ["kettle_yard", Color(1.3, 0.7, 0.6)],
+	"kettle_yard_dawn": ["kettle_yard", Color(1.1, 0.95, 0.9)], "the_damp_fog": ["the_damp", Color(0.85, 0.9, 0.95)],
+	"the_damp_deep": ["the_damp", Color(0.6, 0.7, 0.65)], "the_damp_lantern": ["the_damp", Color(1.0, 1.1, 0.75)],
+	"bone_altar_dawn": ["bone_altar", Color(1.2, 1.0, 0.9)]}
+## Music beds until story tracks exist: the band backing loops, quiet.
+const MUSIC_FALLBACK := {"story_grimgor": "back_pit", "story_vex": "back_epic", "story_kettle": "back_doom",
+	"story_mildew": "back_grim", "story_boss": "back_pit", "story_low": "ambient"}
+const SFX_FALLBACK := {"bell": "chord"}
+
+var m
+var voices
+var fonts := {}
+var reduce_motion := false
+var scene := {}
+var stack: Array = []          # [{steps, i}]
+var flags := {}
+var name_won := ""
+var bg_tex: Texture2D
+var bg_tint := Color(0.62, 0.58, 0.66)
+var cg_tex: Texture2D
+var cg_t := 0.0
+var cg_on := 0.0               # 0..1 fade
+var shown: Array = []          # cast keys on stage, in order
+var speaker := ""
+var lit := ""                 # the cast member lit on stage (the last one who spoke or was shown)
+var mood := {}                 # cast key -> mood
+var shake := 0.0
+var flash := 0.0
+var slam := {}                 # {text, t}
+var card := {}                 # title card {kicker, title, t}
+var t := 0.0
+var auto := false
+var auto_wait := 0.0
+var waiting := ""              # "line", "choice", "slam", "card", "wait"
+var wait_left := 0.0
+var log_lines: Array = []
+var log_open := false
+var tex_cache := {}
+var talk_bob := 0.0
+
+var box: Control
+var plate: Label
+var text: RichTextLabel
+var nar_text: RichTextLabel
+var more: Label
+var choices: VBoxContainer
+var btns: HBoxContainer
+var log_panel: Panel
+var log_text: RichTextLabel
+var tween: Tween
+var music: AudioStreamPlayer
+var sfx: AudioStreamPlayer
+
+func setup(main, voice_node, f: Dictionary) -> void:
+	m = main
+	voices = voice_node
+	fonts = f
+	size = Vector2(VW, VH)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	music = AudioStreamPlayer.new()
+	add_child(music)
+	sfx = AudioStreamPlayer.new()
+	add_child(sfx)
+	_build_ui()
+
+func _build_ui() -> void:
+	box = Panel.new()
+	box.position = Vector2(20, 930)
+	box.size = Vector2(680, 300)
+	box.add_theme_stylebox_override("panel", _style(Color(0.07, 0.04, 0.09, 0.93), LILAC, 3, 18))
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	plate = Label.new()
+	plate.position = Vector2(30, 900)
+	plate.add_theme_font_override("font", fonts.metal)
+	plate.add_theme_font_size_override("font_size", 40)
+	plate.add_theme_color_override("font_outline_color", INK)
+	plate.add_theme_constant_override("outline_size", 12)
+	add_child(plate)
+	text = _rich(Vector2(48, 966), Vector2(624, 230), 30)
+	nar_text = _rich(Vector2(48, 960), Vector2(624, 236), 29)
+	nar_text.add_theme_color_override("default_color", Color("#d9c8e6"))
+	more = Label.new()
+	more.text = "▼"
+	more.position = Vector2(654, 1190)
+	more.add_theme_font_size_override("font_size", 24)
+	more.add_theme_color_override("font_color", GOLD)
+	add_child(more)
+	choices = VBoxContainer.new()
+	choices.position = Vector2(60, 560)
+	choices.size = Vector2(600, 340)
+	choices.add_theme_constant_override("separation", 16)
+	add_child(choices)
+	btns = HBoxContainer.new()
+	btns.position = Vector2(400, 1236)
+	btns.add_theme_constant_override("separation", 10)
+	add_child(btns)
+	for b in [["LOG", _toggle_log], ["AUTO", _toggle_auto], ["SKIP", _skip]]:
+		var bt := Button.new()
+		bt.text = b[0]
+		bt.flat = true
+		bt.focus_mode = Control.FOCUS_NONE
+		bt.add_theme_font_override("font", fonts.rocker)
+		bt.add_theme_font_size_override("font_size", 22)
+		bt.add_theme_color_override("font_color", LILAC)
+		bt.pressed.connect(b[1])
+		btns.add_child(bt)
+	log_panel = Panel.new()
+	log_panel.position = Vector2(30, 110)
+	log_panel.size = Vector2(660, 1080)
+	log_panel.add_theme_stylebox_override("panel", _style(Color(0.05, 0.03, 0.07, 0.97), LILAC, 3, 18))
+	log_panel.visible = false
+	add_child(log_panel)
+	log_text = RichTextLabel.new()
+	log_text.bbcode_enabled = true
+	log_text.position = Vector2(24, 24)
+	log_text.size = Vector2(612, 1030)
+	log_text.scroll_following = true
+	log_text.add_theme_font_override("normal_font", fonts.body)
+	log_text.add_theme_font_size_override("normal_font_size", 24)
+	log_panel.add_child(log_text)
+
+func _rich(p: Vector2, s: Vector2, fs: int) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = false
+	r.scroll_active = false
+	r.position = p
+	r.size = s
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_font_override("normal_font", fonts.body)
+	r.add_theme_font_override("bold_font", fonts.rocker)
+	r.add_theme_font_size_override("normal_font_size", fs)
+	r.add_theme_font_size_override("bold_font_size", fs + 2)
+	r.add_theme_font_override("italics_font", fonts.body)
+	r.add_theme_font_size_override("italics_font_size", fs)
+	r.add_theme_color_override("default_color", BONE)
+	add_child(r)
+	return r
+
+func _style(bg: Color, border: Color, bw: int, r: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(r)
+	s.shadow_color = Color(0, 0, 0, 0.6)
+	s.shadow_size = 14
+	return s
+
+# ------------------------------------------------------------------ flow
+
+func play(sc: Dictionary, f: Dictionary, player_name: String) -> void:
+	scene = sc
+	flags = f
+	name_won = player_name
+	stack = [{"steps": sc.get("steps", []), "i": 0}]
+	shown.clear()
+	mood.clear()
+	speaker = ""
+	lit = ""
+	cg_tex = null
+	cg_on = 0.0
+	slam = {}
+	card = {}
+	log_lines.clear()
+	log_open = false
+	log_panel.visible = false
+	auto = false
+	bg_tex = _load_tex(BG_DEFAULT)
+	bg_tint = Color(0.62, 0.58, 0.66)
+	visible = true
+	_next()
+
+func _next() -> void:
+	waiting = ""
+	choices.visible = false
+	while true:
+		if stack.is_empty():
+			_end()
+			return
+		var top: Dictionary = stack[-1]
+		if top.i >= top.steps.size():
+			stack.pop_back()
+			continue
+		var s: Dictionary = top.steps[top.i]
+		top.i += 1
+		if _run(s):
+			return
+
+## Runs a step. True when it waits for the reader.
+func _run(s: Dictionary) -> bool:
+	match s.op:
+		"title":
+			card = {"kicker": s.kicker, "title": s.title, "t": 0.0}
+			_show_box(false)
+			waiting = "card"
+			wait_left = 2.2
+			_sfx("slam", -8.0)
+			return true
+		"nar":
+			_say("", "", _fill(s.text))
+			return true
+		"line":
+			var k := _cast_key(s.who)
+			if s.mood != "":
+				mood[k] = s.mood
+			elif not mood.has(k):
+				mood[k] = ""
+			if CAST.has(k) and k != "you" and not k in shown:
+				shown.append(k)
+			_say(k, mood.get(k, ""), _fill(s.text), s.who)
+			return true
+		"choice":
+			_show_choice(s.options)
+			return true
+		"if":
+			stack.append({"steps": s.then if _cond(s.cond) else s["else"], "i": 0})
+			return false
+		"cmd":
+			return _cmd(s.cmd, s.arg)
+	return false
+
+func _cmd(c: String, arg: String) -> bool:
+	match c:
+		"bg":
+			bg_tint = Color(0.62, 0.58, 0.66)
+			var key := arg
+			if not _art("bg", key) and BG_VARIANT.has(key):
+				bg_tint = Color(0.62, 0.58, 0.66) * BG_VARIANT[key][1]
+				key = BG_VARIANT[key][0]
+			var p := "res://assets/story/bg/%s.jpg" % key
+			if not ResourceLoader.exists(p):
+				p = "res://assets/story/bg/%s.png" % key
+			if not ResourceLoader.exists(p):
+				p = BG_FALLBACK.get(key, BG_DEFAULT)
+			bg_tex = _load_tex(p)
+		"cg":
+			if arg == "off":
+				cg_tex = null
+			else:
+				var p := "res://assets/story/cg/%s.jpg" % arg
+				if not ResourceLoader.exists(p):
+					p = "res://assets/story/cg/%s.png" % arg
+				cg_tex = _load_tex(p) if ResourceLoader.exists(p) else null
+				cg_t = 0.0
+				if cg_tex != null:
+					_flash(0.35)
+		"show":
+			var parts := arg.split(" ")
+			var k := _cast_key(parts[0])
+			if CAST.has(k) and not k in shown:
+				shown.append(k)
+			if parts.size() > 1:
+				mood[k] = parts[1]
+			if not k in shown:
+				shown.append(k)
+			lit = k
+		"hide":
+			shown.erase(_cast_key(arg))
+		"shake":
+			_shake(1.0)
+		"flash":
+			_flash(1.0)
+		"sfx":
+			_sfx(SFX_FALLBACK.get(arg, arg))
+		"music":
+			_music(arg)
+		"wait":
+			waiting = "wait"
+			wait_left = float(arg)
+			return true
+		"slam":
+			slam = {"text": _fill(arg), "t": 0.0}
+			_show_box(false)
+			_shake(1.4)
+			_flash(0.8)
+			_sfx("slam", 0.0)
+			waiting = "slam"
+			wait_left = 1.8
+			return true
+	return false
+
+func _say(k: String, md: String, line: String, raw_who := "") -> void:
+	speaker = k
+	if k != "" and k in shown:
+		lit = k
+	_show_box(true)
+	var nar := k == ""
+	text.visible = not nar
+	nar_text.visible = nar
+	var lab: RichTextLabel = nar_text if nar else text
+	lab.text = ("[i]%s[/i]" % line) if nar else line
+	if nar:
+		plate.text = ""
+	else:
+		var nm: String = CAST[k].name if CAST.has(k) else raw_who
+		if k == "you":
+			nm = name_won if name_won != "" else "Little Thirteen"
+		plate.text = nm
+		plate.add_theme_color_override("font_color", CAST[k].col if CAST.has(k) else LILAC)
+	if md == "shout":
+		_shake(0.5)
+		lab.add_theme_font_size_override("normal_font_size", 34)
+	else:
+		lab.add_theme_font_size_override("normal_font_size", 29 if nar else 30)
+		lab.add_theme_font_size_override("italics_font_size", 29)
+	log_lines.append(("[color=#a08cb0][i]%s[/i][/color]" % line) if nar else ("[b]%s[/b]  %s" % [plate.text, line]))
+	lab.visible_ratio = 0.0
+	if tween != null:
+		tween.kill()
+	tween = create_tween()
+	TW.add(tween, lab, 48.0 if md != "dark" else 34.0)
+	if voices != null and not nar:
+		voices.watch(lab, raw_who if raw_who != "" else k, md)
+	waiting = "line"
+	auto_wait = 0.0
+	talk_bob = 0.0
+
+func _typing() -> bool:
+	var lab: RichTextLabel = nar_text if nar_text.visible else text
+	return lab.visible_ratio < 1.0
+
+func _finish_typing() -> void:
+	if tween != null:
+		tween.kill()
+	text.visible_ratio = 1.0
+	nar_text.visible_ratio = 1.0
+
+func _show_box(on: bool) -> void:
+	box.visible = on
+	plate.visible = on
+	text.visible = on and text.visible
+	nar_text.visible = on and nar_text.visible
+	more.visible = on
+	if not on:
+		text.visible = false
+		nar_text.visible = false
+
+func _show_choice(opts: Array) -> void:
+	for ch in choices.get_children():
+		ch.queue_free()
+	for o in opts:
+		var b := Button.new()
+		b.text = o.text
+		b.custom_minimum_size = Vector2(600, 84)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", fonts.rocker)
+		b.add_theme_font_size_override("font_size", 28)
+		b.add_theme_color_override("font_color", BONE)
+		b.add_theme_stylebox_override("normal", _style(Color("#2a1834ee"), LILAC, 3, 16))
+		b.add_theme_stylebox_override("hover", _style(Color("#3c2448ee"), GOLD, 3, 16))
+		b.add_theme_stylebox_override("pressed", _style(Color("#4a2c58ee"), GOLD, 4, 16))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.pressed.connect(_pick.bind(o))
+		choices.add_child(b)
+	choices.visible = true
+	waiting = "choice"
+
+func _pick(o: Dictionary) -> void:
+	for tg in o.tags:
+		if tg.begins_with("flag:"):
+			flags[tg.substr(5)] = true
+		elif tg.begins_with("name:"):
+			name_won = tg.substr(5)
+			flags["name"] = name_won
+	log_lines.append("[color=#f2c14e]> %s[/color]" % o.text)
+	_sfx("q_tap", -6.0)
+	stack.append({"steps": o.steps, "i": 0})
+	_next()
+
+func _cond(c: String) -> bool:
+	if c.begins_with("!flag:"):
+		return not flags.has(c.substr(6))
+	if c.begins_with("flag:"):
+		return flags.has(c.substr(5))
+	return false
+
+func _fill(s: String) -> String:
+	var nm := name_won if name_won != "" else "Little Thirteen"
+	return s.replace("{name}", nm).replace("{NAME}", nm.to_upper())
+
+func _cast_key(who: String) -> String:
+	var k := who.to_lower().strip_edges()
+	if k.begins_with("sister"):
+		return "vex"
+	if k.begins_with("mother m"):
+		return "mildew"
+	if k.begins_with("mother v"):
+		return "vorga"
+	if k.begins_with("the unbroken"):
+		return "hush"
+	return k.split(" ")[0]
+
+func _end() -> void:
+	waiting = ""
+	if voices != null:
+		voices.watch(null, "")
+	music.stop()
+	visible = false
+	finished.emit(flags)
+
+func _skip() -> void:
+	# a skip still applies the default (first) option of every choice left, so flags stay sensible
+	_finish_typing()
+	stack.clear()
+	_end()
+
+func _toggle_auto() -> void:
+	auto = not auto
+	btns.get_child(1).add_theme_color_override("font_color", GOLD if auto else LILAC)
+
+func _toggle_log() -> void:
+	log_open = not log_open
+	log_panel.visible = log_open
+	log_text.text = "\n\n".join(log_lines)
+
+func advance() -> void:
+	if log_open:
+		_toggle_log()
+		return
+	match waiting:
+		"line":
+			if _typing():
+				_finish_typing()
+			else:
+				_next()
+		"slam", "card", "wait":
+			if wait_left > 0.35:
+				wait_left = 0.0
+
+func _gui_input(e: InputEvent) -> void:
+	if not visible:
+		return
+	if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+		advance()
+		accept_event()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		advance()
+		get_viewport().set_input_as_handled()
+
+# ------------------------------------------------------------------ juice
+
+func _shake(a: float) -> void:
+	if not reduce_motion:
+		shake = maxf(shake, a)
+
+func _flash(a: float) -> void:
+	if not reduce_motion:
+		flash = maxf(flash, a)
+
+func _sfx(n: String, db := -4.0) -> void:
+	var p := "res://assets/audio/%s.wav" % n
+	if ResourceLoader.exists(p):
+		sfx.stream = load(p)
+		sfx.volume_db = db
+		sfx.play()
+
+func _music(key: String) -> void:
+	var p := "res://assets/story/music/%s.ogg" % key
+	if not ResourceLoader.exists(p):
+		p = "res://assets/audio/%s.wav" % MUSIC_FALLBACK.get(key, "ambient")
+	if not ResourceLoader.exists(p):
+		return
+	var s = load(p)
+	if s is AudioStreamWAV:
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_end = int(s.get_length() * s.mix_rate)
+	elif s is AudioStreamOggVorbis:
+		s.loop = true
+	music.stream = s
+	music.volume_db = -16.0
+	music.play()
+
+func _art(kind: String, key: String) -> bool:
+	return ResourceLoader.exists("res://assets/story/%s/%s.jpg" % [kind, key]) or ResourceLoader.exists("res://assets/story/%s/%s.png" % [kind, key])
+
+func _load_tex(p: String) -> Texture2D:
+	if p == "":
+		return null
+	if not tex_cache.has(p):
+		tex_cache[p] = load(p) if ResourceLoader.exists(p) else null
+	return tex_cache[p]
+
+func _bust(k: String) -> Texture2D:
+	if not CAST.has(k) or CAST[k].bust == "":
+		return null
+	var stem: String = CAST[k].bust
+	var suf: String = FACE.get(mood.get(k, ""), "")
+	var tx := _load_tex(stem + suf + ".png")
+	return tx if tx != null else _load_tex(stem + ".png")
+
+func _process(dt: float) -> void:
+	if not visible:
+		return
+	t += dt
+	cg_t += dt
+	talk_bob += dt
+	shake = maxf(0.0, shake - dt * 2.2)
+	flash = maxf(0.0, flash - dt * 2.5)
+	cg_on = move_toward(cg_on, 1.0 if cg_tex != null else 0.0, dt * 2.5)
+	if not slam.is_empty():
+		slam.t += dt
+	if not card.is_empty():
+		card.t += dt
+	if waiting in ["slam", "card", "wait"]:
+		wait_left -= dt
+		if wait_left <= 0.0:
+			if waiting == "slam":
+				slam = {}
+			if waiting == "card":
+				card = {}
+			_next()
+	elif waiting == "line" and auto and not _typing():
+		auto_wait += dt
+		if auto_wait > 1.4:
+			_next()
+	more.modulate.a = 0.0 if waiting != "line" or _typing() else 0.6 + 0.4 * sin(t * 5.0)
+	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 14.0
+	position = sh
+	queue_redraw()
+
+func _draw() -> void:
+	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), INK)
+	if bg_tex != null:
+		_cover(bg_tex, Rect2(0, 0, VW, VH), Color(minf(bg_tint.r, 1.0), minf(bg_tint.g, 1.0), minf(bg_tint.b, 1.0)))
+	# busts: speaker lit in the middle, others dim to the sides
+	var others: Array = shown.filter(func(k): return k != lit)
+	for i in others.size():
+		var x := 150.0 if i % 2 == 0 else VW - 150.0
+		_draw_bust(others[i], Vector2(x, 960), 0.78, Color(0.42, 0.38, 0.48), i % 2 == 1)
+	if lit in shown:
+		var talking := speaker == lit and _typing()
+		var bob := 0.0 if reduce_motion or not talking else absf(sin(talk_bob * 9.0)) * 6.0
+		var dim := Color.WHITE if speaker == lit or speaker == "you" else Color(0.82, 0.8, 0.86)
+		_draw_bust(lit, Vector2(VW / 2, 960 - bob), 1.0, dim, false)
+	if cg_on > 0.0 and cg_tex != null:
+		var z := 1.0 if reduce_motion else 1.0 + minf(cg_t, 14.0) * 0.006
+		var w := VW * z
+		var h := VH * z
+		draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(0, 0, 0, cg_on))
+		_cover(cg_tex, Rect2((VW - w) / 2, (VH - h) / 2 - 80, w, h), Color(1, 1, 1, cg_on))
+		draw_rect(Rect2(0, 840, VW, VH - 840), Color(0, 0, 0, 0.35 * cg_on))
+	if not card.is_empty():
+		_draw_card()
+	if not slam.is_empty():
+		_draw_slam()
+	if flash > 0.0:
+		draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(1, 0.96, 0.9, flash * 0.6))
+
+func _draw_bust(k: String, foot: Vector2, s: float, col: Color, flip: bool) -> void:
+	var tx := _bust(k)
+	if tx == null:
+		return
+	var w := 640.0 * s
+	var h := w * tx.get_height() / tx.get_width()
+	var r := Rect2(foot.x - w / 2, foot.y - h, w, h)
+	if flip:
+		draw_set_transform(Vector2(foot.x * 2, 0), 0.0, Vector2(-1, 1))
+	draw_texture_rect(tx, r, false, col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _cover(tx: Texture2D, r: Rect2, col: Color) -> void:
+	var ts := Vector2(tx.get_width(), tx.get_height())
+	var sc := maxf(r.size.x / ts.x, r.size.y / ts.y)
+	var src_size := r.size / sc
+	var src := Rect2((ts - src_size) / 2, src_size)
+	draw_texture_rect_region(tx, r, src, col)
+
+func _draw_card() -> void:
+	var a := clampf(card.t / 0.4, 0.0, 1.0) * clampf((2.2 - card.t) / 0.4 + 0.3, 0.0, 1.0)
+	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(0, 0, 0, 0.55 * a))
+	_text_c(fonts.rocker, str(card.kicker).to_upper(), Vector2(VW / 2, 560), 28, Color(LILAC, a))
+	var sc := 1.0 + maxf(0.0, 0.25 - card.t) * 2.0
+	_text_c(fonts.metal, card.title, Vector2(VW / 2, 650), int(72 * sc), Color(BONE, a), 14)
+	draw_rect(Rect2(VW / 2 - 160 * a, 680, 320 * a, 3), Color(GOLD, a))
+
+func _draw_slam() -> void:
+	var st: float = slam.t
+	var s := 2.6 - minf(st / 0.12, 1.0) * 1.6 + (sin(st * 30.0) * 0.06 * maxf(0.0, 0.5 - st) if not reduce_motion else 0.0)
+	var a := clampf((1.8 - st) / 0.3, 0.0, 1.0)
+	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(0.1, 0, 0.05, 0.45 * a))
+	# rays
+	for i in 18:
+		var ang := i * TAU / 18.0 + st * 0.6
+		var p1 := Vector2(VW / 2, 600)
+		var p2 := p1 + Vector2.from_angle(ang) * 900.0
+		var p3 := p1 + Vector2.from_angle(ang + 0.08) * 900.0
+		draw_colored_polygon(PackedVector2Array([p1, p2, p3]), Color(1, 0.4, 0.3, 0.12 * a))
+	var txt: String = slam.text
+	var fs := int(clampf(1100.0 / maxf(6.0, txt.length()), 60.0, 120.0) * s)
+	_text_c(fonts.metal, txt, Vector2(VW / 2 + 6, 640 + 8), fs, Color(0, 0, 0, 0.8 * a), 0)
+	_text_c(fonts.metal, txt, Vector2(VW / 2, 640), fs, Color(Color("#ff5a4a").lerp(BONE, 0.25), a), 18)
+
+func _text_c(f: Font, s: String, p: Vector2, fs: int, col: Color, outline := 8) -> void:
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if w > VW - 40:
+		fs = int(fs * (VW - 40) / w)
+		w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if outline > 0:
+		draw_string_outline(f, Vector2(p.x - w / 2, p.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, outline, Color(INK, col.a))
+	draw_string(f, Vector2(p.x - w / 2, p.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
