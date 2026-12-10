@@ -1962,7 +1962,22 @@ func show_wardrobe() -> void:
 
 ## v0.10: the Card Run (scripts/cards/), the main mode since Nero's patch plan of 8 Dec 2026.
 var cards_root: Control
+var battle_root: Control
 func show_cards() -> void:
+	# 10 Dec (Nero 11:22-11:27): the Card Run is now a grid auto-battle against a bot.
+	# The old solo run stays reachable with the dev flag dev_old_cards.
+	if not save.get("dev_old_cards", false):
+		if battle_root == null:
+			battle_root = load("res://scripts/battle/battle_screen.gd").new()
+			add_child(battle_root)
+			battle_root.setup(self)
+		move_child(battle_root, get_child_count() - 1)
+		screen = "cards"
+		title_root.visible = false
+		ui_root.visible = false
+		battle_root.open()
+		queue_redraw()
+		return
 	if cards_root == null:
 		cards_root = load("res://scripts/cards/card_screen.gd").new()
 		add_child(cards_root)

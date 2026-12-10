@@ -12,7 +12,7 @@ func _init() -> void:
 	var b = B.new()
 	b.setup(7, "grimgor", ["sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "overgrow", "sow_amp_lily", "fuse"])
 	ok(b.side[0].hand.size() == 5, "5 cards to start")
-	ok(b.side[0].water == 3, "3 water in round 1")
+	ok(b.side[0].water == 4, "4 water in round 1")
 	var i: int = b.side[0].hand.find("sow_daisy")
 	ok(b.play(0, i, Vector2i(2, 0)) == "sow", "sow on soil")
 	i = b.side[0].hand.find("sow_daisy")
@@ -46,9 +46,9 @@ func _init() -> void:
 	var p := g._new_plant("fern")
 	p.stage = 2
 	g.put(0, Vector2i(2, 1), p)
-	for k in 5:
+	for k in 6:
 		g._climb(p, true)
-	ok(p.stage == 5, "five merges past Final make a God (got %d)" % p.stage)
+	ok(p.stage == 5, "six merges past Final make a God (got %d)" % p.stage)
 	g.side[1].grid[0] = g._new_plant("daisy")
 	g.side[0].hand.clear()
 	g.side[1].hand.clear()

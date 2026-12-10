@@ -25,13 +25,13 @@ const GOD_HOLD := 1
 const STAGES := ["Seedling", "Grown", "Final", "Titan", "Colossus", "God"]
 const MULT := [1.0, 1.6, 2.3, 3.4, 5.0, 8.0]
 ## Merge points a Final+ plant needs to climb to the next giant tier.
-const GIANT_PTS := [0, 0, 1, 2, 2]
+const GIANT_PTS := [0, 0, 1, 2, 3]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
 	"daisy": {"hp": 4, "atk": 1, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
-	"fern": {"hp": 6, "atk": 1, "spd": 4, "cost": 2, "ab": "slow", "ult": "Frond Lash",
+	"fern": {"hp": 7, "atk": 1, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
 	"thistle": {"hp": 7, "atk": 2, "spd": 3, "cost": 3, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
@@ -39,7 +39,7 @@ const UNIT := {
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
 	"moss": {"hp": 10, "atk": 2, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
-	"nightshade": {"hp": 5, "atk": 3, "spd": 2, "cost": 2, "ab": "poison", "ult": "Nightfall",
+	"nightshade": {"hp": 5, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
 	"pitcher": {"hp": 9, "atk": 2, "spd": 3, "cost": 3, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
@@ -76,8 +76,8 @@ const SPELLS := {
 		"text": "A God of Destruction stops by for a chat and, very politely, takes one rival flower with them."},
 	"black_hail": {"name": "Black Hail", "cost": 3, "target": "foe_flower", "env": true,
 		"text": "A God of Destruction sneezes. Every rival flower in that column is gone."},
-	"uproot": {"name": "Uproot", "cost": 2, "target": "foe_plant",
-		"text": "Pull up a rival Seedling, or knock a bigger rival plant down one stage."},
+	"uproot": {"name": "Uproot", "cost": 3, "target": "foe_plant",
+		"text": "Pull up a rival Seedling, or knock a Grown rival plant back to a Seedling. Final and bigger plants hold on."},
 }
 
 ## Archetypes (Nero 10 Dec 11:29): band type synergy + a core mechanic.
@@ -148,6 +148,7 @@ var overgod := -1          # side whose Overgod rose
 var log: Array = []        # events of the last fight, for the screen
 var last_round := {}       # {winner, survivors, grew}
 var next_uid := 1
+var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
 
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = []) -> void:
 	var starter := archetype_deck("epic")
@@ -194,7 +195,7 @@ func _draw(s: int, n: int) -> void:
 		sd.hand.append(sd.pile.pop_back())
 
 func water_for(r: int) -> int:
-	return mini(3 + r, 7)
+	return mini(4 + r, 8)
 
 func _start_round() -> void:
 	for s in 2:
@@ -341,6 +342,8 @@ func can_play(s: int, id: String, p: Vector2i) -> bool:
 			return f.is_empty() and not side[1 - s].weeds.has(p)
 		if tg == "foe_flower":
 			return not f.is_empty() and is_flower(f.sp)
+		if id == "uproot":
+			return not f.is_empty() and not is_flower(f.sp) and f.stage <= 1
 		return not f.is_empty() and not is_flower(f.sp)
 	var c: Dictionary = at(s, p)
 	if id.begins_with("sow_"):
@@ -590,16 +593,16 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 		a -= soak
 	dst.hp -= a
 	dst.charge += 10 * dst.charge_k
-	log.append({"t": t, "kind": kind, "from": src.uid, "to": dst.uid, "amt": amt})
+	log.append({"t": t, "kind": kind, "from": src.uid, "to": dst.uid, "amt": amt, "hp": maxi(dst.hp, 0)})
 	if dst.hp <= 0 and dst.ward and not dst.warded:
 		dst.hp = 1
 		dst.warded = true
-		log.append({"t": t, "kind": "ward", "to": dst.uid})
+		log.append({"t": t, "kind": "ward", "to": dst.uid, "hp": 1})
 	if dst.hp <= 0:
 		_die(us, dst, t)
 	if kind == "hit" and "thorns" in dst.abs and src.hp > 0:
 		src.hp -= 1
-		log.append({"t": t, "kind": "thorns", "from": dst.uid, "to": src.uid, "amt": 1})
+		log.append({"t": t, "kind": "thorns", "from": dst.uid, "to": src.uid, "amt": 1, "hp": maxi(src.hp, 0)})
 		if src.hp <= 0:
 			_die(us, src, t)
 
@@ -616,7 +619,7 @@ func _die(us: Array, u: Dictionary, t: int) -> void:
 		if "martyr" in u.abs and absi(o.pos.x - u.pos.x) + absi(o.pos.y - u.pos.y) == 1:
 			o.hp = mini(o.hp + 3, o.max_hp + 3)
 			o.atk += 1
-			log.append({"t": t, "kind": "heal", "from": u.uid, "to": o.uid, "amt": 3})
+			log.append({"t": t, "kind": "heal", "from": u.uid, "to": o.uid, "amt": 3, "hp": o.hp})
 
 func _ult(us: Array, me: Dictionary, t: int) -> void:
 	log.append({"t": t, "kind": "ult", "from": me.uid, "name": me.ult})
@@ -629,7 +632,7 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 			for o in us:
 				if o.side == me.side and o.hp > 0:
 					o.hp = mini(o.hp + 3, o.max_hp)
-					log.append({"t": t, "kind": "heal", "from": me.uid, "to": o.uid, "amt": 3})
+					log.append({"t": t, "kind": "heal", "from": me.uid, "to": o.uid, "amt": 3, "hp": o.hp})
 		"slow":
 			var front := 99
 			for f in foes:
@@ -684,10 +687,11 @@ func fight() -> void:
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			var st := stats(s, p)
-			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
+			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
 				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)), "venom": st.venom, "abs": st.abs, "charge": int(c.charge0),
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
 				"ult": st.ult, "bonus": 0})
+	start_units = us.duplicate(true)
 	var t := 0
 	while t < MAX_TICKS:
 		t += 1
@@ -703,7 +707,7 @@ func fight() -> void:
 			if u.poison > 0 and not is_flower(u.sp):
 				u.poison -= 1
 				u.hp -= 1
-				log.append({"t": t, "kind": "poisoned", "to": u.uid, "amt": 1})
+				log.append({"t": t, "kind": "poisoned", "to": u.uid, "amt": 1, "hp": maxi(u.hp, 0)})
 				if u.hp <= 0:
 					_die(us, u, t)
 					continue
@@ -729,8 +733,9 @@ func fight() -> void:
 				tg.poison += 3 + u.venom
 			elif u.venom > 0 and tg.hp > 0:
 				tg.poison += u.venom
-			if "digest" in u.abs:
-				u.hp = mini(u.hp + 1, u.max_hp)
+			if "digest" in u.abs and u.hp < u.max_hp:
+				u.hp += 1
+				log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": 1, "hp": u.hp})
 	_settle(us, t)
 
 func _settle(us: Array, ticks: int) -> void:
