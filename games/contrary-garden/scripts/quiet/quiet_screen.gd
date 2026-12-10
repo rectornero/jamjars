@@ -114,6 +114,7 @@ var code_edit: LineEdit         # the friend-code box (Friends panel only)
 var gift_code := ""             # the last code you made
 var gift_seed := ""             # the seed picked to give
 var list_page := 0              # page of the Songbook / Fusion Tree / Stories
+var tree_sel := ""              # the Fusion Tree entry tapped (its parents and children light up)
 var story_id := ""              # the vignette being read
 const QS := preload("res://scripts/quiet/quiet_stories.gd")
 const CER_SLIDE := 1.4
@@ -872,6 +873,8 @@ func _act(a: String, arg) -> void:
 			_toast("Time unchained. Every featured banner is open, with no dates." if arg else "Dates are back: one featured banner a week (past ones stay open).")
 		"page":
 			list_page = maxi(0, list_page + int(arg))
+		"tree_sel":
+			tree_sel = "" if tree_sel == str(arg) else str(arg)
 		"listen":
 			_listen(str(arg))
 		"read":
@@ -2086,6 +2089,8 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 func _draw_panel() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var pr := Rect2(24, 140, 672, 900) if PT else Rect2(200, 40, 880, 640)
+	if panel == "tree":
+		pr = Rect2(10, 108, 700, 1160) if PT else Rect2(60, 20, 1160, 680)
 	_iron_panel(pr)
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
@@ -3364,33 +3369,152 @@ func _draw_songs(pr: Rect2) -> void:
 	_pager(pr, pages)
 	_close_btn(pr)
 
+## Nero 14:29: "Fusion tree is really hard to read: make an actual fusion tree with everything
+## unsealed and little icons". A real tree: the six base plants on top, the 15 hybrids, then each
+## ring of fusions down to The First Garden. Every entry shows its name and art; tap one to light
+## its parents and children and read how it's made. Icons: quiet-art/ui/tree/<id>.png when the art
+## desk paints them, else a crop of the entry's own painting.
+func _tree_key(id: String) -> String:
+	return id.replace("+", "_")
+
+func _tree_tex(id: String) -> Array:
+	var t := _qtex("ui/tree/%s.png" % _tree_key(id))
+	if t != null:
+		return [t, Rect2(Vector2.ZERO, t.get_size())]
+	if D.SPECIES.has(id):
+		var cp := "res://assets/merch/cards/%s.jpg" % id
+		if not _qtex_cache.has(cp):
+			_qtex_cache[cp] = load(cp) if ResourceLoader.exists(cp) else null
+		t = _qtex_cache[cp]
+	else:
+		t = _qtex("fusions/%s.png" % _tree_key(id))
+	if t == null:
+		return []
+	var sz := t.get_size()
+	var side := sz.x * 0.78
+	return [t, Rect2(Vector2((sz.x - side) / 2.0, sz.y * 0.1), Vector2(side, side))]
+
+func _tree_layout(pr: Rect2) -> Dictionary:
+	var ids := QR.fusion_ids()
+	var rows: Array = [D.PLANTS.duplicate(), [], [], [], []]
+	for id in ids:
+		rows[QR.fusion_gen(id)].append(id)
+	var pos := {}
+	var size_of := {}
+	var x0 := pr.position.x + 20
+	var w := pr.size.x - 40
+	var y := pr.position.y + (118 if PT else 96)
+	var lines: Array = [[rows[0], 80.0 if PT else 64.0]]
+	if PT:
+		lines.append([rows[1].slice(0, 5), 62.0])
+		lines.append([rows[1].slice(5, 10), 62.0])
+		lines.append([rows[1].slice(10, 15), 62.0])
+	else:
+		lines.append([rows[1].slice(0, 8), 56.0])
+		lines.append([rows[1].slice(8, 15), 56.0])
+	lines.append([rows[2], 78.0 if PT else 64.0])
+	lines.append([rows[3], 92.0 if PT else 72.0])
+	lines.append([rows[4], 110.0 if PT else 84.0])
+	for ln in lines:
+		var arr: Array = ln[0]
+		var ic: float = ln[1]
+		var step := w / float(arr.size())
+		for i in arr.size():
+			pos[arr[i]] = Vector2(x0 + step * (i + 0.5), y + ic / 2.0)
+			size_of[arr[i]] = ic
+		y += ic + (40.0 if PT else 30.0)
+	return {"pos": pos, "size": size_of, "bottom": y}
+
+func _tree_found(id: String) -> bool:
+	return D.SPECIES.has(id) or R.fusions_found.has(id)
+
 func _draw_tree(pr: Rect2) -> void:
 	var x := pr.position.x + 24
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
 	var ids := QR.fusion_ids()
 	_t(Vector2(x, y), "THE FUSION TREE", m.metal, 34, SPECTRE)
-	_wrap(Vector2(x, y + 24), "Drag a grown plant onto a different grown plant to fuse them. Two different kinds make a hybrid; the higher rings take two SPECIFIC fusions. %d of %d found." % [R.fusions_found.size(), ids.size()], 14, Color(BONE, 0.8), w, 3)
-	var rows := 9 if PT else 6
-	var pages := ceili(ids.size() / float(rows))
-	list_page = clampi(list_page, 0, pages - 1)
-	var yy := y + 84
-	var ring_name := ["", "First ring", "Second ring", "Third ring", "The top"]
-	for i in range(list_page * rows, mini(ids.size(), (list_page + 1) * rows)):
-		var id: String = ids[i]
-		var got := R.fusions_found.has(id)
-		var g := QR.fusion_gen(id)
-		var rr := Rect2(x, yy, w, 68)
-		draw_rect(rr, Color(INK, 0.9))
-		draw_rect(rr, (Color("#ffd36a") if g >= 3 else EMBER) if got else Color(LILAC, 0.3), false, 1.5)
-		var par: Array = QR.fusion_parents(id)
-		var pn: Array = []
-		for p2 in par:
-			pn.append(QR.fusion_name(p2) if (QR.FUSIONS.has(p2) or "+" in p2) else D.SPECIES[p2].common)
-		_t(rr.position + Vector2(14, 24), (QR.fusion_name(id) if got else "???") + "  ·  " + ring_name[g], m.rocker, 16, SPECTRE if got else Color(BONE, 0.55))
-		_wrap(rr.position + Vector2(14, 46), (" + ".join(pn)) if got else R.fusion_hint(id), 12, Color(MINT, 0.85) if got else Color(BONE, 0.5), w - 28, 2)
-		yy += 74
-	_pager(pr, pages)
+	_wrap(Vector2(x, y + 24), "Fuse two grown plants of different kinds into their hybrid, then the right two hybrids into the next ring. %d of %d found. Tap any entry." % [R.fusions_found.size(), ids.size()], 14, Color(BONE, 0.8), w, 2)
+	var lay := _tree_layout(pr)
+	var pos: Dictionary = lay.pos
+	var sz: Dictionary = lay.size
+	var lit := {}
+	if tree_sel != "":
+		lit[tree_sel] = true
+		if not D.SPECIES.has(tree_sel):
+			for p2 in QR.fusion_parents(tree_sel):
+				lit[str(p2)] = true
+		for id in ids:
+			if tree_sel in QR.fusion_parents(id):
+				lit[id] = true
+	# branches: every child to its two parents, the lit ones in gold
+	for id in ids:
+		for p2 in QR.fusion_parents(id):
+			var pk := str(p2)
+			if not pos.has(pk):
+				continue
+			var a: Vector2 = pos[pk] + Vector2(0, sz[pk] / 2.0 + 14)
+			var b: Vector2 = pos[id] - Vector2(0, sz[id] / 2.0)
+			var on: bool = tree_sel != "" and lit.has(id) and lit.has(pk) and (id == tree_sel or pk == tree_sel)
+			var col := Color("#ffd36a", 0.95) if on else Color(LILAC, 0.16 if tree_sel != "" else 0.28)
+			var pts := PackedVector2Array()
+			for k in 13:
+				var f := k / 12.0
+				var mid := a.lerp(b, f)
+				pts.append(Vector2(mid.x, lerpf(a.y, b.y, f * f * (3.0 - 2.0 * f))))
+			draw_polyline(pts, col, 3.0 if on else 1.4)
+	# nodes
+	for id in pos:
+		var c: Vector2 = pos[id]
+		var r: float = sz[id] / 2.0
+		var found := _tree_found(id)
+		var g := 0 if D.SPECIES.has(id) else QR.fusion_gen(id)
+		var rim: Color = [Color(BONE, 0.8), EMBER, Color("#c07aff"), Color("#ffd36a"), Color("#ffffff")][g]
+		var dim := 1.0 if (tree_sel == "" or lit.has(id)) else 0.45
+		draw_circle(c + Vector2(0, 3), r + 3, Color(0, 0, 0, 0.5))
+		var tx: Array = _tree_tex(id)
+		var box := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+		if not tx.is_empty():
+			draw_texture_rect_region(tx[0], box, tx[1], Color(1, 1, 1, dim) if found else Color(0.55, 0.5, 0.62, dim))
+		else:
+			draw_rect(box, Color(INK, dim))
+		if _qtex("ui/tree/%s.png" % _tree_key(id)) != null:
+			# the art desk's round portraits carry their own iron rim: a ring of the ring's colour
+			draw_arc(c, r + 2, 0, TAU, 40, Color(rim, (1.0 if found else 0.5) * dim), 4.0 if id == tree_sel else 2.5)
+		else:
+			draw_rect(box, Color(rim, (1.0 if found else 0.5) * dim), false, 3.0 if id == tree_sel else 2.0)
+		if found and not D.SPECIES.has(id):
+			# found: a small gold star on the rim
+			_star(c + Vector2(r * 0.72, -r * 0.72), 8.0, Color("#ffd36a", dim))
+		var nm: String = D.SPECIES[id].common.capitalize() if D.SPECIES.has(id) else QR.fusion_name(id)
+		nm = nm.trim_prefix("The ")
+		var room: float = (pr.size.x - 40) / 5.0 - 6.0
+		var fs: int = 13 if r < 36 else 15
+		while fs > 9 and m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x > room:
+			fs -= 1
+		_t(c + Vector2(0, r + 15), nm, m.rocker, fs, Color(SPECTRE if found else BONE, dim), true)
+		btns.append([box.grow(6), "tree_sel", id])
+	# the chosen entry, read out
+	var ib := Rect2(pr.position.x + 20, pr.end.y - (150 if PT else 120), pr.size.x - 260, 96 if PT else 80)
+	_plaque(ib, LILAC, 1.0)
+	if tree_sel == "":
+		_wrap(ib.position + Vector2(14, 24), "Gold rims are rarer rings. A star marks what you've found; nothing is hidden, so tap any entry to see what makes it.", 14, Color(BONE, 0.85), ib.size.x - 28, 3)
+	else:
+		var nm2: String = D.SPECIES[tree_sel].common.capitalize() if D.SPECIES.has(tree_sel) else QR.fusion_name(tree_sel)
+		_t(ib.position + Vector2(14, 26), nm2 + ("" if _tree_found(tree_sel) else "  ·  not found yet"), m.rocker, 17, SPECTRE)
+		var how := ""
+		if D.SPECIES.has(tree_sel):
+			var kids: Array = []
+			for id in ids:
+				if tree_sel in QR.fusion_parents(id):
+					kids.append(QR.fusion_name(id))
+			how = "A base plant. Fuses into: " + ", ".join(kids) + "."
+		else:
+			var pn: Array = []
+			for p2 in QR.fusion_parents(tree_sel):
+				pn.append(QR.fusion_name(str(p2)) if (QR.FUSIONS.has(str(p2)) or "+" in str(p2)) else D.SPECIES[str(p2)].common.capitalize())
+			how = "Made from %s + %s (both grown, side by side or dragged together)." % [pn[0], pn[1]]
+		_wrap(ib.position + Vector2(14, 50), how, 14, Color(MINT, 0.9), ib.size.x - 28, 3)
 	_close_btn(pr)
 
 func _draw_paths(pr: Rect2) -> void:
