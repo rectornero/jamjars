@@ -639,11 +639,11 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 				front = mini(front, f.pos.y)
 			for f in foes:
 				if f.pos.y == front:
-					_hit(us, me, f, me.atk, t, "ult")
+					_hit(us, me, f, me.atk, t, "ult_hit")
 		"thorns":
 			var tg := _target(us, me)
 			if not tg.is_empty():
-				_hit(us, me, tg, me.atk * 3, t, "ult")
+				_hit(us, me, tg, me.atk * 3, t, "ult_hit")
 		"diva":
 			var n := 0
 			for f in foes.duplicate():
@@ -652,7 +652,7 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 				var tg := _target(us, me)
 				if tg.is_empty():
 					break
-				_hit(us, me, tg, me.atk * 2, t, "ult")
+				_hit(us, me, tg, me.atk * 2, t, "ult_hit")
 				n += 1
 		"taunt":
 			for o in us:
@@ -669,14 +669,14 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 				if f.hp * 2 <= f.max_hp and (weak.is_empty() or f.hp < weak.hp):
 					weak = f
 			if not weak.is_empty():
-				_hit(us, me, weak, weak.hp, t, "ult")
+				_hit(us, me, weak, weak.hp, t, "ult_hit")
 			else:
 				var tg := _target(us, me)
 				if not tg.is_empty():
-					_hit(us, me, tg, me.atk * 2, t, "ult")
+					_hit(us, me, tg, me.atk * 2, t, "ult_hit")
 		"fast":
 			for f in foes:
-				_hit(us, me, f, maxi(1, me.atk / 2), t, "ult")
+				_hit(us, me, f, maxi(1, me.atk / 2), t, "ult_hit")
 
 ## Run the fight to the end and settle the round. Fills `log`.
 func fight() -> void:

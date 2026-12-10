@@ -35,7 +35,7 @@ func _init() -> void:
 	c.fight()
 	var hit_flower := false
 	for e in c.log:
-		if e.kind in ["hit", "ult"] and e.to == c.at(0, Vector2i(0, 0)).get("uid", -1):
+		if e.kind in ["hit", "ult_hit"] and e.to == c.at(0, Vector2i(0, 0)).get("uid", -1):
 			hit_flower = true
 	ok(not hit_flower, "plants never hit flowers")
 	# survivors grow; the dead leave

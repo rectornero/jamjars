@@ -7,11 +7,13 @@ const B := preload("res://scripts/battle/battle_rules.gd")
 
 const VW := 720.0
 const VH := 1280.0
-const CELL := 112.0
-const GX := 80.0
-const RIVAL_Y := 168.0
-const YOU_Y := 548.0
-const HAND_Y := 1000.0
+# Fitted to the art desk's battle board (assets/battle/board_portrait.png, drawn 60 px up).
+const CELL := 110.0
+const GX := 91.0
+const RIVAL_Y := 126.0
+const YOU_Y := 664.0
+const HAND_Y := 1066.0
+const BOARD_UP := 60.0
 const TICK := 0.55
 const INK := Color("#1d1024")
 const BONE := Color("#efe3d3")
@@ -173,13 +175,13 @@ func _cell(side: int, p: Vector2i) -> Rect2:
 	return Rect2(GX + p.x * CELL, YOU_Y + p.y * CELL, CELL - 8, CELL - 8)
 
 func _card_rect(i: int, n: int) -> Rect2:
-	var w := 92.0
+	var w := 88.0
 	var gap := minf(8.0, (VW - 24 - n * w) / maxf(n - 1, 1))
 	var tot := n * w + (n - 1) * gap
 	var x := (VW - tot) / 2.0 + i * (w + gap)
-	return Rect2(x, HAND_Y + (-18.0 if i == sel else 0.0), w, 138)
+	return Rect2(x, HAND_Y + (-18.0 if i == sel else 0.0), w, 128)
 
-const FIGHT_R := Rect2(VW - 214, 1182, 196, 74)
+const FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
 const BACK_R := Rect2(12, 14, 60, 60)
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
@@ -461,7 +463,7 @@ func _play_event(e: Dictionary) -> void:
 	if e.has("hp") and not to.is_empty():
 		to.hp = e.hp
 	match e.kind:
-		"hit", "thorns":
+		"hit", "thorns", "ult_hit":
 			if not fr.is_empty() and not to.is_empty() and e.kind == "hit":
 				fr.lunge = 1.0
 				fr.dir = (_upos(to) - _upos(fr)).normalized()
@@ -484,8 +486,6 @@ func _play_event(e: Dictionary) -> void:
 				fr.dir = Vector2(0, -1 if fr.side == 0 else 1)
 				_emit(_upos(fr), 40, "spark", [GOLD, BONE, TYPE_COL[D.SPECIES[fr.sp].type]], 420, 0, 1.2)
 				shake = 0.5
-		"ult_hit":
-			pass
 		"die":
 			if not to.is_empty():
 				to.dead = true
@@ -560,10 +560,12 @@ func _draw() -> void:
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 12.0 if not m.reduce_motion else Vector2.ZERO
 	boff = off + sh * k
 	draw_set_transform(boff, 0.0, Vector2(k, k))
-	var bg := _tex("battle/board_portrait.png")
-	if bg == null:
-		bg = _tex("quiet/ui/plot_backdrop_portrait.png")
-	if bg != null:
+	var board := _tex("battle/board_portrait.png")
+	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
+	if bg == board and bg != null:
+		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
+		draw_texture_rect(bg, Rect2(0, -BOARD_UP, VW, VH), false)
+	elif bg != null:
 		draw_texture_rect(bg, Rect2(0, 0, VW, VH), false, Color(0.55, 0.5, 0.58))
 	else:
 		draw_rect(Rect2(0, 0, VW, VH), Color("#241830"))
@@ -621,7 +623,7 @@ func _draw_board() -> void:
 		for n in shown_score[s]:
 			draw_circle(Vector2(VW - 230 + pip * 44, 46), 11, MINT if s == 0 else BLOOD)
 			pip += 1
-	_t(Vector2(VW / 2, 132), "%s  ·  %s BAND" % [B.RIVALS[rival_id].name.to_upper(), B.ARCHETYPES[B.RIVALS[rival_id].arch].name.to_upper()], m.rocker, 22, Color("#ff9a9a"), true)
+	_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [B.RIVALS[rival_id].name.to_upper(), B.ARCHETYPES[B.RIVALS[rival_id].arch].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
 	# grids
 	for s in 2:
 		var tint := Color("#5c3c3c") if s == 1 else Color("#6e4634")
@@ -632,8 +634,10 @@ func _draw_board() -> void:
 				var sb := StyleBoxFlat.new()
 				sb.bg_color = tint
 				sb.set_corner_radius_all(10)
-				sb.border_color = Color(0, 0, 0, 0.5)
+				sb.border_color = Color(0, 0, 0, 0.55)
 				sb.set_border_width_all(2)
+				sb.shadow_color = Color(0, 0, 0, 0.35)
+				sb.shadow_size = 3
 				draw_style_box(sb, r)
 				var soil := _tex("battle/soil_%s.png" % ("rival" if s == 1 else "you"))
 				if soil != null:
@@ -647,11 +651,14 @@ func _draw_board() -> void:
 							draw_texture_rect(w, Rect2(r.position + Vector2(10 + kx * 28, 30 + (kx % 2) * 18), Vector2(40, 40)), false, Color("#3f5a2a"))
 		# fence
 	var fence := _tex("battle/fence.png")
-	if fence != null:
+	var on_board := _tex("battle/board_portrait.png") != null
+	if on_board:
+		pass
+	elif fence != null:
 		draw_texture_rect(fence, Rect2(0, YOU_Y - 58, VW, 48), false)
 	else:
 		draw_rect(Rect2(0, YOU_Y - 34, VW, 14), Color("#3c3446"))
-	for x in (range(0, int(VW), 26) if fence == null else []):
+	for x in (range(0, int(VW), 26) if fence == null and not on_board else []):
 		draw_colored_polygon(PackedVector2Array([Vector2(x, YOU_Y - 26), Vector2(x + 10, YOU_Y - 44), Vector2(x + 20, YOU_Y - 26), Vector2(x + 20, YOU_Y - 14), Vector2(x, YOU_Y - 14)]), Color("#4a4056"))
 	# targets for the selected card
 	if phase == "plant" and sel >= 0 and sel < R.side[0].hand.size():
@@ -685,13 +692,13 @@ func _draw_board() -> void:
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
-		_panel(Rect2(14, 892, VW - 28, 96), LILAC, 0.88)
-		draw_multiline_string(m.body, Vector2(28, 920), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 56, 17, 4, BONE)
+		_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
+		draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
 		for i in hand.size():
 			_draw_card(_card_rect(i, hand.size()), hand[i], i == sel)
 		for i in R.water_for(R.round_i):
-			var c := Vector2(36 + i * 34, 1220)
+			var c := Vector2(36 + i * 34, 1222)
 			var full: bool = i < R.side[0].water
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -16), c + Vector2(11, 2), c + Vector2(0, 13), c + Vector2(-11, 2)]), WATER if full else Color(0.2, 0.25, 0.3, 0.8))
 		_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
@@ -706,13 +713,13 @@ func _draw_board() -> void:
 		draw_style_box(sb, FIGHT_R)
 		_t(FIGHT_R.get_center() + Vector2(0, 15), "FIGHT!", m.metal, 44, BONE, true)
 	elif phase in ["fight", "round"]:
-		_t(Vector2(VW / 2, 950), "tap to skip ahead", m.rocker, 18, Color(LILAC, 0.8), true)
+		_t(Vector2(VW / 2, 1100), "tap to skip ahead", m.rocker, 18, Color(LILAC, 0.8), true)
 	if not banner.is_empty():
 		var a := clampf(banner.t * 4.0, 0.0, 1.0)
 		var sc := 1.0 + 0.35 * (1.0 - a)
-		draw_rect(Rect2(0, 470, VW, 120), Color(0, 0, 0, 0.6 * a))
+		draw_rect(Rect2(0, 530, VW, 120), Color(0, 0, 0, 0.6 * a))
 		var fs := _fit(banner.text, m.metal, int(70 * sc), VW - 40)
-		_t(Vector2(VW / 2, 556), banner.text, m.metal, fs, Color(banner.col, a), true)
+		_t(Vector2(VW / 2, 616), banner.text, m.metal, fs, Color(banner.col, a), true)
 
 func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0) -> void:
 	var r := _cell(s, p)
