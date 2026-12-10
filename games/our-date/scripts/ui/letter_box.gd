@@ -15,6 +15,18 @@ const PAD_TOP := 30.0
 const PAD_BOTTOM := 36.0
 const TILT_DEG := -0.4
 const PenButton := preload("res://scripts/ui/pen_button.gd")
+const PAPER_TEX := "res://assets/ui/letter_paper.png"   # painted by the art desk (GPT Images, 10 Dec)
+
+
+## The painted paper as a nine-patch: the deckled edges keep their size, the plain middle stretches.
+static func paper_style(path: String, mx := 60, my := 40) -> StyleBoxTexture:
+	if not ResourceLoader.exists(path):
+		return null
+	var st := StyleBoxTexture.new()
+	st.texture = load(path)
+	st.texture_margin_left = mx; st.texture_margin_right = mx
+	st.texture_margin_top = my; st.texture_margin_bottom = my
+	return st
 
 signal option(key: String)
 signal ticked(dt: float)
@@ -36,6 +48,7 @@ var _last_name := "\u0000"
 var _t := 0.0
 var _last_ch := -1.0
 var options_row: HBoxContainer
+var _painted: StyleBoxTexture
 var pens := {}
 
 
@@ -173,6 +186,9 @@ func _name_changed() -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	if _painted == null and not high_contrast:   # kept on the node: a style made fresh in _draw would free its texture before the frame is drawn
+		_painted = paper_style(PAPER_TEX)
+	var painted: StyleBoxTexture = null if high_contrast else _painted
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PAPER if not high_contrast else Color("#fffaf0")
 	sb.set_corner_radius_all(6)
@@ -185,18 +201,30 @@ func _draw() -> void:
 	if high_contrast:
 		sb.border_color = INK
 		sb.set_border_width_all(3)
-	draw_style_box(sb, r)
+	if painted:   # shadow only from the flat box (a little inset so it hides under the deckle), then the paper
+		sb.bg_color = Color(PAPER, 0.0)
+		sb.border_color = Color(0, 0, 0, 0)
+		draw_style_box(sb, r.grow(-6))
+		draw_style_box(painted, r)
+	else:
+		draw_style_box(sb, r)
 	# ruled lines under each line of text, then two more to the bottom of the sheet
 	var y := PAD_TOP + line_h - 3.0
 	while y < size.y - 12.0:
-		draw_line(Vector2(10, y), Vector2(size.x - 10, y), RULE, 1.0)
+		draw_line(Vector2(26, y), Vector2(size.x - 26, y), RULE, 1.0)
 		y += line_h
-	# dashed inner edge
+	# dashed inner edge (only on the code-drawn paper; the painted one has its own deckled edge)
+	if painted:
+		_draw_fold()
+		return
 	var i := Rect2(Vector2(7, 7), size - Vector2(14, 14))
 	var pts := [i.position, Vector2(i.end.x, i.position.y), i.end, Vector2(i.position.x, i.end.y), i.position]
 	for k in 4:
 		draw_dashed_line(pts[k], pts[k + 1], DASH, 1.0, 5.0)
-	# the little fold under the name tab
+	_draw_fold()
+
+
+func _draw_fold() -> void:   # the little fold under the name tab
 	if tab and tab.visible:
 		var tb := tab.position.y + tab.size.y
 		draw_colored_polygon(PackedVector2Array([Vector2(24, tb), Vector2(34, tb), Vector2(24, tb + 8)]), tab_box.bg_color.darkened(0.3))

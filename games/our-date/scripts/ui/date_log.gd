@@ -27,7 +27,20 @@ func setup(lines: Array, colors: Dictionary, default_color: Color, f_body: Font,
 	sb.shadow_offset = Vector2(0, 14)
 	sb.border_color = Color("#eadcc4")
 	sb.set_border_width_all(1)
-	paper.add_theme_stylebox_override("panel", sb)
+	var painted := LetterBox.paper_style("res://assets/ui/log_paper.png", 60, 60)
+	if painted:   # the art desk's painted sheet, with the flat box only for the shadow underneath
+		var under := Panel.new()
+		sb.bg_color = Color(sb.bg_color, 0.0)
+		sb.border_color = Color(0, 0, 0, 0)
+		under.add_theme_stylebox_override("panel", sb)
+		under.position = Vector2(246, 46)
+		under.size = Vector2(788, 628)
+		under.rotation = deg_to_rad(0.3)
+		under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(under)
+		paper.add_theme_stylebox_override("panel", painted)
+	else:
+		paper.add_theme_stylebox_override("panel", sb)
 	paper.position = Vector2(240, 40)
 	paper.size = Vector2(800, 640)
 	paper.mouse_filter = Control.MOUSE_FILTER_STOP   # taps on the sheet (scrolling) keep it open
