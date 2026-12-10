@@ -172,9 +172,12 @@ func open() -> void:
 	if last > 0.0 and now - last > 60.0:
 		R.events.clear()
 		R.hold = true
+		var holy0: int = R.holy
 		R.tick(now - last, false)
 		R.hold = false
 		_summarise_away(now - last)
+		if R.holy > holy0:   # the rested bonus (Nero 18:51)
+			away_lines.append("Holy water: +%d while you were away (%d of %d)." % [R.holy - holy0, R.holy, QR.HOLY_MAX])
 	R.events.clear()
 	_schedule_waits()
 	tut = load("res://scripts/quiet/quiet_tutorial.gd").new(m)
@@ -816,7 +819,7 @@ func _act(a: String, arg) -> void:
 		"baptise_all":
 			var bn := R.baptise_all()
 			if bn < 0:
-				_toast("No holy water left. One more every %d minutes (time away counts), and one with every 3★ seed packet." % int(QR.HOLY_EVERY / 60.0))
+				_toast("No holy water left. Time away fills it again (8 hours away fills it up), and every 3★ seed packet gives one.")
 			else:
 				for q in R.squares():
 					if not R.plant(q).is_empty() and not QR.locked(R.plant(q)):
@@ -3743,7 +3746,7 @@ const MANUAL := [
 	["THE QUIET PLOT", [
 		"Plants grow by the minute, even while you're away. Nothing wilts, nothing dies, nothing is lost.",
 		"Sow seeds on any empty square. A plant within one step of a pond grows at full speed; a dry one at half.",
-		"Baptise gives every thirsty plant holy water: it drinks for an hour. Holy water comes back by itself and from 3-star seed packets.",
+		"Baptise gives every thirsty plant holy water: it drinks for an hour. Holy water refills while you're away (8 hours fills it) and comes with 3-star seed packets.",
 		"The bottom bar does whole-plot jobs: Sow best square, Sow all, Merge all, Auto fuse, Baptise all. A locked plant (Lock on its ring) is never touched by them."]],
 	["MERGE AND FUSE", [
 		"MERGE: drag a plant onto another of the same kind, at any stage. They become a fresh bud that keeps their growth as a bonus (+N on the plant).",

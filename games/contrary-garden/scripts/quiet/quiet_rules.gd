@@ -467,7 +467,8 @@ func _step(dt: float, live: bool) -> void:
 			_grow_up(q, c, before, tl)
 		if is_flower(c) and c.form == "BL":
 			_pollinate(q, c, r * dt / 60.0)
-	holy_clock += dt
+	if not live:   # Nero 18:51: only time away fills it (the rested bonus), no clock while you play
+		holy_clock += dt
 	while holy_clock >= HOLY_EVERY:
 		holy_clock -= HOLY_EVERY
 		add_holy(1)
@@ -1157,10 +1158,12 @@ func fuse_all() -> int:
 						used[e.at] = true
 	return n
 
-## Holy water for Baptise all: 1 every HOLY_EVERY seconds (time away counts), up to HOLY_MAX,
-## plus 1 for every 3★ seed packet from the Merch Stand. Never needed: plain watering stays free.
+## Holy water for Baptise all. Nero 18:51 (QA 1.0): no 30-minute refill. It is part of the rested
+## bonus: time AWAY fills it like Night Dew (8 hours away = full, capped at HOLY_MAX, never lost),
+## and nothing ticks while you play. Plus 1 for every 3★ seed packet from the Merch Stand.
+## Never needed: plain watering stays free.
 const HOLY_MAX := 10
-const HOLY_EVERY := 1800.0
+const HOLY_EVERY := 2880.0   # 8 h / HOLY_MAX, counted only while away
 const BAPTISE_S := 3600.0
 var holy := 3
 var holy_clock := 0.0
