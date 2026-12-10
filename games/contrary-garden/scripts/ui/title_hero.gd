@@ -252,6 +252,10 @@ func _dock() -> void:
 	var pt := _pt()
 	var items := [["story", "Story", "res://assets/quiet/ui/icon_book.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"], ["merch", "Merch Stand", "res://assets/quiet/ui/icon_merch.png"],
 		["perfect", "Perfect Plant", "res://assets/quiet/ui/icon_sow.png"], ["settings", "Settings", "res://assets/quiet/ui/icon_settings.png"]]
+	# Nero 18:55 (QA 1.0): the Shed minigames and Perfect Plant are hidden, not deleted. The dev
+	# "Classic year: shown" switch brings their doors back for testing.
+	if not m.save.get("dev_classic", false):
+		items = items.filter(func(it): return not it[0] in ["shed", "perfect"])
 	var rad := 42.0 if pt else 34.0
 	var y := size.y - (110.0 if pt else 70.0)
 	var span := (size.x - 120.0) if pt else size.x * 0.36

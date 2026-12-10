@@ -1776,7 +1776,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	# v0.8: the Shed's games also open from the title and the year's end (last year's survivors)
 	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T \
-			and not _overlay_open(false, true):
+			and not _overlay_open(false, true) and save.get("dev_classic", false):   # Nero 18:55: Shed hidden
 		show_shed()
 		return
 	if screen in ["title", "end", "play"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_W \

@@ -9,6 +9,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:
+		main.save["dev_classic"] = true   # the Shed is hidden from players since Nero 18:55
 		var e := InputEventKey.new()
 		e.keycode = KEY_T
 		e.pressed = true
