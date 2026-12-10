@@ -389,6 +389,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			"pit": a += mini(mates, 2)
 			"doom": h += 2 * mates
 			"epic": h += mini(epic_count(s) - 1, 2)
+	a = maxi(0, a + row_bonus(c.sp, p.y))
 	var venom := 0
 	if not is_flower(c.sp) and type_of(c) == "grim":
 		venom = bandmates(s, p)
@@ -511,6 +512,34 @@ func free_soil(s: int) -> Array:
 			if at(s, p).is_empty() and not side[s].weeds.has(p) and plantable(s, p):
 				out.append(p)
 	return out
+
+## POSITIONS (Nero 13:48, picked C at 14:30): the row matters AND each plant has its own reach.
+## Row 0 faces the rival (front), row 2 is the back. Front: melee and pierce plants hit +1, and the
+## front is where enemies aim first. Back: ranged and lob plants hit +1, melee plants -1 (too far).
+## Reach: melee = nearest column, front first; pierce = like melee, and the plant behind its target
+## takes half; ranged = the weakest enemy anywhere; lob = the back-most enemy in the nearest column.
+## Taunt (moss) still pulls everyone within one column.
+static var POSITIONS := true
+const REACH := {"thistle": "melee", "moss": "melee", "pitcher": "melee", "rose": "melee", "fern": "pierce",
+	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob"}
+const REACH_NAME := {"melee": "MELEE", "pierce": "PIERCE", "ranged": "RANGED", "lob": "LOB"}
+const REACH_HELP := {"melee": "Hits the nearest enemy, front row first.", "pierce": "Hits the nearest enemy, and the one behind it for half.",
+	"ranged": "Hits the weakest enemy anywhere.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
+const ROW_NAME := ["FRONT", "MIDDLE", "BACK"]
+
+static func reach(sp: String) -> String:
+	return str(REACH.get(sp, "melee"))
+
+## The row bonus for a plant of this reach standing in row y.
+static func row_bonus(sp: String, y: int) -> int:
+	if not POSITIONS or is_flower(sp):
+		return 0
+	var r := reach(sp)
+	if y == 0 and r in ["melee", "pierce"]:
+		return 1
+	if y == ROWS - 1:
+		return 1 if r in ["ranged", "lob"] else (-1 if r == "melee" else 0)
+	return 0
 
 ## Lowest stage a plant needs to fuse (1 = Grown). A static so sims can try other rules.
 static var FUSE_MIN := 0
@@ -736,6 +765,7 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v += 2.0
 		var tank: bool = u.hp >= 8
 		v += (3.0 if p.y == 0 else 0.0) if tank else (2.0 if p.y == 1 else 0.5)
+		v += 1.5 * row_bonus(sp, p.y)
 		if u.ab == "poison" and not _alone(s, p):
 			v -= 2.0
 		v -= absf(p.x - 2) * 0.3
@@ -777,14 +807,42 @@ func _target(us: Array, me: Dictionary) -> Dictionary:
 	for f in foes:
 		if "taunt" in f.abs and absi(f.pos.x - me.pos.x) <= 1:
 			return f
+	var rc := reach(str(me.sp)) if POSITIONS else "melee"
 	var best: Dictionary = {}
 	var bk := 999
 	for f in foes:
 		var k: int = absi(f.pos.x - me.pos.x) * 10 + f.pos.y
+		if rc == "ranged":
+			k = int(f.hp) * 10 + absi(f.pos.x - me.pos.x)
+		elif rc == "lob":
+			k = absi(f.pos.x - me.pos.x) * 10 + (ROWS - 1 - int(f.pos.y))
 		if k < bk:
 			bk = k
 			best = f
 	return best if not best.is_empty() else foes[0]
+
+## Placement preview (Nero 13:48: "range for attacks and damage areas before confirming"): who a
+## plant of species sp standing at p on side s would hit first, and how hard. {"main": pos,
+## "splash": pos or (-1,-1), "atk": int, "row": int bonus}. Uses the rival garden as it stands.
+func preview(s: int, p: Vector2i, sp: String, stage := 0) -> Dictionary:
+	var us: Array = []
+	for q in plants(1 - s):
+		var c: Dictionary = at(1 - s, q)
+		var st := stats(1 - s, q)
+		us.append({"side": 1 - s, "pos": q, "sp": c.sp, "hp": st.hp, "abs": st.abs})
+	var me := {"side": s, "pos": p, "sp": sp}
+	var tg := _target(us, me)
+	var u: Dictionary = UNIT[sp]
+	var a := int(round(float(u.atk) * MULT[stage])) + row_bonus(sp, p.y)
+	var out := {"main": Vector2i(-1, -1), "splash": Vector2i(-1, -1), "atk": maxi(0, a), "row": row_bonus(sp, p.y)}
+	if tg.is_empty():
+		return out
+	out.main = tg.pos
+	if POSITIONS and reach(sp) == "pierce":
+		for v in us:
+			if v.pos == tg.pos + Vector2i(0, 1) and not is_flower(v.sp):
+				out.splash = v.pos
+	return out
 
 func _has_fighter(foes: Array) -> bool:
 	for f in foes:
@@ -968,6 +1026,11 @@ func fight() -> void:
 				continue
 			var dmg: int = u.atk + u.bonus
 			_hit(us, u, tg, dmg, t)
+			if POSITIONS and reach(str(u.sp)) == "pierce" and u.hp > 0:
+				for v in us:
+					if v.side == tg.side and v.hp > 0 and not is_flower(v.sp) and v.pos == tg.pos + Vector2i(0, 1):
+						_hit(us, u, v, maxi(1, (dmg + 1) / 2), t, "pierce")
+						break
 			u.charge += (37 if weather == "eclipse" else 25) * u.charge_k
 			if "slow" in u.abs:
 				u.bonus = mini(u.bonus + 1, 5)

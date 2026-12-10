@@ -42,6 +42,7 @@ var k := 1.0
 var off := Vector2.ZERO
 var phase := "pick"          # pick, plant, rival, fight, round, over
 var sel := -1
+var pend := Vector2i(-1, -1)    # the square a plant is previewed on (tap again to plant it)
 var info := ""
 var rival_id := "grimgor"
 var arch := "epic"
@@ -347,6 +348,8 @@ func _bar(r: Rect2, u: float, col: Color) -> void:
 # ------------------------------------------------------------------ loop
 
 func _process(dt: float) -> void:
+	if pmode != "place" or sel < 0:
+		pend = Vector2i(-1, -1)
 	if not visible:
 		return
 	_tick_bark(dt)
@@ -649,6 +652,15 @@ func _tap_plant(v: Vector2) -> void:
 					var none: bool = str(B.card(id).get("target", "")) == "none" and not fb
 					if (s == 1) != foe and not none:
 						return
+					# Nero 13:48 + 14:30: a plant shows its reach and damage first; tap again to confirm
+					if B.POSITIONS and s == 0 and (id.begins_with("sow_") or id.begins_with("hl_")) and R.direct(0, id, p) and R.at(0, p).is_empty() and not B.is_flower(B.card(id).species) and pend != p:
+						pend = p
+						var pv: Dictionary = R.preview(0, p, B.card(id).species, 1 if id.begins_with("hl_") else 0)
+						var rs := B.reach(B.card(id).species)
+						info = "%s row, %s: %s Hits for %d%s. Tap the square again to plant." % [B.ROW_NAME[p.y].capitalize(), B.REACH_NAME[rs].capitalize(), B.REACH_HELP[rs], pv.atk, (" (%+d for the row)" % pv.row) if pv.row != 0 else ""]
+						_sfx("q_tap")
+						return
+					pend = Vector2i(-1, -1)
 					var snap := _snapshot()
 					var what: String = R.play(0, sel, p)
 					if what != "":
@@ -813,6 +825,49 @@ func _fight_tick(dt: float) -> void:
 	if ev_i >= events.size() and clock > (events.back().t * TICK if not events.is_empty() else 0.0) + 0.8:
 		_end_round()
 
+## Rows and reach (Nero 14:30, option C): row names beside your garden while placing a plant, and
+## for the previewed square the rival plant it would hit (red), the splash (orange) and its damage.
+func _draw_reach_preview(id: String) -> void:
+	var cd := B.card(id)
+	if not B.POSITIONS or not cd.has("species") or B.is_flower(cd.species):
+		return
+	var sp: String = cd.species
+	for y in B.ROWS:
+		var rr := _cell(0, Vector2i(0, y))
+		var bonus := B.row_bonus(sp, y)
+		var lbl: String = B.ROW_NAME[y] + ("  %+d" % bonus if bonus != 0 else "")
+		var col := MINT if bonus > 0 else (Color("#ff8a7a") if bonus < 0 else Color(BONE, 0.7))
+		draw_set_transform(boff + Vector2(rr.position.x - 18, rr.get_center().y) * k, -PI / 2.0, Vector2(k, k))
+		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	if pend.x < 0:
+		return
+	var pv: Dictionary = R.preview(0, pend, sp, 1 if id.begins_with("hl_") else 0)
+	var a := _cell(0, pend).get_center()
+	var pulse := 0.6 + 0.4 * sin(t_phase * 8.0)
+	draw_rect(_cell(0, pend).grow(4), Color(GOLD, 0.95), false, 5.0)
+	if pv.main.x >= 0:
+		var b := _cell(1, pv.main)
+		draw_line(a, b.get_center(), Color("#ff4a4a", 0.8 * pulse), 4.0)
+		draw_rect(b.grow(2), Color("#ff3030", 0.22 * pulse))
+		draw_rect(b.grow(3), Color("#ff3030", 0.95), false, 4.0)
+		var bd := Rect2(b.end.x - 46, b.position.y + 4, 42, 26)
+		draw_rect(bd, Color(0.1, 0.02, 0.04, 0.92))
+		draw_rect(bd, Color("#ff3030"), false, 2.0)
+		_t(bd.get_center() + Vector2(0, 7), "-%d" % pv.atk, m.rocker, 20, Color("#ff8a7a"), true)
+	if pv.splash.x >= 0:
+		var c2 := _cell(1, pv.splash)
+		draw_rect(c2.grow(3), Color("#ff9a3c", 0.9), false, 3.0)
+		var bd2 := Rect2(c2.end.x - 40, c2.position.y + 4, 36, 24)
+		draw_rect(bd2, Color(0.1, 0.04, 0.02, 0.92))
+		draw_rect(bd2, Color("#ff9a3c"), false, 2.0)
+		_t(bd2.get_center() + Vector2(0, 6), "-%d" % maxi(1, (int(pv.atk) + 1) / 2), m.rocker, 17, Color("#ffb07a"), true)
+	var rs := B.reach(sp)
+	var tag := Rect2(a.x - 70, _cell(0, pend).end.y + 4, 140, 24)
+	draw_rect(tag, Color(0.08, 0.03, 0.08, 0.92))
+	draw_rect(tag, Color(GOLD, 0.9), false, 1.5)
+	_t(tag.get_center() + Vector2(0, 6), "%s · TAP AGAIN" % B.REACH_NAME[rs], m.rocker, 13, GOLD, true)
+
 ## Fuse preview: a gold link to the touching partner, or "+ ROSE FROM DECK" when it pulls one.
 func _draw_fuse_hint(p: Vector2i, rr: Rect2) -> void:
 	var q: Vector2i = R._fuse_partner(0, p)
@@ -853,6 +908,11 @@ func _play_event(e: Dictionary) -> void:
 			if not to.is_empty():
 				_emit(_upos(to), 14, "spark", [Color("#ff5a3a"), GOLD], 220, 60, 0.8)
 				_float(_upos(to) + Vector2(0, -54), "MOSH PIT +1 ATK", Color("#ff7a4a"), true)
+		"pierce":
+			# fern's reach goes through: the plant behind the target takes half
+			if not to.is_empty():
+				_impact({"b": _upos(to), "to": e.to, "hp": e.hp, "amt": e.amt, "sp": fr.get("sp", to.sp) if not fr.is_empty() else to.sp, "big": false, "kill": false})
+				_float(_upos(to) + Vector2(0, -40), "PIERCE", Color("#ffb08a"))
 		"thorns":
 			if not to.is_empty():
 				to.flash = 1.0
@@ -1394,6 +1454,9 @@ func _draw_focus() -> void:
 		var u2: Dictionary = B.UNIT[cd.species]
 		chips = [str(D.SPECIES[cd.species].type).to_upper() + " BAND"]
 		chips.append("FLOWER: NEVER DIES" if B.is_flower(cd.species) else "ULT: " + str(u2.get("ult", "")).to_upper())
+		if not B.is_flower(cd.species) and B.POSITIONS:
+			var rs := B.reach(cd.species)
+			chips.append(B.REACH_NAME[rs] + (": FRONT +1" if rs in ["melee", "pierce"] else ": BACK +1"))
 		chips.append("MERGE ON ITS TWIN")
 	else:
 		var tg: String = str(cd.get("target", ""))
@@ -1765,6 +1828,7 @@ func _draw_board() -> void:
 						draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
 						if id == "fuse" and not fb:
 							_draw_fuse_hint(p, rr)
+			_draw_reach_preview(id)
 			_draw_row(CARDS_R, id, true)
 			_panel(CHANGE_R, LILAC, 0.95, 16)
 			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
