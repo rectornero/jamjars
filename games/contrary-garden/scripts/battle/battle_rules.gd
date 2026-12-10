@@ -96,6 +96,14 @@ const ARCHETYPES := {
 			"frost", "reaper", "uproot", "uproot", "black_hail", "sow_nightshade", "sow_moss"]},
 }
 
+## Band traits (Nero 12:21: merge and swarm decks should rarely face an empty garden).
+const TRAITS := {
+	"doom": "Deep Roots: a Grown or bigger plant that dies drops back to a Seedling instead.",
+	"epic": "Sprouting Choir: each round, while you have fewer than 3 plants, a daisy seedling sprouts.",
+	"pit": "Mosh Pit: a plant that kills a rival gets +1 attack for the rest of the match.",
+	"grim": "Rot: every hit from your plants poisons for 1 more.",
+}
+
 ## Banner-only species a player has not unlocked are swapped for a base plant of the same type.
 const SWAP := {"pitcher": "fern", "dandelion": "thistle"}
 
@@ -148,6 +156,28 @@ var overgod := -1          # side whose Overgod rose
 var log: Array = []        # events of the last fight, for the screen
 var last_round := {}       # {winner, survivors, grew}
 var next_uid := 1
+## Special tiles (Nero 12:17, ideas 1-7): the same squares on both sides, rolled per match.
+## The Altar of the Gods is always there: a God raises its Overgod only while standing on it.
+const TILES := {
+	"altar": {"name": "Altar of the Gods", "plant": true, "help": "A God standing here when a fight ends raises its Overgod and wins."},
+	"pond": {"name": "Pond", "plant": false, "help": "Plants touching it heal 1 every 3 ticks."},
+	"spotlight": {"name": "Spotlight", "plant": true, "help": "The plant here charges its ultimate twice as fast."},
+	"amp": {"name": "Amp Stack", "plant": false, "help": "+1 attack for every plant in this column."},
+	"compost": {"name": "Compost Heap", "plant": true, "help": "A survivor standing here grows two stages, not one."},
+	"hedge": {"name": "Thorn Hedge", "plant": false, "help": "Rival plants attacking down this column get scratched for 1."},
+}
+const GRAVE_HELP := "A plant died here. Moss sown on a grave starts a stage up; a daisy dying beside a grave heals double."
+## Weather (idea 8), rolled each round, the same for both gardens.
+const WEATHER := {
+	"clear": {"name": "Clear night", "help": "Nothing in the air."},
+	"rain": {"name": "Rain", "help": "Every plant heals 1 every 4 ticks."},
+	"heat": {"name": "Heatwave", "help": "+1 attack and -2 health for every plant."},
+	"eclipse": {"name": "Eclipse", "help": "Ultimates charge half again as fast."},
+	"fog": {"name": "Fog", "help": "Everyone waits 2 ticks before the first swing."},
+}
+var player_arch := ""
+var tiles := {}             # Vector2i -> tile id, mirrored on both sides
+var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
 
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = []) -> void:
@@ -161,9 +191,35 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = []) -> void:
 	phase = "plant"
 	winner = -1
 	overgod = -1
+	_roll_tiles()
 	for s in 2:
 		_draw(s, HAND_START)
 	_start_round()
+
+func _roll_tiles() -> void:
+	tiles.clear()
+	var free: Array = []
+	for y in ROWS:
+		for x in COLS:
+			free.append(Vector2i(x, y))
+	_shuffle(free)
+	# the altar sits in the back two rows; two other tiles anywhere
+	for i in free.size():
+		if free[i].y >= 1:
+			tiles[free[i]] = "altar"
+			free.remove_at(i)
+			break
+	var kinds: Array = ["pond", "spotlight", "amp", "compost", "hedge"]
+	_shuffle(kinds)
+	for k2 in 2:
+		tiles[free[k2]] = kinds[k2]
+
+func tile(p: Vector2i) -> String:
+	return str(tiles.get(p, ""))
+
+func plantable(s: int, p: Vector2i) -> bool:
+	var t := tile(p)
+	return t == "" or bool(TILES[t].plant)
 
 func _new_side(deck: Array) -> Dictionary:
 	var g: Array = []
@@ -172,7 +228,7 @@ func _new_side(deck: Array) -> Dictionary:
 		g[i] = {}
 	var pile := deck.duplicate()
 	_shuffle(pile)
-	return {"grid": g, "deck": deck.duplicate(), "pile": pile, "discard": [], "hand": [], "water": 0, "weeds": {}}
+	return {"grid": g, "deck": deck.duplicate(), "pile": pile, "discard": [], "hand": [], "water": 0, "weeds": {}, "graves": {}, "fertile": {}, "bank": 0}
 
 func _shuffle(a: Array) -> void:
 	for i in range(a.size() - 1, 0, -1):
@@ -198,15 +254,27 @@ func water_for(r: int) -> int:
 	return mini(4 + r, 8)
 
 func _start_round() -> void:
+	var w: Array = ["clear", "clear", "rain", "heat", "eclipse", "fog"]
+	weather = "clear" if round_i == 0 else w[rng.randi_range(0, w.size() - 1)]
 	for s in 2:
-		side[s].water = water_for(round_i)
+		side[s].water = water_for(round_i) + int(side[s].bank)
+		side[s].bank = 0
+		# Nero 12:21: each round you redraw a full hand
 		if round_i > 0:
-			_draw(s, HAND_DRAW)
+			side[s].discard.append_array(side[s].hand)
+			side[s].hand.clear()
+			_draw(s, HAND_START)
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
 			c.charge0 = 0
 			c.frost = 0
+		if arch_of(s) == "epic" and round_i > 0:
+			var n := plants(s).size()
+			var free := free_soil(s)
+			if n < 3 and not free.is_empty():
+				free.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else absi(a.x - 2) < absi(b.x - 2))
+				put(s, free[0], _new_plant("daisy"))
 		var wd: Dictionary = side[s].weeds
 		for k in wd.keys():
 			if wd[k] <= 0:
@@ -295,6 +363,14 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var venom := 0
 	if not is_flower(c.sp) and type_of(c) == "grim":
 		venom = bandmates(s, p)
+	if tile(p) == "spotlight":
+		charge_k *= 2
+	for y in ROWS:
+		if tile(Vector2i(p.x, y)) == "amp" and not is_flower(c.sp):
+			a += 1
+	if weather == "heat" and not is_flower(c.sp):
+		a += 1
+		h -= 2
 	h += int(c.boost_hp)
 	return {"hp": maxi(h, 1), "atk": maxi(a, 0), "spd": spd, "abs": abs_, "charge_k": charge_k, "ward": ward,
 		"ult": UNIT[c.sp].get("ult", ""), "venom": venom}
@@ -319,6 +395,11 @@ func epic_count(s: int) -> int:
 			n += 1
 	return n
 
+func arch_of(s: int) -> String:
+	if s == 1:
+		return str(RIVALS[rival].arch)
+	return player_arch
+
 func _alone(s: int, p: Vector2i) -> bool:
 	for q in around(p):
 		if not at(s, q).is_empty():
@@ -327,19 +408,47 @@ func _alone(s: int, p: Vector2i) -> bool:
 
 # ------------------------------------------------------------------ cards
 
+## Nero 12:21: every card is always playable. With no target it is BURIED in one of your empty
+## squares (the next seedling sown there starts a stage up); on a full garden it banks +1 water.
 func can_play(s: int, id: String, p: Vector2i) -> bool:
 	if phase != "plant" or not inside(p):
 		return false
 	var cd := card(id)
 	if cd.is_empty() or cost(id) > int(side[s].water):
 		return false
+	if direct(s, id, p):
+		return true
+	if has_target(s, id):
+		return false
+	return _bury_ok(s, p)
+
+func has_target(s: int, id: String) -> bool:
+	for y in ROWS:
+		for x in COLS:
+			if direct(s, id, Vector2i(x, y)):
+				return true
+	return false
+
+## Where a card with no target can go: an empty square of yours, or anywhere when the garden is full.
+func _bury_ok(s: int, p: Vector2i) -> bool:
+	var free := free_soil(s)
+	return (p in free) if not free.is_empty() else true
+
+## True when the card has no target at all and will be buried (the screen highlights your own squares).
+func fallback(s: int, id: String) -> bool:
+	return not has_target(s, id)
+
+func direct(s: int, id: String, p: Vector2i) -> bool:
+	if not inside(p):
+		return false
+	var cd := card(id)
 	var tg: String = str(cd.get("target", ""))
 	if tg == "none":
 		return not free_soil(s).is_empty()
 	if tg.begins_with("foe"):
 		var f: Dictionary = at(1 - s, p)
 		if tg == "foe_soil":
-			return f.is_empty() and not side[1 - s].weeds.has(p)
+			return f.is_empty() and not side[1 - s].weeds.has(p) and plantable(1 - s, p)
 		if tg == "foe_flower":
 			return not f.is_empty() and is_flower(f.sp)
 		if id == "uproot":
@@ -348,7 +457,7 @@ func can_play(s: int, id: String, p: Vector2i) -> bool:
 	var c: Dictionary = at(s, p)
 	if id.begins_with("sow_"):
 		if c.is_empty():
-			return not side[s].weeds.has(p)
+			return not side[s].weeds.has(p) and plantable(s, p)
 		return c.sp == cd.species and c.sp2 == "" and c.stage < 5
 	if c.is_empty():
 		return false
@@ -366,7 +475,7 @@ func free_soil(s: int) -> Array:
 	for y in ROWS:
 		for x in COLS:
 			var p := Vector2i(x, y)
-			if at(s, p).is_empty() and not side[s].weeds.has(p):
+			if at(s, p).is_empty() and not side[s].weeds.has(p) and plantable(s, p):
 				out.append(p)
 	return out
 
@@ -401,9 +510,23 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	sd.discard.append(id)
 	var c: Dictionary = at(s, p)
 	var what := ""
+	if not direct(s, id, p):
+		if p in free_soil(s):
+			sd.fertile[p] = true
+			return "bury"
+		sd.bank = int(sd.bank) + 1
+		return "bank"
 	if id.begins_with("sow_"):
 		if c.is_empty():
-			put(s, p, _new_plant(card(id).species))
+			var np := _new_plant(card(id).species)
+			if side[s].fertile.has(p):
+				side[s].fertile.erase(p)
+				np.stage = 1
+			if side[s].graves.has(p):
+				side[s].graves.erase(p)
+				if np.sp == "moss":
+					np.stage = mini(np.stage + 1, 2)
+			put(s, p, np)
 			what = "sow"
 		else:
 			what = _climb(c)
@@ -511,6 +634,8 @@ func bot_plan(s: int) -> void:
 		play(s, best.i, best.p)
 
 func _value(s: int, id: String, p: Vector2i) -> float:
+	if not direct(s, id, p):
+		return 0.6
 	var c: Dictionary = at(s, p)
 	var cd := card(id)
 	if id.begins_with("sow_"):
@@ -525,6 +650,12 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 				if not at(s, q).is_empty() and not is_flower(at(s, q).sp):
 					n += 1
 			return 1.0 + n * 2.5
+		if tile(p) in ["spotlight", "compost"]:
+			v += 2.0
+		if tile(p) == "altar" and arch_of(s) == "doom":
+			v += 2.5
+		if side[s].graves.has(p) and sp == "moss":
+			v += 2.0
 		var tank: bool = u.hp >= 8
 		v += (3.0 if p.y == 0 else 0.0) if tank else (2.0 if p.y == 1 else 0.5)
 		if u.ab == "poison" and not _alone(s, p):
@@ -532,8 +663,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		v -= absf(p.x - 2) * 0.3
 		return v
 	match id:
-		"overgrow": return 6.0 + c.stage * 1.5
-		"ripen": return 7.0 + c.stage * 2.0
+		"overgrow": return 6.0 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
+		"ripen": return 7.0 + c.stage * 2.0 + (4.0 if tile(p) == "altar" else 0.0)
 		"fuse": return 8.0
 		"mosh": return 4.0 + (2.0 if p.y == 0 else 0.0)
 		"baptise": return 3.0 + (2.0 if p.y == 0 else 0.0)
@@ -600,6 +731,17 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 		log.append({"t": t, "kind": "ward", "to": dst.uid, "hp": 1})
 	if dst.hp <= 0:
 		_die(us, dst, t)
+		if arch_of(src.side) == "pit" and src.hp > 0:
+			src.atk += 1
+	if kind == "hit" and src.hp > 0:
+		for y in ROWS:
+			if tile(Vector2i(src.pos.x, y)) == "hedge":
+				src.hp -= 1
+				log.append({"t": t, "kind": "thorns", "from": dst.uid, "to": src.uid, "amt": 1, "hp": maxi(src.hp, 0)})
+				if src.hp <= 0:
+					_die(us, src, t)
+					return
+				break
 	if kind == "hit" and "thorns" in dst.abs and src.hp > 0:
 		src.hp -= 1
 		log.append({"t": t, "kind": "thorns", "from": dst.uid, "to": src.uid, "amt": 1, "hp": maxi(src.hp, 0)})
@@ -617,9 +759,14 @@ func _die(us: Array, u: Dictionary, t: int) -> void:
 		if "diva" in o.abs:
 			o.atk += 2
 		if "martyr" in u.abs and absi(o.pos.x - u.pos.x) + absi(o.pos.y - u.pos.y) == 1:
-			o.hp = mini(o.hp + 3, o.max_hp + 3)
+			var by_grave := false
+			for q in around(u.pos):
+				if side[u.side].graves.has(q):
+					by_grave = true
+			var hl := 6 if by_grave else 3
+			o.hp = mini(o.hp + hl, o.max_hp + hl)
 			o.atk += 1
-			log.append({"t": t, "kind": "heal", "from": u.uid, "to": o.uid, "amt": 3, "hp": o.hp})
+			log.append({"t": t, "kind": "heal", "from": u.uid, "to": o.uid, "amt": hl, "hp": o.hp})
 
 func _ult(us: Array, me: Dictionary, t: int) -> void:
 	log.append({"t": t, "kind": "ult", "from": me.uid, "name": me.ult})
@@ -688,7 +835,7 @@ func fight() -> void:
 			var c: Dictionary = at(s, p)
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
-				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)), "venom": st.venom, "abs": st.abs, "charge": int(c.charge0),
+				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if arch_of(s) == "grim" else 0), "abs": st.abs, "charge": int(c.charge0),
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
 				"ult": st.ult, "bonus": 0})
 	start_units = us.duplicate(true)
@@ -704,6 +851,18 @@ func fight() -> void:
 		for u in us:
 			if u.hp <= 0:
 				continue
+			if not is_flower(u.sp) and u.hp < u.max_hp:
+				var heal := 0
+				if weather == "rain" and t % 4 == 0:
+					heal += 1
+				if t % 3 == 0:
+					for q in around(u.pos):
+						if tile(q) == "pond":
+							heal += 1
+							break
+				if heal > 0:
+					u.hp = mini(u.hp + heal, u.max_hp)
+					log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": heal, "hp": u.hp})
 			if u.poison > 0 and not is_flower(u.sp):
 				u.poison -= 1
 				u.hp -= 1
@@ -726,7 +885,7 @@ func fight() -> void:
 				continue
 			var dmg: int = u.atk + u.bonus
 			_hit(us, u, tg, dmg, t)
-			u.charge += 25 * u.charge_k
+			u.charge += (37 if weather == "eclipse" else 25) * u.charge_k
 			if "slow" in u.abs:
 				u.bonus = mini(u.bonus + 1, 5)
 			if "poison" in u.abs and tg.hp > 0:
@@ -759,12 +918,18 @@ func _settle(us: Array, ticks: int) -> void:
 	for u in us:
 		var c: Dictionary = at(u.side, u.pos)
 		if u.hp <= 0:
+			if c.stage >= 1 and arch_of(u.side) == "doom" and not is_flower(c.sp):
+				c.stage = 0
+				c.pts = 0
+				c.god_fights = 0
+				continue
 			put(u.side, u.pos, {})
+			side[u.side].graves[u.pos] = true
 			continue
 		if c.stage < 2:
-			c.stage += 1
+			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), 2)
 			grew.append(c.uid)
-		if c.stage == 5:
+		if c.stage == 5 and tile(u.pos) == "altar":
 			c.god_fights = int(c.god_fights) + 1
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:

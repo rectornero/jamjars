@@ -23,8 +23,13 @@ func _process(_d: float) -> bool:
 			c.stage = e[3]
 			R.put(e[0], e[1], c)
 		R.at(0, Vector2i(2, 0)).charge0 = 100
+		R.tiles = {Vector2i(0, 0): "pond", Vector2i(4, 1): "altar", Vector2i(2, 2): "spotlight"}
+		R.side[0].graves[Vector2i(4, 0)] = true
+		R.weather = "rain"
 		R.side[0].hand.clear()
 		R.side[1].hand.clear()
+	if f == 18:
+		_shot()
 	if f == 20:
 		b._tap(b.FIGHT_R.get_center())
 	if f > 40 and f % 9 == 0 and f < 330:
