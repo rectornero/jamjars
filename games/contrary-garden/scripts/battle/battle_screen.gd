@@ -85,9 +85,17 @@ var friend := {}             # {arch, g:{outfit,skull,hat,tool}, hl:{sp,big}} wh
 var friends_open := false
 ## Nero 13:24: pick a card on a big readable list, THEN place it on the board.
 var pmode := "cards"          # cards (the list), board (look at the gardens), place (a card is chosen)
+## Nero 13:48: the hand is ONE focused card, fully dressed, swipe for the others.
+var focus_i := 0
+var slide := 0.0              # swipe slide offset, eases back to 0
+const CARD_F := Rect2(160, 118, 400, 600)
+const PLAY_R := Rect2(262, 1104, 444, 74)
+const OUTFIT_R := Rect2(160, 1008, 400, 40)
+const WardT := preload("res://scripts/skins.gd")
+const FeatT := preload("res://scripts/featured.gd")
 const LIST_TOP := 104.0
 const LIST_BOT := 1100.0
-const SEE_R := Rect2(14, 1112, 330, 66)
+const SEE_R := Rect2(14, 1104, 236, 74)
 const CARDS_R := Rect2(14, 1066, VW - 28, 120)
 const CHANGE_R := Rect2(VW - 168, 1080, 140, 92)
 ## Rival barks (story thread's scripts/story/rival_lines.gd), typed out with keyboard-voice blips
@@ -185,7 +193,7 @@ func start(a: String) -> void:
 	drag = {}
 	peek_card = ""
 	undo_stack.clear()
-	info = "Round 1. Drag a card onto a square. Hold a card to read it. Then FIGHT!"
+	info = "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
 	bark = {}
 	_bark("start")
 	_sfx("q_open")
@@ -229,6 +237,23 @@ func _ult_song(sp: String) -> void:
 			return
 	_sfx("legend_moment", 0.0)
 
+## Outfits (skins) owned for a species: the focused card shows the worn one and lets you swap.
+func _worn(sp: String) -> Dictionary:
+	var id: String = m.save.get("skins", {}).get(sp, "")
+	if id == "" or m.gacha == null or not m.gacha.owns(id):
+		return {}
+	return WardT.item(id)
+
+func _outfits(sp: String) -> Array:
+	var out: Array = [""]
+	if m.gacha == null:
+		return out
+	var pool: Array = FeatT.all_items() + WardT.BANNER.pool
+	for it in pool:
+		if it.get("skin", false) and str(it.get("species", "")) in ["", sp] and m.gacha.owns(it.id) and not (it.id in out):
+			out.append(it.id)
+	return out
+
 ## Banner species you don't own fight at full strength but wear a plain look (Nero 13:30).
 func _owned(sp: String) -> bool:
 	return not B.SWAP.has(sp) or sp in m.save.get("unlocked", []) or m.save.get("greenhouse", false)
@@ -243,6 +268,9 @@ func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 		var g := _tex("quiet/tiers/%s_t%d.png" % [sp, stage])
 		if g != null:
 			return g
+	var wm := _worn(sp)
+	if stage >= 1 and sp2 == "" and str(wm.get("model", "")) != "" and ResourceLoader.exists(str(wm.model)):
+		return load(str(wm.model))
 	if B.is_flower(sp):
 		return _tex("models/flowers_%s_%s.png" % [sp, "S" if stage == 0 else "BL"])
 	return _tex("models/%s_%s.png" % [sp, ["S", "B", "BF", "BF", "BF", "BF"][stage]])
@@ -250,6 +278,9 @@ func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 func _art(sp: String, stage: int) -> Texture2D:
 	if not _owned(sp):
 		return null
+	var wk := _worn(sp)
+	if stage < 3 and str(wk.get("art", "")) != "" and ResourceLoader.exists(str(wk.art)):
+		return load(str(wk.art))
 	if stage >= 5:
 		for ext in ["png", "jpg"]:
 			var t := _tex("quiet/tiers/%s_t5_cg.%s" % [sp, ext])
@@ -314,6 +345,7 @@ func _process(dt: float) -> void:
 	if not visible:
 		return
 	_tick_bark(dt)
+	slide = lerpf(slide, 0.0, minf(1.0, dt * 14.0))
 	var sz := size if size.x > 0 else Vector2(VW, VH)
 	k = minf(sz.x / VW, sz.y / VH)
 	off = (sz - Vector2(VW, VH) * k) / 2.0
@@ -411,6 +443,9 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	var was := press
 	press = {}
+	if not was.is_empty() and phase == "plant" and pmode == "cards" and not wardrobe and not friends_open and absf(v2.x - was.v.x) > 60.0:
+		_swipe(-1 if v2.x > was.v.x else 1)
+		return
 	if not was.is_empty() and was.t < 0.45:
 		_tap(was.v)
 
@@ -516,8 +551,28 @@ func _tap_plant(v: Vector2) -> void:
 			pmode = "board"
 			_sfx("q_tap")
 			return
+		if PLAY_R.has_point(v) or CARD_F.has_point(v):
+			_choose_focus()
+			return
+		if v.x < 140 and v.y > 200 and v.y < 720:
+			_swipe(-1)
+			return
+		if v.x > VW - 140 and v.y > 200 and v.y < 720:
+			_swipe(1)
+			return
+		if OUTFIT_R.has_point(v) and focus_i < hand.size() and B.card(hand[focus_i]).has("species"):
+			var fsp: String = B.card(hand[focus_i]).species
+			var outs := _outfits(fsp)
+			if outs.size() > 1:
+				var sk: Dictionary = m.save.get("skins", {})
+				var cur: int = outs.find(str(sk.get(fsp, "")))
+				sk[fsp] = outs[(cur + 1) % outs.size()]
+				m.save["skins"] = sk
+				m._write_save()
+				_sfx("riff", 0.05)
+			return
 		for i in hand.size():
-			if _row_rect(i, hand.size()).has_point(v):
+			if false and _row_rect(i, hand.size()).has_point(v):
 				var cd := B.card(hand[i])
 				if B.cost(hand[i]) > R.side[0].water:
 					info = "Not enough water for %s this round." % cd.name
@@ -596,6 +651,7 @@ func _tap_plant(v: Vector2) -> void:
 						_played(what, 1 if foe else 0, p, id)
 						sel = -1
 						pmode = "cards" if _any_playable() else "board"
+						focus_i = 0
 						info = "Pick another card, or FIGHT!" if pmode == "cards" else "Out of water. Press FIGHT!"
 					else:
 						_sfx("q_tap", 0.3)
@@ -1246,6 +1302,161 @@ func _draw_row(r: Rect2, id: String, on: bool) -> void:
 	var lines := int((r.size.y - 70) / 21.0)
 	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
 
+func _draw_focus() -> void:
+	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.97))
+	var hand: Array = R.side[0].hand
+	if hand.is_empty():
+		_t(Vector2(VW / 2, 500), "No cards left. Press FIGHT!", m.metal, 34, BONE, true)
+		return
+	focus_i = clampi(focus_i, 0, hand.size() - 1)
+	var id: String = hand[focus_i]
+	var cd := B.card(id)
+	var ok: bool = B.cost(id) <= R.side[0].water
+	# neighbours peek in at the sides: tap or swipe to move
+	if focus_i > 0:
+		_draw_card(Rect2(-40 + slide * 0.3, 260, 160, 240), hand[focus_i - 1], false)
+		_t(Vector2(44, 540), "<", m.metal, 56, Color(BONE, 0.8), true)
+	if focus_i < hand.size() - 1:
+		_draw_card(Rect2(VW - 120 + slide * 0.3, 260, 160, 240), hand[focus_i + 1], false)
+		_t(Vector2(VW - 44, 540), ">", m.metal, 56, Color(BONE, 0.8), true)
+	var cr := Rect2(CARD_F.position + Vector2(slide, 0), CARD_F.size)
+	var glow := 0.5 + 0.5 * sin(t_phase * 3.0)
+	var kind := _frame_kind(id)
+	var kcol: Color = {"plant": MINT, "spell": Color("#8fc7ff"), "blight": Color("#9be36a"), "god": GOLD}[kind]
+	if cd.has("species") and not cd.get("headliner", false):
+		kcol = TYPE_COL[D.SPECIES[cd.species].type]
+	var inner := Rect2(cr.position + Vector2(38 * cr.size.x / 512.0, 10), Vector2(cr.size.x * 436.0 / 512.0, cr.size.y - 20))
+	var gsb := StyleBoxFlat.new()
+	gsb.bg_color = Color(0, 0, 0, 0)
+	gsb.set_corner_radius_all(26)
+	gsb.shadow_color = Color(kcol, 0.35 + 0.25 * glow)
+	gsb.shadow_size = 26
+	draw_style_box(gsb, inner)
+	_draw_card(cr, id, false)
+	# big cost gem number over the frame's gem
+	var gc: Vector2 = cr.position + Vector2(84 * cr.size.x / 512.0, 82 * cr.size.y / 768.0)
+	draw_circle(gc, 34, Color("#1d4f8f") if ok else Color(0.25, 0.25, 0.3))
+	draw_arc(gc, 34, 0, TAU, 28, Color("#bfe3ff"), 4.0)
+	_t(gc + Vector2(0, 17), str(B.cost(id)), m.metal, 46, BONE, true)
+	# type crest top-right for plants, effect icon for spells
+	var crest: Texture2D = null
+	if cd.get("headliner", false):
+		crest = _tex("battle/cards_ui/headliner_star.png")
+	elif cd.has("species"):
+		crest = _tex("battle/cards_ui/badge_%s.png" % D.SPECIES[cd.species].type)
+	elif EFFECT_ICON.has(id):
+		crest = _tex("battle/cards_ui/%s.png" % EFFECT_ICON[id])
+	if crest != null:
+		draw_texture_rect(crest, Rect2(cr.end.x - 96, cr.position.y + 8, 88, 88), false)
+	# stat chips for fighters: heart + sword with big numbers
+	if cd.has("species") and not B.is_flower(cd.species):
+		var u: Dictionary = B.UNIT[cd.species]
+		var hpv: int = int(round(u.hp * (B.MULT[1] if cd.get("headliner", false) else 1.0)))
+		var atv: int = int(round(u.atk * (B.MULT[1] if cd.get("headliner", false) else 1.0)))
+		_stat_chip(Vector2(cr.position.x - 14, cr.end.y - 70), "icon_heal", str(hpv), Color("#e0566b"))
+		_stat_chip(Vector2(cr.end.x - 112, cr.end.y - 70), "icon_attack", str(atv), Color("#f2a33a"))
+	elif cd.has("species"):
+		_stat_chip(Vector2(cr.position.x - 14, cr.end.y - 70), "icon_charge", "AURA", GOLD)
+	# what it is and what it does
+	var nm: String = str(cd.name).replace("Sow ", "")
+	_t(Vector2(VW / 2, 768), nm.to_upper(), m.metal, _fit(nm.to_upper(), m.metal, 40, VW - 40), GOLD if ok else Color(BONE, 0.6), true)
+	var chips: Array = []
+	if cd.get("headliner", false):
+		chips = ["HEADLINER", "ONCE PER MATCH", "STAYS GROWN"]
+	elif cd.has("species"):
+		var u2: Dictionary = B.UNIT[cd.species]
+		chips = [str(D.SPECIES[cd.species].type).to_upper() + " BAND"]
+		chips.append("FLOWER: NEVER DIES" if B.is_flower(cd.species) else "ULT: " + str(u2.get("ult", "")).to_upper())
+		chips.append("MERGE ON ITS TWIN")
+	else:
+		var tg: String = str(cd.get("target", ""))
+		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL"}.get(tg, "ON YOUR PLANT")]
+		if cd.get("env", false):
+			chips.append("DEATH GOD")
+		if SHORT.has(id):
+			chips.append(SHORT[id])
+	var cx := 0.0
+	var widths: Array = []
+	for c in chips:
+		widths.append(m.rocker.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24)
+		cx += widths.back() + 8
+	var x0 := VW / 2 - (cx - 8) / 2
+	for i in chips.size():
+		var rr := Rect2(x0, 786, widths[i], 30)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(kcol, 0.22)
+		sb.border_color = Color(kcol, 0.9)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(15)
+		draw_style_box(sb, rr)
+		_t(rr.get_center() + Vector2(0, 6), chips[i], m.rocker, 15, BONE, true)
+		x0 += widths[i] + 8
+	var txt: String = str(cd.text)
+	if not ok:
+		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
+	draw_multiline_string(m.body, Vector2(40, 850), txt, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
+	# outfit (skins): the card art wears it; tap to swap
+	if cd.has("species"):
+		var outs := _outfits(cd.species)
+		if outs.size() > 1:
+			var wid: String = m.save.get("skins", {}).get(cd.species, "")
+			var wname: String = WardT.item(wid).get("name", "None") if wid != "" else "Plain"
+			_panel(OUTFIT_R, Color("#d38cff"), 0.9, 18)
+			_t(OUTFIT_R.get_center() + Vector2(0, 7), "OUTFIT: %s  (tap to change)" % wname, m.rocker, 17, Color("#f1d6ff"), true)
+	# hand dots
+	for i in hand.size():
+		var dc := Vector2(VW / 2 + (i - (hand.size() - 1) / 2.0) * 26, 1074)
+		draw_circle(dc, 8 if i == focus_i else 5, GOLD if i == focus_i else Color(LILAC, 0.6))
+	_panel(SEE_R, MINT, 0.92, 18)
+	_t(SEE_R.get_center() + Vector2(0, 8), "SEE GARDENS", m.rocker, 20, BONE, true)
+	var sb2 := StyleBoxFlat.new()
+	sb2.bg_color = Color("#c9962e") if ok else Color("#3a3440")
+	sb2.set_corner_radius_all(22)
+	sb2.border_color = BONE if ok else Color(LILAC, 0.5)
+	sb2.set_border_width_all(3)
+	draw_style_box(sb2, PLAY_R)
+	_t(PLAY_R.get_center() + Vector2(0, 14), ("PLAY  " + nm.to_upper()) if ok else "NEED %d WATER" % B.cost(id), m.metal, _fit("PLAY  " + nm.to_upper(), m.metal, 36, PLAY_R.size.x - 30), Color("#2a1a1a") if ok else Color(BONE, 0.6), true)
+
+func _stat_chip(p: Vector2, icon: String, val: String, col: Color) -> void:
+	var r := Rect2(p, Vector2(126, 62))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.03, 0.08, 0.95)
+	sb.border_color = col
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(31)
+	draw_style_box(sb, r)
+	var it := _tex("battle/cards_ui/%s.png" % icon)
+	if it != null:
+		draw_texture_rect(it, Rect2(p + Vector2(4, 4), Vector2(54, 54)), false)
+	_t(Vector2(p.x + 92, p.y + 46), val, m.metal, 40 if val.length() <= 2 else 22, BONE, true)
+
+func _choose_focus() -> void:
+	var hand: Array = R.side[0].hand
+	if focus_i >= hand.size():
+		return
+	var id: String = hand[focus_i]
+	var cd := B.card(id)
+	if B.cost(id) > R.side[0].water:
+		_float(PLAY_R.get_center(), "NEED %d WATER" % B.cost(id), WATER)
+		_sfx("q_tap", 0.3)
+		return
+	sel = focus_i
+	pmode = "place"
+	info = "Tap a glowing square to play %s." % cd.name
+	if R.fallback(0, id):
+		info = "%s has no target: tap an empty square of yours to bury it (the next seedling there starts Grown)." % cd.name
+		if R.free_soil(0).is_empty():
+			info = "%s has no target and your garden is full: tap any square to bank +1 water for next round." % cd.name
+	_sfx("q_tap")
+
+func _swipe(d: int) -> void:
+	var n: int = R.side[0].hand.size()
+	var ni := clampi(focus_i + d, 0, maxi(n - 1, 0))
+	if ni != focus_i:
+		focus_i = ni
+		slide = 160.0 * d
+		_sfx("q_tap", 0.15)
+
 func _draw_cardlist() -> void:
 	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.93))
 	var hand: Array = R.side[0].hand
@@ -1317,7 +1528,7 @@ func _draw() -> void:
 	else:
 		_draw_board()
 	if phase == "plant" and pmode == "cards" and not wardrobe and not friends_open:
-		_draw_cardlist()
+		_draw_focus()
 	_draw_shots()
 	_draw_fx()
 	if cut.is_empty() and phase != "pick":
@@ -1507,8 +1718,9 @@ func _draw_board() -> void:
 	_draw_you(Rect2(VW - 164, 466 - hop, 160, 160), true)
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
-		_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
-		draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
+		if not (phase == "plant" and pmode == "cards"):
+			_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
+			draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
 		if phase == "plant" and pmode == "place" and sel >= 0 and sel < hand.size():
 			# glowing squares where the chosen card can go
@@ -1749,7 +1961,8 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	var line := ""
 	if cd.has("species"):
 		var u: Dictionary = B.UNIT[cd.species]
-		line = ("BUFFS" if B.is_flower(cd.species) else "%d HP  %d ATK" % [u.hp, u.atk])
+		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
+		line = ("BUFFS" if B.is_flower(cd.species) else "%d HP  %d ATK" % [int(round(u.hp * mk)), int(round(u.atk * mk))])
 	else:
 		line = SHORT.get(id, "")
 	if small:
@@ -1759,7 +1972,7 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if small:
 		fs = maxi(12, _fit(line, m.rocker, 15, tp.size.x - 2))
 	_t(Vector2(tp.get_center().x, tp.get_center().y + fs * 0.35), line, m.rocker, fs, (GOLD if small else BONE) if ok else Color(BONE, 0.5), true)
-	if cd.has("species"):
+	if cd.has("species") and r.size.x < 300:
 		var bcol: Color = TYPE_COL[D.SPECIES[cd.species].type]
 		draw_circle(Vector2(aw.end.x - 40 * fz, aw.position.y + 40 * fz), 30 * fz, Color(bcol, 0.95))
 		draw_arc(Vector2(aw.end.x - 40 * fz, aw.position.y + 40 * fz), 30 * fz, 0, TAU, 20, BONE, maxf(1.0, 4 * fz))
