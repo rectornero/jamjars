@@ -12,8 +12,12 @@ const INK := Color("#3a2840")
 const SHADOW := Color(0.10, 0.06, 0.16, 0.30)
 const PAD_X := 34.0
 const PAD_TOP := 30.0
-const PAD_BOTTOM := 30.0
+const PAD_BOTTOM := 36.0
 const TILT_DEG := -0.4
+const PenButton := preload("res://scripts/ui/pen_button.gd")
+
+signal option(key: String)
+signal ticked(dt: float)
 
 var name_lbl: Label
 var text_lbl: RichTextLabel
@@ -31,6 +35,8 @@ var reduced := false
 var _last_name := "\u0000"
 var _t := 0.0
 var _last_ch := -1.0
+var options_row: HBoxContainer
+var pens := {}
 
 
 func setup(x: float, width: float, bottom: float, f_body: Font, f_hand: Font, body_size: int, name_size: int, hint_text: String) -> void:
@@ -91,6 +97,22 @@ func setup(x: float, width: float, bottom: float, f_body: Font, f_hand: Font, bo
 	_fit()
 
 
+## The pink-pen options along the bottom of the sheet (Nero 10 Dec 10:30: "a hide option in soft
+## interface drawn pink pen, and other options too").
+func add_options(keys: Array, f_hand: Font) -> void:
+	options_row = HBoxContainer.new()
+	options_row.add_theme_constant_override("separation", 18)
+	options_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(options_row)
+	for k in keys:
+		var b: Control = PenButton.new()
+		b.setup(k, k, f_hand, 24)
+		b.pressed.connect(func(): option.emit(k))
+		options_row.add_child(b)
+		pens[k] = b
+	_fit()
+
+
 ## Slide the sheet up into place the first time it shows.
 func enter() -> void:
 	if reduced:
@@ -114,11 +136,14 @@ func _fit() -> void:
 	pivot_offset = size * 0.5
 	hint.position = Vector2(size.x - PAD_X - 300.0, h - 34.0)
 	hint.size = Vector2(300.0, 26.0)
+	if options_row:
+		options_row.position = Vector2(PAD_X - 8.0, h - 42.0)
 	queue_redraw()
 
 
 func _process(dt: float) -> void:
 	_t += dt
+	ticked.emit(dt)
 	if name_lbl and name_lbl.text != _last_name:
 		_last_name = name_lbl.text
 		_name_changed()

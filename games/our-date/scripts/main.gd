@@ -85,7 +85,7 @@ var f_body: Font = preload("res://assets/fonts/Nunito.ttf")
 var f_hand: Font = preload("res://assets/fonts/Caveat.ttf")
 const LetterBox := preload("res://scripts/ui/letter_box.gd")
 ## Where the letter-paper box sits: beside her (left, away from her figure) or centred full width.
-var letter_beside := true
+var letter_beside := false   # Nero 10 Dec 10:30: full width, "more readable"
 
 var settings
 var gacha
@@ -1106,6 +1106,7 @@ func _start_date(id: String, place: String) -> void:
 	_date_id = id
 	_place = place
 	_gained = 0
+	_date_log = []
 	_finale_choice = ""
 	var r: Array = D.route(id)
 	var st := step(id)
@@ -1186,9 +1187,19 @@ func _build_date_screen() -> void:
 	root.add_child(lb)
 	lb.setup(34.0 if letter_beside else 60.0, lw, 704.0, f_body, f_hand, _fs(22), 30, "tap to go on" if OS.has_feature("mobile") else "click, Space or Enter")
 	lb.enter()
+	lb.add_options(["hide", "auto", "log", "skip"], f_hand)
+	lb.option.connect(_date_option)
+	lb.ticked.connect(_date_tick)
 	_box = lb
 	_name_lbl = lb.name_lbl
 	_text_lbl = lb.text_lbl
+	_hidden = false
+	_auto = bool(save.get("auto_read", false))
+	_skip = false
+	_auto_wait = 0.0
+	lb.pens.auto.on = _auto
+	for n in [title, hr]:
+		n.add_to_group("date_ui")
 	if Weather.rain(save) and _kind != "night":   # rain over the date, and its sound, very quiet
 		root.add_child(Weather.make_fx())
 		var rs: AudioStream = warm.sfx.loop_stream("rain") if warm and warm.sfx else null
@@ -1201,6 +1212,7 @@ func _build_date_screen() -> void:
 	_choices = warm.make_choices(root)
 	var skip := _button("Leave the date", _leave_date, false, 14)
 	skip.position = Vector2(1100, 16)
+	skip.add_to_group("date_ui")
 	root.add_child(skip)
 
 
@@ -1247,7 +1259,31 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if _box == null or not is_instance_valid(_box) or _waiting_choice:
+	if _box == null or not is_instance_valid(_box):
+		return
+	if is_instance_valid(_log_view):
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_L, KEY_SPACE, KEY_ENTER]):
+			get_viewport().set_input_as_handled()
+			_close_log()
+		return
+	if _hidden:   # any tap or key brings the paper back, and does nothing else
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo) or (e is InputEventScreenTouch and e.pressed):
+			get_viewport().set_input_as_handled()
+			_set_hidden(false)
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+		get_viewport().set_input_as_handled()
+		_set_hidden(true)
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
+		get_viewport().set_input_as_handled()
+		_date_option("log")
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_H, KEY_A, KEY_L, KEY_S]:
+		get_viewport().set_input_as_handled()
+		_date_option({KEY_H: "hide", KEY_A: "auto", KEY_L: "log", KEY_S: "skip"}[e.keycode])
+		return
+	if _waiting_choice:
 		return
 	var go := false
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -1256,10 +1292,111 @@ func _unhandled_input(e: InputEvent) -> void:
 		go = true
 	if go:
 		get_viewport().set_input_as_handled()
+		if _skip:   # a tap stops skipping
+			_set_skip(false)
+			return
 		if voices.busy():   # stages thread: a click while a line types shows it whole
 			voices.finish()
 			return
 		_advance()
+
+
+## The pink-pen options on the date's letter paper (Nero 10 Dec 10:30).
+## hide: the paper and the date's UI step aside to look at the scene; any tap brings them back (also
+## right-click or H). auto: lines go on by themselves after a reading pause (A; remembered). log: the
+## lines of this date so far (L or wheel up). skip: hurry to the next choice (S; a tap stops it).
+var _hidden := false
+var _auto := false
+var _skip := false
+var _auto_wait := 0.0
+var _date_log: Array = []
+var _log_view: Control
+
+
+func _date_option(k: String) -> void:
+	if _box == null or not is_instance_valid(_box):
+		return
+	match k:
+		"hide":
+			_set_hidden(true)
+		"auto":
+			_auto = not _auto
+			save["auto_read"] = _auto
+			_save()
+			_auto_wait = 0.0
+			_box.pens.auto.on = _auto
+		"log":
+			_open_date_log()
+		"skip":
+			_set_skip(not _skip)
+
+
+func _set_hidden(on: bool) -> void:
+	_hidden = on
+	var nodes: Array = [_box, _choices] + get_tree().get_nodes_in_group("date_ui")
+	for n in nodes:
+		if n == null or not is_instance_valid(n):
+			continue
+		if _reduced():
+			n.visible = not on
+			continue
+		n.visible = true
+		var tw := create_tween()
+		tw.tween_property(n, "modulate:a", 0.0 if on else 1.0, 0.22).set_trans(Tween.TRANS_SINE)
+		if on:
+			tw.tween_callback(func(): if is_instance_valid(n) and _hidden: n.visible = false)
+
+
+func _set_skip(on: bool) -> void:
+	_skip = on
+	if is_instance_valid(_box):
+		_box.pens.skip.on = on
+
+
+## Auto and skip run from the date screen's clock.
+func _date_tick(dt: float) -> void:
+	if _box == null or not is_instance_valid(_box) or _hidden or is_instance_valid(_log_view):
+		return
+	if _waiting_choice:
+		if _skip:
+			_set_skip(false)   # skipping stops at a choice
+		return
+	if _skip:
+		if _queue.is_empty() or not (String(_queue[0][0]) in ["n", "s", "y", "heart"]):
+			_set_skip(false)   # and before the date's end or a big moment
+			return
+		_auto_wait += dt
+		if _auto_wait >= 0.09:
+			_auto_wait = 0.0
+			if voices.busy():
+				voices.finish()
+			_advance()
+		return
+	if _auto:
+		if voices.busy():
+			_auto_wait = 0.0
+			return
+		_auto_wait += dt
+		var n := _text_lbl.get_parsed_text().length() if _text_lbl else 0
+		if _auto_wait >= 1.1 + n * 0.035:
+			_auto_wait = 0.0
+			_advance()
+
+
+func _open_date_log() -> void:
+	if is_instance_valid(_log_view) or _date_log.is_empty():
+		return
+	_log_view = preload("res://scripts/ui/date_log.gd").new()
+	_log_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_log_view)
+	_log_view.setup(_date_log, {D.CAST[_date_id].name: Color(D.CAST[_date_id].color)}, C_ROSE, f_body, f_hand, _fs(20), _reduced())
+	_log_view.closed.connect(_close_log)
+
+
+func _close_log() -> void:
+	if is_instance_valid(_log_view):
+		_log_view.leave()
+	_log_view = null
 
 
 func _txt(s: String) -> String:
@@ -1273,16 +1410,19 @@ func _advance() -> void:
 	var st: Array = _queue.pop_front()
 	match st[0]:
 		"n":
+			_date_log.append(["", _txt(st[1])])
 			_name_lbl.text = ""
 			_text_lbl.text = "[i]%s[/i]" % _txt(st[1])
 			_figure.modulate = Color(1, 1, 1, 0.85)
 			_type("", "")
 		"s":
+			_date_log.append([D.CAST[_date_id].name, _txt(st[2])])
 			_name_lbl.text = D.CAST[_date_id].name
 			_set_mood(st[1])
 			_text_lbl.text = _txt(st[2])
 			_type(_date_id, st[1])
 		"y":
+			_date_log.append([_pname(), _txt(st[1])])
 			_name_lbl.text = _pname()
 			_text_lbl.text = _txt(st[1])
 			_figure.modulate = Color(1, 1, 1, 0.8)
