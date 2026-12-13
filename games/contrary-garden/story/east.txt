@@ -112,7 +112,7 @@ Grimgor: Here's your tarp. I painted it myself.
 [cg your_tarp]
 -- It says WEAPONS. Under that, smaller, it says (FOR FIGHTING). Under that, smaller still, a tiny flower that he tried to scrub out and couldn't.
 [cg off]
-Grimgor: Out here the drills end. In your patch, nothing ends. Plants grow while you sleep, while you brawl, while your Gran makes you carry the anvil to church.
+Grimgor: Out here the drills end. In your patch, nothing ends. Plants grow while you sleep, while you brawl, while your Gran makes you carry the anvil to market.
 Grimgor: Sow seeds from your bag. Drag a plant onto its twin to merge it, same as the drill. Grown, Final, and then... the big ones. We'll get to the big ones.
 Grimgor (dark): And nothing in there can wilt or die if it's near water. That's the one soft rule I allow. Don't tell the Inquiry.
 -- Lift your tarp. The goals for tonight are on the stage card. Come back here when you're done; the patch keeps growing either way.
@@ -157,6 +157,6 @@ Grimgor: But I never lost to a greenhorn. That's new. That's... that's a scar I'
 Grimgor: A rose. Take it. It was my mother's. She's a hundred and nine and she's going to beat me so hard when she finds out.
 [sfx legend_moment]
 -- New plant: Rose. It looks at you like you owe it money.
-Grimgor (dark): Go north, to the Order's fence. Sister Vex will have heard by now. The nuns hear EVERYTHING.
+Grimgor (dark): Go north, to the Order's fence. Sister Vex will have heard by now. The sisters hear EVERYTHING.
 Grimgor: And Thirteen? If she asks, you never saw my tarp.
 Grimgor (hurt): ...Tell her the nettle-helmet thing, though. She'll laugh. She never laughs.
