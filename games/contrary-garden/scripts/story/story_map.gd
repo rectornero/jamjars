@@ -27,6 +27,15 @@ var dragged := 0.0
 var t := 0.0
 var tex := {}
 var reduce_motion := false
+## With the painted hill (assets/story/map_hill.jpg, 720x2800 canvas px): the footpath traced by hand, bottom to top,
+## and where each of the 19 stages sits on it (East Fence at the bottom, the Bone Altar at the top).
+const HILL_H := 2800.0
+const PATH := [Vector2(375, 2800), Vector2(375, 2783), Vector2(300, 2667), Vector2(283, 2600), Vector2(358, 2500), Vector2(417, 2400),
+	Vector2(375, 2300), Vector2(317, 2217), Vector2(300, 2133), Vector2(283, 2000), Vector2(333, 1900), Vector2(267, 1800),
+	Vector2(400, 1700), Vector2(483, 1567), Vector2(467, 1450), Vector2(283, 1333), Vector2(367, 1233), Vector2(417, 1133),
+	Vector2(333, 1033), Vector2(383, 933), Vector2(250, 900), Vector2(433, 783), Vector2(400, 700), Vector2(283, 633),
+	Vector2(383, 550), Vector2(350, 417), Vector2(367, 358)]
+const NODE_Y := [2745, 2640, 2525, 2410, 2290, 2190, 2060, 1920, 1815, 1745, 1630, 1530, 1440, 1335, 1235, 1130, 1030, 640, 370]
 
 func setup(progress, f: Dictionary) -> void:
 	P = progress
@@ -34,10 +43,27 @@ func setup(progress, f: Dictionary) -> void:
 	size = Vector2(VW, VH)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
+func hill() -> bool:
+	return _tex("res://assets/story/map_hill.jpg") != null and P.stages.size() == NODE_Y.size()
+
 func map_h() -> float:
+	if hill():
+		return HILL_H
 	return TOP_PAD + BOT_PAD + STEP * maxi(1, P.stages.size() - 1)
 
+## x of the painted footpath at canvas height y.
+func path_x(y: float) -> float:
+	for k in PATH.size() - 1:
+		var a: Vector2 = PATH[k]
+		var b: Vector2 = PATH[k + 1]
+		if y <= a.y and y >= b.y:
+			return lerpf(a.x, b.x, (a.y - y) / maxf(1.0, a.y - b.y))
+	return VW / 2
+
 func node_pos(i: int) -> Vector2:
+	if hill():
+		var yy: float = NODE_Y[i]
+		return Vector2(path_x(yy), yy)
 	var y := map_h() - BOT_PAD - i * STEP
 	var x := VW / 2 + sin(i * 1.05 + 0.4) * 190.0
 	return Vector2(x, y)
@@ -135,6 +161,20 @@ func _draw_fallback_bg(H: float) -> void:
 func _draw_lane() -> void:
 	var n: int = P.stages.size()
 	var cur: int = P.index_of(P.current())
+	if hill():
+		var reach: float = node_pos(cur).y if cur >= 0 else 0.0
+		var y := HILL_H - 20.0
+		var d := 0
+		while y > float(NODE_Y[-1]):
+			var p := Vector2(path_x(y), y)
+			var done := y >= reach
+			var pulse := 0.0 if reduce_motion else 0.25 * sin(t * 4.0 - d * 0.5)
+			draw_circle(p, 6.0 if done else 4.5, Color(GOLD, 0.9 + pulse) if done else Color(BONE, 0.35))
+			y -= 26.0
+			d += 1
+		if cur >= 0 and not reduce_motion:
+			draw_arc(node_pos(cur), 70.0 + 6.0 * sin(t * 3.0), 0.0, TAU, 48, Color(MINT, 0.6), 4.0)
+		return
 	for i in n - 1:
 		var a := node_pos(i)
 		var b := node_pos(i + 1)
@@ -165,7 +205,7 @@ func _draw_acts() -> void:
 		var right := np.x < VW / 2
 		var open: bool = P.is_open(ids[0])
 		var rv: String = act.get("rival", "")
-		if RIVAL_BUST.has(rv):
+		if RIVAL_BUST.has(rv) and (open or not hill()):
 			var bt := _tex("res://assets/battle/gardeners/%s.png" % RIVAL_BUST[rv])
 			if bt != null:
 				var w := 250.0
@@ -198,7 +238,7 @@ func _draw_node(i: int) -> void:
 	var s: Dictionary = P.stages[i]
 	var c := node_pos(i)
 	var boss: bool = s.get("boss", false)
-	var r := 56.0 if boss else 44.0
+	var r := (56.0 if boss else 44.0) * (0.86 if hill() else 1.0)
 	var open: bool = P.is_open(s.id)
 	var done: bool = P.is_cleared(s.id)
 	var cur: bool = s.id == P.current()
