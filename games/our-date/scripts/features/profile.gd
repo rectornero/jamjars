@@ -23,6 +23,10 @@ extends Control
 
 signal finished
 
+## Q4 (13 Dec): a new game opens only PD.START (six questions), not the seven pages. Preview of the recommended
+## option while Nero's card waits; false brings back the full card at the start.
+static var q4_short := true
+
 const PD := preload("res://scripts/features/profile_data.gd")
 const PlaceData := preload("res://scripts/place/data.gd")
 const LogBook := preload("res://scripts/log_book.gd")
@@ -60,6 +64,7 @@ var _list: VBoxContainer
 var _btns: HBoxContainer
 var _progress: Label
 var _done := false
+var _short := false      # Q4: only the checking-in page (a new game, not from the log, not the nudge)
 
 
 # --- Questions -------------------------------------------------------------------
@@ -326,6 +331,7 @@ static func make(save: Dictionary, opts := {}) -> Control:
 	s.reduced = bool(opts.get("reduced", false))
 	s.editing = bool(opts.get("edit", false))
 	s.nudge = bool(opts.get("nudge", false))
+	s._short = q4_short and not s.editing and not s.nudge
 	var start := int(opts.get("page", -1))
 	if start < 0 and s.nudge:
 		var lp: Array = later_pages(save)
@@ -341,6 +347,7 @@ func _fs(n: int) -> int:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_state(save)
+	_short = q4_short and not editing and not nudge
 	var book := LogBook.new()
 	book.font_hand = f_hand
 	book.page_no = 1
@@ -378,6 +385,8 @@ func _ready() -> void:
 	add_child(bottom)
 	if editing:
 		bottom.add_child(_button("Close the card", _finish))
+	elif _short:
+		bottom.add_child(_button("Skip for now", _finish.bind(false)))
 	else:
 		bottom.add_child(_button("Fill in the rest later", _all_later))
 	_progress = _label("", 16, f_hand, C_PAPER)
@@ -444,8 +453,8 @@ func _show_page(i: int) -> void:
 	page = clampi(i, 0, PD.PAGES.size() - 1)
 	for c in _right.get_children():
 		c.queue_free()
-	var pg: Dictionary = PD.PAGES[page]
-	var title := _label("%d · %s" % [page + 1, pg.title], 22, f_title, C_PLUM)
+	var pg: Dictionary = PD.START if _short else PD.PAGES[page]
+	var title := _label(pg.title if _short else "%d · %s" % [page + 1, pg.title], 22, f_title, C_PLUM)
 	title.custom_minimum_size = Vector2(540, 0)
 	_right.add_child(title)
 	var intro := _label(("A few pages were left for later. The desk is still curious, but only if you are.  " if nudge and not editing else "") + pg.intro, 19, f_hand, Color(C_INK, 0.8))
@@ -522,6 +531,8 @@ func _pick(key: String, id: String) -> void:
 
 ## Leaving a page: anything answered counts as filled in; nothing answered counts as "for later".
 func _close_page(later := false) -> void:
+	if _short:   # the checking-in page is not one of the seven: their states stay untouched (no nudge later)
+		return
 	var n := page_answered(save, page)
 	var full := n >= (PD.PAGES[page].qs as Array).size()
 	if full or (n > 0 and not later):
@@ -585,6 +596,16 @@ func _refresh() -> void:
 		return
 	for c in _btns.get_children():
 		c.queue_free()
+	if _short:
+		_btns.add_child(_button("Sign the card", _finish.bind(false), true))
+		for c in _index.get_children():
+			c.queue_free()
+		var got := 0
+		for k in PD.START.qs:
+			got += 1 if answer(save, k) != "" else 0
+		_progress.text = "%d of %d answered  ·  the rest of the card is in your Ship's Log" % [got, (PD.START.qs as Array).size()]
+		_card.queue_redraw()
+		return
 	if page > 0:
 		_btns.add_child(_button("‹ Back", _back))
 	_btns.add_child(_button("Ask me later", _later))
@@ -686,4 +707,12 @@ class CardArt extends Control:
 			draw_polyline(pts, col, 2.0, true)
 		draw_string(fb, c + Vector2(-44, 62), "WELCOME" if not full else "ALL FILLED IN", HORIZONTAL_ALIGNMENT_CENTER, 88, 11, col)
 		# the page list header, under the card
+		if o._short:   # Q4: what waits in the log, in pen under the card
+			draw_string(fh, Vector2(CARD.position.x, CARD.end.y + 40), "Still on the card, for whenever you like:", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(ink, 0.7))
+			var rest: Array = []
+			for pg in o.PD.PAGES:
+				rest.append(String(pg.short).to_lower() if rest.size() > 0 else String(pg.short))
+			draw_string(fh, Vector2(CARD.position.x, CARD.end.y + 70), ", ".join(rest.slice(1)) + ".", HORIZONTAL_ALIGNMENT_LEFT, CARD.size.x, 20, Color(ink, 0.55))
+			draw_string(fh, Vector2(CARD.position.x, CARD.end.y + 100), "Ship's Log  ›  Guest card", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e46b8a"))
+			return
 		draw_string(fh, Vector2(CARD.position.x, CARD.end.y + 12), "The pages, %d of %d answered:" % [o.answered(sv), o.keys().size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(ink, 0.7))

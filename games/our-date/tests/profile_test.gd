@@ -34,7 +34,32 @@ func _init() -> void:
 	_data_checks()
 	_pronoun_checks()
 	_line_checks()
+	_short_checks()
+	P.q4_short = false   # the screen walk below drives the full seven-page card
 	_run_ui.call_deferred()
+
+
+## Q4 preview: a new game opens only the checking-in page; its questions are real card questions, and signing it
+## starts the card without leaving any page "for later" (so the desk's nudge never fires for the six pages unseen).
+func _short_checks() -> void:
+	_ok(P.q4_short, "Q4: the short checking-in card is on")
+	for k in PD.START.qs:
+		_ok(P.keys().has(k), "Q4: %s is a card question" % k)
+	var s := {"name": "Robin", "leaves": 1, "evenings": 0}
+	var scr = P.make(s, {})
+	root.add_child(scr)
+	_ok(scr._short, "Q4: a new game shows the short card")
+	scr._finish(false)
+	_ok(not P.due(s), "Q4: signing the short card starts the card")
+	_ok(P.later_pages(s).is_empty(), "Q4: no page is left 'for later'")
+	s["evenings"] = 5
+	_ok(not P.nudge_due(s), "Q4: no nudge about the six pages")
+	scr.queue_free()
+	var e := {"name": "Robin", "leaves": 1, "evenings": 0}
+	var ed = P.make(e, {"edit": true})
+	root.add_child(ed)
+	_ok(not ed._short, "Q4: the log opens the whole card")
+	ed.queue_free()
 
 
 func _data_checks() -> void:

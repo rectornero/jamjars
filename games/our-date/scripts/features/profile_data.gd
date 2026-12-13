@@ -31,6 +31,12 @@ const PAGES := [
 		"qs": ["wish", "stars", "postcard", "last_night", "wish_words"]},
 ]
 
+## Q4 (13 Dec, preview of the recommended option): on a new game only this page opens. The card's other questions
+## wait in the Ship's Log (the full seven pages still open from there). These six feed most of the personal lines.
+const START := {"id": "start", "title": "Checking in", "short": "Checking in",
+	"intro": "Six quick ones so the desk gets you right. The rest of the card waits in your Ship's Log, for whenever you like.",
+	"qs": ["pronouns", "nickname", "fav_food", "place_missed", "first_thing", "sound"]}
+
 ## Borrowed from the crew evenings (scripts/place/data.gd QUESTIONS), with the question reworded for the card.
 const FROM_PLACE := {
 	"morning": "Are you a morning person, on holiday?",
