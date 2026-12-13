@@ -61,7 +61,7 @@ Mildew: My wedding lasted nine days. Nobody won. We just ran out of guests.
 [bg the_damp_deep]
 [music story_mildew]
 [show Mildew]
--- Deep in the Damp there is a small shrine. On it are two cards, face down, very old, very polite-looking.
+-- Deep in the Damp there is a little cottage with one crooked shelf. On the shelf are two cards, face down, very old, very polite-looking.
 Mildew (dark): Flowers never die, dear. You know that. Nothing in a drill can touch them.
 Mildew: Nothing but the Gods.
 [cg gods_cards]

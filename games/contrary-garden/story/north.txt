@@ -1,4 +1,4 @@
-# ACT II · NORTH FENCE · Sister Vex, battle-nun of the Order of the Notched Blade (Choir band).
+# ACT II · NORTH FENCE · Sister Vex, sword-sister of the Order of the Notched Blade (Choir band).
 # Teaches: flowers (never die, lift their neighbours), ultimates, the Merch Stand. Speakers: You, Vex, Grimgor.
 
 @ n1_intro
@@ -8,11 +8,11 @@
 -- The Order's fence is very clean. Every post has been sharpened. Every sharpened post has a small bell on it, and every bell has been told to be quiet.
 [show Vex]
 Vex (dark): Little Thirteen. The greenhorn who made Grimgor cry pollen.
-Vex: The whole Order heard. We heard it during silent prayer. It was very loud silent prayer.
+Vex: The whole Order heard. We heard it during silent drill. It was very loud silent drill.
 You: Are you going to report me to the Inquiry?
 Vex (smug): Child. I am going to do something much worse. I am going to TEACH you.
 [cg vex_shears]
--- She opens her habit. Inside, sewn in rows like holy relics: shears. Forty pairs. Each has a name engraved on the handle. One just says MERCY, and it has never been used.
+-- She opens her long coat. Inside, sewn in rows like medals: shears. Forty pairs. Each has a name engraved on the handle. One just says MERCY, and it has never been used.
 [sfx crack]
 Vex: In the Order, we do not say "pruning". We say "the culling". We cut what we love back to the bone so it comes back angrier.
 Vex (dark): But some things... you cannot cut. Some things just stand there and make everyone around them better. It is unbearable.
@@ -64,7 +64,7 @@ Grimgor (shout): THE BEARD IS A PRIVATE ARCHIVE.
 [bg north_chapel]
 [music story_vex]
 [show Vex]
--- Inside the Order's training hall, every sparring circle faces one window. Behind the window is a quince tree with a white ribbon tied round its trunk, the way the sisters tie their vows.
+-- Inside the Order's training hall, every sparring circle faces one window. Behind the window is a quince tree with a white ribbon tied round its trunk, the way the sisters tie their oaths.
 Vex (dark): Do not look at the quince.
 You: I'm not looking at the—
 Vex (shout): YOU ARE LOOKING AT IT WITH YOUR WHOLE SKULL.
