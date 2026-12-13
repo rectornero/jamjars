@@ -64,7 +64,7 @@ Grimgor (shout): THE BEARD IS A PRIVATE ARCHIVE.
 [bg north_chapel]
 [music story_vex]
 [show Vex]
--- Inside the Order's chapel the pews face a window, and behind the window is a quince tree, and the quince tree is wearing a tiny wimple.
+-- Inside the Order's training hall, every sparring circle faces one window. Behind the window is a quince tree with a white ribbon tied round its trunk, the way the sisters tie their vows.
 Vex (dark): Do not look at the quince.
 You: I'm not looking at the—
 Vex (shout): YOU ARE LOOKING AT IT WITH YOUR WHOLE SKULL.
@@ -110,7 +110,7 @@ Vex: The full choir, Thirteen. Every daisy of the Order. Every hymn. Choose your
 [bg north_chapel_dawn]
 [music story_low]
 [show Vex hurt]
--- Dawn in the chapel. Sister Vex is kneeling in front of the window. She is not praying. She is looking at the quince, and the quince is looking back.
+-- Dawn in the training hall. Sister Vex is kneeling in front of the window. She is not sparring. She is looking at the quince, and the quince is looking back.
 Vex: I lost.
 Vex: The Order teaches that losing is honourable. I had always thought that was something we said to the losers.
 [choice]
@@ -123,7 +123,7 @@ Vex (smug): He did NOT.
 Vex: ...Thank you for not saying anything. Nobody ever doesn't say anything.
 [/choice]
 [show Vex]
-Vex: Take this moss. It was growing on the chapel step and I never culled it. I told myself it was an oversight.
+Vex: Take this moss. It was growing on the hall step and I never culled it. I told myself it was an oversight.
 [sfx legend_moment]
 -- New plant: Moss. It is very soft and it would fight a bear.
 Vex (dark): Go to the Kettle Yard. Kettlebrand does not speak much. When he does, write it down. He says one important thing a year.
