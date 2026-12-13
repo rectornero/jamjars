@@ -165,8 +165,9 @@ func paint_back(ci: CanvasItem) -> void:
 	else:
 		_greybox_room(ci)
 		for pr in lay.get("props", []):
-			_prop(ci, String(pr[0]), pr[1])
-	if lay.has("go"):
+			if not (Scenes.POSTCARDS and String(pr[0]) == "board"):   # the postcards are the board now
+				_prop(ci, String(pr[0]), pr[1])
+	if lay.has("go") and not Scenes.POSTCARDS:
 		_board_words(ci, lay)
 	for e in Scenes.exits(scene()):
 		_doorway(ci, e)

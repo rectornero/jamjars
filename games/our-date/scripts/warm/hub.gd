@@ -51,6 +51,7 @@ const ROOMS := {
 	"aria": "res://scripts/warm/rooms/room_aria.gd",
 }
 const SCREEN := Rect2(12, 58, 1256, 652)
+const POSTCARDS: bool = preload("res://scripts/warm/scenes.gd").POSTCARDS   # Q5: places as painted postcards
 const WORDS := ["running low", "all right", "well looked after"]
 
 var ctx: Dictionary = {}
@@ -308,13 +309,21 @@ func _build_options() -> void:
 	var style := String(_th.get("style", "chalk"))
 	var name := String(ctx.get("name", "them"))
 	var slots: Array = lay.get("go", [])
+	var cards: Array = _postcard_slots(slots) if POSTCARDS else []
 	for i in mini(places.size(), slots.size()):
 		var pl: Dictionary = places[i]
-		var o := _opt("go", String(pl.id), style)
-		_slot(o, slots[i])
+		var o := _opt("go", String(pl.id), "postcard" if POSTCARDS else style)
+		if POSTCARDS:
+			_slot(o, cards[i])
+			var bgp := String(pl.get("bg", ""))
+			o.thumb = load(bgp) if bgp != "" and ResourceLoader.exists(bgp) else null
+			o.f_hand = fonts.get("hand", fonts.body)
+			o.size_main = fs_room(20)
+		else:
+			_slot(o, slots[i])
 		o.title = _caps(String(pl.name))
 		o.note = "favourite" if bool(pl.get("fav", false)) else ("new tonight" if bool(pl.get("new", false)) else "")
-		o.quiet = style == "spot"      # the place names are written on the board in the picture
+		o.quiet = style == "spot" and not POSTCARDS   # the place names are written on the board in the picture
 		o.card_a = String(pl.get("line", ""))
 		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]
 		if String(pl.id) == "plan":   # she planned tonight (scripts/features/plans.gd)
@@ -343,6 +352,34 @@ func _build_options() -> void:
 		e.card_b = String(ex.get("what", ""))
 		_add(e)
 	_build_corner(name)
+
+
+## Q5 (13 Dec): the places become painted postcards pinned in two columns over where the room's list was.
+## Same count and order as the room's own slots, so keys and focus order stay as they were.
+func _postcard_slots(slots: Array) -> Array:
+	var out: Array = []
+	if slots.is_empty():
+		return out
+	var u: Rect2 = (slots[0].rect if slots[0] is Dictionary else slots[0])
+	for sl in slots:
+		u = u.merge(sl.rect if sl is Dictionary else sl)
+	var n := slots.size()
+	var cols := 2 if n > 3 else 1
+	var rows := int(ceil(n / float(cols)))
+	var gap := 12.0
+	var cw := 150.0
+	var top := clampf(u.position.y - 10.0, SCREEN.position.y + 60.0, 400.0)
+	var bottom := minf(maxf(u.end.y + 20.0, top + 300.0), SCREEN.end.y - 70.0)
+	var ch := clampf((bottom - top - gap * (rows - 1)) / rows, 64.0, 112.0)
+	cw = minf(cw, ch * 1.55)
+	var w := cols * cw + (cols - 1) * gap
+	var left := clampf(u.get_center().x - w * 0.5, SCREEN.position.x + 80.0, SCREEN.end.x - 80.0 - w)
+	for i in n:
+		var col := i % cols
+		var row := i / cols
+		var tilt: float = [-0.035, 0.025, 0.04, -0.02, 0.015, -0.04][i % 6]
+		out.append({"rect": Rect2(left + col * (cw + gap), top + row * (ch + gap), cw, ch), "tilt": tilt})
+	return out
 
 
 func _build_help(lay: Dictionary, style: String) -> void:

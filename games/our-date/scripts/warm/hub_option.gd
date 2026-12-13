@@ -33,6 +33,8 @@ var string_to := Vector2.INF   # tags: where the string is tied, in this control
 var drift := Callable()        # optional: returns a Vector2 offset each frame (things that swing)
 var contrast := false
 var reduced := false
+var thumb: Texture2D = null    # postcard: the place's painting (null: a sealed envelope, her plan)
+var f_hand: Font = null        # postcard: the handwritten caption
 
 var _h := 0.0
 var _on := false
@@ -108,7 +110,7 @@ func _process(delta: float) -> void:
 ## The smallest box the title fits in at its own size (the note is extra: it turns into a dot when there
 ## is no room for the word). The hub grows a slot to this when a name is long or the text is larger.
 func wanted() -> Vector2:
-	if style == "spot":          # a thing in the picture: it is as big as the thing
+	if style == "spot" or style == "postcard":   # a thing in the picture / a postcard: as big as its slot
 		return size
 	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "burned": 14.0, "cloth": 14.0, "index": 14.0, "brass": 30.0,
 		"chip": 12.0, "plain": 6.0}.get(style, 10.0)
@@ -143,6 +145,7 @@ func _draw() -> void:
 		"chip": _chip(hs)
 		"plain": _plain(hs)
 		"spot": _spot(hs)
+		"postcard": _postcard(hs)
 		_: _chalk(hs)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -173,6 +176,45 @@ func _words(hs: Vector2, ink: Color, pad := 12.0, centre := false) -> void:
 			draw_circle(Vector2(hs.x - pad - 2.0, -hs.y + pad * 0.5 + 6.0), 4.0, Color(c("note", c("accent", "#e0a03a").to_html()), a))
 	if show_num and num > 0 and num <= 9:
 		draw_string(f_small, Vector2(hs.x - pad - 8.0, -hs.y + size_small + 4.0), str(num), HORIZONTAL_ALIGNMENT_LEFT, -1, size_small, Color(ink, 0.55))
+
+
+## Q5 (13 Dec, recommended A): every place is a painted postcard pinned on her board; her favourite has a heart.
+func _postcard(hs: Vector2) -> void:
+	var a := 0.55 if blocked else 1.0
+	var lift := Vector2(0, -4.0 * _h)
+	var r := Rect2(-hs + lift, hs * 2.0)
+	draw_rect(Rect2(r.position + Vector2(3, 4 + 3.0 * _h), r.size), Color(0, 0, 0, 0.32))
+	draw_rect(r, Color(Color("#fbf6ec"), a))
+	var pad := 5.0
+	var cap_h := clampf(r.size.y * 0.26, 18.0, 26.0)
+	var img := Rect2(r.position + Vector2(pad, pad), Vector2(r.size.x - pad * 2.0, r.size.y - pad * 2.0 - cap_h))
+	if thumb:
+		var ts := thumb.get_size()
+		var want := img.size.x / img.size.y
+		var src := Rect2(Vector2.ZERO, ts)
+		if ts.x / ts.y > want:
+			src.size.x = ts.y * want; src.position.x = (ts.x - src.size.x) * 0.5
+		else:
+			src.size.y = ts.x / want; src.position.y = (ts.y - src.size.y) * 0.45
+		draw_texture_rect_region(thumb, img, src, Color(1, 1, 1, a))
+	else:   # her plan: a sealed envelope, no peeking
+		draw_rect(img, Color(Color("#f3d9c6"), a))
+		var m := img.get_center()
+		draw_line(img.position, m + Vector2(0, 4), Color("#c98a7a"), 2.0, true)
+		draw_line(Vector2(img.end.x, img.position.y), m + Vector2(0, 4), Color("#c98a7a"), 2.0, true)
+		draw_circle(m + Vector2(0, 6), 8.0, Color("#d0587a"))
+	var f: Font = f_hand if f_hand else f_main
+	var sz := _fit(f, title, int(cap_h * 0.86), r.size.x - pad * 2.0 - 16.0, 11)
+	draw_string(f, Vector2(r.position.x + pad + 2.0, r.end.y - pad - 3.0), title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - pad * 2.0 - 16.0, sz, Color(Color("#3a2a44"), a))
+	if note == "favourite":
+		draw_string(f, Vector2(r.end.x - pad - 15.0, r.end.y - pad - 3.0), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, int(cap_h * 0.8), Color("#d0587a"))
+	elif note != "":
+		draw_circle(Vector2(r.end.x - pad - 7.0, r.end.y - cap_h * 0.5 - pad + 1.0), 4.0, Color("#d0587a"))
+	draw_circle(Vector2(0, r.position.y + 3.0), 4.5, Color("#d0587a"))   # the pin
+	draw_circle(Vector2(-1, r.position.y + 2.0), 1.6, Color(1, 1, 1, 0.7))
+	if _h > 0.02:
+		draw_rect(r.grow(2.0), Color(Color("#e8b45a"), 0.9 * _h), false, 2.5)
+	_focus_ring(hs, Color("#e8b45a"))
 
 
 func _focus_ring(hs: Vector2, colr: Color) -> void:

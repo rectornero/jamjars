@@ -10,6 +10,9 @@ extends RefCounted
 ## A painting goes in assets/scenes/<id>_<scene>.png (1920 x 1080, empty of people and words).
 ## Owner: the warm UI thread.
 
+## Q5 recommended A (13 Dec): the places to go are painted postcards (hub.gd _postcard_slots), not the room's
+## own board words. false brings the old tags back.
+const POSTCARDS := true
 const ORDER := ["life", "together", "rest"]          # left to right: you walk along them
 const START := "together"
 

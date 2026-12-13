@@ -329,17 +329,17 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 	var places: Array = []
 	for pid in D.PLACE_ORDER:
 		var pl: Dictionary = D.PLACES[pid]
-		places.append({"id": pid, "name": String(pl.name), "line": String(pl.get("line", "")), "fav": String(c.fav) == pid})
+		places.append({"id": pid, "name": String(pl.name), "line": String(pl.get("line", "")), "fav": String(c.fav) == pid, "bg": String(pl.get("bg", ""))})
 	var shore_names := {}
 	var night_lines := {}
 	for sid in Shore.IDS:          # their own seaside spot and hot spring (Nero 22:38)
 		var sp: Dictionary = Shore.place(id, sid)
 		if not sp.is_empty():
-			places.append({"id": sid, "name": String(sp.name), "line": String(sp.line), "fav": false})
+			places.append({"id": sid, "name": String(sp.name), "line": String(sp.line), "fav": false, "bg": String(sp.get("bg", ""))})
 			shore_names[sid] = String(sp.name)
 	for rid in Resort.open_places(save):   # the resort grows as the leave goes on (scripts/features/resort.gd)
 		var rp: Dictionary = Resort.place(rid)
-		places.append({"id": rid, "name": String(rp.name), "line": String(rp.line), "fav": Resort.loves(id, rid), "new": Resort.is_new(save, rid)})
+		places.append({"id": rid, "name": String(rp.name), "line": String(rp.line), "fav": Resort.loves(id, rid), "new": Resort.is_new(save, rid), "bg": String(rp.get("bg", ""))})
 	var inv: Dictionary = Plans.invite(save, id)   # together: her plan for tonight goes at the top
 	if not inv.is_empty():
 		places.push_front({"id": Plans.ID, "name": String(inv.name), "line": String(inv.line), "fav": false, "new": true})
