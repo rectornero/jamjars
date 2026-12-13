@@ -121,6 +121,31 @@ func _play(id: String, best: bool) -> int:
 			g._finish(g._score())
 	return got[0]
 
+## "blocked", "open" or "missing": the game-together option on her evening screen. The warm hub draws it as a
+## hub option of kind "mini" (scripts/warm/hub.gd); the list view as a Button (main.gd).
+func _mini_state(id: String, list_view: bool) -> String:
+	main.save["hub_list"] = list_view
+	if not (main.save.get("hub_scene") is Dictionary):
+		main.save["hub_scene"] = {}
+	main.save.hub_scene[id] = "life"   # the game together sits in her life place (WARM-UI.md, three places)
+	main._pick_place(id)
+	var out := "missing"
+	if list_view:
+		for b in main.root.find_children("*", "Button", true, false):
+			if b.is_queued_for_deletion():
+				continue
+			if b.disabled and String(b.text).begins_with("Already played"):
+				out = "blocked"
+			elif not b.disabled and String(b.text).begins_with("Do something together"):
+				out = "open"
+	elif main.warm.hub_page and is_instance_valid(main.warm.hub_page):
+		for o in main.warm.hub_page.options:
+			if o.kind == "mini":
+				out = "blocked" if o.blocked else "open"
+	main.save["hub_list"] = false
+	return out
+
+
 func _process(_d: float) -> bool:
 	frames += 1
 	if frames != 3:
@@ -144,21 +169,13 @@ func _process(_d: float) -> bool:
 				ok(s == 3, "%s best play scores 3" % id)
 			else:
 				ok(s == 0, "%s worst play scores 0" % id)
-			# once per route step: the place screen disables the button
-			main._pick_place(id)
-			var disabled := false
-			for b in main.root.find_children("*", "Button", true, false):
-				if b.disabled and String(b.text).begins_with("Already played"):
-					disabled = true
-			ok(disabled, "%s together-button disabled after playing this step" % id)
+			# once per route step: her room (the warm hub, what players see) and the list view both block the game together
+			ok(_mini_state(id, false) == "blocked", "%s together-button disabled after playing this step" % id)
+			ok(_mini_state(id, true) == "blocked", "%s list view: together-button disabled after playing this step" % id)
 			# after a date (step+1) it's available again
 			main.save.step[id] = st0 + 1
-			main._pick_place(id)
-			var enabled := false
-			for b in main.root.find_children("*", "Button", true, false):
-				if not b.disabled and String(b.text).begins_with("Do something together"):
-					enabled = true
-			ok(enabled, "%s together-button re-enabled after next date" % id)
+			ok(_mini_state(id, false) == "open", "%s together-button re-enabled after next date" % id)
+			ok(_mini_state(id, true) == "open", "%s list view: together-button re-enabled after next date" % id)
 			# but nothing stops calling _minigame twice on the same step directly (UI guard only)
 	# edge: a game at evening 14 (the last allowed) then the picker should send to the last night
 	_fresh()
