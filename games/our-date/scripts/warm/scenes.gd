@@ -113,6 +113,16 @@ const FIT := {
 	"clem_rest": {"lamp": Rect2(0, 220, 160, 285), "keep": Rect2(522, 108, 72, 115), "bed": Rect2(150, 290, 490, 170),
 		"night": Rect2(940, 15, 340, 560),
 		"diary": Rect2(160, 510, 195, 70), "item": Rect2(360, 440, 270, 110)},
+	# Charlotte (GPT Images, 13 Dec 22:33 UTC, licence OD-053; waiting for Nero's OK)
+	"charlotte_life": {"own0": Rect2(205, 55, 80, 90), "own1": Rect2(1075, 95, 170, 75), "desk": Rect2(0, 500, 1280, 220),
+		"help": Rect2(15, 485, 535, 180), "mini": Rect2(1075, 435, 170, 170), "night": Rect2(800, 70, 200, 205),
+		"item": Rect2(150, 120, 165, 75)},
+	"charlotte_together": {"door": Rect2(1040, 25, 240, 575), "board": Rect2(760, 25, 220, 375), "table": Rect2(0, 560, 355, 160),
+		"cups": Rect2(50, 505, 145, 95), "toy": Rect2(110, 568, 185, 55), "night": Rect2(1040, 25, 240, 515),
+		"item": Rect2(205, 592, 130, 38)},
+	"charlotte_rest": {"lamp": Rect2(0, 60, 190, 170), "keep": Rect2(160, 55, 200, 95), "bed": Rect2(70, 310, 590, 190),
+		"night": Rect2(1080, 70, 200, 510),
+		"diary": Rect2(60, 545, 195, 125), "item": Rect2(860, 150, 150, 120)},
 }
 const EXIT_LEFT := Rect2(6, 240, 70, 300)
 const EXIT_RIGHT := Rect2(1204, 240, 70, 300)
