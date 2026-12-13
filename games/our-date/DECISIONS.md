@@ -384,7 +384,8 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 10 Dec | In the girls' version the guys stay as friends at breakfast and on the ship. | *provisional* (open) |
 | 13 Dec 16:59 | Breakfast: no face bubbles and no heart bubble; VN figures over the table; keep the two-page layout. 17:08: "Much better!" (24d7033) | **Nero** |
 | 13 Dec 17:02 | Nano Banana (Gemini) is for marketing art in a deliberately different style and for retouching finished GPT paintings. GPT Images paints all new in-game art. | **Nero** |
-| 13 Dec 17:15 | Q5 places: A postcards on her board / B swipe cards / C a handwritten note. A built as a preview (ade3a45, `Scenes.POSTCARDS`). | waiting |
+| 13 Dec 17:15 | Q5 places: A postcards on her board / B swipe cards / C a handwritten note. A built as a preview (ade3a45, `Scenes.POSTCARDS`). | asked |
+| 13 Dec 17:58 | **Q5: A, postcards on her board** (re-asked in the new project with side-by-side screenshots of all three). B and C stay in code as non-default previews (`Hub.q5_mode`, `tests/q5_shots.gd`). Follow-up fix (Claude): with 7+ places the board gets a third column and steps right of her figure, and long names go on two lines instead of shrinking. | **Nero** |
 | 13 Dec 17:30 | Breakfast terrace repainted in GPT Images (3c2197c), in line with the 17:02 call. Waits for Nero's OK. | *provisional* |
 | 13 Dec 17:42 | Our Place moves to its own project; the codex is the handoff. | **Nero** |
 | 13 Dec 17:49 | Starchasers' Teen rating and its "Aria and Delia get no romance scenes" rule apply only to Starchasers: "Our Place is a separate game exactly for this reason." Aria and Delia stay full dates here. | **Nero** |

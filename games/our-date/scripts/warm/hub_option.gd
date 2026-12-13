@@ -188,6 +188,19 @@ func _postcard(hs: Vector2) -> void:
 	draw_rect(r, Color(Color("#fbf6ec"), a))
 	var pad := 5.0
 	var cap_h := clampf(r.size.y * 0.26, 18.0, 26.0)
+	var f: Font = f_hand if f_hand else f_main
+	var cap_w := r.size.x - pad * 2.0 - 16.0
+	var cap_lines: Array = [title]
+	var sz := _fit(f, title, int(cap_h * 0.86), cap_w, 11)
+	if sz < 17 and title.contains(" "):   # a long name goes on two lines instead of shrinking past reading
+		var mid := title.length() / 2
+		var cut := title.rfind(" ", mid)
+		var cut2 := title.find(" ", mid)
+		if cut < 0 or (cut2 >= 0 and cut2 - mid < mid - cut):
+			cut = cut2
+		cap_lines = [title.substr(0, cut), title.substr(cut + 1)]
+		sz = mini(_fit(f, cap_lines[0], int(cap_h * 0.86), cap_w, 11), _fit(f, cap_lines[1], int(cap_h * 0.86), cap_w, 11))
+		cap_h = minf(f.get_height(sz) * 2.0 + 2.0, r.size.y * 0.5)
 	var img := Rect2(r.position + Vector2(pad, pad), Vector2(r.size.x - pad * 2.0, r.size.y - pad * 2.0 - cap_h))
 	if thumb:
 		var ts := thumb.get_size()
@@ -204,11 +217,12 @@ func _postcard(hs: Vector2) -> void:
 		draw_line(img.position, m + Vector2(0, 4), Color("#c98a7a"), 2.0, true)
 		draw_line(Vector2(img.end.x, img.position.y), m + Vector2(0, 4), Color("#c98a7a"), 2.0, true)
 		draw_circle(m + Vector2(0, 6), 8.0, Color("#d0587a"))
-	var f: Font = f_hand if f_hand else f_main
-	var sz := _fit(f, title, int(cap_h * 0.86), r.size.x - pad * 2.0 - 16.0, 11)
-	draw_string(f, Vector2(r.position.x + pad + 2.0, r.end.y - pad - 3.0), title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - pad * 2.0 - 16.0, sz, Color(Color("#3a2a44"), a))
+	var lh := f.get_height(sz)
+	for li in cap_lines.size():
+		var yb := r.end.y - pad - 3.0 - (cap_lines.size() - 1 - li) * lh
+		draw_string(f, Vector2(r.position.x + pad + 2.0, yb), String(cap_lines[li]), HORIZONTAL_ALIGNMENT_LEFT, cap_w, sz, Color(Color("#3a2a44"), a))
 	if note == "favourite":
-		draw_string(f, Vector2(r.end.x - pad - 15.0, r.end.y - pad - 3.0), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, int(cap_h * 0.8), Color("#d0587a"))
+		draw_string(f, Vector2(r.end.x - pad - 15.0, r.end.y - pad - 3.0), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, int(minf(cap_h, 26.0) * 0.8), Color("#d0587a"))
 	elif note != "":
 		draw_circle(Vector2(r.end.x - pad - 7.0, r.end.y - cap_h * 0.5 - pad + 1.0), 4.0, Color("#d0587a"))
 	draw_circle(Vector2(0, r.position.y + 3.0), 4.5, Color("#d0587a"))   # the pin

@@ -385,16 +385,19 @@ func _postcard_slots(slots: Array) -> Array:
 	for sl in slots:
 		u = u.merge(sl.rect if sl is Dictionary else sl)
 	var n := slots.size()
-	var cols := 2 if n > 3 else 1
+	var cols := 3 if n > 6 else (2 if n > 3 else 1)   # 7+ places: a third column keeps the cards big enough to read
 	var rows := int(ceil(n / float(cols)))
 	var gap := 12.0
-	var cw := 150.0
+	var cw := 150.0 if cols < 3 else 136.0
 	var top := clampf(u.position.y - 10.0, SCREEN.position.y + 60.0, 400.0)
 	var bottom := minf(maxf(u.end.y + 20.0, top + 300.0), SCREEN.end.y - 70.0)
 	var ch := clampf((bottom - top - gap * (rows - 1)) / rows, 64.0, 112.0)
 	cw = minf(cw, ch * 1.55)
 	var w := cols * cw + (cols - 1) * gap
-	var left := clampf(u.get_center().x - w * 0.5, SCREEN.position.x + 80.0, SCREEN.end.x - 80.0 - w)
+	var left := u.get_center().x - w * 0.5
+	if figure and cols > 2:   # the wider board steps right rather than cover her
+		left = maxf(left, (figure.body() as Rect2).end.x + 12.0)
+	left = clampf(left, SCREEN.position.x + 80.0, SCREEN.end.x - 80.0 - w)
 	for i in n:
 		var col := i % cols
 		var row := i / cols
