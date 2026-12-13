@@ -1074,6 +1074,971 @@ const TALKS := {
 			]
 		}
 	},
+	"charlotte": {
+		"strangers": {
+			"greet": [
+				{
+					"id": "charlotte-strangers-greet-1",
+					"title": "Not waiting",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Oh. You. I wasn't waiting. I was guarding the door. Witches guard doors. It's in the charter."
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-greet-2",
+					"title": "Warm stones",
+					"steps": [
+						[
+							"n",
+							"She is sitting on the furnace room step, a row of pebbles beside her, each one faintly glowing."
+						],
+						[
+							"s",
+							"neutral",
+							"Hand warmers. For the springs staff. They didn't ask. Take one, they're free, it's not a gift, it's surplus."
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-greet-3",
+					"title": "Scorch report",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Good news: nothing caught fire today. Bad news: it's only seven."
+						],
+						[
+							"n",
+							"She looks very pleased with this joke and tries not to show it."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "charlotte-strangers-talk-1",
+					"title": "The contest",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Race you. To the end of the boardwalk. Loser carries the barley cups."
+						],
+						[
+							"y",
+							"You'll set the planks alight."
+						],
+						[
+							"s",
+							"flustered",
+							"I will not! Probably not. Fine, walking race. Brisk walking. Still a race."
+						],
+						[
+							"c",
+							[
+								[
+									"Race her, and lose on purpose",
+									1,
+									[
+										[
+											"n",
+											"She wins by a stride and turns around glowing, then sees your face."
+										],
+										[
+											"s",
+											"neutral",
+											"You let me win. ...I'm keeping it anyway. A win is a win. I'll carry the cups. Half of them."
+										]
+									]
+								],
+								[
+									"Race her for real",
+									2,
+									[
+										[
+											"n",
+											"You win by a nose. She stares at the finish plank like it insulted her family."
+										],
+										[
+											"s",
+											"bright",
+											"Again. Tomorrow. I'm writing it down. Nobody beats the Ember twice."
+										]
+									]
+								],
+								[
+									"Tell her you'd rather walk with her",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"That's not a race. That's just... walking. Together. ...Fine. Slowly, then. Don't get used to it."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-talk-2",
+					"title": "Small flames",
+					"steps": [
+						[
+							"n",
+							"A candle stub on the crate. She glares at it the way other people glare at exams."
+						],
+						[
+							"s",
+							"neutral",
+							"Big flames are easy. You just mean it. Small ones you have to mean a little. I don't know how to mean things a little."
+						],
+						[
+							"c",
+							[
+								[
+									"Tell her small flames are the hard ones",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"They are! Nobody says that. Everybody claps for the big ones. ...Say it again, I wasn't ready."
+										]
+									]
+								],
+								[
+									"Ask her to show you a big one",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Ha. Not indoors. Not near the sauna. Not near you. ...Some other night. When I'm showing off on purpose."
+										]
+									]
+								],
+								[
+									"Light the candle with a match yourself",
+									1,
+									[
+										[
+											"n",
+											"The match takes. She watches the little flame with real envy."
+										],
+										[
+											"s",
+											"neutral",
+											"Show-off. ...Leave it lit. I'll practise next to it. Like a tutor."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-talk-3",
+					"title": "Rival",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Mara says I'm loud. Mara. Says I'm loud. Mara, who names hammers."
+						],
+						[
+							"y",
+							"Are you loud?"
+						],
+						[
+							"s",
+							"flustered",
+							"I'm projecting. Witches project. It's a technique."
+						],
+						[
+							"c",
+							[
+								[
+									"Agree with Mara",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Traitor. I'll remember this. ...You're laughing. You're on my side really. I can tell."
+										]
+									]
+								],
+								[
+									"Say you like the volume",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"You... like it? Nobody likes it. They put up with it. ...I'll be a bit quieter anyway. For the ones who don't."
+										]
+									]
+								],
+								[
+									"Say you've seen her be quiet",
+									1,
+									[
+										[
+											"s",
+											"neutral",
+											"When? ...At breakfast. Before the others came down. You saw that? Don't tell anyone. It'll ruin me."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-talk-4",
+					"title": "The giant match",
+					"steps": [
+						[
+							"n",
+							"Her giant match leans against the wall, taller than she is, its head scorched black."
+						],
+						[
+							"s",
+							"bright",
+							"Don't touch it. It's not dangerous. It's personal."
+						],
+						[
+							"c",
+							[
+								[
+									"Ask where it came from",
+									1,
+									[
+										[
+											"s",
+											"neutral",
+											"First real spell. I lit the whole practice yard and my teacher handed me this and said 'carry your mistake until it's light'. It still isn't light."
+										]
+									]
+								],
+								[
+									"Ask if you can hold it anyway",
+									0,
+									[
+										[
+											"s",
+											"flustered",
+											"No! ...Yes. One second. Both hands. ...Okay, give it back. That was a lot."
+										]
+									]
+								],
+								[
+									"Say it suits her",
+									2,
+									[
+										[
+											"s",
+											"bright",
+											"It does, doesn't it. Big, a bit burnt, stands up on its own. ...That was a compliment to me. I noticed."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "charlotte-strangers-goodnight-1",
+					"title": "Surplus",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Here. A warm stone. For your pocket. It's surplus, I said. Go to bed before it gets weird."
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-goodnight-2",
+					"title": "Doors",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"I'll guard the door till you're down the corridor. Charter rules."
+						],
+						[
+							"n",
+							"She is still standing in the doorway when you turn the corner."
+						]
+					]
+				},
+				{
+					"id": "charlotte-strangers-goodnight-3",
+					"title": "Tomorrow, a rematch",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Tomorrow. Rematch. Something. I'll think of a contest."
+						],
+						[
+							"s",
+							"flustered",
+							"...Or we could just sit. That's not a contest. That's fine too. Night."
+						]
+					]
+				}
+			]
+		},
+		"dating": {
+			"greet": [
+				{
+					"id": "charlotte-dating-greet-1",
+					"title": "A candle-sized one",
+					"steps": [
+						[
+							"n",
+							"When you come in she is holding a flame the size of a fingernail between two fingers, tongue between her teeth."
+						],
+						[
+							"s",
+							"flustered",
+							"Don't move. It's for you. It's very small. That's the point."
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-greet-2",
+					"title": "Practising",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I practised saying hello in a normal voice. Hello."
+						],
+						[
+							"s",
+							"flustered",
+							"...That was the normal voice. Was it normal? Don't answer."
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-greet-3",
+					"title": "Cups warmed",
+					"steps": [
+						[
+							"n",
+							"Two barley cups on the crate, both steaming. She warmed them with her hands."
+						],
+						[
+							"s",
+							"bright",
+							"Perfect temperature. Not one degree over. I checked with my wrist like a nurse."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "charlotte-dating-talk-1",
+					"title": "Replaying it",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Can I tell you something embarrassing? I lie awake and replay the evening. Every line. I fix the bad ones."
+						],
+						[
+							"y",
+							"Which ones are bad?"
+						],
+						[
+							"s",
+							"flustered",
+							"The ones where I said 'hmph'. There were four. Four hmphs."
+						],
+						[
+							"c",
+							[
+								[
+									"Tell her you replay it too",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"You do? ...Which parts? No. Don't. I'll lie awake replaying you replaying it. That's two layers."
+										]
+									]
+								],
+								[
+									"Count her hmphs out loud",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"That's five now! You made me do a fifth! This is sabotage."
+										]
+									]
+								],
+								[
+									"Say the hmphs are the good parts",
+									1,
+									[
+										[
+											"s",
+											"neutral",
+											"...Really? They're my armour. You like the armour. Huh. I'll keep them, then. Rationed."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-talk-2",
+					"title": "In public",
+					"steps": [
+						[
+							"n",
+							"Two of the crew walk past. She drops your hand, then grabs it back, glaring at the air."
+						],
+						[
+							"s",
+							"flustered",
+							"I'm not hiding. I'm adjusting. It's different."
+						],
+						[
+							"c",
+							[
+								[
+									"Squeeze her hand and say nothing",
+									2,
+									[
+										[
+											"n",
+											"She squeezes back, harder than she needs to. Her ears are pink all the way to the tips."
+										]
+									]
+								],
+								[
+									"Tease her about the adjusting",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"You're enjoying this. I can feel you enjoying it. ...Fine. I'm enjoying it too. Quietly. Loudly. Whatever."
+										]
+									]
+								],
+								[
+									"Ask if she'd rather keep it private",
+									1,
+									[
+										[
+											"s",
+											"bright",
+											"No. Ha. No. I'd rather the whole ship knew and stopped asking. I just panic for one second first. It's a reflex."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-talk-3",
+					"title": "Gentle things",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"The springs staff asked me to warm the water at the first-aid hut. I didn't boil it. Not once."
+						],
+						[
+							"y",
+							"That's good."
+						],
+						[
+							"c",
+							[
+								[
+									"Tell her she's good at gentle things",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"Stop. ...No, say it again, I'll write it in the jar. No, the jar is for mistakes. I'll need a second jar."
+										]
+									]
+								],
+								[
+									"Ask how she did it",
+									1,
+									[
+										[
+											"s",
+											"neutral",
+											"I thought about you holding the lantern at the market. Then I breathed like that. It's a trick. It's your trick. I stole it."
+										]
+									]
+								],
+								[
+									"Say you knew she could",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"Sure you did. Everyone always knew. ...No, you actually did. You said so on the pier. I remember."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-talk-4",
+					"title": "The academy letter",
+					"steps": [
+						[
+							"n",
+							"The silver-sealed letter is on her knee, opened at last."
+						],
+						[
+							"s",
+							"neutral",
+							"They want me to teach. Small flames. To children. Me. The toaster witch."
+						],
+						[
+							"c",
+							[
+								[
+									"Say she'd be the best teacher there",
+									1,
+									[
+										[
+											"s",
+											"flustered",
+											"Because I'm bad at it first? ...That's actually a good reason. That's a really good reason. I hate that."
+										]
+									]
+								],
+								[
+									"Ask what she wants",
+									2,
+									[
+										[
+											"s",
+											"neutral",
+											"...Nobody asks that. They ask what I'll do. What I want is a summer term and then the ship. And you on the ship. Is that a lot?"
+										]
+									]
+								],
+								[
+									"Joke about the toaster",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"The toaster started it. It's in the report. ...Thank you. I needed someone to make it smaller."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "charlotte-dating-goodnight-1",
+					"title": "Hands",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Give me your hands. They're cold. Hold still."
+						],
+						[
+							"n",
+							"She warms them between hers, carefully, like something that might burn."
+						],
+						[
+							"s",
+							"flustered",
+							"There. Done. Go."
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-goodnight-2",
+					"title": "No hmph",
+					"steps": [
+						[
+							"s",
+							"bright",
+							"Goodnight. ...See? No hmph. I'm growing as a person."
+						]
+					]
+				},
+				{
+					"id": "charlotte-dating-goodnight-3",
+					"title": "The fifth line",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I'm going to replay tonight. I won't fix anything."
+						],
+						[
+							"s",
+							"flustered",
+							"...Maybe one thing. The bit where I didn't kiss you. I'll fix that tomorrow."
+						]
+					]
+				}
+			]
+		},
+		"lovers": {
+			"greet": [
+				{
+					"id": "charlotte-lovers-greet-1",
+					"title": "Magic overflow",
+					"steps": [
+						[
+							"n",
+							"The furnace room is warmer than the furnace can explain. She is reading, feet up, pretending not to notice you."
+						],
+						[
+							"s",
+							"bright",
+							"Magic overflow. Happens. Sit here, it's worst here."
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-greet-2",
+					"title": "The second jar",
+					"steps": [
+						[
+							"n",
+							"A second jam jar sits beside the first. Its label says: NICE THINGS, ON PURPOSE."
+						],
+						[
+							"s",
+							"neutral",
+							"It's got three in it. All yours. Don't count them, I'll get shy."
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-greet-3",
+					"title": "Caught",
+					"steps": [
+						[
+							"n",
+							"You catch her smoothing the corner of your coat where you left it on the chair."
+						],
+						[
+							"s",
+							"flustered",
+							"It was creased. I'm not tender. I'm tidy."
+						]
+					]
+				}
+			],
+			"talk": [
+				{
+					"id": "charlotte-lovers-talk-1",
+					"title": "Spell room rules",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"New rule for the spell room. No being nice to me in front of the spellbooks."
+						],
+						[
+							"y",
+							"Why not?"
+						],
+						[
+							"s",
+							"flustered",
+							"They've known me since I was twelve! They'll talk!"
+						],
+						[
+							"c",
+							[
+								[
+									"Whisper it instead",
+									2,
+									[
+										[
+											"n",
+											"You lean in and say it quietly. She covers her face with both hands and laughs into them."
+										],
+										[
+											"s",
+											"flustered",
+											"That's worse! That's so much worse. Do it again."
+										]
+									]
+								],
+								[
+									"Say it louder, to the books",
+									0,
+									[
+										[
+											"s",
+											"bright",
+											"No! Traitor! ...They'll never respect me now. Worth it. Don't tell them I said worth it."
+										]
+									]
+								],
+								[
+									"Agree to the rule",
+									1,
+									[
+										[
+											"s",
+											"neutral",
+											"...Really? You'd follow it? Then I'll break it myself. Hi. I love having you in here. There. Rule's dead."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-talk-2",
+					"title": "Warm on purpose",
+					"steps": [
+						[
+							"n",
+							"Your side of the bench is warm. It is always warm, lately, the moment you sit."
+						],
+						[
+							"s",
+							"bright",
+							"Coincidence. Ambient heat. The ship's very cosy."
+						],
+						[
+							"c",
+							[
+								[
+									"Tell her you know it's her",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"...Fine. It's me. I like it when you're warm. It's the one spell I never get wrong."
+										]
+									]
+								],
+								[
+									"Play along with the ship",
+									1,
+									[
+										[
+											"s",
+											"bright",
+											"Exactly. Good ship. Clever ship. ...You're smiling at me, not the ship."
+										]
+									]
+								],
+								[
+									"Ask if it tires her out",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"A bit. It's worth a bit. ...Thank you for asking. People forget it costs something."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-talk-3",
+					"title": "The summer term",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"I wrote the dates down. Summer term, then home. I put the ship as my address. In ink. Before I could singe it."
+						],
+						[
+							"y",
+							"Good. That is your address."
+						],
+						[
+							"c",
+							[
+								[
+									"Promise to write to her every week",
+									1,
+									[
+										[
+											"s",
+											"bright",
+											"Every week? I'll answer in singed paper. You'll need a fireproof drawer."
+										]
+									]
+								],
+								[
+									"Say you'll come and visit the academy",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"You'd come? To the academy? Where everyone knows the toaster story? ...Yes. Come. I'll introduce you as my reason."
+										]
+									]
+								],
+								[
+									"Ask if she's scared",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"Terrified. Of children. They're so honest. ...But I'll have the jar. And your letters. I'll be fine. Mostly."
+										]
+									]
+								]
+							]
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-talk-4",
+					"title": "Two notches",
+					"steps": [
+						[
+							"n",
+							"She holds out the giant match. There are more notches now, small and neat."
+						],
+						[
+							"s",
+							"neutral",
+							"Count them. Go on."
+						],
+						[
+							"c",
+							[
+								[
+									"Count them out loud",
+									1,
+									[
+										[
+											"s",
+											"bright",
+											"Seven! Seven times it went right. I thought it'd be one. One, maybe, in a good year."
+										]
+									]
+								],
+								[
+									"Ask which one was yours",
+									2,
+									[
+										[
+											"s",
+											"flustered",
+											"All of them. That's not how notches work. I don't care. All of them."
+										]
+									]
+								],
+								[
+									"Say the match looks lighter",
+									0,
+									[
+										[
+											"s",
+											"neutral",
+											"...It does, doesn't it. Carry your mistake until it's light. I think I'm nearly there."
+										]
+									]
+								]
+							]
+						]
+					]
+				}
+			],
+			"goodnight": [
+				{
+					"id": "charlotte-lovers-goodnight-1",
+					"title": "Still warm",
+					"steps": [
+						[
+							"s",
+							"neutral",
+							"Your side of the bed will be warm when you get there. Don't ask how."
+						],
+						[
+							"s",
+							"bright",
+							"Magic overflow. Night."
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-goodnight-2",
+					"title": "One small flame",
+					"steps": [
+						[
+							"n",
+							"At the door she holds up a flame the size of a seed and lets it go out on its own, slowly, without looking."
+						],
+						[
+							"s",
+							"neutral",
+							"See? I didn't have to watch it. Goodnight."
+						]
+					]
+				},
+				{
+					"id": "charlotte-lovers-goodnight-3",
+					"title": "The jar",
+					"steps": [
+						[
+							"s",
+							"flustered",
+							"I put tonight in the nice-things jar. Don't ask which bit."
+						],
+						[
+							"s",
+							"bright",
+							"...All of it. It's a big jar."
+						]
+					]
+				}
+			]
+		}
+	},
 	"mara": {
 		"strangers": {
 			"greet": [
