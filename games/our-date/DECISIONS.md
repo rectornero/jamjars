@@ -389,3 +389,14 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 13 Dec 17:30 | Breakfast terrace repainted in GPT Images (3c2197c), in line with the 17:02 call. Waits for Nero's OK. | *provisional* |
 | 13 Dec 17:42 | Our Place moves to its own project; the codex is the handoff. | **Nero** |
 | 13 Dec 17:49 | Starchasers' Teen rating and its "Aria and Delia get no romance scenes" rule apply only to Starchasers: "Our Place is a separate game exactly for this reason." Aria and Delia stay full dates here. | **Nero** |
+| 13 Dec 18:06 | **Q4: A, a short card at check-in, the rest asked on dates.** A new game opens one "Checking in" page of six questions (pronouns, nickname, favourite food, place missed, first thing at the resort, favourite sound: the ones most lines use). The full seven-page card stays in the Ship's Log. | **Nero** |
+
+### Q4 build (13 Dec, Claude's calls inside Nero's pick)
+
+| Call | Choice |
+|---|---|
+| Who asks what | `scripts/features/card_asks_data.gd`: each of the five asks 13 to 16 card questions in her own words; every card question except the six and the private `wish_words` is asked by at least two of them (`tests/card_asks_test.gd`). The answers offered are the card's own, so a pick goes straight onto the card and the existing personal lines read it. |
+| How often | Same rules as `asks.gd`: no hearts, no wrong answer, from her second date, at most one question an evening; a card question at most every 2 evenings per person. Her own "about you" questions and the card's take turns (whichever was asked longer ago goes first). An unanswered question comes round again. |
+| Her question stays | When the choices are answers to a question about you (asks or card), her question stays on the letter instead of "What do you do?". |
+| Not yet | The "she remembered" pink-pen mark when an answer comes back. |
+| Known, not from this work | `tests/qa/minigames_qa.gd` already fails 32 checks at the handoff tip 3c2197c (together-button state after playing). |

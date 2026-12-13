@@ -40,6 +40,7 @@ const Profile := preload("res://scripts/features/profile.gd")        # your gues
 const Pocket := preload("res://scripts/features/pocket.gd")          # messages between evenings: the crew's Pier Post and private notes
 const Calls := preload("res://scripts/features/calls.gd")            # late calls: a date rings your bunk some nights
 const Notes := preload("res://scripts/features/notes.gd")            # notes under your door, some mornings
+const CardAsks := preload("res://scripts/features/card_asks.gd")      # Q4: they ask the rest of your guest card on dates
 const Asks := preload("res://scripts/features/asks.gd")              # they ask about you; weeks later they remember
 const Glimpses := preload("res://scripts/features/glimpses.gd")      # someone doing their own thing, seen from the date picker
 const Voices := preload("res://scripts/features/voices.gd")          # keyboard voices + typewriter (stages thread)
@@ -1281,7 +1282,17 @@ func _start_date(id: String, place: String) -> void:
 	_queue.append_array(Mysteries.extra_steps(save, id, "date", N.nights(save, id)))
 	_queue.append_array(_personal_line(id, "date:%d" % step(id), _kind in ["route", "epilogue"], _kind != "friends"))
 	if _kind in ["quiet", "epilogue"] or (_kind == "route" and not _scene.get("finale", false)):
-		_queue.append_array(Asks.steps(save, id, int(save.evenings)))   # now and then they ask about you (no hearts, no wrong answer)
+		# now and then they ask about you (no hearts, no wrong answer): their own questions and the rest of your guest
+		# card (Q4) take turns, so neither waits for the other to run out
+		var ev := int(save.evenings)
+		var ask: Array = []
+		if CardAsks.goes_first(save, id, ev):
+			ask = CardAsks.steps(save, id, ev)
+		if ask.is_empty():
+			ask = Asks.steps(save, id, ev)
+		if ask.is_empty() and Asks.question(save, id, ev).is_empty():
+			ask = CardAsks.steps(save, id, ev)
+		_queue.append_array(ask)
 	_queue.append_array(_scene.steps)
 	if _kind in ["quiet", "epilogue"] or (_kind == "route" and not _scene.get("finale", false)):   # not after a finale's big question
 		_queue.append_array(Stages.steps(save, id, "goodnight"))
@@ -1619,6 +1630,10 @@ func _show_choices(opts: Array) -> void:
 	_waiting_choice = true
 	_name_lbl.text = _pname()
 	_text_lbl.text = "[i]What do you do?[/i]"
+	var meta = (opts[0] as Array)[3] if not opts.is_empty() and (opts[0] as Array).size() > 3 else null
+	if meta is Dictionary and (meta.has("ask") or meta.has("card")) and not _date_log.is_empty():
+		_name_lbl.text = String(_date_log[-1][0])   # a question about you: her question stays on the letter
+		_text_lbl.text = String(_date_log[-1][1])
 	var order := opts.duplicate()
 	order.shuffle()  # the warmest answer isn't always first
 	warm.show_choices(order, _choose)  # paper cards: tap, hold or drag closer
@@ -1632,6 +1647,8 @@ func _choose(o: Array) -> void:
 		Callbacks.record(save, _date_id, Callbacks.scene_key(_kind, step(_date_id), N.nights(save, _date_id)), o[0])
 	if not _replay and o.size() > 3 and o[3] is Dictionary and o[3].has("ask"):
 		Asks.answer(save, _date_id, str(o[3].ask), str(o[3].opt))   # they'll bring it up again weeks later
+	if not _replay and o.size() > 3 and o[3] is Dictionary and o[3].has("card"):
+		CardAsks.answer(save, _date_id, str(o[3].card), str(o[3].opt))   # it goes on your guest card
 	_add_hearts(int(o[1]))
 	if int(o[1]) > 0 and not _replay:
 		var tn: String = D.EXTRA[_date_id].TONES.get(o[0], "")
