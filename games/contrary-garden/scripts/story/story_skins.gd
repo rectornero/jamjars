@@ -3,22 +3,22 @@ extends RefCounted
 ## plant, each themed on the rival who teaches it. Same item shape as the featured outfits (scripts/featured.gd:
 ## "skin", "species", "art", "model", "shout"), so the Wardrobe can wear them. They are never on a banner and can't
 ## be pulled: the story grants them with gacha.grant_earned(). Art: assets/story/skins/<id>_full.jpg (1024x1536,
-## painterly) and <id>_model_192.png (plot model); until the art desk paints them the Wardrobe's code look is used.
+## painterly, art desk 13 Dec) and <id>_model_192.png (plot model, feet at y 186).
 
 const ITEMS := [
 	{"id": "story_thistle_beard", "name": "Beard Burr (Thistle outfit)", "rarity": "legend", "skin": true, "species": "thistle",
 		"shout": "I CAME FROM THE BEARD. I RETURN TO THE BEARD.", "from": "e4",
 		"blurb": "Grimgor's beard, braided round the stem, full of seeds nobody asked for. Looks only. Thistle only."},
 	{"id": "story_daisy_halo", "name": "Notched Halo (Daisy outfit)", "rarity": "legend", "skin": true, "species": "daisy",
-		"shout": "BLESSED ARE THE CULLED.", "from": "n4",
-		"blurb": "A battle-nun's wimple and a halo of forty tiny shears. Looks only. Daisy only."},
+		"shout": "FORTY SHEARS. ONE MERCY.", "from": "n4",
+		"blurb": "A sword-sister's headscarf and a floating ring of forty tiny shears. Looks only. Daisy only."},
 	{"id": "story_fern_kettle", "name": "Kettle Born (Fern outfit)", "rarity": "legend", "skin": true, "species": "fern",
 		"shout": "...", "from": "k4",
 		"blurb": "A copper kettle for a helmet, forty years of steam curling off the fronds. Looks only. Fern only."},
 	{"id": "story_moss_shawl", "name": "Lantern Shawl (Moss outfit)", "rarity": "legend", "skin": true, "species": "moss",
 		"shout": "EVERYTHING RETURNS TO SERVICE, DEAR.", "from": "d4",
 		"blurb": "Mother Mildew's mushroom shawl and a lantern of caught wishes. Looks only. Moss only."},
-	{"id": "story_rose_inquiry", "name": "Inquisitor (Rose outfit)", "rarity": "legend", "skin": true, "species": "rose",
+	{"id": "story_rose_inquiry", "name": "Inquiry Robe (Rose outfit)", "rarity": "legend", "skin": true, "species": "rose",
 		"shout": "ACCUSE ME. I DARE YOU.", "from": "finale",
 		"blurb": "A hooded red robe of the Gardening Inquiry, hood thrown back, horns green and proud. Looks only. Rose only."},
 	{"id": "story_nightshade_vigil", "name": "Cold Vigil (Nightshade outfit)", "rarity": "legend", "skin": true, "species": "nightshade",
