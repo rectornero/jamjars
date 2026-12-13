@@ -32,10 +32,10 @@ var reduce_motion := false
 const HILL_H := 2800.0
 const PATH := [Vector2(375, 2800), Vector2(375, 2783), Vector2(300, 2667), Vector2(283, 2600), Vector2(358, 2500), Vector2(417, 2400),
 	Vector2(375, 2300), Vector2(317, 2217), Vector2(300, 2133), Vector2(283, 2000), Vector2(333, 1900), Vector2(267, 1800),
-	Vector2(400, 1700), Vector2(483, 1567), Vector2(467, 1450), Vector2(283, 1333), Vector2(367, 1233), Vector2(417, 1133),
-	Vector2(333, 1033), Vector2(383, 933), Vector2(250, 900), Vector2(433, 783), Vector2(400, 700), Vector2(283, 633),
-	Vector2(383, 550), Vector2(350, 417), Vector2(367, 358)]
-const NODE_Y := [2745, 2640, 2525, 2410, 2290, 2190, 2060, 1920, 1815, 1745, 1630, 1530, 1440, 1335, 1235, 1130, 1030, 640, 370]
+	Vector2(400, 1700), Vector2(483, 1567), Vector2(467, 1450), Vector2(300, 1333), Vector2(417, 1200), Vector2(300, 1100),
+	Vector2(150, 1033), Vector2(167, 950), Vector2(250, 833), Vector2(383, 733), Vector2(317, 650), Vector2(383, 600),
+	Vector2(367, 525), Vector2(360, 470)]
+const NODE_Y := [2745, 2640, 2525, 2410, 2290, 2190, 2060, 1920, 1815, 1745, 1630, 1530, 1440, 1335, 1230, 1110, 990, 720, 480]
 
 func setup(progress, f: Dictionary) -> void:
 	P = progress
