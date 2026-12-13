@@ -2327,17 +2327,22 @@ func _draw_drag() -> void:
 	var rot := (sin(tt * 13.0) * 0.28 + sin(tt * 31.0) * 0.08) * (0.0 if m.reduce_motion else 1.0)
 	var sq := 0.12 * sin(tt * 18.0)
 	var piv := fb + jit
-	# roots kicking under it
-	var rc: Color = _sap(c)[0].darkened(0.3)
-	for i in 4:
-		var rx := (i - 1.5) * CELL * 0.09
-		var kick := sin(tt * 20.0 + i * 1.7) * CELL * 0.08
-		draw_line(piv + Vector2(rx, -2), piv + Vector2(rx + kick, CELL * 0.16), rc, 3.0)
+	# 13 Dec (art desk lift set): plain plants swap to their painted lift pose (roots, clods, outrage);
+	# hybrids, fusions and skinned plants hang the painted root ball under their own model
+	var lt := _lift_tex(c)
 	var keep = m.cv
 	m.cv = self
 	m.rage = 1.0
 	draw_set_transform_matrix(Transform2D(rot, Vector2(1.0 + sq, 1.0 - sq), 0.0, piv) * Transform2D(0.0, -fb))
+	if lt == null:
+		var ro := _qtex("lift/roots_overlay_hi.png")
+		if ro != null:
+			var rw := CELL * 0.62
+			var rh := rw * ro.get_size().y / ro.get_size().x
+			draw_texture_rect(ro, Rect2(fb + Vector2(-rw / 2.0, -rh * 0.12), Vector2(rw, rh)), false)
+	m.lift_tex = lt
 	m._draw_plant(fb, c, CELL / 82.0 * 1.1, 0.0)
+	m.lift_tex = null
 	draw_set_transform_matrix(Transform2D())
 	m.rage = 0.0
 	m.cv = keep
@@ -2345,6 +2350,11 @@ func _draw_drag() -> void:
 		_emit(piv + Vector2(randf_range(-1, 1) * CELL * 0.2, -CELL * 0.4), 1, "chunk", _sap(c), 160, 120, 0.8, 0.8)
 	if not m.reduce_motion and randf() < 0.3:
 		_emit(piv + Vector2(0, -CELL * 0.5), 1, "drop", [Color("#d6ecff")], 120, 160, 0.6, 0.5)
+
+func _lift_tex(c: Dictionary) -> CanvasTexture:
+	if c.has("fusion") or str(c.get("graft", "")) != "" or QR.lvl(c) < 1 or QR.lvl(c) >= 3 or m.skin_for(c) != "" or QR.is_flower(c):   # seedlings keep their small body + the root ball
+		return null
+	return m._paint("res://assets/quiet/lift/%s_lift.png" % str(c.species))
 
 func _drop(p: Vector2) -> void:
 	var from := drag_from

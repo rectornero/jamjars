@@ -3396,6 +3396,8 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 		var rt := _paint_recoloured("res://assets/models/" + file, WardT.palette(sk))
 		if rt != null:
 			tex = rt
+	if lift_tex != null:
+		tex = lift_tex   # 13 Dec: the painted "yanked out" pose while it's carried (quiet plot drag)
 	var k := 0.58 * sc
 	var sx := 1.0
 	var sy := 1.0
@@ -3467,6 +3469,7 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 		WardT.draw_front(cv, sk, X, used, t_total, reduce_motion, key)
 	return true
 
+var lift_tex: CanvasTexture   # set by the Quiet Plot only while a plain plant is dragged
 ## v0.9: the skin this plant wears ("" for none): yours only, owned, fitting, never on silhouettes.
 func skin_for(c: Dictionary) -> String:
 	if sil or skin_off or gacha == null or c.is_empty():
