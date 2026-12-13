@@ -319,7 +319,7 @@ static func lines(save: Dictionary, id: String, context: String) -> Array:
 	_mark_used(save, who, e.key)
 	if context.begins_with("breakfast"):
 		return [[who, fill(save, e.t)]]
-	return [["s", str(e.get("mood", "neutral")), fill(save, e.t)]]
+	return [["s", str(e.get("mood", "neutral")), fill(save, e.t), {"remembered": true}]]   # Q4: the pen mark
 
 
 # --- The screen ------------------------------------------------------------------

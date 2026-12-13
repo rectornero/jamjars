@@ -51,10 +51,13 @@ var options_row: HBoxContainer
 var _painted: StyleBoxTexture
 var _tape: StyleBoxTexture
 var pens := {}
+var remembered := ""          # Q4: "Clem remembered", pink pen in the top corner while a line uses your answer
+var _f_hand: Font = null
 
 
 func setup(x: float, width: float, bottom: float, f_body: Font, f_hand: Font, body_size: int, name_size: int, hint_text: String) -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	_f_hand = f_hand
 	bottom_y = bottom
 	position = Vector2(x, bottom - min_h)
 	size = Vector2(width, min_h)
@@ -237,6 +240,7 @@ func _draw() -> void:
 	while y < size.y - 12.0:
 		draw_line(Vector2(26, y), Vector2(size.x - 26, y), RULE, 1.0)
 		y += line_h
+	_draw_remembered()
 	# dashed inner edge (only on the code-drawn paper; the painted one has its own deckled edge)
 	if painted:
 		_draw_fold()
@@ -246,6 +250,29 @@ func _draw() -> void:
 	for k in 4:
 		draw_dashed_line(pts[k], pts[k + 1], DASH, 1.0, 5.0)
 	_draw_fold()
+
+
+## Q4: a pink-pen note in the top right corner when what she says comes from your answers (guest card or a
+## question she asked you). Plain words, a small heart, a pen underline; nothing moves.
+func set_remembered(who: String) -> void:
+	var t := ("%s remembered" % who) if who != "" else ""
+	if t != remembered:
+		remembered = t
+		queue_redraw()
+
+
+func _draw_remembered() -> void:
+	if remembered == "" or _f_hand == null:
+		return
+	var fs := 22
+	var w := _f_hand.get_string_size(remembered, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var pen := Color("#d0587a") if not high_contrast else Color("#8a1f45")
+	var at := Vector2(size.x - w - 46.0, 26.0)
+	draw_set_transform(at, -0.05, Vector2.ONE)
+	draw_string(_f_hand, Vector2(0, 0), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 4, pen)
+	draw_string(_f_hand, Vector2(18, 0), remembered, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, pen)
+	draw_line(Vector2(16, 5), Vector2(20 + w, 3), Color(pen, 0.8), 1.6, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_fold() -> void:   # the little fold under the name tab (the washi tape needs none)

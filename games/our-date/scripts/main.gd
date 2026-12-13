@@ -1558,6 +1558,7 @@ func _advance() -> void:
 	var st: Array = _queue.pop_front()
 	match st[0]:
 		"n":
+			_mark_remembered(st)
 			_date_log.append(["", _txt(st[1])])
 			_name_lbl.text = ""
 			_text_lbl.text = "[i]%s[/i]" % _txt(st[1])
@@ -1566,10 +1567,12 @@ func _advance() -> void:
 		"s":
 			_date_log.append([D.CAST[_date_id].name, _txt(st[2])])
 			_name_lbl.text = D.CAST[_date_id].name
+			_mark_remembered(st)
 			_set_mood(st[1])
 			_text_lbl.text = _txt(st[2])
 			_type(_date_id, st[1])
 		"y":
+			_mark_remembered(st)
 			_date_log.append([_pname(), _txt(st[1])])
 			_name_lbl.text = _pname()
 			_text_lbl.text = _txt(st[1])
@@ -1626,8 +1629,17 @@ func _add_hearts(n: int, why := "") -> void:
 	tw.tween_callback(pop.queue_free)
 
 
+## Q4: the pink-pen "she remembered" note on the letter while a line uses your answers (marked {"remembered": true}).
+func _mark_remembered(st: Array) -> void:
+	if _box == null or not is_instance_valid(_box) or not _box.has_method("set_remembered"):
+		return
+	var on: bool = st.size() > 3 and st[0] == "s" and st[3] is Dictionary and bool(st[3].get("remembered", false))
+	_box.set_remembered(String(D.CAST[_date_id].name) if on else "")
+
+
 func _show_choices(opts: Array) -> void:
 	_waiting_choice = true
+	_mark_remembered([])
 	_name_lbl.text = _pname()
 	_text_lbl.text = "[i]What do you do?[/i]"
 	var meta = (opts[0] as Array)[3] if not opts.is_empty() and (opts[0] as Array).size() > 3 else null

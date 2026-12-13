@@ -184,4 +184,4 @@ static func remember_steps(save: Dictionary, id: String) -> Array:
 	(st.said as Array).append(id + ":" + q[0])
 	st["said_on"] = _stamp(save, int(save.get("evenings", 0)))
 	st["said_by"] = id
-	return [["s", q[4], remember_text(save, id, q[0])]]
+	return [["s", q[4], remember_text(save, id, q[0]), {"remembered": true}]]   # Q4: the pen mark
