@@ -1134,6 +1134,7 @@ func _after_round() -> void:
 		if m.gacha != null and reward > 0:
 			m.gacha.add_resource("mulch", reward)
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
+		m.save["battles_played"] = int(m.save.get("battles_played", 0)) + 1   # the Quiet Plot tutorial watches this
 		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
 		info.merge(tally)
 		match_over.emit(info)

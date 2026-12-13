@@ -95,6 +95,7 @@ func setup(main, showdown, ghost_mode := false) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	player = AudioStreamPlayer.new()
 	player.volume_db = -4.0
+	player.bus = &"Music" if AudioServer.get_bus_index(&"Music") >= 0 else &"Master"
 	add_child(player)
 	hitp = AudioStreamPlayer.new()
 	hitp.volume_db = -6.0

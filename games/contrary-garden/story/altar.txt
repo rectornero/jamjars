@@ -38,7 +38,7 @@ Grimgor (hurt): ...That's MY line.
 -- Down the moonlight walks a grandmother the size of the hill, knitting with two spears. Behind her drifts a silence with eyes. Behind that comes a woman carrying a basket of last flowers.
 [show Vorga]
 Vorga: Hello, dears. Don't get up. Well. Kneel, but don't get up.
-Vorga (smug): I'm Mother Vorga. I count scars. This is the Unbroken Hush. That's Saint Seldom. She's shy.
+Vorga (smug): I'm Mother Vorga. I count scars. This is the Unbroken Hush. That's Auntie Seldom. She's shy.
 [show Hush]
 Hush: Proceed.
 [cg off]

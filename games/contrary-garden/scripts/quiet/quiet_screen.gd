@@ -131,6 +131,7 @@ func setup(main) -> void:
 	add_child(player)
 	perf_player = AudioStreamPlayer.new()
 	perf_player.volume_db = -4.0
+	perf_player.bus = &"Music" if AudioServer.get_bus_index(&"Music") >= 0 else &"Master"   # the plant songs
 	add_child(perf_player)
 	perf_player.finished.connect(func():
 		if not perf.is_empty():
@@ -142,6 +143,7 @@ func setup(main) -> void:
 	code_edit.visible = false
 	add_child(code_edit)
 
+var tut   # quiet_tutorial.gd: the first five minutes (QA 1.0)
 func open() -> void:
 	R = QR.new()
 	var d: Dictionary = m.save.get("quiet", {})
@@ -170,12 +172,16 @@ func open() -> void:
 	if last > 0.0 and now - last > 60.0:
 		R.events.clear()
 		R.hold = true
+		var holy0: int = R.holy
 		R.tick(now - last, false)
 		R.hold = false
 		_summarise_away(now - last)
+		if R.holy > holy0:   # the rested bonus (Nero 18:51)
+			away_lines.append("Holy water: +%d while you were away (%d of %d)." % [R.holy - holy0, R.holy, QR.HOLY_MAX])
 	R.events.clear()
 	_schedule_waits()
-	panel = "away" if not away_lines.is_empty() else ("help" if fresh else "")
+	tut = load("res://scripts/quiet/quiet_tutorial.gd").new(m)
+	panel = "away" if not away_lines.is_empty() else ("help" if fresh and not tut.active() else "")
 	tool = "look"
 	sel = Vector2i(-1, -1)
 	song = {}
@@ -322,6 +328,9 @@ func _process(dt: float) -> void:
 	if not visible or R == null:
 		return
 	PT = m.portrait
+	if tut != null and tut.poll(R):
+		_save()
+		queue_redraw()
 	reveal_hold = maxf(0.0, reveal_hold - dt)
 	if reveal.is_empty() and not reveal_q.is_empty() and panel == "" and cer.is_empty() and perf.is_empty() and reveal_hold <= 0.0:
 		reveal = reveal_q.pop_front()
@@ -810,7 +819,7 @@ func _act(a: String, arg) -> void:
 		"baptise_all":
 			var bn := R.baptise_all()
 			if bn < 0:
-				_toast("No holy water left. One more every %d minutes (time away counts), and one with every 3★ seed packet." % int(QR.HOLY_EVERY / 60.0))
+				_toast("No holy water left. Time away fills it again (8 hours away fills it up), and every 3★ seed packet gives one.")
 			else:
 				for q in R.squares():
 					if not R.plant(q).is_empty() and not QR.locked(R.plant(q)):
@@ -827,7 +836,48 @@ func _act(a: String, arg) -> void:
 			ring = Vector2i(-1, -1)
 			list_page = 0
 		"close_panel":
+			if panel == "settings" and has_meta("settings_back"):
+				remove_meta("settings_back")
+				if away_lines.is_empty():
+					close()   # opened from the title: back to the title
+					return
+				panel = "away"
+			else:
+				panel = ""
+		"vol":
+			m.set_vol(str(arg[0]), int(arg[1]))
+			if str(arg[0]) != "Music":
+				_qsfx("q_tap", 0.15)
+		"text_size":
+			m.save["text_size"] = int(arg)
+			m.save["big_text"] = int(arg) > 0
+			m._write_save()
+			m.apply_settings()
+		"text_speed":
+			m.save["text_speed"] = int(arg)
+			m._write_save()
+		"reduce_motion":
+			m.save["reduce_motion"] = bool(arg)
+			m._write_save()
+			m.apply_settings()
+		"tips":
+			m.save["tips"] = bool(arg)
+			m._write_save()
+		"tut_skip":
+			tut.skip()
+			_toast("Tutorial skipped. Settings can replay it any time.")
+		"tut_ok":
+			tut.advance()
+		"tut_again":
+			tut.restart()
 			panel = ""
+			_toast("Sister Vex is back at the fence.")
+		"dev_tap":
+			dev_taps += 1
+			if dev_taps >= 7 and not m.save.get("dev_unlocked", false):
+				m.save["dev_unlocked"] = true
+				m._write_save()
+				_toast("Dev tools are on: they sit at the bottom of Settings.")
 		"dev_skip":
 			R.events.clear()
 			R.hold = true
@@ -974,6 +1024,9 @@ func _act(a: String, arg) -> void:
 		"merch":
 			_save()
 			m._show_merch()
+		"wardrobe":
+			panel = ""
+			_open_wardrobe("")
 		"battle":
 			_save()
 			visible = false
@@ -983,6 +1036,13 @@ func _act(a: String, arg) -> void:
 			perf = {}
 			m.set_meta("battle_back", "quiet")
 			m.show_cards()
+
+func _open_wardrobe(sp: String) -> void:
+	_save()
+	m.show_wardrobe()
+	if sp != "" and m.ward_root != null and D.SPECIES.has(sp):
+		m.ward_root.species = sp
+		m.ward_root.queue_redraw()
 
 ## Merges the plant at b into the one at a (drag or the ring's Merge) and says how it went.
 func _do_merge(a: Vector2i, b: Vector2i) -> void:
@@ -1088,6 +1148,7 @@ func _ring_actions() -> Array:
 			out.append(["feed", "Feed · %d" % R.compost, "feed", true])
 		if R.feat.market and QR.stage(c) >= 1:
 			out.append(["sell", "Sell · %d" % R.price(ring), "market", true])
+		out.append(["skin", "Skin", "wardrobe", true])
 		out.append(["lock", "Unlock" if QR.locked(c) else "Lock", "unlock" if QR.locked(c) else "lock", true])
 		out.append(["lift", "Sure? Tap" if dig_armed == ring else "Lift", "lift", true])
 		return out
@@ -1118,6 +1179,10 @@ func _ring_act(id: String) -> void:
 		"pond", "fill":
 			_pond_msg(R.toggle_pond(q))
 			ring = Vector2i(-1, -1)
+		"skin":
+			# Nero 15:04: set plant skins from the plant itself
+			ring = Vector2i(-1, -1)
+			_open_wardrobe(str(R.plant(R.anchor(q)).get("species", "")))
 		"lock":
 			var on := R.toggle_lock(q)
 			_toast("Locked: Merge all and Baptise all leave it alone." if on else "Unlocked: the all buttons can use it again.")
@@ -1198,7 +1263,7 @@ func _fs(fs: int) -> int:
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	fs = _fs(fs)
-	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x / 2.0 if center else 0.0)
+	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)   # fs is already scaled (was scaled twice: centred text sat left)
 	var sh := Color(0, 0, 0, 0.55 * col.a)
 	if fs >= 24:
 		draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 8), sh)
@@ -1270,6 +1335,8 @@ func _draw() -> void:
 		_wrap(tr.position + Vector2(14, 24), toast, 16, Color(BONE, ta), tr.size.x - 28, 2)
 	if panel != "":
 		_draw_panel()
+	if tut != null and tut.active() and (panel == "" or panel == "more") and cer.is_empty() and reveal.is_empty():
+		_draw_tut()
 	if not cer.is_empty():
 		_draw_ceremony()
 	if not reveal.is_empty():
@@ -1888,9 +1955,9 @@ func _draw_zoom() -> void:
 	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
 	var step := rad * 3.0
 	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
-	_round(Vector2(bx, cy), rad * 1.15, "merge", "Merge all", "merge_all", null, true)
-	_round(Vector2(bx + step, cy), rad * 1.15, "fusion", "Auto fuse", "fuse_all", null, true)
-	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "water", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
+	_round(Vector2(bx, cy), rad * 1.15, "merge_all", "Merge all", "merge_all", null, true)
+	_round(Vector2(bx + step, cy), rad * 1.15, "auto_fuse", "Auto fuse", "fuse_all", null, true)
+	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "baptise", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
 	var sl := D.seed_label(seed).capitalize()
 	var cnt := "" if (R.unlimited or R.dev_seeds) and not "+" in seed else " ×%d" % R.seed_count(seed)
 	_round(Vector2(bx + step * 3.0, cy), rad * 1.15, "seeds", (sl.left(8) + "." if sl.length() > 9 else sl) + cnt, "panel", "seeds", true)
@@ -2063,6 +2130,11 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 				draw_colored_polygon(pts.slice(0, 4), Color(0.1, 0.05, 0.12, 0.9))
 				draw_polyline(pts, col, w)
 			_star(c + Vector2(s * 0.22, s * 0.1), s * 0.3, col)
+		"wardrobe":
+			# a coat hanger
+			draw_arc(c + Vector2(0, -s * 0.55), s * 0.18, PI, TAU * 1.15, 10, col, w)
+			draw_line(c + Vector2(0, -s * 0.37), c + Vector2(0, -s * 0.2), col, w)
+			draw_polyline(PackedVector2Array([c + Vector2(-s * 0.85, s * 0.45), c + Vector2(0, -s * 0.2), c + Vector2(s * 0.85, s * 0.45), c + Vector2(-s * 0.85, s * 0.45)]), col, w)
 		"lock", "unlock":
 			var bw := s * 0.9
 			draw_rect(Rect2(c + Vector2(-bw / 2, -s * 0.1), Vector2(bw, s * 0.8)), col)
@@ -2091,6 +2163,8 @@ func _draw_panel() -> void:
 	var pr := Rect2(24, 140, 672, 900) if PT else Rect2(200, 40, 880, 640)
 	if panel == "tree":
 		pr = Rect2(10, 108, 700, 1160) if PT else Rect2(60, 20, 1160, 680)
+	elif panel == "settings":
+		pr = Rect2(14, 96, 692, 1120) if PT else Rect2(90, 20, 1100, 680)
 	_iron_panel(pr)
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
@@ -2121,7 +2195,7 @@ func _draw_panel() -> void:
 			# title moved into Settings, stories/paths/achievements into the Journal.
 			_t(Vector2(x, y), "MORE", m.metal, 34, SPECTRE)
 			var it := [["songbook", "Songbook", "panel", "songs"], ["journal", "Journal", "panel", "stories"], ["tree", "Fusion Tree", "panel", "tree"],
-				["merch", "Merch Stand", "merch", null], ["friends", "Friends", "panel", "friends"], ["settings", "Settings", "panel", "settings"]]
+				["merch", "Merch Stand", "merch", null], ["wardrobe", "Plant Skins", "wardrobe", null], ["friends", "Friends", "panel", "friends"], ["settings", "Settings", "panel", "settings"]]
 			if R.feat.market:
 				it.insert(4, ["sell", "Market", "market", null])
 			if R.feat.bands:
@@ -2161,22 +2235,7 @@ func _draw_panel() -> void:
 		"settings":
 			_draw_settings(pr)
 		"help":
-			_t(Vector2(x, y), "THE QUIET PLOT", m.metal, 40, SPECTRE)
-			var lines := [
-				"Plants grow by the minute, even while you're away. Nothing wilts, nothing dies, nothing is lost.",
-				"Sow seeds for free. A plant within one step of a pond grows at full speed; a dry one at half.",
-				"MERGE: drag a plant onto another of the same kind, at any stage. They become a fresh bud that keeps their stages as a bonus (seedling 1, grown 2, final 3): two finals make a +6 bud. Past +%d a merge makes a TITAN; two ripe Titans make a Colossus, and so on up to the Plant God of Destruction." % QR.TITAN_AT,
-				"FUSE: drag a grown plant onto a different grown plant. Two kinds make a hybrid; higher fusions take two specific fusions. The Fusion Tree (the book up top) keeps hints.",
-				"Every plant you reach unlocks its song in the Songbook. Tap Sing on a plant to watch it perform.",
-				"Seeds come in packets from the Merch Stand. Mulch for it comes from the Card Run, from time passing here, from watering thirsty plants, requests and little garden events, or Lumens.",
-				"A blooming flower between two different grown plants slowly breeds a hybrid seed. Weather turns while you watch: frost and the blood moon can leave a look, a storm can turn a final form wild.",
-				"Requests come over the fence. They never expire and you can set any aside. Little things turn up and wait for you: leaves, weeds, a crow, a snail, fan mail.",
-			]
-			var yy := y + 30
-			for s in lines:
-				_wrap(Vector2(x, yy), s, 15 if PT else 14, BONE, w)
-				yy += (21 if PT else 19) * ceilf(m.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(15 if PT else 14)).x / w) + (12 if PT else 8)
-			_button(Rect2(pr.get_center().x - 110, pr.end.y - 76, 220, 56), "Start gardening", "close_panel", null, true)
+			_draw_manual(pr)
 		"away":
 			_t(Vector2(x, y), "WHILE YOU WERE AWAY", m.metal, 34, SPECTRE)
 			var yy := y + 44
@@ -2268,17 +2327,22 @@ func _draw_drag() -> void:
 	var rot := (sin(tt * 13.0) * 0.28 + sin(tt * 31.0) * 0.08) * (0.0 if m.reduce_motion else 1.0)
 	var sq := 0.12 * sin(tt * 18.0)
 	var piv := fb + jit
-	# roots kicking under it
-	var rc: Color = _sap(c)[0].darkened(0.3)
-	for i in 4:
-		var rx := (i - 1.5) * CELL * 0.09
-		var kick := sin(tt * 20.0 + i * 1.7) * CELL * 0.08
-		draw_line(piv + Vector2(rx, -2), piv + Vector2(rx + kick, CELL * 0.16), rc, 3.0)
+	# 13 Dec (art desk lift set): plain plants swap to their painted lift pose (roots, clods, outrage);
+	# hybrids, fusions and skinned plants hang the painted root ball under their own model
+	var lt := _lift_tex(c)
 	var keep = m.cv
 	m.cv = self
 	m.rage = 1.0
 	draw_set_transform_matrix(Transform2D(rot, Vector2(1.0 + sq, 1.0 - sq), 0.0, piv) * Transform2D(0.0, -fb))
+	if lt == null:
+		var ro := _qtex("lift/roots_overlay_hi.png")
+		if ro != null:
+			var rw := CELL * 0.62
+			var rh := rw * ro.get_size().y / ro.get_size().x
+			draw_texture_rect(ro, Rect2(fb + Vector2(-rw / 2.0, -rh * 0.12), Vector2(rw, rh)), false)
+	m.lift_tex = lt
 	m._draw_plant(fb, c, CELL / 82.0 * 1.1, 0.0)
+	m.lift_tex = null
 	draw_set_transform_matrix(Transform2D())
 	m.rage = 0.0
 	m.cv = keep
@@ -2286,6 +2350,11 @@ func _draw_drag() -> void:
 		_emit(piv + Vector2(randf_range(-1, 1) * CELL * 0.2, -CELL * 0.4), 1, "chunk", _sap(c), 160, 120, 0.8, 0.8)
 	if not m.reduce_motion and randf() < 0.3:
 		_emit(piv + Vector2(0, -CELL * 0.5), 1, "drop", [Color("#d6ecff")], 120, 160, 0.6, 0.5)
+
+func _lift_tex(c: Dictionary) -> CanvasTexture:
+	if c.has("fusion") or str(c.get("graft", "")) != "" or QR.lvl(c) < 1 or QR.lvl(c) >= 3 or m.skin_for(c) != "" or QR.is_flower(c):   # seedlings keep their small body + the root ball
+		return null
+	return m._paint("res://assets/quiet/lift/%s_lift.png" % str(c.species))
 
 func _drop(p: Vector2) -> void:
 	var from := drag_from
@@ -2687,14 +2756,20 @@ func _perform(kind: String) -> void:
 	if ResourceLoader.exists(path) and not m.save.get("mute", false):
 		perf_player.stream = load(path)
 		perf_player.play()
+		m.duck_music(true)
 	R.stats["performs"] = int(R.stats.get("performs", 0)) + 1
 	R.check_achievements()
 	_take_events()
+
+func _unduck() -> void:
+	if perf.is_empty():
+		m.duck_music(false)
 
 func _stop_perform() -> void:
 	perf = {}
 	perf_parts.clear()
 	perf_player.stop()
+	m.duck_music(false)
 	next_song = maxf(next_song, 15.0)
 
 ## The next act: the next plant (or band) on the plot after this one, in reading order.
@@ -3334,6 +3409,9 @@ func _listen(slot: String) -> void:
 	player.stop()
 	perf_player.stream = load(path)
 	perf_player.play()
+	m.duck_music(true)
+	if not perf_player.finished.is_connected(_unduck):
+		perf_player.finished.connect(_unduck)
 	_toast("Playing: %s." % _slot_name(slot))
 
 func _draw_songs(pr: Rect2) -> void:
@@ -3607,27 +3685,198 @@ func _draw_friends(pr: Rect2) -> void:
 	_t(Vector2(x, yy + 100), "Opened so far: %d · given: %d" % [R.gifts_in.size(), int(R.stats.get("gifts_out", 0))], m.body, 14, Color(BONE, 0.7))
 	_close_btn(pr)
 
+var vex_face: Texture2D
+## The tutorial: Sister Vex's note over the info card, and a pulsing ring on what to touch.
+func _draw_tut() -> void:
+	var st: Dictionary = tut.cur()
+	var t: float = 0.0 if m.reduce_motion else m.t_total
+	var pulse := 0.5 + 0.5 * sin(t * 5.0)
+	var mk: String = st.mark
+	var targets: Array = []   # rects
+	if panel == "more":
+		mk = "merch" if st.goal == "pull" else ""
+	match mk:
+		"cell_empty":
+			for q in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+				if R.can_sow(q):
+					targets.append(_foot_rect(q))
+					break
+		"plant", "pair":
+			var sz: Vector2i = R.size()
+			for y in sz.y:
+				for x in sz.x:
+					var q := Vector2i(x, y)
+					var c: Dictionary = R.plant(q)
+					if not c.is_empty() and R.anchor(q) == q and (mk == "plant" or QR.lvl(c) >= 1):
+						targets.append(_foot_rect(q))
+		_:
+			if mk != "":
+				var act := mk
+				var arg = null
+				if ":" in mk:
+					act = mk.split(":")[0]
+					arg = mk.split(":")[1]
+				for b in btns:
+					if b[1] == act and (arg == null or str(b[2]) == arg):
+						targets.append(b[0])
+						break
+	for r in targets.slice(0, 4):
+		var rr: Rect2 = r.grow(6.0 + pulse * 6.0)
+		draw_rect(rr, Color(EMBER, 0.35 + 0.5 * pulse), false, 4.0)
+		draw_rect(rr.grow(4), Color(BONE, 0.25 * pulse), false, 2.0)
+	if panel != "":
+		return
+	var cr := _card_rect()
+	_iron_panel(cr, EMBER)
+	btns.append([cr, "tut_noop", null])   # the info card's own buttons sit under the note
+	if vex_face == null and ResourceLoader.exists("res://assets/battle/gardeners/sister_vex.png"):
+		vex_face = load("res://assets/battle/gardeners/sister_vex.png")   # kept on the node: a texture freed after _draw renders white
+	var face: Texture2D = vex_face
+	var x := cr.position.x + 18
+	var fw := 0.0
+	if face != null and PT:
+		fw = 150.0
+		var fr := Rect2(cr.position.x + 14, cr.position.y + 14, fw, cr.size.y - 28)
+		var ts := face.get_size()
+		var k := minf(fr.size.x / ts.x, fr.size.y / ts.y)
+		draw_texture_rect(face, Rect2(fr.get_center() - ts * k / 2.0, ts * k), false)
+		x += fw
+	var w := cr.end.x - x - 18
+	_t(Vector2(x, cr.position.y + 36), "SISTER VEX · %d/%d  %s" % [tut.step + 1, tut.STEPS.size(), st.title], m.rocker, 17, EMBER)
+	_wrap(Vector2(x, cr.position.y + 64), st.text, 15, BONE, w, 5)
+	var by := cr.end.y - 60
+	if st.goal == "ok":
+		_button(Rect2(cr.end.x - 214, by, 196, 48), str(st.get("ok", "Got it")), "tut_ok", null, true, true, 18)
+	else:
+		_button(Rect2(cr.end.x - 214, by, 196, 48), "Skip tutorial", "tut_skip", null, false, true, 16)
+
+## QA 1.0 (10 Dec): How it works, the game as it is now (the old Field Manual taught the retired
+## classic year). Five short pages; the tutorial teaches by doing, this is the reference.
+const MANUAL := [
+	["THE QUIET PLOT", [
+		"Plants grow by the minute, even while you're away. Nothing wilts, nothing dies, nothing is lost.",
+		"Sow seeds on any empty square. A plant within one step of a pond grows at full speed; a dry one at half.",
+		"Baptise gives every thirsty plant holy water: it drinks for an hour. Holy water refills while you're away (8 hours fills it) and comes with 3-star seed packets.",
+		"The bottom bar does whole-plot jobs: Sow best square, Sow all, Merge all, Auto fuse, Baptise all. A locked plant (Lock on its ring) is never touched by them."]],
+	["MERGE AND FUSE", [
+		"MERGE: drag a plant onto another of the same kind, at any stage. They become a fresh bud that keeps their growth as a bonus (+N on the plant).",
+		"FUSE: drag a grown plant onto a grown plant of another kind. Two kinds make a hybrid; higher fusions take two fusions. Fusions fill 2 by 2 squares.",
+		"The Fusion Tree (More) shows every fusion, what it is made of, and which ones you've found.",
+		"A blooming flower between two different grown plants slowly breeds a hybrid seed."]],
+	["GIANTS", [
+		"Past +%d a merge raises a TITAN (4 by 4). Two ripe Titans make a COLOSSUS (6 by 6); two ripe Colossi make the PLANT GOD (8 by 8)." % QR.TITAN_AT,
+		"Giants ripen with time, like everything else. The away report tells you how far along they are.",
+		"Every plant you reach unlocks its song in the Songbook. Tap Sing on a plant to watch it perform.",
+		"Skin on a plant's ring (or Plant Skins in More) changes its look. Looks never change strength."]],
+	["CARD BATTLES", [
+		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; best of five rounds wins. Survivors stay and grow.",
+		"Each round gives water to spend on cards (4 + the round, up to 8) and a fresh hand. Sow onto a twin to merge it, right there on the grid.",
+		"The FRONT row is for brawlers (melee +1). The BACK row is for shooters (ranged and lob +1, melee -1). Tap a plant card once to see who it will hit, tap again to plant.",
+		"Raise a God and keep it on the Altar through a fight: its Overgod rises and you win outright."]],
+	["STORY AND THE STAND", [
+		"Story: the Skulled One's garden and the rivals next door. Each chapter ends in a card battle.",
+		"The Merch Stand sells seed packets for Mulch. Every plant can also be picked directly, and banners never close.",
+		"Mulch comes from battles, time passing, watering thirsty plants, requests over the fence and little garden events.",
+		"Settings: sound, text size and speed, reduce motion, reveal animations, Unchain time and the tutorial."]],
+]
+func _draw_manual(pr: Rect2) -> void:
+	var x := pr.position.x + 24
+	var y := pr.position.y + 56
+	var w := pr.size.x - 48
+	list_page = clampi(list_page, 0, MANUAL.size() - 1)
+	var pg: Array = MANUAL[list_page]
+	_t(Vector2(x, y), str(pg[0]), m.metal, 40, SPECTRE)
+	var yy := y + 34
+	var fs := 18 if PT else 14
+	for ln in pg[1]:
+		var s2: String = ln
+		draw_circle(Vector2(x + 6, yy + 12), 5.0, EMBER)
+		_wrap(Vector2(x + 22, yy + 20), s2, fs, BONE, w - 22)
+		yy += (_fs(fs) * 1.3) * ceilf(m.body.get_string_size(s2, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x / (w - 30)) + 26
+	_pager(pr, MANUAL.size())
+	_button(Rect2(pr.end.x - 200, pr.end.y - 76, 176, 56), "Done", "close_panel", null, true)
+
+## QA 1.0 (10 Dec): the ONE Settings, from the title and from More. Sound, text, motion, reveals,
+## Unchain time, tips, How it works. Dev tools hide until the word SETTINGS is tapped 7 times
+## (or a debug build); F9 still opens them on a keyboard.
+var dev_taps := 0
+func dev_shown() -> bool:
+	return OS.is_debug_build() or bool(m.save.get("dev_unlocked", false))
+
+func _set_row(x: float, y: float, w: float, label: String, opts: Array, cur, action: String) -> void:
+	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
+	var lw := 150.0 if PT else 170.0
+	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
+	for i in opts.size():
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, 54), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
+
+func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
+	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
+	var lw := 150.0 if PT else 170.0
+	var v: int = m.vol(bus)
+	_button(Rect2(x + lw, y, 54, 54), "-", "vol", [bus, v - 1], false, v > 0, 24)
+	_button(Rect2(x + w - 54, y, 54, 54), "+", "vol", [bus, v + 1], false, v < 10, 24)
+	var bx := x + lw + 64
+	var bwid := w - lw - 128
+	var sw := bwid / 10.0
+	for i in 10:
+		var r := Rect2(bx + i * sw + 2, y + 10, sw - 4, 34)
+		draw_rect(r, Color(EMBER, 0.95) if i < v else Color(0, 0, 0, 0.45))
+		draw_rect(r, Color(LILAC, 0.4), false, 1.0)
+		btns.append([Rect2(bx + i * sw, y, sw, 54), "vol", [bus, i + 1]])
+	_t(Vector2(bx + bwid / 2.0, y + 35), "OFF" if v == 0 else "%d" % (v * 10) + "%", m.rocker, 16, BONE, true)
+
 func _draw_settings(pr: Rect2) -> void:
 	var x := pr.position.x + 24
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
 	_t(Vector2(x, y), "SETTINGS", m.metal, 34, SPECTRE)
-	_t(Vector2(x, y + 50), "Evolution animations (the full-screen reveal)", m.rocker, 18, EMBER)
+	btns.append([Rect2(x, y - 34, 220, 44), "dev_tap", null])
+	if not PT:
+		w = (pr.size.x - 72) / 2.0
+	var yy := y + 26
+	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
+	yy += 28
+	for r in [["Music", "Music"], ["Sounds", "SFX"], ["Voices", "Voice"]]:
+		_vol_row(x, yy, w, r[0], r[1])
+		yy += 62
+	yy += 6
+	_t(Vector2(x, yy + 18), "TEXT", m.rocker, 18, EMBER)
+	yy += 28
+	_set_row(x, yy, w, "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
+	yy += 62
+	_set_row(x, yy, w, "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
+	yy += 70
+	if not PT:
+		x += w + 24
+		yy = y + 26
+	_t(Vector2(x, yy + 18), "MOTION", m.rocker, 18, EMBER)
+	yy += 28
+	var rm: bool = m.reduce_motion
+	_set_row(x, yy, w, "Reduce", [[false, "Full motion"], [true, "Reduce motion"]], rm, "reduce_motion")
+	yy += 62
 	var mode: String = m.save.get("evo_anim", "first")
-	var opts := [["always", "Every time"], ["day", "Once a day per form"], ["first", "First time only"]]
-	for i in opts.size():
-		_button(Rect2(x, y + 70 + i * 74, w, 62), opts[i][1], "evo", opts[i][0], mode == opts[i][0], true, 20)
-	_wrap(Vector2(x, y + 310), "Plants still shout when they grow, merge or fuse, whatever you pick. Look on a plant's ring always shows its full art.", 15, Color(BONE, 0.8), w)
-	# v0.14.4 studio rule: featured banners may show a week, and one button takes every date away
+	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
+	yy += 62
+	_wrap(Vector2(x, yy + 14), "Reveals: the full-screen art when a plant evolves, merges or fuses. Plants still shout every time.", 14, Color(BONE, 0.75), w, 2)
+	yy += 58
+	_t(Vector2(x, yy + 18), "BANNERS AND TIPS", m.rocker, 18, EMBER)
+	yy += 28
 	var un: bool = m.save.get("unchain_time", false)
-	_t(Vector2(x, y + 390), "Featured banners", m.rocker, 18, EMBER)
-	_button(Rect2(x, y + 410, w, 62), "Time unchained: every banner open, no dates" if un else "Unchain time", "unchain", not un, un, true, 20)
-	_wrap(Vector2(x, y + 486), "Each week a new featured banner lights up at the Merch Stand. Banners never close: past ones stay open, and every plant can be taken directly. Unchain time opens all of them now and hides every date.", 15, Color(BONE, 0.8), w)
-	var bw := (w - 216.0 - 16.0) / 3.0
-	var ex := [["How it works", "panel", "help"], ["Dev tools", "panel", "dev"], ["To the title", "back", null]]
+	_button(Rect2(x, yy, w, 56), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
+	yy += 64
+	var tips: bool = m.save.get("tips", true)
+	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
+	yy += 62
+	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["To the title", "back", null]]
+	if dev_shown():
+		ex.append(["Dev tools", "panel", "dev"])
+	var cols := ex.size() + 1
+	var full := pr.size.x - 48
+	var bw := (full - 8.0 * (cols - 1)) / cols
 	for i in ex.size():
-		_button(Rect2(x + i * (bw + 8), pr.end.y - 76, bw, 56), ex[i][0], ex[i][1], ex[i][2], false, true, 17)
-	_close_btn(pr)
+		_button(Rect2(pr.position.x + 24 + i * (bw + 8), pr.end.y - 76, bw, 56), ex[i][0], ex[i][1], ex[i][2], false, true, 16)
+	_button(Rect2(pr.position.x + 24 + ex.size() * (bw + 8), pr.end.y - 76, bw, 56), "Close", "close_panel", null, false, true, 18)
 
 func _draw_shouts() -> void:
 	for sh in shouts:

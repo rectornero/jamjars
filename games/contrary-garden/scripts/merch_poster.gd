@@ -288,6 +288,8 @@ func _draw() -> void:
 	_button(Rect2(14, 14, 110, 56), "Back", func(): panel.closed.emit(), false, true, 20)
 	var wx := W - 14.0
 	for c in ["lumens", "mulch"]:
+		if c == "lumens" and panel.gacha.banners.has(panel.current) and not c in panel.gacha.currencies(panel.current):
+			continue   # QA 1.0: Lumens hidden while the wallet is a stub
 		var txt := "%s  %d" % [_cname(c), panel.gacha.balance(c)]
 		var w: float = _fa.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 30.0
 		var r := Rect2(wx - w, 14, w, 56)

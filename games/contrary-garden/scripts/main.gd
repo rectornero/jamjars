@@ -136,6 +136,7 @@ func _ready() -> void:
 	if ResourceLoader.exists("res://scripts/fx/gallery_look.gd"):
 		GalleryT = load("res://scripts/fx/gallery_look.gd")
 	_load_save()
+	_setup_buses()
 	_load_audio()
 	_load_sprites()
 	_setup_gacha()
@@ -189,6 +190,7 @@ func _setup_gacha() -> void:
 	sync_featured()
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
+	_hide_lumens()
 	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
 
 ## The Merch Stand (template thread's themed panel with the look thread's art, Nero 14:44 "the
@@ -220,9 +222,12 @@ func _show_merch() -> void:
 	p.portrait = portrait_ok   # v0.10.5: the stand turns upright on phones
 	add_child(p)
 	merch_root = p
+	var back_slot := music_slot
+	play_music("merch")
 	p.closed.connect(func():
 		p.queue_free()
-		merch_root = null)
+		merch_root = null
+		play_music(back_slot))
 
 ## v0.14.4: featured banners (scripts/featured.gd). Every banner's items are registered so owned
 ## ones always resolve; the stand lists only banners whose week has started (all when time is
@@ -242,6 +247,18 @@ func sync_featured() -> void:
 		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
 			order.append(id)
 	gacha.banner_order = order
+	_hide_lumens()
+
+## QA 1.0 (P2-10): Lumens are a stub until the Artache wallet exists, so no price shows them.
+## Flip LUMENS_LIVE when the wallet is real.
+const LUMENS_LIVE := false
+func _hide_lumens() -> void:
+	if LUMENS_LIVE or gacha == null:
+		return
+	for id in gacha.banners:
+		var b: Dictionary = gacha.banners[id]
+		if b.has("cost") and b.cost.size() > 1:
+			b.cost.erase("lumens")
 
 ## Owned pennants (or all, with the greenhouse open), for the Shout-Off fence.
 func pennants() -> Array:
@@ -255,6 +272,97 @@ func _unlocked() -> Array:
 	return D.SPECIES_ORDER.duplicate() if save.greenhouse else save.unlocked
 
 # ================================================================= audio
+
+## QA 1.0 (10 Dec): one Settings with music, sound and voice volumes. Three buses under Master;
+## every player that comes in on Master is a sound effect, songs and story music ask for Music,
+## story voices for Voice. Volumes are 0..10 steps, saved.
+const BUSES := ["Music", "SFX", "Voice"]
+func _setup_buses() -> void:
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) < 0:
+			var i := AudioServer.bus_count
+			AudioServer.add_bus(i)
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, &"Master")
+	if not get_tree().node_added.is_connected(_route_audio):
+		get_tree().node_added.connect(_route_audio)
+	apply_settings()
+
+func _route_audio(n: Node) -> void:
+	if (n is AudioStreamPlayer or n is AudioStreamPlayer2D) and n.bus == &"Master":
+		n.bus = &"SFX"
+
+## QA 1.0 (P1-1): background loops, one per place. Drop res://assets/music/<slot>.ogg (or .mp3) and
+## it plays, looped, on the Music bus with a short crossfade; no file = silence (never a code drone:
+## Nero 11:07 hated the looping bell). Slots: title, plot, battle, story_map, merch. The plot pauses
+## its loop while a plant sings. design/suno-loops.md has the Suno prompts.
+const MUSIC_SLOTS := ["title", "plot", "battle", "story_map", "merch"]
+var music_a: AudioStreamPlayer
+var music_slot := ""
+func play_music(slot: String) -> void:
+	if slot == music_slot:
+		return
+	music_slot = slot
+	var st: AudioStream = null
+	for ext in ["ogg", "mp3"]:
+		var p := "res://assets/music/%s.%s" % [slot, ext]
+		if slot != "" and ResourceLoader.exists(p):
+			st = load(p)
+			break
+	if st is AudioStreamOggVorbis or st is AudioStreamMP3:
+		st.loop = true
+	var old := music_a
+	if old != null:
+		var tw := create_tween()
+		tw.tween_property(old, "volume_db", -40.0, 0.8)
+		tw.tween_callback(old.queue_free)
+	music_a = null
+	if st == null:
+		return
+	music_a = AudioStreamPlayer.new()
+	music_a.bus = &"Music"
+	music_a.stream = st
+	music_a.volume_db = -40.0
+	add_child(music_a)
+	music_a.play()
+	create_tween().tween_property(music_a, "volume_db", -6.0, 0.8)
+
+## Hush the loop under a song or cutscene (on) and bring it back (off).
+func duck_music(on: bool) -> void:
+	if music_a != null:
+		create_tween().tween_property(music_a, "volume_db", -40.0 if on else -6.0, 0.4)
+
+## Volume step 0..10 for a bus (default 8: a little headroom).
+func vol(b: String) -> int:
+	return clampi(int(save.get("vol_" + b.to_lower(), 8)), 0, 10)
+
+func set_vol(b: String, v: int) -> void:
+	save["vol_" + b.to_lower()] = clampi(v, 0, 10)
+	_write_save()
+	apply_settings()
+
+## Text size 0 normal, 1 large, 2 larger; text speed 0 slow, 1 normal, 2 fast, 3 instant.
+func text_size() -> int:
+	return clampi(int(save.get("text_size", 1 if save.get("big_text", false) else 0)), 0, 2)
+
+func text_speed() -> int:
+	return clampi(int(save.get("text_speed", 1)), 0, 3)
+
+## Letters a second for typed text at the reader's speed (base = the scene's own speed).
+func cps(base: float) -> float:
+	return base * [0.6, 1.0, 1.7, 1000.0][text_speed()]
+
+func apply_settings() -> void:
+	for b in BUSES:
+		var i := AudioServer.get_bus_index(b)
+		if i >= 0:
+			var v := vol(b)
+			AudioServer.set_bus_mute(i, v == 0)
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.001, v / 10.0)) + 1.9)   # 8/10 = 0 dB
+	reduce_motion = bool(save.get("reduce_motion", false))
+	big_text = text_size() > 0
+	var QS = load("res://scripts/quiet/quiet_screen.gd")
+	QS.TEXT_K = [1.18, 1.32, 1.48][text_size()]
 
 func _load_audio() -> void:
 	for n in ["chord", "riff", "ambient", "frost", "slam", "growl"]:
@@ -1041,7 +1149,7 @@ func _build_settings() -> void:
 	var toggles := [
 		["Swear the Oath of Hurt (2 Abstains a season, crueller summer and winter)", oath, func(on): oath = on],
 		["Open the greenhouse (unlock every seed and form now)", save.greenhouse, func(on): save.greenhouse = on; gacha.unlock_all(on); _write_save()],
-		["Reduce motion (no shaking or flashing)", reduce_motion, func(on): reduce_motion = on],
+		["Reduce motion (no shaking or flashing)", reduce_motion, func(on): reduce_motion = on; save["reduce_motion"] = on; _write_save()],
 		["Painted plants (off: the hand-drawn vector plants)", save.get("pixel", true), func(on): save["pixel"] = on; _write_save()],
 		["Large text", big_text, func(on): big_text = on; save["big_text"] = on; _write_save(); _apply_text_size()],
 		["First-time tips from Sister Vex", save.get("tips", true), func(on): save["tips"] = on; _write_save()],
@@ -1079,11 +1187,11 @@ func _build_help() -> void:
 	help_root.visible = false
 	var v: VBoxContainer = help_root.get_child(0).get_child(0)
 	v.custom_minimum_size = Vector2(900, 0)
-	var t := _label(v, "Field Manual", metal, 48, Color("#f1d6ff"))
+	var t := _label(v, "Field Manual: the Classic Year", metal, 48, Color("#f1d6ff"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[color=#ff9a3c]This is the old Classic Year mode, kept as an extra. The Quiet Plot, Card Battles and Story have their own How it works in Settings.[/color]\n[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -1390,6 +1498,7 @@ func _show_title() -> void:
 		show_story()
 		return
 	screen = "title"
+	play_music("title")
 	title_root.visible = true
 	var classic: bool = save.get("dev_classic", false)
 	if title_grid != null:
@@ -1667,7 +1776,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	# v0.8: the Shed's games also open from the title and the year's end (last year's survivors)
 	if screen in ["title", "end"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T \
-			and not _overlay_open(false, true):
+			and not _overlay_open(false, true) and save.get("dev_classic", false):   # Nero 18:55: Shed hidden
 		show_shed()
 		return
 	if screen in ["title", "end", "play"] and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_W \
@@ -1974,6 +2083,8 @@ func show_cards() -> void:
 	# 10 Dec (Nero 11:22-11:27): the Card Run is now a grid auto-battle against a bot.
 	# The old solo run stays reachable with the dev flag dev_old_cards.
 	if not save.get("dev_old_cards", false):
+		save["battles_opened"] = int(save.get("battles_opened", 0)) + 1   # the Quiet Plot tutorial watches this
+		play_music("battle")
 		if battle_root == null:
 			battle_root = load("res://scripts/battle/battle_screen.gd").new()
 			add_child(battle_root)
@@ -2005,10 +2116,19 @@ func show_quiet() -> void:
 		quiet_root.setup(self)
 	move_child(quiet_root, get_child_count() - 1)
 	screen = "quiet"
+	play_music("plot")
 	title_root.visible = false
 	ui_root.visible = false
 	quiet_root.open()
 	queue_redraw()
+
+## QA 1.0: the one Settings lives on the Quiet Plot's iron panel. From the title it opens over the
+## garden and its Close comes back to the title.
+func open_settings() -> void:
+	show_quiet()
+	quiet_root.panel = "settings"
+	quiet_root.set_meta("settings_back", true)
+	quiet_root.queue_redraw()
 
 ## Story mode (story thread owns scripts/story/): lazy-loaded like the battle screen.
 var story_root: Control
@@ -2022,6 +2142,7 @@ func show_story() -> void:
 		story_root.setup(self)
 	move_child(story_root, get_child_count() - 1)
 	screen = "story"
+	play_music("story_map")
 	title_root.visible = false
 	ui_root.visible = false
 	if battle_root != null:
@@ -3275,6 +3396,8 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 		var rt := _paint_recoloured("res://assets/models/" + file, WardT.palette(sk))
 		if rt != null:
 			tex = rt
+	if lift_tex != null:
+		tex = lift_tex   # 13 Dec: the painted "yanked out" pose while it's carried (quiet plot drag)
 	var k := 0.58 * sc
 	var sx := 1.0
 	var sy := 1.0
@@ -3346,6 +3469,7 @@ func _draw_sprite(base: Vector2, c: Dictionary, sc: float, sway: float) -> bool:
 		WardT.draw_front(cv, sk, X, used, t_total, reduce_motion, key)
 	return true
 
+var lift_tex: CanvasTexture   # set by the Quiet Plot only while a plain plant is dragged
 ## v0.9: the skin this plant wears ("" for none): yours only, owned, fitting, never on silhouettes.
 func skin_for(c: Dictionary) -> String:
 	if sil or skin_off or gacha == null or c.is_empty():
