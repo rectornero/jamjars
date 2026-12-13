@@ -1253,7 +1253,7 @@
        [
         [
          "Race her, and lose on purpose",
-         1,
+         0,
          [
           [
            "n",
@@ -1268,7 +1268,7 @@
         ],
         [
          "Race her for real",
-         2,
+         0,
          [
           [
            "n",
@@ -1316,7 +1316,7 @@
        [
         [
          "Tell her small flames are the hard ones",
-         2,
+         0,
          [
           [
            "s",
@@ -1338,7 +1338,7 @@
         ],
         [
          "Light the candle with a match yourself",
-         1,
+         0,
          [
           [
            "n",
@@ -1391,7 +1391,7 @@
         ],
         [
          "Say you like the volume",
-         2,
+         0,
          [
           [
            "s",
@@ -1402,7 +1402,7 @@
         ],
         [
          "Say you've seen her be quiet",
-         1,
+         0,
          [
           [
            "s",
@@ -1435,7 +1435,7 @@
        [
         [
          "Ask where it came from",
-         1,
+         0,
          [
           [
            "s",
@@ -1457,7 +1457,7 @@
         ],
         [
          "Say it suits her",
-         2,
+         0,
          [
           [
            "s",
@@ -1595,7 +1595,7 @@
        [
         [
          "Tell her you replay it too",
-         2,
+         0,
          [
           [
            "s",
@@ -1617,7 +1617,7 @@
         ],
         [
          "Say the hmphs are the good parts",
-         1,
+         0,
          [
           [
            "s",
@@ -1650,7 +1650,7 @@
        [
         [
          "Squeeze her hand and say nothing",
-         2,
+         0,
          [
           [
            "n",
@@ -1671,7 +1671,7 @@
         ],
         [
          "Ask if she'd rather keep it private",
-         1,
+         0,
          [
           [
            "s",
@@ -1704,7 +1704,7 @@
        [
         [
          "Tell her she's good at gentle things",
-         2,
+         0,
          [
           [
            "s",
@@ -1715,7 +1715,7 @@
         ],
         [
          "Ask how she did it",
-         1,
+         0,
          [
           [
            "s",
@@ -1759,7 +1759,7 @@
        [
         [
          "Say she'd be the best teacher there",
-         1,
+         0,
          [
           [
            "s",
@@ -1770,7 +1770,7 @@
         ],
         [
          "Ask what she wants",
-         2,
+         0,
          [
           [
            "s",
@@ -1923,7 +1923,7 @@
        [
         [
          "Whisper it instead",
-         2,
+         0,
          [
           [
            "n",
@@ -1949,7 +1949,7 @@
         ],
         [
          "Agree to the rule",
-         1,
+         0,
          [
           [
            "s",
@@ -1982,7 +1982,7 @@
        [
         [
          "Tell her you know it's her",
-         2,
+         0,
          [
           [
            "s",
@@ -1993,7 +1993,7 @@
         ],
         [
          "Play along with the ship",
-         1,
+         0,
          [
           [
            "s",
@@ -2037,7 +2037,7 @@
        [
         [
          "Promise to write to her every week",
-         1,
+         0,
          [
           [
            "s",
@@ -2048,7 +2048,7 @@
         ],
         [
          "Say you'll come and visit the academy",
-         2,
+         0,
          [
           [
            "s",
@@ -2092,7 +2092,7 @@
        [
         [
          "Count them out loud",
-         1,
+         0,
          [
           [
            "s",
@@ -2103,7 +2103,7 @@
         ],
         [
          "Ask which one was yours",
-         2,
+         0,
          [
           [
            "s",

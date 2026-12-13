@@ -1143,7 +1143,7 @@ const TALKS := {
 							[
 								[
 									"Race her, and lose on purpose",
-									1,
+									0,
 									[
 										[
 											"n",
@@ -1158,7 +1158,7 @@ const TALKS := {
 								],
 								[
 									"Race her for real",
-									2,
+									0,
 									[
 										[
 											"n",
@@ -1204,7 +1204,7 @@ const TALKS := {
 							[
 								[
 									"Tell her small flames are the hard ones",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1226,7 +1226,7 @@ const TALKS := {
 								],
 								[
 									"Light the candle with a match yourself",
-									1,
+									0,
 									[
 										[
 											"n",
@@ -1277,7 +1277,7 @@ const TALKS := {
 								],
 								[
 									"Say you like the volume",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1288,7 +1288,7 @@ const TALKS := {
 								],
 								[
 									"Say you've seen her be quiet",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1319,7 +1319,7 @@ const TALKS := {
 							[
 								[
 									"Ask where it came from",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1341,7 +1341,7 @@ const TALKS := {
 								],
 								[
 									"Say it suits her",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1473,7 +1473,7 @@ const TALKS := {
 							[
 								[
 									"Tell her you replay it too",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1495,7 +1495,7 @@ const TALKS := {
 								],
 								[
 									"Say the hmphs are the good parts",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1526,7 +1526,7 @@ const TALKS := {
 							[
 								[
 									"Squeeze her hand and say nothing",
-									2,
+									0,
 									[
 										[
 											"n",
@@ -1547,7 +1547,7 @@ const TALKS := {
 								],
 								[
 									"Ask if she'd rather keep it private",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1578,7 +1578,7 @@ const TALKS := {
 							[
 								[
 									"Tell her she's good at gentle things",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1589,7 +1589,7 @@ const TALKS := {
 								],
 								[
 									"Ask how she did it",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1631,7 +1631,7 @@ const TALKS := {
 							[
 								[
 									"Say she'd be the best teacher there",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1642,7 +1642,7 @@ const TALKS := {
 								],
 								[
 									"Ask what she wants",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1789,7 +1789,7 @@ const TALKS := {
 							[
 								[
 									"Whisper it instead",
-									2,
+									0,
 									[
 										[
 											"n",
@@ -1815,7 +1815,7 @@ const TALKS := {
 								],
 								[
 									"Agree to the rule",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1846,7 +1846,7 @@ const TALKS := {
 							[
 								[
 									"Tell her you know it's her",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1857,7 +1857,7 @@ const TALKS := {
 								],
 								[
 									"Play along with the ship",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1899,7 +1899,7 @@ const TALKS := {
 							[
 								[
 									"Promise to write to her every week",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1910,7 +1910,7 @@ const TALKS := {
 								],
 								[
 									"Say you'll come and visit the academy",
-									2,
+									0,
 									[
 										[
 											"s",
@@ -1952,7 +1952,7 @@ const TALKS := {
 							[
 								[
 									"Count them out loud",
-									1,
+									0,
 									[
 										[
 											"s",
@@ -1963,7 +1963,7 @@ const TALKS := {
 								],
 								[
 									"Ask which one was yours",
-									2,
+									0,
 									[
 										[
 											"s",
