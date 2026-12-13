@@ -841,8 +841,8 @@ class Card extends Control:
 		b = p_b
 		voice = p_voice
 		_want = 1.0
-		var fa: Font = hub._skew if voice else hub.fonts.body
-		var sa: int = hub.fs(17)
+		var fa: Font = hub.fonts.get("hand", hub._skew) if voice else hub.fonts.body
+		var sa: int = hub.fs(22 if voice else 17)
 		var sb: int = hub.fs(14)
 		var one := fa.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, sa).x
 		var two := (hub.fonts.body as Font).get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, sb).x if b != "" and not b.contains("\n") else 0.0
@@ -901,14 +901,14 @@ class Card extends Control:
 		modulate.a = _alpha
 
 	func _draw() -> void:
-		var pl: Dictionary = hub._th.get("pal", {})
-		var bg := Color(String(pl.get("card", "#120e0d")))
-		var ink := Color(String(pl.get("card_ink", "#efe6d6")))
-		var edge := Color(String(pl.get("light", "#e8a54b")))
+		# warm letter paper (Nero's Q1 pick for every text box): cream, ink, a rose pen edge
+		var bg := Color("#fbf3e4")
+		var ink := Color("#3a2a44")
+		var edge := Color("#e46b8a")
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(bg, 0.96 if hub.contrast else 0.9)
-		sb.set_corner_radius_all(6)
-		sb.border_color = Color(edge, 0.9 if hub.contrast else 0.45)
+		sb.bg_color = Color(bg, 1.0 if hub.contrast else 0.97)
+		sb.set_corner_radius_all(4)
+		sb.border_color = Color(edge, 0.95 if hub.contrast else 0.6)
 		sb.set_border_width_all(2 if hub.contrast else 1)
 		sb.shadow_color = Color(0, 0, 0, 0.45)
 		sb.shadow_size = 8
@@ -916,8 +916,8 @@ class Card extends Control:
 		draw_style_box(sb, Rect2(Vector2.ZERO, size))
 		var w := size.x - PAD * 2.0
 		var y := PAD
-		var fa: Font = hub._skew if voice else hub.fonts.body
-		var sa: int = hub.fs(17)
+		var fa: Font = hub.fonts.get("hand", hub._skew) if voice else hub.fonts.body
+		var sa: int = hub.fs(22 if voice else 17)
 		var sbz: int = hub.fs(14)
 		if a != "":
 			draw_multiline_string(fa, Vector2(PAD, y + fa.get_ascent(sa)), a, HORIZONTAL_ALIGNMENT_LEFT, w, sa, -1, ink)
