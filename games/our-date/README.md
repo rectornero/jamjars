@@ -1,12 +1,11 @@
-# Contrary Quest: Our Date
+# Contrary Quest: Our Place
 
-A Jam Jar by Artache. An 18+ dating sim with eight grown-ups aboard the Contrary: six of the crew (Aria, Matilda, Wilhelm, Martin, Charlotte, Mara), and Clem and Delia from Sonnet (the back-rooms barkeep and the warden of the resonance hall), aboard for shore leave. The Contrary is tied up at Halcyon Springs, a seaside resort with hot springs, and shore leave is the crew's holiday. Godot 4.5.1, GL Compatibility, 1280x720.
+A Jam Jar by Artache: an 18+ dating sim, nothing explicit, in the Contrary Quest: Starchasers universe but its own continuity. The Contrary's crew is on shore leave at Halcyon Springs, a seaside resort with hot springs. Days go to the crew as friends; evenings go to the woman you choose. Godot 4.5.1, GL Compatibility, 1280x720, Android and desktop. The folder is still `games/our-date` so paths don't break.
 
-**Pitch**
-1. Shore leave at a seaside resort with hot springs, and you've finally got the nerve to ask someone out.
-2. Eight adults (six of the crew, Clem and Delia), their own evenings each: pick the place, say the right thing, earn the hearts, and maybe they'll ask you to stay.
-3. What happens next stays off screen: the porthole glows, the stars draw a heart, and the Ship's Log reads "Nothing to report."
+The girls' version is being finished: Aria 24, Delia 24, Clem 23, Charlotte 25, Mara 26. Matilda, Wilhelm and Martin are hidden for a later guys' version (`D.ORDER = ORDER_GIRLS`; `ORDER_ALL` keeps everyone). Nero, Laura, Zephir and Lucene are friends only.
 
-- Play: open in Godot 4.5.1 and press Play. Decisions: `DECISIONS.md`. Licences: `LICENSES.md`.
-- Tests: `godot --headless --path . -s tests/route_test.gd`; screens: `xvfb-run godot --path . -s tests/shots.gd -- --shot` (PNGs in /tmp).
-- All words: `scripts/data.gd`. Screens: `scripts/main.gd`. Night scene: `scripts/lights_out.gd`.
+- Play: open in Godot 4.5.1 and press Play.
+- Read first: `DECISIONS.md` (every call, with who made it), `WARM-UI.md`, `PHONE.md`, `LICENSES.md`, `DEVLOG.md`. Full handoff: https://claude.ai/artifact/StdSJfUoCgqikrTXwUodB9
+- Tests (in `tests/`): `xvfb-run -a godot --headless --path . -s tests/NAME.gd`. Display tests (`warm_*`) need a screen: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --resolution 1280x720 -s tests/NAME.gd`.
+- Staged talks: edit `data/talks.json`, then `python3 tools/import_talks.py` (rewrites `scripts/features/talks_data.gd` and `scripts/phone/chats_data.gd`).
+- Day flow and VERSION: `scripts/main.gd`. Cast and words: `scripts/data.gd`, `scripts/extra/<id>.gd`. Warm UI: `scripts/warm/`. Night scene: `scripts/door_night.gd`.

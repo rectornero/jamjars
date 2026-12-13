@@ -358,3 +358,33 @@ Delia and Clem were first written (v1.3) from the old Dimwick canon: Delia the b
 | Everything else | Rewritten for both: data.gd CAST/PLACE_LINES/ROUTES/NOTES, main.gd MINI/KEEPS, door_night, closer, last_night, warm_night, lights_out, and every `features/*_data.gd` entry (asks, breakfast, calendar, callbacks, calls, gifts, glimpses, milestones, mysteries, notes, photos, pocket, profile). Breakfast beat ids `hedda` → `home_post`, `lamp_buns` → `chimes`; Delia's photo keys are now `fork_case`, `sand_score`, `springs`, `hat_nap` | Callbacks labels match the scenes (callbacks_test). The art desk's photo brief (`art-requests/photos.md`, not on this machine) still lists Delia's old keys and needs the new four. |
 | Left alone | `scripts/warm/*` (rooms, life panels, keepsakes, diary text, scenes) still uses the old Delia/Clem content and the old need keys | Another thread owns the warm UI and is updating the rooms itself. `WARM-UI.md` rows for Delia and Clem also still describe the bakery and the inn. |
 | Small fix | `tests/outfit_test.gd` expected no pajamas for Charlotte; she has been a verified adult date since v1.3 and has pajama art, so it now checks a friendship-only crew member (Laura) instead | It failed at HEAD for that reason only. |
+
+## 9 to 13 Dec (backfilled 13 Dec 2026 from the handoff codex, chapter VII, and the commit log)
+
+This log stopped at v1.6.1 while the build went on. The calls below are copied from the handoff codex (https://claude.ai/artifact/StdSJfUoCgqikrTXwUodB9) and the commits they shipped in. Times are UTC. The calls of 8 to 9 Dec on the warm UI and the phone are in `WARM-UI.md` and `PHONE.md`.
+
+| When (UTC) | Call | Who |
+|---|---|---|
+| 9 Dec 00:02 | Aria's night v7 is "perfect" and the baseline for every night scene. | **Nero** |
+| 9 Dec 00:13 | All the dating-sim ideas approved: relationship stages, phone messages and calls, keyboard voices (details in `PHONE.md`). | **Nero** |
+| 9 Dec | Music tunes in nights rejected ("unsettling, botched"). Approved and built: notes under the door, pillow talk, photo booth, rain, first-kiss callback. | **Nero** |
+| 10 Dec 09:57-09:59 | "Optimize all": the UI felt bland and like a cheap web game. Design questions go one at a time as option cards. | **Nero** |
+| 10 Dec 10:09 | Every design question comes with real side-by-side screenshots of each option. | **Nero** |
+| 10 Dec 10:03 / 10:30 | Text box: cream letter paper, centred, full width, with pink-pen Hide (plus Auto, Log, Skip). Shipped in aa2ab10, 40460d0. | **Nero** |
+| 10 Dec 10:36 | GPT Images for the UI art upgrade. | **Nero** |
+| 10 Dec 13:25 | "Always keep working when I am not around!" Build the recommended option while a card waits. | **Nero** |
+| 10 Dec 13:25 | Painted Lantern Market and Night Pier OK (2cb8731). | **Nero** |
+| 10 Dec 13:33 | Screen transitions: warm dissolve (49a343a). | **Nero** |
+| 10 Dec 13:34 | "I don't like long bland lists on the UI." | **Nero** |
+| 10 Dec ~16:00 | Story flow: day cards plus bridge lines (A+B), Claude's recommendation, built while Q3 waited (798e681, 0c74f77). Bridge lines not yet seen by Nero. | *provisional* |
+| 10 Dec 18:52 | Dates and crew evenings merge into one game: friends by day, dates at night, one title, one save, one settings screen. | **Nero** |
+| 10 Dec 18:55 | Two versions, girls' and guys'. Finish the girls' version, adding only Charlotte. Matilda paused. Garden minigames hidden. Paused people are hidden, never deleted (`D.ORDER = ORDER_GIRLS`, `ORDER_ALL` kept). | **Nero** |
+| 10 Dec 18:58 | Two crew visits each afternoon on the ship, skippable. | **Nero** |
+| 10 Dec 18:58 | Starchasers releases first; the first goal is one sale. | **Nero** |
+| 10 Dec | In the girls' version the guys stay as friends at breakfast and on the ship. | *provisional* (open) |
+| 13 Dec 16:59 | Breakfast: no face bubbles and no heart bubble; VN figures over the table; keep the two-page layout. 17:08: "Much better!" (24d7033) | **Nero** |
+| 13 Dec 17:02 | Nano Banana (Gemini) is for marketing art in a deliberately different style and for retouching finished GPT paintings. GPT Images paints all new in-game art. | **Nero** |
+| 13 Dec 17:15 | Q5 places: A postcards on her board / B swipe cards / C a handwritten note. A built as a preview (ade3a45, `Scenes.POSTCARDS`). | waiting |
+| 13 Dec 17:30 | Breakfast terrace repainted in GPT Images (3c2197c), in line with the 17:02 call. Waits for Nero's OK. | *provisional* |
+| 13 Dec 17:42 | Our Place moves to its own project; the codex is the handoff. | **Nero** |
+| 13 Dec 17:49 | Starchasers' Teen rating and its "Aria and Delia get no romance scenes" rule apply only to Starchasers: "Our Place is a separate game exactly for this reason." Aria and Delia stay full dates here. | **Nero** |

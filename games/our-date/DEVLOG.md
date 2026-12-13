@@ -1,8 +1,14 @@
-# Contrary Quest: Our Date: devlog
+# Contrary Quest: Our Place: devlog
 
-One dated line per build. The game never phones home.
+One dated line per build. The game never phones home. (The folder is still `games/our-date`.)
 
 - 2026-12-07 v0.1: first playable. Age gate, 4 adult crew routes (Aria, Matilda, Wilhelm, Martin) of 4 evenings each, 5 places with favourites, hearts, "Lights Out on the Contrary" off-screen night, morning-after scenes, Keepsake Capsule parody gacha (Postcards or Lumens), shelf and memories, settings. Build: PC `Desktop\Claude\JamJars\Our Date\v0.1`, cloud `jamjars/our-date/builds/v0.1`.
 - v0.2 (16:00 UTC): art pass, notes under the door, replay.
 - v0.3 (16:20 UTC): six-evening routes, epilogues, Aria shown as 24.
 - v0.4 / Our Place v0.8 (16:45 UTC): merged with Our Place (friendship mode), 20 endings, Closer beat, livelier Lights Out, 4 games together, new shore leave. Build: jamjars/cq-our-place/builds/v0.8.
+- v1.1 to v1.9: see `DECISIONS.md` (needs, ten-night stories, door night, eight dates, features, phone, warm UI). Older builds v0.1 to v1.7.1 are backed up on Nero's PC (`Desktop\Claude\JamJars\OurPlace`).
+- 2026-12-10 13:36 v1.9.1 (49a343a): letter paper, pink-pen options, warm dissolve, day cards, painted market and pier.
+- 2026-12-10 15:33 v1.9.2 (bcc2c6c): safe saves, settings sheet with buses, adaptive icon, lossy textures (157 to 56 MB).
+- 2026-12-10 19:33 v1.9.3 (cefb503): one game: girls' version, one save, one title, warm afternoon hub, breakfast painted hook.
+- 2026-12-13 17:13 v1.9.4 (24d7033, code 23): Charlotte at full depth, one Keepsake Capsule, VN breakfast figures, crew-day fix. On the Jam Jars shelf.
+- After 1.9.4, not in an APK yet: postcards on her board (Q5 A preview), paper hello cards, Charlotte's 30 talks, GPT breakfast terrace.
