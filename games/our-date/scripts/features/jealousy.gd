@@ -12,7 +12,7 @@ const N := preload("res://scripts/needs.gd")
 const D := preload("res://scripts/data.gd")
 const Stages := preload("res://scripts/features/stages.gd")
 
-const FOUR := ["aria", "delia", "clem", "mara"]
+const FOUR := ["aria", "delia", "clem", "mara", "charlotte"]   # the girls you can date (Charlotte joined 10 Dec)
 const GAP := 4   # evenings between two beats with the same person
 
 ## After a crew day where you teamed up with someone else ({who}).
@@ -25,6 +25,8 @@ const NOTICED := {
 		"{who} looked very pleased with herself today. I'll allow it. Once."],
 	"mara": ["You and {who} were SO good today! Next time me! I'll be even better! I've been training!",
 		"I cheered for you and {who}! Mostly you! Okay, also {who}. She was good."],
+	"charlotte": ["You and {who}, today. I wasn't watching. I was watching a bit. The bit where you laughed.",
+		"{who} picked a good partner. I'd have picked the same one. That's the annoying part."],
 }
 ## After a crew day where you teamed up with her.
 const PICKED := {
@@ -32,6 +34,7 @@ const PICKED := {
 	"delia": "Thank you for today. I'm still humming it. I don't know what it is yet. Something new.",
 	"clem": "Good day today. Best partner I've had. Don't tell Nero, he thinks it's him.",
 	"mara": "Today was the BEST! You and me! Again! Soon! I've already told Gerald!",
+	"charlotte": "You picked me today. In front of everyone. Nobody picks the witch for teams. ...Thank you. Don't make it a thing.",
 }
 
 ## Three beats each, {other} = the other one you are seeing. Each: [mood, line, [[reply, her answer mood, answer], x3]]
@@ -91,6 +94,20 @@ const BEATS := {
 			["Is she all right?", "bright", "She's fine! She laughed! We're friends now! That wasn't the plan at all!"],
 			["Who won the rematch?", "neutral", "There wasn't one. We got ice cream instead. Ice cream's better than a rematch."],
 			["You didn't have to.", "flustered", "I know! I had too much bounce! I'm putting it in a hug instead. Brace!"]]],
+	],
+	"charlotte": [
+		["flustered", "I saw you with {other} at breakfast. My toast caught fire. Unrelated. Completely unrelated. Pass the butter.", [
+			["Was it unrelated?", "flustered", "...It was a little related. It was a small fire. I put it out myself. Growth."],
+			["I like my toast like that.", "bright", "Liar. ...A nice liar. I'll burn you a slice on purpose tomorrow."],
+			["Do you want to talk about it?", "neutral", "No. Yes. A tiny bit. She's nice. That's the problem. I can't be cross at nice."]]],
+		["neutral", "I've put a new label in my jar. 'Being jealous of {other}.' It's a mistake. A nice one, I'm told. I'm still deciding.", [
+			["It's a very honest label.", "neutral", "Witches have to label things honestly. Otherwise you drink the wrong potion."],
+			["Can I put one in too?", "flustered", "...What would yours say? No, don't tell me. Write it and fold it. I'll read it when I'm braver."],
+			["You can take it out again.", "bright", "I can, can't I. Jars open. ...I'll leave it a day. Then out it goes."]]],
+		["bright", "I made a small flame for {other} at the bonfire, so her cider stayed warm. Small. On purpose. I'm being a good person about this.", [
+			["You are a good person.", "flustered", "Don't say it like that. Say it in a normal voice. ...Say it again in that voice."],
+			["How small?", "bright", "Teacup. Perfect teacup. Prince Friedrich would weep."],
+			["Make one for me?", "neutral", "I already did. It's this one. In my hand. It's been here all evening, waiting for you to ask."]]],
 	],
 }
 

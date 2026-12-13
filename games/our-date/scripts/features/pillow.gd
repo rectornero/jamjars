@@ -102,6 +102,28 @@ const TALKS := {
 			["A minute.", "LONGER. I counted! Okay, I lost count. That means it was long."],
 			["Not long enough.", "...Then stay longer. I'll be so still. You'll see."]]],
 	],
+	"charlotte": [
+		["Are you awake? Don't answer if you're asleep. ...You answered. Can I ask something? What's the first thing you were ever bad at?", [
+			["Tying my shoes.", "Hmph. I'm going to picture tiny you with laces everywhere. Forever. That's mine now."],
+			["Talking to people I like.", "...You're doing fine at it. I'd know. I'm the person."],
+			["I'm still finding out.", "Good answer. Keep a jar. I'll lend you a label."]]],
+		["Is it warm enough? I can make it warmer. A little. I won't. ...Unless you want me to.", [
+			["It's perfect.", "It is, isn't it. I didn't do anything. That's the nice part."],
+			["A little warmer.", "Just a little. There. Teacup size. Don't tell Friedrich I'm using it on blankets."],
+			["You're warm enough.", "Stop it. ...Say it again, slower. I'm making a note."]]],
+		["Do you think I should take the post? At the academy. You can say no. You can say yes. Just say something.", [
+			["Take it, and come home after.", "That's what I wrote. In the reply. You read my mind. Witches are meant to do that, not you."],
+			["Only if you want it.", "I want it a bit. I want this more. I'm allowed to want both, aren't I."],
+			["I'll visit you there.", "In the little room? With the robe? ...You'd laugh at the robe. Come and laugh at the robe."]]],
+		["What do you think the match is for? Really. Not the joke.", [
+			["So nobody says it first.", "...Yes. You listened. Nobody listens to that part."],
+			["So you've got something to hold.", "Hm. That too. It's very good for holding. It's holding nothing right now. My hand is busy."],
+			["It's just yours.", "It's just mine. Like a scar, but nicer. You can hold it tomorrow. Carefully."]]],
+		["Say something boring. I want to fall asleep to something boring that you said.", [
+			["The pier has forty-two boards.", "Forty-two. You counted. ...That's not boring, that's sweet. Try again. No. Don't. Stay."],
+			["Barley is a cereal grain.", "Mm. Tell me more about barley. ...I'm asleep. I'm not. Keep going."],
+			["I like you.", "That's not boring. That's the opposite of boring. Now I'm awake. Thanks a lot."]]],
+	],
 }
 
 

@@ -6,7 +6,7 @@ const P := preload("res://scripts/features/plans.gd")
 const Resort := preload("res://scripts/features/resort.gd")
 const Shore := preload("res://scripts/warm/shore.gd")
 const MOODS := ["neutral", "bright", "dozing", "flustered"]
-const FOUR := ["aria", "delia", "clem", "mara"]
+const FOUR := ["aria", "delia", "clem", "mara", "charlotte"]
 
 var fails := 0
 var checks := 0
@@ -48,7 +48,7 @@ func _initialize() -> void:
 					_ok(int(ch[1]) == 1, "%s: every reply +1" % id)
 				_ok(not P.ready(s, id), "%s: once an evening" % id)
 		_ok(got == 4, "%s: four plans in a leave (%d)" % [id, got])
-	_ok(not P.ready({"nights": {"charlotte": 2}}, "charlotte"), "paused dates plan nothing yet")
+	_ok(not P.ready({"nights": {"matilda": 2}}, "matilda"), "paused dates plan nothing yet")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 

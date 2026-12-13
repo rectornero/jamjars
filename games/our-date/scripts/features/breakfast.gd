@@ -417,8 +417,7 @@ func _show_next() -> void:
 	var l: Array = _queue.pop_front()
 	_shown += 1
 	_add_line(l)
-	_table.speaking = l[0]
-	_table.queue_redraw()
+	_table.speak(str(l[0]))
 	_buttons()
 
 
@@ -446,14 +445,16 @@ func _add_line(l: Array) -> void:
 		pad.mouse_filter = Control.MOUSE_FILTER_PASS
 		pad.add_child(rt)
 		_list.add_child(pad)
-	else:   # a speaker: her face chip, her name in her colour, the line in hand
+	else:   # a speaker: a stroke of her colour, her name, the line in hand (no face bubbles: her figure is on the left page)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		var chip := FaceChip.new()
-		chip.setup(str(l[0]), _table._tex.get(str(l[0])) if _table else null, person_color(str(l[0])), f_hand)
-		row.add_child(chip)
-		rt.custom_minimum_size = Vector2(462, 0)
+		var stroke := ColorRect.new()
+		stroke.color = Color(person_color(str(l[0])), 0.75)
+		stroke.custom_minimum_size = Vector2(4, 0)
+		stroke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(stroke)
+		rt.custom_minimum_size = Vector2(500, 0)
 		rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rt.text = "[b][color=#%s]%s[/color][/b]\n%s" % [person_color(l[0]).darkened(0.35).to_html(false), person_name(l[0]).to_upper(), txt]
 		row.add_child(rt)
@@ -549,16 +550,24 @@ class TableArt extends Control:
 	var speaking := ""
 	var _tex := {}
 	var _t := 0.0
+	## VN figures: the one speaking now stands in front, the one before stays a step back, dimmed.
+	var _now := ""
+	var _before := ""
+	var _since := 0.0
+	var _fig := {}
 
 	const TABLE := Rect2(150, 300, 450, 120)
 	## The painted terrace (art desk), when it has landed: drawn into the left page's 4:3 window, and the faces sit
 	## on its seats. Seat centres are fractions of the painting (top row, bottom row; six each, left to right).
 	const PAINTED := "res://assets/bg/breakfast_terrace.jpg"
 	const PAINT_RECT := Rect2(64, 150, 560, 420)
-	const PAINT_TOP_Y := 0.30
-	const PAINT_BOTTOM_Y := 0.78
-	const PAINT_X0 := 0.18
-	const PAINT_X1 := 0.82
+	## Seat centres measured on the painting's plates (art desk note, 1536x1152): faces sit just behind the far plates
+	## and just in front of the near ones.
+	const PAINT_FAR_X := [416, 557, 703, 853, 1000, 1144]
+	const PAINT_NEAR_X := [337, 508, 681, 852, 1024, 1189]
+	const PAINT_FAR_Y := 512
+	const PAINT_NEAR_Y := 846
+	const PAINT_SIZE := Vector2(1536, 1152)
 	var _paint: Texture2D
 	const CLOTH := Color("#fbf6ec")
 	const CHECK := Color("#e46b8a")
@@ -584,6 +593,56 @@ class TableArt extends Control:
 			_tex[id] = _load_face(id)
 		_paint = load(PAINTED) if ResourceLoader.exists(PAINTED) else null
 
+	func _fig_tex(id: String):
+		if not _fig.has(id):
+			var paths := ["res://assets/figures/%s_neutral.png" % id, "res://assets/place/crew/%s_neutral.png" % id]
+			_fig[id] = null
+			for path in paths:
+				if ResourceLoader.exists(path):
+					_fig[id] = load(path)
+					break
+		return _fig[id]
+
+	## Called for each new line: narration keeps whoever was last on stage.
+	func speak(id: String) -> void:
+		speaking = id
+		if id == "n" or id == "" or id == _now or _fig_tex(id) == null:
+			queue_redraw()
+			return
+		_before = _now
+		_now = id
+		_since = _t
+		queue_redraw()
+
+	func _figures() -> void:
+		var r := PAINT_RECT
+		var a := 1.0 if owner_bf == null or owner_bf.reduced else clampf((_t - _since) / 0.25, 0.0, 1.0)
+		if _before != "":
+			_figure(_before, r.position.x + r.size.x * 0.27, Color(0.36, 0.34, 0.44, 1.0), 0.0, 0.9)
+		if _now != "":
+			var cx := r.position.x + r.size.x * (0.66 if _before != "" else 0.5)
+			_figure(_now, cx, Color(1, 1, 1, a), (1.0 - a) * 18.0)
+
+	## Waist up, feet below the frame: the top 62% of the figure, its bottom on the frame's bottom edge.
+	func _figure(id: String, cx: float, col: Color, rise: float, scale := 1.0) -> void:
+		var tex = _fig_tex(id)
+		if tex == null:
+			return
+		var ts: Vector2 = tex.get_size()
+		var src := Rect2(0, 0, ts.x, ts.y * 0.62)
+		var k := (PAINT_RECT.size.y - 14.0) * scale / src.size.y
+		var size := src.size * k
+		var dst := Rect2(cx - size.x / 2, PAINT_RECT.end.y - size.y + rise, size.x, size.y - rise)
+		src.size.y -= rise / k
+		# keep it inside the photo
+		if dst.position.x < PAINT_RECT.position.x:
+			var cut := PAINT_RECT.position.x - dst.position.x
+			src.position.x += cut / k; src.size.x -= cut / k; dst.position.x += cut; dst.size.x -= cut
+		if dst.end.x > PAINT_RECT.end.x:
+			var cut2 := dst.end.x - PAINT_RECT.end.x
+			src.size.x -= cut2 / k; dst.size.x -= cut2
+		draw_texture_rect_region(tex, dst, src, col)
+
 	func _load_face(id: String):
 		var path := ("res://assets/figures/%s_neutral.png" % id) if D.CAST.has(id) else ("res://assets/place/faces/%s.png" % id)
 		return load(path) if ResourceLoader.exists(path) else null
@@ -595,21 +654,18 @@ class TableArt extends Control:
 
 	func _seat_pos(top: bool, i: int) -> Vector2:
 		if _paint:
-			var fx := lerpf(PAINT_X0, PAINT_X1, i / 5.0)
-			return PAINT_RECT.position + PAINT_RECT.size * Vector2(fx, PAINT_TOP_Y if top else PAINT_BOTTOM_Y)
+			var px := Vector2((PAINT_FAR_X if top else PAINT_NEAR_X)[clampi(i, 0, 5)], PAINT_FAR_Y if top else PAINT_NEAR_Y)
+			return PAINT_RECT.position + PAINT_RECT.size * px / PAINT_SIZE
 		var x := TABLE.position.x + TABLE.size.x * (i + 0.5) / 6.0
 		return Vector2(x, TABLE.position.y - 58 if top else TABLE.end.y + 58)
 
 	func _draw() -> void:
 		var f: Font = owner_bf.f_hand if owner_bf else ThemeDB.fallback_font
-		if _paint:   # the painting, taped into the log like a photo, with the faces on its seats
+		if _paint:   # the painting, taped into the log like a photo, with VN figures standing over the table (Nero 13 Dec)
 			draw_rect(PAINT_RECT.grow(10), Color(0, 0, 0, 0.12))
 			draw_rect(PAINT_RECT.grow(6), Color("#fffaf0"))
 			draw_texture_rect(_paint, PAINT_RECT, false)
-			for top in [true, false]:
-				var arr: Array = seats_top if top else seats_bottom
-				for i in arr.size():
-					_portrait(arr[i], _seat_pos(top, i), top, f)
+			_figures()
 			return
 		# the terrace boards under the table
 		draw_rect(Rect2(64, 150, 560, 420), Color("#e9d7b5"))
@@ -683,7 +739,9 @@ class TableArt extends Control:
 	func _portrait(id: String, c: Vector2, top: bool, f: Font) -> void:
 		var col: Color = owner_bf.person_color(id)
 		var talk := id == speaking
-		var r := 30.0
+		var r := 30.0 if not _paint else (24.0 if talk else 21.0)
+		if _paint:   # a soft shadow on the painting, so the faces sit at the table instead of floating
+			draw_circle(c + Vector2(2, 5), r + 4, Color(0, 0, 0, 0.28))
 		if talk:
 			draw_circle(c, r + 7, Color(C_GOLD, 0.9))
 		draw_circle(c, r + 3, col)
@@ -706,6 +764,8 @@ class TableArt extends Control:
 			draw_string(f, c + Vector2(r - 4, -r + 12), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C_ROSE)
 		var ny := c.y - r - 10 if top else c.y + r + 22
 		var nm := str(owner_bf.person_name(id))
+		if _paint and not talk and id != beside:
+			return   # twelve faces sit close on the painting: only the one speaking (and the one beside you) carry a name
 		if _paint:   # a little paper tag under the name, so it reads on the painting
 			var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 14.0
 			draw_rect(Rect2(c.x - w / 2.0, ny - 17, w, 22), Color("#fbf3e4", 0.92))

@@ -18,6 +18,7 @@ const INTRO := {
 	"delia": "A booth that takes four pictures for one coin. How wonderfully efficient. Shall we?",
 	"clem": "Photo booth. Four shots, one coin, no witnesses. My kind of machine.",
 	"mara": "PHOTO BOOTH! I'm going to be so still! For four whole flashes! Watch me!",
+	"charlotte": "A photo booth. Four flashes. If I blink at the flash, a spark might come out. It's a joke. It's mostly a joke. Get in.",
 }
 const REPLY := {
 	"aria": {"serious": ["neutral", "Serious. Like a portrait for the hall. ...I laughed on the third one. Don't look at the third one."],
@@ -32,6 +33,9 @@ const REPLY := {
 	"mara": {"serious": ["bright", "Serious! Grr! ...I laughed. I always laugh at grr. You did too!"],
 		"face": ["bright", "FACES! YES! ...I think I broke the machine. No, it's fine. It's just scared."],
 		"look": ["flustered", "Okay, I'll be still and you look at me and... oh. Oh, that's a lot. That's four very still pictures."]},
+	"charlotte": {"serious": ["neutral", "Serious. Witch face. Very stern. ...The fourth one, I'm laughing. You made a noise. I heard it."],
+		"face": ["bright", "Faces? I do a very good goat. The academy goat. ...That's the one. That's going in the jar."],
+		"look": ["flustered", "The lens is over there. ...You're not looking at the lens. Four pictures of me going red. Hmph. Keep them."]},
 }
 
 

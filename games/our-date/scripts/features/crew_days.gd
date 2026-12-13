@@ -14,7 +14,7 @@ extends "res://scripts/features/breakfast.gd"
 
 const EVERY := 4             # a crew day on days 4, 8, 12...
 const TEAM_BONUS := 3        # closeness for who you team up with (nothing is ever taken from the others)
-const FOUR := ["aria", "delia", "clem", "mara"]
+const FOUR := ["aria", "delia", "clem", "mara", "charlotte"]   # the girls you can date (Charlotte joined 10 Dec)
 
 const OUTINGS := [
 	{"id": "volleyball", "title": "Beach volleyball", "bg": "res://assets/bg/beach.jpg", "verb": "Team up with %s",
@@ -26,7 +26,8 @@ const OUTINGS := [
 		["mara", "I've been training for this my whole life! Well. For a different sport. Same arms!"],
 		["clem", "I'll keep score. I always keep score. Somebody give me chalk and a reason."],
 		["aria", "I've read the rules. All of them. There's a lot about the net."],
-		["delia", "I'll play, if someone tells me where to stand. And forgives me in advance."]]},
+		["delia", "I'll play, if someone tells me where to stand. And forgives me in advance."],
+		["charlotte", "If the ball catches fire, it wasn't me. It was probably me. Stand back from the net."]]},
 	{"id": "bonfire", "title": "Bonfire on the beach", "bg": "res://assets/bg/beach_night.jpg", "verb": "Sit by %s",
 	 "where": "round the driftwood fire",
 	 "open": "The sun goes down over the beach. Zephir has built a fire out of driftwood, in a perfect circle, and refuses to say how.",
@@ -36,7 +37,8 @@ const OUTINGS := [
 		["delia", "I brought the good bread. It toasts on a stick. Mind your fingers, everyone."],
 		["clem", "Cider's on the house. The house is me. The cider's warm. Don't ask."],
 		["aria", "I made a seating plan. Then I threw it in the fire. That's growth. Lucene, write that down."],
-		["mara", "I'll find the best sticks! I know where the sticks are! I always know where the sticks are!"]]},
+		["mara", "I'll find the best sticks! I know where the sticks are! I always know where the sticks are!"],
+		["charlotte", "Zephir built it. I'm not touching it. I'm sitting on my hands. Somebody pass me a stick for my bread, carefully."]]},
 	{"id": "lanterns", "title": "The lantern evening", "bg": "res://assets/bg/resort_market.jpg", "verb": "Walk with %s",
 	 "where": "under the paper lanterns",
 	 "open": "The resort hangs paper lanterns over the market lane. Lucene has a list of every stall. Nero has already eaten from three.",
@@ -46,7 +48,8 @@ const OUTINGS := [
 		["aria", "Two by two is very sensible. I approve of two by two. ...I'm looking at nobody in particular."],
 		["mara", "There's a strongman bell! There's a strongman bell AND a candied-apple stall! Best night ever!"],
 		["delia", "There's a little man tuning a music box. I'd like to watch him for an hour. Is that dull? It's not dull."],
-		["clem", "Stall six waters the punch. Stall nine's honest. Follow me, I know every stall here."]]},
+		["clem", "Stall six waters the punch. Stall nine's honest. Follow me, I know every stall here."],
+		["charlotte", "Paper lanterns. Of course it's paper lanterns. I'll walk down the middle. Nobody sneeze near me."]]},
 	{"id": "rowing", "title": "Round the lighthouse", "bg": "res://assets/bg/dock.jpg", "verb": "Row with %s",
 	 "where": "out round the lighthouse rocks",
 	 "open": "The harbourmaster lends the crew four little rowing boats. Laura reads the rules aloud. Nobody listens to the rules.",
@@ -56,7 +59,8 @@ const OUTINGS := [
 		["clem", "I'll steer. I've rowed in worse water than this. Long story. Different coast."],
 		["mara", "I'll row! I'll row SO fast! We'll be back before we left!"],
 		["aria", "I can steer by the lighthouse. I've been reading the charts every evening. For fun. It is fun."],
-		["delia", "I'll sit very still in the middle and keep time. A boat likes a steady beat. So do people."]]},
+		["delia", "I'll sit very still in the middle and keep time. A boat likes a steady beat. So do people."],
+		["charlotte", "A whole sea, and nothing out here can burn. Best day out all month. I'm rowing. I'm rowing badly. It's fine."]]},
 ]
 
 ## Who you teamed up with: one warm line each, per outing.
@@ -65,22 +69,26 @@ const CHOSEN := {
 		"aria": "Oh! Partners. Right. I'll take the left. You take the right. We'll take... the shade, eventually.",
 		"delia": "Thank you. Stand close; I'll stand where you tell me. I'm going to apologise a lot. Ignore it.",
 		"clem": "Partners. Good. I'll serve, you look charming. It's a strategy. Two marks if it works.",
-		"mara": "We're going to WIN! Hands up if you're on my team! ...It's just you. Perfect. Hi!"},
+		"mara": "We're going to WIN! Hands up if you're on my team! ...It's just you. Perfect. Hi!",
+		"charlotte": "You picked me? Brave. I'll keep my hands to the ball. Mostly. If we lose, it was the wind."},
 	"bonfire": {
 		"aria": "Here. I saved you this log. It's the flattest one. I checked them all. ...Sit closer, it's warmer.",
 		"delia": "Sit. Here's your stick. Turn the bread slowly, the way you'd turn a page.",
 		"clem": "Sit on my side. Cider's warmer this side of the fire. That's a lie. Sit anyway.",
-		"mara": "You sat by me! I found you the best stick! It's perfectly straight! Two straight lines!"},
+		"mara": "You sat by me! I found you the best stick! It's perfectly straight! Two straight lines!",
+		"charlotte": "Sit on this side. If I get nervous, the fire gets bigger. With you here it's staying small. See? Small."},
 	"lanterns": {
 		"aria": "Two by two. That's us. I'll hold the map. You hold... well. There's a free hand.",
 		"delia": "Will you watch the music-box man with me? Just for a bit. ...It's a long bit. Thank you.",
 		"clem": "Stick with me. Stall nine, then the honest punch, then I'll show you the best lantern. It's mine.",
-		"mara": "Strongman bell FIRST! Then apples! Then you hold my apple while I ring the bell again!"},
+		"mara": "Strongman bell FIRST! Then apples! Then you hold my apple while I ring the bell again!",
+		"charlotte": "Walk on my left. The side away from the paper. ...You don't have to hold my hand. You're holding my hand. Fine."},
 	"rowing": {
 		"aria": "I'll steer by the lighthouse. You row. ...Not that fast. I want this to take a while.",
 		"delia": "I'll keep time. In, and out. In, and out. You're very good at this. Don't let it go to your head.",
 		"clem": "You row, I'll steer. We'll go the long way. Nobody needs to know the long way exists.",
-		"mara": "Row row row row row! ...Okay, slower. Slower is nice. Look, a seal! Look at his face!"},
+		"mara": "Row row row row row! ...Okay, slower. Slower is nice. Look, a seal! Look at his face!",
+		"charlotte": "You row. I'll sit at the back and look at all this water that can't catch fire. Bliss. Row slower."},
 }
 
 ## The other three notice, on the day: warm, funny, never sulking.
@@ -101,6 +109,10 @@ const OTHERS := {
 		"Okay! That's okay! I'll partner Gerald. Gerald's a great partner. He never drops anything.",
 		"Aww. Next time me, okay? Pinky swear. ...Two pinkies.",
 		"Go go go! I'll cheer! I'm the best cheerer! I'll cheer for both of you! Mostly you!"],
+	"charlotte": [
+		"Hmph. Fine. Good pairing. I'm not jealous. I'm warm. It's the weather.",
+		"Go on. I'll stay back here where it's safe for everyone.",
+		"Next time you're with me. That's not a question. Well. It's a small question."],
 }
 
 ## You stay with the crew (nobody picked): the friends are delighted.
@@ -207,18 +219,22 @@ func _ready() -> void:
 	_table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_table)
 	_table.ids = (plan_d.pick as Array) + B.FRIEND_ORDER
+	_table.n_pick = (plan_d.pick as Array).size()
 	var band := ColorRect.new()   # a dark band so the heading reads over any painting
 	band.color = Color(0, 0, 0, 0.4)
 	band.position = Vector2.ZERO
 	band.size = Vector2(1280, 100)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(band)
-	var page := Panel.new()   # the page the lines are written on
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(C_PAPER, 0.95)
-	sb.border_color = C_ROSE
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(14)
+	var page := Panel.new()   # the page the lines are written on: the warm log paper when it is there
+	var sb: StyleBox = load("res://scripts/ui/letter_box.gd").paper_style("res://assets/ui/log_paper.png", 60, 60)
+	if sb == null:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = C_PAPER
+		flat.border_color = C_ROSE
+		flat.set_border_width_all(2)
+		flat.set_corner_radius_all(14)
+		sb = flat
 	page.add_theme_stylebox_override("panel", sb)
 	page.position = Vector2(664, 78)
 	page.size = Vector2(566, 508)
@@ -323,9 +339,14 @@ class Faces extends Control:
 	const C_PAPER := Color("#f5e9d4")
 	var owner_bf
 	var ids: Array = []
+	var n_pick := 4
 	var beside := ""
 	var speaking := ""
 	var _tex := {}
+
+	func speak(id: String) -> void:   # breakfast's _show_next calls this on its table
+		speaking = id
+		queue_redraw()
 
 	func _face(id: String):
 		if not _tex.has(id):
@@ -337,9 +358,11 @@ class Faces extends Control:
 		var f: Font = owner_bf.f_hand if owner_bf else ThemeDB.fallback_font
 		for i in ids.size():
 			var id: String = ids[i]
-			var big := i < 4
-			var c := Vector2(110 + (i % 4) * 140, 230.0 if big else 440.0)
-			var r := 46.0 if big else 34.0
+			var big := i < n_pick
+			# big row: every pick spread across the left side; friends below
+			var gap := 520.0 / maxf(1.0, n_pick - 1) if n_pick > 1 else 0.0
+			var c := Vector2(90 + i * gap, 230.0) if big else Vector2(110 + (i - n_pick) * 140, 440.0)
+			var r := (46.0 if n_pick <= 4 else 42.0) if big else 34.0
 			var col: Color = owner_bf.person_color(id)
 			if id == speaking:
 				draw_circle(c, r + 8, Color(C_GOLD, 0.95))
@@ -361,5 +384,9 @@ class Faces extends Control:
 			if id == beside:
 				draw_string(f, c + Vector2(r - 6, -r + 14), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, C_ROSE)
 			var nm: String = owner_bf.person_name(id)
-			draw_string(f, Vector2(c.x - 61, c.y + r + 27), nm, HORIZONTAL_ALIGNMENT_CENTER, 122, 21, Color.BLACK)
-			draw_string(f, Vector2(c.x - 60, c.y + r + 26), nm, HORIZONTAL_ALIGNMENT_CENTER, 120, 21, C_PAPER)
+			var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 22
+			var tag := Rect2(c.x - w / 2, c.y + r + 6, w, 28)   # a small paper tag, ink on cream
+			draw_rect(Rect2(tag.position + Vector2(2, 3), tag.size), Color(0, 0, 0, 0.25))
+			draw_rect(tag, C_PAPER)
+			draw_line(tag.position + Vector2(6, 25), tag.position + Vector2(w - 6, 25), Color(col, 0.8), 2.0)
+			draw_string(f, Vector2(c.x - 60, c.y + r + 27), nm, HORIZONTAL_ALIGNMENT_CENTER, 120, 21, Color("#4a3854"))

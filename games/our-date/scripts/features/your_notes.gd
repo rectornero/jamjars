@@ -10,7 +10,7 @@ extends RefCounted
 
 const Stages := preload("res://scripts/features/stages.gd")
 
-const FOUR := ["aria", "delia", "clem", "mara"]
+const FOUR := ["aria", "delia", "clem", "mara", "charlotte"]   # the girls you can date (Charlotte joined 10 Dec)
 
 const OPTS := {
 	"strangers": ["Thanks for tonight. I mean it.", "Same time tomorrow? No pressure.", "I'm still thinking about what you said."],
@@ -35,6 +35,10 @@ const REPLY := {
 		"strangers": ["YOU WROTE ME A NOTE! It's on my wall! Next to Gerald! Gerald approves!", "YES. Same time! I'll be there before! I'll be there SO before!", "Me too!! Which part though? Was it the crab? It was the crab."],
 		"dating": ["My fault? GOOD. I didn't sleep either! I did forty push-ups and thought about you!", "Seat saved! I've told everyone! Loudly! They know!", "MINE TOO! It's on THE LIST now! Underlined! Twice!"],
 		"lovers": ["All of it?! I'm going to eat SO much. Then I'm going to sit very still next to you.", "Four in the morning! You're so silly! I was awake too! Being still! Thinking about you!", "I found it! It's under my pillow now. Don't tell anyone. Tell everyone."]},
+	"charlotte": {
+		"strangers": ["Found your note. It was very neat. I nearly singed it out of nerves. I didn't. It's in my jar. The good one.", "Same time. Bring the barley. That's the part I want. ...That's not the only part.", "Which part? The bit about the toaster? Everyone thinks about the toaster."],
+		"dating": ["My fault? Good. I didn't sleep either. I practised small flames until two. Nine teacups. All fine.", "Seat saved. I put my hat on it. Nobody moves a witch's hat.", "Mine too. I'm not saying it out loud. I've written it on a match. A small one."],
+		"lovers": ["All of it? I eat when I'm happy. And I'm very happy. You've been warned.", "Your four a.m. handwriting looks like a spell gone wrong. I love it. It's going on the wall, away from the candles.", "Found it. It's in my pocket, next to the letter with the sun. Yours is the one I keep reading."]},
 }
 
 ## Your answer on the phone, two to pick from; her last word back is the same whichever you pick.
@@ -48,6 +52,7 @@ const BACK := {
 	"delia": {"strangers": "Tonight. I'll be early. I always am, for you.", "dating": "Next to my best fork. It's in very good company.", "lovers": "I always do. It's the easiest thing I know how to do."},
 	"clem": {"strangers": "Tonight. Stool's yours.", "dating": "Behind the bar. Nobody gets behind my bar.", "lovers": "Try and stop me."},
 	"mara": {"strangers": "TONIGHT!!", "dating": "Under Gerald! Nobody moves Gerald!", "lovers": "Coming! Okay, not right now! But soon! Very soon!"},
+	"charlotte": {"strangers": "Tonight. Don't be late. I'll pretend I wasn't waiting.", "dating": "In my jar. The good-things jar. It's filling up.", "lovers": "I will. I'm bringing the lantern. The glass one."},
 }
 
 

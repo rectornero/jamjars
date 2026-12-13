@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var s := {"leaves": 1, "evenings": 4}
 	if Br.morning(s) != "" or Br.evening(s) != "":
 		ok = false; print("FAIL empty save gave a line")
-	for id in ["aria", "delia", "clem", "mara"]:
+	for id in ["aria", "delia", "clem", "mara", "charlotte"]:
 		for kind in ["date", "night", "game", "declined"]:
 			BF.note_evening(s, id, kind)
 			var m := Br.morning(s)

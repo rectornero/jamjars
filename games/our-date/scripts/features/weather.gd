@@ -26,6 +26,7 @@ const HER := {
 	"delia": ["Listen to it. Rain plays everything it touches. The awning's a little sharp. I'll forgive it.", "I like rain. It means nobody's in a hurry, not even me."],
 	"clem": ["Rain's good for business. Everyone comes in. Tonight I'm closed. It's just you.", "Perfect weather. Nobody follows anyone in the rain. Old rule."],
 	"mara": ["RAIN! Can we run in it? We're running in it. ...Okay, we're wet now. Worth it!", "Gerald hates rain. I love it. We're very different. Come here, you're dripping."],
+	"charlotte": ["Rain. Everything's wet. Nothing can catch. I can relax. ...I'm relaxing. Look at me relaxing.", "I could dry us both off in a second. I won't. I'd singe your collar. Share the awning instead."],
 }
 
 

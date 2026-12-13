@@ -12,7 +12,7 @@ func _initialize() -> void:
 	_ok(R.open_places({"evenings": 2}) == ["market"], "market on evening 3")
 	_ok(R.open_places({"evenings": 20}).size() == 4, "all four by evening 21")
 	_ok(R.is_new({"evenings": 4}, "pier"), "pier new on evening 5")
-	for id in ["aria", "delia", "clem", "mara"]:
+	for id in ["aria", "delia", "clem", "mara", "charlotte"]:
 		var s := {}
 		_ok(R.extra_steps(s, id, R.LOVES[id]) == [["heart", 1]], id + " loves +1")
 		var w := R.extra_steps(s, id, R.AVOIDS[id])

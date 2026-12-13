@@ -25,8 +25,8 @@ const PLACES := {
 	"cliff": {"name": "The Cliff Path", "bg": "res://assets/bg/resort_cliff.png",
 		"line": "A narrow path above the sea, wildflowers on one side, a long drop on the other. A bench at the top."},
 }
-const LOVES := {"aria": "cliff", "delia": "pier", "clem": "pier", "mara": "market"}
-const AVOIDS := {"aria": "market", "delia": "lighthouse", "clem": "market", "mara": "lighthouse"}
+const LOVES := {"aria": "cliff", "delia": "pier", "clem": "pier", "mara": "market", "charlotte": "lighthouse"}
+const AVOIDS := {"aria": "market", "delia": "lighthouse", "clem": "market", "mara": "lighthouse", "charlotte": "market"}
 
 const LINES := {
 	"aria": {
@@ -49,6 +49,11 @@ const LINES := {
 		"pier": "I could jump off the end. I won't. I'm going to sit on the end. Like a normal person. Watch me sit.",
 		"lighthouse": "It's very tall. Taller than it looked. ...Hold my hand. Not because of anything. Just hold it.",
 		"cliff": "Race you to the bench! ...You walked. You walked and you still got here. I'm sitting next to you now."},
+	"charlotte": {
+		"market": "Paper lanterns. Paper awnings. Paper everything. Walk on my left. The side away from the paper.",
+		"pier": "Nothing out here burns. It's all wet. I love wet. Don't tell anyone a witch said that.",
+		"lighthouse": "A fire that big, and it just goes round and round, steady, all night. Nobody shouts at it. I want to be that lamp.",
+		"cliff": "The wind keeps blowing my hat off. It's not personal. It's just a lot of wind. Hold the hat. Hold me. Hold one of them."},
 }
 
 ## The first time at the place she avoids: why, in her own words. Warm, a little brave, no penalty.
@@ -73,12 +78,18 @@ const WHY := {
 		["s", "neutral", "Nadir climbed everything when we were small. I held the ladder. I never told him why."],
 		["n", "You take the rail side and she takes your arm, all the way up, and you never once mention it."],
 		["s", "bright", "...Okay. Okay! I'm up! I'm putting this on THE LIST. Under 'things I did'. With you."]],
+	"charlotte": [["n", "Charlotte stops at the first stall and tucks both hands under her arms, like they might do something on their own."],
+		["s", "flustered", "Three hundred paper lanterns. Every one of them looking at me. One sneeze and it's the galley curtains all over again."],
+		["s", "neutral", "At the academy they kept me out of the lantern parade. For safety. I watched from the roof. It was lovely, from the roof."],
+		["n", "You walk her down the middle of the lane, slowly, between the lanterns, and nothing catches."],
+		["s", "bright", "...Nothing's on fire. I'm in a lantern parade. A small one. Of two. Hmph. I'll take it."]],
 }
 const WHY_DONE := {
 	"aria": "The market again. I'm off duty. I keep telling the stalls. They keep not believing me.",
 	"delia": "Ears ready? Forty seconds. ...You're getting very good at this.",
 	"clem": "Lantern, please. Hands busy, mouth shut, heart on the record.",
 	"mara": "Forty-one steps, then your arm. I know the rule. I made the rule.",
+	"charlotte": "Middle of the lane. Hands in my pockets. Parade of two. I've got this. You've got me.",
 }
 
 

@@ -28,7 +28,7 @@ func _shape(st: Array, who: String) -> void:
 					_shape(c[2], who)
 			_: _ok(false, "%s: step %s" % [who, s[0]])
 func _initialize() -> void:
-	for id in ["aria", "delia", "clem", "mara"]:
+	for id in ["aria", "delia", "clem", "mara", "charlotte"]:
 		var s := {"evenings": 5}
 		_ok(B.steps(s, id, "pier").is_empty(), "%s: no booth away from the market" % id)
 		for k in 3:
@@ -50,12 +50,12 @@ func _initialize() -> void:
 	while not W.rain_on(s2, rev):
 		rev += 1
 	s2.evenings = rev - 1
-	for id in ["aria", "delia", "clem", "mara"]:
+	for id in ["aria", "delia", "clem", "mara", "charlotte"]:
 		var st := W.steps(s2, id, "market")
 		_ok(st.size() == 2 and String(st[0][1]) == W.PLACE_LINES.market, "%s: the market in the rain" % id)
 	_ok(W.steps(s2, "aria", "galley")[0][1] == W.INDOOR, "indoors: rain on the windows")
 	# kiss place
-	for id in ["aria", "delia", "clem", "mara"]:
+	for id in ["aria", "delia", "clem", "mara", "charlotte"]:
 		var s3 := {"evenings": 4, "nights": {}}
 		K.note(s3, id, "pier")
 		K.note(s3, id, "cliff")

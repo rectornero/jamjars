@@ -50,7 +50,7 @@ func _initialize() -> void:
 		before[id] = _clos(s, id)
 	for id in C.FOUR:
 		var lines := C.after_pick(s, p, id)
-		_ok(lines.size() == 5, "%s pick: narration, her, three others" % id)
+		_ok(lines.size() == C.FOUR.size() + 1, "%s pick: narration, her, the others" % id)
 		for l in lines:
 			_ok(not str(l[1]).contains("{"), "%s pick tokens filled (%s)" % [id, str(l[1]).left(30)])
 	C.day_apply(s, p, "clem")

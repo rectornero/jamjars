@@ -9,7 +9,7 @@ extends RefCounted
 
 const N := preload("res://scripts/needs.gd")
 
-const TITLES := {"aria": "A day off, in writing", "delia": "Let it ring", "clem": "The little sign", "mara": "Two straight lines"}
+const TITLES := {"aria": "A day off, in writing", "delia": "Let it ring", "clem": "The little sign", "mara": "Two straight lines", "charlotte": "Small, on purpose"}
 
 const ARCS := {
 	"aria": [
@@ -161,6 +161,49 @@ const ARCS := {
 		{"t": "The last line on THE LIST", "s": [
 			["n", "THE LIST lies open on the bench. At the very bottom, a new line in her biggest letters: STAY STILL WITH {name}. FOREVER. UNDERLINED."],
 			["s", "neutral", "Can I kiss you? I'm asking first. I always ask first. That's my rule. That one stays."]]},
+	],
+	"charlotte": [   # Nero 10 Dec 18:55: Charlotte joins the four. The academy letter, answered on her own terms.
+		{"t": "A bookmark", "s": [
+			["n", "The letter with the silver sun seal is still in Charlotte's pocket. She has been using it as a bookmark."],
+			["s", "flustered", "I haven't answered it. I'm thinking. Thinking is an answer. A slow one. Don't look at the bookmark."]]},
+		{"t": "One candle", "s": [
+			["n", "At the Lantern Market the candle-seller has a single wick that won't take. She holds out the lantern to Charlotte, because everyone knows who the witch is."],
+			["s", "neutral", "If I light that, her whole stall goes up. If I don't, I'm the witch who won't light a candle. Both are bad. One is on fire."],
+			["y", "I'll hold the lantern. You just breathe."],
+			["n", "She breathes. A spark the size of a seed jumps to the wick and sits there, small and yellow and completely ordinary."],
+			["s", "bright", "It's a candle. I lit a candle. Don't clap. ...You can clap a bit."]]},
+		{"t": "The jar", "s": [
+			["n", "A jam jar on her windowsill, with a paper label in her blocky writing: MISTAKES, NICE ONES."],
+			["s", "neutral", "First one in is the galley curtains. Second is the toaster. The toaster deserved it, but it goes in anyway. Fair is fair."],
+			["s", "flustered", "Your turn. Give me one of yours. No, a real one. I'm not the only one with a jar now."]]},
+		{"t": "Not looking", "s": [
+			["n", "You make her laugh at something silly on the boardwalk. While she laughs, a small flame sits in her palm and stays there for a count of ten."],
+			["s", "flustered", "Don't tell me. I felt it. If you tell me, I'll look at it, and if I look at it, it'll go out."],
+			["s", "neutral", "...It works when I'm not watching myself. That's a terrible lesson to learn on holiday."]]},
+		{"t": "A perfect coat", "s": [
+			["n", "Prince Friedrich comes through the resort on his way somewhere important, in a coat with no creases at all. He bows to Charlotte, then, after a moment, to you."],
+			["n", "Charlotte stands up very straight. Then she takes your hand in front of him, and keeps it."],
+			["s", "neutral", "He said I looked well. I looked happy. There's a difference, and he heard it. Hmph."]]},
+		{"t": "Lesson one", "s": [
+			["n", "She has written a lesson on the back of a menu. Lesson one: being bad at it first is allowed."],
+			["s", "neutral", "You're my first student. Sit. Hold out your hand. Now fail at something, nicely."],
+			["y", "I'm failing at sitting still."],
+			["s", "bright", "Excellent. Full marks. ...That was the whole lesson. I'll make it longer when I'm a real teacher."]]},
+		{"t": "Her own answer", "s": [
+			["n", "The reply to the academy is one page. She reads it to you on the pier before she seals it."],
+			["s", "neutral", "One summer term. Small flames, nice mistakes, a jar on every desk. Then I come home. To the ship. That's in writing now."],
+			["s", "flustered", "Witches don't underline. We singe. ...I singed it a bit. On purpose. Mostly."]]},
+		{"t": "A flame in a cup", "s": [
+			["n", "On the terrace after dark she makes a flame the size of a teacup, the one Friedrich makes while talking about the weather. She doesn't look at it. She looks at you."],
+			["s", "neutral", "Hold out your hands. It's warm, not hot. I'm keeping it that way. For you I can keep it that way."]]},
+		{"t": "Two notches", "s": [
+			["n", "Her giant match has two new notches near the handle, cut neat and small."],
+			["s", "neutral", "One for every time it went right. I'm not shrinking the match. It's still my size. It just keeps count now."],
+			["s", "flustered", "The second notch is yours. Don't make a face. ...Fine. Make the face. I like the face."]]},
+		{"t": "Still lit", "s": [
+			["n", "The last lantern on the pier has gone out. Charlotte lights it again: one small, steady flame, and it stays."],
+			["s", "neutral", "Don't make it a big moment. It's a lantern."],
+			["s", "flustered", "...It's a big moment. Stand here with me until it's a normal one. That might take a while. I'm fine with a while."]]},
 	],
 }
 

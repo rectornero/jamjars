@@ -18,7 +18,7 @@ func _ok(c: bool, m: String) -> void:
 
 func _initialize() -> void:
 	shot = OS.get_environment("PILLOW_SHOT")
-	for id in ["aria", "delia", "clem", "mara"]:
+	for id in ["aria", "delia", "clem", "mara", "charlotte"]:
 		_ok((PL.TALKS[id] as Array).size() == 5, "%s: five talks" % id)
 		for tk in PL.TALKS[id]:
 			_ok(String(tk[0]) != "" and (tk[1] as Array).size() == 3, "%s: a question and three answers" % id)
@@ -31,7 +31,7 @@ func _initialize() -> void:
 				_ok(n % 2 == 1, "%s: only odd nights" % id)
 			_ok(PL.talk_for(s, id, n).is_empty(), "%s: once" % id)
 		_ok(got == 5, "%s: five over ten nights (%d)" % [id, got])
-	_ok(PL.talk_for({}, "charlotte", 1).is_empty(), "paused dates: none yet")
+	_ok(PL.talk_for({}, "matilda", 1).is_empty(), "paused dates: none yet")
 	dn = DN.new()
 	dn.who_id = "delia"; dn.who = "Delia"; dn.place = "rest"; dn.fullness = 0.5; dn.reduced = true
 	dn.font_title = load("res://assets/fonts/Cinzel.ttf"); dn.font_body = load("res://assets/fonts/Nunito.ttf"); dn.font_hand = load("res://assets/fonts/Caveat.ttf")

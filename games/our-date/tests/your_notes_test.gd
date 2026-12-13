@@ -20,7 +20,7 @@ func _initialize() -> void:
 			_ok((YN.OPTS[st] as Array).size() == 3 and (YN.REPLY[id][st] as Array).size() == 3, "%s %s: three notes, three answers" % [id, st])
 			_ok(String(YN.BACK[id][st]) != "" and (YN.ANSWERS[st] as Array).size() == 2, "%s %s: answers and last word" % [id, st])
 	var s := {"evenings": 4, "nights": {}}
-	_ok(YN.can_write(s, "clem") and not YN.can_write(s, "charlotte"), "the four only")
+	_ok(YN.can_write(s, "clem") and YN.can_write(s, "charlotte") and not YN.can_write(s, "matilda"), "the girls only (Charlotte joined)")
 	YN.write(s, "clem", 1)
 	_ok(not YN.can_write(s, "mara"), "one note waiting at a time")
 	_ok(YN.deliver(s), "delivered next morning")
@@ -37,6 +37,7 @@ func _process(_d: float) -> bool:
 	f += 1
 	if f == 4:
 		main.save.evenings = 3
+		main.save.erase("note_out")   # a save left by another test may hold a note
 		main._date_id = "aria"
 		main._kind = "quiet"
 		main._place = "galley"

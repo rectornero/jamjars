@@ -3,7 +3,7 @@ extends RefCounted
 ## One handwritten line on the day card carries what just happened into the next part of the day:
 ##   morning card  <- last evening (who with, and how it went: date, night, game, or a good night at the door)
 ##   evening card  <- this morning's breakfast (who sat beside you)
-## Only Aria, Delia, Clem and Mara have lines; anyone else gets the plain card line.
+## Only the five you can date (Aria, Delia, Clem, Mara, Charlotte) have lines; anyone else gets the plain card line.
 ## Pure: reads breakfast_last / breakfast_beside / breakfast_day, writes nothing.
 
 const Breakfast := preload("res://scripts/features/breakfast.gd")
@@ -33,6 +33,12 @@ const MORNING := {
 		"game": ["Mara says she let you win. She didn't", "Mara wants two out of three"],
 		"declined": ["Mara waved good night all the way down the hall"],
 	},
+	"charlotte": {
+		"date": ["Charlotte's candle is still lit on her windowsill", "Charlotte says it was fine. She's humming"],
+		"night": ["Charlotte burnt the toast and didn't mind at all", "the blankets are still warm. Charlotte's doing"],
+		"game": ["Charlotte wants a rematch. She says the cards were damp", "Charlotte has a new label for her jar"],
+		"declined": ["Charlotte lit the corridor lamp for you on the way out"],
+	},
 }
 
 const EVENING := {
@@ -40,6 +46,7 @@ const EVENING := {
 	"delia": ["Delia tuned her cup to yours at breakfast", "Delia sat beside you and hummed the whole time"],
 	"clem": ["Clem chalked your seat at breakfast", "Clem stole your toast at breakfast. Fair"],
 	"mara": ["Mara saved you the last of the toast", "Mara sat beside you. Mostly still"],
+	"charlotte": ["Charlotte kept your tea warm with one finger", "Charlotte sat beside you and only burnt one slice"],
 }
 
 

@@ -56,6 +56,17 @@ const SCENES := {
 			["Show me the line.", "flustered", "Here. My best letters. ...Don't laugh. You're laughing. Me too."],
 			["Same.", "bright", "Same?! You have a list?! ...You have a me. That's better."]]],
 	],
+	"charlotte": [
+		[[["n", "Charlotte stops where it happened and looks at the ground as if it might be scorched."],
+			["s", "flustered", "It isn't burnt. I checked. Last time I checked. Nothing caught. I was very surprised. Mostly about you."]],
+		 [["Nothing caught.", "flustered", "Something caught. Not a fire. Don't make me say it."],
+			["Check again?", "bright", "...Fine. For safety. Come here. Purely for safety."],
+			["I remember it too.", "neutral", "Good. I'd hate to remember it alone. I'm bad at being the only one."]]],
+		[[["s", "neutral", "I put a label for this place in the good-things jar. It just says the name of the place. I didn't need more words."]],
+		 [["Add one more word.", "flustered", "...'Again.' There. One more word. Happy?"],
+			["Show me the label.", "bright", "It's very neat. My neatest label. I practised on three before that one."],
+			["No words. Just this.", "neutral", "Just this. Yes. Witches like spells with no words. They're the strong ones."]]],
+	],
 }
 
 

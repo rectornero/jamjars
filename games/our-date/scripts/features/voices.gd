@@ -20,6 +20,7 @@ const KEYBOARD := {
 	"mara": {"every": 2, "steps": [0, 4, 7, 2, 5, 9], "db": -11.0},       # Starchasers: all over the place (bouncy)
 	"delia": {"every": 3, "steps": [0, 2, 0, -1, 2, 4], "db": -10.0},     # new: level, measured steps (polite)
 	"clem": {"every": 2, "steps": [0, 5, 3, 7, 2, 9, 5], "db": -11.0},    # new: quick, wide jumps (lively)
+	"charlotte": {"every": 2, "steps": [0, 3, -2, 5, 0, 7], "db": -10.5},  # new: clipped, a dip then a flare (prickly, warm)
 }
 ## Moods bend the voice: [semitones, letters per blip added, dB]. No whisper anywhere.
 const MOOD := {"bright": [2.0, 0, 1.5], "flustered": [3.0, -1, 1.0], "dozing": [-2.0, 1, -4.0], "neutral": [0.0, 0, 0.0]}

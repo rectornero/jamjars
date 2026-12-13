@@ -126,6 +126,14 @@ func crew_day() -> void:
 	cd._finish()
 
 
+## One game: the afternoon on the ship (place_root), one visit and then on to the evening.
+func afternoon() -> void:
+	var pr = live(func(c): return c.get_script() != null and str(c.get_script().resource_path).ends_with("place_root.gd"))
+	if pr == null:
+		return
+	pr._end_afternoon()
+
+
 ## The night and the morning before breakfast: a late call (pick up and talk it through, or let it ring), then a note
 ## under the door. Each one reopens the picker, as main.gd does.
 func morning() -> void:
@@ -225,6 +233,7 @@ func _process(_d: float) -> bool:
 		ok(CD.crew_due(main.save) == (live(func(c): return c.get_script() == CD) != null), "crew day shows when due (day %d)" % ev)
 		crew_day()
 		ok(not CD.crew_due(main.save), "crew day done (day %d)" % ev)
+		afternoon()
 		ok(Calls.due(main.save) == "" and Notes.morning(main.save).is_empty(), "no call or note after breakfast (day %d)" % ev)
 		picker_extras(ev)
 		var id: String = order[ev % order.size()]

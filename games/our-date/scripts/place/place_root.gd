@@ -71,6 +71,9 @@ var shot_mode := false
 var host_save = null
 var day := 0
 var afternoon := false
+## One Keepsake Capsule: the dating game's gacha. When set, the afternoon pays Postcards into it (1 barley = 1 Postcard)
+## and the crew's Little Contract stays hidden (kept in code for the guys' version and the old crew door).
+var host_gacha = null
 
 
 func _ready() -> void:
@@ -90,6 +93,8 @@ func _ready() -> void:
 	else:
 		st.load_save()
 	_make_gacha()
+	if afternoon and host_gacha != null:
+		_move_barley()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer_room = _full(Control.new()); add_child(layer_room)
 	layer_ui = _full(Control.new()); add_child(layer_ui)
@@ -138,6 +143,25 @@ func _make_gacha() -> void:
 func _save() -> void:
 	st.gacha_state = gacha.to_dict()
 	st.save()
+
+
+## One capsule: barley saved up in the old crew game moves into Postcards once, one for one. Keepsakes already won stay.
+func _move_barley() -> void:
+	if bool(host_save.get("barley_moved", false)):
+		return
+	var b: int = gacha.balance("barley")
+	if b > 0 and gacha._pay("barley", b):
+		host_gacha.add_resource("postcards", b)
+	host_save["barley_moved"] = b
+	_save()
+
+
+## What the afternoon pays, in the capsule's own currency.
+func _earn(b: int) -> void:
+	if host_gacha != null:
+		host_gacha.add_resource("postcards", b)
+	else:
+		gacha.add_resource("barley", b)
 
 
 func _apply_volume() -> void:
@@ -579,7 +603,8 @@ func _draw_hud_warm() -> void:
 	layer_ui.add_child(opts)
 	var oh := HBoxContainer.new(); oh.add_theme_constant_override("separation", 14); opts.add_child(oh)
 	oh.add_child(_pen("heart", "bonds", func(): show_bonds()))
-	oh.add_child(_pen("log", "Little Contract · %d barley" % gacha.balance("barley"), func(): show_gacha(func(): show_ship())))
+	if host_gacha == null:
+		oh.add_child(_pen("log", "Little Contract · %d barley" % gacha.balance("barley"), func(): show_gacha(func(): show_ship())))
 	opts.position = Vector2(1264 - opts.get_combined_minimum_size().x, 12)
 	# the rooms: paper tags down the left, the one you're in marked in pen
 	var rl := VBoxContainer.new()
@@ -1313,7 +1338,7 @@ func _input(e: InputEvent) -> void:
 
 ## One game: the afternoon is over (both visits made, or skipped). Barley for it, then back to the dating day.
 func _end_afternoon() -> void:
-	gacha.add_resource("barley", st.end_afternoon())
+	_earn(st.end_afternoon())
 	_leave()
 
 
