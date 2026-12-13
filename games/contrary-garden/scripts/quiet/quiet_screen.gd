@@ -1955,9 +1955,9 @@ func _draw_zoom() -> void:
 	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
 	var step := rad * 3.0
 	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
-	_round(Vector2(bx, cy), rad * 1.15, "merge", "Merge all", "merge_all", null, true)
-	_round(Vector2(bx + step, cy), rad * 1.15, "fusion", "Auto fuse", "fuse_all", null, true)
-	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "water", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
+	_round(Vector2(bx, cy), rad * 1.15, "merge_all", "Merge all", "merge_all", null, true)
+	_round(Vector2(bx + step, cy), rad * 1.15, "auto_fuse", "Auto fuse", "fuse_all", null, true)
+	_round(Vector2(bx + step * 2.0, cy), rad * 1.15, "baptise", "Baptise %d" % R.holy, "baptise_all", null, R.holy > 0)
 	var sl := D.seed_label(seed).capitalize()
 	var cnt := "" if (R.unlimited or R.dev_seeds) and not "+" in seed else " ×%d" % R.seed_count(seed)
 	_round(Vector2(bx + step * 3.0, cy), rad * 1.15, "seeds", (sl.left(8) + "." if sl.length() > 9 else sl) + cnt, "panel", "seeds", true)
