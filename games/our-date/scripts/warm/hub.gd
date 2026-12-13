@@ -53,8 +53,16 @@ const ROOMS := {
 const SCREEN := Rect2(12, 58, 1256, 652)
 const POSTCARDS: bool = preload("res://scripts/warm/scenes.gd").POSTCARDS   # Q5: places as painted postcards
 const WORDS := ["running low", "all right", "well looked after"]
+## Q5 (13 Dec): how her places are shown. "A" postcards pinned on her board (recommended, the game's default),
+## "B" one card at a time that you swipe through, "C" a note in her hand with the places written on it.
+## B and C are previews for the Q5 card's screenshots (tests/q5_shots.gd); the game stays on A until Nero picks.
+static var q5_mode := "A"
 
 var ctx: Dictionary = {}
+var _swipe: Array = []          # Q5 B: the place cards, one shown at a time
+var _swipe_i := 0
+var _swipe_count: Label = null
+var _drag_from := Vector2.INF
 var fonts: Dictionary = {}
 var reduced := false
 var fscale := 1.0
@@ -309,27 +317,40 @@ func _build_options() -> void:
 	var style := String(_th.get("style", "chalk"))
 	var name := String(ctx.get("name", "them"))
 	var slots: Array = lay.get("go", [])
-	var cards: Array = _postcard_slots(slots) if POSTCARDS else []
+	var mode := q5_mode if POSTCARDS else ""
+	var cards: Array = _postcard_slots(slots) if mode != "" else []
+	if mode in ["B", "C"] and not cards.is_empty():
+		var area: Rect2 = cards[0].rect
+		for cd in cards:
+			area = area.merge(cd.rect)
+		cards = _swipe_slots(area, cards.size()) if mode == "B" else _note_slots(area, cards.size())
+	_swipe.clear()
 	for i in mini(places.size(), slots.size()):
 		var pl: Dictionary = places[i]
-		var o := _opt("go", String(pl.id), "postcard" if POSTCARDS else style)
-		if POSTCARDS:
+		var o := _opt("go", String(pl.id), ("line" if mode == "C" else "postcard") if mode != "" else style)
+		if mode != "":
 			_slot(o, cards[i])
 			var bgp := String(pl.get("bg", ""))
 			o.thumb = load(bgp) if bgp != "" and ResourceLoader.exists(bgp) else null
 			o.f_hand = fonts.get("hand", fonts.body)
-			o.size_main = fs_room(20)
+			o.size_main = fs_room(26 if mode == "C" else 20)
+			if mode == "B":
+				o.visible = i == 0
+				o.gui_input.connect(_swipe_drag)
+				_swipe.append(o)
 		else:
 			_slot(o, slots[i])
 		o.title = _caps(String(pl.name))
 		o.note = "favourite" if bool(pl.get("fav", false)) else ("new tonight" if bool(pl.get("new", false)) else "")
-		o.quiet = style == "spot" and not POSTCARDS   # the place names are written on the board in the picture
+		o.quiet = style == "spot" and mode == ""   # the place names are written on the board in the picture
 		o.card_a = String(pl.get("line", ""))
 		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]
 		if String(pl.id) == "plan":   # she planned tonight (scripts/features/plans.gd)
 			o.note = "her surprise"
 			o.card_b = "%s has planned tonight and won't say where. Go along with it." % name
 		_add(o)
+	if mode == "B" and _swipe.size() > 1:
+		_swipe_controls()
 	if lay.has("help"):
 		_build_help(lay, style)
 	if lay.has("rest"):
@@ -379,6 +400,93 @@ func _postcard_slots(slots: Array) -> Array:
 		var row := i / cols
 		var tilt: float = [-0.035, 0.025, 0.04, -0.02, 0.015, -0.04][i % 6]
 		out.append({"rect": Rect2(left + col * (cw + gap), top + row * (ch + gap), cw, ch), "tilt": tilt})
+	return out
+
+
+## Q5 B: one big card where the postcards were, the others stacked behind it.
+func _swipe_slots(area: Rect2, n: int) -> Array:
+	var w := minf(area.size.x, 290.0)
+	var h := minf(area.size.y - 40.0, w * 0.82)
+	var r := Rect2(area.get_center().x - w * 0.5, area.position.y + 6.0, w, h)
+	var paper := Paper.new()
+	paper.kind = "stack"
+	paper.rect = r
+	paper.count = n
+	add_child(paper)
+	var out: Array = []
+	for i in n:
+		out.append({"rect": r, "tilt": -0.02})
+	return out
+
+
+## Q5 B: arrows either side and "2 of 7" under the card; dragging the card sideways turns it too.
+func _swipe_controls() -> void:
+	var r := Rect2(_swipe[0].position, _swipe[0].size)
+	for d in [-1, 1]:
+		var a := _opt("swipe", str(d), "line")
+		a.f_hand = fonts.get("hand", fonts.body)
+		a.size_main = fs_room(40)
+		a.title = "‹" if d < 0 else "›"
+		a.card_a = "Another place."
+		_slot(a, Rect2((r.position.x - 46.0) if d < 0 else (r.end.x + 8.0), r.get_center().y - 26.0, 38.0, 52.0))
+		_add(a)
+	_swipe_count = Label.new()
+	_swipe_count.add_theme_font_override("font", fonts.get("hand", fonts.body))
+	_swipe_count.add_theme_font_size_override("font_size", fs_room(22))
+	_swipe_count.add_theme_color_override("font_color", Color("#fbf3e4"))
+	_swipe_count.add_theme_color_override("font_outline_color", Color(0.16, 0.1, 0.2, 0.85))
+	_swipe_count.add_theme_constant_override("outline_size", 6)
+	_swipe_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_swipe_count.position = Vector2(r.position.x, r.end.y + 16.0)
+	_swipe_count.size = Vector2(r.size.x, 30.0)
+	_swipe_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_swipe_count)
+	_turn(0)
+
+
+func _turn(by: int) -> void:
+	if _swipe.is_empty():
+		return
+	_swipe_i = posmod(_swipe_i + by, _swipe.size())
+	for i in _swipe.size():
+		_swipe[i].visible = i == _swipe_i
+	if _swipe_count:
+		_swipe_count.text = "%d of %d   ·   swipe for more" % [_swipe_i + 1, _swipe.size()]
+
+
+func _swipe_drag(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if e.pressed:
+		_drag_from = e.global_position
+	elif _drag_from != Vector2.INF:
+		var dx: float = e.global_position.x - _drag_from.x
+		_drag_from = Vector2.INF
+		if absf(dx) > 40.0:
+			sound.emit("rustle", 1.0)
+			_turn(-1 if dx > 0.0 else 1)
+			get_viewport().set_input_as_handled()
+
+
+## Q5 C: a note in her hand pinned where the postcards were, one written line per place.
+func _note_slots(area: Rect2, n: int) -> Array:
+	var r := area.grow_individual(10.0, 6.0, 10.0, 10.0)
+	r.size.x = maxf(r.size.x, 300.0)
+	var paper := Paper.new()
+	paper.kind = "note"
+	paper.rect = r
+	paper.ink = Color(String(ctx.get("color", "#b5436a")))
+	paper.head = "Where to tonight?"
+	paper.sign = "— " + String(ctx.get("name", ""))
+	paper.font = fonts.get("hand", fonts.body)
+	paper.size_head = fs_room(26)
+	add_child(paper)
+	var top := r.position.y + 50.0
+	var lh := minf(42.0, (r.size.y - 50.0 - 40.0) / maxf(1.0, n))
+	paper.rule = lh
+	var out: Array = []
+	for i in n:
+		out.append({"rect": Rect2(r.position.x + 22.0, top + i * lh, r.size.x - 44.0, lh), "tilt": 0.0})
 	return out
 
 
@@ -557,7 +665,7 @@ func _add(o: Control) -> void:
 
 ## A long name (or bigger text) gets a bigger slot: lists grow to the right, loose things about their middle.
 func _grow(o: Control) -> void:
-	if o.style in ["chip", "plain", "spot"]:
+	if o.style in ["chip", "plain", "spot", "postcard", "line"]:
 		return
 	var want: Vector2 = o.wanted()
 	var r := Rect2(o.position, o.size)
@@ -624,6 +732,7 @@ func _on_pressed(o: Control) -> void:
 		"item": _talk(o)
 		"diary": diary_open.emit()
 		"move": go_to(o.key)
+		"swipe": _turn(int(o.key))
 		"back": back.emit()
 		"list": list_view.emit()
 		"log": log_open.emit()
@@ -925,3 +1034,44 @@ class Card extends Control:
 		if b != "":
 			var fb: Font = hub.fonts.body
 			draw_multiline_string(fb, Vector2(PAD, y + fb.get_ascent(sbz)), b, HORIZONTAL_ALIGNMENT_LEFT, w, sbz, -1, Color(ink, 0.72))
+
+
+## Q5 B and C: the paper behind the places (cards stacked behind the swipe card, or her note).
+class Paper extends Control:
+	var kind := "note"
+	var rect := Rect2()
+	var count := 1
+	var ink := Color("#b5436a")
+	var head := ""
+	var sign := ""
+	var font: Font = null
+	var size_head := 26
+	var rule := 42.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		if kind == "stack":
+			for k in mini(count - 1, 2):
+				var off := Vector2(14.0 + 10.0 * k, 6.0 + 4.0 * k) * (1.0 if k == 0 else -1.0)
+				draw_set_transform(rect.get_center(), (0.05 + 0.02 * k) * (1.0 if k == 0 else -1.0), Vector2.ONE)
+				var r := Rect2(-rect.size * 0.5 + off, rect.size)
+				draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.25))
+				draw_rect(r, Color("#efe3cf").darkened(0.06 * k))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
+		draw_set_transform(rect.get_center(), -0.025, Vector2.ONE)
+		var r := Rect2(-rect.size * 0.5, rect.size)
+		draw_rect(Rect2(r.position + Vector2(4, 5), r.size), Color(0, 0, 0, 0.3))
+		draw_rect(r, Color("#fbf3e4"))
+		var y := r.position.y + 50.0
+		while y + rule < r.end.y - 30.0:
+			draw_line(Vector2(r.position.x + 14.0, y + rule * 0.5 + 12.0), Vector2(r.end.x - 14.0, y + rule * 0.5 + 12.0), Color("#9fb6d6", 0.35), 1.0)
+			y += rule
+		draw_rect(Rect2(-34.0, r.position.y - 10.0, 68.0, 22.0), Color("#f2c6d2", 0.8))   # washi tape
+		if font:
+			draw_string(font, Vector2(r.position.x + 20.0, r.position.y + 36.0), head, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40.0, size_head, ink)
+			draw_string(font, Vector2(r.position.x + 20.0, r.end.y - 12.0), sign, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 40.0, int(size_head * 0.85), ink)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

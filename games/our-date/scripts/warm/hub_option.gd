@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 ## The smallest box the title fits in at its own size (the note is extra: it turns into a dot when there
 ## is no room for the word). The hub grows a slot to this when a name is long or the text is larger.
 func wanted() -> Vector2:
-	if style == "spot" or style == "postcard":   # a thing in the picture / a postcard: as big as its slot
+	if style in ["spot", "postcard", "line"]:   # a thing in the picture / a postcard: as big as its slot
 		return size
 	var pad: float = {"chalk": 8.0, "tag": 24.0, "page": 12.0, "tape": 14.0, "burned": 14.0, "cloth": 14.0, "index": 14.0, "brass": 30.0,
 		"chip": 12.0, "plain": 6.0}.get(style, 10.0)
@@ -146,6 +146,7 @@ func _draw() -> void:
 		"plain": _plain(hs)
 		"spot": _spot(hs)
 		"postcard": _postcard(hs)
+		"line": _line_opt(hs)
 		_: _chalk(hs)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -215,6 +216,31 @@ func _postcard(hs: Vector2) -> void:
 	if _h > 0.02:
 		draw_rect(r.grow(2.0), Color(Color("#e8b45a"), 0.9 * _h), false, 2.5)
 	_focus_ring(hs, Color("#e8b45a"))
+
+
+## Q5 C: one place written on her note; a pen circle fills and the line is underlined under the pointer.
+func _line_opt(hs: Vector2) -> void:
+	var a := 0.55 if blocked else 1.0
+	var ink := Color(Color("#3a2a44"), a)
+	var pen := Color("#d0587a")
+	var f: Font = f_hand if f_hand else f_main
+	var sz := _fit(f, title, size_main, hs.x * 2.0 - (52.0 if kind == "go" else 0.0), 14)
+	var base := f.get_ascent(sz) * 0.5 - 2.0
+	if kind == "go":
+		draw_arc(Vector2(-hs.x + 9.0, 0.0), 6.5, 0.3, TAU + 0.1, 18, Color(pen, a), 1.6, true)
+		if _h > 0.05:
+			draw_circle(Vector2(-hs.x + 9.0, 0.0), 4.5 * _h, Color(pen, a))
+		draw_string(f, Vector2(-hs.x + 24.0, base), title, HORIZONTAL_ALIGNMENT_LEFT, hs.x * 2.0 - 52.0, sz, ink)
+		var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+		if note == "favourite":
+			draw_string(f, Vector2(-hs.x + 32.0 + tw, base), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, sz, pen)
+		elif note != "":
+			draw_string(f, Vector2(-hs.x + 32.0 + tw, base), "(" + note + ")", HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz * 0.7), Color(pen, a))
+		if _h > 0.02:
+			draw_line(Vector2(-hs.x + 22.0, base + 6.0), Vector2(-hs.x + 22.0 + (tw + 6.0) * _h, base + 5.0), Color(pen, 0.9), 2.0, true)
+	else:   # the swipe arrows of B
+		draw_string(f, Vector2(-hs.x, base), title, HORIZONTAL_ALIGNMENT_CENTER, hs.x * 2.0, sz, Color(Color("#fbf3e4"), 0.75 + 0.25 * _h))
+	_focus_ring(hs, pen)
 
 
 func _focus_ring(hs: Vector2, colr: Color) -> void:
