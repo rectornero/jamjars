@@ -81,6 +81,70 @@ const SPECIES := {
 			"W": "The Clock Alone",
 		},
 	},
+	# 14 Dec: banner-only species, Masquerade Ball 4★ (Nero card 08:49). Quiet Plot + banner decks.
+	"flytrap": {
+		"kind": "plant", "common": "venus flytrap", "type": "epic", "genre": "Symphonic metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#c2243b"), "heart": Color("#f2e14e"), "leaf": Color("#7d9a52"),
+		"trait": "spite", "trait_name": "Snap", "trait_help": "Smiles behind a mask, then bites twice.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Snap", "suffix": "jaw",
+		"forms": {
+			"S": "Flytrap Sprout",
+			"A": "Flytrap Grown",
+			"B": "Flytrap in Bloom",
+			"AF": "The Masked Jaw",
+			"BF": "The Masked Jaw",
+			"W": "The Jaw Alone",
+		},
+	},
+	# 14 Dec: banner-only species, Frostbite Ballet 4★.
+	"snowdrop": {
+		"kind": "plant", "common": "snowdrop", "type": "grim", "genre": "Black metal", "base": 3, "thirst": 1, "adult": 3, "final": 7,
+		"petal": Color("#f4f6ff"), "heart": Color("#9ec9ff"), "leaf": Color("#6f9a7a"),
+		"trait": "spite", "trait_name": "Chill", "trait_help": "Pale, light on its feet, and cold enough to stop a heart.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Frost", "suffix": "bell",
+		"forms": {
+			"S": "Snowdrop Sprout",
+			"A": "Snowdrop Grown",
+			"B": "Snowdrop in Bloom",
+			"AF": "The Frostbite Prima",
+			"BF": "The Frostbite Prima",
+			"W": "The Prima Alone",
+		},
+	},
+	# 14 Dec: banner-only species, Thrash Rodeo 4★.
+	"cactus": {
+		"kind": "plant", "common": "cactus", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#e0447a"), "heart": Color("#f2c94c"), "leaf": Color("#6f9a4a"),
+		"trait": "spite", "trait_name": "Needles", "trait_help": "Stands in the way and dares you to hit it.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Spine", "suffix": "horn",
+		"forms": {
+			"S": "Cactus Sprout",
+			"A": "Cactus Grown",
+			"B": "Cactus in Bloom",
+			"AF": "The Chain-Spined Bull",
+			"BF": "The Chain-Spined Bull",
+			"W": "The Bull Alone",
+		},
+	},
+	# 14 Dec: banner-only species, Total Eclipse 4★.
+	"sunflower": {
+		"kind": "plant", "common": "sunflower", "type": "doom", "genre": "Stoner doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#f2a93b"), "heart": Color("#5a3a1a"), "leaf": Color("#7d9a3a"),
+		"trait": "spite", "trait_name": "Sun", "trait_help": "Huge, slow and warm: it keeps the others standing.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Solar", "suffix": "seed",
+		"forms": {
+			"S": "Sunflower Sprout",
+			"A": "Sunflower Grown",
+			"B": "Sunflower in Bloom",
+			"AF": "The Eclipse Head",
+			"BF": "The Eclipse Head",
+			"W": "The Head Alone",
+		},
+	},
 	"thistle": {
 		"kind": "plant", "common": "thistle", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
 		"petal": Color("#b48ad6"), "heart": Color("#6d4b8f"), "leaf": Color("#6f8f5a"),
@@ -201,7 +265,7 @@ static func crossover(t1: String, t2: String) -> String:
 	return CROSSOVER.get(k[0] + "+" + k[1], "")
 
 const PLANTS := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
-const BANNER_SPECIES := ["pitcher", "dandelion"]   # v0.14.8: species you only get from featured banners
+const BANNER_SPECIES := ["pitcher", "dandelion", "flytrap", "snowdrop", "cactus", "sunflower"]   # v0.14.8: species you only get from featured banners
 const FLOWERS := ["amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const SPECIES_ORDER := ["daisy", "fern", "thistle", "rose", "moss", "nightshade", "amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const STARTER_SPECIES := ["daisy", "fern", "thistle", "amp_lily"]
