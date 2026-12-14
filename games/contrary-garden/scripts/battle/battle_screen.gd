@@ -2698,7 +2698,7 @@ func _draw_forecast() -> void:
 		_nine(pq, r.grow(4), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.9 * a))
 	else:
 		_panel(r, col, 0.9 * a, 14)
-	LetT.draw(self, Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), 0, {"xf": _lxf(), "fit": 140.0})
+	_t(Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), false)
 	var head: String = ["YOU WIN THE ROUND", "YOU LOSE THE ROUND", "A DRAW"][w]
 	if not _has_fighter():
 		head = "NO FIGHTERS: YOU LOSE"
@@ -2706,7 +2706,7 @@ func _draw_forecast() -> void:
 		head = "YOUR OVERGOD RISES"
 	elif int(fc.get("overgod", -1)) == 1:
 		head = "THEIR OVERGOD RISES"
-	LetT.draw(self, Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), 1, {"xf": _lxf(), "fit": 2.0 * minf(300.0 - 166.0, r.size.x - 314.0)})
+	_t(Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), true)
 	var left: Array = fc.left
 	var hp: Array = fc.hp
 	var line := "fighters standing %d vs %d   health left %d vs %d" % [left[0], left[1], hp[0], hp[1]]
@@ -2852,7 +2852,7 @@ func _draw_bark(anchor: Vector2) -> void:
 		sb.set_border_width_all(3)
 		draw_style_box(sb, r)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
-	LetT.para(self, r.position + Vector2(16, 30), txt, m.body, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
+	draw_multiline_string(m.body, r.position + Vector2(16, 30), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
 
 func _rname() -> String:
 	return "Your friend" if not friend.is_empty() else str(B.RIVALS[rival_id].name)
@@ -2900,17 +2900,17 @@ static func read_code(code: String) -> Dictionary:
 func _draw_friends() -> void:
 	_overlay_bg()
 	_t(Vector2(VW / 2, 92), "FRIEND BATTLES", m.metal, 48, Color("#f1d6ff"), true)
-	LetT.para(self, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
+	draw_multiline_string(m.body, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
 	_draw_you(Rect2(VW / 2 - 130, 240, 260, 260))
 	var code := my_code()
 	_panel(Rect2(40, 520, VW - 80, 120), LILAC, 0.9, 14)
-	LetT.para(self, Vector2(60, 552), code, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
+	draw_multiline_string(m.body, Vector2(60, 552), code, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
 	_panel(Rect2(VW / 2 - 200, 660, 400, 80), GOLD, 0.95, 20)
 	_t(Vector2(VW / 2, 712), "COPY MY CODE", m.metal, 32, BONE, true)
 	_panel(Rect2(VW / 2 - 240, 790, 480, 80), MINT, 0.95, 20)
 	_t(Vector2(VW / 2, 842), "PASTE A FRIEND'S CODE", m.metal, 30, BONE, true)
 	if friend_msg != "":
-		LetT.para(self, Vector2(50, 910), friend_msg, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
+		draw_multiline_string(m.body, Vector2(50, 910), friend_msg, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
 	if not friend.is_empty():
 		_panel(Rect2(VW / 2 - 200, 1000, 400, 70), BLOOD, 0.9, 20)
 		_t(Vector2(VW / 2, 1046), "BACK TO THE BOT", m.rocker, 24, BONE, true)
@@ -3041,7 +3041,7 @@ func _draw_row(r: Rect2, id: String, on: bool) -> void:
 	if not ok:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	var lines := int((r.size.y - 70) / 21.0)
-	LetT.para(self, Vector2(x, r.position.y + 80), txt, m.body, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
+	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
 
 func _draw_focus() -> void:
 	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.97))
@@ -3141,7 +3141,7 @@ func _draw_focus() -> void:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	if _payoff_locked(id):
 		txt = "LOCKED: NEEDS %s played first. " % _payoff_needs(id) + txt
-	LetT.para(self, Vector2(40, 850), txt, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
+	draw_multiline_string(m.body, Vector2(40, 850), txt, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
 	# outfit (skins): the card art wears it; tap to swap
 	if cd.has("species"):
 		var outs := _outfits(cd.species)
@@ -3338,7 +3338,7 @@ func _draw_pick() -> void:
 			draw_texture_rect(badge, Rect2(r.position + Vector2(10, 10), Vector2(76, 76)), false)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 46), a.name.to_upper(), m.metal, 40, col, true)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), a.type.capitalize() + " band", m.rocker, 20, BONE, true)
-		LetT.para(self, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, m.body, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
+		draw_multiline_string(m.body, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
 	_panel(FRIEND_R, MINT, 0.92, 18)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 38), "FRIENDS", m.metal, 28, BONE, true)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 66), "loaded!" if not friend.is_empty() else "codes", m.rocker, 16, GOLD if not friend.is_empty() else MINT, true)
@@ -3550,7 +3550,7 @@ func _draw_board() -> void:
 			pass   # the info line is drawn over the crowd, below
 		elif not (phase == "plant" and pmode == "cards"):
 			_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
-			LetT.para(self, Vector2(26, 1024), info, m.body, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
+			draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
 		if phase == "plant" and pmode == "place" and sel >= 0 and sel < hand.size():
 			# glowing squares where the chosen card can go
@@ -3663,7 +3663,7 @@ func _draw_board() -> void:
 			_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
 		else:
 			_panel(ir, LILAC, 0.9, 14)
-		LetT.para(self, ir.position + Vector2(12, 22), info, m.body, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
+		draw_multiline_string(m.body, ir.position + Vector2(12, 22), info, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
 	# dragging a card: it follows the finger, the square under it lights up with what will happen
 	if not drag.is_empty() and phase == "plant" and drag.card < R.side[0].hand.size():
 		var id: String = R.side[0].hand[drag.card]
@@ -3922,7 +3922,7 @@ func _draw_inspect(nm: String, sub: String, stats: Array, lines: Array) -> void:
 			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, hcol - 8), GOLD)
 		var bw := tw - hcol
 		var h: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs).y
-		LetT.para(self, Vector2(tx + hcol, y + 15), body, m.body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
+		draw_multiline_string(m.body, Vector2(tx + hcol, y + 15), body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
 		y += maxf(22.0, h) + 5.0
 		if y > ir.end.y - 20.0:
 			break
@@ -3951,7 +3951,7 @@ func _draw_peek(id: String) -> void:
 	var cd := B.card(id)
 	_panel(Rect2(40, 730, VW - 80, 190), GOLD, 0.95)
 	_t(Vector2(VW / 2, 772), str(cd.name).to_upper(), m.metal, 34, GOLD, true)
-	LetT.para(self, Vector2(62, 808), str(cd.text), m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 124, 18, 5, BONE)
+	draw_multiline_string(m.body, Vector2(62, 808), str(cd.text), HORIZONTAL_ALIGNMENT_CENTER, VW - 124, 18, 5, BONE)
 
 func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 	var t: String = R.tile(p)

@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Greenhorn Trials, Contrary Garden's story mode (story thread, Nero 10 Dec 12:37). A night-by-night climb up
 ## the lane to the Bone Altar: dialogue scenes with the Skulled Ones, duels against each band's gardener that teach
 ## the card battle, and lessons that walk you into your own plot and the Merch Stand. Every stage has 1 to 3 star
@@ -37,7 +36,6 @@ var gauntlet := {}              # {id, i, rounds_lost, overgod}
 var hooked := false
 
 func setup(main) -> void:
-	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -136,13 +134,7 @@ func _build_header() -> void:
 	header.add_child(sub)
 
 func _refresh_header() -> void:
-	var tl: Label = header.get_node("Title")
-	tl.text = P.campaign.get("title", "The Greenhorn Trials")
-	# lettering: never run into the star count (wide display fonts)
-	var tfs := 40
-	while tfs > 20 and fonts.metal.get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x > 560 - 100 - 16:
-		tfs -= 1
-	tl.add_theme_font_size_override("font_size", tfs)
+	header.get_node("Title").text = P.campaign.get("title", "The Greenhorn Trials")
 	header.get_node("Stars").text = "★ %d / %d" % [P.total_stars(), P.max_stars()]
 	var nm: String = P.data.get("name", "")
 	header.get_node("Sub").text = ("Named: " + nm) if nm != "" else "Little Thirteen, unnamed"
