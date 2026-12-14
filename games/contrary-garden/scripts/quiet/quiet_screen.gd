@@ -553,6 +553,17 @@ func _toast(s: String) -> void:
 ## (the fence, the Band Book, More) are round buttons in the header.
 
 func _plot_area() -> Rect2:
+	if not PT and _bd_wide() != null:
+		# the painted wide garden (art desk brief 14 Dec: soil at x 2-64%, y 12-86%), screen-fixed
+		var bw := _bd_wide()
+		var ts := bw.get_size()
+		var kk := maxf(size.x / ts.x, H() / ts.y)
+		var o := (Vector2(size.x, H()) - ts * kk) * 0.5
+		var soil := Rect2(o + ts * Vector2(0.02, 0.12) * kk, ts * Vector2(0.62, 0.74) * kk)
+		var top := maxf(soil.position.y, 80.0)
+		var right := minf(soil.end.x, _card_rect().position.x - 16.0)
+		var bot := minf(soil.end.y, H() - 104.0)
+		return Rect2(maxf(soil.position.x, 16.0), top, right - maxf(soil.position.x, 16.0), bot - top)
 	if PT and _backdrop() != null:
 		# the painted night garden's raised bed (art desk: soil at x 6-94%, y 14-68%)
 		return Rect2(size.x * 0.06, maxf(112.0, H() * 0.14), size.x * 0.88, H() * 0.68 - maxf(112.0, H() * 0.14))
@@ -561,6 +572,9 @@ func _plot_area() -> Rect2:
 	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, size.x - 456, H() - 80 - 104)
 
 static var BACKDROP := true
+## PC wide layout (Nero 14 Dec 19:36): the art desk's wide night garden, when it lands.
+func _bd_wide() -> Texture2D:
+	return _qtex("ui/plot_backdrop_landscape.png") if not PT and BACKDROP else null
 func _backdrop() -> Texture2D:
 	return _qtex("ui/plot_backdrop_portrait.png") if PT and BACKDROP else null
 
@@ -1541,6 +1555,8 @@ func _sky(r: Rect2) -> void:
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
 		return
 	var bd := _backdrop()
+	if bd == null:
+		bd = _bd_wide()
 	if bd != null:
 		# screen-fixed painted backdrop, covering the whole screen
 		var ts := bd.get_size()
