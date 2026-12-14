@@ -2884,6 +2884,13 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
+				if R.one_root(s, p):
+					# One Root (balance thread 16:44): the tallest Overgrowth plant glows with roots under it
+					var gl := 0.55 + 0.25 * sin(clock * 3.0 + p.x)
+					var ctr := Vector2(r.get_center().x, r.end.y - 14)
+					for i in 3:
+						draw_arc(ctr, r.size.x * (0.36 + i * 0.07), PI * 0.05, PI * 0.95, 20, Color(Color("#9be36a"), gl * (0.7 - i * 0.2)), 3.0 - i)
+					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % (10 * int(c.stage)), m.rocker, 12, Color("#c8f59a"), true)
 				_draw_merge_pips(r, c, p)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square

@@ -112,7 +112,7 @@ const ARCHETYPES := {
 
 ## Band traits (Nero 12:21: merge and swarm decks should rarely face an empty garden).
 const TRAITS := {
-	"doom": "Deep Roots: a Grown or bigger plant that dies drops back to a Seedling instead.",
+	"doom": "Deep Roots: a Grown or bigger plant that dies drops back to a Seedling instead. One Root: your single tallest Overgrowth plant (Final or bigger) gets +10% health and attack per stage while you field 3 fighters or fewer.",
 	"epic": "Sprouting Choir: each round, while you have fewer than 3 plants, a daisy seedling sprouts.",
 	"pit": "Mosh Pit: a plant that kills a rival gets +1 attack for the rest of the match.",
 	"grim": "Rot: every hit from your plants poisons for 1 more.",
@@ -428,12 +428,18 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		var mates := bandmates(s, p)
 		match type_of(c):
 			"pit": a += mini(mates, 2)
-			"doom": h += 2 * mates
+			"doom": pass   # balance thread 16:44: the +2 health per doom mate paid for going wide; One Root instead
 			"epic": h += mini(epic_count(s) - 1, 2)
 	a = maxi(0, a + row_bonus(c.sp, p.y))
 	# balance thread 16:00: back-row melee/pierce keep their attack and get health x1.25 instead
 	if POSITIONS and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
 		h = int(round(h * 1.25))
+	# ONE ROOT (balance thread 16:44, Nero 16:22 "spreading the front row is still the meta"): an
+	# Overgrowth plant that is strictly the tallest of yours, with 3 fighters or fewer, gets +10% per stage
+	if one_root(s, p):
+		var k := 1.0 + 0.10 * int(c.stage)
+		h = int(round(h * k))
+		a = int(round(a * k))
 	var venom := 0
 	if not is_flower(c.sp) and type_of(c) == "grim":
 		venom = bandmates(s, p)
@@ -579,6 +585,23 @@ static func reach(sp: String) -> String:
 	return str(REACH.get(sp, "melee"))
 
 ## The row bonus for a plant of this reach standing in row y.
+const ONE_ROOT_MAX := 3
+## The One Root: doom, not a flower, stage >= 2, strictly the highest stage among your doom fighters,
+## and no more than ONE_ROOT_MAX fighters on your side.
+func one_root(s: int, p: Vector2i) -> bool:
+	var c: Dictionary = at(s, p)
+	if c.is_empty() or is_flower(c.sp) or type_of(c) != "doom" or int(c.stage) < 2:
+		return false
+	var n := 0
+	for q in plants(s):
+		var o: Dictionary = at(s, q)
+		if is_flower(o.sp):
+			continue
+		n += 1
+		if q != p and type_of(o) == "doom" and int(o.stage) >= int(c.stage):
+			return false
+	return n <= ONE_ROOT_MAX
+
 static func row_bonus(sp: String, y: int) -> int:
 	if not POSITIONS or is_flower(sp):
 		return 0
@@ -1184,7 +1207,8 @@ func _settle(us: Array, ticks: int) -> void:
 			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap)
 			grew.append(c.uid)
 		# Nero 15:25 "flowers can Overgod easy": flowers never die, so only a fighting God counts
-		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp):
+		# balance thread 16:44: a fight only counts if the God ends it at 75% health or more
+		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp) and u.hp * 4 >= u.max_hp * 3:
 			c.god_fights = int(c.god_fights) + 1
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
