@@ -2643,25 +2643,30 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
 	var gx := r.position.x + (30.0 if pfr != null else 36.0) * u
-	var gc := Vector2(gx, r.position.y + 40.0 * u)
-	_stat_badge("cost" if ok else "cost_dry", gc, 34.0 * u, str(cd.cost), ok)
+	var pb := pfr != null
+	var gc := Vector2(gx, r.position.y + (38.0 if pb else 40.0) * u)
+	_stat_badge("cost" if ok else "cost_dry", gc, (30.0 if pb else 34.0) * u, str(cd.cost), ok)
+	var spine_bot := r.end.y - 126.0 * u
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
 	if cd.has("species"):
 		var un: Dictionary = B.UNIT[cd.species]
 		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
 		if B.is_flower(cd.species):
 			var fc := Vector2(gx, r.end.y - 56.0 * u)
+			spine_bot = fc.y - 32.0 * u
 			draw_circle(fc, 28.0 * u, Color("#2a6a3a"))
 			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
 			_tout(fc + Vector2(0, 8.0 * u), "BUFF", m.rocker, int(15 * u), MINT)
 		else:
-			var hy := r.end.y - 54.0 * u
-			var ay := hy - 78.0 * u
-			_stat_badge("atk", Vector2(gx, ay), 34.0 * u, str(int(round(un.atk * mk))), ok)
-			_stat_badge("hp", Vector2(gx, hy), 34.0 * u, str(int(round(un.hp * mk))), ok)
+			var hy := r.end.y - (42.0 if pb else 54.0) * u
+			var ay := hy - (64.0 if pb else 78.0) * u
+			var br := (28.0 if pb else 34.0) * u
+			_stat_badge("atk", Vector2(gx, ay), br, str(int(round(un.atk * mk))), ok)
+			_stat_badge("hp", Vector2(gx, hy), br, str(int(round(un.hp * mk))), ok)
+			spine_bot = ay - br * 1.15
 		var abn: String = str(un.get("ab", "")).to_upper()
 		if abn != "":
-			_tout(Vector2(name_x, r.end.y - 44.0 * u), abn, m.rocker, int(15 * u), bc)
+			_tout(Vector2(name_x, r.end.y - 44.0 * u), abn, m.rocker, _fit(abn, m.rocker, int(15 * u), r.size.x - sw - 14.0 * u), bc)
 		var crest := _tex("battle/cards_ui/badge_%s.png" % D.SPECIES[cd.species].type)
 		if cd.get("headliner", false):
 			crest = _tex("battle/cards_ui/headliner_star.png")
@@ -2694,25 +2699,25 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	if np.size.x > 0.0:
 		draw_style_box(nsb, np)
 		draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
-	# Nero 11:42: overlapped hand cards still say what they are, written up the strip beside the badges
-	if not on and card_xf_on:
-		var vfs := int(maxf(13.0, 17.0 * u))
-		var vw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
-		var vx := r.position.x + 82.0 * u
-		var vy := r.end.y - 52.0 * u
-		vfs = _fit(nm, m.rocker, vfs, r.size.y - 150.0 * u)
-		vw = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
-		draw_set_transform_matrix(card_xf * Transform2D(-PI / 2.0, Vector2(vx, vy)))
-		var tab := Rect2(-6, -vfs - 3, vw + 12, vfs + 10)
-		var tsb := StyleBoxFlat.new()
-		tsb.bg_color = Color(0.05, 0.02, 0.06, 0.82)
-		tsb.border_color = Color(bc, 0.85)
-		tsb.set_border_width_all(1)
-		tsb.set_corner_radius_all(5)
-		draw_style_box(tsb, tab)
-		draw_string_outline(m.rocker, Vector2(0, 0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, 3, Color(0, 0, 0, 0.7))
-		draw_string(m.rocker, Vector2(0, 0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, BONE if ok else Color(BONE, 0.6))
-		draw_set_transform_matrix(card_xf)
+	# Nero 12:38: the name sits ON the left iron frame as raised metal letters, inside the spine,
+	# never overflowing (shrinks, then shortens), so an overlapped hand card still says what it is
+	var top := r.position.y + (72.0 if pb else 80.0) * u
+	var avail := spine_bot - top
+	if avail > 30.0 * u:
+		var sfs := _fit(nm, m.rocker, int(maxf(12.0, 17.0 * u)), avail)
+		var snm := nm
+		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > avail:
+			snm = snm.substr(0, snm.length() - 2) + "."
+		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		var sx := r.position.x + (22.0 if pb else 18.0) * u + sfs * 0.36
+		var sy := spine_bot - (avail - tw) / 2.0
+		var base := card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
+		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(sx, sy)))
+		draw_string_outline(m.rocker, Vector2(0.8, 1.2), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.07, 0.03, 0.06, 0.9))
+		draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#6a5a62") if ok else Color("#4a4046"))
+		draw_string(m.rocker, Vector2(-0.6, -0.7), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#efe2e8", 0.85) if ok else Color("#9a8c94", 0.7))
+		draw_string(m.rocker, Vector2(-0.2, -0.2), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#c4b0b9") if ok else Color("#7a6c74"))
+		draw_set_transform_matrix(base)
 	_tout(Vector2(name_x, r.end.y - 18.0 * u), nm, m.rocker, _fit(nm, m.rocker, int(21 * u), r.size.x - sw - 8), BONE if ok else Color(BONE, 0.6))
 
 ## Nero 11:42 "the frames look bland": a forged-iron frame, bevelled, with the band colour as an
