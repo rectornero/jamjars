@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sheet_amp_lily.webp-8e141b4643a4511b1919ec266
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/cactus_t5.png-e7c09c76ab2a1b9f5bf106d4aec0468
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

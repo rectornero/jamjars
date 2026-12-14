@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/mosher1_a.png-b8e0a80b8cc38f92be48b7192249985
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

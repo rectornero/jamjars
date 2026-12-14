@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sack_b.png-39d80a953ba88b6ea2450bfd4f901244.c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

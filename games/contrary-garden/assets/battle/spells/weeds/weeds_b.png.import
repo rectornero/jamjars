@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/weeds_b.png-7726471c437f6ae0adde213d7705d30f.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

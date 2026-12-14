@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/icon_merch.png-66e365e1cfc61db2d9ed69df31ea06
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

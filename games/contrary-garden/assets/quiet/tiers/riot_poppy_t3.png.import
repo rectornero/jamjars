@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/riot_poppy_t3.png-dae2a95375f27748f2a6a0a44dc
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

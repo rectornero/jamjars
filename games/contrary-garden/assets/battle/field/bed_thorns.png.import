@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/bed_thorns.png-87094ad7d079d6bf61ad9e7bcce28d
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

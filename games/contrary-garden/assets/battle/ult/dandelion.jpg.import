@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/dandelion.jpg-eaaf5f3d3ffcc3ff96db92c8043d6b6
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

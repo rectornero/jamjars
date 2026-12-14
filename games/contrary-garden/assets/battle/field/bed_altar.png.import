@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/bed_altar.png-960bb13f1830bae8215102e43c7546f
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/icon_book.png-8a3f90c06f318ab2f39dd7e76c2ab4c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

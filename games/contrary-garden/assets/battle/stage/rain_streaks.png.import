@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/rain_streaks.png-3432a9c464c7dc12b9bbecb23dec
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
