@@ -554,22 +554,23 @@ func _toast(s: String) -> void:
 
 func _plot_area() -> Rect2:
 	if not PT and _bd_wide() != null:
-		# the painted wide garden (art desk brief 14 Dec: soil at x 2-64%, y 12-86%), screen-fixed
+		# the painted wide garden (art desk brief 14 Dec, card on the left: soil at x 36-98%, y 12-86%), screen-fixed
 		var bw := _bd_wide()
 		var ts := bw.get_size()
 		var kk := maxf(size.x / ts.x, H() / ts.y)
 		var o := (Vector2(size.x, H()) - ts * kk) * 0.5
-		var soil := Rect2(o + ts * Vector2(0.02, 0.12) * kk, ts * Vector2(0.62, 0.74) * kk)
+		var soil := Rect2(o + ts * Vector2(0.36, 0.12) * kk, ts * Vector2(0.62, 0.74) * kk)
 		var top := maxf(soil.position.y, 80.0)
-		var right := minf(soil.end.x, _card_rect().position.x - 16.0)
+		var left := maxf(soil.position.x, _card_rect().end.x + 16.0)
 		var bot := minf(soil.end.y, H() - 104.0)
-		return Rect2(maxf(soil.position.x, 16.0), top, right - maxf(soil.position.x, 16.0), bot - top)
+		return Rect2(left, top, minf(soil.end.x, size.x - 16.0) - left, bot - top)
 	if PT and _backdrop() != null:
 		# the painted night garden's raised bed (art desk: soil at x 6-94%, y 14-68%)
 		return Rect2(size.x * 0.06, maxf(112.0, H() * 0.14), size.x * 0.88, H() * 0.68 - maxf(112.0, H() * 0.14))
 	# PC wide (14 Dec): the plot takes the width left of the card and leaves a strip under it for the
 	# whole-plot buttons (Sow all, Merge all...), which used to sit below the window's edge
-	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, size.x - 456, H() - 80 - 104)
+	# Nero 19:38: the card sits on the LEFT on PC
+	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(440, 80, size.x - 456, H() - 80 - 104)
 
 static var BACKDROP := true
 ## PC wide layout (Nero 14 Dec 19:36): the art desk's wide night garden, when it lands.
@@ -579,7 +580,7 @@ func _backdrop() -> Texture2D:
 	return _qtex("ui/plot_backdrop_portrait.png") if PT and BACKDROP else null
 
 func _card_rect() -> Rect2:
-	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(size.x - 424, 80, 408, H() - 88)
+	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(16, 80, 408, H() - 88)
 
 func _grid() -> Vector2i:
 	return QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
@@ -1530,7 +1531,7 @@ func _draw() -> void:
 	_draw_splats()
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
-		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, a.size.x - 90, 58)
+		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(a.position.x + 8, a.end.y - 66, a.size.x - 90, 58)
 		if _backdrop() != null:
 			tr.position.y = a.end.y + (_card_rect().position.y - a.end.y - 58) * 0.5
 		if ACT_STYLE == "bar" and not _ring_actions().is_empty():
