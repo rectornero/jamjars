@@ -425,6 +425,14 @@ func _fan_angle(i: int, n: int) -> float:
 	return 0.0 if i == sel else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
 
 const FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
+var bury_ok := Vector2i(-1, -1)   # a 3+ water card with no target: second tap buries it
+var fight_warned := false          # FIGHT with no fighter: second press goes anyway
+
+func _has_fighter() -> bool:
+	for q in R.plants(0):
+		if not B.is_flower(R.at(0, q).sp):
+			return true
+	return false
 const BACK_R := Rect2(12, 14, 60, 60)
 const UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
@@ -857,6 +865,15 @@ func _tap_plant(v: Vector2) -> void:
 		undo()
 		return
 	if FIGHT_R.has_point(v):
+		# logs thread 15:49: four round-1 losses with an empty board; warn once per round
+		if not _has_fighter() and not fight_warned:
+			fight_warned = true
+			_float(FIGHT_R.get_center() + Vector2(-120, -70), "NO FIGHTERS ON YOUR SIDE", Color("#ff9a8a"), false)
+			info = "No fighters on your side: you lose this round at once. Plant a fighter, or press FIGHT! again to go anyway."
+			_sfx("q_tap", 0.3)
+			_buzz(20)
+			return
+		fight_warned = false
 		sel = -1
 		undo_stack.clear()
 		_sfx("slam", 0.02)
@@ -909,6 +926,16 @@ func _tap_plant(v: Vector2) -> void:
 						_sfx("q_tap")
 						return
 					pend = Vector2i(-1, -1)
+					# logs thread 15:49: a 3+ water card dropped where it does nothing gets buried; ask first
+					if not foe and B.cost(id) >= 3 and R.can_play(0, id, p) and not R.direct(0, id, p) and bury_ok != p:
+						bury_ok = p
+						var bk: bool = p in R.free_soil(0)
+						var why2 := "%s HAS NO TARGET HERE" % str(B.card(id).name).to_upper()
+						_float(_cell(s, p).get_center() + Vector2(0, -30), "TAP AGAIN TO %s IT" % ("BURY" if bk else "BANK"), Color("#ffd27a"), false)
+						info = "%s. %s spends %d water for %s. Tap the square again if you mean it." % [why2.capitalize(), "Burying it" if bk else "Banking it", B.cost(id), "one fertile square" if bk else "1 water next round"]
+						_sfx("q_tap", 0.3)
+						return
+					bury_ok = Vector2i(-1, -1)
 					var snap := _snapshot()
 					var what: String = R.play(0, sel, p)
 					if what != "":
@@ -2078,6 +2105,8 @@ func _draw_forecast() -> void:
 		_panel(r, col, 0.9 * a, 14)
 	_t(Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), false)
 	var head: String = ["YOU WIN THE ROUND", "YOU LOSE THE ROUND", "A DRAW"][w]
+	if not _has_fighter():
+		head = "NO FIGHTERS: YOU LOSE"
 	if int(fc.get("overgod", -1)) == 0:
 		head = "YOUR OVERGOD RISES"
 	elif int(fc.get("overgod", -1)) == 1:
@@ -2133,6 +2162,8 @@ func _after_round() -> void:
 		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
 	phase = "plant"
+	fight_warned = false
+	bury_ok = Vector2i(-1, -1)
 	pmode = _home()
 	shown_round = R.round_i
 	shown_weather = R.weather
