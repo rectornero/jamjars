@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Greenhorn Trials, Contrary Garden's story mode (story thread, Nero 10 Dec 12:37). A night-by-night climb up
 ## the lane to the Bone Altar: dialogue scenes with the Skulled Ones, duels against each band's gardener that teach
 ## the card battle, and lessons that walk you into your own plot and the Merch Stand. Every stage has 1 to 3 star
@@ -36,6 +37,7 @@ var gauntlet := {}              # {id, i, rounds_lost, overgod}
 var hooked := false
 
 func setup(main) -> void:
+	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP

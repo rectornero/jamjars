@@ -86,6 +86,8 @@ static func style_button(b: Button, kind: String = "") -> void:
 		b.add_theme_color_override("font_hover_color", SPECTRE)
 		b.add_theme_color_override("font_pressed_color", EMBER)
 		b.add_theme_color_override("font_disabled_color", Color(LILAC, 0.4))
+		b.add_theme_color_override("font_outline_color", Color("#12051a"))
+		b.add_theme_constant_override("outline_size", 5)
 		return
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, plate(st, kind))
@@ -97,15 +99,38 @@ static func style_button(b: Button, kind: String = "") -> void:
 		b.add_theme_color_override("font_hover_color", Color.WHITE)
 		b.add_theme_color_override("font_pressed_color", SPECTRE)
 		b.add_theme_color_override("font_outline_color", INK)
-		b.add_theme_constant_override("outline_size", 6)
+		b.add_theme_constant_override("outline_size", 8)
+		b.add_theme_color_override("font_shadow_color", Color(0.07, 0.01, 0.08, 0.8))
+		b.add_theme_constant_override("shadow_offset_x", 1)
+		b.add_theme_constant_override("shadow_offset_y", 3)
+		b.add_theme_constant_override("shadow_outline_size", 8)
 	else:
 		b.add_theme_color_override("font_color", INK)
 		b.add_theme_color_override("font_hover_color", VOID)
 		b.add_theme_color_override("font_pressed_color", SPECTRE)
 		b.add_theme_color_override("font_hover_pressed_color", SPECTRE)
+		# engraved into the bone plate: a light lip under dark letters (lettering, type thread)
+		b.add_theme_color_override("font_shadow_color", Color(1, 0.97, 0.9, 0.45))
+		b.add_theme_constant_override("shadow_offset_x", 0)
+		b.add_theme_constant_override("shadow_offset_y", 1)
 	b.add_theme_color_override("font_disabled_color", Color(SOFT, 0.7))
 	b.add_theme_color_override("icon_normal_color", Color.WHITE)
 	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.4))
+
+## Shrink a button's font (from its base size) until its text fits inside the plate.
+static func fit_label(b: Button, base: int) -> void:
+	if not is_instance_valid(b) or b.text == "" or b.size.x <= 0.0:
+		return
+	var f := b.get_theme_font("font")
+	var sb := b.get_theme_stylebox("normal")
+	var room := b.size.x - (sb.get_content_margin(SIDE_LEFT) + sb.get_content_margin(SIDE_RIGHT) if sb != null else 0.0) - 4.0
+	if b.icon != null:
+		room -= b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
+	var fs := base
+	while fs > 10 and f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+		fs -= 1
+	if b.get_theme_font_size("font_size") != fs:
+		b.add_theme_font_size_override("font_size", fs)
 
 ## A panel container in the kit's style.
 static func make_panel(kind: String = "dark", pad: int = 22) -> PanelContainer:

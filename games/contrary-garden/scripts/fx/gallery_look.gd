@@ -1,4 +1,5 @@
 extends RefCounted
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Year's Gallery: a metal gig crossed with a village flower show.
 ## Pastel spotlights with dust in the beams, bunting, stage boards, a riser and a rosette for the
 ## best plant, engraved plaques, and the best plant's painted sheet in a thorn-and-rivet frame.

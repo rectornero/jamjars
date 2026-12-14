@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Shout-Off screen (showdown-spec.md v2): line-up, call and response, verdict.
 ## Rules live in showdown.gd; this file only draws, listens and keeps time.
 ## Timing runs off the audio clock, minus the output latency and the player's calibration.

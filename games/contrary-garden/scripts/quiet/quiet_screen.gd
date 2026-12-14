@@ -4,6 +4,7 @@ extends Control
 ## Every tool is free and every action can be undone by hand. Nothing here can be lost.
 
 const D := preload("res://scripts/data.gd")
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 const QR := preload("res://scripts/quiet/quiet_rules.gd")
 const FT := preload("res://scripts/featured.gd")
 const PL := preload("res://scripts/plant_lines.gd")
@@ -132,6 +133,7 @@ const CER_SLIDE := 1.4
 const CER_FLASH := 2.0
 
 func setup(main) -> void:
+	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1498,21 +1500,13 @@ func _fs(fs: int) -> int:
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	fs = _fs(fs)
-	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)   # fs is already scaled (was scaled twice: centred text sat left)
-	var sh := Color(0, 0, 0, 0.55 * col.a)
-	if fs >= 24:
-		draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 8), sh)
-		draw_string_outline(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, Color(0, 0, 0, 0.8 * col.a))
-	else:
-		draw_string(font, Vector2(x + 1, pos.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
-	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	LetT.draw(self, pos, s, font, fs, col, 1 if center else 0)   # lettering.gd (type thread)
 
 ## Draws wrapped text; returns the height it took (so stacked paragraphs never overlap).
 func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> float:
 	fs = _fs(fs)
 	var fo: Font = font if font != null else m.body
-	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
-	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
+	LetT.para(self, pos, s, fo, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
 	return fo.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines).y
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
@@ -1521,7 +1515,7 @@ func _button(r: Rect2, label: String, action: String, arg = null, on := false, e
 	var s := fs
 	while s > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(s)).x > r.size.x - 12:
 		s -= 1
-	_t(r.get_center() + Vector2(0, s * 0.36), label, f, s, INK if on else (BONE if enabled else Color(BONE, 0.4)), true)
+	LetT.draw(self, r.get_center() + Vector2(0, s * 0.36), label, f, _fs(s), INK if on else (BONE if enabled else Color(BONE, 0.4)), 1, {"fit": r.size.x - 14.0})
 	if enabled:
 		btns.append([r, action, arg])
 
@@ -3619,8 +3613,8 @@ func _draw_reveal() -> void:
 		var line := "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()]
 		var shown := line.substr(0, int((t - 0.6) * 40.0))
 		var qf := _fs(22)
-		draw_multiline_string(m.rocker, Vector2(40, ny + 74) + Vector2(1, 2), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
-		draw_multiline_string(m.rocker, Vector2(40, ny + 74), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
+		LetT.para(self, Vector2(40, ny + 74) + Vector2(1, 2), shown, m.rocker, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
+		LetT.para(self, Vector2(40, ny + 74), shown, m.rocker, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
 	if t > 0.9:
 		var pulse := 1.0 if m.reduce_motion else 0.6 + 0.4 * sin(m.t_total * 4.0)
 		_t(Vector2(cx, Hh - 28), "tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)

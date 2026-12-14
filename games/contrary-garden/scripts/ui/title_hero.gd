@@ -12,6 +12,7 @@ extends Control
 static var STYLE := "hero"
 
 const D := preload("res://scripts/data.gd")
+const LetT := preload("res://scripts/ui/lettering.gd")
 const BONE := Color("#efe3d3")
 const INK := Color("#120b16")
 const GOLD := Color("#ffd36a")
@@ -31,6 +32,7 @@ func setup(main) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	LetT.bind(self)
 	for i in 40:
 		embers.append([randf(), randf(), randf_range(0.3, 1.0), randf() * TAU])
 
@@ -136,7 +138,7 @@ func _caption(s: String, at: Vector2, a: float) -> void:
 	sb.bg_color = Color(0, 0, 0, 0.55 * a)
 	sb.set_corner_radius_all(19)
 	draw_style_box(sb, r)
-	draw_string(m.rocker, Vector2(r.position.x + 18, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(BONE, a))
+	LetT.draw(self, Vector2(at.x, at.y), s, m.rocker, fs, Color(BONE, a), 1)
 
 ## Your plants on a night stage (the "band" style): the best known form of each, spotlit.
 func _band_stage(r: Rect2) -> void:
@@ -177,10 +179,7 @@ func _logo() -> void:
 			var s: String = ["CONTRARY", "GARDEN"][i]
 			var w: float = m.metal.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var p := Vector2(cx - w / 2, top + fs * (0.9 + i * 0.92))
-			draw_string_outline(m.metal, p + Vector2(0, 6), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, Color(0, 0, 0, 0.6))
-			draw_string_outline(m.metal, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color("#2a0c12"))
-			draw_string(m.metal, p + Vector2(0, 3), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BLOOD.darkened(0.3))
-			draw_string(m.metal, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BONE)
+			LetT.draw(self, p, s, m.metal, fs, BONE, 0, {"shine": true})
 		top += fs * 2.0
 	var tagt := _img("res://assets/title/tagline.png")
 	if tagt != null:
@@ -194,7 +193,7 @@ func _logo() -> void:
 	var tr := Rect2(cx - tw / 2 - 26, top + 10, tw + 52, tfs + 18)
 	draw_colored_polygon(PackedVector2Array([tr.position, Vector2(tr.end.x, tr.position.y), Vector2(tr.end.x - 12, tr.get_center().y), tr.end, Vector2(tr.position.x, tr.end.y), Vector2(tr.position.x + 12, tr.get_center().y)]), Color(BLOOD.darkened(0.25), 0.95))
 	draw_line(tr.position + Vector2(14, 3), Vector2(tr.end.x - 14, tr.position.y + 3), Color(1, 1, 1, 0.2), 1.0)
-	draw_string(m.rocker, Vector2(cx - tw / 2, tr.end.y - 11), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, BONE)
+	LetT.draw(self, Vector2(cx, tr.end.y - 11), tag, m.rocker, tfs, BONE, 1)
 
 ## The two doors: big forged plates with a hot edge.
 func _doors() -> void:
@@ -236,16 +235,17 @@ func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void
 		draw_circle(c + Vector2(1, 1.5), 5, Color(0, 0, 0, 0.5))
 		draw_circle(c, 5, Color(GOLD.darkened(0.3) if hot else Color("#8a7a80")))
 		draw_circle(c - Vector2(1.5, 1.5), 2, Color(1, 1, 1, 0.6))
-	var fs := int(r.size.y * (0.34 if hot else 0.36))
 	var font: Font = m.metal
-	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var ly := r.position.y + r.size.y * (0.52 if sub != "" else 0.62)
-	draw_string_outline(font, Vector2(r.get_center().x - w / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.7))
-	draw_string(font, Vector2(r.get_center().x - w / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GOLD if hot else BONE)
+	var fs := int(r.size.y * (0.38 if hot else 0.4))
+	while fs > 14 and LetT.width(font, label, fs) > r.size.x - 70:
+		fs -= 1
+	var ly := r.position.y + r.size.y * (0.54 if sub != "" else 0.64)
+	LetT.draw(self, Vector2(r.get_center().x, ly), label, font, fs, GOLD if hot else BONE, 1, {"shine": hot})
 	if sub != "":
-		var sfs := 17 if _pt() else 15
-		var sw: float = m.body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		draw_string(m.body, Vector2(r.get_center().x - sw / 2, r.end.y - r.size.y * 0.16), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color(BONE, 0.75))
+		var sfs := 18 if _pt() else 16
+		while sfs > 11 and LetT.width(m.body, sub, sfs) > r.size.x - 50:
+			sfs -= 1
+		LetT.draw(self, Vector2(r.get_center().x, r.end.y - r.size.y * 0.13), sub, m.body, sfs, Color(BONE, 0.9), 1)
 	btns.append([r, act])
 
 func _dock() -> void:
@@ -270,10 +270,8 @@ func _dock() -> void:
 			draw_circle(c, rad, Color("#2a2228"))
 			draw_arc(c, rad * 0.92, 0, TAU, 40, Color("#9a8a90"), 3.0)
 			_shed_glyph(c, rad * 0.5)
-		var fs := 17 if pt else 15
-		var lw: float = m.rocker.get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(m.rocker, Vector2(c.x - lw / 2, c.y + rad + 24), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
-		draw_string(m.rocker, Vector2(c.x - lw / 2, c.y + rad + 24), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BONE)
+		var fs := 20 if pt else 18
+		LetT.draw(self, Vector2(c.x, c.y + rad + 26), items[i][1], m.rocker, fs, BONE, 1)
 		btns.append([Rect2(c - Vector2(rad, rad), Vector2(rad * 2, rad * 2 + 30)), items[i][0]])
 
 ## A little shed (until the art desk paints its medallion).
