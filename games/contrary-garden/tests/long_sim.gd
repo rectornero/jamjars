@@ -6,6 +6,8 @@ func _init() -> void:
 	B.SHOWDOWN = false
 	B.LONG_GAME = OS.get_environment("LONG_OFF") == ""
 	B.WAR = OS.get_environment("WAR_OFF") == ""
+	B.LEADERS_ON = OS.get_environment("LEADERS_OFF") == ""
+	B.DUEL20 = OS.get_environment("DUEL_OFF") == ""
 	if OS.get_environment("SKULL") != "":
 		B.SKULL_HP = int(OS.get_environment("SKULL"))
 	if OS.get_environment("NOCLIMB") != "":
@@ -74,7 +76,7 @@ func _init() -> void:
 							god = true
 				for line2 in R.rec:
 					var t := str(line2)
-					for kw in ["mosh_fuse", "rot_patch"]:
+					for kw in ["mosh_fuse", "rot_patch", "COMBO you"]:
 						if t.find(kw) >= 0:
 							leaders[kw] = int(leaders.get(kw, 0)) + 1
 					if t.find(" ld_") >= 0:

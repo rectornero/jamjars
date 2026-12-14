@@ -661,6 +661,7 @@ func _process(dt: float) -> void:
 		h.t += dt
 	hits = hits.filter(func(h): return h.t < 0.3)
 	_tick_war(dt)
+	_tick_combos()
 	for u in units.values():
 		u.grip = maxf(0.0, float(u.get("grip", 0.0)) - dt * 1.5)
 		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
@@ -3684,7 +3685,7 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 	card_xf_on = true
 	draw_set_transform_matrix(card_xf)
 	var lr := Rect2(-r.size / 2.0, r.size)
-	if B.war() and i != sel and _mosh_card(str(hand[i])):
+	if i != sel and ((B.war() and _mosh_card(str(hand[i]))) or (not B.war() and R.combo_lit(0, str(hand[i])))):
 		# MOSH combo: Fuse and the plant it can take from your hand glow orange together
 		var mb := StyleBoxFlat.new()
 		mb.bg_color = Color(0, 0, 0, 0)
@@ -3779,6 +3780,9 @@ func _draw_tap_focus(id: String) -> void:
 			lines.append(["", "Not enough water this round."])
 		elif R.fallback(0, id):
 			lines.append(["NO TARGET", "Bury it in an empty square: the next seedling there starts a stage up."])
+	for cb in B.combos_of(id):
+		# duel combos (Nero 19:20): say what the pair does, and light it when the partner is here
+		lines.push_front(["COMBO · " + str(cb.name) + (" · READY" if R.combo_lit(0, id) else ""), str(cb.text)])
 	_draw_inspect(nm, sub, stats, lines)
 
 func _insp_plant_lines(sp: String, lines: Array) -> void:
@@ -5534,3 +5538,25 @@ func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
 		_panel(r, col, 0.9, 14)
 	_t(Vector2(r.get_center().x, r.position.y + 38), nm, m.metal, _fit(nm, m.metal, 32, r.size.x - 30), col, true)
 	_t(Vector2(r.get_center().x, r.position.y + 64), sub, m.rocker, 17, BONE, true)
+
+## Duel combos (Nero 19:20): when a pair goes off, it is loud.
+var combos_shown := 0
+func _tick_combos() -> void:
+	if R == null:
+		return
+	if R.combo_log.size() < combos_shown:
+		combos_shown = 0
+	while combos_shown < R.combo_log.size():
+		var cbe: Dictionary = R.combo_log[combos_shown]
+		combos_shown += 1
+		var mine: bool = int(cbe.s) == 0
+		var col: Color = Color("#ff9a4a") if mine else Color("#ff5a6a")
+		_float(Vector2(VW / 2.0, 640), "COMBO! " + str(cbe.name), col, true)
+		var p: Vector2i = cbe.p
+		if p.x >= 0:
+			_emit(_cell(int(cbe.s), p).get_center(), 46, "spark", [col, GOLD, BONE], 460, 120, 1.3)
+		flash = maxf(flash, 0.3)
+		shake = maxf(shake, 0.35)
+		hype = 1.0
+		_sfx("legend_moment", 0.0)
+		_buzz(60)
