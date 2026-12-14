@@ -236,6 +236,8 @@ func start(a: String) -> void:
 	if not friend.is_empty():
 		R.rival_arch = friend.arch
 		rdeck = B.archetype_deck(friend.arch, B.SWAP.keys())
+	# 14 Dec: Showdown (4 setup turns, then one lane clash) unless Settings says Best of 5; scripted tutorial hands stay classic
+	B.SHOWDOWN = str(m.save.get("match_mode", "showdown")) == "showdown" and not story.has("hand")
 	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
@@ -255,6 +257,8 @@ func start(a: String) -> void:
 	peek_card = ""
 	undo_stack.clear()
 	info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!" if FAN_HAND else "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
+	if _sd():
+		info = "Turn 1 of 4. Plant, then NEXT TURN. On turn 4 every lane clashes: win 3 of 5 lanes."
 	bark = {}
 	_bark("start")
 	_sfx("q_open")
@@ -601,7 +605,10 @@ func _process(dt: float) -> void:
 	match phase:
 		"rival":
 			if t_phase > 1.1:
-				_begin_fight()
+				if _sd() and not _last_turn():
+					_sd_next_turn()
+				else:
+					_begin_fight()
 		"fight":
 			_fight_tick(dt)
 		"round":
@@ -866,7 +873,7 @@ func _tap_plant(v: Vector2) -> void:
 		return
 	if FIGHT_R.has_point(v):
 		# logs thread 15:49: four round-1 losses with an empty board; warn once per round
-		if not _has_fighter() and not fight_warned:
+		if not _has_fighter() and not fight_warned and not (_sd() and not _last_turn()):
 			fight_warned = true
 			_float(FIGHT_R.get_center() + Vector2(-120, -70), "NO FIGHTERS ON YOUR SIDE", Color("#ff9a8a"), false)
 			info = "No fighters on your side: you lose this round at once. Plant a fighter, or press FIGHT! again to go anyway."
@@ -1642,6 +1649,94 @@ func _float(at: Vector2, s: String, col: Color, big := false) -> void:
 
 # ------------------------------------------------------------------ fight replay
 
+# ------------------------------------------------------------------ Showdown (14 Dec)
+
+func _sd() -> bool:
+	return B.SHOWDOWN
+
+func _turn() -> int:
+	if R == null:
+		return 0
+	var t = R.get("turn")
+	return int(t) if t != null else 0
+
+func _last_turn() -> bool:
+	if R != null and R.has_method("is_last_turn"):
+		return bool(R.is_last_turn())
+	return true
+
+## Turns 1-3: the rival has planted; the next setup turn starts (more water, 2 new cards).
+func _sd_next_turn() -> void:
+	if R.has_method("next_turn"):
+		R.next_turn()
+	phase = "plant"
+	t_phase = 0.0
+	pmode = _home()
+	sel = -1
+	fight_warned = false
+	bury_ok = Vector2i(-1, -1)
+	undo_stack.clear()
+	var tn := _turn()
+	info = "Turn %d of 4. More water and 2 new cards. %s" % [tn, "Last turn: press SHOWDOWN! to clash every lane." if _last_turn() else "Plant, then NEXT TURN."]
+	_float(Vector2(VW / 2, 640), "TURN %d / 4" % tn, GOLD, true)
+	_sfx("q_grow")
+
+func _lane_tot(s: int) -> Array:
+	if R != null and R.has_method("lane_totals"):
+		return R.lane_totals(s)
+	return []
+
+func _combo_card(id: String) -> bool:
+	return R != null and R.has_method("combo_card") and bool(R.combo_card(id))
+
+func _combo_ready() -> bool:
+	return R != null and R.has_method("combo_ready") and bool(R.combo_ready(0))
+
+## Plant phase: each column is a lane; a plaque on the fence shows your ATK/HP against the rival's there.
+func _draw_lane_totals() -> void:
+	var mine := _lane_tot(0)
+	var theirs := _lane_tot(1)
+	if mine.size() < B.COLS or theirs.size() < B.COLS:
+		return
+	for x in B.COLS:
+		var cx: float = _cell(0, Vector2i(x, 0)).get_center().x
+		var a: Dictionary = mine[x]
+		var b: Dictionary = theirs[x]
+		var pa: int = int(a.get("atk", 0)) + int(a.get("hp", 0))
+		var pb: int = int(b.get("atk", 0)) + int(b.get("hp", 0))
+		var col := LILAC
+		if pa > pb:
+			col = MINT
+		elif pa < pb:
+			col = Color("#ff6b6b")
+		var r := Rect2(cx - 50, MID_Y - 30, 100, 48)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.03, 0.08, 0.88)
+		sb.border_color = Color(col, 0.95 if pa + pb > 0 else 0.4)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		draw_style_box(sb, r)
+		_t(Vector2(cx, r.position.y + 20), "%d/%d" % [int(a.get("atk", 0)), int(a.get("hp", 0))], m.metal, 20, col if pa + pb > 0 else Color(BONE, 0.5), true)
+		_t(Vector2(cx, r.position.y + 40), "vs %d/%d" % [int(b.get("atk", 0)), int(b.get("hp", 0))], m.rocker, 15, Color("#ff9a9a"), true)
+
+## End screen: who took each of the five lanes.
+func _draw_lane_result(y: float) -> void:
+	var lanes: Array = R.last_round.get("lanes", []) if R.last_round is Dictionary else []
+	if lanes.size() < B.COLS:
+		return
+	var n := [0, 0]
+	for l in lanes:
+		if int(l) < 2:
+			n[int(l)] += 1
+	_t(Vector2(VW / 2, y - 14), "LANES %d - %d" % [n[0], n[1]], m.metal, 30, BONE, true)
+	for x in B.COLS:
+		var c := Vector2(VW / 2 + (x - 2) * 120.0, y + 40)
+		var l: int = int(lanes[x])
+		var col: Color = [MINT, Color("#ff6b6b"), LILAC][clampi(l, 0, 2)]
+		draw_circle(c, 34, Color(0.06, 0.03, 0.08, 0.9))
+		draw_arc(c, 34, 0, TAU, 32, col, 4.0)
+		_t(c + Vector2(0, 7), ["YOU", "THEM", "DRAW"][clampi(l, 0, 2)], m.rocker, 17, col, true)
+
 func _begin_fight() -> void:
 	R.fight()
 	units.clear()
@@ -2032,13 +2127,16 @@ func _end_round() -> void:
 	shown_score = R.score.duplicate()
 	phase = "round"
 	t_phase = 0.0
-	var w: int = R.last_round.winner
+	var w: int = int(R.last_round.get("winner", R.winner)) if R.last_round is Dictionary else int(R.winner)
+	w = clampi(w, 0, 2)
 	if R.overgod >= 0:
 		banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
 		_bark("overgod")
 		_sfx("legend_moment", 0.0)
 	else:
 		banner = {"text": ["ROUND WON!", "ROUND LOST", "DRAW"][w], "col": [MINT, BLOOD, LILAC][w], "t": 0.0}
+		if _sd():
+			banner.text = ["LANES WON!", "LANES LOST", "LANES TIED"][w]
 		if w < 2:
 			_bark("round_lost" if w == 0 else "round_won")
 		_sfx("crowd" if w == 0 else "growl", 0.03)
@@ -2759,14 +2857,16 @@ func _draw_board() -> void:
 		draw_rect(Rect2(0, 0, VW, 92), Color(0.08, 0.05, 0.1, 0.92))
 		draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
 	_draw_back()
-	_t(Vector2(96, 46), "ROUND %d" % (shown_round + 1), m.metal, 34, Color("#f1d6ff"))
+	_t(Vector2(96, 46), ("TURN %d/4" % maxi(1, _turn())) if _sd() else ("ROUND %d" % (shown_round + 1)), m.metal, 34, Color("#f1d6ff"))
 	var wx: Dictionary = B.WEATHER[shown_weather]
 	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
 	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
 	if wi != null:
 		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
 	var pe := _tex("battle/ui/pip_empty_64.png")
-	for i in B.ROUNDS:
+	if _sd():
+		_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
+	for i in (0 if _sd() else B.ROUNDS):
 		var c := Vector2(VW - 230 + i * 44, 46)
 		if pe != null:
 			draw_texture_rect(pe, Rect2(c - Vector2(19, 19), Vector2(38, 38)), false)
@@ -2774,7 +2874,7 @@ func _draw_board() -> void:
 			draw_circle(c, 15, Color(0.1, 0.06, 0.12))
 			draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
 	var pip := 0
-	for s in 2:
+	for s in (0 if _sd() else 2):
 		for n in shown_score[s]:
 			var pc := Vector2(VW - 230 + pip * 44, 46)
 			var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
@@ -2964,7 +3064,7 @@ func _draw_board() -> void:
 			_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
 		var on := phase == "plant"
 		var fi := _tex("battle/ui/fight_idle.png")
-		if fi != null:
+		if fi != null and not _sd():
 			# painted button; its glow breathes while you can press it, and it sinks while pressed
 			var held: bool = on and not press.is_empty() and FIGHT_R.has_point(press.v)
 			var fr := FIGHT_R.grow(6)
@@ -2983,7 +3083,14 @@ func _draw_board() -> void:
 			sb.shadow_color = Color(BLOOD, 0.6 * (0.5 + 0.5 * sin(t_phase * 4.0)))
 			sb.shadow_size = 14
 			draw_style_box(sb, FIGHT_R)
-			_t(FIGHT_R.get_center() + Vector2(0, 15), "FIGHT!", m.metal, 44, BONE, true)
+			var fl := "FIGHT!"
+			if _sd():
+				fl = "SHOWDOWN!" if _last_turn() else "NEXT TURN"
+				if _last_turn():
+					sb.bg_color = Color("#b8263f") if on else Color("#3a2a3a")
+				else:
+					sb.bg_color = Color("#2d5a3a") if on else Color("#3a2a3a")
+			_t(FIGHT_R.get_center() + Vector2(0, 13), fl, m.metal, _fit(fl, m.metal, 44, FIGHT_R.size.x - 16), BONE, true)
 	elif phase == "fight":
 		var fast := _speed() > 1.0
 		_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
@@ -3003,8 +3110,22 @@ func _draw_board() -> void:
 		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
 	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
-	if phase == "plant" and pmode == "strip" and not foc and insp.is_empty() and drag.is_empty() and not fc.is_empty():
+	if _sd() and phase in ["plant", "rival"] and not foc:
+		_draw_lane_totals()
+	elif phase == "plant" and pmode == "strip" and not foc and insp.is_empty() and drag.is_empty() and not fc.is_empty():
 		_draw_forecast()
+	if _sd() and phase == "plant" and pmode == "strip" and drag.is_empty() and sel < 0 and _combo_ready():
+		var pu := 0.5 + 0.5 * sin(t_phase * 5.0)
+		var tr := Rect2(VW / 2 - 80, FAN_Y - 58, 160, 42)
+		var tb := StyleBoxFlat.new()
+		tb.bg_color = Color(0.12, 0.06, 0.02, 0.92)
+		tb.border_color = GOLD
+		tb.set_border_width_all(3)
+		tb.set_corner_radius_all(14)
+		tb.shadow_color = Color(GOLD, 0.35 + 0.4 * pu)
+		tb.shadow_size = 12
+		draw_style_box(tb, tr)
+		_t(tr.get_center() + Vector2(0, 11), "COMBO!", m.metal, 30, GOLD, true)
 	if foc:
 		_draw_tap_focus(R.side[0].hand[sel])
 	elif phase == "plant" and not insp.is_empty() and sel < 0 and not R.at(insp[0], insp[1]).is_empty():
@@ -3130,6 +3251,20 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 	else:
 		draw_rect(Rect2(lr.position + Vector2(4, 6), lr.size), Color(0, 0, 0, 0.35))
 	_draw_card(lr, hand[i], i == sel)
+	if _sd() and _combo_card(str(hand[i])):
+		if _combo_ready():
+			var cg := StyleBoxFlat.new()
+			cg.bg_color = Color(0, 0, 0, 0)
+			cg.border_color = Color(GOLD, 0.6 + 0.4 * sin(t_phase * 5.0))
+			cg.set_border_width_all(4)
+			cg.set_corner_radius_all(18)
+			cg.shadow_color = Color(GOLD, 0.3 + 0.3 * sin(t_phase * 5.0))
+			cg.shadow_size = 14
+			draw_style_box(cg, lr.grow(3))
+		var mc := lr.position + Vector2(68, 24)
+		draw_circle(mc, 15, Color(0.12, 0.06, 0.02, 0.95))
+		draw_arc(mc, 15, 0, TAU, 24, GOLD, 2.5)
+		_t(mc + Vector2(0, 6), "C", m.metal, 18, GOLD, true)
 	if i == hint_i and i != sel and drag.is_empty():
 		var hl := StyleBoxFlat.new()
 		hl.bg_color = Color(0, 0, 0, 0)
@@ -4463,7 +4598,12 @@ func _draw_over() -> void:
 		_t(Vector2(VW / 2, 250), ("Your" if R.overgod == 0 else _rname() + "'s") + " Plant God lived. The sky is theirs now.", m.rocker, 20, BONE, true)
 	else:
 		_t(Vector2(VW / 2, 420), "VICTORY!" if won else ("DEFEAT" if R.winner == 1 else "A DRAW"), m.metal, 96, MINT if won else BLOOD, true)
-		_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], _rname()], m.rocker, 30, BONE, true)
+		if _sd():
+			_t(Vector2(VW / 2, 470), "the showdown against %s" % _rname(), m.rocker, 26, BONE, true)
+		else:
+			_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], _rname()], m.rocker, 30, BONE, true)
+	if _sd():
+		_draw_lane_result(118.0)
 	# the two gardeners face off: the rival gloats or sulks, yours cheers or slumps
 	var bob := sin(t_phase * 3.0) * 6.0
 	_draw_rival(Rect2(VW - 330, 500 + (bob if R.winner == 1 else 0.0), 320, 320), "won" if R.winner == 1 else ("lost" if won else ""), Color.WHITE, true)
