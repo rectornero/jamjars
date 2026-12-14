@@ -4,7 +4,6 @@ extends Control
 
 const D := preload("res://scripts/data.gd")
 const B := preload("res://scripts/battle/battle_rules.gd")
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 
 const VW := 720.0
 const VH := 1280.0
@@ -233,7 +232,6 @@ func setup(main) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	LetT.bind(self)
 	visible = false
 
 func open() -> void:
@@ -527,13 +525,10 @@ func _has_fighter() -> bool:
 const BACK_R := Rect2(12, 14, 60, 60)
 const UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
-## All lettering goes through scripts/ui/lettering.gd (type thread): metal faces, outline, shadow.
-func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false, xf = null) -> void:
-	LetT.draw(self, pos, s, font, fs, col, 1 if center else 0, {"xf": _lxf() if xf == null else xf})
-
-## The transform the screen has set: the card's while a card face is drawn, else the board's.
-func _lxf() -> Transform2D:
-	return card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
+func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
+	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
+	draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 7), Color(0, 0, 0, 0.6 * col.a))
+	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 func _fit(s: String, font: Font, fs: int, w: float) -> int:
 	while fs > 12 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
@@ -1704,7 +1699,8 @@ func _draw_stage_front() -> void:
 		var txt: String = board_live.call
 		var fs := int(_fit(txt, m.metal, 58, VW - 120) * pop)
 		var at := Vector2(VW / 2.0, r.end.y + 50)
-		LetT.draw(self, at, txt, m.metal, fs, Color(board_live.call_col, a), 1, {"xf": _lxf(), "shine": true})
+		draw_string_outline(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, 10, Color(0.05, 0.0, 0.04, 0.9 * a))
+		draw_string(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(board_live.call_col, a))
 
 ## Which activation a play gets.
 func _cast_kind(what: String, id: String) -> String:
@@ -2166,7 +2162,7 @@ func _draw_reach_preview(id: String) -> void:
 		var lbl: String = B.ROW_NAME[y] + ("  %+d" % bonus if bonus != 0 else "")
 		var col := MINT if bonus > 0 else (Color("#ff8a7a") if bonus < 0 else Color(BONE, 0.7))
 		draw_set_transform(boff + Vector2(rr.position.x - 18, rr.get_center().y) * k, -PI / 2.0, Vector2(k, k))
-		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true, Transform2D(-PI / 2.0, Vector2(k, k), 0.0, boff + Vector2(rr.position.x - 18, rr.get_center().y) * k))
+		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true)
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	if pend.x < 0:
 		return
@@ -4436,7 +4432,10 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		csb.set_border_width_all(1)
 		csb.set_corner_radius_all(4)
 		draw_style_box(csb, ch)
-		LetT.draw(self, Vector2.ZERO, snm, m.rocker, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"), 0, {"xf": base * Transform2D(-PI / 2.0, Vector2(sx, sy)), "ink": Color("#1a0c06")})
+		draw_string_outline(m.rocker, Vector2(0.8, 1.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.03, 0.01, 0.02, 0.9))
+		draw_string(m.rocker, Vector2(0, 1.0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#7a4f1a") if ok else Color("#4e4030"))
+		draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"))
+		draw_string(m.rocker, Vector2(0, -0.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#fff1c4", 0.35))
 		draw_set_transform_matrix(base)
 	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
 	# Nero 12:50: the name lives on the spine only; the bottom plaque says what the card DOES
@@ -4587,7 +4586,9 @@ func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 	var p := c + Vector2(0, fs * 0.36)
 	if tex != null and kind.begins_with("cost"):
 		p.y += rr * 0.2     # the painted drop's glass sits low
-	LetT.draw(self, p, val, m.metal, fs, Color("#ffd97a") if ok else Color(0.75, 0.72, 0.75), 1, {"xf": _lxf()})
+	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, int(fs * 0.22)), Color(0.05, 0.02, 0.04, 0.95))
+	draw_string(m.metal, p - Vector2(4000, 0) + Vector2(0, 1.5), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#7a4a12") if ok else Color(0.35, 0.32, 0.35))
+	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#ffe3a0") if ok else Color(0.75, 0.72, 0.75))
 
 ## The played card, big in the middle for a beat; then it burns from the bottom up: a charred edge with
 ## an ember line eats the card, ash and sparks lift off, and it is gone.
@@ -4675,11 +4676,21 @@ func _draw_card_burning(r: Rect2, id: String, clip: float) -> void:
 ## bright top edge. Dimmed to old brass when the card can't be paid for.
 func _gild(p: Vector2, s2: String, f: Font, fs: int, ok: bool) -> void:
 	fs = maxi(10, fs)
-	LetT.draw(self, p, s2, f, fs, Color("#f1cd72") if ok else Color("#9c8a6a"), 1, {"xf": _lxf(), "ink": Color("#2a1608")})
+	var o := p - Vector2(4000, 0)
+	var face := Color("#f1cd72") if ok else Color("#9c8a6a")
+	var body := Color("#7a4f1a") if ok else Color("#4e4030")
+	var hi := Color("#fff1c4") if ok else Color("#c0b298")
+	draw_string_outline(f, o + Vector2(1, 2.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, fs / 6), Color(0.05, 0.02, 0.02, 0.85))
+	draw_string_outline(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(2, fs / 9), Color("#2a1608"))
+	draw_string(f, o + Vector2(0, 1.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, body)
+	draw_string(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, face)
+	draw_string(f, o + Vector2(0, -0.6), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(hi, 0.35))
 
 func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 	fs = maxi(9, fs)
-	LetT.draw(self, p, s2, f, fs, col, 1, {"xf": _lxf(), "out": 0.2})
+	var w := maxf(2.0, fs * 0.16)
+	draw_string_outline(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, int(w * 2.0), Color(0.04, 0.01, 0.05, 0.95))
+	draw_string(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, col)
 
 func _draw_fx() -> void:
 	_draw_casts()
