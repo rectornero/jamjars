@@ -2784,7 +2784,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_string(m.rocker, Vector2(-0.6, -0.7), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#efe2e8", 0.85) if ok else Color("#9a8c94", 0.7))
 		draw_string(m.rocker, Vector2(-0.2, -0.2), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#c4b0b9") if ok else Color("#7a6c74"))
 		draw_set_transform_matrix(base)
-	_tout(Vector2(name_x, r.end.y - 18.0 * u), nm, m.rocker, _fit(nm, m.rocker, int(21 * u), r.size.x - sw - 8), BONE if ok else Color(BONE, 0.6))
+	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
+	_gild(Vector2(name_x, r.end.y - 17.0 * u), nm, m.metal, _fit(nm, m.metal, int(23 * u), r.size.x - sw - 14.0 * u), ok)
 
 ## Nero 11:42 "the frames look bland": a forged-iron frame, bevelled, with the band colour as an
 ## inlaid line, thorn brackets on the corners and a small band gem on the top edge.
@@ -3005,6 +3006,20 @@ func _draw_card_burning(r: Rect2, id: String, clip: float) -> void:
 			_stat_badge("atk", Vector2(gx, ay), 34.0 * u, str(int(un.atk)), true)
 
 ## Text with a dark outline, for numbers and names over painted art.
+## Gilded letters raised from an iron plate: a cast shadow, a dark bronze body, a gold face and a
+## bright top edge. Dimmed to old brass when the card can't be paid for.
+func _gild(p: Vector2, s2: String, f: Font, fs: int, ok: bool) -> void:
+	fs = maxi(10, fs)
+	var o := p - Vector2(4000, 0)
+	var face := Color("#f1cd72") if ok else Color("#9c8a6a")
+	var body := Color("#7a4f1a") if ok else Color("#4e4030")
+	var hi := Color("#fff1c4") if ok else Color("#c0b298")
+	draw_string_outline(f, o + Vector2(1, 2.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, fs / 6), Color(0.05, 0.02, 0.02, 0.85))
+	draw_string_outline(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(2, fs / 9), Color("#2a1608"))
+	draw_string(f, o + Vector2(0, 1.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, body)
+	draw_string(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, face)
+	draw_string(f, o + Vector2(0, -0.6), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(hi, 0.35))
+
 func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 	fs = maxi(9, fs)
 	var w := maxf(2.0, fs * 0.16)
