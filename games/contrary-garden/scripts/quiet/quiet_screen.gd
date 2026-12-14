@@ -1034,6 +1034,14 @@ func _act(a: String, arg) -> void:
 		"long_game_dev":
 			m.save["long_game_dev"] = str(arg)
 			m._write_save()
+		"sw_toggle":
+			# Nero 19:26 "make switches for everything": try each Card Run idea on its own
+			var on := not bool(m.save.get(str(arg), false))
+			m.save[str(arg)] = on
+			m._write_save()
+			_toast({"sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
+				"sw_draw2": "Keep and draw 2: you keep your hand and draw 2 each round (Choir draws 3).",
+				"sw_patches": "Patches: band traits are off; place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -4130,6 +4138,14 @@ func _draw_settings(pr: Rect2) -> void:
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
+	yy += rs
+	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
+	_t(Vector2(x, yy + 36), "Try", m.rocker, 18, BONE)
+	var swl := 150.0 if PT else 170.0
+	var swb := (w - swl - 16.0) / 3.0
+	var sws := [["sw_sticky", "Sticky plants"], ["sw_draw2", "Keep + draw 2"], ["sw_patches", "Patches"]]
+	for i in sws.size():
+		_button(Rect2(x + swl + i * (swb + 8), yy, swb, 50.0 if PT else 54.0), sws[i][1], "sw_toggle", sws[i][0], bool(m.save.get(sws[i][0], false)), true, 17)
 	yy += rs
 	# Nero 18:09 14 Dec: the lane clash is off; the row only shows with Dev tools on
 	if dev_shown():
