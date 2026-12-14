@@ -64,6 +64,10 @@ var banner := {}             # {text, col, t}
 var fx: Array = []
 var bits: Array = []
 var floaters: Array = []
+var aims: Array = []          # telegraph: who is about to hit whom (0.45 s line before the prop lands)
+var recap := {}               # this round's numbers for the end-of-round card
+const SPEED_R := Rect2(VW - 214, 1202, 92, 70)
+const SKIP_R := Rect2(VW - 114, 1202, 96, 70)
 ## Water vial (Nero 10:45-10:46: water is core, wobbling liquid in a container, vertical on the right).
 var water_shown := -1.0          # eased level the vial shows
 var slosh := 0.0                 # wobble energy: kicks on every change
@@ -470,7 +474,10 @@ func _process(dt: float) -> void:
 	bits = bits.filter(func(b): return b.t < 2.8)
 	for f in floaters:
 		f.t += dt
-	floaters = floaters.filter(func(f): return f.t < 1.1)
+	floaters = floaters.filter(func(f): return f.t < 1.7)
+	for a2 in aims:
+		a2.t += dt
+	aims = aims.filter(func(a2): return a2.t < 0.45)
 	if not banner.is_empty():
 		banner.t += dt
 	for sh in shots:
@@ -617,9 +624,13 @@ func _tap(v: Vector2) -> void:
 		"fight":
 			if not cut.is_empty():
 				cut.t = maxf(cut.t, 99.0)
-			else:
-				# a tap during the fight speeds it to the end
+			elif SPEED_R.grow(6).has_point(v):
+				m.save["fight_speed"] = 1 if int(m.save.get("fight_speed", 1)) == 2 else 2
+				_sfx("q_tap", 0.1)
+				_buzz(15)
+			elif SKIP_R.grow(6).has_point(v):
 				clock += 99.0
+				_buzz(15)
 		"round":
 			t_phase = 99.0
 		"over":
@@ -924,6 +935,26 @@ func _begin_fight() -> void:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
 			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO}
 	events = R.log.duplicate()
+	recap = {"dmg": [0, 0], "kills": [0, 0], "ults": [0, 0], "top": ["", ""], "top_dmg": [0, 0]}
+	var by_uid := {}
+	for u in R.start_units:
+		by_uid[u.uid] = u
+	var per := {}
+	for e in events:
+		var fu: Dictionary = by_uid.get(e.get("from", -1), {})
+		var tu: Dictionary = by_uid.get(e.get("to", -1), {})
+		if e.kind in ["hit", "ult_hit", "pierce", "thorns"] and not fu.is_empty():
+			recap.dmg[fu.side] += int(e.get("amt", 0))
+			per[fu.uid] = int(per.get(fu.uid, 0)) + int(e.get("amt", 0))
+		elif e.kind == "die" and not tu.is_empty():
+			recap.kills[1 - int(tu.side)] += 1
+		elif e.kind == "ult" and not fu.is_empty():
+			recap.ults[fu.side] += 1
+	for uid in per:
+		var u3: Dictionary = by_uid[uid]
+		if per[uid] > recap.top_dmg[u3.side]:
+			recap.top_dmg[u3.side] = per[uid]
+			recap.top[u3.side] = u3.sp
 	if not tally.is_empty():
 		var mine := {}
 		for u in R.start_units:
@@ -946,6 +977,10 @@ func _begin_fight() -> void:
 func _upos(u: Dictionary) -> Vector2:
 	return _cell(u.side, u.pos).get_center()
 
+## Fight speed, remembered between battles: 1x or 2x (the SKIP button jumps to the end).
+func _speed() -> float:
+	return 2.0 if int(m.save.get("fight_speed", 1)) == 2 else 1.0
+
 func _fight_tick(dt: float) -> void:
 	if not cut.is_empty():
 		cut.t += dt
@@ -953,7 +988,7 @@ func _fight_tick(dt: float) -> void:
 			return
 		cut = {}
 	# long fights speed up after 10 s, so a stalemate never drags (up to 4x)
-	clock += dt * minf(4.0, 1.0 + maxf(0.0, clock - 10.0) / 4.0)
+	clock += dt * _speed() * minf(4.0, 1.0 + maxf(0.0, clock - 10.0) / 4.0)
 	while ev_i < events.size() and events[ev_i].t * TICK <= clock:
 		var e: Dictionary = events[ev_i]
 		ev_i += 1
@@ -1035,6 +1070,7 @@ func _play_event(e: Dictionary) -> void:
 				fr.lunge = 1.0
 				fr.dir = (_upos(to) - _upos(fr)).normalized()
 				fr.act = 1.0
+				aims.append({"a": _upos(fr), "b": _upos(to), "t": 0.0, "side": fr.side})
 				var big: bool = e.kind == "ult_hit"
 				shots.append({"sp": fr.sp, "a": _upos(fr), "b": _upos(to), "t": 0.0, "dur": STYLE_DUR.get(STYLE.get(fr.sp, "throw"), 0.34) * (1.25 if big else 1.0),
 					"to": e.to, "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
@@ -2040,8 +2076,14 @@ func _draw_board() -> void:
 			sb.shadow_size = 14
 			draw_style_box(sb, FIGHT_R)
 			_t(FIGHT_R.get_center() + Vector2(0, 15), "FIGHT!", m.metal, 44, BONE, true)
-	elif phase in ["fight", "round"]:
-		_t(Vector2(VW / 2, 1100), "tap to skip ahead", m.rocker, 18, Color(LILAC, 0.8), true)
+	elif phase == "fight":
+		var fast := _speed() > 1.0
+		_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
+		_t(SPEED_R.get_center() + Vector2(0, 12), "2x" if fast else "1x", m.metal, 34, GOLD if fast else BONE, true)
+		_panel(SKIP_R, LILAC, 0.95, 18)
+		_t(SKIP_R.get_center() + Vector2(0, 9), "SKIP", m.rocker, 24, BONE, true)
+	elif phase == "round":
+		_draw_recap()
 	# the crowd (Nero 12:17 idea 14): bounces on big hits and ultimates
 	var crowd := _tex("battle/crowd/crowd_%s.png" % ("b" if hype > 0.3 and fmod(t_phase * 6.0, 1.0) < 0.5 else "a"))
 	if crowd != null:
@@ -2082,6 +2124,36 @@ func _draw_board() -> void:
 		draw_rect(Rect2(0, 530, VW, 120), Color(0, 0, 0, 0.6 * a))
 		var fs := _fit(banner.text, m.metal, int(70 * sc), VW - 40)
 		_t(Vector2(VW / 2, 616), banner.text, m.metal, fs, Color(banner.col, a), true)
+
+## End-of-round card under the banner: damage, knockouts, ultimates, and each side's best plant.
+func _draw_recap() -> void:
+	if recap.is_empty():
+		_t(Vector2(VW / 2, 1100), "tap to go on", m.rocker, 18, Color(LILAC, 0.8), true)
+		return
+	var a := clampf((t_phase - 0.35) * 4.0, 0.0, 1.0)
+	if a <= 0.0:
+		return
+	var r := Rect2(70, 1010 + (1.0 - a) * 30.0, VW - 140, 170)
+	_panel(r, LILAC, 0.95 * a, 18)
+	var cols := [r.position.x + r.size.x * 0.3, r.position.x + r.size.x * 0.75]
+	_t(Vector2(cols[0], r.position.y + 30), "YOU", m.metal, 26, Color(MINT, a), true)
+	_t(Vector2(cols[1], r.position.y + 30), "RIVAL", m.metal, 26, Color("#ff8a7a", a), true)
+	var rows := [["damage", recap.dmg], ["knockouts", recap.kills], ["ultimates", recap.ults]]
+	for i in rows.size():
+		var y: float = r.position.y + 62 + i * 28
+		_t(Vector2(r.position.x + 18, y), rows[i][0], m.rocker, 18, Color(BONE, 0.7 * a), false)
+		for sd in 2:
+			_t(Vector2(cols[sd], y), str(rows[i][1][sd]), m.rocker, 24, Color(BONE, a), true)
+	for sd in 2:
+		if recap.top[sd] != "":
+			_t(Vector2(cols[sd], r.end.y - 14), "best: " + str(recap.top[sd]).replace("_", " "), m.rocker, 16, Color(GOLD, a), true)
+	_t(Vector2(VW / 2, r.end.y + 26), "tap to go on", m.rocker, 16, Color(LILAC, 0.8 * a), true)
+
+## A short buzz on phones (off in Settings with reduce motion or haptics off).
+func _buzz(ms: int) -> void:
+	if m.save.get("haptics_off", false) or not OS.has_feature("mobile"):
+		return
+	Input.vibrate_handheld(ms)
 
 ## Glowing squares where a card can go, plus a plant's reach preview.
 func _draw_targets(id: String) -> void:
@@ -2381,8 +2453,21 @@ func _draw_fx() -> void:
 		draw_texture_rect(b.tex, Rect2(-b.sz / 2, -b.sz / 2, b.sz, b.sz), false, Color(b.col, a))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	for f in floaters:
-		var a: float = 1.0 - f.t / 1.1
-		_t(f.p + Vector2(0, -60.0 * f.t), f.s, m.metal if f.big else m.rocker, 40 if f.big else 24, Color(f.col, a), true)
+		# pop in big, hold, then drift and fade: numbers stay readable for a beat (feel pass)
+		var a: float = clampf((1.7 - f.t) / 0.6, 0.0, 1.0)
+		var pop := 1.0 + maxf(0.0, 0.18 - f.t) * 3.0
+		var fsz := int((40 if f.big else 28) * pop)
+		var fp: Vector2 = f.p + Vector2(0, -22.0 * minf(f.t, 0.3) / 0.3 - 30.0 * maxf(0.0, f.t - 0.9))
+		_t(fp + Vector2(2, 3), f.s, m.metal if f.big else m.rocker, fsz, Color(0, 0, 0, 0.7 * a), true)
+		_t(fp, f.s, m.metal if f.big else m.rocker, fsz, Color(f.col, a), true)
+	for a2 in aims:
+		var u2: float = a2.t / 0.45
+		var col: Color = Color("#ff5050") if a2.side == 1 else GOLD
+		var ap: Vector2 = a2.a
+		var bp: Vector2 = a2.b
+		var tip: Vector2 = ap.lerp(bp, minf(1.0, u2 * 2.5))
+		draw_line(ap, tip, Color(col, 0.55 * (1.0 - u2)), 4.0)
+		draw_arc(bp, 26.0 + 10.0 * (1.0 - u2), 0, TAU, 24, Color(col, 0.8 * (1.0 - u2)), 3.0)
 
 ## The card flies to its square (0.24 s), then each kind of card has its own look for 0.9 s.
 func _draw_casts() -> void:
