@@ -1272,11 +1272,13 @@ func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := fals
 		draw_string(font, Vector2(x + 1, pos.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
 	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
-func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> void:
+## Draws wrapped text; returns the height it took (so stacked paragraphs never overlap).
+func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> float:
 	fs = _fs(fs)
 	var fo: Font = font if font != null else m.body
 	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
 	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
+	return fo.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines).y
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
 	_skin_button(r, on, enabled)
@@ -2240,8 +2242,7 @@ func _draw_panel() -> void:
 			_t(Vector2(x, y), "WHILE YOU WERE AWAY", m.metal, 34, SPECTRE)
 			var yy := y + 44
 			for s in away_lines:
-				_wrap(Vector2(x, yy), s, 18, BONE, w)
-				yy += 34
+				yy += _wrap(Vector2(x, yy), s, 18, BONE, w) + 12
 			_button(Rect2(pr.get_center().x - 110, pr.end.y - 76, 220, 56), "Back to the plot", "close_panel", null, true)
 		"extend":
 			_t(Vector2(x, y), "EXTEND THE PLOT", m.metal, 34, SPECTRE)

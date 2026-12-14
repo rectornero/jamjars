@@ -1633,7 +1633,9 @@ func _draw() -> void:
 	_draw_shots()
 	_draw_fx()
 	if cut.is_empty() and phase != "pick":
-		_draw_bark(Vector2(150, 540) if phase == "over" else Vector2(140, 388))
+		# the card view fills the middle: the rival talks under the card text, never over the card
+		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
+		_draw_bark(Vector2(150, 540) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(140, 388)))
 	if wardrobe:
 		_draw_wardrobe()
 	if friends_open:
