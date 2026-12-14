@@ -42,6 +42,12 @@ const GRIMGOR := {
 	"rare": "\"That one was my favourite. Was.\"",
 	"epic": "\"No. Not that one. ...Fine. FINE.\"",
 }
+## Single pulls are one of a kind (Nero 11:13 "make single pulls unique with extra attributes"):
+## each gets a pressing (foil), a serial number, a personality trait, the plant's autograph and its
+## birth record (when it was pulled). Looks and voice only: no stats, no paid chance.
+const FOILS := ["holo", "frost", "ember"]
+const FOIL_COL := {"holo": Color("#b9f3ff"), "frost": Color("#e6f6ff"), "ember": Color("#ffb066")}
+const TRAITS := ["LOUD", "SHY", "GRUMPY", "DRAMATIC", "SLEEPY", "SHOW-OFF", "POLITE", "FERAL"]
 const GOD_LINES := ["NICE PULL.", "\\m/  RESPECT.", "GOOD TASTE, LITTLE ONE.", "THAT ONE ROCKS."]
 
 var panel
@@ -126,6 +132,8 @@ func setup(p, res: Array, _taken := false) -> void:
 		pack = {"state": "sealed", "t": 0.0}
 		for c in cards:
 			c.state = "stack"
+	if not multi and not _taken and not cards.is_empty():
+		_press(cards[0])
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var skip: Button = panel._button("Skip", _end, false, 14)
 	skip.size = Vector2(96, 40)
@@ -139,6 +147,59 @@ func setup(p, res: Array, _taken := false) -> void:
 	god_line = GOD_LINES[randi() % GOD_LINES.size()]
 	panel._play("toss")
 
+
+func _main():
+	for ch in get_tree().root.get_children():
+		if ch.has_method("_write_save") and "save" in ch:
+			return ch
+	return null
+
+func _press(c: Dictionary) -> void:
+	var mm = _main()
+	var n := 1
+	if mm != null:
+		n = int(mm.save.get("press_n", 0)) + 1
+		mm.save["press_n"] = n
+	var dt := Time.get_datetime_dict_from_system()
+	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	var hr := int(dt.hour)
+	var when := "a clear night" if hr >= 20 or hr < 6 else ("a grey morning" if hr < 12 else "a long afternoon")
+	var pr := {"id": str(c.r.id), "n": n, "foil": FOILS[randi() % FOILS.size()], "trait": TRAITS[randi() % TRAITS.size()],
+		"at": "%d %s, %02d:%02d, %s" % [dt.day, months[int(dt.month) - 1], hr, dt.minute, when]}
+	c["press"] = pr
+	if mm != null:
+		var lst: Array = mm.save.get("pressings", [])
+		lst.append(pr)
+		mm.save["pressings"] = lst
+		mm._write_save()
+
+## Foil light that sweeps with the tilt, the serial, and the plant's scrawled autograph.
+func _draw_press(r: Rect2, c: Dictionary, a: float) -> void:
+	var pr: Dictionary = c.press
+	var fc: Color = FOIL_COL.get(pr.foil, Color.WHITE)
+	var sw := r.size.x * 0.22
+	for k in 2:
+		var x0 := r.position.x + fmod(age * 120.0 + tilt * 160.0 + k * r.size.x * 0.7, r.size.x + sw * 2.0) - sw
+		var sk := r.size.y * 0.35
+		var pts := PackedVector2Array([Vector2(x0, r.position.y), Vector2(x0 + sw, r.position.y), Vector2(x0 + sw - sk, r.end.y), Vector2(x0 - sk, r.end.y)])
+		for i in pts.size():
+			pts[i].x = clampf(pts[i].x, r.position.x + 6, r.end.x - 6)
+		if pts[1].x - pts[0].x > 1.0 or pts[2].x - pts[3].x > 1.0:
+			draw_colored_polygon(pts, Color(fc, 0.16 * a))
+	if pr.foil == "frost":
+		for i in 14:
+			var p := r.position + Vector2(fmod(i * 73.0, r.size.x - 20) + 10, fmod(i * 131.0, r.size.y - 20) + 10)
+			var rr := 5.0 + (i % 3) * 3.0
+			for j in 3:
+				var d := Vector2.from_angle(j * PI / 3.0) * rr
+				draw_line(p - d, p + d, Color(1, 1, 1, 0.35 * a), 1.5)
+	elif pr.foil == "ember":
+		for i in 10:
+			var p := Vector2(r.position.x + fmod(i * 61.0, r.size.x), r.end.y - fmod(age * 40.0 + i * 47.0, r.size.y))
+			draw_circle(p, 2.0 + (i % 2), Color(1.0, 0.6, 0.2, 0.5 * a))
+	var no := "No. %04d" % int(pr.n)
+	draw_string_outline(_fa, Vector2(r.end.x - 130, r.position.y + 34), no, HORIZONTAL_ALIGNMENT_RIGHT, 118, 20, 6, Color(INK, a))
+	draw_string(_fa, Vector2(r.end.x - 130, r.position.y + 34), no, HORIZONTAL_ALIGNMENT_RIGHT, 118, 20, Color(BONE, a))
 
 func _tex(path: String) -> Texture2D:
 	if path == "" or not ResourceLoader.exists(path):
@@ -1399,11 +1460,22 @@ func _draw_stage() -> void:
 	var grow := 1.0 + (0.06 * sin(clampf(ft / 0.5, 0.0, 1.0) * PI) if c.rank >= 1 else 0.0)
 	r = r.grow_individual(r.size.x * (grow - 1.0) * 0.5, r.size.y * (grow - 1.0) * 0.5, r.size.x * (grow - 1.0) * 0.5, r.size.y * (grow - 1.0) * 0.5)
 	_draw_card(r, c, 1.0, tilt * e, 1.0, true)
+	if c.has("press"):
+		_draw_press(r, c, e)
 	if e < 0.98 or f_back:
 		return
 	# the blurb under the card (the name and stars are on the card itself)
 	var w := size.x
 	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	if c.has("press"):
+		var pr: Dictionary = c.press
+		var py := to.end.y + 34.0
+		var l1 := "TRAIT: %s  ·  %s PRESSING" % [pr.trait, str(pr.foil).to_upper()]
+		draw_string_outline(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 22, 6, INK)
+		draw_string(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 22, FOIL_COL.get(pr.foil, BONE))
+		var nm := _short(str(c.r.name)).split(" (")[0]
+		draw_string(_fa, Vector2(0, py + 26), "pulled %s  ·  signed, %s" % [pr.at, nm], HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(BONE, 0.8))
+		to = Rect2(to.position + Vector2(0, 56), to.size)
 	if sub != "":
 		var bw2 := minf(w - 60.0, to.size.x * 1.15)
 		var bx := w * 0.5 - bw2 * 0.5

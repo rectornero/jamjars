@@ -2541,11 +2541,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_arc(cpos, 5.0 * u, 0, TAU, 12, bc, maxf(1.0, 1.6 * u))
 	# left spine: cost, attack, health
 	var gx := r.position.x + 36.0 * u
-	var gc := Vector2(gx, r.position.y + 38.0 * u)
-	draw_circle(gc, 30.0 * u, Color("#1d4f8f") if ok else Color(0.25, 0.25, 0.3))
-	draw_arc(gc, 30.0 * u, 0, TAU, 28, Color("#bfe3ff"), maxf(2.0, 4.0 * u))
-	_cost_gem_state(gc, 30.0 * u, ok)
-	_tout(gc + Vector2(0, 16.0 * u), str(cd.cost), m.metal, int(44 * u), Color.WHITE if ok else Color(BONE, 0.6))
+	var gc := Vector2(gx, r.position.y + 40.0 * u)
+	_stat_badge("cost" if ok else "cost_dry", gc, 34.0 * u, str(cd.cost), ok)
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
 	if cd.has("species"):
 		var un: Dictionary = B.UNIT[cd.species]
@@ -2556,19 +2553,10 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
 			_tout(fc + Vector2(0, 8.0 * u), "BUFF", m.rocker, int(15 * u), MINT)
 		else:
-			var hy := r.end.y - 52.0 * u
-			var ay := hy - 76.0 * u
-			var sh := PackedVector2Array([Vector2(gx - 28, ay - 26) * 1.0, Vector2(gx, ay - 40), Vector2(gx + 28, ay - 26), Vector2(gx + 28, ay + 26), Vector2(gx - 28, ay + 26)])
-			for i in sh.size():
-				sh[i] = Vector2(gx, ay) + (sh[i] - Vector2(gx, ay)) * u
-			draw_colored_polygon(sh, Color("#962a1e"))
-			var shl := sh.duplicate()
-			shl.append(sh[0])
-			draw_polyline(shl, Color("#ffc896"), maxf(1.5, 3.0 * u))
-			_tout(Vector2(gx, ay + 14.0 * u), str(int(round(un.atk * mk))), m.metal, int(42 * u), Color("#fff0dc"))
-			draw_circle(Vector2(gx, hy), 29.0 * u, Color("#a01e3c"))
-			draw_arc(Vector2(gx, hy), 29.0 * u, 0, TAU, 28, Color("#ffb4c8"), maxf(2.0, 3.0 * u))
-			_tout(Vector2(gx, hy + 14.0 * u), str(int(round(un.hp * mk))), m.metal, int(40 * u), Color("#fff0f0"))
+			var hy := r.end.y - 54.0 * u
+			var ay := hy - 78.0 * u
+			_stat_badge("atk", Vector2(gx, ay), 34.0 * u, str(int(round(un.atk * mk))), ok)
+			_stat_badge("hp", Vector2(gx, hy), 34.0 * u, str(int(round(un.hp * mk))), ok)
 		var abn: String = str(un.get("ab", "")).to_upper()
 		if abn != "":
 			_tout(Vector2(name_x, r.end.y - 44.0 * u), abn, m.rocker, int(15 * u), bc)
@@ -2593,6 +2581,74 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
 	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
 	_tout(Vector2(name_x, r.end.y - 18.0 * u), nm, m.rocker, _fit(nm, m.rocker, int(21 * u), r.size.x - sw - 8), BONE if ok else Color(BONE, 0.6))
+
+## Stat badges in the game's forged-iron style: painted art from the art desk when it exists
+## (battle/cards_ui/badge_<kind>.png, empty centre), else iron drawn in code: a riveted iron rim with
+## thorn spurs around an enamel centre (water drop for cost, spiked crest for attack, thorned heart for
+## health). The number is gilded metal lettering.
+const BADGE_ENAMEL := {"cost": Color("#1f5fae"), "cost_dry": Color("#3a3340"), "atk": Color("#8e1f18"), "hp": Color("#9c1838")}
+func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+	var tex := _tex("battle/cards_ui/badge_%s.png" % kind)
+	var iron := Color("#3b3438")
+	var rim := Color("#8d8086")
+	var en: Color = BADGE_ENAMEL[kind]
+	if tex != null:
+		draw_texture_rect(tex, Rect2(c - Vector2(rr, rr) * 1.25, Vector2(rr, rr) * 2.5), false)
+	else:
+		var pts := PackedVector2Array()
+		var n := 28
+		for i in n:
+			var a := -PI / 2.0 + TAU * i / n
+			var k := 1.0
+			match kind:
+				"cost", "cost_dry":
+					# a drop: pointed top
+					var t := absf(wrapf(a + PI / 2.0, -PI, PI)) / PI
+					k = 1.0 + 0.55 * pow(1.0 - t, 4.0)
+				"atk":
+					# a crest: flat top shoulders, pointed bottom
+					# a spiked iron star: four blades
+					k = 1.0 + 0.42 * pow(absf(cos(2.0 * a)), 6.0)
+				"hp":
+					# a heart: two lobes up, point down
+					var t3 := absf(wrapf(a - PI / 2.0, -PI, PI)) / PI
+					k = 1.0 + 0.3 * pow(1.0 - t3, 3.0) - 0.18 * pow(1.0 - absf(wrapf(a + PI / 2.0, -PI, PI)) / PI, 6.0)
+			pts.append(c + Vector2.from_angle(a) * rr * k * (0.95 if kind != "cost" else 0.9))
+		# thorn spurs on the iron
+		for i in 6:
+			var a2 := -PI / 2.0 + TAU * (i + 0.5) / 6.0
+			var b := c + Vector2.from_angle(a2) * rr * 0.92
+			var tip := c + Vector2.from_angle(a2 + 0.12) * rr * 1.22
+			draw_colored_polygon(PackedVector2Array([b + Vector2.from_angle(a2 + PI / 2.0) * rr * 0.1, tip, b - Vector2.from_angle(a2 + PI / 2.0) * rr * 0.1]), Color("#2a2427"))
+		var shadow := PackedVector2Array()
+		for q in pts:
+			shadow.append(q + Vector2(2, 4) * rr / 34.0)
+		draw_colored_polygon(shadow, Color(0, 0, 0, 0.55))
+		draw_colored_polygon(pts, iron)
+		var ring := pts.duplicate()
+		ring.append(pts[0])
+		draw_polyline(ring, rim, maxf(1.5, rr * 0.08))
+		var inner := PackedVector2Array()
+		for q in pts:
+			inner.append(c + (q - c) * 0.74)
+		draw_colored_polygon(inner, en if ok or kind == "cost_dry" else en.darkened(0.4))
+		draw_circle(c + Vector2(-rr * 0.22, -rr * 0.26), rr * 0.16, Color(1, 1, 1, 0.28))
+		var ir := inner.duplicate()
+		ir.append(inner[0])
+		draw_polyline(ir, Color(0, 0, 0, 0.6), maxf(1.0, rr * 0.05))
+		for i in 4:
+			var rv := c + Vector2.from_angle(PI / 4.0 + i * PI / 2.0) * rr * 0.86
+			draw_circle(rv, rr * 0.07, Color("#c9bcc2"))
+			draw_circle(rv + Vector2(-0.3, -0.3) * rr * 0.03, rr * 0.03, Color(1, 1, 1, 0.7))
+		if kind == "cost_dry":
+			var cr := PackedVector2Array([c + Vector2(-0.1, -0.6) * rr, c + Vector2(0.06, -0.2) * rr, c + Vector2(-0.08, 0.1) * rr, c + Vector2(0.14, 0.5) * rr])
+			draw_polyline(cr, Color(0.85, 0.78, 0.7, 0.8), maxf(1.0, rr * 0.06))
+	# gilded number: dark outline, warm gold fill, a light top edge
+	var fs := int(rr * (1.3 if val.length() < 2 else 1.05))
+	var p := c + Vector2(0, fs * 0.36)
+	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, int(fs * 0.22)), Color(0.05, 0.02, 0.04, 0.95))
+	draw_string(m.metal, p - Vector2(4000, 0) + Vector2(0, 1.5), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#7a4a12") if ok else Color(0.35, 0.32, 0.35))
+	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#ffe3a0") if ok else Color(0.75, 0.72, 0.75))
 
 ## Text with a dark outline, for numbers and names over painted art.
 func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
