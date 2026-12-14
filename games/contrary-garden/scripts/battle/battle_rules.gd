@@ -1290,10 +1290,25 @@ func end_planting() -> void:
 
 # ------------------------------------------------------------------ bot
 
+## SHOWDOWN rival personalities (scripts/battle/rival_ai.gd, 14 Dec): Grimgor stacks one lane,
+## Vex goes wide, Kettlebrand builds a God on the Altar, Mildew poisons lanes at her last move.
+## Off (or the file missing) = the plain greedy bot below.
+static var RIVAL_AI := true
+const RA_PATH := "res://scripts/battle/rival_ai.gd"
+static var _ra = null
+
+static func rival_ai():
+	if _ra == null and ResourceLoader.exists(RA_PATH):
+		_ra = load(RA_PATH)
+	return _ra
+
 func bot_plan(s: int) -> void:
 	var smarts: int = RIVALS[rival].smarts if s == 1 else 2
 	if s == 1 and level == 0:
 		smarts = mini(smarts, 1)
+	if SHOWDOWN and RIVAL_AI and s == 1 and rival_ai() != null:
+		rival_ai().plan(self, s, smarts)
+		return
 	var guard := 0
 	while guard < 30:
 		guard += 1
