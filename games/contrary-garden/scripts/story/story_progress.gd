@@ -99,16 +99,11 @@ static func check(goal: String, facts: Dictionary) -> bool:
 		return int(facts.get("overgod", -1)) == 0
 	return bool(facts.get(goal, false))
 
-## Facts from a duel's match_over info (battle_screen.gd): adds rounds_lost, and lanes_won/lanes_lost from info.lanes.
+## Facts from a duel's match_over info (battle_screen.gd): adds rounds_lost.
 static func duel_facts(info: Dictionary) -> Dictionary:
 	var f := info.duplicate()
 	var sc: Array = info.get("score", [0, 0])
 	f["rounds_lost"] = int(sc[1]) if sc.size() > 1 else 0
-	# Lane clash (design/story-lane-clash.md): info.lanes = [won, lost] unless the battle sends the keys itself.
-	var ln: Array = info.get("lanes", [])
-	if ln.size() > 1:
-		f["lanes_won"] = int(info.get("lanes_won", ln[0]))
-		f["lanes_lost"] = int(info.get("lanes_lost", ln[1]))
 	return f
 
 ## Records a run of a stage with these facts. Returns {"new_stars": [i..], "cleared_now": bool, "pay": [reward dicts]}.

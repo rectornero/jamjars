@@ -21,8 +21,7 @@ Mildew: Everything comes back to the soil, dear. Everything is co—
 Mildew (smug): ...everything is "returning to service". That's how we say it down here.
 [cg off]
 Mildew: Grimgor grows. Vex sings. Kettlebrand waits. I make sure the other patch doesn't.
-Mildew: My plants poison. Spore Cloud poisons a whole lane. Weeds choke an empty square for good. Frost takes the bite out of your front plant. Uproot pulls a young one out by the roots.
-Mildew (dark): And Rot Bloom, dear. When the fight starts, everything poisoned loses half. Your garden will look lovely right up until you press FIGHT.
+Mildew: My plants poison what they hit. Weeds choke an empty square. Frost freezes a rival plant for a fight. Uproot pulls a young one right back down to a seed.
 Mildew (dark): It sounds unkind. It isn't. It's just the other half of growing.
 -- Tonight you fight with the Blight band: rot their patch before it gets big. Freeze their best. Choke their empty soil.
 [slam WET ROT]
@@ -40,7 +39,7 @@ Mildew: Come back tomorrow, dear. Bring Grimgor's beard if you can get it off hi
 [music story_mildew]
 [show Mildew]
 -- Fog fills the cave. In the Marrow Country, fog has never been beaten in a fight. Fog-fighting is officially cancelled.
-Mildew: Fog, dear. In the fog you can't see my last card until the fight starts. Read what I've left in my hand, not what's on the board.
+Mildew: Weather, dear. Every round the sky changes its mind. Rain, heat, eclipse, fog.
 Mildew: Read it at the top of the patch before you sow. Hold your finger on it and it tells you what it does to everyone.
 [show Grimgor]
 Grimgor (shout): I'VE BEEN FIGHTING THE RAIN SINCE BREAKFAST. IT'S WINNING.
@@ -98,7 +97,7 @@ Mildew: Grimgor's is in there. Vex's. Kettlebrand's, from before he stopped talk
 [cg off]
 Mildew (shout): SO LET'S SEE IF YOU'RE FRIGHTENED, DEAR.
 [shake]
-Mildew: Full blight. Nightshade, spores and the Bloom, all in my hand by the third turn. Stop the Bloom or lose half of everything. Choose your band.
+Mildew: Full blight. Everything I've got. Choose your band.
 [slam THE LANTERN OPENS]
 [sfx slam]
 

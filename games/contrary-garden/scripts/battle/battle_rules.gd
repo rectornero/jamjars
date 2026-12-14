@@ -131,7 +131,7 @@ static func archetype_deck(id: String, owned: Array = []) -> Array:
 
 ## Bot rivals: name, archetype, smarts (0 random .. 2 greedy).
 const RIVALS := {
-	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 2},   # balance thread 17:50: smarts 1 made him the softest rival
+	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 1},
 	"vex": {"name": "Sister Vex", "arch": "epic", "smarts": 2},
 	"kettlebrand": {"name": "Kettlebrand", "arch": "doom", "smarts": 2},
 	"mildew": {"name": "Mother Mildew", "arch": "grim", "smarts": 2},

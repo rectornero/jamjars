@@ -239,9 +239,10 @@ func start(a: String) -> void:
 	if not friend.is_empty():
 		R.rival_arch = friend.arch
 		rdeck = B.archetype_deck(friend.arch, B.SWAP.keys())
-	# 14 Dec: Showdown (4 setup turns, then one lane clash) unless Settings says Best of 5. Story duels are always
-	# lane clashes (their stars count lanes); their "lane" keys set bands, decks, the Altar lane and stacked combos.
-	B.SHOWDOWN = str(m.save.get("match_mode", "showdown")) == "showdown" or not story.is_empty()
+	# Nero 18:09 14 Dec: "The lane clash is the whole problem... chaotic was fun." The Card Run grid auto-battle
+	# is back as the game. The lane clash stays in the code, off: only Dev tools > Settings "Lane clash" turns it
+	# on (save key lane_clash_dev, so a 0.18 save's old match_mode never switches it on by itself).
+	B.SHOWDOWN = str(m.save.get("lane_clash_dev", "off")) == "on" and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
 	if B.SHOWDOWN and not ln.is_empty():
 		if ln.has("you_band"):

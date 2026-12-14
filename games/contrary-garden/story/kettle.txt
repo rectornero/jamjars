@@ -18,9 +18,6 @@ Kettlebrand: I know.
 -- He lifts the lid off the nearest kettle. Inside, packed in dark soil, there is a fern. It is enormous. It has been folded in on itself like a sleeping dog, and it is breathing.
 -- He lifts another lid. Another fern. Another. Every kettle in the yard.
 Kettlebrand: Forty years.
--- He points at the middle lane. A beam of moonlight lands on it. It's the Altar lane.
-Kettlebrand: Altar. Mine.
--- Overgrow climbs a plant a stage. Ripen climbs it two. Crowning Night makes a Colossus on the Altar a God. If that God survives its lane, its Overgod rises and the drill is over, whatever the other lanes say.
 [cg off]
 Kettlebrand (dark): A Final that keeps merging... does not stop.
 Kettlebrand: Titan. Colossus. God.
@@ -120,7 +117,7 @@ Kettlebrand (shout): THIRTEEN.
 Kettlebrand: This is my God.
 Kettlebrand (dark): Let me see yours.
 [cg off]
--- Choose your band. If your God survives its lane on the Altar, it rises into an Overgod and the drill is won outright. Kill his God in the Altar lane and his forty years are over. Kettlebrand knows this. Kettlebrand has been waiting forty years for someone to try.
+-- Choose your band. If your own God stands on the altar for a whole fight, it rises into an Overgod and the drill is won outright. Kettlebrand knows this. Kettlebrand has been waiting forty years for someone to try.
 [slam THE KETTLE BOILS]
 [sfx slam]
 

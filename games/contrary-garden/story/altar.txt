@@ -45,7 +45,7 @@ Hush: Proceed.
 [show Vorga]
 Vorga: An accusation! At last! Do you know how long we've waited? We built the whole Inquiry so someone would finally dare.
 Vorga (dark): This isn't a trial for criminals, sweetheart. It's the Trial of the Master Caretaker. And these four are your judges' judges.
-Vorga: Four drills. One deck for all four. Grimgor, Vex, Kettlebrand, Mildew. Each of them WILL try their combo on you. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal.
+Vorga: Four drills. One after another. Grimgor, Vex, Kettlebrand, Mildew. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal.
 -- Win four duels in a row. Lose one, and the gauntlet starts again whenever you like.
 [slam THE INQUIRY]
 [sfx slam]
@@ -113,13 +113,9 @@ Vorga (hurt): After the first one. In the boot. Oh, stop it, I'm already crying,
 > Thirteen, still {name:Thirteen}
 Vorga: You'd keep the number? Because it's where you started? ...That's the most Skulled thing I've ever heard.
 [/choice]
--- On the Bone Altar, where the boot-daisy first cracked the step, a God stands. Your God. Six steps, every one of them earned in a lane.
-[shake]
--- High above the Bone Altar, the night sky shifts. Something too big to fit in the world unfolds among the stars: a daisy the size of the moon, with the moon for its middle. It looks down at your patch, and it is very, very pleased.
+-- High above the Bone Altar, the night sky shifts. Something too big to fit in the world settles among the stars to watch your patch. Then another.
 [cg overgods_sky]
-[slam OVERGOD]
--- The Overgods. The Gods of Destruction were always fans. Tonight one of them is YOURS.
-Gran (hurt): Your grandad's was a thistle. A comet that never landed. ...Yours is prettier. Don't tell him.
+-- The Overgods. The Gods of Destruction were always fans. Now they're YOUR fans.
 [cg off]
 [show Grimgor smug]
 Grimgor: Come by the fence tomorrow, {name}. Same time. I'll go easy on you.
