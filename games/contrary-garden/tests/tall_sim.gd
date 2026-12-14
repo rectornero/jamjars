@@ -30,6 +30,9 @@ func _init() -> void:
 				guard += 1
 				if args.mode == "tall":
 					_tall(b)
+				elif args.mode == "wide":
+					_wide(b)
+					b.bot_plan(0)
 				else:
 					b.bot_plan(0)
 				var nf := 0
@@ -111,4 +114,25 @@ func _tall(b) -> void:
 				done2 = true
 				break
 		if not done2:
+			return
+
+## Wide: every plant card on its own empty square, front row first, then the bot plays the spells.
+func _wide(b) -> void:
+	var guard := 0
+	while guard < 10:
+		guard += 1
+		var sd: Dictionary = b.side[0]
+		var done := false
+		for i in sd.hand.size():
+			var id: String = sd.hand[i]
+			if not id.begins_with("sow_") or B.is_flower(id.substr(4)):
+				continue
+			var ts: Array = b.targets(0, id).filter(func(q): return b.direct(0, id, q) and b.at(0, q).is_empty())
+			if ts.is_empty():
+				continue
+			ts.sort_custom(func(x, y): return x.y < y.y if x.y != y.y else absi(x.x - 2) < absi(y.x - 2))
+			if b.play(0, i, ts[0]) != "":
+				done = true
+				break
+		if not done:
 			return
