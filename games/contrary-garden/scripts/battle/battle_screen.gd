@@ -334,7 +334,27 @@ static var FIELD_25D := true
 const ROW_K := [0.86, 0.93, 1.0]      # screen row 0 (far) .. 2 (near) of each grid
 const FLAT := 0.80                    # foreshortening of a bed's top face
 const LIP := 16.0                     # the bed's visible front face at full scale
+# Painted beds (art desk 3, 14 Dec, battle/field/bed_*.png 512x420): soil top x55-465 y70-245,
+# wooden front y245-381. The cell is the soil top; the front hangs below it.
+const BED_SOIL := Rect2(55, 70, 410, 175)
+const BED_FRONT := 136.0
+const FLAT_BED := 0.52
+var _bed_ok := -1
+func _beds() -> bool:
+	if _bed_ok < 0:
+		_bed_ok = 1 if ResourceLoader.exists("res://assets/battle/field/bed_empty.png") else 0
+	return _bed_ok == 1 and FIELD_25D
 func _cell(side: int, p: Vector2i) -> Rect2:
+	if FIELD_25D and _beds():
+		var sr2: int = (B.ROWS - 1 - p.y) if side == 1 else p.y
+		var top2: float = (RIVAL_Y + 10.0) if side == 1 else (YOU_Y + 4.0)
+		for i in sr2:
+			var cwi: float = CELL * ROW_K[i] - 6.0
+			top2 += cwi * FLAT_BED + cwi * BED_FRONT / BED_SOIL.size.x * 0.82 + 4.0
+		var kk2: float = ROW_K[sr2]
+		var cw2 := CELL * kk2
+		var x02 := VW / 2.0 - cw2 * B.COLS / 2.0
+		return Rect2(x02 + p.x * cw2 + 3.0, top2, cw2 - 6.0, (cw2 - 6.0) * FLAT_BED)
 	if FIELD_25D:
 		var sr: int = (B.ROWS - 1 - p.y) if side == 1 else p.y
 		var top: float = (RIVAL_Y + 6.0) if side == 1 else (YOU_Y - 4.0)
@@ -1785,7 +1805,10 @@ func _draw() -> void:
 	draw_set_transform(boff, 0.0, Vector2(k, k))
 	var board := _tex("battle/board_portrait.png")
 	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
-	if bg == board and bg != null:
+	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
+		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
+		draw_texture_rect(_tex("battle/field/field_back.jpg"), Rect2(0, 15, VW, VH), false)
+	elif bg == board and bg != null:
 		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
 		draw_texture_rect(bg, Rect2(0, -BOARD_UP, VW, VH), false)
 	elif bg != null:
@@ -1903,7 +1926,8 @@ func _draw_board() -> void:
 	# grids
 	for s in 2:
 		var tint := Color("#5c3c3c") if s == 1 else Color("#6e4634")
-		for y in B.ROWS:
+		for sr in B.ROWS:
+			var y: int = (B.ROWS - 1 - sr) if s == 1 else sr
 			for x in B.COLS:
 				var p := Vector2i(x, y)
 				var r := _cell(s, p)
@@ -2167,7 +2191,13 @@ func _draw_targets(id: String) -> void:
 				var rr := _cell(1 if foe else 0, p)
 				draw_rect(rr.grow(2), Color(MINT, 0.14 * pulse))
 				var rune := _tex("battle/ui/play_here_rune_256.png")
-				if rune != null:
+				if _beds():
+					var sx := rr.size.x / BED_SOIL.size.x
+					var sy := rr.size.y / BED_SOIL.size.y
+					var dst := Rect2(rr.position - BED_SOIL.position * Vector2(sx, sy), Vector2(512.0 * sx, 420.0 * sy))
+					draw_texture_rect(_tex("battle/field/bed_glow.png"), dst, false, Color(1, 1, 1, 0.4 + 0.4 * pulse))
+					draw_rect(rr, Color(MINT, 0.10 * pulse))
+				elif rune != null:
 					draw_texture_rect(rune, rr.grow(6), false, Color(1, 1, 1, 0.55 + 0.45 * pulse))
 				else:
 					draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
@@ -2276,6 +2306,14 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 
 ## One raised soil bed: drop shadow, a darker front face with a lit rim, then the soil top.
 func _draw_bed(s: int, p: Vector2i, r: Rect2) -> void:
+	if _beds():
+		var bt := _tex("battle/field/bed_%s.png" % ("rival" if s == 1 else "empty"))
+		var sx := r.size.x / BED_SOIL.size.x
+		var sy := r.size.y / BED_SOIL.size.y
+		var dst := Rect2(r.position - BED_SOIL.position * Vector2(sx, sy), Vector2(512.0 * sx, 420.0 * sy))
+		draw_texture_rect(bt, Rect2(dst.position + Vector2(5, 9), dst.size), false, Color(0, 0, 0, 0.35))
+		draw_texture_rect(bt, dst, false)
+		return
 	var kk := r.size.x / (CELL - 6.0)
 	var lip := LIP * kk
 	draw_rect(Rect2(r.position + Vector2(4, 8), r.size + Vector2(0, lip)), Color(0, 0, 0, 0.45))
