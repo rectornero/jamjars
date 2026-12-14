@@ -269,7 +269,24 @@ func difficulty() -> int:
 		return clampi(int(m.save.difficulty), 0, 2)
 	return 0 if int(m.save.get("battles_played", 0)) < 3 else 1
 
+## Nero 23:49 (card B "card looks"): the highest tier each species has reached in the Quiet Plot
+## dresses its card: Final = gold frame, Titan / Colossus = that tier's painting, God = the God art, animated.
+var gtier := {}
+func _grown_tiers() -> void:
+	gtier = {}
+	var q: Dictionary = m.save.get("quiet", {}) if m != null else {}
+	for k in q.get("seen", {}):
+		var bits := str(k).split(":")
+		if bits.size() == 2 and bits[1].begins_with("L") and bits[1].substr(1).is_valid_int():
+			gtier[bits[0]] = maxi(int(gtier.get(bits[0], 0)), int(bits[1].substr(1)))
+	for sp in q.get("stats", {}).get("finals", {}):
+		gtier[sp] = maxi(int(gtier.get(sp, 0)), 2)
+	for sp in DEV_GTIER:
+		gtier[sp] = DEV_GTIER[sp]
+static var DEV_GTIER := {}   # tests: species -> tier
+
 func start(a: String) -> void:
+	_grown_tiers()
 	arch = a
 	R = B.new()
 	R.level = difficulty()
@@ -2886,8 +2903,8 @@ func _tick_bark(dt: float) -> void:
 
 var bark_right := true
 func _draw_bark(anchor: Vector2) -> void:
-	if bark.is_empty():
-		return
+	if bark.is_empty() or peek_card != "":
+		return   # a held card is read in peace (the bubble used to sit on top of it)
 	var txt: String = str(bark.text).substr(0, int(bark.shown))
 	var w := 430.0
 	var r := Rect2(anchor, Vector2(w, 86))
@@ -4464,6 +4481,16 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			art = _art(cd.species, 0)
 	else:
 		art = _spell_art(id)
+	var gt: int = int(gtier.get(str(cd.get("species", "")), 0)) if cd.has("species") else 0
+	var cut: Texture2D = null
+	if gt >= 5:
+		for ext in ["png", "jpg"]:
+			var g5 := _tex("quiet/tiers/%s_t5_cg.%s" % [cd.species, ext])
+			if g5 != null:
+				art = g5
+				break
+	elif gt >= 3:
+		cut = _tex("quiet/tiers/%s_t%d.png" % [cd.species, gt])
 	var ar := r.grow(-5.0 * u)
 	# Nero 11:42 "frames look bland": the art desk's painted iron frame (452x668 = 2x the card); the
 	# art shows through its window, the spine and the name plaque are solid iron
@@ -4478,7 +4505,23 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			src = Rect2((ts.x - ts.y * want) / 2.0, 0, ts.y * want, ts.y)
 		else:
 			src = Rect2(0, 0, ts.x, ts.x / want)
-		draw_texture_rect_region(art, ar, src, dim)
+		draw_texture_rect_region(art, ar, src, dim if cut == null else dim * Color(0.42, 0.36, 0.46))
+		if cut != null:
+			# Titan / Colossus: the tier's own cut-out painting stands in front of the dimmed card art
+			var cs2 := cut.get_size()
+			var sc2 := minf(ar.size.x / cs2.x, ar.size.y / cs2.y) * 1.08
+			var dsz := cs2 * sc2
+			draw_texture_rect(cut, Rect2(Vector2(ar.get_center().x - dsz.x / 2.0, ar.end.y - dsz.y), dsz), false, dim)
+		if gt >= 5 and ok:
+			# God: a slow shine sweeps across the art
+			var ph := fmod(t_phase * 0.45 + float(id.hash() % 100) / 100.0, 1.0) * 1.8 - 0.4
+			var sx0 := ar.position.x + ar.size.x * ph
+			var sw2 := ar.size.x * 0.22
+			var pts := PackedVector2Array([Vector2(sx0, ar.position.y), Vector2(sx0 + sw2, ar.position.y), Vector2(sx0 + sw2 - ar.size.x * 0.3, ar.end.y), Vector2(sx0 - ar.size.x * 0.3, ar.end.y)])
+			var clip := PackedVector2Array()
+			for pt in pts:
+				clip.append(Vector2(clampf(pt.x, ar.position.x, ar.end.x), pt.y))
+			draw_colored_polygon(clip, Color(1.0, 0.95, 0.75, 0.16))
 	elif not _sd_face(ar, id, dim):
 		draw_rect(ar, Color("#3c2a4a"))
 	# shade the bottom and the left spine so the numbers and the name always read
@@ -4490,7 +4533,19 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_polygon(PackedVector2Array([ar.position, Vector2(ar.position.x + sw, ar.position.y), Vector2(ar.position.x + sw, ar.end.y), Vector2(ar.position.x, ar.end.y)]),
 			PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
 	if pfr != null:
-		draw_texture_rect(pfr, r, false, Color(1, 1, 1) if ok else Color(0.6, 0.56, 0.62))
+		var fmod_c := Color(1, 1, 1) if ok else Color(0.6, 0.56, 0.62)
+		if gt >= 2:
+			fmod_c = fmod_c * Color("#ffd98a")
+		if gt >= 5 and ok:
+			var gl2 := StyleBoxFlat.new()
+			gl2.bg_color = Color(0, 0, 0, 0)
+			gl2.set_corner_radius_all(int(20 * u))
+			gl2.shadow_color = Color(GOLD, 0.45 + 0.3 * sin(t_phase * 3.0))
+			gl2.shadow_size = int(14 * u)
+			draw_style_box(gl2, r.grow(-2.0 * u))
+		draw_texture_rect(pfr, r, false, fmod_c)
+		if gt >= 2:
+			draw_rect(Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0) * u), Color(GOLD, 0.9 if ok else 0.4), false, maxf(1.5, 2.6 * u))
 		# the band colour as an inlaid line round the window, and a band gem in the top socket
 		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
 		var gsk := r.position + Vector2(128.0, 20.0) * u
