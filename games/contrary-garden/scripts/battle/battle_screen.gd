@@ -2746,6 +2746,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	_stat_badge("cost" if ok else "cost_dry", gc, (30.0 if pb else 34.0) * u, str(cd.cost), ok)
 	var spine_bot := r.end.y - 126.0 * u
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
+	var eff := ""
 	if cd.has("species"):
 		var un: Dictionary = B.UNIT[cd.species]
 		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
@@ -2763,8 +2764,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			_stat_badge("hp", Vector2(gx, hy), br, str(int(round(un.hp * mk))), ok)
 			spine_bot = ay - br * 1.15
 		var abn: String = str(un.get("ab", "")).to_upper()
-		if abn != "":
-			_tout(Vector2(name_x, r.end.y - 44.0 * u), abn, m.rocker, _fit(abn, m.rocker, int(15 * u), r.size.x - sw - 14.0 * u), bc)
+		if abn == "":
+			abn = str(B.REACH_NAME.get(B.reach(cd.species), ""))
+		eff = abn
 		var crest := _tex("battle/cards_ui/badge_%s.png" % D.SPECIES[cd.species].type)
 		if cd.get("headliner", false):
 			crest = _tex("battle/cards_ui/headliner_star.png")
@@ -2774,8 +2776,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			draw_texture_rect(crest, Rect2(cc - Vector2(22, 22) * u, Vector2(44, 44) * u), false)
 			draw_arc(cc, 26.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
 	else:
-		var line: String = SHORT.get(id, "")
-		_tout(Vector2(name_x, r.end.y - 44.0 * u), line, m.rocker, _fit(line, m.rocker, int(17 * u), r.size.x - sw - 10), bc)
+		eff = str(SHORT.get(id, "")).to_upper()
 		if true:
 			var ic := _tex("battle/cards_ui/%s.png" % EFFECT_ICON.get(id, "icon_bury" if _frame_kind(id) == "blight" else "icon_charge"))
 			if ic != null:
@@ -2802,7 +2803,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var top := r.position.y + (72.0 if pb else 80.0) * u
 	var avail := spine_bot - top
 	if avail > 30.0 * u:
-		var sfs := _fit(nm, m.rocker, int(maxf(12.0, 17.0 * u)), avail)
+		var sfs := _fit(nm, m.rocker, int(maxf(13.0, 20.0 * u)), avail)
 		var snm := nm
 		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > avail:
 			snm = snm.substr(0, snm.length() - 2) + "."
@@ -2811,15 +2812,25 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		var sy := spine_bot - (avail - tw) / 2.0
 		var base := card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
 		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(sx, sy)))
-		draw_string_outline(m.rocker, Vector2(0.8, 1.2), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.07, 0.03, 0.06, 0.9))
-		draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#6a5a62") if ok else Color("#4a4046"))
-		draw_string(m.rocker, Vector2(-0.6, -0.7), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#efe2e8", 0.85) if ok else Color("#9a8c94", 0.7))
-		draw_string(m.rocker, Vector2(-0.2, -0.2), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#c4b0b9") if ok else Color("#7a6c74"))
+		# Nero 12:51 "left side name" unclear: a dark engraved channel under gilded letters
+		var ch := Rect2(-5, -sfs - 1, tw + 10, sfs + 8)
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = Color(0.06, 0.03, 0.05, 0.88)
+		csb.border_color = Color("#8d8086", 0.7)
+		csb.set_border_width_all(1)
+		csb.set_corner_radius_all(4)
+		draw_style_box(csb, ch)
+		draw_string_outline(m.rocker, Vector2(0.8, 1.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.03, 0.01, 0.02, 0.9))
+		draw_string(m.rocker, Vector2(0, 1.0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#7a4f1a") if ok else Color("#4e4030"))
+		draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"))
+		draw_string(m.rocker, Vector2(0, -0.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#fff1c4", 0.35))
 		draw_set_transform_matrix(base)
 	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
+	# Nero 12:50: the name lives on the spine only; the bottom plaque says what the card DOES
 	var gx2 := r.position.x + 134.0 * u if pb else name_x
 	var gw := 158.0 * u if pb else r.size.x - sw - 14.0 * u
-	_gild(Vector2(gx2, r.end.y - 17.0 * u), nm, m.metal, _fit(nm, m.metal, int(23 * u), gw), ok)
+	var plq := eff if eff != "" else nm
+	_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
 
 ## Nero 11:42 "the frames look bland": a forged-iron frame, bevelled, with the band colour as an
 ## inlaid line, thorn brackets on the corners and a small band gem on the top edge.
