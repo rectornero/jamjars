@@ -277,6 +277,12 @@ func _draw(s: int, n: int) -> void:
 			_shuffle(sd.pile)
 		sd.hand.append(sd.pile.pop_back())
 
+func sort_hand(s: int) -> void:
+	side[s].hand.sort_custom(func(a, b):
+		var ca := int(card(a).cost)
+		var cb := int(card(b).cost)
+		return ca < cb if ca != cb else str(a) < str(b))
+
 func water_for(r: int) -> int:
 	return mini(4 + r, 8)
 
@@ -297,6 +303,9 @@ func _start_round() -> void:
 			side[s].discard.erase(hid)
 			if not hl.played and not (hid in side[s].hand):
 				side[s].hand.push_front(hid)
+		# Nero 11:42: the player's hand sorts itself by water cost (cheapest on the left)
+		if s == 0:
+			sort_hand(0)
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0

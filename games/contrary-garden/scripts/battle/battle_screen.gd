@@ -463,6 +463,10 @@ func _process(dt: float) -> void:
 		pend = Vector2i(-1, -1)
 	if not visible:
 		return
+	hint_t -= dt
+	if hint_t <= 0.0:
+		hint_t = 0.3
+		hint_i = _suggest()
 	_tick_bark(dt)
 	slide = lerpf(slide, 0.0, minf(1.0, dt * 14.0))
 	var sz := size if size.x > 0 else Vector2(VW, VH)
@@ -542,6 +546,13 @@ func _process(dt: float) -> void:
 var press := {}              # {v, card, t}
 var drag := {}               # {card, v}
 var peek_card := ""          # the card shown big while held
+## the transform a hand card is drawn under (fan cards are tilted), so card parts can add their own
+var card_xf := Transform2D()
+var card_xf_on := false
+## Nero 11:42 suggested card: the bot's own pick for you glows light gold (Settings "Card hint")
+var hint_i := -1
+var hint_t := 0.0
+const HINT_GOLD := Color("#ffe7a3")
 var undo_stack: Array = []
 var hype := 0.0              # the crowd's excitement
 
@@ -2131,7 +2142,10 @@ func _draw_board() -> void:
 	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel):
 		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
-	if phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
+	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
+	if foc:
+		_draw_tap_focus(R.side[0].hand[sel])
+	elif phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
 		var ir := Rect2(168, 548, VW - 336, 92)
 		var pq := _tex("battle/ui/plaque_glass_9slice.png")
 		if pq != null:
@@ -2223,8 +2237,18 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 	var r := _fan_rect(i, hand.size())
 	var a := _fan_angle(i, hand.size())
 	var c := r.get_center()
-	draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(a, c))
+	card_xf = Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(a, c)
+	card_xf_on = true
+	draw_set_transform_matrix(card_xf)
 	var lr := Rect2(-r.size / 2.0, r.size)
+	if i == hint_i and i != sel and drag.is_empty():
+		# suggested card: a soft light-gold halo that breathes
+		var hb := StyleBoxFlat.new()
+		hb.bg_color = Color(0, 0, 0, 0)
+		hb.shadow_color = Color(HINT_GOLD, 0.5 + 0.3 * sin(t_phase * 3.0))
+		hb.shadow_size = 22
+		hb.set_corner_radius_all(20)
+		draw_style_box(hb, lr.grow(-2))
 	if i == sel:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0, 0, 0, 0)
@@ -2235,6 +2259,14 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 	else:
 		draw_rect(Rect2(lr.position + Vector2(4, 6), lr.size), Color(0, 0, 0, 0.35))
 	_draw_card(lr, hand[i], i == sel)
+	if i == hint_i and i != sel and drag.is_empty():
+		var hl := StyleBoxFlat.new()
+		hl.bg_color = Color(0, 0, 0, 0)
+		hl.border_color = Color(HINT_GOLD, 0.75 + 0.25 * sin(t_phase * 3.0))
+		hl.set_border_width_all(3)
+		hl.set_corner_radius_all(20)
+		draw_style_box(hl, lr.grow(2))
+	card_xf_on = false
 	draw_set_transform(boff, 0.0, Vector2(k, k))
 
 ## What a drop here will do, in one or two words.
@@ -2249,6 +2281,47 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 	if id.begins_with("hl_"):
 		return "HEADLINER!"
 	return str(B.card(id).name).to_upper()
+
+## The card the bot itself would play for you now (same scoring as bot_plan, no dice), or -1.
+## Nero 11:41 "focus on card on tap": the chosen card's name and what it does, big, on the fence.
+func _draw_tap_focus(id: String) -> void:
+	var cd := B.card(id)
+	var ir := Rect2(150, 512, VW - 300, 150)
+	var pq := _tex("battle/ui/plaque_glass_9slice.png")
+	if pq != null:
+		_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.97))
+	else:
+		_panel(ir, LILAC, 0.95, 14)
+	var bc := _card_col(id)
+	var nm: String = str(cd.name).to_upper()
+	_t(Vector2(VW / 2, ir.position.y + 40), nm, m.metal, _fit(nm, m.metal, 32, ir.size.x - 30), GOLD, true)
+	var sub := "%d WATER" % int(cd.cost)
+	if cd.has("species"):
+		var un: Dictionary = B.UNIT[cd.species]
+		if str(un.get("ab", "")) != "":
+			sub += "  ·  " + str(un.ab).to_upper()
+	_t(Vector2(VW / 2, ir.position.y + 64), sub, m.rocker, 16, bc, true)
+	var body: String = str(cd.text)
+	if info != "" and not info.begins_with(str(cd.name)):
+		body = info
+	draw_multiline_string(m.body, ir.position + Vector2(14, 90), body, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 28, 17, 3, BONE)
+
+func _suggest() -> int:
+	if phase != "plant" or R == null or not m.save.get("suggest_card", true):
+		return -1
+	var best := -1
+	var best_v := 0.0
+	var hand: Array = R.side[0].hand
+	for i in hand.size():
+		var id: String = hand[i]
+		if int(B.card(id).cost) > R.side[0].water:
+			continue
+		for p in R.targets(0, id):
+			var v: float = R._value(0, id, p)
+			if v > best_v:
+				best_v = v
+				best = i
+	return best
 
 func _draw_peek(id: String) -> void:
 	draw_rect(Rect2(0, 0, VW, VH), Color(0, 0, 0, 0.6))
@@ -2542,16 +2615,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var sw := 66.0 * u
 	draw_polygon(PackedVector2Array([ar.position, Vector2(ar.position.x + sw, ar.position.y), Vector2(ar.position.x + sw, ar.end.y), Vector2(ar.position.x, ar.end.y)]),
 		PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
-	# frame line on top of the art, rivets in the band colour
-	var fl := StyleBoxFlat.new()
-	fl.bg_color = Color(0, 0, 0, 0)
-	fl.set_corner_radius_all(int(20 * u))
-	fl.border_color = bc if ok else Color(bc.darkened(0.4), 0.8)
-	fl.set_border_width_all(maxi(2, int(5 * u)))
-	draw_style_box(fl, r)
-	for cpos in [r.position + Vector2(12, 12) * u, Vector2(r.end.x, r.position.y) + Vector2(-12, 12) * u, Vector2(r.position.x, r.end.y) + Vector2(12, -12) * u, r.end - Vector2(12, 12) * u]:
-		draw_circle(cpos, 5.0 * u, Color(0.16, 0.12, 0.14))
-		draw_arc(cpos, 5.0 * u, 0, TAU, 12, bc, maxf(1.0, 1.6 * u))
+	_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
 	var gx := r.position.x + 36.0 * u
 	var gc := Vector2(gx, r.position.y + 40.0 * u)
@@ -2593,7 +2657,102 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
 				draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
 	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
+	# name plate: an iron bar with band enamel under the name
+	var np := Rect2(r.position.x + sw - 2.0 * u, r.end.y - 40.0 * u, r.size.x - sw - 10.0 * u, 30.0 * u)
+	var nsb := StyleBoxFlat.new()
+	nsb.bg_color = Color(bc.darkened(0.72), 0.9)
+	nsb.border_color = Color("#6d6066")
+	nsb.set_border_width_all(maxi(1, int(2 * u)))
+	nsb.set_corner_radius_all(int(7 * u))
+	draw_style_box(nsb, np)
+	draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
+	# Nero 11:42: overlapped hand cards still say what they are, written up the strip beside the badges
+	if not on and card_xf_on:
+		var vfs := int(maxf(13.0, 17.0 * u))
+		var vw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
+		var vx := r.position.x + 82.0 * u
+		var vy := r.end.y - 52.0 * u
+		vfs = _fit(nm, m.rocker, vfs, r.size.y - 150.0 * u)
+		vw = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
+		draw_set_transform_matrix(card_xf * Transform2D(-PI / 2.0, Vector2(vx, vy)))
+		var tab := Rect2(-6, -vfs - 3, vw + 12, vfs + 10)
+		var tsb := StyleBoxFlat.new()
+		tsb.bg_color = Color(0.05, 0.02, 0.06, 0.82)
+		tsb.border_color = Color(bc, 0.85)
+		tsb.set_border_width_all(1)
+		tsb.set_corner_radius_all(5)
+		draw_style_box(tsb, tab)
+		draw_string_outline(m.rocker, Vector2(0, 0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, 3, Color(0, 0, 0, 0.7))
+		draw_string(m.rocker, Vector2(0, 0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, BONE if ok else Color(BONE, 0.6))
+		draw_set_transform_matrix(card_xf)
 	_tout(Vector2(name_x, r.end.y - 18.0 * u), nm, m.rocker, _fit(nm, m.rocker, int(21 * u), r.size.x - sw - 8), BONE if ok else Color(BONE, 0.6))
+
+## Nero 11:42 "the frames look bland": a forged-iron frame, bevelled, with the band colour as an
+## inlaid line, thorn brackets on the corners and a small band gem on the top edge.
+const IRON_D := Color("#241c21")
+const IRON_M := Color("#4a3f45")
+const IRON_L := Color("#a3949b")
+func _draw_iron_frame(r: Rect2, bc: Color, ok: bool, u: float) -> void:
+	var band := bc if ok else Color(bc.darkened(0.45), 0.85)
+	var th := 9.0 * u
+	var rad := int(20 * u)
+	# iron body
+	var ib := StyleBoxFlat.new()
+	ib.bg_color = Color(0, 0, 0, 0)
+	ib.border_color = IRON_M
+	ib.set_border_width_all(maxi(3, int(th)))
+	ib.set_corner_radius_all(rad)
+	draw_style_box(ib, r)
+	# bevel: light outer top-left edge, dark inner edge
+	var hi := StyleBoxFlat.new()
+	hi.bg_color = Color(0, 0, 0, 0)
+	hi.border_color = Color(IRON_L, 0.8)
+	hi.set_border_width_all(maxi(1, int(1.6 * u)))
+	hi.set_corner_radius_all(rad)
+	draw_style_box(hi, r)
+	var dk := StyleBoxFlat.new()
+	dk.bg_color = Color(0, 0, 0, 0)
+	dk.border_color = IRON_D
+	dk.set_border_width_all(maxi(1, int(2.0 * u)))
+	dk.set_corner_radius_all(maxi(2, rad - int(th)))
+	draw_style_box(dk, r.grow(-th + 1.0 * u))
+	# inlaid band line with a soft glow
+	var gl := StyleBoxFlat.new()
+	gl.bg_color = Color(0, 0, 0, 0)
+	gl.border_color = Color(band, 0.35)
+	gl.set_border_width_all(maxi(2, int(5 * u)))
+	gl.set_corner_radius_all(maxi(2, rad - int(4 * u)))
+	draw_style_box(gl, r.grow(-3.5 * u))
+	var bl := StyleBoxFlat.new()
+	bl.bg_color = Color(0, 0, 0, 0)
+	bl.border_color = band
+	bl.set_border_width_all(maxi(1, int(2.2 * u)))
+	bl.set_corner_radius_all(maxi(2, rad - int(4 * u)))
+	draw_style_box(bl, r.grow(-4.5 * u))
+	# thorn brackets on the four corners
+	var corners := [[r.position, Vector2(1, 1)], [Vector2(r.end.x, r.position.y), Vector2(-1, 1)], [Vector2(r.position.x, r.end.y), Vector2(1, -1)], [r.end, Vector2(-1, -1)]]
+	for cc in corners:
+		var o: Vector2 = cc[0]
+		var d: Vector2 = cc[1]
+		var L := 30.0 * u
+		var w := 7.0 * u
+		var arm1 := PackedVector2Array([o + Vector2(4, 4) * d * u, o + Vector2(L, 4 * u) * d, o + Vector2(L - w, 4 * u + w) * d, o + Vector2(4 * u + w, 4 * u + w) * d])
+		var arm2 := PackedVector2Array([o + Vector2(4, 4) * d * u, o + Vector2(4 * u + w, 4 * u + w) * d, o + Vector2(4 * u + w, L - w) * d, o + Vector2(4 * u, L) * d])
+		draw_colored_polygon(arm1, IRON_D)
+		draw_colored_polygon(arm2, IRON_D)
+		# the thorn, pointing into the card
+		var tb := o + Vector2(4 * u + w, 4 * u + w) * d
+		draw_colored_polygon(PackedVector2Array([tb + Vector2(0, 5 * u) * d, tb + Vector2(13, 13) * d * u, tb + Vector2(5 * u, 0) * d]), IRON_D)
+		draw_polyline(PackedVector2Array([o + Vector2(L, 4 * u) * d, o + Vector2(4, 4) * d * u, o + Vector2(4 * u, L) * d]), IRON_L, maxf(1.0, 1.4 * u))
+		draw_circle(o + Vector2(11, 11) * d * u, 3.2 * u, band)
+		draw_circle(o + Vector2(11, 11) * d * u - Vector2(1, 1) * u, 1.2 * u, Color(1, 1, 1, 0.6))
+	# a small band gem on the top edge, set in an iron diamond
+	var gcx := r.position.x + r.size.x * 0.62
+	var gp := Vector2(gcx, r.position.y + 4.5 * u)
+	var dm := 11.0 * u
+	draw_colored_polygon(PackedVector2Array([gp + Vector2(0, -dm), gp + Vector2(dm * 1.6, 0), gp + Vector2(0, dm), gp + Vector2(-dm * 1.6, 0)]), IRON_D)
+	draw_colored_polygon(PackedVector2Array([gp + Vector2(0, -dm * 0.55), gp + Vector2(dm * 0.9, 0), gp + Vector2(0, dm * 0.55), gp + Vector2(-dm * 0.9, 0)]), band)
+	draw_circle(gp + Vector2(-2, -2) * u, 1.6 * u, Color(1, 1, 1, 0.7))
 
 ## Stat badges in the game's forged-iron style: painted art from the art desk when it exists
 ## (battle/cards_ui/badge_<kind>.png, empty centre), else iron drawn in code: a riveted iron rim with

@@ -22,6 +22,7 @@ func _process(_d: float) -> bool:
 		var R = b.R
 		R.tiles = {Vector2i(0, 0): "pond", Vector2i(3, 2): "altar", Vector2i(2, 1): "spotlight", Vector2i(4, 0): "hedge"}
 		R.side[0].hand = ["sow_moss", "sow_nightshade", "frost", "weeds", "uproot", "reaper"]
+		R.sort_hand(0)
 		R.side[0].water = 6
 		var c = R._new_plant("fern")
 		c.stage = 1
@@ -30,7 +31,8 @@ func _process(_d: float) -> bool:
 		R.side[0].graves[Vector2i(2, 0)] = true
 	if f == 12:
 		_shot("hand")
-		b.sel = 0
+		b.sel = 2
+		b.info = "x"
 	if f == 15:
 		_shot("chosen")
 		b.sel = -1
