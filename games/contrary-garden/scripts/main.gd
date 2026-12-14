@@ -900,28 +900,32 @@ func _layout_play() -> void:
 # on mobile"). Screens that have a portrait layout (title, Card Run) switch the phone to portrait and
 # the canvas to 720 wide; screens not redone yet turn it back to landscape while they are open.
 var portrait := false
-# Release (14 Dec): exported PC builds open in the phone layout too, so a double-clicked exe (itch)
-# matches the Play .cmd. Editor and test runs keep the old rule (landscape unless --portrait), and
-# "-- --landscape" opts an exported build back out.
-var portrait_ok := OS.has_feature("mobile") or "--portrait" in OS.get_cmdline_user_args() \
-	or (OS.has_feature("template") and not ("--landscape" in OS.get_cmdline_user_args()))
+# PC wide layout (Nero 14 Dec 19:21 "give the PC version a proper layout"): PC builds are landscape
+# again and every screen uses the width (the battle keeps its board in the middle with the gardeners
+# in the side wings). Phones stay portrait; "-- --portrait" still shows the phone layout on a PC.
+var portrait_ok := OS.has_feature("mobile") or "--portrait" in OS.get_cmdline_user_args()
 
-# Exported PC build started without --resolution: turn the 1280x720 window into a 9:16 one that fits
-# the screen (540x960 on a 1080p screen) and centre it.
+# Exported PC build started without --resolution: open a 16:9 window that fills most of the screen
+# (1600x900 on a 1080p screen) and centre it; with --portrait, a 9:16 one (540x960).
 func _fit_desktop_window() -> void:
-	if OS.has_feature("mobile") or not portrait_ok or not OS.has_feature("template"):
+	if OS.has_feature("mobile") or not OS.has_feature("template"):
 		return
 	if "--resolution" in OS.get_cmdline_args() or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
 	var scr := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
-	var h := mini(960, int(scr.size.y * 0.9))
-	var sz := Vector2i(int(h * 9.0 / 16.0), h)
+	var sz: Vector2i
+	if portrait_ok:
+		var h := mini(960, int(scr.size.y * 0.9))
+		sz = Vector2i(int(h * 9.0 / 16.0), h)
+	else:
+		var w := mini(int(scr.size.x * 0.85), int(scr.size.y * 0.85 * 16.0 / 9.0))
+		sz = Vector2i(w, int(w * 9.0 / 16.0))
 	DisplayServer.window_set_size(sz)
 	DisplayServer.window_set_position(scr.position + (scr.size - sz) / 2)
 
 func _want_portrait() -> bool:
 	# v0.10.5: every screen has a portrait layout now, so a phone stays upright for the whole game
-	# (Nero 12:11: "For the entire game", "On mobile"). Exported PC builds are upright too (14 Dec).
+	# (Nero 12:11: "For the entire game", "On mobile"). PC builds are wide (14 Dec 19:21).
 	return portrait_ok
 
 func _vis(r) -> bool:

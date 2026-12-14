@@ -98,6 +98,11 @@ var evo_q: Array = []           # [square, seconds left] stage-ups waiting to pl
 var reveal := {}                # the full-art reveal showing now: {species, form, lvl, new, t, at}
 var reveal_q: Array = []
 var drag_from := Vector2i(-1, -1)  # the plant being dragged (to merge or move)
+## Pull mode (Nero 14 Dec 19:39, PC and phone): plants only move when Pull is on, so panning never
+## drags a plant by accident. The trowel at the top of the zoom column toggles it; saved.
+var pull_hint_shown := false
+func _pull_on() -> bool:
+	return bool(m.save.get("quiet_pull", false))
 var drag_pos := Vector2.ZERO
 var market_q := Vector2i(-1, -1)  # the plant the market panel quotes for
 var haggled := {}               # trader -> raised offer (or the same offer when they said no)
@@ -553,22 +558,42 @@ func _toast(s: String) -> void:
 ## (the fence, the Band Book, More) are round buttons in the header.
 
 func _plot_area() -> Rect2:
+	if not PT and _bd_wide() != null:
+		# the painted wide garden (art desk brief 14 Dec, card on the left: soil at x 36-98%, y 12-86%), screen-fixed
+		var bw := _bd_wide()
+		var ts := bw.get_size()
+		var kk := maxf(size.x / ts.x, H() / ts.y)
+		var o := (Vector2(size.x, H()) - ts * kk) * 0.5
+		var soil := Rect2(o + ts * WIDE_SOIL.position * kk, ts * WIDE_SOIL.size * kk)
+		var top := maxf(soil.position.y, 80.0)
+		var left := maxf(soil.position.x, _card_rect().end.x + 16.0)
+		var bot := minf(soil.end.y, H() - 104.0)
+		return Rect2(left, top, minf(soil.end.x, size.x - 16.0) - left, bot - top)
 	if PT and _backdrop() != null:
 		# the painted night garden's raised bed (art desk: soil at x 6-94%, y 14-68%)
 		return Rect2(size.x * 0.06, maxf(112.0, H() * 0.14), size.x * 0.88, H() * 0.68 - maxf(112.0, H() * 0.14))
-	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, 824, 632)
+	# PC wide (14 Dec): the plot takes the width left of the card and leaves a strip under it for the
+	# whole-plot buttons (Sow all, Merge all...), which used to sit below the window's edge
+	# Nero 19:38: the card sits on the LEFT on PC
+	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(440, 80, size.x - 456, H() - 80 - 104)
 
 static var BACKDROP := true
+## The painted soil of plot_backdrop_landscape.png, as fractions of the picture (art desk 3, 19:39).
+const WIDE_SOIL := Rect2(0.40, 0.247, 0.565, 0.62)
+## PC wide layout (Nero 14 Dec 19:36): the art desk's wide night garden, when it lands.
+func _bd_wide() -> Texture2D:
+	return _qtex("ui/plot_backdrop_landscape.png") if not PT and BACKDROP else null
 func _backdrop() -> Texture2D:
 	return _qtex("ui/plot_backdrop_portrait.png") if PT and BACKDROP else null
 
 func _card_rect() -> Rect2:
-	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(856, 80, 408, 632)
+	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(16, 80, 408, H() - 88)
 
 func _grid() -> Vector2i:
 	return QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
 
 func _lay() -> void:
+	PT = m.portrait   # before the first frame too, or a phone would fit the plot with the PC rules
 	var nxt := _grid()
 	var a := _plot_area()
 	FIT = floorf(minf(minf(a.size.x / nxt.x, a.size.y / nxt.y), 150.0))
@@ -578,6 +603,10 @@ func _lay() -> void:
 		# leave room under the plot for the planter's front wall (Nero 12:45 A)
 		# the whole planter (rim, side walls, front wall) shows above the action bar
 		var inner := Rect2(a.position + Vector2(46, 34), a.size - Vector2(92, 34 + 96 + 78))
+		if not PT:
+			# PC (Nero 19:40 "this zoom is too small"): the bar sits under the plot area, so the plot
+			# only keeps room for its rim and front wall and opens as big as the area allows
+			inner = Rect2(a.position + Vector2(20, 18), a.size - Vector2(40, 18 + 62))
 		zoom = clampf(minf(inner.size.x / (cur.x * FIT), inner.size.y / (cur.y * FIT)), 1.0, _zmax())
 		var c0 := FIT * zoom
 		pan = inner.get_center() - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
@@ -830,12 +859,16 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and pressing:
 		if not dragging and e.position.distance_to(press_pos) > 18.0 and _can_zoom() and _plot_area().has_point(press_pos):
 			var pq := _cell_at(press_pos)
-			if pq.x >= 0 and not R.plant(R.anchor(pq)).is_empty() and not pinched:
+			var on_plant: bool = pq.x >= 0 and not R.plant(R.anchor(pq)).is_empty()
+			if on_plant and _pull_on() and not pinched:
 				drag_from = R.anchor(pq)
 				ring = Vector2i(-1, -1)
 				dragging = true
 			elif zoom > 1.01:
 				dragging = true
+			elif on_plant and not pull_hint_shown:
+				pull_hint_shown = true
+				_toast("To move or merge plants by dragging, turn on Pull (the trowel by the zoom buttons).")
 		if dragging and drag_from.x >= 0 and not pinched:
 			drag_pos = e.position
 			queue_redraw()
@@ -939,6 +972,11 @@ func _act(a: String, arg) -> void:
 				_ring_act("sow")
 		"zoom":
 			_zoom_at(_plot_area().get_center(), float(arg))
+		"pull":
+			m.save["quiet_pull"] = not _pull_on()
+			pull_hint_shown = true
+			_toast("Pull on: drag a plant to move it or merge it." if _pull_on() else "Pull off: dragging only pans, plants stay put.")
+			_save()
 		"fit":
 			# toggles between your plot filling the view and the whole fence
 			if not whole and absf(zoom - fit_zoom) < 0.02 and zoom > 1.01:
@@ -1031,6 +1069,17 @@ func _act(a: String, arg) -> void:
 		"lane_clash_dev":
 			m.save["lane_clash_dev"] = str(arg)
 			m._write_save()
+		"long_game_dev":
+			m.save["long_game_dev"] = str(arg)
+			m._write_save()
+		"sw_toggle":
+			# Nero 19:26 "make switches for everything": try each Card Run idea on its own
+			var on := not bool(m.save.get(str(arg), false))
+			m.save[str(arg)] = on
+			m._write_save()
+			_toast({"sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
+				"sw_draw2": "Keep and draw 2: you keep your hand and draw 2 each round (Choir draws 3).",
+				"sw_patches": "Patches: band traits are off; place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -1511,7 +1560,7 @@ func _draw() -> void:
 	_draw_splats()
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
-		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
+		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(a.position.x + 8, a.end.y - 66, a.size.x - 90, 58)
 		if _backdrop() != null:
 			tr.position.y = a.end.y + (_card_rect().position.y - a.end.y - 58) * 0.5
 		if ACT_STYLE == "bar" and not _ring_actions().is_empty():
@@ -1536,6 +1585,8 @@ func _sky(r: Rect2) -> void:
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
 		return
 	var bd := _backdrop()
+	if bd == null:
+		bd = _bd_wide()
 	if bd != null:
 		# screen-fixed painted backdrop, covering the whole screen
 		var ts := bd.get_size()
@@ -1778,7 +1829,7 @@ func _draw_plot() -> void:
 		m.cv = self
 		m.rage = 0.6 if singing else 0.0
 		m.sprite_anim = ""
-		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c)) * QR.foot(c)
+		var sc := CELL / 82.0 * (0.95 + 0.12 * QR.stage(c)) * QR.foot(c) * PLANT_K
 		if lv >= 3:
 			# giants fill their block (Nero 14:29: Titans 4x4, the rest scaled)
 			sc = CELL / 82.0 * maxf(1.55, QR.foot(c) * 0.9)
@@ -1837,7 +1888,7 @@ func _draw_plot() -> void:
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0 + sv, 1.0 - sv), 0.0, base) * Transform2D(0.0, -base))
 		if gtex != null:
 			# painted fusion models share the 192 canvas of assets/models (plant ~108 px tall)
-			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) * QR.foot(c) if fmod else QR.foot(c) * 1.15)
+			var gw := CELL * (1.7 * (0.9 + 0.1 * QR.stage(c)) * QR.foot(c) * PLANT_K if fmod else QR.foot(c) * 1.15)
 			var gh := gw * gtex.get_size().y / gtex.get_size().x
 			if not fmod and gh > CELL * QR.foot(c) * 1.3:
 				# tall painted giants keep their footprint's height (0.14.5: the standalone God model)
@@ -2132,19 +2183,35 @@ func _draw_zoom() -> void:
 	var rad := 30.0 if PT else 24.0
 	var cx := a.end.x - rad - 10
 	var cy := a.end.y - rad - 10
+	if not PT:
+		cy = a.end.y + 40.0   # the strip under the plot
 	_round(Vector2(cx, cy), rad, "minus", "", "zoom", 0.8, zoom > 1.01)
 	_round(Vector2(cx, cy - rad * 2 - 10), rad, "plus", "", "zoom", 1.25, zoom < _zmax() - 0.01)
 	if zoom > 1.01 or R.size() != _grid():
 		_round(Vector2(cx, cy - rad * 4 - 20), rad, "fit", "", "fit", null)
+	# Pull mode toggle: lit (ember ring) while plants can be dragged
+	_round(Vector2(cx, cy - rad * 6 - 30), rad, "lift", "", "pull", null, true, _pull_on())
 	# auto sow (Nero 11:05): bottom-left, opposite the zoom
 	var lx := a.position.x + rad + 10
+	if not PT:
+		# PC (Nero 19:39 "bottom buttons on a bar and centered"): an iron bar centred under the plot
+		var nb := 4 + (2 if AUTO_SOW == "both" else (1 if AUTO_SOW in ["one", "all"] else 0))
+		var bw := (nb - 1) * 98.0 + 110.0
+		var bar := Rect2(a.get_center().x - bw / 2.0, a.end.y + 2.0, bw, H() - a.end.y - 6.0)
+		var hb := _qtex_abs("res://assets/battle/ui/battle_header_bar.png")
+		if hb != null:
+			_nine(hb, bar, [150, 30, 150, 30], 0.4)
+		else:
+			_plaque(bar, LILAC, 0.95)
+		lx = bar.position.x + 55.0
+		cy = a.end.y + 40.0
 	var any := not _free_soil().is_empty() and R.has_seed(seed)
 	if AUTO_SOW in ["one", "both"]:
 		_round(Vector2(lx, cy), rad * 1.15, "sow", "Sow", "autosow", null, any)
 	if AUTO_SOW in ["all", "both"]:
-		_round(Vector2(lx + (rad * 3.0 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+		_round(Vector2(lx + ((rad * 3.0 if PT else 98.0) if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
 	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
-	var step := rad * 3.0
+	var step := rad * 3.0 if PT else 98.0   # PC: room for the labels
 	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
 	_round(Vector2(bx, cy), rad * 1.15, "merge_all", "Merge all", "merge_all", null, true)
 	_round(Vector2(bx + step, cy), rad * 1.15, "auto_fuse", "Auto fuse", "fuse_all", null, true)
@@ -4128,9 +4195,20 @@ func _draw_settings(pr: Rect2) -> void:
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
+	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
+	_t(Vector2(x, yy + 36), "Try", m.rocker, 18, BONE)
+	var swl := 150.0 if PT else 170.0
+	var swb := (w - swl - 16.0) / 3.0
+	var sws := [["sw_sticky", "Sticky plants"], ["sw_draw2", "Keep + draw 2"], ["sw_patches", "Patches"]]
+	for i in sws.size():
+		_button(Rect2(x + swl + i * (swb + 8), yy, swb, 50.0 if PT else 54.0), sws[i][1], "sw_toggle", sws[i][0], bool(m.save.get(sws[i][0], false)), true, 17)
+	yy += rs
 	# Nero 18:09 14 Dec: the lane clash is off; the row only shows with Dev tools on
 	if dev_shown():
 		_set_row(x, yy, w, "Lane clash", [["off", "Off (Card Run)"], ["on", "On (dev)"]], str(m.save.get("lane_clash_dev", "off")), "lane_clash_dev")
+		yy += rs
+		# Nero 19:09 14 Dec ("much worse... added steps for no benefit"): the 0.18.5 long game is dev only
+		_set_row(x, yy, w, "Long game", [["off", "Off (0.18.3)"], ["on", "On (dev)"]], str(m.save.get("long_game_dev", "off")), "long_game_dev")
 		yy += rs
 	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs
@@ -4214,6 +4292,10 @@ func _sparkle(c: Vector2, r: float, col: Color) -> void:
 	draw_line(c + Vector2(0, -r), c + Vector2(0, r), col, 1.5)
 	draw_circle(c, r * 0.35, col)
 
+## Nero 14 Dec 19:40 "the plants' arts are too small": plants below giant size draw 1.35x (they
+## may reach up into the square behind, back rows are drawn first).
+static var PLANT_K := 1.35
+
 ## Under each plant: the growth bar to its next stage (gold and blinking when nearly there), and for
 ## merged plants a second bar toward a Titan, with "+p/40".
 func _draw_clues(q: Vector2i, c: Dictionary) -> void:
@@ -4234,17 +4316,11 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 			else:
 				u = clampf((c.g - QR.ADULT_G) / (QR.FINAL_G - QR.ADULT_G), 0.0, 1.0)
 			var near := u >= 0.8
-			var bc: Color = Color("#ffd36a") if near else MINT
-			if near and not m.reduce_motion:
-				bc = Color(bc, 0.6 + 0.4 * sin(m.t_total * 6.0))
-			var gh := maxf(5.0, CELL * 0.065)
-			_gauge(Rect2(x0 + 4, r.position.y + CELL - gh - 7, w - 8, gh), u, bc)
-			if near:
-				_t(Vector2(r.get_center().x, r.position.y + CELL - gh - 11), "ALMOST", m.rocker, 11, Color("#ffd36a"), true)
+			# Nero 19:40-19:41: no bars over the plants; growth shows as life around it instead
+			_grow_motes(Vector2(r.get_center().x, r.position.y + CELL * 0.92), u, q, near)
 		var p := int(c.get("plus", 0))
 		if p > 0:
 			var v := clampf(float(p) / QR.TITAN_AT, 0.0, 1.0)
-			_gauge(Rect2(x0 + 4, r.position.y + CELL - 5, w - 8, 3), v, LILAC.lerp(Color("#ffd36a"), v), [0.25, 0.5, 0.75])
 			# Nero 14:29 "merged two Dawnmoss, no counter changed": the carried bonus as a number too
 			var tag := Rect2(x0 + w - 40, r.position.y + 4, 36, 20)
 			draw_rect(tag, Color(0.08, 0.03, 0.08, 0.85))
@@ -4256,7 +4332,30 @@ func _draw_clues(q: Vector2i, c: Dictionary) -> void:
 			var need: float = QR.RIPE_G.get(QR.lvl(c), 1.0)
 			var v2 := clampf(float(c.get("rg", 0.0)) / need, 0.0, 1.0)
 			var fr := _foot_rect(q)
-			_gauge(Rect2(fr.position.x + 12, fr.end.y - 9, fr.size.x - 24, 6), v2, Color("#ffd36a"))
+			_grow_motes(Vector2(fr.get_center().x, fr.end.y - CELL * 0.1), v2, q, v2 >= 0.999, fr.size.x / CELL)
+
+## Growth as happenings, not bars (Nero 14 Dec 19:41): motes of light rise from the soil around a
+## plant, more and faster the closer it is to its next stage; near the change they turn gold and a
+## glint crowns it. Stateless (driven by the clock and the square), so nothing to keep in sync.
+func _grow_motes(base: Vector2, u: float, q: Vector2i, near: bool, span := 1.0) -> void:
+	var n := (1 + int(u * 5.0)) * maxi(1, int(span))
+	var col: Color = Color("#ffd36a") if near else MINT
+	var seed := float(q.x * 7 + q.y * 13)
+	var still: bool = m.reduce_motion
+	for i in n:
+		var ph := fposmod((0.0 if still else m.t_total) * (0.35 + 0.45 * u) + i / float(n) + seed * 0.137, 1.0)
+		var sx := sin(seed * 3.1 + i * 2.39) * CELL * 0.36 * span
+		var p := base + Vector2(sx + sin(ph * TAU + i) * 4.0, -ph * CELL * (0.75 + 0.25 * u))
+		var a := sin(ph * PI) * (0.45 + 0.5 * u)
+		var rr := 1.6 + 1.6 * u
+		draw_circle(p, rr * 2.2, Color(col, a * 0.18))
+		draw_circle(p, rr, Color(col.lightened(0.3), a))
+	if near:
+		var tw := 0.5 + 0.5 * sin((0.0 if still else m.t_total) * 4.0 + seed)
+		var gp := base + Vector2(0, -CELL * 1.05)
+		var gs := 5.0 + 3.0 * tw
+		draw_line(gp + Vector2(-gs, 0), gp + Vector2(gs, 0), Color(col, 0.5 + 0.5 * tw), 2.0)
+		draw_line(gp + Vector2(0, -gs), gp + Vector2(0, gs), Color(col, 0.5 + 0.5 * tw), 2.0)
 
 ## When a plant is selected: its twins pulse gold with what a merge would give (a crown when it makes
 ## a Titan), and fusion partners pulse lilac with what they'd make (or ??? before it's discovered).

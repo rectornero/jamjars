@@ -14,7 +14,7 @@ const RIVAL_Y := 126.0
 const YOU_Y := 664.0
 const HAND_Y := 1066.0
 const BOARD_UP := 60.0
-const TICK := 0.55
+var TICK := 0.55   # seconds per fight tick; the garden war fights slower (Nero 18:33: show the struggle)
 const INK := Color("#1d1024")
 const BONE := Color("#efe3d3")
 const MINT := Color("#bfe3c8")
@@ -38,6 +38,10 @@ const ULT_LINE := {
 	"snowdrop": "THE LAST DANCE IS ON THIN ICE!",
 	"cactus": "COME AT ME! ALL OF YOU! NOW!",
 	"sunflower": "THE SUN BURNS FOR MY KIN!",
+	"strangler_fig": "HOLD STILL! THE ROOTS DECIDE!",
+	"burdock": "HIT ME AGAIN! I DARE YOU!",
+	"clover": "ALL OF US! LOUDER! NOW!",
+	"bindweed": "NO SONG FOR YOU TONIGHT!",
 }
 
 var m
@@ -142,9 +146,43 @@ const GARD_R := Rect2(86, 14, 60, 60)
 const HL_R := Rect2(24, 1170, VW - 232, 86)
 const RIVAL_FACE_R := Rect2(VW - 168, 6, 160, 160)
 var boff := Vector2.ZERO
+## PC wide layout (Nero 14 Dec 19:28, option 2): the board keeps its phone size in the middle; the
+## canvas units left over at each side (wing) hold the two gardeners, big, the rival's line and the
+## forecast. A phone (or any window narrower than ~16:10) has no wings and is unchanged.
+var wing := 0.0
+func _wide() -> bool:
+	return wing >= 470.0
 var shown_round := 0
 var shown_weather := "clear"
 var shots: Array = []        # attack props in flight
+## GARDEN WAR fight feel (Nero 14 Dec 18:33-18:37): wrestlers grapple at the fence and throw plant parts,
+## shooters aim and snipe seeds that pop like confetti, supporters call light from the sky, plants shout
+## (keyboard voices: small for buds, rough for grown plants), the fallen curse (metal, never vulgar) and a
+## bedmate may answer; after the fight a plant that leaves respawns as a bud and walks off, sulking.
+var war_beams: Array = []
+var shouts: Array = []       # {uid, p, text, t, life, side, small, shown, wk}
+var shout_cd := 0.0
+var walkers: Array = []      # buds leaving after the fight
+var war_sprites: Array = []  # painted one-shot sprites (art desk 3, battle/fight/): seed bursts, dew blooms, huffs
+## Painted parts a wrestler pinches off each kind of plant (battle/fight/wrestle/wr_<part>.png)
+const WR_PART := {"thistle": ["thistle", "leaf"], "cactus": ["cactus", "bark"], "moss": ["moss", "root"], "rose": ["petals", "vine"],
+	"flytrap": ["leaf", "vine"], "fern": ["leaf", "root"], "pitcher": ["leaf", "vine"], "daisy": ["petals", "leaf"],
+	"sunflower": ["petals", "leaf"], "nightshade": ["petals", "leaf"], "dandelion": ["leaf", "root"], "snowdrop": ["petals", "leaf"]}
+var skull_live := [70, 70]
+var skull_shake := [0.0, 0.0]
+var pvoice: Array = []
+const CURSES := ["CURSE YOUR ROOTS!", "MAY YOUR SOIL TURN TO ASH!", "THE MULCH REMEMBERS!", "DARKNESS TAKE YOUR PETALS!",
+	"I RETURN IN THE ENCORE!", "AVENGE ME, BEDMATES!", "APHIDS UPON YOUR HOUSE!", "MY RIFF... ENDS... HERE...",
+	"BURY ME IN DISTORTION!", "THE FROST WILL FIND YOU!"]
+const REPLIES := ["YOUR RIFF LIVES ON!", "I'LL FINISH YOUR SOLO!", "FOR THE FALLEN!", "REST IN MULCH, LEGEND!",
+	"THEY'LL PAY IN PETALS!", "I'VE GOT THIS ONE!", "HOLD ON, I'M COMING!"]
+const CRIES := {"wrestler": ["GET IN THE PIT!", "COME HERE, WEED!", "HOLD THE FENCE!", "NOT ONE INCH!", "FEEL THE THORNS!", "GRAPPLE!"],
+	"shooter": ["TARGET LOCKED!", "SEED IN THE CHAMBER!", "SMILE FOR THE CONFETTI!", "LINED UP!", "DON'T MOVE..."],
+	"supporter": ["LIGHT FROM ABOVE!", "RISE, KIN!", "THE SUN HAS YOUR BACK!", "BREATHE, BUD!"],
+	"breach": ["OVER THE FENCE!", "SKULL TIME!", "KNOCK KNOCK!", "STRAIGHT FOR THE SKULL!"]}
+const SULKS := ["Fine. FINE. I'll be in the compost.", "You'll miss my riffs!", "This garden has no taste!", "I'm telling the bees.",
+	"Don't water me. I'm leaving.", "Worst. Gig. Ever.", "Keep your soil, I'm going solo!", "Call me for the reunion tour.",
+	"Hmph. My roots hurt.", "I was carrying this band!"]
 ## Nero 13:15 fight centre stage: B clash zone, C live scoreboard, D pyro/smoke/lasers, E projectile spectacle
 var slowmo := 0.0            # real seconds of slow motion left (kills)
 var board_live := {}         # {dmg:[0,0], ko:[0,0], chain_side, chain_n, chain_t, call, call_t, call_col}
@@ -158,7 +196,8 @@ var hits: Array = []         # impact bursts
 ## How each plant attacks: its prop and its motion.
 const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
 	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts",
-	"flytrap": "jaws", "snowdrop": "darts", "cactus": "throw", "sunflower": "flare"}
+	"flytrap": "jaws", "snowdrop": "darts", "cactus": "throw", "sunflower": "flare",
+	"strangler_fig": "fist", "burdock": "throw", "clover": "flare", "bindweed": "whip"}
 const STYLE_DUR := {"throw": 0.42, "whip": 0.26, "scythe": 0.3, "flare": 0.22, "fist": 0.34, "spit": 0.4, "jaws": 0.3, "darts": 0.24}
 ## Each plant's hit pop: particle kind, colours, count.
 const POP := {
@@ -174,10 +213,17 @@ const POP := {
 	"snowdrop": ["spark", [Color("#ffffff"), Color("#cfe6ff"), Color("#9ec9ff")], 18],
 	"cactus": ["chunk", [Color("#6f9a4a"), Color("#e0447a"), Color("#d8e0a0")], 14],
 	"sunflower": ["spark", [Color("#f2a93b"), Color("#ffe08a"), Color("#5a3a1a")], 18],
+	"strangler_fig": ["dirt", [Color("#8a6a4a"), Color("#5a7a3a"), Color("#3a2a1a")], 16],
+	"burdock": ["chunk", [Color("#b0507a"), Color("#6a8a3a"), Color("#e88ab0")], 14],
+	"clover": ["spark", [Color("#f2f2e6"), Color("#5aa84a"), Color("#e0a0c0")], 18],
+	"bindweed": ["chunk", [Color("#4a6a4a"), Color("#e8e0f0"), Color("#9c7ac8")], 14],
 }
 const PROP := {"thistle": "thistle_burr", "rose": "rose_whip", "fern": "fern_scythe", "daisy": "daisy_flare", "moss": "moss_fist",
 	"nightshade": "nightshade_berry", "pitcher": "pitcher_jaws", "dandelion": "dandelion_seeds",
-	"flytrap": "flytrap_bite", "snowdrop": "snowdrop_icicle", "cactus": "cactus_needles", "sunflower": "sunflower_seed"}
+	"flytrap": "flytrap_bite", "snowdrop": "snowdrop_icicle", "cactus": "cactus_needles", "sunflower": "sunflower_seed",
+	"strangler_fig": "moss_fist", "burdock": "thistle_burr", "clover": "daisy_flare", "bindweed": "rose_whip"}
+## Duel band plants with no painting yet borrow a look until the art desk paints them (Nero 19:31 card).
+const SP_STAND_IN := {"strangler_fig": "pitcher", "burdock": "thistle", "clover": "daisy", "bindweed": "nightshade"}
 var shown_score := [0, 0]     # the canvas offset this frame (with shake)
 
 func setup(main) -> void:
@@ -243,6 +289,12 @@ func start(a: String) -> void:
 	# is back as the game. The lane clash stays in the code, off: only Dev tools > Settings "Lane clash" turns it
 	# on (save key lane_clash_dev, so a 0.18 save's old match_mode never switches it on by itself).
 	B.SHOWDOWN = str(m.save.get("lane_clash_dev", "off")) == "on" and story.is_empty()
+	# Nero 19:09: the 0.18.5 long game (garden war, combos, fight feel) is off; dev row "Long game" only
+	B.LONG_GAME = str(m.save.get("long_game_dev", "off")) == "on" and story.is_empty()
+	# Card Run switches (Nero 19:26), Settings > Try; never in story battles
+	B.STICKY = bool(m.save.get("sw_sticky", false)) and story.is_empty()
+	B.KEEP_DRAW = bool(m.save.get("sw_draw2", false)) and story.is_empty()
+	B.PATCHES = bool(m.save.get("sw_patches", false)) and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
 	if B.SHOWDOWN and not ln.is_empty():
 		if ln.has("you_band"):
@@ -349,6 +401,8 @@ func _owned(sp: String) -> bool:
 	return not B.SWAP.has(sp) or sp in m.save.get("unlocked", []) or m.save.get("greenhouse", false)
 
 func _model(sp: String, sp2: String, stage: int) -> Texture2D:
+	if SP_STAND_IN.has(sp) and _tex("models/%s_S.png" % sp) == null:
+		sp = SP_STAND_IN[sp]
 	if sp2 != "":
 		var key: String = D.cross_key(sp, sp2).replace("+", "_")
 		var f := _tex("quiet/fusions/%s_model.png" % key)
@@ -368,6 +422,8 @@ func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 func _art(sp: String, stage: int) -> Texture2D:
 	if not _owned(sp):
 		return null
+	if SP_STAND_IN.has(sp) and _tex("merch/cards/%s.jpg" % sp) == null:
+		sp = SP_STAND_IN[sp]
 	var wk := _worn(sp)
 	if stage < 3 and str(wk.get("art", "")) != "" and ResourceLoader.exists(str(wk.art)):
 		return load(str(wk.art))
@@ -556,6 +612,7 @@ func _process(dt: float) -> void:
 	var sz := size if size.x > 0 else Vector2(VW, VH)
 	k = minf(sz.x / VW, sz.y / VH)
 	off = (sz - Vector2(VW, VH) * k) / 2.0
+	wing = off.x / k if k > 0.0 else 0.0
 	t_phase += dt
 	if not press.is_empty() and drag.is_empty() and press.card >= 0:
 		press.t += dt
@@ -615,12 +672,18 @@ func _process(dt: float) -> void:
 			_knock_fans(float(sh.cross_x), bool(sh.big))
 		if sh.t >= sh.dur and not sh.get("landed", false):
 			sh.landed = true
-			_impact(sh)
+			if sh.get("skull", false):
+				_skull_land(sh)
+			else:
+				_impact(sh)
 	shots = shots.filter(func(sh): return sh.t < sh.dur + 0.15)
 	for h in hits:
 		h.t += dt
 	hits = hits.filter(func(h): return h.t < 0.3)
+	_tick_war(dt)
+	_tick_combos()
 	for u in units.values():
+		u.grip = maxf(0.0, float(u.get("grip", 0.0)) - dt * 1.5)
 		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
 		u.lunge = maxf(0.0, u.lunge - dt * 4.0)
 		u.flash = maxf(0.0, u.flash - dt * 4.0)
@@ -1678,6 +1741,10 @@ func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 			shake = 0.5
 			_sfx("q_fuse")
 			_float(r.get_center(), "FUSED WITH %s!" % str(c.get("sp2", "")).replace("_", " ").to_upper(), GOLD, true)
+		"patch":
+			_emit(r.get_center(), 30, "spark", [GOLD, Color("#c9a86a"), BONE], 300, 120, 1.0)
+			_float(r.get_center(), str(B.card(id).get("name", "PATCH")).to_upper() + "!", GOLD, true)
+			_sfx("q_feed")
 		"water":
 			_emit(r.get_center(), 24, "drop", [WATER, Color("#c8ecff")], 240, 200)
 			_sfx("q_water")
@@ -1715,7 +1782,7 @@ func _emit(at: Vector2, n: int, kind: String, cols: Array, speed: float, up := 0
 		if kind == "chunk":
 			t = _tex("quiet/juice/frag_%s_%d.png" % [["leaf", "petal", "stem"][i % 3], 1 + i % 8])
 		fx.append({"p": at, "v": v, "t": 0.0, "life": randf_range(0.6, 1.2), "col": cols[i % cols.size()], "sz": sz * randf_range(0.6, 1.3),
-			"kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9), "tex": t, "g": 900.0 if kind != "spark" else 0.0})
+			"kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9), "tex": t, "g": 0.0 if kind == "spark" else (380.0 if kind == "conf" else 900.0)})
 
 func _splat(cols: Array, n: int) -> void:
 	if m.reduce_motion:
@@ -1839,7 +1906,7 @@ func _draw_payoff_beat() -> void:
 ## Showdown combo spells have no painted art yet: a code-drawn face in the band colour with the
 ## band's mark (root, horns, note, skull) big in the window.
 func _sd_face(ar: Rect2, id: String, dim: Color) -> bool:
-	if not SDC.NEW_SPELLS.has(id) or _tex("battle/cards/%s.jpg" % id) != null:
+	if not SDC.NEW_SPELLS.has(id) or _spell_art(id) != null:
 		return false   # painted art (art desk 3, 17:36) wins over the code face
 	var band: String = str(SDC.NEW_SPELLS[id].get("combo", "doom"))
 	var bc: Color = TYPE_COL.get(band, LILAC)
@@ -1956,6 +2023,13 @@ func _begin_fight() -> void:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
 			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd)}
 	events = R.log.duplicate()
+	TICK = 0.8 if B.war() else 0.55
+	shouts.clear()
+	war_beams.clear()
+	shout_cd = 0.0
+	if B.war():
+		var sh0: Array = R.last_round.get("skull_hit", [0, 0]) if R.last_round is Dictionary else [0, 0]
+		skull_live = [int(R.skull[0]) + int(sh0[0]), int(R.skull[1]) + int(sh0[1])]
 	# Nero 14:33 ("it was targetless for a while"): every fighter shows a wind-up bar to its next swing,
 	# so a slow or chilled plant reads as waiting, not lost
 	for e in events:
@@ -2030,7 +2104,7 @@ func _fight_tick(dt: float) -> void:
 			return
 		cut = {}
 	# long fights speed up after 10 s, so a stalemate never drags (up to 4x)
-	clock += dt * _speed() * minf(4.0, 1.0 + maxf(0.0, clock - 10.0) / 4.0)
+	clock += dt * _speed() * minf(4.0, 1.0 + maxf(0.0, clock - (18.0 if B.war() else 10.0)) / 4.0)
 	while ev_i < events.size() and events[ev_i].t * TICK <= clock:
 		var e: Dictionary = events[ev_i]
 		ev_i += 1
@@ -2086,6 +2160,15 @@ func _draw_reach_preview(id: String) -> void:
 ## Fuse preview: a gold link to the touching partner, or "+ ROSE FROM DECK" when it pulls one.
 func _draw_fuse_hint(p: Vector2i, rr: Rect2) -> void:
 	var q: Vector2i = R._fuse_partner(0, p)
+	var hsp: String = R.fuse_from_hand(0, p)
+	if hsp != "":
+		# MOSH combo (Nero 18:27): both cards in hand, full strength
+		var tag0 := Rect2(rr.position.x - 14, rr.position.y - 4, rr.size.x + 28, 40)
+		draw_rect(tag0, Color("#2a1a2a", 0.94))
+		draw_rect(tag0, Color("#ff7a4a"), false, 2.5)
+		_t(tag0.get_center() + Vector2(0, -3), "MOSH COMBO", m.rocker, 13, Color("#ff9a6a"), true)
+		_t(tag0.get_center() + Vector2(0, 13), "+" + hsp.to_upper() + " FROM HAND", m.rocker, 12, GOLD, true)
+		return
 	if q.x >= 0:
 		var a := rr.get_center()
 		var b := _cell(0, q).get_center()
@@ -2103,17 +2186,30 @@ func _draw_fuse_hint(p: Vector2i, rr: Rect2) -> void:
 func _play_event(e: Dictionary) -> void:
 	var to: Dictionary = units.get(e.get("to", -1), {})
 	var fr: Dictionary = units.get(e.get("from", -1), {})
-	if e.has("hp") and not to.is_empty() and not (e.kind in ["hit", "ult_hit"] and not fr.is_empty()):
+	if e.has("hp") and not to.is_empty() and not (e.kind in ["hit", "ult_hit", "dive", "surf"] and not fr.is_empty()):
 		to.hp = e.hp
+	if e.kind == "dive" and not fr.is_empty():
+		_float(_upos(fr) + Vector2(0, -56), "STAGE DIVE!", Color("#ff7a4a"), true)
+		shake = maxf(shake, 0.35)
 	match e.kind:
-		"hit", "ult_hit":
-			if not fr.is_empty() and not to.is_empty():
+		"bind":
+			if not to.is_empty():
+				_emit(_upos(to), 12, "chunk", [Color("#4a6a4a"), Color("#9c7ac8")], 160, 60, 0.8)
+				_float(_upos(to) + Vector2(0, -40), "BOUND", Color("#c8a8ff"))
+		"patch":
+			if not to.is_empty():
+				_emit(_upos(to), 16, "spark", [GOLD, Color("#c9a86a")], 200, 60, 0.9)
+				_float(_upos(to) + Vector2(0, -64), str(e.name).to_upper(), Color("#ffd98a"), true)
+		"hit", "ult_hit", "dive", "surf":
+			if B.war() and e.kind == "hit" and not fr.is_empty() and not to.is_empty():
+				_war_hit(e, fr, to)
+			elif not fr.is_empty() and not to.is_empty():
 				# Nero 12:14: over-the-top attacks with animated props, and clear who does what
 				fr.lunge = 1.0
 				fr.dir = (_upos(to) - _upos(fr)).normalized()
 				fr.act = 1.0
 				aims.append({"a": _upos(fr), "b": _upos(to), "t": 0.0, "side": fr.side})
-				var big: bool = e.kind == "ult_hit"
+				var big: bool = e.kind in ["ult_hit", "dive"]
 				shots.append({"sp": fr.sp, "a": _upos(fr), "b": _upos(to), "t": 0.0, "dur": STYLE_DUR.get(STYLE.get(fr.sp, "throw"), 0.34) * (1.25 if big else 1.0),
 					"to": e.to, "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
 				_sfx("q_tap", 0.3)
@@ -2152,7 +2248,20 @@ func _play_event(e: Dictionary) -> void:
 				_stage_fx("lasers", TYPE_COL[D.SPECIES[fr.sp].type])
 				_stage_fx("pyro", GOLD)
 				_stage_call(str(e.name).to_upper() + "!", TYPE_COL[D.SPECIES[fr.sp].type].lerp(Color.WHITE, 0.3))
+		"breach", "overrun":
+			var o: int = int(e.get("side", 1))
+			if not fr.is_empty():
+				fr.lunge = 1.0
+				fr.dir = (_skull_pos(o) - _upos(fr)).normalized()
+				fr.act = 1.0
+				shots.append({"war": "breach", "skull": true, "sp": fr.sp, "a": _upos(fr), "b": _skull_pos(o), "t": 0.0, "dur": 0.7,
+					"to": -1, "hp": 0, "amt": int(e.amt), "o": o, "side": fr.side, "big": false, "kill": false})
+				_shout(fr, "breach", 0.45)
+			else:
+				skull_live[o] = maxi(0, int(skull_live[o]) - int(e.amt))
 		"die":
+			if B.war():
+				_curse(int(e.get("to", -1)))
 			for sh in shots:
 				if sh.to == e.to:
 					sh.kill = true
@@ -2166,6 +2275,13 @@ func _play_event(e: Dictionary) -> void:
 				_sfx("crack", 0.1)
 		"heal":
 			if not to.is_empty():
+				if B.war():
+					war_beams.append({"p": _upos(to), "t": 0.0})
+					_war_sprite("heal/dew_bloom", _upos(to), 0.9, 60.0, 170.0)
+					_war_sprite("heal/leaf_whirl", _upos(to), 0.9, 120.0, 150.0, 5.0)
+				if B.war() and not fr.is_empty() and fr != to:
+					fr.act = 1.0
+					_shout(fr, "supporter", 0.2)
 				_emit(_upos(to), 12, "spark", [MINT, Color("#e8ffe8")], 160, 80)
 				_float(_upos(to) + Vector2(0, -30), "+%d" % e.amt, MINT)
 		"poisoned":
@@ -2208,6 +2324,15 @@ func _impact(sh: Dictionary) -> void:
 		hype = 1.0
 		_emit(sh.b, 20, "spark", [BONE, GOLD], 380, 40, 1.0)
 		shake = maxf(shake, 0.4)
+	match str(sh.get("war", "")):
+		"snipe":
+			_emit(sh.b, 24, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 320, 280, 1.0)
+			_war_sprite("shoot/seed_burst", sh.b, 0.55, 40.0, 190.0)
+		"grapple":
+			# pinched off and thrown across the screen
+			_throw_parts(sh.b, str(to.sp), 2)
+			_emit(sh.b, 2, "chunk", _sap(to.sp), 860, 640, 2.2)
+			_emit(sh.a.lerp(sh.b, 0.5), 6, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 220, 0.9)
 	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
 	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
 	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
@@ -2229,6 +2354,9 @@ func _prop(name: String) -> Texture2D:
 
 func _draw_shots() -> void:
 	for sh in shots:
+		if sh.has("war"):
+			_draw_war_shot(sh)
+			continue
 		var u := clampf(sh.t / sh.dur, 0.0, 1.0)
 		var a: Vector2 = sh.a
 		var b: Vector2 = sh.b
@@ -2337,6 +2465,15 @@ func _draw_shots() -> void:
 
 func _end_round() -> void:
 	shown_score = R.score.duplicate()
+	if B.war() and R.last_round is Dictionary:
+		var gi := 0
+		for g in R.last_round.get("gone", []):
+			var wk := {"side": int(g.side), "pos": g.pos, "sp": str(g.sp), "t": -0.25 - gi * 0.5,
+				"dx": (-1.0 if int(g.pos.x) < 2 else 1.0), "uid": int(g.uid)}
+			walkers.append(wk)
+			shouts.append({"uid": -1, "wk": wk, "p": Vector2.ZERO, "text": SULKS[randi() % SULKS.size()], "t": wk.t - 0.55,
+				"life": 2.6, "side": wk.side, "small": true, "shown": 0})
+			gi += 1
 	phase = "round"
 	t_phase = 0.0
 	var w: int = int(R.last_round.get("winner", R.winner)) if R.last_round is Dictionary else int(R.winner)
@@ -2473,6 +2610,19 @@ func _round_why(w: int) -> String:
 	var hp: Array = R.last_round.get("hp", [0, 0])
 	if R.overgod >= 0:
 		return ""
+	if B.war():
+		# GARDEN WAR: the round goes to whoever hit the other Skulled One harder
+		var sk: Array = R.last_round.get("skull_hit", [0, 0])
+		var tail := ""
+		var ng: int = 0
+		for g in R.last_round.get("gone", []):
+			if int(g.side) == 0:
+				ng += 1
+		if ng > 0:
+			tail = " %d of yours walked off after a second defeat." % ng
+		if int(sk[0]) == 0 and int(sk[1]) == 0:
+			return "Nobody got through the fence." + tail
+		return "You hit their Skulled One for %d, they hit yours for %d. Open columns let fighters through.%s" % [int(sk[1]), int(sk[0]), tail]
 	if fighters[0] == 0:
 		return "No fighters planted: flowers help, but can't win a round."
 	if fighters[1] == 0:
@@ -2500,7 +2650,7 @@ var fc_t := 0.0
 const FC_R := Rect2(130, 472, 460, 74)
 
 func _draw_forecast() -> void:
-	var r := FC_R
+	var r := FC_R if not _wide() else Rect2(-wing / 2.0 - FC_R.size.x / 2.0, 330, FC_R.size.x, FC_R.size.y)
 	var a := clampf(fc_t * 4.0, 0.0, 1.0)
 	var w: int = int(fc.winner)
 	var col: Color = [MINT, Color("#ff6b6b"), LILAC][w]
@@ -2926,7 +3076,7 @@ func _draw_focus() -> void:
 		chips.append("MERGE ON ITS TWIN")
 	else:
 		var tg: String = str(cd.get("target", ""))
-		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL"}.get(tg, "ON YOUR PLANT")]
+		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL", "patch": "ON ANY SQUARE OF YOURS"}.get(tg, "ON YOUR PLANT")]
 		if cd.get("env", false):
 			chips.append("DEATH GOD")
 		if SHORT.has(id):
@@ -3070,6 +3220,8 @@ func _draw() -> void:
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 12.0 if not m.reduce_motion else Vector2.ZERO
 	boff = off + sh * k
 	draw_set_transform(boff, 0.0, Vector2(k, k))
+	if _wide():
+		_draw_wings_back()
 	var board := _tex("battle/board_portrait.png")
 	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
 	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
@@ -3098,7 +3250,10 @@ func _draw() -> void:
 	if cut.is_empty() and phase not in ["pick", "fight"] and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
-		_draw_bark(Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372)))
+		var ba := Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372))
+		if _wide() and phase != "over" and not focus_view:
+			ba = Vector2(VW + wing / 2.0 - 215.0, 150)   # over the rival's head in the right wing
+		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
 	if wardrobe:
@@ -3118,6 +3273,8 @@ func _draw_back() -> void:
 	_t(BACK_R.get_center() + Vector2(0, 11), "<", m.metal, 34, BONE, true)
 
 func _draw_pick() -> void:
+	if _wide():
+		_draw_wing_gardeners("", 0.0)
 	_draw_back()
 	_panel(GARD_R, LILAC, 0.9, 30)
 	_draw_you(GARD_R.grow(4))
@@ -3125,7 +3282,7 @@ func _draw_pick() -> void:
 	_draw_rival(Rect2(VW - 136, 8, 128, 128))
 	_t(Vector2(VW / 2, 120), "CHOOSE YOUR BAND", m.metal, 44, Color("#f1d6ff"), true)
 	_t(Vector2(VW / 2, 176), "Tonight: %s and a %s deck" % [_rname(), B.ARCHETYPES[_rarch()].name], m.rocker, 24, MINT, true)
-	_t(Vector2(VW / 2, 222), "Best of 5 rounds. Survivors grow. A God that lives wins outright.", m.body, 17, BONE, true)
+	_t(Vector2(VW / 2, 222), ("First to 4 rounds, or empty their Skulled One. Survivors stay and grow." if B.war() else "Best of 5 rounds. Survivors grow. A God that lives wins outright."), m.body, 17, BONE, true)
 	var ids: Array = B.ARCHETYPES.keys()
 	var face := {"doom": "fern", "pit": "thistle", "epic": "daisy", "grim": "nightshade"}
 	for i in ids.size():
@@ -3181,20 +3338,24 @@ func _draw_board() -> void:
 	var pe := _tex("battle/ui/pip_empty_64.png")
 	if _sd():
 		_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
-	for i in (0 if _sd() else B.ROUNDS):
-		var c := Vector2(VW - 230 + i * 44, 46)
+	var npip := B.rounds()
+	var psp := minf(44.0, 176.0 / maxf(1.0, npip - 1.0))   # the long game's 7 pips fit where 5 did
+	var pr := minf(19.0, psp * 0.46)
+	var px0 := VW - 54.0 - psp * (npip - 1)
+	for i in (0 if _sd() else npip):
+		var c := Vector2(px0 + i * psp, 46)
 		if pe != null:
-			draw_texture_rect(pe, Rect2(c - Vector2(19, 19), Vector2(38, 38)), false)
+			draw_texture_rect(pe, Rect2(c - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
 		else:
 			draw_circle(c, 15, Color(0.1, 0.06, 0.12))
 			draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
 	var pip := 0
 	for s in (0 if _sd() else 2):
 		for n in shown_score[s]:
-			var pc := Vector2(VW - 230 + pip * 44, 46)
+			var pc := Vector2(px0 + pip * psp, 46)
 			var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
 			if pt != null:
-				draw_texture_rect(pt, Rect2(pc - Vector2(19, 19), Vector2(38, 38)), false)
+				draw_texture_rect(pt, Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
 			else:
 				draw_circle(pc, 11, MINT if s == 0 else BLOOD)
 			pip += 1
@@ -3261,6 +3422,10 @@ func _draw_board() -> void:
 			if u.dead:
 				continue
 			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0
+			var gp := sin(clampf(float(u.get("grip", 0.0)), 0.0, 1.0) * PI)
+			if gp > 0.0:
+				# locked in a grapple: lean into the fence and strain
+				off2 += u.get("gdir", Vector2.ZERO) * 0.62 * gp + Vector2(sin(t_phase * 47.0 + u.pos.x), cos(t_phase * 39.0)) * 3.0 * gp
 			var act: float = u.get("act", 0.0)
 			if act > 0.0:
 				var rc := _cell(u.side, u.pos)
@@ -3324,6 +3489,9 @@ func _draw_board() -> void:
 					var lbl: String = B.STAGES[c.stage]
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
 	_draw_spot_beams()
+	_draw_patches()
+	if B.war() and phase != "fight":
+		_draw_war_marks()
 	# the gardeners watch from beside the fence (rival left, you right), with won/lost faces after a round
 	var mood := ""
 	if phase == "round" and not R.last_round.is_empty():
@@ -3331,8 +3499,12 @@ func _draw_board() -> void:
 	var hop := absf(sin(t_phase * 8.0)) * 10.0 * hype
 	# Nero 12:49: the gardeners sit on the diagonal: the rival up by its beds on the right, you down
 	# by yours on the left, both facing in
-	_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
-	_draw_you(Rect2(-8, 452 - hop, 172, 172))
+	if _wide():
+		_draw_wing_gardeners(mood, hop)
+	else:
+		_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
+		_draw_you(Rect2(-8, 452 - hop, 172, 172))
+	_draw_skulls()
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
 		if phase == "plant" and pmode == "strip":
@@ -3549,6 +3721,14 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 	card_xf_on = true
 	draw_set_transform_matrix(card_xf)
 	var lr := Rect2(-r.size / 2.0, r.size)
+	if i != sel and ((B.war() and _mosh_card(str(hand[i]))) or (not B.war() and R.combo_lit(0, str(hand[i])))):
+		# MOSH combo: Fuse and the plant it can take from your hand glow orange together
+		var mb := StyleBoxFlat.new()
+		mb.bg_color = Color(0, 0, 0, 0)
+		mb.shadow_color = Color("#ff7a3a", 0.55 + 0.3 * sin(t_phase * 6.0))
+		mb.shadow_size = 20
+		mb.set_corner_radius_all(20)
+		draw_style_box(mb, lr.grow(-2))
 	if i == hint_i and i != sel and drag.is_empty():
 		# suggested card: a soft light-gold halo that breathes
 		var hb := StyleBoxFlat.new()
@@ -3628,7 +3808,7 @@ func _draw_tap_focus(id: String) -> void:
 			lines.push_front(["HEADLINER", str(cd.text)])
 	else:
 		var tg: String = str(cd.get("target", ""))
-		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT"}.get(tg, "SPELL · ON YOUR PLANT")
+		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT", "patch": "PATCH · ON ANY SQUARE OF YOURS"}.get(tg, "SPELL · ON YOUR PLANT")
 		lines.append(["EFFECT", str(cd.text)])
 		if _payoff_locked(id):
 			lines.push_front(["LOCKED", "NEEDS " + _payoff_needs(id) + " played first."])
@@ -3636,6 +3816,9 @@ func _draw_tap_focus(id: String) -> void:
 			lines.append(["", "Not enough water this round."])
 		elif R.fallback(0, id):
 			lines.append(["NO TARGET", "Bury it in an empty square: the next seedling there starts a stage up."])
+	for cb in B.combos_of(id):
+		# duel combos (Nero 19:20): say what the pair does, and light it when the partner is here
+		lines.push_front(["COMBO · " + str(cb.name) + (" · READY" if R.combo_lit(0, id) else ""), str(cb.text)])
 	_draw_inspect(nm, sub, stats, lines)
 
 func _insp_plant_lines(sp: String, lines: Array) -> void:
@@ -3867,6 +4050,9 @@ func _merge_label(c: Dictionary) -> String:
 	var st := int(c.get("stage", 0))
 	if st < 2 or st >= 5:
 		return B.STAGES[st].to_upper() + "!"
+	var gg: String = R.god_gate(0, c) if st == 4 else ""
+	if gg != "" and int(c.get("pts", 0)) >= B.giant_need(c):
+		return "GOD NEEDS " + gg
 	return "%s %d/%d" % [B.STAGES[st + 1].to_upper(), int(c.get("pts", 0)), B.giant_need(c)]
 
 ## Nero 12:41 "spotlight should be actual light": a stage beam slanting down from above onto the
@@ -3955,9 +4141,21 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
 	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED"}
 
+## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
+const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",
+	"pt_spike_pit": "fuse", "pt_crowd_surf": "mosh", "pt_encore": "anthem", "pt_choir_loft": "seed_burst", "pt_sprout_bed": "seed_burst",
+	"pt_creeping_rot": "weeds", "pt_lone_shadow": "frost", "pt_venom_well": "black_hail",
+	"graft": "overgrow", "iron_bark": "baptise", "stage_dive": "mosh", "death_wall": "fuse",
+	"choir_harmony": "anthem", "chorus_line": "seed_burst", "blight_spores": "weeds", "rot_patch": "weeds", "ld_doom": "overgrow", "ld_pit": "mosh", "ld_epic": "anthem", "ld_grim": "black_hail"}
+func _spell_art(id: String) -> Texture2D:
+	var t := _tex("battle/cards/%s.jpg" % id)
+	if t == null and ART_STAND_IN.has(id):
+		t = _tex("battle/cards/%s.jpg" % ART_STAND_IN[id])
+	return t
+
 func _frame_kind(id: String) -> String:
 	var cd := B.card(id)
-	if cd.get("headliner", false):
+	if cd.get("headliner", false) or cd.has("leader"):
 		return "god"
 	if cd.has("species"):
 		return "plant"
@@ -3988,7 +4186,7 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if cd.has("species"):
 		art = _art(cd.species, 0)
 	else:
-		art = _tex("battle/cards/%s.jpg" % id)
+		art = _spell_art(id)
 	var dim := Color(1, 1, 1) if ok else Color(0.45, 0.45, 0.5)
 	if on:
 		draw_rect(r.grow(6), Color(GOLD, 0.35))
@@ -4077,7 +4275,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		if art == null:
 			art = _art(cd.species, 0)
 	else:
-		art = _tex("battle/cards/%s.jpg" % id)
+		art = _spell_art(id)
 	var ar := r.grow(-5.0 * u)
 	# Nero 11:42 "frames look bland": the art desk's painted iron frame (452x668 = 2x the card); the
 	# art shows through its window, the spine and the name plaque are solid iron
@@ -4406,7 +4604,7 @@ func _draw_card_burning(r: Rect2, id: String, clip: float) -> void:
 	sb.corner_radius_bottom_left = 0
 	sb.corner_radius_bottom_right = 0
 	draw_style_box(sb, rc)
-	var art: Texture2D = _tex("merch/cards/%s.jpg" % cd.species) if cd.has("species") else _tex("battle/cards/%s.jpg" % id)
+	var art: Texture2D = _tex("merch/cards/%s.jpg" % cd.species) if cd.has("species") else _spell_art(id)
 	var ar := r.grow(-5.0 * u)
 	if art != null:
 		var ts := art.get_size()
@@ -4457,6 +4655,7 @@ func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 func _draw_fx() -> void:
 	_draw_casts()
 	_draw_acts()
+	_draw_war_back()
 	for f in fx:
 		var a: float = 1.0 - f.t / f.life
 		if f.tex != null:
@@ -4467,6 +4666,10 @@ func _draw_fx() -> void:
 			draw_set_transform(boff, 0.0, Vector2(k, k))
 		elif f.kind == "spark":
 			draw_circle(f.p, 4.0 * f.sz * a + 1, Color(f.col, a))
+		elif f.kind == "conf":
+			draw_set_transform(boff + f.p * k, f.rot, Vector2(k, k))
+			draw_rect(Rect2(-6, -3.5 * absf(cos(f.rot * 2.0)) - 1, 12, 7 * absf(cos(f.rot * 2.0)) + 2), Color(f.col, minf(1.0, a * 2.0)))
+			draw_set_transform(boff, 0.0, Vector2(k, k))
 		else:
 			draw_circle(f.p, 5.0 * f.sz, Color(f.col, a))
 	for b in bits:
@@ -4494,6 +4697,7 @@ func _draw_fx() -> void:
 		var tip: Vector2 = ap.lerp(bp, minf(1.0, u2 * 2.5))
 		draw_line(ap, tip, Color(col, 0.55 * (1.0 - u2)), 4.0)
 		draw_arc(bp, 26.0 + 10.0 * (1.0 - u2), 0, TAU, 24, Color(col, 0.8 * (1.0 - u2)), 3.0)
+	_draw_shouts()
 
 ## The card flies to its square (0.24 s), then each kind of card has its own look for 0.9 s.
 ## Nero 13:11: "I sometimes fail to see which plot is affected": the target square gets a bright
@@ -4946,3 +5150,472 @@ func _draw_over() -> void:
 	if match_text != "":
 		_panel(LOG_R, GOLD if log_copied > 0.0 else LILAC, 0.9, 14)
 		_t(LOG_R.get_center() + Vector2(0, 9), "COPIED: PASTE IT IN THE CHAT" if log_copied > 0.0 else "COPY MATCH LOG", m.rocker, 22 if log_copied <= 0.0 else 18, BONE, true)
+
+# ------------------------------------------------------------------ GARDEN WAR fight feel (Nero 14 Dec 18:33-18:37)
+
+## Where each Skulled One sits: you bottom-left, the rival top-right (the busts beside the fence).
+func _skull_pos(s: int) -> Vector2:
+	return Vector2(78, 538) if s == 0 else Vector2(VW - 90, 450)
+
+## A swing in the war: wrestlers lock up at the fence, shooters aim and snipe.
+func _war_hit(e: Dictionary, fr: Dictionary, to: Dictionary) -> void:
+	var a := _upos(fr)
+	var b := _upos(to)
+	fr.act = 1.0
+	var base := {"sp": fr.sp, "a": a, "b": b, "t": 0.0, "to": e.to, "hp": e.hp, "amt": e.amt, "big": false, "side": fr.side, "kill": false}
+	if B.role(str(fr.sp)) == "shooter":
+		base["war"] = "snipe"
+		base["dur"] = 0.8
+		_shout(fr, "shooter", 0.1)
+	else:
+		base["war"] = "grapple"
+		base["dur"] = 0.62
+		fr.grip = 1.0
+		fr.gdir = (b - a) * 0.5
+		to.grip = 1.0
+		to.gdir = (a - b) * 0.5
+		_shout(fr, "wrestler", 0.12)
+	shots.append(base)
+	_sfx("q_tap", 0.3)
+
+func _draw_war_shot(sh: Dictionary) -> void:
+	var u := clampf(sh.t / sh.dur, 0.0, 1.0)
+	var a: Vector2 = sh.a
+	var b: Vector2 = sh.b
+	var col: Color = TYPE_COL[D.SPECIES[sh.sp].type]
+	var rc: Color = Color("#ff5050") if int(sh.side) == 1 else GOLD
+	match str(sh.war):
+		"snipe":
+			var aim := 0.62
+			if u < aim:
+				# the scope closes on a real target
+				var k2 := u / aim
+				var rr := lerpf(74.0, 24.0, k2 * k2)
+				draw_line(a, b, Color(rc, 0.18 + 0.3 * k2), 2.0)
+				draw_arc(b, rr, 0, TAU, 36, Color(rc, 0.95), 3.0)
+				draw_arc(b, rr * 0.55, 0, TAU, 24, Color(rc, 0.5), 2.0)
+				for i in 4:
+					var d := Vector2.from_angle(i * PI / 2.0 + k2 * 0.8)
+					draw_line(b + d * (rr - 10.0), b + d * (rr + 14.0), rc, 3.0)
+				draw_circle(b, 3.5, rc)
+			else:
+				var k3 := (u - aim) / (1.0 - aim)
+				var p := a.lerp(b, k3)
+				var dv := (b - a).normalized()
+				var bt := _tex("battle/fight/shoot/seed_bullet.png")
+				if bt != null:
+					draw_set_transform(boff + p * k, dv.angle(), Vector2(k, k))
+					draw_texture_rect(bt, Rect2(-46, -22, 68, 32), false)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+					return
+				draw_line(p, p - dv * 54.0, Color(1, 0.95, 0.75, 0.55), 5.0)
+				draw_circle(p, 9.0, Color("#6a4a2a"))
+				draw_circle(p, 6.0, col.lerp(Color("#c89a5a"), 0.5))
+				draw_circle(p + Vector2(-3, -3), 2.5, Color(1, 1, 1, 0.8))
+				draw_arc(b, 24.0, 0, TAU, 24, Color(rc, 0.7 * (1.0 - k3)), 2.0)
+		"grapple":
+			var mid := a.lerp(b, 0.5)
+			var s2 := sin(u * PI)
+			draw_circle(mid, 26.0 + 16.0 * s2, Color(col, 0.16 * s2))
+			for i in 7:
+				var d := Vector2.from_angle(i * TAU / 7.0 + u * 7.0)
+				draw_line(mid + d * (16.0 + 22.0 * s2), mid + d * (28.0 + 34.0 * s2), Color(BONE, 0.75 * s2), 3.0)
+			if u > 0.45 and u < 0.75:
+				_t(mid + Vector2(0, -44), "PINCH!" if int(sh.amt) % 2 == 0 else "CLINCH!", m.rocker, 18, Color(BONE, s2), true)
+			if randf() < 0.3:
+				_emit(mid + Vector2(randf_range(-20, 20), 10), 1, "dirt", [Color("#5a3a2a")], 200, 180, 0.7)
+		"breach":
+			# over the fence, straight at the rival Skulled One
+			var h := -240.0
+			var p := a.lerp(b, u) + Vector2(0, h * 4.0 * u * (1.0 - u))
+			for i in 6:
+				var uu := maxf(0.0, u - i * 0.04)
+				draw_circle(a.lerp(b, uu) + Vector2(0, h * 4.0 * uu * (1.0 - uu)), (12 - i) * 1.1, Color(col, 0.3 - i * 0.045))
+			var tex := _prop(PROP.get(sh.sp, ""))
+			if tex != null:
+				draw_set_transform(boff + p * k, u * 12.0, Vector2(k, k))
+				draw_texture_rect(tex, Rect2(-36, -36, 72, 72), false)
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			else:
+				draw_circle(p, 16.0, col)
+				draw_circle(p, 9.0, BONE)
+
+func _skull_land(sh: Dictionary) -> void:
+	var o: int = int(sh.o)
+	skull_live[o] = maxi(0, int(skull_live[o]) - int(sh.amt))
+	skull_shake[o] = 1.0
+	var p := _skull_pos(o)
+	_emit(p, 30, "spark", [BLOOD, GOLD, BONE], 340, 80, 1.2)
+	_float(p + Vector2(0, -80), "-%d" % int(sh.amt), Color("#ff6a6a"), true)
+	shake = maxf(shake, 0.3)
+	_sfx("crack", 0.1)
+
+## Skulled One health under each bust.
+func _draw_skulls() -> void:
+	if not B.war() or phase in ["pick", "over"]:
+		return
+	for i in 2:
+		var c := _skull_pos(i)
+		var w := 156.0
+		var r := Rect2(clampf(c.x - w / 2.0, 6.0, VW - 6.0 - w), c.y + (90.0 if i == 0 else 92.0), w, 26)
+		r.position += Vector2(sin(t_phase * 60.0) * 5.0 * skull_shake[i], 0)
+		var col: Color = MINT if i == 0 else Color("#ff6b6b")
+		_panel(r.grow(3), col, 0.95, 8)
+		_bar(Rect2(r.position + Vector2(30, 6), Vector2(r.size.x - 38, 14)), float(skull_live[i]) / maxf(1.0, float(B.SKULL_HP)), col)
+		draw_circle(r.position + Vector2(15, 13), 9.0, BONE)
+		draw_circle(r.position + Vector2(12, 12), 2.2, Color("#1a0d14"))
+		draw_circle(r.position + Vector2(18, 12), 2.2, Color("#1a0d14"))
+		draw_rect(Rect2(r.position + Vector2(11, 17), Vector2(8, 4)), Color("#1a0d14"))
+		_t(r.position + Vector2(r.size.x / 2.0 + 15, 20), "%d / %d" % [int(skull_live[i]), B.SKULL_HP], m.metal, 17, Color("#fff4e0"), true)
+
+func _shout(u: Dictionary, kind: String, chance: float) -> void:
+	if shout_cd > 0.0 or randf() > chance or shouts.size() >= 3 or m.reduce_motion:
+		return
+	var pool: Array = CRIES.get(kind, [])
+	if pool.is_empty():
+		return
+	shout_cd = 1.4
+	_say(u, str(pool[randi() % pool.size()]), 0.0)
+
+func _say(u: Dictionary, text: String, delay: float) -> void:
+	var uid := -1
+	for k2 in units.keys():
+		if units[k2] == u:
+			uid = int(k2)
+	shouts.append({"uid": uid, "p": _upos(u), "text": text, "t": -delay, "life": 2.0, "side": int(u.side),
+		"small": int(u.stage) <= 0, "shown": 0})
+
+## The fallen curse; sometimes a bedmate answers.
+func _curse(uid: int) -> void:
+	var u: Dictionary = units.get(uid, {})
+	if u.is_empty() or B.is_flower(str(u.sp)):
+		return
+	var n_side := 0
+	for s2 in shouts:
+		if int(s2.side) == int(u.side):
+			n_side += 1
+	if n_side >= 2 or randf() > 0.7:
+		return
+	_say(u, str(CURSES[randi() % CURSES.size()]), 0.35)
+	if randf() < 0.45:
+		var mates: Array = []
+		for v in units.values():
+			if v != u and not v.dead and int(v.side) == int(u.side) and not B.is_flower(str(v.sp)):
+				mates.append(v)
+		if not mates.is_empty():
+			_say(mates[randi() % mates.size()], str(REPLIES[randi() % REPLIES.size()]), 1.5)
+
+func _tick_war(dt: float) -> void:
+	shout_cd = maxf(0.0, shout_cd - dt)
+	for i in 2:
+		skull_shake[i] = maxf(0.0, skull_shake[i] - dt * 2.5)
+	if B.war() and phase != "fight" and R != null:
+		skull_live = [int(R.skull[0]), int(R.skull[1])]
+	for ws in war_sprites:
+		ws.t += dt
+		ws.rot += float(ws.vr) * dt
+	war_sprites = war_sprites.filter(func(ws): return ws.t < ws.life)
+	for wk in walkers:
+		if wk.t >= 0.45 and fmod(wk.t, 0.9) < dt:
+			_war_sprite("walkoff/huff_puff", _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * maxf(0.0, wk.t - 0.45) * 140.0 - wk.dx * 40.0, -10), 0.6, 50.0, 90.0, 0.0, wk.dx < 0.0)
+	for bm in war_beams:
+		bm.t += dt
+	war_beams = war_beams.filter(func(bm): return bm.t < 1.0)
+	for wk in walkers:
+		wk.t += dt
+	walkers = walkers.filter(func(wk): return wk.t < 3.6)
+	for s2 in shouts:
+		s2.t += dt
+		if s2.t < 0.0:
+			continue
+		var txt: String = s2.text
+		var n := mini(int(s2.t * 30.0), txt.length())
+		while int(s2.shown) < n:
+			s2.shown += 1
+			var ch := txt[int(s2.shown) - 1]
+			if ch in " .,!?'" or int(s2.shown) % 2 == 0:
+				continue
+			_pblip(bool(s2.small), ch, int(s2.uid) if s2.get("wk") == null else int(s2.wk.uid))
+	shouts = shouts.filter(func(s2): return s2.t < float(s2.life) + float(s2.text.length()) / 30.0)
+
+## Keyboard voices (Nero 18:37): buds squeak small, grown plants growl rough. tools/plant_voices.py.
+func _pblip(small: bool, ch: String, seed: int) -> void:
+	if pvoice.is_empty():
+		for i in 3:
+			var p := AudioStreamPlayer.new()
+			p.bus = &"Voice" if AudioServer.get_bus_index(&"Voice") >= 0 else &"Master"
+			add_child(p)
+			pvoice.append(p)
+	var code := ch.unicode_at(0)
+	var file := "bud" if small else ("rough" if absi(seed) % 2 == 0 else "rough2")
+	var path := "res://assets/battle/voices/kv_%s_%d.wav" % [file, code % 3]
+	if not ResourceLoader.exists(path):
+		return
+	var steps := [0, 3, 5, 7, 3, 0, -2]
+	var semis := float(steps[code % steps.size()]) + float(absi(seed) % 5) - 2.0
+	for p in pvoice:
+		if not p.playing:
+			p.stream = load(path)
+			p.volume_db = -9.0 if small else -7.0
+			p.pitch_scale = pow(2.0, semis / 12.0) * randf_range(0.985, 1.015)
+			p.play()
+			return
+
+## Light from the sky on healed plants, and the buds walking off (drawn under the numbers).
+func _draw_war_back() -> void:
+	for ws in war_sprites:
+		var u: float = ws.t / ws.life
+		var sz: float = lerpf(ws.s0, ws.s1, 1.0 - pow(1.0 - u, 3.0))
+		var a := clampf((1.0 - u) * 2.5, 0.0, 1.0)
+		draw_set_transform(boff + ws.p * k, ws.rot, Vector2(k * (-1.0 if ws.flip else 1.0), k))
+		draw_texture_rect(ws.tex, Rect2(-sz / 2.0, -sz / 2.0, sz, sz), false, Color(1, 1, 1, a))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	for bm in war_beams:
+		var a: float = clampf(1.0 - bm.t / 1.0, 0.0, 1.0) * clampf(bm.t / 0.12, 0.0, 1.0)
+		var p: Vector2 = bm.p
+		var top := Vector2(p.x, -20)
+		var sbt := _tex("battle/fight/heal/sunbeam.png")
+		if sbt != null:
+			draw_texture_rect(sbt, Rect2(p.x - 70, -20, 140, p.y + 60), false, Color(1, 1, 1, a))
+			continue
+		draw_colored_polygon(PackedVector2Array([top + Vector2(-22, 0), top + Vector2(22, 0), p + Vector2(58, 26), p + Vector2(-58, 26)]), Color(1.0, 0.95, 0.7, 0.22 * a))
+		draw_colored_polygon(PackedVector2Array([top + Vector2(-8, 0), top + Vector2(8, 0), p + Vector2(24, 20), p + Vector2(-24, 20)]), Color(1.0, 1.0, 0.92, 0.35 * a))
+		draw_set_transform(boff + (p + Vector2(0, 30)) * k, 0.0, Vector2(k, k * 0.35))
+		draw_arc(Vector2.ZERO, 56.0 + 20.0 * bm.t, 0, TAU, 32, Color(1, 0.92, 0.6, 0.8 * a), 5.0)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+		for i in 7:
+			var f := fmod(bm.t * 1.6 + i * 0.143, 1.0)
+			var q := top.lerp(p, f) + Vector2(sin(i * 2.3 + bm.t * 5.0) * 26.0 * f, 0)
+			draw_circle(q, 3.0 + 2.0 * f, Color(1, 1, 0.85, 0.8 * a))
+	for wk in walkers:
+		if wk.t < 0.0:
+			continue
+		var pop := clampf(wk.t / 0.45, 0.0, 1.0)
+		var walk := maxf(0.0, wk.t - 0.45)
+		var off := Vector2(wk.dx * walk * 140.0, -absf(sin(walk * 9.0)) * 9.0)
+		var c := _cell(int(wk.side), wk.pos).get_center() + off
+		if wk.t < 0.5:
+			if wk.t < 0.05:
+				_emit(c, 14, "spark", [Color("#e8ffe8"), MINT], 160, 60, 0.8)
+		var wf := _tex("battle/fight/walk/%s_walk_%s.png" % [wk.sp, "a" if int(walk * 6.0) % 2 == 0 else "b"])
+		if wf != null and walk > 0.0:
+			var ws2 := 110.0
+			draw_set_transform(boff + (c + Vector2(0, 14)) * k, 0.0, Vector2(k * (1.0 if wk.dx > 0.0 else -1.0), k))
+			draw_texture_rect(wf, Rect2(-ws2 / 2.0, -ws2 + 30, ws2, ws2), false)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		else:
+			_draw_plant(int(wk.side), wk.pos, str(wk.sp), "", 0, off + Vector2(0, 10), 0.0, pop, 0.8)
+		# a little rain cloud over the sulking bud
+		var cc := c + Vector2(0, -78)
+		var cl := _tex("battle/fight/walkoff/sulky_cloud.png")
+		if cl != null:
+			draw_texture_rect(cl, Rect2(cc - Vector2(40, 40), Vector2(80, 80)), false, Color(1, 1, 1, pop))
+			continue
+		for j in 3:
+			draw_circle(cc + Vector2(-16 + j * 16, -4 * (j % 2)), 13.0, Color("#4a4250", 0.9 * pop))
+		for j in 3:
+			var ry := fmod(wk.t * 2.5 + j * 0.33, 1.0)
+			draw_line(cc + Vector2(-12 + j * 12, 10 + ry * 26), cc + Vector2(-14 + j * 12, 18 + ry * 26), Color("#8fb0d0", 0.8 * pop), 2.0)
+
+func _draw_shouts() -> void:
+	for s2 in shouts:
+		if s2.t < 0.0 or int(s2.shown) <= 0:
+			continue
+		var p: Vector2 = s2.p
+		if s2.get("wk") != null:
+			var wk: Dictionary = s2.wk
+			var walk := maxf(0.0, float(wk.t) - 0.45)
+			p = _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * walk * 140.0, -60)
+		elif units.has(int(s2.uid)) and not units[int(s2.uid)].dead:
+			p = _upos(units[int(s2.uid)])
+		var end_t: float = float(s2.life) + float(s2.text.length()) / 30.0
+		var a := clampf((end_t - float(s2.t)) / 0.3, 0.0, 1.0)
+		var txt: String = str(s2.text).substr(0, int(s2.shown))
+		var fs := 17 if s2.small else 19
+		var font: Font = m.rocker
+		var w := font.get_string_size(str(s2.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 22.0
+		var r := Rect2(clampf(p.x - w / 2.0, 8.0, VW - 8.0 - w), p.y - 120.0, w, 36)
+		var bg := Color("#f6eedc", 0.96 * a) if s2.small else Color("#efe2c8", 0.97 * a)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.set_corner_radius_all(12)
+		sb.border_color = Color("#2a1a2a", a)
+		sb.set_border_width_all(3)
+		draw_style_box(sb, r)
+		var tx := clampf(p.x, r.position.x + 14.0, r.end.x - 14.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 8, r.end.y - 2), Vector2(tx + 8, r.end.y - 2), Vector2(tx, r.end.y + 14)]), bg)
+		_t(Vector2(r.position.x + 11, r.position.y + 25), txt, font, fs, Color("#2a1a2a", a))
+
+## GARDEN WAR marks between fights: each plant's role, its scar, and the combos that light it
+## (THE LINE column, twins, choir, lone blight). Nero 18:27: "Combos should be rewarded" and visible.
+func _draw_war_marks() -> void:
+	var pulse := 0.6 + 0.4 * sin(t_phase * 4.0)
+	for s in 2:
+		for x in B.COLS:
+			if R.trio(s, x):
+				var top := _cell(s, Vector2i(x, 0))
+				var bot := _cell(s, Vector2i(x, B.ROWS - 1))
+				var col := top.merge(bot).grow(4)
+				draw_rect(col, Color(GOLD, 0.10 * pulse))
+				draw_rect(col, Color(GOLD, 0.85 * pulse), false, 4.0)
+				var lr := Rect2(col.get_center().x - 46, (col.position.y - 22) if s == 0 else (col.end.y - 2), 92, 22)
+				_panel(lr, GOLD, 0.95, 8)
+				_t(lr.get_center() + Vector2(0, 6), "THE LINE", m.rocker, 14, Color("#2a1a12"), true)
+		for p in R.plants(s):
+			var c: Dictionary = R.at(s, p)
+			var r := _cell(s, p)
+			var ro := B.role(str(c.sp))
+			_role_glyph(ro, r.position + Vector2(16, 16), 11.0, MINT if s == 0 else Color("#ff8a8a"))
+			if int(c.get("downs", 0)) > 0:
+				for j in int(c.downs):
+					var q := Vector2(r.end.x - 18 - j * 10, r.position.y + 10)
+					draw_line(q, q + Vector2(8, 16), Color("#ff4a4a"), 3.0)
+			if B.is_flower(str(c.sp)):
+				continue
+			var cb: Dictionary = R.combo_bonus(s, p)
+			var tag := ""
+			var tc := GOLD
+			if cb.pair:
+				tag = "TWINS x%.1f" % B.PAIR_K
+				tc = Color("#c8b27a")
+			elif int(cb.choir) > 0:
+				tag = "CHOIR +%d" % int(cb.choir)
+				tc = Color("#9fd0ff")
+			elif cb.blight:
+				tag = "LONE +%d/+%d" % [B.BLIGHT_ATK, B.BLIGHT_HP]
+				tc = Color("#c58aff")
+				draw_circle(r.get_center(), r.size.x * 0.46, Color(tc, 0.10 * pulse))
+			if tag != "":
+				var tw: float = m.rocker.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12
+				var tr := Rect2(r.get_center().x - tw / 2, r.position.y - 4, tw, 18)
+				_panel(tr, tc, 0.9, 6)
+				_t(tr.get_center() + Vector2(0, 5), tag, m.rocker, 12, Color("#1a0d14"), true)
+
+## Code-drawn role marks: wrestler = fist, shooter = crosshair, supporter = sun.
+func _role_glyph(ro: String, c: Vector2, rr: float, col: Color) -> void:
+	draw_circle(c, rr + 3, Color(0.06, 0.03, 0.08, 0.85))
+	match ro:
+		"wrestler":
+			draw_rect(Rect2(c - Vector2(rr * 0.6, rr * 0.35), Vector2(rr * 1.2, rr * 0.9)), col)
+			for i in 3:
+				draw_circle(c + Vector2(-rr * 0.4 + i * rr * 0.4, -rr * 0.4), rr * 0.24, col)
+		"shooter":
+			draw_arc(c, rr * 0.7, 0, TAU, 20, col, 2.0)
+			draw_line(c - Vector2(rr, 0), c + Vector2(rr, 0), col, 2.0)
+			draw_line(c - Vector2(0, rr), c + Vector2(0, rr), col, 2.0)
+		_:
+			draw_circle(c, rr * 0.42, col)
+			for i in 8:
+				var d := Vector2.from_angle(i * TAU / 8.0)
+				draw_line(c + d * rr * 0.6, c + d * rr, col, 2.0)
+
+func _mosh_card(id: String) -> bool:
+	if not R.mosh_ready(0):
+		return false
+	if id == "fuse":
+		return true
+	if not id.begins_with("sow_"):
+		return false
+	for p in R.plants(0):
+		if R.fuse_from_hand(0, p) == id.substr(4):
+			return true
+	return false
+
+func _war_sprite(name: String, p: Vector2, life: float, s0: float, s1: float, vr := 0.0, flip := false) -> void:
+	if m.reduce_motion and s1 > 120.0:
+		return
+	var t := _tex("battle/fight/%s.png" % name)
+	if t != null:
+		war_sprites.append({"tex": t, "p": p, "t": 0.0, "life": life, "s0": s0, "s1": s1, "rot": randf() * TAU if vr != 0.0 else 0.0, "vr": vr, "flip": flip})
+
+## Painted plant parts (art desk 3) pinched off in a grapple, thrown across the screen.
+func _throw_parts(p: Vector2, sp: String, n: int) -> void:
+	var opts: Array = WR_PART.get(sp, ["leaf", "bark"])
+	for i in n:
+		var t := _tex("battle/fight/wrestle/wr_%s.png" % opts[i % opts.size()])
+		if t == null:
+			continue
+		var v := Vector2(randf_range(-1.0, 1.0) * 760.0, -randf_range(520.0, 820.0))
+		fx.append({"p": p, "v": v, "t": 0.0, "life": randf_range(1.1, 1.5), "col": Color.WHITE, "sz": randf_range(2.0, 2.6),
+			"kind": "part", "rot": randf() * TAU, "vr": randf_range(-11, 11), "tex": t, "g": 1300.0})
+
+## ---- PC wide layout helpers (wing art and the big gardeners) ----
+## The garden behind the board, stretched across the whole window and dimmed, so the sides read as the
+## same place; a soft shadow sets the board apart.
+func _draw_wings_back() -> void:
+	var t := _tex("battle/field/field_back.jpg")
+	if t == null:
+		t = _tex("battle/board_portrait.png")
+	var full := Rect2(-wing, 0, VW + wing * 2.0, VH)
+	if t != null:
+		var ts := t.get_size()
+		var sh := ts.x * full.size.y / full.size.x
+		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), Color(0.42, 0.38, 0.46))
+	else:
+		draw_rect(full, Color("#140c18"))
+	var dark := Color(0.02, 0.0, 0.04, 0.0)
+	var edge := Color(0.02, 0.0, 0.04, 0.55)
+	for sd in [-1.0, 1.0]:
+		var x0: float = 0.0 if sd < 0.0 else VW
+		var x1: float = x0 + 70.0 * sd
+		draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, VH), Vector2(x0, VH)]), PackedColorArray([edge, dark, dark, edge]))
+	draw_rect(Rect2(-wing, 0, wing, VH), Color(0.02, 0.0, 0.04, 0.12))
+	draw_rect(Rect2(VW, 0, wing, VH), Color(0.02, 0.0, 0.04, 0.12))
+
+## You stand in the left wing, the rival in the right one, both facing the board, with a name plate.
+func _draw_wing_gardeners(mood: String, hop: float) -> void:
+	var s := minf(wing * 0.86, 560.0)
+	var rr := Rect2(VW + wing / 2.0 - s / 2.0, 330.0 - hop, s, s)
+	var yr := Rect2(-wing / 2.0 - s / 2.0, 470.0 - hop, s, s)
+	_draw_rival(rr, mood, Color.WHITE, true)
+	_draw_you(yr)
+	_wing_plate(Vector2(rr.get_center().x, rr.position.y + s * 0.8), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+	_wing_plate(Vector2(yr.get_center().x, yr.position.y + s * 0.8), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
+
+func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
+	var r := Rect2(top.x - 170.0, top.y, 340.0, 78.0)
+	var pq := _tex("battle/ui/plaque_glass_9slice.png")
+	if pq != null:
+		_nine(pq, r, [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
+	else:
+		_panel(r, col, 0.9, 14)
+	_t(Vector2(r.get_center().x, r.position.y + 38), nm, m.metal, _fit(nm, m.metal, 32, r.size.x - 30), col, true)
+	_t(Vector2(r.get_center().x, r.position.y + 64), sub, m.rocker, 17, BONE, true)
+
+## Duel combos (Nero 19:20): when a pair goes off, it is loud.
+var combos_shown := 0
+func _tick_combos() -> void:
+	if R == null:
+		return
+	if R.combo_log.size() < combos_shown:
+		combos_shown = 0
+	while combos_shown < R.combo_log.size():
+		var cbe: Dictionary = R.combo_log[combos_shown]
+		combos_shown += 1
+		var mine: bool = int(cbe.s) == 0
+		var col: Color = Color("#ff9a4a") if mine else Color("#ff5a6a")
+		_float(Vector2(VW / 2.0, 640), "COMBO! " + str(cbe.name), col, true)
+		var p: Vector2i = cbe.p
+		if p.x >= 0:
+			_emit(_cell(int(cbe.s), p).get_center(), 46, "spark", [col, GOLD, BONE], 460, 120, 1.3)
+		flash = maxf(flash, 0.3)
+		shake = maxf(shake, 0.35)
+		hype = 1.0
+		_sfx("legend_moment", 0.0)
+		_buzz(60)
+
+
+## PATCHES switch (Nero 19:26): a small forged plaque in the top-left corner of each patched square.
+func _draw_patches() -> void:
+	if not B.PATCHES or B.SHOWDOWN:
+		return
+	for s in 2:
+		var pt: Dictionary = R.side[s].get("patches", {})
+		for q in pt.keys():
+			var r := _cell(s, q)
+			var nm: String = str(B.PATCH_CARDS.get(pt[q], {}).get("short", "PATCH"))
+			var w := 14.0 + nm.length() * 9.0
+			var box := Rect2(r.position + Vector2(4, 4), Vector2(w, 22))
+			draw_rect(box, Color(0.1, 0.06, 0.04, 0.85))
+			draw_rect(box, GOLD if s == 0 else Color("#c87a7a"), false, 2.0)
+			_t(box.position + Vector2(w / 2.0, 17), nm, m.rocker, 13, GOLD if s == 0 else Color("#ffb0a0"), true)

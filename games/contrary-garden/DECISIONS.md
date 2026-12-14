@@ -441,3 +441,12 @@ Nero: "The game works! Thistle (double drinker) is broken with wells. Wells are 
 - Whole (uncropped) Gala Diva and Pitcher full arts re-copied (art desk capture bug).
 
 - 9 Dec 17:37: art desk merge ladders (Titan, Colossus, Plant God + painterly God CG) for the other 8 species copied in, provisional until Nero reviews (CG-028). Every species now has its own ladder.
+
+## PC wide layout (14 Dec 2026, thread "Give the PC version a proper layout")
+- Nero 19:21: "give the PC version a proper layout". Cause: since 8 Dec the battle and story were drawn only on the 720x1280 phone canvas, and 355f955 made the PC exe open in a portrait window.
+- PC builds open landscape again (16:9 window, 85% of the screen); phones and `-- --portrait` keep the phone layout.
+- Battle (Nero 19:28, option 2 of 3): the board keeps its phone size in the middle; you and the rival stand big in the side wings with name plates; the rival's line and the forecast move to the wings; the garden backdrop fills the sides. Only when each side has 470+ canvas units, so phones are unchanged.
+- Story: the phone stage in the middle, the scene's background (or the night sky over the map) dimmed across the sides.
+- Quiet Plot (Nero 19:36, option 1 of 2): the wide plot with the card on the right, fitting any width; the whole-plot bar sits in a strip under the plot. A wide painted backdrop (plot_backdrop_landscape.png) is requested from the art desk.
+- Title, Merch Stand, pulls, Shed, Wardrobe and Settings already had wide layouts and were checked on screen.
+- Quiet Plot follow-ups (Nero 19:38-19:41): card on the LEFT, not the right; a Pull toggle on PC and phone (off = dragging pans and never lifts a plant; on = drag moves plants); PC buttons sit on one centred iron bar under the plot; no progress bars over plants, growth shows as rising motes (mint to gold, a glint when close); plants drawn 1.35x and the PC zoom bigger. The wide backdrop is wired (WIDE_SOIL, CG-060); a squarer repaint is on the art desk.

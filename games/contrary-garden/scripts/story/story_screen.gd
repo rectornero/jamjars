@@ -68,12 +68,33 @@ func _fit() -> void:
 		k = 1.0
 	stage.scale = Vector2(k, k)
 	stage.position = ((size - Vector2(VW, VH) * k) / 2).floor()
+	queue_redraw()
 
 func _bg_draw() -> void:
 	pass
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
+	if stage != null and stage.position.x > 120.0:
+		_draw_wings()
+
+## PC wide layout (Nero 14 Dec): the phone stage stays in the middle; the sides show the same place,
+## the scene's background (or the night sky over the map) stretched across the window and dimmed.
+func _draw_wings() -> void:
+	var tx := _wing_src()
+	wing_tex = tx
+	if tx != null:
+		var ts := tx.get_size()
+		var sc := maxf(size.x / ts.x, size.y / ts.y)
+		var src := size / sc
+		draw_texture_rect_region(tx, Rect2(Vector2.ZERO, size), Rect2((ts - src) / 2.0, src), Color(0.4, 0.36, 0.44))
+	var x0 := stage.position.x
+	var x1 := x0 + VW * stage.scale.x
+	var edge := Color(0.02, 0.0, 0.04, 0.6)
+	var clear := Color(0.02, 0.0, 0.04, 0.0)
+	var w := 60.0 * stage.scale.x
+	draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0 - w, 0), Vector2(x0 - w, size.y), Vector2(x0, size.y)]), PackedColorArray([edge, clear, clear, edge]))
+	draw_polygon(PackedVector2Array([Vector2(x1, 0), Vector2(x1 + w, 0), Vector2(x1 + w, size.y), Vector2(x1, size.y)]), PackedColorArray([edge, clear, clear, edge]))
 
 func _build_header() -> void:
 	header = Control.new()
@@ -320,7 +341,19 @@ func _lesson(s: Dictionary) -> void:
 		visible = false
 		m.show_quiet()
 
+var wing_tex: Texture2D
+var _sky: Texture2D
+func _wing_src() -> Texture2D:
+	if player != null and player.visible and player.bg_tex != null:
+		return player.bg_tex
+	if _sky == null and ResourceLoader.exists("res://assets/story/bg/night_sky.jpg"):
+		_sky = load("res://assets/story/bg/night_sky.jpg")
+	return _sky
 func _process(_dt: float) -> void:
+	# the side wings follow the scene's background
+	if visible and stage != null and stage.position.x > 120.0:
+		if _wing_src() != wing_tex:
+			queue_redraw()
 	# the Merch Stand is an overlay: when it closes, count the lesson
 	if visible and pending.get("kind", "") == "lesson" and pending.get("open", "") == "merch" and m.merch_root == null:
 		_resolve_pending()

@@ -129,6 +129,39 @@ const SPECIES := {
 			"W": "The Bull Alone",
 		},
 	},
+	# 14 Dec (Nero 19:31 card): duel-only band plants. Card Run only; not in SPECIES_ORDER or the Quiet Plot.
+	"strangler_fig": {
+		"kind": "plant", "common": "strangler fig", "type": "doom", "genre": "Funeral doom", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#8a6a4a"), "heart": Color("#c9a86a"), "leaf": Color("#5a7a3a"),
+		"trait": "spite", "trait_name": "Roots", "trait_help": "Grips the soil and holds its friends up.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Choke", "suffix": "root", "duel_only": true,
+		"forms": {"S": "Strangler Fig Sprout", "A": "Strangler Fig Grown", "B": "Strangler Fig in Bloom", "AF": "The Iron Strangler", "BF": "The Iron Strangler", "W": "The Iron Strangler"},
+	},
+	"burdock": {
+		"kind": "plant", "common": "burdock", "type": "pit", "genre": "Hardcore", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#b0507a"), "heart": Color("#e88ab0"), "leaf": Color("#6a8a3a"),
+		"trait": "spite", "trait_name": "Grudge", "trait_help": "Every hit it takes makes it angrier.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Burr", "suffix": "fist", "duel_only": true,
+		"forms": {"S": "Burdock Sprout", "A": "Burdock Grown", "B": "Burdock in Bloom", "AF": "The Burr Brawler", "BF": "The Burr Brawler", "W": "The Burr Brawler"},
+	},
+	"clover": {
+		"kind": "plant", "common": "clover", "type": "epic", "genre": "Power metal", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#f2f2e6"), "heart": Color("#e0a0c0"), "leaf": Color("#5aa84a"),
+		"trait": "spite", "trait_name": "Huddle", "trait_help": "Small, loud, and braver in a crowd.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Lucky", "suffix": "leaf", "duel_only": true,
+		"forms": {"S": "Clover Sprout", "A": "Clover Grown", "B": "Clover in Bloom", "AF": "The Four-Leaf Anthem", "BF": "The Four-Leaf Anthem", "W": "The Four-Leaf Anthem"},
+	},
+	"bindweed": {
+		"kind": "plant", "common": "bindweed", "type": "grim", "genre": "Black metal", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#e8e0f0"), "heart": Color("#9c7ac8"), "leaf": Color("#4a6a4a"),
+		"trait": "spite", "trait_name": "Bind", "trait_help": "Wraps whatever it touches and never lets go.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Choke", "suffix": "vine", "duel_only": true,
+		"forms": {"S": "Bindweed Sprout", "A": "Bindweed Grown", "B": "Bindweed in Bloom", "AF": "The Silent Coil", "BF": "The Silent Coil", "W": "The Silent Coil"},
+	},
 	# 14 Dec: banner-only species, Total Eclipse 4★.
 	"sunflower": {
 		"kind": "plant", "common": "sunflower", "type": "doom", "genre": "Stoner doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,
