@@ -42,11 +42,15 @@ const GRIMGOR := {
 	"rare": "\"That one was my favourite. Was.\"",
 	"epic": "\"No. Not that one. ...Fine. FINE.\"",
 }
-## Single pulls are one of a kind (Nero 11:13 "make single pulls unique with extra attributes"):
-## each gets a pressing (foil), a serial number, a personality trait, the plant's autograph and its
-## birth record (when it was pulled). Looks and voice only: no stats, no paid chance.
-const FOILS := ["holo", "frost", "ember"]
-const FOIL_COL := {"holo": Color("#b9f3ff"), "frost": Color("#e6f6ff"), "ember": Color("#ffb066")}
+## Single pulls are one of a kind (Nero 11:13, decided 11:39): each gets a personality trait and a
+## variant: common (most), alternate colour (recoloured art and frame) or shiny (rainbow foil frame,
+## and a shiny frame round the stars). Looks only: no stats, no paid chance, odds shown in the shop.
+const VAR_ODDS := {"shiny": 0.03, "alt": 0.12}
+const VAR_NAME := {"common": "COMMON", "alt": "ALTERNATE COLOUR", "shiny": "SHINY"}
+## alternate colours: art tint (can brighten a channel) and the frame/lip colour that goes with it
+const ALT_TINT := [Color(0.72, 0.9, 1.3), Color(1.25, 0.72, 0.98), Color(0.82, 1.22, 0.72), Color(1.28, 1.0, 0.6)]
+const ALT_FRAME := [Color("#5fb8ff"), Color("#ff6fcf"), Color("#8dff6a"), Color("#ffc246")]
+static var FORCE_VAR := ""   # tests: force a variant
 const TRAITS := ["LOUD", "SHY", "GRUMPY", "DRAMATIC", "SLEEPY", "SHOW-OFF", "POLITE", "FERAL"]
 const GOD_LINES := ["NICE PULL.", "\\m/  RESPECT.", "GOOD TASTE, LITTLE ONE.", "THAT ONE ROCKS."]
 
@@ -160,12 +164,11 @@ func _press(c: Dictionary) -> void:
 	if mm != null:
 		n = int(mm.save.get("press_n", 0)) + 1
 		mm.save["press_n"] = n
-	var dt := Time.get_datetime_dict_from_system()
-	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-	var hr := int(dt.hour)
-	var when := "a clear night" if hr >= 20 or hr < 6 else ("a grey morning" if hr < 12 else "a long afternoon")
-	var pr := {"id": str(c.r.id), "n": n, "foil": FOILS[randi() % FOILS.size()], "trait": TRAITS[randi() % TRAITS.size()],
-		"at": "%d %s, %02d:%02d, %s" % [dt.day, months[int(dt.month) - 1], hr, dt.minute, when]}
+	var roll := randf()
+	var vr := "shiny" if roll < VAR_ODDS.shiny else ("alt" if roll < VAR_ODDS.shiny + VAR_ODDS.alt else "common")
+	if FORCE_VAR != "":
+		vr = FORCE_VAR
+	var pr := {"id": str(c.r.id), "n": n, "var": vr, "tint": randi() % ALT_TINT.size(), "trait": TRAITS[randi() % TRAITS.size()]}
 	c["press"] = pr
 	if mm != null:
 		var lst: Array = mm.save.get("pressings", [])
@@ -173,10 +176,11 @@ func _press(c: Dictionary) -> void:
 		mm.save["pressings"] = lst
 		mm._write_save()
 
-## Foil light that sweeps with the tilt, the serial, and the plant's scrawled autograph.
+## Shiny pulls keep a rainbow light sweeping over the card with the tilt.
 func _draw_press(r: Rect2, c: Dictionary, a: float) -> void:
 	var pr: Dictionary = c.press
-	var fc: Color = FOIL_COL.get(pr.foil, Color.WHITE)
+	if str(pr.get("var", "")) != "shiny":
+		return
 	var sw := r.size.x * 0.22
 	for k in 2:
 		var x0 := r.position.x + fmod(age * 120.0 + tilt * 160.0 + k * r.size.x * 0.7, r.size.x + sw * 2.0) - sw
@@ -185,21 +189,56 @@ func _draw_press(r: Rect2, c: Dictionary, a: float) -> void:
 		for i in pts.size():
 			pts[i].x = clampf(pts[i].x, r.position.x + 6, r.end.x - 6)
 		if pts[1].x - pts[0].x > 1.0 or pts[2].x - pts[3].x > 1.0:
-			draw_colored_polygon(pts, Color(fc, 0.16 * a))
-	if pr.foil == "frost":
-		for i in 14:
-			var p := r.position + Vector2(fmod(i * 73.0, r.size.x - 20) + 10, fmod(i * 131.0, r.size.y - 20) + 10)
-			var rr := 5.0 + (i % 3) * 3.0
-			for j in 3:
-				var d := Vector2.from_angle(j * PI / 3.0) * rr
-				draw_line(p - d, p + d, Color(1, 1, 1, 0.35 * a), 1.5)
-	elif pr.foil == "ember":
-		for i in 10:
-			var p := Vector2(r.position.x + fmod(i * 61.0, r.size.x), r.end.y - fmod(age * 40.0 + i * 47.0, r.size.y))
-			draw_circle(p, 2.0 + (i % 2), Color(1.0, 0.6, 0.2, 0.5 * a))
-	var no := "No. %04d" % int(pr.n)
-	draw_string_outline(_fa, Vector2(r.end.x - 130, r.position.y + 34), no, HORIZONTAL_ALIGNMENT_RIGHT, 118, 20, 6, Color(INK, a))
-	draw_string(_fa, Vector2(r.end.x - 130, r.position.y + 34), no, HORIZONTAL_ALIGNMENT_RIGHT, 118, 20, Color(BONE, a))
+			draw_colored_polygon(pts, Color(Color.from_hsv(fmod(age * 0.2 + k * 0.5, 1.0), 0.35, 1.0), 0.14 * a))
+
+## A border that runs through the rainbow, cycling with time (shiny frames).
+func _rainbow_rect(r: Rect2, w: float, a: float, ph: float) -> void:
+	var n := 18
+	var edges := [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]
+	var j := 0
+	for e in edges:
+		for i in n:
+			var p0: Vector2 = e[0].lerp(e[1], float(i) / n)
+			var p1: Vector2 = e[0].lerp(e[1], float(i + 1) / n)
+			draw_line(p0, p1, Color(Color.from_hsv(fmod(ph + j / (4.0 * n), 1.0), 0.45, 1.0), a), w)
+			j += 1
+
+## Alternate colour and shiny frames, drawn over the card's own frame (card-local transform).
+func _draw_variant(lr: Rect2, ar: Rect2, c: Dictionary, a: float, face: bool) -> void:
+	if not face or not c.has("press"):
+		return
+	var pr: Dictionary = c.press
+	var vr := str(pr.get("var", "common"))
+	if vr == "common":
+		return
+	var w := maxf(2.0, lr.size.x * 0.022)
+	# hug the painted frame's real edge (it has a clear margin)
+	if FRAME == "ornate" and _frame_tex(false) != null:
+		lr = lr.grow(-lr.size.x * 0.03)
+	if vr == "alt":
+		var fc: Color = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
+		draw_rect(lr.grow(-w * 0.5), Color(fc, 0.95 * a), false, w)
+		draw_rect(lr.grow(-w * 1.6), Color(fc.darkened(0.5), 0.8 * a), false, maxf(1.0, w * 0.4))
+		return
+	# shiny: a rainbow foil frame, silver inside it, and twinkles on the corners
+	_rainbow_rect(lr.grow(-w * 0.5), w * 1.4, 0.95 * a, age * 0.25)
+	draw_rect(lr.grow(-w * 1.5), Color(0.9, 0.93, 1.0, 0.85 * a), false, maxf(1.0, w * 0.45))
+	for q in [lr.position, Vector2(lr.end.x, lr.position.y), lr.end, Vector2(lr.position.x, lr.end.y)]:
+		var tw := 0.5 + 0.5 * sin(age * 4.0 + q.x * 0.03 + q.y * 0.02)
+		var gs := lr.size.x * 0.05 * (0.6 + 0.6 * tw)
+		draw_line(q - Vector2(gs, 0), q + Vector2(gs, 0), Color(1, 1, 1, 0.9 * a), 2.0)
+		draw_line(q - Vector2(0, gs), q + Vector2(0, gs), Color(1, 1, 1, 0.9 * a), 2.0)
+	# the shiny frame round the stars
+	var st: int = STARS[c.r.rarity]
+	var sr := ar.size.x * 0.055
+	var sf := Rect2(Vector2(ar.get_center().x - st * sr * 1.15 - sr * 0.5, ar.position.y + sr * 0.1), Vector2(st * sr * 2.3 + sr * 1.0, sr * 2.6))
+	_rainbow_rect(sf, maxf(2.0, sr * 0.22), a, age * 0.4 + 0.5)
+	draw_rect(sf.grow(-sr * 0.22), Color(1, 1, 1, 0.6 * a), false, 1.0)
+	var tw2 := 0.5 + 0.5 * sin(age * 6.0)
+	for q2 in [sf.position, sf.end]:
+		var g2 := sr * 0.7 * (0.5 + tw2)
+		draw_line(q2 - Vector2(g2, 0), q2 + Vector2(g2, 0), Color(1, 1, 1, 0.9 * a), 1.5)
+		draw_line(q2 - Vector2(0, g2), q2 + Vector2(0, g2), Color(1, 1, 1, 0.9 * a), 1.5)
 
 func _tex(path: String) -> Texture2D:
 	if path == "" or not ResourceLoader.exists(path):
@@ -1093,6 +1132,13 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 	var lr := Rect2(-s * 0.5, s)
 	var rc: Color = c.col
 	var gold: bool = c.rank >= 2
+	var vt := Color(1, 1, 1)
+	var pv: Dictionary = c.get("press", {})
+	var alt_v := str(pv.get("var", "")) == "alt"
+	if alt_v and flip > 0.5:
+		vt = ALT_TINT[int(pv.get("tint", 0)) % ALT_TINT.size()]
+		rc = ALT_FRAME[int(pv.get("tint", 0)) % ALT_FRAME.size()]
+		gold = false
 	# shadow and rarity glow (honest from the start)
 	var orn := FRAME == "ornate"
 	var painted := orn and _frame_tex(gold) != null
@@ -1152,12 +1198,12 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 				reg.position = (ts - rs2) * 0.5 + slack * 0.0 + Vector2(-tl * ts.x * 0.025, 0.0)
 				reg.size = rs2
 				reg.position = reg.position.clamp(Vector2.ZERO, ts - reg.size)
-				draw_texture_rect_region(tex, ar, reg, Color(1, 1, 1, a))
+				draw_texture_rect_region(tex, ar, reg, Color(vt.r, vt.g, vt.b, a))
 			else:
 				_backdrop(ar, rc, a)
 				var k := minf(ar.size.x / ts.x, ar.size.y * 0.7 / ts.y) * 0.95
 				var ds := ts * k
-				draw_texture_rect(tex, Rect2(ar.get_center() - ds * 0.5 + Vector2(-tl * 4.0, -ar.size.y * 0.04), ds), false, Color(1, 1, 1, a))
+				draw_texture_rect(tex, Rect2(ar.get_center() - ds * 0.5 + Vector2(-tl * 4.0, -ar.size.y * 0.04), ds), false, Color(vt.r, vt.g, vt.b, a))
 		# nameplate: a dark fade at the bottom
 		var np := ar.size.y * 0.3
 		var y0 := ar.end.y - np
@@ -1214,10 +1260,12 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		draw_circle(gp, gs * 1.15, Color(0, 0, 0, 0.6 * a))
 		draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs, 0), gp + Vector2(0, -gs * 1.1), gp + Vector2(gs, 0), gp + Vector2(0, gs * 1.1)]), Color(gc, a))
 		draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs * 0.5, -gs * 0.05), gp + Vector2(0, -gs * 0.75), gp + Vector2(gs * 0.15, -gs * 0.25)]), Color(1, 1, 1, (0.55 + 0.4 * sin(age * 3.0)) * a))
+		_draw_variant(lr, ar, c, a, face)
 		draw_set_transform_matrix(Transform2D())
 		return
 	if orn:
 		_iron_bosses(lr, m, rc, gold, a, face)
+		_draw_variant(lr, ar, c, a, face)
 		draw_set_transform_matrix(Transform2D())
 		return
 	if bleed:
@@ -1232,6 +1280,7 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 			var cp := Vector2(lr.size.x * 0.5 * cx, lr.size.y * 0.5 * cy)
 			var tlen := m * 2.2
 			draw_colored_polygon(PackedVector2Array([cp, cp - Vector2(cx * tlen, 0), cp - Vector2(cx * m * 0.9, cy * m * 0.9), cp - Vector2(0, cy * tlen)]), Color(rc.lerp(Color.WHITE, 0.35) if not gold else GOLD, a))
+	_draw_variant(lr, ar, c, a, face)
 	draw_set_transform_matrix(Transform2D())
 
 
@@ -1470,12 +1519,16 @@ func _draw_stage() -> void:
 	if c.has("press"):
 		var pr: Dictionary = c.press
 		var py := to.end.y + 34.0
-		var l1 := "TRAIT: %s  ·  %s PRESSING" % [pr.trait, str(pr.foil).to_upper()]
-		draw_string_outline(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 22, 6, INK)
-		draw_string(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 22, FOIL_COL.get(pr.foil, BONE))
-		var nm := _short(str(c.r.name)).split(" (")[0]
-		draw_string(_fa, Vector2(0, py + 26), "pulled %s  ·  signed, %s" % [pr.at, nm], HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(BONE, 0.8))
-		to = Rect2(to.position + Vector2(0, 56), to.size)
+		var vr := str(pr.get("var", "common"))
+		var l1 := "%s  ·  %s" % [str(pr.trait), VAR_NAME.get(vr, "COMMON")]
+		var lc := BONE
+		if vr == "alt":
+			lc = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
+		elif vr == "shiny":
+			lc = Color.from_hsv(fmod(age * 0.25, 1.0), 0.4, 1.0)
+		draw_string_outline(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, 6, INK)
+		draw_string(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, lc)
+		to = Rect2(to.position + Vector2(0, 34), to.size)
 	if sub != "":
 		var bw2 := minf(w - 60.0, to.size.x * 1.15)
 		var bx := w * 0.5 - bw2 * 0.5
