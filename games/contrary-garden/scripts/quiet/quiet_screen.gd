@@ -579,7 +579,7 @@ func _plot_area() -> Rect2:
 
 static var BACKDROP := true
 ## The painted soil of plot_backdrop_landscape.png, as fractions of the picture (art desk 3, 19:39).
-const WIDE_SOIL := Rect2(0.40, 0.247, 0.565, 0.62)
+const WIDE_SOIL := Rect2(0.4375, 0.137, 0.456, 0.651)
 ## PC wide layout (Nero 14 Dec 19:36): the art desk's wide night garden, when it lands.
 func _bd_wide() -> Texture2D:
 	return _qtex("ui/plot_backdrop_landscape.png") if not PT and BACKDROP else null
