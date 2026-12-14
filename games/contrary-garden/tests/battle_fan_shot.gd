@@ -33,6 +33,7 @@ func _process(_d: float) -> bool:
 		_shot("hand")
 		b.sel = 2
 		b.info = ""
+		b.focus_a = 1.0
 	if f == 15:
 		_shot("chosen")
 		b.sel = -1

@@ -463,6 +463,10 @@ func _process(dt: float) -> void:
 		pend = Vector2i(-1, -1)
 	if not visible:
 		return
+	var want_f := 1.0 if (phase == "plant" and pmode == "strip" and sel >= 0 and drag.is_empty() and not m.reduce_motion) else 0.0
+	if phase == "plant" and pmode == "strip" and sel >= 0 and drag.is_empty() and m.reduce_motion:
+		want_f = 1.0
+	focus_a = move_toward(focus_a, want_f, dt * 5.0)
 	hint_t -= dt
 	if hint_t <= 0.0:
 		hint_t = 0.3
@@ -551,6 +555,7 @@ var card_xf := Transform2D()
 var card_xf_on := false
 ## Nero 11:42 suggested card: the bot's own pick for you glows light gold (Settings "Card hint")
 var hint_i := -1
+var focus_a := 0.0   # the fade behind a chosen card
 var hint_t := 0.0
 const HINT_GOLD := Color("#ffe7a3")
 var undo_stack: Array = []
@@ -1847,7 +1852,7 @@ func _draw() -> void:
 		_draw_focus()
 	_draw_shots()
 	_draw_fx()
-	if cut.is_empty() and phase != "pick":
+	if cut.is_empty() and phase != "pick" and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
 		_draw_bark(Vector2(150, 540) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(140, 388)))
@@ -2077,11 +2082,14 @@ func _draw_board() -> void:
 			_panel(CHANGE_R, LILAC, 0.95, 16)
 			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
 		elif phase == "plant" and pmode == "strip":
-			if sel >= 0 and sel < hand.size() and drag.is_empty():
-				_draw_targets(hand[sel])
 			for i in hand.size():
 				if i != sel and not (not drag.is_empty() and drag.card == i):
 					_draw_fan_card(i, hand)
+			# Nero 11:54: while a card is chosen the rest of the screen fades; only its targets stay lit
+			if focus_a > 0.01:
+				draw_rect(Rect2(-boff / k, get_viewport_rect().size / k + Vector2(4, 4)), Color(0.02, 0.0, 0.04, 0.62 * focus_a))
+			if sel >= 0 and sel < hand.size() and drag.is_empty():
+				_draw_targets(hand[sel])
 		elif phase == "plant" and pmode == "board":
 			_panel(CARDS_R, GOLD, 0.92, 20)
 			_t(CARDS_R.get_center() + Vector2(0, 14), "MY CARDS (%d)" % hand.size(), m.metal, 40, GOLD, true)
