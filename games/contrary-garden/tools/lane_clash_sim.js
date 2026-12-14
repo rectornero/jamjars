@@ -1,5 +1,5 @@
 // Headless sim for the lane-clash greybox. Usage: node tools/lane_clash_sim.js <greybox script .js or .html> <matches per pair> '[["old","new"],...]'
-const fs=require('fs');let src=fs.readFileSync(process.argv[2],'utf8').replace(/<\/?script>/g,'');
+const fs=require('fs');let src=fs.readFileSync(process.argv[2],'utf8');{const m=[...src.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes('__T'));if(m)src=m}
 const patches=JSON.parse(process.argv[4]||'[]');
 for(const [a,b] of patches){const n=src.split(a).length-1;if(n!==1){console.error('patch matches '+n+': '+a);process.exit(1)}src=src.replace(a,b)}
 const el=()=>new Proxy(function(){},{get:(t,k)=>k==='style'?{}:el(),set:()=>true,apply:()=>el()});
