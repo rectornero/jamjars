@@ -64,6 +64,14 @@ var banner := {}             # {text, col, t}
 var fx: Array = []
 var bits: Array = []
 var floaters: Array = []
+## Water vial (Nero 10:45-10:46: water is core, wobbling liquid in a container, vertical on the right).
+var water_shown := -1.0          # eased level the vial shows
+var slosh := 0.0                 # wobble energy: kicks on every change
+var vial_shake := 0.0            # dry rattle when a card costs more than you have
+var drips: Array = []            # drops flying from the vial to a played card's square
+## Card activations (Nero 10:45 "various card activation effects"): the card flies to its square,
+## then a per-kind effect plays before the old particles.
+var casts: Array = []
 var shake := 0.0
 var flash := 0.0
 var rival_new: Array = []    # squares the rival just planted (pop in)
@@ -313,7 +321,22 @@ func _sap(sp: String) -> Array:
 	var s: Dictionary = D.SPECIES.get(sp, D.SPECIES.daisy)
 	return [s.leaf, s.petal, s.heart]
 
+## Field look (Nero 10:44 "why aren't we using 2.5D and some solids?"): FIELD_25D draws each grid as
+## raised soil beds in gentle perspective (far rows smaller and flatter), with visible front faces.
+static var FIELD_25D := false
+const ROW_K := [0.86, 0.93, 1.0]      # screen row 0 (far) .. 2 (near) of each grid
+const FLAT := 0.80                    # foreshortening of a bed's top face
+const LIP := 16.0                     # the bed's visible front face at full scale
 func _cell(side: int, p: Vector2i) -> Rect2:
+	if FIELD_25D:
+		var sr: int = (B.ROWS - 1 - p.y) if side == 1 else p.y
+		var top: float = (RIVAL_Y + 6.0) if side == 1 else (YOU_Y - 4.0)
+		for i in sr:
+			top += CELL * FLAT * ROW_K[i] + LIP * ROW_K[i] + 2.0
+		var kk: float = ROW_K[sr]
+		var cw := CELL * kk
+		var x0 := VW / 2.0 - cw * B.COLS / 2.0
+		return Rect2(x0 + p.x * cw + 3.0, top, cw - 6.0, CELL * FLAT * kk)
 	if side == 1:
 		return Rect2(GX + p.x * CELL, RIVAL_Y + (B.ROWS - 1 - p.y) * CELL, CELL - 8, CELL - 8)
 	return Rect2(GX + p.x * CELL, YOU_Y + p.y * CELL, CELL - 8, CELL - 8)
@@ -328,18 +351,21 @@ func _card_rect(i: int, n: int) -> Rect2:
 	return Rect2(x, HAND_Y - 6 + (-18.0 if i == sel else 0.0), w, 141)
 
 ## The fanned hand: cards overlap a little, tilt out from the centre and the chosen one rises.
-static var FAN_W := 116.0
-static var FAN_H := 170.0
-static var FAN_Y := 1012.0
+static var FAN_W := 160.0
+static var FAN_H := 236.0
+static var FAN_Y := 968.0
 func _fan_rect(i: int, n: int) -> Rect2:
 	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
 	var c := float(i) - (n - 1) / 2.0
 	var x := (VW - tot) / 2.0 + i * step
-	var y := FAN_Y + c * c * 2.5
+	# Nero 10:45 "cards are still small": hand cards are 22% of the screen wide (like the big portrait
+	# card games); the fan ducks 44 px while a card is chosen or dragged so the near row stays clear
+	var duck := 44.0 if (sel >= 0 or not drag.is_empty()) else 0.0
+	var y := FAN_Y + c * c * 2.5 + duck
 	if i == sel:
 		# the chosen card pops up at 1.5x so its name and numbers read easily (Nero 10:42 "big enough?")
-		var big := Vector2(FAN_W, FAN_H) * 1.25
+		var big := Vector2(FAN_W, FAN_H) * 1.12
 		var cx := clampf(x + FAN_W / 2.0, big.x / 2.0 + 8.0, VW - big.x / 2.0 - 8.0)
 		return Rect2(cx - big.x / 2.0, 1198.0 - big.y, big.x, big.y)
 	return Rect2(x, y, FAN_W, FAN_H)
@@ -417,6 +443,13 @@ func _process(dt: float) -> void:
 		press.t += dt
 		if press.t > 0.45 and phase == "plant" and press.card < R.side[0].hand.size():
 			peek_card = R.side[0].hand[press.card]
+	_tick_water(dt)
+	for c in casts:
+		c.t += dt
+		if c.t >= 0.0 and not c.fired:
+			c.fired = true
+			_played_fx(c.what, c.s, c.p, c.id)
+	casts = casts.filter(func(c): return c.t < 0.9)
 	shake = maxf(0.0, shake - dt * 2.5)
 	hype = maxf(0.0, hype - dt * 0.5)
 	flash = maxf(0.0, flash - dt * 3.0)
@@ -639,6 +672,7 @@ func _tap_plant(v: Vector2) -> void:
 				var cd := B.card(hand[i])
 				if B.cost(hand[i]) > R.side[0].water:
 					info = "Not enough water for %s this round." % cd.name
+					vial_shake = 1.0
 					_float(v, "NEED %d WATER" % B.cost(hand[i]), WATER)
 					_sfx("q_tap", 0.3)
 					return
@@ -674,6 +708,7 @@ func _tap_plant(v: Vector2) -> void:
 				info = "%s (%d water): %s" % [cd.name, cd.cost, cd.text]
 				if cd.cost > R.side[0].water:
 					info = "Not enough water for %s this round." % cd.name
+					vial_shake = 1.0
 				elif R.fallback(0, hand[i]):
 					info = "%s has no target. Bury it in an empty square: the next seedling sown there starts a stage up." % cd.name
 					if R.free_soil(0).is_empty():
@@ -749,6 +784,46 @@ func _tap_plant(v: Vector2) -> void:
 				return
 
 func _played(what: String, s: int, p: Vector2i, id: String) -> void:
+	var to := _cell(s, p).get_center()
+	var from := Vector2(VW / 2.0, 1100.0)
+	if FAN_HAND and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() + 1:
+		from = _fan_rect(sel, R.side[0].hand.size() + 1).get_center()
+	if not drag.is_empty():
+		from = drag.v
+	var cost := B.cost(id)
+	for i in cost:
+		drips.append({"t": -i * 0.06, "a": _vial_top(), "b": to})
+	if m.reduce_motion:
+		_played_fx(what, s, p, id)
+		return
+	casts.append({"what": what, "s": s, "p": p, "id": id, "t": -0.24, "fired": false, "from": from, "to": to, "kind": _cast_kind(what, id)})
+	_sfx("q_tap", 0.12)
+
+## Which activation a play gets.
+func _cast_kind(what: String, id: String) -> String:
+	if what in ["titan", "colossus", "god", "headliner"]:
+		return "column_big"
+	if what in ["merge", "grow"] or id in ["overgrow", "ripen"]:
+		return "column"
+	if what == "fuse":
+		return "orbit"
+	if what in ["water"] or id == "baptise":
+		return "rain"
+	if what == "frost":
+		return "frost"
+	if what == "weeds":
+		return "vines"
+	if what in ["uproot", "reaper", "hail"]:
+		return "slash"
+	if id in ["mosh", "anthem"]:
+		return "waves"
+	if what in ["sow", "burst"]:
+		return "seed"
+	if what == "bury":
+		return "dirt"
+	return "ring"
+
+func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 	var r := _cell(s, p)
 	var c: Dictionary = R.at(s, p)
 	if s == 0 and not tally.is_empty():
@@ -1792,6 +1867,15 @@ func _draw_board() -> void:
 			for x in B.COLS:
 				var p := Vector2i(x, y)
 				var r := _cell(s, p)
+				if FIELD_25D:
+					_draw_bed(s, p, r)
+					_draw_tile(s, p, r)
+					if R.side[s].weeds.has(p):
+						var w2 := _tex("quiet/juice/frag_leaf_%d.png" % (1 + (x + y) % 8))
+						for kx in 3:
+							if w2 != null:
+								draw_texture_rect(w2, Rect2(r.position + Vector2(10 + kx * 26, 20 + (kx % 2) * 14), Vector2(36, 36)), false, Color("#3f5a2a"))
+					continue
 				var sb := StyleBoxFlat.new()
 				sb.bg_color = tint
 				sb.set_corner_radius_all(10)
@@ -1829,7 +1913,8 @@ func _draw_board() -> void:
 			var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not R.fallback(0, id)
 			var pulse := 0.5 + 0.5 * sin(t_phase * 6.0)
 			for p in R.targets(0, id):
-				draw_rect(_cell(1 if foe else 0, p).grow(-2), Color(GOLD, 0.35 + 0.4 * pulse), false, 4.0)
+				if not FIELD_25D:
+					draw_rect(_cell(1 if foe else 0, p).grow(-2), Color(GOLD, 0.35 + 0.4 * pulse), false, 4.0)
 	# plants
 	if phase == "fight":
 		for u in units.values():
@@ -1919,7 +2004,7 @@ func _draw_board() -> void:
 		if not undo_stack.is_empty() and phase == "plant":
 			_panel(UNDO_R, LILAC, 0.92, 18)
 			_t(UNDO_R.get_center() + Vector2(0, 9), "UNDO", m.rocker, 22, BONE, true)
-		for i in R.water_for(R.round_i):
+		for i in (0 if FAN_HAND else R.water_for(R.round_i)):
 			var c := Vector2(36 + i * 34, 1222)
 			var full: bool = i < R.side[0].water
 			var dtx := _tex("battle/ui/drop_%s_48.png" % ("full" if full else "empty"))
@@ -1927,7 +2012,8 @@ func _draw_board() -> void:
 				draw_texture_rect(dtx, Rect2(c - Vector2(16, 20), Vector2(32, 38)), false)
 			else:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -16), c + Vector2(11, 2), c + Vector2(0, 13), c + Vector2(-11, 2)]), WATER if full else Color(0.2, 0.25, 0.3, 0.8))
-		_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
+		if not FAN_HAND:
+			_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
 		var on := phase == "plant"
 		var fi := _tex("battle/ui/fight_idle.png")
 		if fi != null:
@@ -1957,6 +2043,7 @@ func _draw_board() -> void:
 	if crowd != null:
 		var cy := 930.0 - hype * 14.0 * absf(sin(t_phase * 12.0))
 		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
+	_draw_vial()
 	# the chosen card sits on top of everything at the bottom (crowd included)
 	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel):
 		_draw_fan_card(sel, R.side[0].hand)
@@ -1981,7 +2068,7 @@ func _draw_board() -> void:
 			draw_rect(rr.grow(4), Color(MINT if ok else BLOOD, 0.9), false, 5.0)
 			if ok:
 				_t(Vector2(rr.get_center().x, rr.position.y - 8), _preview(id, hit[0], hit[1]), m.metal, 26, GOLD, true)
-		var cr := Rect2(drag.v - Vector2(50, 160), Vector2(100, 150))
+		var cr := Rect2(drag.v - Vector2(FAN_W * 0.4, FAN_H * 0.95), Vector2(FAN_W, FAN_H) * 0.8)
 		_draw_card(cr, id, true)
 	if peek_card != "":
 		_draw_peek(peek_card)
@@ -2111,6 +2198,28 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 					draw_line(c + d * 24, c + d * 38, Color("#d8cbb8"), 2.0)
 	_t(Vector2(r.get_center().x, r.position.y + 16), B.TILES[t].name.to_upper(), m.rocker, 11, Color(GOLD, 0.85), true)
 
+## One raised soil bed: drop shadow, a darker front face with a lit rim, then the soil top.
+func _draw_bed(s: int, p: Vector2i, r: Rect2) -> void:
+	var kk := r.size.x / (CELL - 6.0)
+	var lip := LIP * kk
+	draw_rect(Rect2(r.position + Vector2(4, 8), r.size + Vector2(0, lip)), Color(0, 0, 0, 0.45))
+	var soil := _tex("battle/soil_%s.png" % ("rival" if s == 1 else "you"))
+	var front := Rect2(r.position.x, r.end.y, r.size.x, lip)
+	if soil != null:
+		draw_texture_rect_region(soil, front, Rect2(0, soil.get_height() * 0.7, soil.get_width() * 0.5, soil.get_height() * 0.1), Color(0.42, 0.33, 0.36))
+	else:
+		draw_rect(front, Color("#3a2620"))
+	draw_rect(Rect2(front.position, Vector2(front.size.x, 2)), Color(1, 0.85, 0.7, 0.18))
+	draw_rect(Rect2(front.position.x, front.end.y - 3, front.size.x, 3), Color(0, 0, 0, 0.35))
+	if soil != null:
+		draw_texture_rect_region(soil, r, Rect2(Vector2((p.x * 37 + p.y * 61) % 3, (p.x * 13 + p.y * 29) % 3) * soil.get_width() / 6.0, Vector2(soil.get_width(), soil.get_height()) * 0.5), Color(1.06, 1.0, 1.0) if s == 0 else Color(0.95, 0.9, 0.92))
+	else:
+		draw_rect(r, Color("#6e4634") if s == 0 else Color("#5c3c3c"))
+	# light from the top: a soft highlight on the far edge, a shade on the near edge of the top face
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), Color(1, 0.9, 0.8, 0.22))
+	draw_rect(Rect2(r.position.x, r.end.y - 6, r.size.x, 6), Color(0, 0, 0, 0.18))
+	draw_rect(r, Color(0, 0, 0, 0.5), false, 1.5)
+
 ## Nero 14:29 "colossus doesn't evolve to god": past Final a merge only adds a point, so say how far it is.
 func _merge_label(c: Dictionary) -> String:
 	var st := int(c.get("stage", 0))
@@ -2143,8 +2252,9 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var bob := sin(t_phase * 2.2 + p.x * 1.3 + s) * 2.5
 	# the 192 px models stand in the lower middle of their canvas; giants fill theirs
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
-	var w: float = CELL * (1.25 if giant else 1.95) * grow * big
-	var foot := Vector2(r.get_center().x, r.end.y - 8) + o + Vector2(0, bob)
+	var bk: float = (r.size.x / (CELL - 6.0)) if FIELD_25D else 1.0
+	var w: float = CELL * (1.25 if giant else 1.95) * grow * big * bk
+	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))
 	draw_circle(Vector2.ZERO, CELL * 0.32 * grow, Color(0, 0, 0, 0.35))
@@ -2244,6 +2354,7 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	_t(gc + Vector2(0, 30 * sx * 0.45), str(cd.cost), m.metal, int(maxf(16, 46 * sx)), BONE if ok else Color(BONE, 0.5), true)
 
 func _draw_fx() -> void:
+	_draw_casts()
 	for f in fx:
 		var a: float = 1.0 - f.t / f.life
 		if f.tex != null:
@@ -2267,6 +2378,192 @@ func _draw_fx() -> void:
 	for f in floaters:
 		var a: float = 1.0 - f.t / 1.1
 		_t(f.p + Vector2(0, -60.0 * f.t), f.s, m.metal if f.big else m.rocker, 40 if f.big else 24, Color(f.col, a), true)
+
+## The card flies to its square (0.24 s), then each kind of card has its own look for 0.9 s.
+func _draw_casts() -> void:
+	for c in casts:
+		var to: Vector2 = c.to
+		if c.t < 0.0:
+			var u: float = 1.0 + c.t / 0.24
+			var e: float = u * u * (3.0 - 2.0 * u)
+			var pos: Vector2 = c.from.lerp(to, e) + Vector2(0, -90.0 * sin(PI * e))
+			var sz := lerpf(1.0, 0.35, e)
+			draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(e * 0.6, pos))
+			var cr := Rect2(-Vector2(FAN_W, FAN_H) * sz / 2.0, Vector2(FAN_W, FAN_H) * sz)
+			_draw_card(cr, c.id, true)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+			continue
+		var t: float = c.t
+		var a := clampf(1.0 - t / 0.9, 0.0, 1.0)
+		var cw := CELL * 0.5
+		_cast_glow(c.kind, to, t, a, cw)
+		match c.kind:
+			"column", "column_big":
+				var big: bool = c.kind == "column_big"
+				var h := (520.0 if big else 300.0) * minf(1.0, t * 5.0)
+				var w := (cw * (1.6 if big else 1.0)) * (1.0 - t * 0.6)
+				draw_rect(Rect2(to.x - w / 2.0, to.y - h, w, h), Color(GOLD, 0.35 * a))
+				draw_rect(Rect2(to.x - w / 5.0, to.y - h, w / 2.5, h), Color(1, 1, 0.9, 0.55 * a))
+				for i in (3 if big else 2):
+					draw_arc(to, cw * (0.4 + t * 3.0 + i * 0.5), 0, TAU, 40, Color(GOLD, a * 0.8), 5.0 - i)
+			"orbit":
+				for i in 2:
+					var ang := t * 14.0 + i * PI
+					var rad := cw * 1.6 * (1.0 - minf(1.0, t * 2.2))
+					draw_circle(to + Vector2.from_angle(ang) * rad, 12.0, Color([GOLD, Color("#c89cff")][i], a))
+				draw_arc(to, cw * t * 3.0, 0, TAU, 40, Color(GOLD, a), 7.0)
+			"rain":
+				for i in 8:
+					var x := to.x - cw + fmod(i * 37.0, cw * 2.0)
+					var y := to.y - 160.0 + fmod(t * 520.0 + i * 41.0, 170.0)
+					draw_line(Vector2(x, y), Vector2(x, y + 22), Color(WATER.lightened(0.25), a), 5.0)
+				draw_set_transform(boff + to * k, 0.0, Vector2(k, k * 0.4))
+				for i in 3:
+					draw_arc(Vector2.ZERO, cw * (0.3 + fmod(t * 2.0 + i * 0.33, 1.0)) * 1.4, 0, TAU, 32, Color(WATER.lightened(0.25), a), 6.0)
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			"frost":
+				for i in 6:
+					var d := Vector2.from_angle(i * TAU / 6.0 + 0.3)
+					var l := cw * 1.3 * minf(1.0, t * 6.0)
+					draw_line(to, to + d * l, Color("#e8f8ff", a), 4.0)
+					draw_line(to + d * l * 0.55, to + d * l * 0.55 + d.rotated(0.7) * l * 0.3, Color("#cfefff", a), 2.5)
+					draw_line(to + d * l * 0.55, to + d * l * 0.55 + d.rotated(-0.7) * l * 0.3, Color("#cfefff", a), 2.5)
+				draw_rect(_cell(c.s, c.p), Color(0.75, 0.9, 1.0, 0.35 * a))
+			"vines":
+				for i in 4:
+					var st := to + Vector2(-cw + i * cw * 0.66, cw * 0.6)
+					var pts := PackedVector2Array()
+					for j in 9:
+						var u2 := j / 8.0 * minf(1.0, t * 3.0)
+						pts.append(st + Vector2(sin(u2 * 7.0 + i) * 14.0, -u2 * cw * 1.8))
+					draw_polyline(pts, Color("#2f4a1a", a), 11.0)
+					draw_polyline(pts, Color("#8fd65a", a), 6.0)
+			"slash":
+				var sw := minf(1.0, t * 5.0)
+				draw_arc(to + Vector2(-10, 10), cw * 1.4, -2.4, -2.4 + 2.6 * sw, 24, Color(1, 1, 1, a), 7.0)
+				draw_arc(to + Vector2(-10, 10), cw * 1.25, -2.4, -2.4 + 2.6 * sw, 24, Color(BLOOD, a), 4.0)
+			"waves":
+				for i in 3:
+					var rr := cw * (0.5 + fmod(t * 2.4 + i * 0.33, 1.0) * 1.6)
+					draw_arc(to, rr, -2.4, -0.7, 16, Color("#ff6b8a", a), 7.0)
+					draw_arc(to, rr, 0.7, 2.4, 16, Color("#ff6b8a", a), 7.0)
+			"seed":
+				var fall := minf(1.0, t * 4.0)
+				draw_circle(to + Vector2(0, -80.0 * (1.0 - fall)), 11.0, Color("#e0b070", a))
+				if fall >= 1.0:
+					draw_set_transform(boff + (to + Vector2(0, 18)) * k, 0.0, Vector2(k, k * 0.4))
+					draw_arc(Vector2.ZERO, cw * (t - 0.25) * 3.0, 0, TAU, 32, Color("#e0b070", a), 7.0)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+			"dirt":
+				draw_set_transform(boff + (to + Vector2(0, 18)) * k, 0.0, Vector2(k, k * 0.4))
+				draw_arc(Vector2.ZERO, cw * t * 3.0, 0, TAU, 32, Color("#b08a5a", a), 9.0)
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			_:
+				draw_arc(to, cw * t * 3.0, 0, TAU, 40, Color(BONE, a), 7.0)
+
+const CAST_TINT := {"column": Color("#ffd27a"), "column_big": Color("#ffe9a8"), "orbit": Color("#c89cff"), "rain": Color("#6fc8ff"), "frost": Color("#d8f4ff"), "vines": Color("#8fd65a"), "slash": Color("#ff4a5a"), "waves": Color("#ff6b8a"), "seed": Color("#e0b070"), "dirt": Color("#b08a5a"), "ring": Color("#f2e6cf")}
+## Shared under-layer for every activation: a soft bloom on the square and a burst of sparks,
+## so even the small kinds read at phone size.
+func _cast_glow(kind: String, to: Vector2, t: float, a: float, cw: float) -> void:
+	var tint: Color = CAST_TINT.get(kind, BONE)
+	var bloom := minf(1.0, t * 6.0)
+	for i in 4:
+		draw_circle(to, cw * (0.5 + i * 0.28) * bloom, Color(tint, 0.10 * a))
+	draw_circle(to, cw * 0.35 * bloom, Color(1, 1, 1, 0.22 * a * (1.0 - bloom * 0.5)))
+	var n := 14 if kind == "column_big" else 10
+	for i in n:
+		var d := Vector2.from_angle(i * TAU / n + float(i % 3) * 0.4)
+		var r := cw * (0.3 + t * (1.8 + float(i % 4) * 0.35))
+		var sp := to + d * r + Vector2(0, -40.0 * t)
+		var sz := 5.0 * (1.0 - t / 0.9) + 1.0
+		draw_circle(sp, sz, Color(tint.lightened(0.3), a))
+		draw_line(sp, sp - d * sz * 3.0, Color(tint, a * 0.6), sz * 0.8)
+
+# ------------------------------------------------------------------ the water vial
+const VIAL := Rect2(VW - 46, 668, 34, 300)
+func _vial_top() -> Vector2:
+	return Vector2(VIAL.get_center().x, VIAL.position.y + 20)
+
+func _tick_water(dt: float) -> void:
+	if R == null or R.side.is_empty():
+		return
+	var w := float(R.side[0].water)
+	if water_shown < 0.0:
+		water_shown = w
+	if absf(water_shown - w) > 0.01:
+		slosh = minf(1.0, slosh + dt * 3.0)
+	water_shown = move_toward(water_shown, w, dt * 6.0)
+	slosh = maxf(0.0, slosh - dt * 0.7)
+	vial_shake = maxf(0.0, vial_shake - dt * 2.0)
+	for d in drips:
+		d.t += dt
+	drips = drips.filter(func(d): return d.t < 0.5)
+
+## A tall glass vial on the right edge: wobbling water, one tick per point, the count on top.
+## While a card is chosen the part it would spend glows; drops fly out to the square on play.
+func _draw_vial() -> void:
+	if R == null or phase not in ["plant", "rival"]:
+		return
+	var mx := float(R.water_for(R.round_i))
+	var full := maxf(mx, 1.0)
+	var vr := VIAL
+	vr.position.x += sin(t_phase * 60.0) * 4.0 * vial_shake
+	var inner := vr.grow(-5)
+	# glass back and rim
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.05, 0.1, 0.7)
+	sb.set_corner_radius_all(16)
+	sb.border_color = Color(BONE, 0.65)
+	sb.set_border_width_all(3)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 6
+	draw_style_box(sb, vr)
+	# liquid: a polygon whose top edge wobbles
+	var lv := clampf(water_shown / full, 0.0, 1.0)
+	var sy := inner.end.y - inner.size.y * lv
+	var amp := 2.0 + 7.0 * slosh
+	if lv > 0.001:
+		var pts := PackedVector2Array()
+		for i in 9:
+			var x := inner.position.x + inner.size.x * i / 8.0
+			pts.append(Vector2(x, sy + sin(t_phase * 5.0 + i * 0.9) * amp * minf(1.0, lv * 4.0)))
+		pts.append(Vector2(inner.end.x, inner.end.y - 6))
+		pts.append(Vector2(inner.get_center().x, inner.end.y))
+		pts.append(Vector2(inner.position.x, inner.end.y - 6))
+		draw_colored_polygon(pts, Color("#3f7fd0", 0.92))
+		draw_polyline(pts.slice(0, 9), Color("#cfefff", 0.9), 2.5)
+		for i in 3:
+			var by := inner.end.y - fmod(t_phase * 60.0 + i * 70.0, inner.end.y - sy + 1.0)
+			draw_circle(Vector2(inner.position.x + 6 + i * 8, by), 2.5, Color(1, 1, 1, 0.35))
+	# what the chosen card would spend: that band glows and blinks
+	var hand: Array = R.side[0].hand
+	if phase == "plant" and sel >= 0 and sel < hand.size():
+		var cst := float(B.cost(hand[sel]))
+		var after := maxf(0.0, water_shown - cst)
+		var ay := inner.end.y - inner.size.y * clampf(after / full, 0.0, 1.0)
+		var pulse := 0.5 + 0.5 * sin(t_phase * 8.0)
+		if cst <= water_shown:
+			draw_rect(Rect2(inner.position.x, sy, inner.size.x, ay - sy), Color(1, 1, 1, 0.25 * pulse))
+			draw_line(Vector2(inner.position.x - 6, ay), Vector2(inner.end.x + 6, ay), Color(GOLD, 0.9), 2.0)
+		else:
+			draw_rect(inner, Color(BLOOD, 0.2 * pulse))
+	# ticks, one per point of this round's water
+	for i in range(1, int(mx)):
+		var ty := inner.end.y - inner.size.y * i / full
+		draw_line(Vector2(vr.position.x + 2, ty), Vector2(vr.position.x + 10, ty), Color(BONE, 0.55), 2.0)
+	# glass shine
+	draw_rect(Rect2(vr.position.x + 6, vr.position.y + 14, 4, vr.size.y - 40), Color(1, 1, 1, 0.18))
+	# the count on a little cap
+	var cap := Rect2(vr.position.x - 8, vr.position.y - 40, vr.size.x + 16, 36)
+	_panel(cap, WATER, 0.95, 12)
+	_t(cap.get_center() + Vector2(0, 11), "%d" % R.side[0].water, m.metal, 30, WATER, true)
+	# drops in flight to the square that spent them
+	for d in drips:
+		if d.t < 0.0:
+			continue
+		var u := clampf(d.t / 0.45, 0.0, 1.0)
+		var pos: Vector2 = d.a.lerp(d.b, u) + Vector2(0, -120.0 * sin(PI * u))
+		draw_colored_polygon(PackedVector2Array([pos + Vector2(0, -10), pos + Vector2(7, 2), pos + Vector2(0, 8), pos + Vector2(-7, 2)]), Color(WATER, 1.0 - u * 0.5))
 
 ## Ultimate cutscene: the plant's painted art full screen, its ultimate's name, the line it belts out.
 func _draw_cut() -> void:
