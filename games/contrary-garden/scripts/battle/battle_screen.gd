@@ -658,7 +658,12 @@ func _drop_card(i: int, v: Vector2) -> void:
 		_sfx("q_tap", 0.3)
 		return
 	sel = i
+	# Nero 14:08: a drop is the decision. The tap-twice preview (reach and damage first) is for taps only,
+	# so a dragged plant lands at once instead of stopping at the glowing preview square.
+	pend = hit[1]
+	insp = []
 	_tap(_cell(hit[0], hit[1]).get_center())
+	pend = Vector2i(-1, -1)
 
 func _snapshot() -> Dictionary:
 	return {"side": R.side.duplicate(true), "uid": R.next_uid}
