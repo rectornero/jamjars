@@ -684,7 +684,7 @@ func _drop_card(i: int, v: Vector2) -> void:
 	pend = Vector2i(-1, -1)
 
 func _snapshot() -> Dictionary:
-	return {"side": R.side.duplicate(true), "uid": R.next_uid}
+	return {"side": R.side.duplicate(true), "uid": R.next_uid, "rec": R.rec.size()}
 
 func undo() -> void:
 	if undo_stack.is_empty() or phase != "plant":
@@ -692,6 +692,9 @@ func undo() -> void:
 	var snap: Dictionary = undo_stack.pop_back()
 	R.side = snap.side
 	R.next_uid = snap.uid
+	# logs thread 15:28: undone plays leave the match log too
+	if snap.has("rec") and R.rec.size() > int(snap.rec):
+		R.rec.resize(int(snap.rec))
 	sel = -1
 	info = "Undone."
 	_sfx("q_tap", 0.1)

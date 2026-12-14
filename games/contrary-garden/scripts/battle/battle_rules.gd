@@ -1141,10 +1141,10 @@ func _settle(us: Array, ticks: int) -> void:
 	var hp := [0, 0]
 	var fighters := [0, 0]
 	for u in us:
-		if u.hp > 0:
+		# logs thread 15:28: immortal flowers no longer count toward "health left" (the timeout tiebreak)
+		if u.hp > 0 and not is_flower(u.sp):
 			hp[u.side] += u.hp
-			if not is_flower(u.sp):
-				fighters[u.side] += 1
+			fighters[u.side] += 1
 	var w := 2
 	if fighters[0] > 0 and fighters[1] == 0:
 		w = 0
