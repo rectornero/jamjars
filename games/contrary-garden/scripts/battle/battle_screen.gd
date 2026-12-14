@@ -2672,14 +2672,14 @@ func _draw_one_vial(who: int) -> void:
 	var lv := clampf(water_shown / full, 0.0, 1.0)
 	var sy := inner.end.y - inner.size.y * lv
 	var amp := 2.0 + 7.0 * slosh
-	if lv > 0.001:
+	if lv > 0.02:
 		var pts := PackedVector2Array()
 		for i in 9:
 			var x := inner.position.x + inner.size.x * i / 8.0
-			pts.append(Vector2(x, sy + sin(t_phase * 5.0 + i * 0.9) * amp * minf(1.0, lv * 4.0)))
-		pts.append(Vector2(inner.end.x, inner.end.y - 6))
-		pts.append(Vector2(inner.get_center().x, inner.end.y))
-		pts.append(Vector2(inner.position.x, inner.end.y - 6))
+			var wy := sy + sin(t_phase * 5.0 + i * 0.9) * amp * minf(1.0, lv * 4.0)
+			pts.append(Vector2(x, clampf(wy, inner.position.y, inner.end.y - 3.0)))
+		pts.append(Vector2(inner.end.x, inner.end.y))
+		pts.append(Vector2(inner.position.x, inner.end.y))
 		draw_colored_polygon(pts, Color("#3f7fd0", 0.92))
 		draw_polyline(pts.slice(0, 9), Color("#cfefff", 0.9), 2.5)
 		for i in 3:

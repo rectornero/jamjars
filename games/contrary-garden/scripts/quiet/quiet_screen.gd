@@ -76,6 +76,8 @@ var FIT := 96.0
 var ORG := Vector2.ZERO
 var zoom := 1.0
 var pan := Vector2.ZERO
+var pan_v := Vector2.ZERO       # fling: the plot keeps gliding a little after you let go (feel pass)
+var snap_q := Vector2i(-1, -1)  # the twin a carried plant is snapping to
 var touches := {}
 var pinch_d := 0.0
 var pinch_mid := Vector2.ZERO
@@ -373,6 +375,12 @@ func _process(dt: float) -> void:
 		queue_redraw()
 		return
 	_critter_tick(dt)
+	if not pressing and pan_v.length() > 8.0 and not m.reduce_motion:
+		pan += pan_v * dt
+		pan_v *= exp(-dt * 5.5)
+		queue_redraw()
+	elif not pressing:
+		pan_v = Vector2.ZERO
 	if panel == "" and not evo_q.is_empty():
 		var e: Array = evo_q[0]
 		e[1] -= dt
@@ -669,6 +677,7 @@ func _gui_input(e: InputEvent) -> void:
 			pressing = true
 			dragging = false
 			press_pos = e.position
+			pan_v = Vector2.ZERO
 		else:
 			if drag_from.x >= 0:
 				if not pinched:
@@ -695,6 +704,7 @@ func _gui_input(e: InputEvent) -> void:
 			queue_redraw()
 		elif dragging and not pinched:
 			pan += e.relative
+			pan_v = pan_v.lerp(e.relative * 60.0, 0.5)
 			queue_redraw()
 		accept_event()
 
@@ -1304,6 +1314,7 @@ func _draw() -> void:
 	_sky(Rect2(Vector2.ZERO, size))
 	_draw_plot()
 	_draw_critters()
+	_draw_fireflies()
 	_draw_fx()
 	_draw_weather()
 	for r in rings:
@@ -2326,6 +2337,27 @@ func _draw_giant_fx(base: Vector2, lv: int, fr: Rect2) -> void:
 			var lx := fr.position.x + fmod(t * 97.0, fr.size.x)
 			draw_polyline(PackedVector2Array([Vector2(lx, fr.position.y - 40), Vector2(lx + 14, fr.position.y + 20), Vector2(lx - 6, fr.position.y + 50), Vector2(lx + 10, cen.y)]), Color(1, 1, 0.85, 0.9), 4.0)
 
+## A short buzz on phones (Settings: haptics off, or reduce motion).
+func _buzz(ms: int) -> void:
+	if m.save.get("haptics_off", false) or not OS.has_feature("mobile"):
+		return
+	Input.vibrate_handheld(ms)
+
+## Idle life: a few fireflies drift over the plot, brighter at night. Calm, never clickable.
+func _draw_fireflies() -> void:
+	if m.reduce_motion or not panel.is_empty():
+		return
+	var a := _plot_area()
+	var tt: float = m.t_total
+	for i in 9:
+		var ph := i * 1.7
+		var p := a.position + Vector2(fmod(i * 0.37 + tt * 0.013 * (1 + i % 3), 1.0) * a.size.x, fmod(i * 0.61 + sin(tt * 0.2 + ph) * 0.05, 1.0) * a.size.y * 0.8 + a.size.y * 0.1)
+		p += Vector2(sin(tt * 0.9 + ph) * 18.0, cos(tt * 0.7 + ph * 1.3) * 12.0)
+		var lit := 0.5 + 0.5 * sin(tt * 2.2 + ph * 2.0)
+		draw_circle(p, 9.0, Color(1.0, 0.92, 0.5, 0.10 * lit))
+		draw_circle(p, 4.0, Color(1.0, 0.95, 0.6, 0.25 * lit))
+		draw_circle(p, 1.8, Color(1, 1, 0.85, 0.75 * lit))
+
 func _draw_drag() -> void:
 	if drag_from.x < 0 or drag_pos == Vector2.ZERO:
 		return
@@ -2347,6 +2379,17 @@ func _draw_drag() -> void:
 	# it does not want to go (Nero 11:20): it thrashes, kicks its roots and sheds bits as you carry it
 	var tt: float = m.t_total
 	var fb := drag_pos + Vector2(0, CELL * 0.3)
+	# merge snap (feel pass): over a twin it can merge or fuse with, the carried plant leans into it
+	var snap := Vector2i(-1, -1)
+	if over.x >= 0:
+		var oa2 := R.anchor(over)
+		if R.can_merge(oa2, drag_from) == "ok" or R.can_fuse(oa2, drag_from) == "ok":
+			snap = oa2
+			fb = fb.lerp(_plant_base(oa2), 0.55)
+	if snap != snap_q:
+		snap_q = snap
+		if snap.x >= 0:
+			_buzz(12)
 	var jit := Vector2(sin(tt * 37.0) * 3.0, cos(tt * 29.0) * 2.0) * (0.0 if m.reduce_motion else 1.0)
 	var rot := (sin(tt * 13.0) * 0.28 + sin(tt * 31.0) * 0.08) * (0.0 if m.reduce_motion else 1.0)
 	var sq := 0.12 * sin(tt * 18.0)
@@ -4427,6 +4470,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 			shake = maxf(shake, 0.35 + 0.2 * k)
 			if not x.get("silent", false):
 				_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
+			_buzz(int(18 + 14 * k) if not big else 70)
 
 func _juice_tick(dt: float) -> void:
 	for fl in flights:
