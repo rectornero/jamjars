@@ -16,6 +16,8 @@ func _find(n):
 		if r != null:
 			return r
 	return null
+func _cer_cls():
+	return load("res://scripts/merch_rip.gd")
 func _cer():
 	return _find(root)
 func _process(_d: float) -> bool:
@@ -25,6 +27,9 @@ func _process(_d: float) -> bool:
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--mode="):
 				md = a.substr(7)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--look="):
+				_cer_cls().PULL_LOOK = a.substr(7)
 		if md != "":
 			main.save["pack_mode"] = md
 		main._show_merch()
@@ -40,6 +45,8 @@ func _process(_d: float) -> bool:
 	if f == 56: _save("/tmp/pk_2_tear.png")
 	if f >= 90 and f < 400 and f % 12 == 0:
 		var c = _cer()
+		if c.focus < 0 and c.stack_i < c.cards.size() and c.cards[c.stack_i].state == "open" and c.cards[c.stack_i].rank >= 1 and not FileAccess.file_exists("/tmp/pk_6_rare.png"):
+			_save("/tmp/pk_6_rare.png")
 		if c.focus >= 0 and c.ft > 0.6:
 			if f > 250 and not FileAccess.file_exists("/tmp/pk_4_focus.png"):
 				_save("/tmp/pk_4_focus.png")

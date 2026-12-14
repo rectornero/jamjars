@@ -139,7 +139,9 @@ func _gui_input(e: InputEvent) -> void:
 			if not table_open and absf(dx) > 70.0 and absf(dx) > absf(e.position.y - _press_at.y):
 				_flip(-1 if dx > 0 else 1)
 			elif moved < 14.0:
-				for h in hits:
+				# the button drawn last sits on top, so it wins the tap
+				for hi in range(hits.size() - 1, -1, -1):
+					var h: Array = hits[hi]
 					if h[0].has_point(e.position):
 						h[1].call()
 						break
@@ -479,6 +481,9 @@ func _tickets(col: Rect2) -> void:
 
 ## The Merch Table: every item on this poster, take it directly (the Pick a Plant shelf).
 func _table() -> void:
+	# Nero 15:33 ("when I buy Gala Diva, a random card comes off the pack"): the table covers the
+	# poster, so the poster's PULL tickets underneath must not take the tap
+	hits.clear()
 	var W := size.x
 	var H := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), Color(VELVET, 0.94))

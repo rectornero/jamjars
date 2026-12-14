@@ -406,11 +406,11 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			if o.is_empty():
 				continue
 			match UNIT[o.sp].ab:
-				"amp": a += 1 + o.stage
+				"amp": a += 1 + mini(int(o.stage), 1)
 				"riot":
-					a += 1 + o.stage
+					a += 1 + mini(int(o.stage), 1)
 					h -= 2
-				"hush": h += 3 + o.stage
+				"hush": h += 3 + mini(int(o.stage), 1)
 				"ballad": charge_k = 2
 				"ward": ward = true
 			if o.get("hl", false):
@@ -437,6 +437,10 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		a += 1
 		h -= 2
 	h += int(c.boost_hp)
+	# every-tick plants (dandelion) keep at most +3 flat attack on top of their base (balance thread, 14 Dec)
+	if spd <= 1:
+		var base_a := int(round(atk * m))
+		a = base_a + mini(a - base_a, 3)
 	return {"hp": maxi(h, 1), "atk": maxi(a, 0), "spd": spd, "abs": abs_, "charge_k": charge_k, "ward": ward,
 		"ult": UNIT[c.sp].get("ult", ""), "venom": venom}
 
