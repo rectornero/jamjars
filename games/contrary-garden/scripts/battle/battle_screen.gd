@@ -2587,7 +2587,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	sb.set_corner_radius_all(int(20 * u))
 	sb.shadow_color = Color(0, 0, 0, 0.45)
 	sb.shadow_size = int(6 * u)
-	draw_style_box(sb, r)
+	# the painted frame's top edge sits 14 px down (its gem socket stands above it)
+	var has_pf := _tex("battle/cards_ui/frame_iron.png") != null
+	draw_style_box(sb, Rect2(r.position + Vector2(2, 14) * u, r.size - Vector2(4, 16) * u) if has_pf else r)
 	# the painted art, full bleed (the painterly card art, not the small plot model)
 	var art: Texture2D = null
 	if cd.has("species"):
@@ -2597,6 +2599,11 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	else:
 		art = _tex("battle/cards/%s.jpg" % id)
 	var ar := r.grow(-5.0 * u)
+	# Nero 11:42 "frames look bland": the art desk's painted iron frame (452x668 = 2x the card); the
+	# art shows through its window, the spine and the name plaque are solid iron
+	var pfr := _tex("battle/cards_ui/frame_iron.png")
+	if pfr != null:
+		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 266.0) * u)
 	if art != null:
 		var ts := art.get_size()
 		var want := ar.size.x / ar.size.y
@@ -2609,15 +2616,25 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	else:
 		draw_rect(ar, Color("#3c2a4a"))
 	# shade the bottom and the left spine so the numbers and the name always read
-	var bh := ar.size.y * 0.30
+	var bh := ar.size.y * (0.18 if pfr != null else 0.30)
 	draw_polygon(PackedVector2Array([Vector2(ar.position.x, ar.end.y - bh), Vector2(ar.end.x, ar.end.y - bh), ar.end, Vector2(ar.position.x, ar.end.y)]),
 		PackedColorArray([Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.9), Color(0.03, 0.01, 0.04, 0.9)]))
 	var sw := 66.0 * u
-	draw_polygon(PackedVector2Array([ar.position, Vector2(ar.position.x + sw, ar.position.y), Vector2(ar.position.x + sw, ar.end.y), Vector2(ar.position.x, ar.end.y)]),
-		PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
-	_draw_iron_frame(r, bc, ok, u)
+	if pfr == null:
+		draw_polygon(PackedVector2Array([ar.position, Vector2(ar.position.x + sw, ar.position.y), Vector2(ar.position.x + sw, ar.end.y), Vector2(ar.position.x, ar.end.y)]),
+			PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
+	if pfr != null:
+		draw_texture_rect(pfr, r, false, Color(1, 1, 1) if ok else Color(0.6, 0.56, 0.62))
+		# the band colour as an inlaid line round the window, and a band gem in the top socket
+		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
+		var gsk := r.position + Vector2(128.0, 20.0) * u
+		draw_circle(gsk, 8.0 * u, Color(0.06, 0.03, 0.06))
+		draw_circle(gsk, 6.5 * u, bc if ok else bc.darkened(0.5))
+		draw_circle(gsk - Vector2(2.2, 2.2) * u, 2.0 * u, Color(1, 1, 1, 0.75))
+	else:
+		_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
-	var gx := r.position.x + 36.0 * u
+	var gx := r.position.x + (30.0 if pfr != null else 36.0) * u
 	var gc := Vector2(gx, r.position.y + 40.0 * u)
 	_stat_badge("cost" if ok else "cost_dry", gc, 34.0 * u, str(cd.cost), ok)
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
@@ -2659,13 +2676,16 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
 	# name plate: an iron bar with band enamel under the name
 	var np := Rect2(r.position.x + sw - 2.0 * u, r.end.y - 40.0 * u, r.size.x - sw - 10.0 * u, 30.0 * u)
+	if pfr != null:
+		np = Rect2()
 	var nsb := StyleBoxFlat.new()
 	nsb.bg_color = Color(bc.darkened(0.72), 0.9)
 	nsb.border_color = Color("#6d6066")
 	nsb.set_border_width_all(maxi(1, int(2 * u)))
 	nsb.set_corner_radius_all(int(7 * u))
-	draw_style_box(nsb, np)
-	draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
+	if np.size.x > 0.0:
+		draw_style_box(nsb, np)
+		draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
 	# Nero 11:42: overlapped hand cards still say what they are, written up the strip beside the badges
 	if not on and card_xf_on:
 		var vfs := int(maxf(13.0, 17.0 * u))
