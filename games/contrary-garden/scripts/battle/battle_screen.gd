@@ -147,6 +147,9 @@ var slowmo := 0.0            # real seconds of slow motion left (kills)
 var board_live := {}         # {dmg:[0,0], ko:[0,0], chain_side, chain_n, chain_t, call, call_t, call_col}
 var pyro: Array = []         # flame jets, smoke puffs, laser sweeps, confetti {kind,t,life,x,...}
 var clashes: Array = []      # clash bursts in the middle {p,t,big}
+var fans: Array = []         # the skeleton fan crowd in the middle (painted, battle/stage/fan<n>_<pose>.png)
+var surfers: Array = []      # crowd-surfers riding across on KOs
+const FAN_BASE := 646.0
 const MID_Y := 522.0
 var hits: Array = []         # impact bursts
 ## How each plant attacks: its prop and its motion.
@@ -558,6 +561,7 @@ func _process(dt: float) -> void:
 			sh.cross_x = sh.a.x + (sh.b.x - sh.a.x) * u_now
 			sh.cross_c = clock
 			_check_clash(sh)
+			_knock_fans(float(sh.cross_x), bool(sh.big))
 		if sh.t >= sh.dur and not sh.get("landed", false):
 			sh.landed = true
 			_impact(sh)
@@ -1142,6 +1146,8 @@ func _score_hit(side: int, amt: int, big: bool, kill: bool) -> void:
 	if kill:
 		board_live.ko[side] += 1
 		_stage_call("KO!", Color("#ff5a4a") if side == 1 else GOLD)
+		if not m.reduce_motion and surfers.size() < 2:
+			surfers.append({"t": 0.0, "dir": 1.0 if side == 0 else -1.0})
 		_stage_fx("pyro", Color("#ff8a3a"))
 		_stage_fx("smoke", BONE)
 		if not m.reduce_motion:
@@ -1173,6 +1179,7 @@ func _stage_fx(kind: String, col: Color) -> void:
 			for i in 4:
 				pyro.append({"kind": "laser", "t": -i * 0.08, "life": 1.1, "x": 0.0 if i % 2 == 0 else VW, "col": col.lerp(Color.WHITE, 0.2 * (i / 2))})
 		"confetti":
+			pyro.append({"kind": "burst", "t": 0.0, "life": 1.0, "x": VW / 2.0, "col": col})
 			for i in 40:
 				pyro.append({"kind": "confetti", "t": 0.0, "life": 2.2, "x": randf_range(80, VW - 80), "y": MID_Y - 40, "vx": randf_range(-160, 160), "vy": randf_range(-520, -220), "col": [GOLD, Color("#ff6b8a"), LILAC, MINT][i % 4], "r": randf() * TAU})
 
@@ -1188,15 +1195,115 @@ func _tick_stage(dt: float) -> void:
 			f.y += f.vy * dt
 			f.r += dt * 6.0
 	pyro = pyro.filter(func(f): return f.t < f.life)
+	for fa in fans:
+		fa.t += dt
+		if fa.st == "fly":
+			fa.vy += 1500.0 * dt
+			fa.y += fa.vy * dt
+			fa.x = clampf(fa.x + fa.vx * dt, 140.0, VW - 140.0)
+			fa.rot += fa.vr * dt
+			if fa.y >= 0.0 and fa.vy > 0.0:
+				fa.y = 0.0
+				fa.st = "idle"
+				fa.rot = 0.0
+				fa.t = 0.0
+		elif hype > 0.3 or (not board_live.is_empty() and float(board_live.call_t) < 0.8):
+			fa.st = "cheer"
+		else:
+			fa.st = "idle"
+	for su in surfers:
+		su.t += dt
+	surfers = surfers.filter(func(su): return su.t < 2.4)
 	if not board_live.is_empty():
 		board_live.call_t += dt
 		for i in 2:
 			board_live.pop[i] = maxf(0.0, float(board_live.pop[i]) - dt * 3.0)
 
+func _make_fans() -> void:
+	fans.clear()
+	surfers.clear()
+	if _tex("battle/stage/fan1_idle.png") == null:
+		return
+	var xs := [158.0, 226.0, 292.0, 428.0, 494.0, 562.0]
+	for i in xs.size():
+		fans.append({"n": 1 + (i * 3 + 1) % 4, "x": xs[i] + randf_range(-8, 8), "x0": xs[i], "y": 0.0, "vy": 0.0, "vx": 0.0, "rot": 0.0, "vr": 0.0, "st": "idle", "t": randf() * 3.0, "flip": i >= 3})
+
+func _knock_fans(x: float, big: bool) -> void:
+	if m.reduce_motion:
+		return
+	for fa in fans:
+		if fa.st != "fly" and absf(float(fa.x) - x) < (90.0 if big else 46.0):
+			fa.st = "fly"
+			fa.vy = -randf_range(520, 760) * (1.3 if big else 1.0)
+			fa.vx = randf_range(-120, 120)
+			fa.vr = randf_range(-9, 9)
+			fa.y = -0.01
+			_sfx("q_lift", 0.2)
+
+func _draw_fans() -> void:
+	if phase not in ["fight", "round"] or fans.is_empty():
+		return
+	for su in surfers:
+		var tx := _tex("battle/stage/crowd_surf.png")
+		if tx == null:
+			continue
+		var u: float = su.t / 2.4
+		var x: float = lerpf(-120.0, VW + 120.0, u) if su.dir > 0 else lerpf(VW + 120.0, -120.0, u)
+		var hh := 86.0
+		var ww := hh * tx.get_width() / float(tx.get_height())
+		var y := FAN_BASE - 22.0 - absf(sin(su.t * 7.0)) * 8.0
+		draw_set_transform(boff + Vector2(x, y) * k, sin(su.t * 5.0) * 0.08, Vector2(k * (1.0 if su.dir > 0 else -1.0), k))
+		draw_texture_rect(tx, Rect2(-ww / 2.0, -hh, ww, hh), false)
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	for fa in fans:
+		var pose: String = fa.st
+		var tx2 := _tex("battle/stage/fan%d_%s.png" % [int(fa.n), pose])
+		if tx2 == null:
+			continue
+		var hh2 := 76.0
+		var ww2 := hh2 * tx2.get_width() / float(tx2.get_height())
+		var bob := 0.0
+		match pose:
+			"idle": bob = -absf(sin(float(fa.t) * 4.2)) * 4.0
+			"cheer": bob = -absf(sin(float(fa.t) * 11.0)) * 12.0
+		var base := Vector2(float(fa.x), FAN_BASE + float(fa.y) + bob)
+		if pose != "fly":
+			draw_set_transform(boff + Vector2(base.x, FAN_BASE) * k, 0.0, Vector2(k, k * 0.25))
+			draw_circle(Vector2.ZERO, ww2 * 0.3, Color(0, 0, 0, 0.35))
+		draw_set_transform(boff + base * k, float(fa.rot), Vector2(k * (-1.0 if fa.flip else 1.0), k))
+		draw_texture_rect(tx2, Rect2(-ww2 / 2.0, -hh2, ww2, hh2), false)
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+
+## The day's weather plays across the middle during the fight (painted: rain streaks, fog bank).
+func _draw_stage_weather() -> void:
+	match shown_weather:
+		"rain":
+			var tx := _tex("battle/stage/rain_streaks.png")
+			if tx == null:
+				return
+			var hh := 300.0
+			var ww := hh * tx.get_width() / float(tx.get_height())
+			var off3 := fmod(t_phase * 520.0, hh)
+			for col in range(int(VW / ww) + 2):
+				for row in 3:
+					draw_texture_rect(tx, Rect2(col * ww - 30.0 + fmod(t_phase * 40.0, ww * 0.2), 300.0 + row * hh - hh + off3, ww, hh), false, Color(0.8, 0.9, 1.0, 0.35))
+		"fog":
+			var tx2 := _tex("battle/stage/fog_bank.png")
+			if tx2 == null:
+				return
+			var ww2 := 1100.0
+			var hh2 := ww2 * tx2.get_height() / float(tx2.get_width())
+			for i in 2:
+				var x := fmod(t_phase * (24.0 + i * 14.0), ww2) - ww2 + i * 300.0
+				for j in 2:
+					draw_texture_rect(tx2, Rect2(x + j * ww2, MID_Y - hh2 * 0.5 + i * 60.0, ww2, hh2), false, Color(1, 1, 1, 0.32 - i * 0.08))
+
 const SCORE_R := Rect2(196, 404, 328, 104)
 func _draw_stage_back() -> void:
 	if phase not in ["fight", "round"] or board_live.is_empty():
 		return
+	_draw_stage_weather()
+	_draw_fans()
 	# laser sweeps from the top corners across the middle
 	for f in pyro:
 		if f.kind != "laser" or f.t < 0.0:
@@ -1215,6 +1322,11 @@ func _draw_stage_back() -> void:
 			continue
 		var u2: float = f.t / f.life
 		var r := 30.0 + 70.0 * u2
+		var spf := _tex("battle/stage/smoke_puff.png")
+		if spf != null:
+			var sz2 := r * 2.2
+			draw_texture_rect(spf, Rect2(Vector2(f.x + f.vx * f.t, f.y - 30.0 * f.t) - Vector2(sz2, sz2) / 2.0, Vector2(sz2, sz2 * spf.get_height() / float(spf.get_width()))), false, Color(1, 1, 1, 0.55 * (1.0 - u2)))
+			continue
 		draw_circle(Vector2(f.x + f.vx * f.t, f.y - 30.0 * f.t), r, Color(0.75, 0.68, 0.78, 0.22 * (1.0 - u2)))
 		draw_circle(Vector2(f.x + f.vx * f.t + r * 0.4, f.y - 30.0 * f.t + 8.0), r * 0.7, Color(0.85, 0.78, 0.86, 0.16 * (1.0 - u2)))
 
@@ -1251,11 +1363,27 @@ func _draw_stage_front() -> void:
 		var u3: float = f.t / f.life
 		var h := 260.0 * sin(minf(1.0, u3 * 3.0) * PI * 0.5) * (1.0 - u3 * 0.5)
 		var base := Vector2(f.x, 660.0)
+		var fj := _tex("battle/stage/flame_jet.png")
+		if fj != null:
+			var fw := 70.0
+			var fh := fw * fj.get_height() / float(fj.get_width())
+			var grow := clampf(u3 * 5.0, 0.0, 1.0) * (1.0 - maxf(0.0, u3 - 0.6) / 0.4 * 0.7)
+			var vis := fh * grow
+			draw_set_transform(boff + base * k, sin(t_phase * 31.0) * 0.03, Vector2(k * (1.0 + 0.06 * sin(t_phase * 47.0)), k))
+			draw_texture_rect_region(fj, Rect2(-fw / 2.0, -vis, fw, vis), Rect2(0, fj.get_height() * (1.0 - grow), fj.get_width(), fj.get_height() * grow), Color(1, 1, 1, clampf((f.life - f.t) / 0.25, 0, 1)))
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+			continue
 		for j in 5:
 			var w := (34.0 - j * 6.0) * (1.0 + 0.15 * sin(t_phase * 40.0 + j))
 			var hh := h * (1.0 - j * 0.14)
 			var col: Color = [Color("#ff3a1a"), Color("#ff7a1a"), Color("#ffb43a"), Color("#ffe48a"), Color.WHITE][j]
 			draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 0), base + Vector2(sin(t_phase * 23.0 + j) * 8.0, -hh), base + Vector2(w, 0)]), Color(col, 0.85 * (1.0 - u3 * 0.7)))
+	var cft := _tex("battle/stage/confetti.png")
+	for f in pyro:
+		if f.kind == "burst" and cft != null:
+			var u4: float = f.t / f.life
+			var sz4 := 160.0 + 420.0 * u4
+			draw_texture_rect(cft, Rect2(Vector2(f.x, MID_Y) - Vector2(sz4, sz4) / 2.0, Vector2(sz4, sz4)), false, Color(1, 1, 1, 1.0 - u4 * u4))
 	for f in pyro:
 		if f.kind == "confetti" and f.t >= 0.0:
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(f.r, Vector2(f.x, f.y)))
@@ -1265,7 +1393,7 @@ func _draw_stage_front() -> void:
 	var r := SCORE_R
 	var plq := _tex("battle/stage/scoreboard.png")
 	if plq != null:
-		draw_texture_rect(plq, r.grow(10), false)
+		_nine(plq, r.grow(14), [110, 84, 110, 72], 0.42)
 	else:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.08, 0.05, 0.09, 0.92)
@@ -1423,6 +1551,7 @@ func _begin_fight() -> void:
 	board_live = {"dmg": [0, 0], "ko": [0, 0], "chain_side": -1, "chain_n": 0, "chain_t": 0.0, "call": "", "call_t": 9.0, "call_col": GOLD, "pop": [0.0, 0.0]}
 	pyro.clear()
 	clashes.clear()
+	_make_fans()
 	var by_uid := {}
 	for u in R.start_units:
 		by_uid[u.uid] = u
@@ -2328,7 +2457,8 @@ func _draw() -> void:
 	_draw_shots()
 	_draw_fx()
 	_draw_stage_front()
-	if cut.is_empty() and phase != "pick" and focus_a < 0.5:
+	# the centre stage owns the middle during the fight: the rival's lines wait for the round's end
+	if cut.is_empty() and phase not in ["pick", "fight"] and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
 		_draw_bark(Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372)))

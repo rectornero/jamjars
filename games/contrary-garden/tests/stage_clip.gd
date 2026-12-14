@@ -20,6 +20,9 @@ func _process(_d: float) -> bool:
 			R.put(1, Vector2i(x, 0), R._new_plant(["moss", "thistle", "rose", "fern", "nightshade"][x]))
 		R.put(0, Vector2i(2, 1), R._new_plant("dandelion"))
 		R.put(1, Vector2i(2, 1), R._new_plant("pitcher"))
+		var wx := "fog" if "--fog" in OS.get_cmdline_user_args() else "rain"
+		R.weather = wx
+		b.shown_weather = wx
 	if f == 20:
 		b._tap(b.FIGHT_R.get_center())
 	if f > 20 and b.phase == "over" or f > 1500:
