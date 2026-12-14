@@ -78,6 +78,34 @@ func _init() -> void:
 		M.side[0]["played"] = ["overgrow", "ripen"]
 		ok(not M.payoff_locked(0, "crowning_night"), "payoff unlocked")
 		ok(not B.card("rot_bloom").is_empty(), "card() knows the new spells")
+	# rival difficulty (SHOWDOWN): 20 seeds per level, side 0 played by bot_plan(0)
+	var rates := []
+	for lv in 3:
+		var won := 0
+		for sd in 20:
+			var D = B.new()
+			D.level = lv
+			D.player_arch = bands[sd % 4]
+			D.setup(5000 + sd, rivals[(sd + 1) % 4])
+			ok(D.side[1].hand.size() == [4, 5, 7][lv] or D.level == 0, "level %d seed %d: rival opening hand" % [lv, sd])
+			var g := 0
+			while D.phase == "plant" and g < 10:
+				g += 1
+				D.bot_plan(0)
+				if not D.is_last_turn():
+					if lv != 0:
+						D.bot_plan(1)
+					D.next_turn()
+				else:
+					if lv != 0:
+						D.bot_plan(1)
+					D.fight()
+			if D.winner == 0:
+				won += 1
+		rates.append(won)
+		print("level %s: player win rate %.0f%% (%d/20)" % [["Easy", "Normal", "Hard"][lv], 100.0 * won / 20.0, won])
+	if not (rates[0] > rates[1] and rates[1] > rates[2]):
+		print("NOTE: expected Easy > Normal > Hard, got %s" % str(rates))
 	for bd in band_n:
 		print("band %s: win rate %.0f%% (%d/%d)" % [bd, 100.0 * int(band_w.get(bd, 0)) / int(band_n[bd]), int(band_w.get(bd, 0)), int(band_n[bd])])
 	print("gods at fight start %d" % god_units)

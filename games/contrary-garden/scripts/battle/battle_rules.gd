@@ -293,8 +293,18 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 		tl.append("%s@%d,%d" % [tiles[q], q.x, q.y])
 	rec.append("MATCH you %s vs %s (%s) seed %d | tiles %s" % [arch_of(0), rival, arch_of(1), seed_value, " ".join(tl)])
 	for s in 2:
-		_draw(s, HAND_START)
+		_draw(s, _opening_hand(s))
 	_start_round()
+
+## SHOWDOWN rival difficulty (balance thread, 14 Dec): Easy rival opens with 4 cards, Hard with 7.
+func _opening_hand(s: int) -> int:
+	if SHOWDOWN and s == 1:
+		return [4, HAND_START, 7][clampi(level, 0, 2)]
+	return HAND_START
+
+## SHOWDOWN water handicap: the Easy rival gets 1 less water every turn; Normal and Hard unchanged.
+func _sd_water_adj(s: int) -> int:
+	return -1 if s == 1 and level == 0 else 0
 
 ## The band a deck leans to: the type most of its plant cards share ("epic" when it has none).
 static func _deck_band(dk: Array) -> String:
@@ -428,7 +438,7 @@ func _start_showdown() -> void:
 	underdog = -1
 	turn = 1
 	for s in 2:
-		side[s].water = 3 + int(side[s].bank) + ((level - 1) if s == 1 else 0)
+		side[s].water = maxi(0, 3 + int(side[s].bank) + _sd_water_adj(s))
 		side[s].bank = 0
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
@@ -448,7 +458,7 @@ func next_turn() -> void:
 		return
 	turn += 1
 	for s in 2:
-		side[s].water = int(side[s].water) + 2 + turn + int(side[s].bank) + ((level - 1) if s == 1 else 0)
+		side[s].water = maxi(0, int(side[s].water) + 2 + turn + int(side[s].bank) + _sd_water_adj(s))
 		side[s].bank = 0
 		_draw(s, 2)
 		var wd: Dictionary = side[s].weeds
@@ -1060,6 +1070,13 @@ func bot_plan(s: int) -> void:
 			return
 		play(s, best.i, best.p)
 
+## SHOWDOWN: side s has no plant in lane (column) x.
+func _lane_empty(s: int, x: int) -> bool:
+	for y in ROWS:
+		if not at(s, Vector2i(x, y)).is_empty():
+			return false
+	return true
+
 func _value(s: int, id: String, p: Vector2i) -> float:
 	if not direct(s, id, p):
 		return 0.6
@@ -1071,6 +1088,9 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 	if id.begins_with("sow_"):
 		var sp: String = cd.species
 		if not c.is_empty():
+			# SHOWDOWN doom: push the Altar plant to Final (stage 2), then stop over-feeding it
+			if SHOWDOWN and tile(p) == "altar" and arch_of(s) == "doom":
+				return 9.0 if int(c.stage) < 2 else 3.5
 			return 3.5 + c.stage * 3.0
 		var u: Dictionary = UNIT[sp]
 		var v := 5.0
@@ -1084,6 +1104,9 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v += 2.0
 		if tile(p) == "altar" and arch_of(s) == "doom":
 			v += 2.5
+		# SHOWDOWN: a fighter in a lane both sides have left empty, so side lanes don't stay dead
+		if SHOWDOWN and _lane_empty(s, p.x) and _lane_empty(1 - s, p.x):
+			v += 1.0
 		if side[s].graves.has(p) and sp == "moss":
 			v += 2.0
 		var tank: bool = u.hp >= 8
