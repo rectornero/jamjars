@@ -1028,6 +1028,9 @@ func _act(a: String, arg) -> void:
 		"suggest_card":
 			m.save["suggest_card"] = bool(arg)
 			m._write_save()
+		"match_mode":
+			m.save["match_mode"] = str(arg)
+			m._write_save()
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -4078,7 +4081,7 @@ func _draw_settings(pr: Rect2) -> void:
 	btns.append([Rect2(x, y - 34, 220, 44), "dev_tap", null])
 	if not PT:
 		w = (pr.size.x - 72) / 2.0
-	var rs := 57.0 if PT else 62.0   # row step (portrait is tighter so the log row fits)
+	var rs := 54.0 if PT else 62.0   # row step (portrait is tighter so the log and Match rows fit)
 	var yy := y + 26
 	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
 	yy += 28
@@ -4091,7 +4094,7 @@ func _draw_settings(pr: Rect2) -> void:
 	_set_row(x, yy, w, "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
 	yy += rs
 	_set_row(x, yy, w, "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
-	yy += 70
+	yy += 62 if PT else 70
 	if not PT:
 		x += w + 24
 		yy = y + 26
@@ -4113,7 +4116,7 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += 28
 	var un: bool = m.save.get("unchain_time", false)
 	_button(Rect2(x, yy, w, 56), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
-	yy += 64
+	yy += 60 if PT else 64
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
 	yy += rs
@@ -4124,6 +4127,9 @@ func _draw_settings(pr: Rect2) -> void:
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
+	yy += rs
+	# 14 Dec: Showdown (4 setup turns, one lane clash) or the classic best of 5
+	_set_row(x, yy, w, "Match", [["classic", "Best of 5"], ["showdown", "Showdown"]], str(m.save.get("match_mode", "showdown")), "match_mode")
 	yy += rs
 	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs
