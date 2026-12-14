@@ -873,6 +873,9 @@ func _act(a: String, arg) -> void:
 		"tips":
 			m.save["tips"] = bool(arg)
 			m._write_save()
+		"haptics_off":
+			m.save["haptics_off"] = bool(arg)
+			m._write_save()
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -3925,6 +3928,8 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += 28
 	var rm: bool = m.reduce_motion
 	_set_row(x, yy, w, "Reduce", [[false, "Full motion"], [true, "Reduce motion"]], rm, "reduce_motion")
+	yy += 62
+	_set_row(x, yy, w, "Buzz", [[false, "Phone buzz on"], [true, "No buzz"]], bool(m.save.get("haptics_off", false)), "haptics_off")
 	yy += 62
 	var mode: String = m.save.get("evo_anim", "first")
 	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
