@@ -48,7 +48,7 @@ const UNIT := {
 	"flytrap": {"hp": 4, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
 		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
 	"snowdrop": {"hp": 3, "atk": 1, "spd": 2, "cost": 1, "ab": "chill", "ult": "Frostbite",
-		"help": "Its hits slow the target by 1 tick.", "ult_help": "Every enemy waits 3 ticks."},
+		"help": "Its hits slow the target by 1 tick.", "ult_help": "The 2 nearest enemies wait 2 ticks."},
 	"cactus": {"hp": 8, "atk": 1, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
 		"help": "Enemies in its column and the two beside it must hit it first; whoever hits it takes 1 back.", "ult_help": "Shields every plant touching it for 4."},
 	"sunflower": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "sun", "ult": "Solar Flare",
@@ -203,6 +203,10 @@ var underdog := -1         # balance hook: overrides the rival's band when set
 var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
+## Nero 14:57: "records my games, so that I can then post them here". One plain-text line per event.
+var rec: PackedStringArray = []
+## Rival difficulty (Nero 14:59, card A): 0 Easy (rival plays loosely, 1 less water), 1 Normal, 2 Hard (+1 water).
+var level := 1
 
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
 	var starter := archetype_deck("epic")
@@ -219,6 +223,11 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	if not headliner.is_empty() and UNIT.has(str(headliner.get("sp", ""))) and not is_flower(str(headliner.sp)):
 		side[0].headliner = {"sp": str(headliner.sp), "big": bool(headliner.get("big", false)), "played": false}
 	_roll_tiles()
+	rec = PackedStringArray()
+	var tl: Array = []
+	for q in tiles:
+		tl.append("%s@%d,%d" % [tiles[q], q.x, q.y])
+	rec.append("MATCH you %s vs %s (%s) seed %d | tiles %s" % [arch_of(0), rival, arch_of(1), seed_value, " ".join(tl)])
 	for s in 2:
 		_draw(s, HAND_START)
 	_start_round()
@@ -290,7 +299,7 @@ func _start_round() -> void:
 	var w: Array = ["clear", "clear", "rain", "heat", "eclipse", "fog"]
 	weather = "clear" if round_i == 0 else w[rng.randi_range(0, w.size() - 1)]
 	for s in 2:
-		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0)
+		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0) + ((level - 1) if s == 1 else 0)
 		side[s].bank = 0
 		# Nero 12:21: each round you redraw a full hand
 		if round_i > 0:
@@ -324,6 +333,11 @@ func _start_round() -> void:
 			else:
 				wd[k] -= 1
 	phase = "plant"
+	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
+		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
+	# Easy (Nero 15:02, "the CPU cheats"): the rival plants first, so you see its garden and can answer it
+	if level == 0:
+		bot_plan(1)
 
 # ------------------------------------------------------------------ grid
 
@@ -382,6 +396,8 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var m: float = MULT[c.stage]
 	var h := int(round(hp * m))
 	var a := int(round(atk * m)) + 2 * int(c.scars)
+	if level == 0 and s == 0 and int(c.stage) >= 3 and not is_flower(c.sp):
+		h = int(round(h * [1.0, 1.0, 1.0, 1.5, 1.8, 2.0][c.stage]))
 	var charge_k := 1
 	var ward := false
 	if not is_flower(c.sp):
@@ -602,6 +618,13 @@ func targets(s: int, id: String) -> Array:
 
 ## Play hand card i on square p. Returns what happened ("sow", "merge", "titan"... or "" if refused).
 func play(s: int, i: int, p: Vector2i) -> String:
+	var id0: String = side[s].hand[i] if i >= 0 and i < side[s].hand.size() else ""
+	var what := _play(s, i, p)
+	if what != "":
+		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
+	return what
+
+func _play(s: int, i: int, p: Vector2i) -> String:
 	var sd: Dictionary = side[s]
 	if i < 0 or i >= sd.hand.size():
 		return ""
@@ -732,13 +755,16 @@ func _climb(c: Dictionary, spell := false) -> String:
 func end_planting() -> void:
 	if phase != "plant":
 		return
-	bot_plan(1)
+	if level != 0:
+		bot_plan(1)
 	fight()
 
 # ------------------------------------------------------------------ bot
 
 func bot_plan(s: int) -> void:
 	var smarts: int = RIVALS[rival].smarts if s == 1 else 2
+	if s == 1 and level == 0:
+		smarts = mini(smarts, 1)
 	var guard := 0
 	while guard < 30:
 		guard += 1
@@ -817,6 +843,11 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 	return 1.0
 
 # ------------------------------------------------------------------ fight
+
+## Easy only (balance thread 15:14): your Titans, Colossi and Gods shrug off chill and Frostbite, and
+## poison on them stacks to 2 at most, so growing one big plant is a fair plan while you learn.
+func _giant_guard(u: Dictionary) -> bool:
+	return level == 0 and int(u.side) == 0 and int(u.stage) >= 3
 
 func _target(us: Array, me: Dictionary) -> Dictionary:
 	var foes: Array = []
@@ -938,9 +969,14 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 			if not tg0.is_empty():
 				_hit(us, me, tg0, me.atk * 3, t, "ult_hit")
 		"chill":
-			for f in foes:
-				f.cd += 3
-				log.append({"t": t, "kind": "chill", "from": me.uid, "to": f.uid, "amt": 3})
+			# balance thread 15:14 (Nero: "Snowdrop looks broken"): the 2 nearest foes wait 2 ticks, not all of them 3
+			var near: Array = foes.duplicate()
+			near.sort_custom(func(a, b): return absi(a.pos.x - me.pos.x) * 10 + a.pos.y < absi(b.pos.x - me.pos.x) * 10 + b.pos.y)
+			for f in near.slice(0, 2):
+				if _giant_guard(f):
+					continue
+				f.cd += 2
+				log.append({"t": t, "kind": "chill", "from": me.uid, "to": f.uid, "amt": 2})
 		"sun":
 			for o in us:
 				if o.side == me.side and o.hp > 0:
@@ -1009,6 +1045,12 @@ func fight() -> void:
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
 				"ult": st.ult, "bonus": 0})
 	start_units = us.duplicate(true)
+	for s in 2:
+		var bl: Array = []
+		for u in us:
+			if u.side == s:
+				bl.append("%s%s s%d @%d,%d hp%d atk%d" % [u.sp, ("+" + str(u.sp2)) if str(u.sp2) != "" else "", u.stage, u.pos.x, u.pos.y, u.hp, u.atk])
+		rec.append("  board %s: %s" % [["you", "rival"][s], ", ".join(bl) if not bl.is_empty() else "(empty)"])
 	# Nero 14:33: a frozen plant looked "targetless"; say so in the log, so the screen can show the ice
 	for u in us:
 		var fz: int = int(at(u.side, u.pos).get("frost", 0))
@@ -1078,7 +1120,9 @@ func fight() -> void:
 				tg.poison += u.venom
 			if "snap" in u.abs and tg.hp > 0 and tg.hp * 2 <= tg.max_hp:
 				_hit(us, u, tg, dmg, t, "snap")
-			if "chill" in u.abs and tg.hp > 0:
+			if _giant_guard(tg) and int(tg.poison) > 2:
+				tg.poison = 2
+			if "chill" in u.abs and tg.hp > 0 and not _giant_guard(tg):
 				tg.cd += 1
 				log.append({"t": t, "kind": "chill", "from": u.uid, "to": tg.uid, "amt": 1})
 			if "sun" in u.abs:
@@ -1126,13 +1170,20 @@ func _settle(us: Array, ticks: int) -> void:
 		if c.stage < cap:
 			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap)
 			grew.append(c.uid)
-		if c.stage == 5 and tile(u.pos) == "altar":
+		# Nero 15:25 "flowers can Overgod easy": flowers never die, so only a fighting God counts
+		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp):
 			c.god_fights = int(c.god_fights) + 1
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
 		score[w] += 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
 	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp}
+	var dead := [0, 0]
+	for u in us:
+		if u.hp <= 0 and not is_flower(u.sp):
+			dead[u.side] += 1
+	rec.append("  FIGHT %s | fighters left you %d rival %d | health left you %d rival %d | lost you %d rival %d | %d ticks" % [
+		["you won", "rival won", "draw"][w], fighters[0], fighters[1], hp[0], hp[1], dead[0], dead[1], ticks])
 	for s in 2:
 		if gods[s] >= GOD_HOLD and overgod < 0:
 			overgod = s
@@ -1146,3 +1197,52 @@ func _settle(us: Array, ticks: int) -> void:
 		phase = "over"
 		return
 	_start_round()
+
+## The whole match as plain text, for Nero to paste into the thread (Nero 14:57).
+func match_log(version := "") -> String:
+	var out: PackedStringArray = ["Contrary Garden %s match log" % version]
+	out.append_array(rec)
+	if phase == "over":
+		out.append("RESULT %s | score you %d rival %d%s" % [["you won", "rival won", "draw"][clampi(winner, 0, 2)], score[0], score[1],
+			(" | Overgod: %s" % ["you", "rival"][overgod]) if overgod >= 0 else ""])
+	return "\n".join(out)
+
+## Forecast (Nero 14:59): what happens if the fight started now. A copy of the match lets the rival
+## make its plays, then fights; nothing in the real match changes.
+func forecast() -> Dictionary:
+	var c = get_script().new()
+	c.rng.seed = seed_code + round_i * 7919
+	c.seed_code = seed_code
+	c.rival = rival
+	c.side = side.duplicate(true)
+	c.round_i = round_i
+	c.score = score.duplicate()
+	c.phase = "plant"
+	c.winner = -1
+	c.overgod = overgod
+	c.next_uid = next_uid
+	c.player_arch = player_arch
+	c.rival_arch = rival_arch
+	c.underdog = underdog
+	c.tiles = tiles.duplicate()
+	c.weather = weather
+	c.level = level
+	if level != 0:
+		c.bot_plan(1)
+	c.fight()
+	var lr: Dictionary = c.last_round
+	var fighters := [0, 0]
+	var lost := [0, 0]
+	for u in c.start_units:
+		if is_flower(u.sp):
+			continue
+		var dead := false
+		for e in c.log:
+			if e.kind == "die" and e.to == u.uid:
+				dead = true
+				break
+		if dead:
+			lost[u.side] += 1
+		else:
+			fighters[u.side] += 1
+	return {"winner": int(lr.winner), "hp": lr.hp, "left": fighters, "lost": lost, "overgod": c.overgod}
