@@ -78,6 +78,7 @@ var zoom := 1.0
 var pan := Vector2.ZERO
 var fit_tier := -1             # Nero 12:39 (B): the camera fits your planted plot; refits when it grows
 var fit_zoom := 1.0
+var fit_pan := Vector2.ZERO
 var whole := false             # the fit button shows the whole fence instead
 var pan_v := Vector2.ZERO       # fling: the plot keeps gliding a little after you let go (feel pass)
 var snap_q := Vector2i(-1, -1)  # the twin a carried plant is snapping to
@@ -571,9 +572,12 @@ func _lay() -> void:
 		fit_tier = R.tier
 		var cur := R.size()
 		# leave room under the plot for the planter's front wall (Nero 12:45 A)
-		zoom = clampf(minf(a.size.x / (cur.x * FIT) * 0.93, a.size.y * 0.9 / (cur.y * FIT)), 1.0, _zmax())
+		# the whole planter (rim, side walls, front wall) shows above the action bar
+		var inner := Rect2(a.position + Vector2(46, 34), a.size - Vector2(92, 34 + 96 + 78))
+		zoom = clampf(minf(inner.size.x / (cur.x * FIT), inner.size.y / (cur.y * FIT)), 1.0, _zmax())
 		var c0 := FIT * zoom
-		pan = a.get_center() - Vector2(0, a.size.y * 0.04) - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
+		pan = inner.get_center() - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
+		fit_pan = pan
 		fit_zoom = zoom
 	zoom = clampf(zoom, 1.0, _zmax())
 	CELL = FIT * zoom
@@ -581,6 +585,8 @@ func _lay() -> void:
 	var lim := ((full - a.size) / 2.0).max(Vector2.ZERO)
 	if zoom > 1.01:
 		lim += Vector2(CELL, CELL) * 0.5
+	if not whole:
+		lim = lim.max(fit_pan.abs() + Vector2(CELL, CELL) * 0.5)
 	pan = pan.clamp(-lim, lim)
 	ORG = a.position + (a.size - full) / 2.0 + pan + _shake_off()
 
@@ -598,11 +604,61 @@ func _draw_planter_back() -> void:
 	var wh := _wall_h()
 	var sw := wh * 0.32
 	# shadow on the courtyard, then the box body behind the soil
-	draw_rect(Rect2(pr.position + Vector2(-sw + 10, 14), pr.size + Vector2(sw * 2, wh)), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(pr.position + Vector2(-sw + 10, 14), pr.size + Vector2(sw * 2, wh * 1.5)), Color(0, 0, 0, 0.45))
 	draw_rect(Rect2(pr.position - Vector2(sw, wh * 0.28), pr.size + Vector2(sw * 2, wh * 0.28)), Color("#2a1a1e"))
+
+## The art desk's painted planter kit (Nero 12:46: props are painted, never code-drawn).
+func _draw_planter_painted(pr: Rect2) -> void:
+	var fh := clampf(CELL * 1.0, 56.0, 96.0)
+	var sc := fh / 216.0
+	var sw := 72.0 * sc * 0.75
+	var rh := 58.0 * sc
+	# far rim and the two side walls
+	_tile_x(_pt("rim_back"), pr.position.x - sw, pr.end.x + sw, pr.position.y - rh * 0.75, rh)
+	_tile_y(_pt("side_l"), pr.position.x - sw, pr.position.y, pr.end.y, sw)
+	_tile_y(_pt("side_r"), pr.end.x, pr.position.y, pr.end.y, sw)
+	# soil sits below the rim: a shade along the inner edges
+	draw_rect(Rect2(pr.position, Vector2(pr.size.x, 8)), Color(0, 0, 0, 0.32))
+	# back posts
+	var tl := _pt("corner_tl")
+	var tr := _pt("corner_tr")
+	var cw := 100.0 * sc
+	var chh := 150.0 * sc
+	draw_texture_rect(tl, Rect2(pr.position.x - sw - cw * 0.3, pr.position.y - chh * 0.72, cw, chh), false)
+	draw_texture_rect(tr, Rect2(pr.end.x + sw - cw * 0.7, pr.position.y - chh * 0.72, cw, chh), false)
+	# the front wall, then its corner posts
+	var fy := pr.end.y - fh * 0.16
+	_tile_x(_pt("front"), pr.position.x - sw, pr.end.x + sw, fy, fh)
+	var bw := 104.0 * sc
+	var bh := 296.0 * sc
+	draw_texture_rect(_pt("corner_bl"), Rect2(pr.position.x - sw - bw * 0.35, fy + fh - bh, bw, bh), false)
+	draw_texture_rect(_pt("corner_br"), Rect2(pr.end.x + sw - bw * 0.65, fy + fh - bh, bw, bh), false)
+
+func _pt(n: String) -> Texture2D:
+	return _tex_any("res://assets/quiet/planter/planter_%s.png" % n)
+
+## Tiles t along x from x0 to x1 at height h (keeps the art's aspect), cropping the last tile.
+func _tile_x(t: Texture2D, x0: float, x1: float, y: float, h: float) -> void:
+	var w := t.get_width() * h / t.get_height()
+	var x := x0
+	while x < x1 - 0.5:
+		var ww := minf(w, x1 - x)
+		draw_texture_rect_region(t, Rect2(x, y, ww, h), Rect2(0, 0, t.get_width() * ww / w, t.get_height()))
+		x += w
+
+func _tile_y(t: Texture2D, x: float, y0: float, y1: float, w: float) -> void:
+	var h := t.get_height() * w / t.get_width()
+	var y := y0
+	while y < y1 - 0.5:
+		var hh := minf(h, y1 - y)
+		draw_texture_rect_region(t, Rect2(x, y, w, hh), Rect2(0, 0, t.get_width(), t.get_height() * hh / h))
+		y += h
 
 func _draw_planter() -> void:
 	var pr := _planter_rect()
+	if _pt("front") != null:
+		_draw_planter_painted(pr)
+		return
 	var wh := _wall_h()
 	var sw := wh * 0.32
 	var wood := Color("#5a3a2e")
