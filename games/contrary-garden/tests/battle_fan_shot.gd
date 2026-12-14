@@ -14,7 +14,7 @@ func _process(_d: float) -> bool:
 	if f == 3:
 		if big:
 			var BS = load("res://scripts/battle/battle_screen.gd")
-			BS.FAN_W = 150.0; BS.FAN_H = 220.0; BS.FAN_Y = 1000.0
+			BS.FAN_W = 184.0; BS.FAN_H = 272.0; BS.FAN_Y = 936.0
 		main.show_cards()
 		b = main.battle_root
 		b.rival_id = "kettlebrand"

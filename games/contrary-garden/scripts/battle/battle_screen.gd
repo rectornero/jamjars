@@ -354,9 +354,9 @@ func _card_rect(i: int, n: int) -> Rect2:
 	return Rect2(x, HAND_Y - 6 + (-18.0 if i == sel else 0.0), w, 141)
 
 ## The fanned hand: cards overlap a little, tilt out from the centre and the chosen one rises.
-static var FAN_W := 160.0
-static var FAN_H := 236.0
-static var FAN_Y := 968.0
+static var FAN_W := 184.0
+static var FAN_H := 272.0
+static var FAN_Y := 936.0
 func _fan_rect(i: int, n: int) -> Rect2:
 	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
