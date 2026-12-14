@@ -19,6 +19,81 @@ const TO_WIN := 3
 const HAND_START := 5
 const HAND_DRAW := 3
 const HAND_MAX := 7
+
+## LONG GAME (Nero 18:10-18:11 14 Dec: "a longer game... more cards, more mana ramp"; 25-card decks; every band
+## has a leader): best of 7 (first to 4), water 3 -> 10, 25-card decks with at most 2 copies of a card, you keep
+## your hand and draw 3 each round, and your band's LEADER card is in your hand every round (once per round).
+## Off = the 0.17 best of 5 exactly (tests/classic_digest.gd sets it false).
+static var LONG_GAME := true
+const LONG_ROUNDS := 7
+const LONG_TO_WIN := 4
+const LONG_WATER := [3, 4, 5, 6, 7, 8, 10]
+const LONG_HAND_MAX := 10
+static func rounds() -> int:
+	return LONG_ROUNDS if LONG_GAME else ROUNDS
+static func to_win() -> int:
+	return LONG_TO_WIN if LONG_GAME else TO_WIN
+static func hand_max() -> int:
+	return LONG_HAND_MAX if LONG_GAME else HAND_MAX
+
+## GARDEN WAR (Nero 18:17-18:19 14 Dec: "each turn is kind of a progress reset"; survivors stay, a first defeat
+## scars, a second one removes; wrestlers on the fence, shooters as light help, back-lane supporters; damage
+## that gets through hits the rival Skulled One, never the back row). Needs LONG_GAME.
+## Roles: wrestlers only fight from the front of their own column and hit the rival front of the same column;
+## a wrestler behind another waits and steps up when it falls. Shooters hit the weakest rival column front
+## from anywhere. Supporters (flowers, Sunflower) never attack and are never targeted; their auras cover
+## their whole column. Nobody hits a plant that stands behind another one. When a column has no rival front,
+## the wrestler there BREACHES: it hits the rival Skulled One instead. When one side has no wrestlers or
+## shooters left standing, every attacker of the other side hits the rival Skulled One once (OVERRUN).
+## A column with a wrestler in front, a shooter in the middle and a supporter at the back is a TRIO.
+## The match ends when a Skulled One reaches 0, or after round 7 (more Skulled One health wins).
+static var WAR := true
+static func war() -> bool:
+	return WAR and LONG_GAME and not SHOWDOWN
+static var SKULL_HP := 70
+static var TRIO_ATK := 1
+static var TRIO_HP := 3
+static var SURVIVOR_CLIMB := true
+const ROLE := {"thistle": "wrestler", "moss": "wrestler", "cactus": "wrestler", "pitcher": "wrestler", "rose": "wrestler",
+	"flytrap": "wrestler", "fern": "wrestler", "nightshade": "shooter", "dandelion": "shooter", "snowdrop": "shooter",
+	"daisy": "shooter", "sunflower": "supporter"}
+const ROLE_NAME := {"wrestler": "WRESTLER", "shooter": "SHOOTER", "supporter": "SUPPORTER"}
+const ROLE_HELP := {"wrestler": "Fights on the fence: from the front of its column it hits the rival front of the same column. Behind another plant it waits its turn. An open column lets it hit the rival Skulled One.",
+	"shooter": "Light help from anywhere: hits the weakest rival plant on the fence.",
+	"supporter": "Never attacks and is never hit. Lifts every plant in its column."}
+static func role(sp: String) -> String:
+	if is_flower(sp):
+		return "supporter"
+	return str(ROLE.get(sp, "wrestler"))
+
+## Band leaders: one per band, always in hand, back every round. Art: assets/battle/cards/ld_<band>.jpg.
+const LEADERS := {
+	"ld_doom": {"name": "Old Root", "cost": 3, "target": "plant", "leader": "doom",
+		"text": "Leader. A plant of yours climbs one stage; on a Final or bigger plant it counts as a merge. Back in your hand every round."},
+	"ld_pit": {"name": "Pit Boss", "cost": 2, "target": "plant", "leader": "pit",
+		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +3 health this round. Back in your hand every round."},
+	"ld_epic": {"name": "Choirmaster", "cost": 2, "target": "none", "leader": "epic",
+		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
+	"ld_grim": {"name": "Black Lantern", "cost": 2, "target": "foe_plant", "leader": "grim",
+		"text": "Leader. A rival plant and every rival plant touching it start the next fight poisoned (1 a tick for 3 ticks). Back in your hand every round."},
+}
+
+## 25-card band decks for the long game: at most 2 copies of any card (Nero 18:11 "make it 25").
+const LONG_DECKS := {
+	# roles (GARDEN WAR): every deck has wrestlers (W), shooters (S) and supporters (flowers, Sunflower)
+	"doom": ["sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_sunflower", "sow_sunflower", "sow_daisy", "sow_daisy",
+		"sow_dandelion", "sow_amp_lily", "sow_amp_lily", "sow_requiem_orchid", "sow_requiem_orchid", "sow_hush_tulip", "overgrow",
+		"overgrow", "ripen", "ripen", "baptise", "baptise", "anthem", "anthem", "uproot", "frost", "reaper"],
+	"pit": ["sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_cactus", "sow_cactus", "sow_rose", "sow_rose",
+		"sow_daisy", "sow_nightshade", "sow_riot_poppy", "sow_riot_poppy", "sow_amp_lily", "fuse", "fuse", "mosh", "mosh", "overgrow",
+		"overgrow", "anthem", "anthem", "frost", "uproot", "baptise", "weeds"],
+	"epic": ["sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_flytrap", "sow_flytrap", "sow_dandelion", "sow_dandelion",
+		"sow_hush_tulip", "sow_hush_tulip", "sow_ballad_iris", "sow_ballad_iris", "seed_burst", "seed_burst", "anthem", "anthem",
+		"baptise", "baptise", "overgrow", "mosh", "frost", "reaper", "sow_amp_lily", "sow_sunflower", "sow_requiem_orchid"],
+	"grim": ["sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_snowdrop", "sow_snowdrop", "sow_cactus", "sow_cactus",
+		"sow_pitcher", "weeds", "weeds", "frost", "frost", "uproot", "uproot", "reaper", "reaper", "black_hail", "black_hail",
+		"sow_requiem_orchid", "sow_requiem_orchid", "sow_riot_poppy", "sow_amp_lily", "overgrow", "baptise"],
+}
 const MAX_TICKS := 90
 const CHARGE_MAX := 100
 const GOD_HOLD := 2
@@ -123,7 +198,8 @@ const SWAP := {"pitcher": "fern", "dandelion": "thistle", "flytrap": "rose", "sn
 
 static func archetype_deck(id: String, owned: Array = []) -> Array:
 	var out: Array = []
-	for c in ARCHETYPES[id].deck:
+	var base: Array = LONG_DECKS[id] if LONG_GAME and LONG_DECKS.has(id) else ARCHETYPES[id].deck
+	for c in base:
 		var sp: String = c.substr(4) if c.begins_with("sow_") else ""
 		out.append("sow_" + SWAP[sp] if SWAP.has(sp) and not (sp in owned) else c)
 	return out
@@ -193,6 +269,8 @@ static func combo_card(id: String) -> bool:
 ## can't merge, fuse or be overgrown. It lifts the plants touching it: +1 health, and +1 attack too
 ## when its garden twin is Final or a giant (big).
 static func card(id: String) -> Dictionary:
+	if LEADERS.has(id):
+		return LEADERS[id]
 	if id.begins_with("hl_"):
 		var hsp := id.substr(3)
 		if not UNIT.has(hsp):
@@ -301,13 +379,18 @@ var no_combo := false           # no_combo_cards (e1): no combo pieces or payoff
 var stack_combo := [0, 0]       # stack_combo_by: that side holds its whole combo by this setup turn
 var altar_lane := -1            # altar_lane: the Altar is the back square of this lane
 
+var skull := [70, 70]          # GARDEN WAR: each Skulled One's health
+var skull_hit := [0, 0]        # damage each Skulled One took in the last fight
+
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
+	skull = [SKULL_HP, SKULL_HP]
+	skull_hit = [0, 0]
 	var starter := archetype_deck("epic")
 	seed_code = seed_value
 	rng.seed = seed_value
 	rival = rival_id
 	var d0: Array = deck if not deck.is_empty() else starter
-	var d1: Array = rival_deck if not rival_deck.is_empty() else ARCHETYPES[RIVALS[rival_id].arch].deck
+	var d1: Array = rival_deck if not rival_deck.is_empty() else archetype_deck(str(RIVALS[rival_id].arch), SWAP.keys())
 	var bands := ["", ""]
 	turn = 0
 	if SHOWDOWN:
@@ -451,7 +534,7 @@ func _shuffle(a: Array) -> void:
 func _draw(s: int, n: int) -> void:
 	var sd: Dictionary = side[s]
 	for k in n:
-		if sd.hand.size() >= (SD_HAND_MAX if SHOWDOWN else HAND_MAX):
+		if sd.hand.size() >= (SD_HAND_MAX if SHOWDOWN else hand_max()):
 			return
 		if sd.pile.is_empty():
 			if sd.discard.is_empty():
@@ -468,7 +551,22 @@ func sort_hand(s: int) -> void:
 		return ca < cb if ca != cb else str(a) < str(b))
 
 func water_for(r: int) -> int:
+	if LONG_GAME:
+		return int(LONG_WATER[clampi(r, 0, LONG_WATER.size() - 1)])
 	return mini(4 + r, 8)
+
+## GARDEN WAR: column x of side s is a TRIO (wrestler front, shooter middle, supporter back).
+func trio(s: int, x: int) -> bool:
+	var f: Dictionary = at(s, Vector2i(x, 0))
+	var m: Dictionary = at(s, Vector2i(x, 1))
+	var b: Dictionary = at(s, Vector2i(x, 2))
+	return not f.is_empty() and not m.is_empty() and not b.is_empty() and role(f.sp) == "wrestler" \
+		and role(m.sp) == "shooter" and role(b.sp) == "supporter"
+
+## The leader card of side s's band ("" when its band has none).
+func leader_of(s: int) -> String:
+	var lid := "ld_" + arch_of(s)
+	return lid if LONG_GAME and LEADERS.has(lid) else ""
 
 func _start_round() -> void:
 	if SHOWDOWN:
@@ -479,11 +577,20 @@ func _start_round() -> void:
 	for s in 2:
 		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0) + ((level - 1) if s == 1 else 0)
 		side[s].bank = 0
-		# Nero 12:21: each round you redraw a full hand
+		# Nero 12:21: each round you redraw a full hand (long game, Nero 18:10: keep your hand, draw 3)
 		if round_i > 0:
-			side[s].discard.append_array(side[s].hand)
-			side[s].hand.clear()
-			_draw(s, HAND_START)
+			if LONG_GAME:
+				_draw(s, HAND_DRAW)
+			else:
+				side[s].discard.append_array(side[s].hand)
+				side[s].hand.clear()
+				_draw(s, HAND_START)
+		var lid := leader_of(s)
+		if lid != "":
+			while lid in side[s].discard:
+				side[s].discard.erase(lid)
+			if not (lid in side[s].hand):
+				side[s].hand.push_front(lid)
 		var hl: Dictionary = side[s].get("headliner", {})
 		if not hl.is_empty():
 			var hid: String = "hl_" + str(hl.sp)
@@ -498,6 +605,7 @@ func _start_round() -> void:
 			c.boost_hp = 0
 			c.charge0 = 0
 			c.frost = 0
+			c.erase("blight")
 		if arch_of(s) == "epic" and round_i > 0:
 			var n := plants(s).size()
 			var free := free_soil(s)
@@ -673,7 +781,17 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var charge_k := 1
 	var ward := false
 	if not is_flower(c.sp):
-		for q in around(p):
+		var near: Array = around(p)
+		if war():
+			# supporters lift their whole column
+			for y in ROWS:
+				var qy := Vector2i(p.x, y)
+				if y != p.y and not (qy in near):
+					near.append(qy)
+			if trio(s, p.x) and int(p.y) <= 1:
+				a += TRIO_ATK
+				h += TRIO_HP
+		for q in near:
 			var o: Dictionary = at(s, q)
 			if o.is_empty():
 				continue
@@ -698,7 +816,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			"epic": h += mini(epic_count(s) - 1, 2)
 	a = maxi(0, a + row_bonus(c.sp, p.y))
 	# balance thread 16:00: back-row melee/pierce keep their attack and get health x1.25 instead
-	if POSITIONS and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
+	if POSITIONS and not war() and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
 		h = int(round(h * 1.25))
 	# ONE ROOT (balance thread 16:44, Nero 16:22 "spreading the front row is still the meta"): an
 	# Overgrowth plant that is strictly the tallest of yours, with 3 fighters or fewer, gets +10% per stage
@@ -807,8 +925,8 @@ func can_play(s: int, id: String, p: Vector2i) -> bool:
 		return false
 	if direct(s, id, p):
 		return true
-	# grey-box: a card with no target can't be played (no burying or banking in the showdown)
-	if SHOWDOWN or has_target(s, id):
+	# grey-box: a card with no target can't be played (no burying or banking in the showdown); a leader is never buried
+	if SHOWDOWN or LEADERS.has(id) or has_target(s, id):
 		return false
 	return _bury_ok(s, p)
 
@@ -826,7 +944,7 @@ func _bury_ok(s: int, p: Vector2i) -> bool:
 
 ## True when the card has no target at all and will be buried (the screen highlights your own squares).
 func fallback(s: int, id: String) -> bool:
-	return not SHOWDOWN and not has_target(s, id)
+	return not SHOWDOWN and not LEADERS.has(id) and not has_target(s, id)
 
 func direct(s: int, id: String, p: Vector2i) -> bool:
 	if not inside(p):
@@ -861,8 +979,12 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 		return c.sp == cd.species and c.sp2 == "" and c.stage < (4 if SHOWDOWN else 5) and not c.get("hl", false)
 	if c.is_empty():
 		return false
-	if c.get("hl", false) and id in ["overgrow", "ripen", "fuse"]:
+	if c.get("hl", false) and id in ["overgrow", "ripen", "fuse", "ld_doom"]:
 		return false
+	if id == "ld_doom":
+		return not is_flower(c.sp) and c.stage < 5
+	if id == "ld_pit":
+		return not is_flower(c.sp)
 	# grey-box: own-plant spells only target fighters, never flowers
 	if SHOWDOWN and is_flower(c.sp):
 		return false
@@ -930,6 +1052,10 @@ func one_root(s: int, p: Vector2i) -> bool:
 static func row_bonus(sp: String, y: int) -> int:
 	if not POSITIONS or is_flower(sp):
 		return 0
+	if WAR and LONG_GAME and not SHOWDOWN:
+		# GARDEN WAR: wrestlers +1 on the fence (front), shooters +1 from the middle row
+		var ro := role(sp)
+		return 1 if (y == 0 and ro == "wrestler") or (y == 1 and ro == "shooter") else 0
 	var r := reach(sp)
 	if y == 0 and r in ["melee", "pierce"]:
 		return 1
@@ -1068,6 +1194,30 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"mosh":
 				c.scars = int(c.scars) + 1
 				what = "mosh"
+			"ld_doom":
+				what = _climb(c, true)
+			"ld_pit":
+				c.scars = int(c.scars) + 1
+				c.boost_hp = int(c.boost_hp) + 3
+				what = "mosh"
+			"ld_epic":
+				var free2 := free_soil(s)
+				var q2 := p if p in free2 else Vector2i(-1, -1)
+				if q2.x < 0 and not free2.is_empty():
+					free2.sort_custom(func(a, b): return a.y > b.y if a.y != b.y else absi(a.x - 2) < absi(b.x - 2))
+					q2 = free2[0]
+				if q2.x >= 0:
+					put(s, q2, _new_plant("daisy"))
+				for q in plants(s):
+					var o: Dictionary = at(s, q)
+					o.charge0 = maxi(int(o.charge0), CHARGE_MAX / 4)
+				what = "burst"
+			"ld_grim":
+				for q in [p] + around(p):
+					var f: Dictionary = at(1 - s, q)
+					if not f.is_empty() and not is_flower(f.sp):
+						f["blight"] = 3
+				what = "blight"
 			"anthem":
 				c.charge0 = CHARGE_MAX / 2
 				what = "anthem"
@@ -1407,6 +1557,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return 3.5 + c.stage * 3.0
 		var u: Dictionary = UNIT[sp]
 		var v := 5.0
+		if war():
+			return _war_sow_value(s, sp, p)
 		if is_flower(sp):
 			var n := 0
 			for q in around(p):
@@ -1430,6 +1582,16 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		v -= absf(p.x - 2) * 0.3
 		return v
 	match id:
+		"ld_doom": return 5.5 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
+		"ld_pit": return 4.5 + (2.0 if p.y == 0 else 0.0) + c.stage * 0.5
+		"ld_epic": return 5.0
+		"ld_grim":
+			var n := 0
+			for q in [p] + around(p):
+				var f: Dictionary = at(1 - s, q)
+				if not f.is_empty() and not is_flower(f.sp):
+					n += 1 + int(f.stage)
+			return 2.0 + n * 1.5
 		"overgrow": return 6.0 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
 		"ripen": return 7.0 + c.stage * 2.0 + (4.0 if tile(p) == "altar" else 0.0)
 		"fuse": return 8.0
@@ -1477,6 +1639,51 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 					n += 1
 			return 1.0 + n * 3.0 if not side[s].get("rot", false) else 0.0
 	return 1.0
+
+## GARDEN WAR bot: wrestlers to the fence (cover the columns the rival attacks, or open ones to breach),
+## shooters to the middle, supporters to the back of a column that has fighters, and finish trios.
+func _war_sow_value(s: int, sp: String, p: Vector2i) -> float:
+	var ro := role(sp)
+	var v := 4.0
+	var mine := 0
+	for y in ROWS:
+		var o: Dictionary = at(s, Vector2i(p.x, y))
+		if not o.is_empty() and role(o.sp) != "supporter":
+			mine += 1
+	var theirs := 0
+	for y in ROWS:
+		var o: Dictionary = at(1 - s, Vector2i(p.x, y))
+		if not o.is_empty() and role(o.sp) != "supporter":
+			theirs += 1
+	match ro:
+		"wrestler":
+			if p.y == 0:
+				v += 4.0 + (1.5 if theirs > 0 else 1.0)
+			elif p.y == 1:
+				v += 1.0 if not at(s, Vector2i(p.x, 0)).is_empty() else -1.0
+			else:
+				v -= 1.5
+		"shooter":
+			v += 3.0 if p.y == 1 else (0.5 if p.y == 2 else -0.5)
+			if mine == 0:
+				v -= 1.0
+		"supporter":
+			v = 1.0 + mine * 2.5 + (2.0 if p.y == 2 else -1.0)
+	# finishing a trio in this column
+	var cells: Array = []
+	for y in ROWS:
+		cells.append(at(s, Vector2i(p.x, y)))
+	var want := ["wrestler", "shooter", "supporter"]
+	if want[p.y] == ro:
+		var ok := true
+		for y in ROWS:
+			if y != p.y and (cells[y].is_empty() or role(cells[y].sp) != want[y]):
+				ok = false
+		if ok:
+			v += 3.0
+	if tile(p) == "altar" and arch_of(s) == "doom" and ro != "supporter":
+		v += 2.0
+	return v - absf(p.x - 2) * 0.1
 
 ## SHOWDOWN bot: the grey-box's greedy scoring (value / value0 in lane-clash-greybox.html). A combo
 ## piece is worth 3 more while its payoff is in hand.
@@ -1755,7 +1962,7 @@ func fight() -> void:
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
 				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if arch_of(s) == "grim" else 0), "abs": st.abs, "charge": int(c.charge0),
-				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
+				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)), "dead": false,
 				"ult": st.ult, "bonus": 0})
 	start_units = us.duplicate(true)
 	for s in 2:
@@ -1770,11 +1977,13 @@ func fight() -> void:
 		if fz > 0:
 			log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": fz})
 	var t := 0
+	var wr := war()
+	skull_hit = [0, 0]
 	while t < MAX_TICKS:
 		t += 1
 		var alive := [0, 0]
 		for u in us:
-			if u.hp > 0 and not is_flower(u.sp):
+			if u.hp > 0 and not is_flower(u.sp) and (not wr or role(str(u.sp)) != "supporter"):
 				alive[u.side] += 1
 		if alive[0] == 0 or alive[1] == 0:
 			break
@@ -1810,12 +2019,29 @@ func fight() -> void:
 			if u.cd > 0:
 				continue
 			u.cd = u.spd
+			if wr:
+				var ro := role(str(u.sp))
+				if ro == "supporter":
+					# Sunflower: heals the most hurt plant of its column by 2
+					var low: Dictionary = {}
+					for o in us:
+						if o.side == u.side and o.hp > 0 and not is_flower(o.sp) and o.pos.x == u.pos.x and o.hp < o.max_hp \
+								and (low.is_empty() or o.max_hp - o.hp > low.max_hp - low.hp):
+							low = o
+					if not low.is_empty():
+						low.hp = mini(int(low.hp) + 2, int(low.max_hp))
+						log.append({"t": t, "kind": "heal", "from": u.uid, "to": low.uid, "amt": 2, "hp": low.hp})
+					continue
+				if ro == "wrestler" and _war_front(us, u.side, int(u.pos.x)) != u:
+					continue   # a reserve waits behind the plant in front of it
 			if u.charge >= CHARGE_MAX:
 				u.charge = 0
 				_ult(us, u, t)
 				continue
-			var tg := _target(us, u)
+			var tg := _war_target(us, u) if wr else _target(us, u)
 			if tg.is_empty():
+				if wr:
+					_breach(u, t)
 				continue
 			var dmg: int = u.atk + u.bonus
 			_hit(us, u, tg, dmg, t)
@@ -1848,7 +2074,68 @@ func fight() -> void:
 			if "digest" in u.abs and u.hp < u.max_hp:
 				u.hp += 1
 				log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": 1, "hp": u.hp})
+	if wr:
+		# OVERRUN: the side still standing hits the rival Skulled One once with every attacker
+		var alive2 := [0, 0]
+		for u in us:
+			if u.hp > 0 and not is_flower(u.sp) and role(str(u.sp)) != "supporter":
+				alive2[u.side] += 1
+		for s in 2:
+			if alive2[s] > 0 and alive2[1 - s] == 0:
+				t += 1
+				for u in us:
+					if u.side == s and u.hp > 0 and not is_flower(u.sp) and role(str(u.sp)) != "supporter":
+						_breach(u, t, "overrun")
 	_settle(us, t)
+
+## GARDEN WAR: the front-most standing wrestler or shooter of side s in column x ({} when none).
+func _war_front(us: Array, s: int, x: int) -> Dictionary:
+	var best: Dictionary = {}
+	for f in us:
+		if f.side == s and f.hp > 0 and not is_flower(f.sp) and int(f.pos.x) == x and role(str(f.sp)) != "supporter":
+			if best.is_empty() or int(f.pos.y) < int(best.pos.y):
+				best = f
+	return best
+
+## GARDEN WAR target: a wrestler hits the rival front of its own column (a taunt next door pulls it);
+## a shooter hits the weakest rival column front, nearest columns first. {} = nothing there: breach.
+func _war_target(us: Array, me: Dictionary) -> Dictionary:
+	var fronts: Array = []
+	for x in COLS:
+		var f := _war_front(us, 1 - int(me.side), x)
+		if not f.is_empty():
+			fronts.append(f)
+	if fronts.is_empty():
+		return {}
+	if role(str(me.sp)) == "wrestler":
+		for f in fronts:
+			if "taunt" in f.abs and absi(int(f.pos.x) - int(me.pos.x)) == 1:
+				return f
+		for f in fronts:
+			if int(f.pos.x) == int(me.pos.x):
+				return f
+		return {}
+	var best: Dictionary = {}
+	var bk := 1 << 30
+	for f in fronts:
+		var k: int = int(f.hp) * 10 + absi(int(f.pos.x) - int(me.pos.x)) * 40
+		if k < bk:
+			bk = k
+			best = f
+	return best
+
+## GARDEN WAR: u's attack lands on the rival Skulled One.
+func _breach(u: Dictionary, t: int, kind := "breach") -> void:
+	# one breach per plant per fight: it climbs the fence, lands one blow, and is thrown back
+	if bool(u.get("breached", false)):
+		return
+	u["breached"] = true
+	var dmg: int = maxi(0, int(u.atk) + int(u.get("bonus", 0)))
+	if dmg <= 0:
+		return
+	var o: int = 1 - int(u.side)
+	skull_hit[o] += dmg
+	log.append({"t": t, "kind": kind, "from": u.uid, "side": o, "amt": dmg})
 
 func _settle(us: Array, ticks: int) -> void:
 	var hp := [0, 0]
@@ -1865,11 +2152,38 @@ func _settle(us: Array, ticks: int) -> void:
 		w = 1
 	elif fighters[0] > 0 and fighters[1] > 0:
 		w = 0 if hp[0] > hp[1] else (1 if hp[1] > hp[0] else 2)
+	var wr := war()
+	if wr:
+		for s in 2:
+			skull[s] = maxi(0, int(skull[s]) - int(skull_hit[s]))
+		# the round goes to whoever hurt the other Skulled One more (ties: as before)
+		if skull_hit[1] > skull_hit[0]:
+			w = 0
+		elif skull_hit[0] > skull_hit[1]:
+			w = 1
 	# The dead leave the plot; survivors grow, Gods count their fights.
 	var grew: Array = []
 	var gods := [0, 0]
 	for u in us:
 		var c: Dictionary = at(u.side, u.pos)
+		if wr and not is_flower(c.sp):
+			if u.hp <= 0:
+				# GARDEN WAR: a first defeat leaves a scar; the second one sends it away
+				# Overgrowth's Deep Roots: its plants take two scars before they leave
+				if int(c.get("downs", 0)) < (2 if arch_of(u.side) == "doom" else 1):
+					c["downs"] = int(c.get("downs", 0)) + 1
+					continue
+				put(u.side, u.pos, {})
+				side[u.side].graves[u.pos] = true
+				continue
+			if SURVIVOR_CLIMB and not c.get("hl", false) and int(c.stage) < 5:
+				var wc := _climb(c, true)
+				if wc != "":
+					grew.append(c.uid)
+			if c.stage == 5 and tile(u.pos) == "altar" and u.hp * 4 >= u.max_hp * 3:
+				c.god_fights = int(c.god_fights) + 1
+				gods[u.side] = maxi(gods[u.side], c.god_fights)
+			continue
 		if u.hp <= 0:
 			if c.stage >= 1 and arch_of(u.side) == "doom" and not is_flower(c.sp):
 				c.stage = 0
@@ -1891,7 +2205,7 @@ func _settle(us: Array, ticks: int) -> void:
 	if w < 2:
 		score[w] += 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
-	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp}
+	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate()}
 	var dead := [0, 0]
 	for u in us:
 		if u.hp <= 0 and not is_flower(u.sp):
@@ -1906,7 +2220,14 @@ func _settle(us: Array, ticks: int) -> void:
 		phase = "over"
 		return
 	round_i += 1
-	if score[0] >= TO_WIN or score[1] >= TO_WIN or round_i >= ROUNDS:
+	if war():
+		if int(skull[0]) <= 0 or int(skull[1]) <= 0 or round_i >= rounds():
+			winner = 0 if skull[0] > skull[1] else (1 if skull[1] > skull[0] else (0 if score[0] > score[1] else (1 if score[1] > score[0] else 2)))
+			phase = "over"
+			return
+		_start_round()
+		return
+	if score[0] >= to_win() or score[1] >= to_win() or round_i >= rounds():
 		winner = 0 if score[0] > score[1] else (1 if score[1] > score[0] else 2)
 		phase = "over"
 		return
@@ -2071,9 +2392,9 @@ func _settle_lanes(us: Array, ticks: int) -> void:
 	if gods[0] != gods[1]:
 		overgod = 0 if gods[0] else 1
 		mw = overgod
-	elif won[0] >= TO_WIN or won[0] > won[1]:
+	elif won[0] >= to_win() or won[0] > won[1]:
 		mw = 0
-	elif won[1] >= TO_WIN or won[1] > won[0]:
+	elif won[1] >= to_win() or won[1] > won[0]:
 		mw = 1
 	else:
 		mw = 0 if hp[0] > hp[1] else (1 if hp[1] > hp[0] else 2)
@@ -2102,6 +2423,7 @@ func forecast() -> Dictionary:
 	c.side = side.duplicate(true)
 	c.round_i = round_i
 	c.score = score.duplicate()
+	c.skull = skull.duplicate()
 	c.phase = "plant"
 	c.winner = -1
 	c.overgod = overgod

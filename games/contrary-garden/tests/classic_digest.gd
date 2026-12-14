@@ -4,6 +4,7 @@ extends SceneTree
 const B := preload("res://scripts/battle/battle_rules.gd")
 func _init() -> void:
 	B.SHOWDOWN = false
+	B.LONG_GAME = false
 	var bands := ["doom", "pit", "epic", "grim"]
 	var rivals := ["grimgor", "vex", "kettlebrand", "mildew"]
 	var all := PackedStringArray()
