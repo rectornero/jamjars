@@ -299,7 +299,7 @@ func _run_stage(id: String) -> void:
 
 func _duel(s: Dictionary, rival: String) -> void:
 	_ensure_battle()
-	var st := {"rival": rival, "no_mulch": true}
+	var st := {"rival": rival, "no_mulch": true, "id": str(s.id)}   # the match log names the stage
 	for k in ["arch", "rival_deck", "hand"]:
 		if s.has(k):
 			st[k] = s[k]

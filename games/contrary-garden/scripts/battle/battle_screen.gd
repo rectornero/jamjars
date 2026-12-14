@@ -318,6 +318,10 @@ func start(a: String) -> void:
 		R.side[1].hand.push_front("hl_" + str(friend.hl.sp))
 	if story.has("hand"):
 		R.side[0].hand = (story.hand as Array).duplicate()
+		# logs thread 23:22: the round-1 header showed the deck's hand; say what is really played
+		R.rec.append("STORY %s | hand you (story): %s" % [str(story.get("id", story.get("stage", "?"))), ", ".join(R.side[0].hand)])
+	elif not story.is_empty():
+		R.rec.append("STORY %s" % str(story.get("id", story.get("stage", "?"))))
 	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
 	rival_combo_said = false
 	combo_was = false
@@ -3522,7 +3526,7 @@ func _draw_board() -> void:
 					var ctr := Vector2(r.get_center().x, r.end.y - 14)
 					for i in 3:
 						draw_arc(ctr, r.size.x * (0.36 + i * 0.07), PI * 0.05, PI * 0.95, 20, Color(Color("#9be36a"), gl * (0.7 - i * 0.2)), 3.0 - i)
-					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % (10 * int(c.stage)), m.rocker, 12, Color("#c8f59a"), true)
+					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % int(round(100.0 * B.ONE_ROOT_K * int(c.stage))), m.rocker, 12, Color("#c8f59a"), true)
 				_draw_merge_pips(r, c, p, s)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
@@ -4138,7 +4142,7 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -
 	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
 	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
 		if R.on_altar(sd, p):
-			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), B.GOD_HOLD], m.rocker, 13, GOLD, true)
+			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), (3 if B.FIRST_TO_5 else B.GOD_HOLD)], m.rocker, 13, GOLD, true)
 		else:
 			_t(Vector2(r.get_center().x, r.position.y + 14), "NO ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
 		return

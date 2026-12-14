@@ -603,7 +603,16 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	var tl: Array = []
 	for q in tiles:
 		tl.append("%s@%d,%d" % [tiles[q], q.x, q.y])
-	rec.append("MATCH you %s vs %s (%s) seed %d | tiles %s" % [arch_of(0), rival, arch_of(1), seed_value, " ".join(tl)])
+	var sws: Array = []
+	if FIRST_TO_5:
+		sws.append("five")
+	if KEEP_DRAW:
+		sws.append("draw2")
+	if PATCHES:
+		sws.append("patches")
+	# logs thread 23:22: the header carries what a replay needs (level, headliner, switches; the screen adds the story stage)
+	rec.append("MATCH you %s vs %s (%s) seed %d | tiles %s | level %d | hl %s | sw %s" % [arch_of(0), rival, arch_of(1), seed_value, " ".join(tl),
+		level, str(side[0].get("headliner", {}).get("sp", "none")), ",".join(sws) if not sws.is_empty() else "none"])
 	for s in 2:
 		_draw(s, _opening_hand(s))
 	_start_round()
@@ -1362,7 +1371,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	# ONE ROOT (balance thread 16:44, Nero 16:22 "spreading the front row is still the meta"): an
 	# Overgrowth plant that is strictly the tallest of yours, with 3 fighters or fewer, gets +10% per stage
 	if not PATCHES and one_root(s, p):
-		var k := 1.0 + 0.10 * int(c.stage)
+		var k := 1.0 + ONE_ROOT_K * int(c.stage)
 		h = int(round(h * k))
 		a = int(round(a * k))
 	if war() and not is_flower(c.sp) and type_of(c) == "doom":
@@ -1600,6 +1609,8 @@ static func reach(sp: String) -> String:
 
 ## The row bonus for a plant of this reach standing in row y.
 const ONE_ROOT_MAX := 3
+## One Root +10% per stage (Nero 23:28 "Don't nerf my favorite deck": kept at 0.10)
+const ONE_ROOT_K := 0.10
 ## The One Root: doom, not a flower, stage >= 2, strictly the highest stage among your doom fighters,
 ## and no more than ONE_ROOT_MAX fighters on your side.
 func one_root(s: int, p: Vector2i) -> bool:
@@ -3093,7 +3104,7 @@ func _settle(us: Array, ticks: int) -> void:
 	rec.append("  FIGHT %s | fighters left you %d rival %d | health left you %d rival %d | lost you %d rival %d | %d ticks" % [
 		["you won", "rival won", "draw"][w], fighters[0], fighters[1], hp[0], hp[1], dead[0], dead[1], ticks])
 	for s in 2:
-		if gods[s] >= GOD_HOLD and overgod < 0:
+		if gods[s] >= (3 if FIRST_TO_5 else GOD_HOLD) and overgod < 0:
 			overgod = s
 	if overgod >= 0:
 		winner = overgod
