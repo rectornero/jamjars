@@ -203,6 +203,10 @@ var underdog := -1         # balance hook: overrides the rival's band when set
 var tiles := {}             # Vector2i -> tile id, mirrored on both sides
 var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
+## Nero 14:57: "records my games, so that I can then post them here". One plain-text line per event.
+var rec: PackedStringArray = []
+## Rival difficulty (Nero 14:59, card A): 0 Easy (rival plays loosely, 1 less water), 1 Normal, 2 Hard (+1 water).
+var level := 1
 
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
 	var starter := archetype_deck("epic")
@@ -219,6 +223,11 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	if not headliner.is_empty() and UNIT.has(str(headliner.get("sp", ""))) and not is_flower(str(headliner.sp)):
 		side[0].headliner = {"sp": str(headliner.sp), "big": bool(headliner.get("big", false)), "played": false}
 	_roll_tiles()
+	rec = PackedStringArray()
+	var tl: Array = []
+	for q in tiles:
+		tl.append("%s@%d,%d" % [tiles[q], q.x, q.y])
+	rec.append("MATCH you %s vs %s (%s) seed %d | tiles %s" % [arch_of(0), rival, arch_of(1), seed_value, " ".join(tl)])
 	for s in 2:
 		_draw(s, HAND_START)
 	_start_round()
@@ -290,7 +299,7 @@ func _start_round() -> void:
 	var w: Array = ["clear", "clear", "rain", "heat", "eclipse", "fog"]
 	weather = "clear" if round_i == 0 else w[rng.randi_range(0, w.size() - 1)]
 	for s in 2:
-		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0)
+		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0) + ((level - 1) if s == 1 else 0)
 		side[s].bank = 0
 		# Nero 12:21: each round you redraw a full hand
 		if round_i > 0:
@@ -324,6 +333,11 @@ func _start_round() -> void:
 			else:
 				wd[k] -= 1
 	phase = "plant"
+	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
+		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
+	# Easy (Nero 15:02, "the CPU cheats"): the rival plants first, so you see its garden and can answer it
+	if level == 0:
+		bot_plan(1)
 
 # ------------------------------------------------------------------ grid
 
@@ -602,6 +616,13 @@ func targets(s: int, id: String) -> Array:
 
 ## Play hand card i on square p. Returns what happened ("sow", "merge", "titan"... or "" if refused).
 func play(s: int, i: int, p: Vector2i) -> String:
+	var id0: String = side[s].hand[i] if i >= 0 and i < side[s].hand.size() else ""
+	var what := _play(s, i, p)
+	if what != "":
+		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
+	return what
+
+func _play(s: int, i: int, p: Vector2i) -> String:
 	var sd: Dictionary = side[s]
 	if i < 0 or i >= sd.hand.size():
 		return ""
@@ -732,13 +753,16 @@ func _climb(c: Dictionary, spell := false) -> String:
 func end_planting() -> void:
 	if phase != "plant":
 		return
-	bot_plan(1)
+	if level != 0:
+		bot_plan(1)
 	fight()
 
 # ------------------------------------------------------------------ bot
 
 func bot_plan(s: int) -> void:
 	var smarts: int = RIVALS[rival].smarts if s == 1 else 2
+	if s == 1 and level == 0:
+		smarts = mini(smarts, 1)
 	var guard := 0
 	while guard < 30:
 		guard += 1
@@ -1009,6 +1033,12 @@ func fight() -> void:
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
 				"ult": st.ult, "bonus": 0})
 	start_units = us.duplicate(true)
+	for s in 2:
+		var bl: Array = []
+		for u in us:
+			if u.side == s:
+				bl.append("%s%s s%d @%d,%d hp%d atk%d" % [u.sp, ("+" + str(u.sp2)) if str(u.sp2) != "" else "", u.stage, u.pos.x, u.pos.y, u.hp, u.atk])
+		rec.append("  board %s: %s" % [["you", "rival"][s], ", ".join(bl) if not bl.is_empty() else "(empty)"])
 	# Nero 14:33: a frozen plant looked "targetless"; say so in the log, so the screen can show the ice
 	for u in us:
 		var fz: int = int(at(u.side, u.pos).get("frost", 0))
@@ -1133,6 +1163,12 @@ func _settle(us: Array, ticks: int) -> void:
 		score[w] += 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
 	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp}
+	var dead := [0, 0]
+	for u in us:
+		if u.hp <= 0 and not is_flower(u.sp):
+			dead[u.side] += 1
+	rec.append("  FIGHT %s | fighters left you %d rival %d | health left you %d rival %d | lost you %d rival %d | %d ticks" % [
+		["you won", "rival won", "draw"][w], fighters[0], fighters[1], hp[0], hp[1], dead[0], dead[1], ticks])
 	for s in 2:
 		if gods[s] >= GOD_HOLD and overgod < 0:
 			overgod = s
@@ -1146,3 +1182,52 @@ func _settle(us: Array, ticks: int) -> void:
 		phase = "over"
 		return
 	_start_round()
+
+## The whole match as plain text, for Nero to paste into the thread (Nero 14:57).
+func match_log(version := "") -> String:
+	var out: PackedStringArray = ["Contrary Garden %s match log" % version]
+	out.append_array(rec)
+	if phase == "over":
+		out.append("RESULT %s | score you %d rival %d%s" % [["you won", "rival won", "draw"][clampi(winner, 0, 2)], score[0], score[1],
+			(" | Overgod: %s" % ["you", "rival"][overgod]) if overgod >= 0 else ""])
+	return "\n".join(out)
+
+## Forecast (Nero 14:59): what happens if the fight started now. A copy of the match lets the rival
+## make its plays, then fights; nothing in the real match changes.
+func forecast() -> Dictionary:
+	var c = get_script().new()
+	c.rng.seed = seed_code + round_i * 7919
+	c.seed_code = seed_code
+	c.rival = rival
+	c.side = side.duplicate(true)
+	c.round_i = round_i
+	c.score = score.duplicate()
+	c.phase = "plant"
+	c.winner = -1
+	c.overgod = overgod
+	c.next_uid = next_uid
+	c.player_arch = player_arch
+	c.rival_arch = rival_arch
+	c.underdog = underdog
+	c.tiles = tiles.duplicate()
+	c.weather = weather
+	c.level = level
+	if level != 0:
+		c.bot_plan(1)
+	c.fight()
+	var lr: Dictionary = c.last_round
+	var fighters := [0, 0]
+	var lost := [0, 0]
+	for u in c.start_units:
+		if is_flower(u.sp):
+			continue
+		var dead := false
+		for e in c.log:
+			if e.kind == "die" and e.to == u.uid:
+				dead = true
+				break
+		if dead:
+			lost[u.side] += 1
+		else:
+			fighters[u.side] += 1
+	return {"winner": int(lr.winner), "hp": lr.hp, "left": fighters, "lost": lost, "overgod": c.overgod}

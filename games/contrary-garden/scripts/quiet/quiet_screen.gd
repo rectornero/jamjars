@@ -1005,6 +1005,9 @@ func _act(a: String, arg) -> void:
 		"text_speed":
 			m.save["text_speed"] = int(arg)
 			m._write_save()
+		"difficulty":
+			m.save["difficulty"] = int(arg)
+			m._write_save()
 		"reduce_motion":
 			m.save["reduce_motion"] = bool(arg)
 			m._write_save()
@@ -4094,6 +4097,10 @@ func _draw_settings(pr: Rect2) -> void:
 	_set_row(x, yy, w, "Ten-packs", [["stack", "Stack"], ["fan", "Fan"], ["setlist", "Setlist"]], str(m.save.get("pack_mode", "stack")), "pack_mode")
 	yy += 62
 	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
+	yy += 62
+	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
+	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
+	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += 62
 	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["To the title", "back", null]]
 	if dev_shown():

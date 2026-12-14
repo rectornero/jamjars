@@ -211,9 +211,16 @@ func close() -> void:
 		return
 	m._show_title()
 
+## Rival difficulty (Nero 14:59): Settings "Rival" Easy/Normal/Hard; until set, Easy for the first 3 matches.
+func difficulty() -> int:
+	if m.save.has("difficulty"):
+		return clampi(int(m.save.difficulty), 0, 2)
+	return 0 if int(m.save.get("battles_played", 0)) < 3 else 1
+
 func start(a: String) -> void:
 	arch = a
 	R = B.new()
+	R.level = difficulty()
 	# Nero 13:30: battles always use the banner species at full strength; owning one is cosmetic
 	var owned: Array = B.SWAP.keys()
 	R.player_arch = a
@@ -573,6 +580,14 @@ func _process(dt: float) -> void:
 		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
 		u.lunge = maxf(0.0, u.lunge - dt * 4.0)
 		u.flash = maxf(0.0, u.flash - dt * 4.0)
+	log_copied = maxf(0.0, log_copied - dt)
+	if phase == "plant":
+		var key := hash([R.side[0].grid, R.side[1].grid, R.side[0].water, R.side[1].water, R.side[0].hand.size()])
+		if key != fc_key:
+			fc_key = key
+			fc = R.forecast()
+			fc_t = 0.0
+		fc_t += dt
 	match phase:
 		"rival":
 			if t_phase > 1.1:
@@ -728,6 +743,12 @@ func _tap(v: Vector2) -> void:
 		"round":
 			t_phase = 99.0
 		"over":
+			if LOG_R.has_point(v):
+				DisplayServer.clipboard_set(match_text)
+				log_copied = 3.0
+				_sfx("q_tap")
+				_buzz(15)
+				return
 			if Rect2(VW / 2 - 150, 1040, 300, 80).has_point(v):
 				if not story.is_empty():
 					close()
@@ -837,7 +858,8 @@ func _tap_plant(v: Vector2) -> void:
 		var before: Array = []
 		for p in R.plants(1):
 			before.append(p)
-		R.bot_plan(1)
+		if R.level != 0:
+			R.bot_plan(1)
 		rival_new.clear()
 		for p in R.plants(1):
 			if not (p in before):
@@ -2031,6 +2053,60 @@ func _round_why(w: int) -> String:
 		return "Time ran out: you kept more health (%d vs %d)." % [hp[0], hp[1]]
 	return "Even health when time ran out."
 
+## Forecast (Nero 14:59, card A): while you plant, who would win if the fight started now, and why.
+var fc := {}
+var fc_key := 0
+var fc_t := 0.0
+const FC_R := Rect2(130, 472, 460, 74)
+
+func _draw_forecast() -> void:
+	var r := FC_R
+	var a := clampf(fc_t * 4.0, 0.0, 1.0)
+	var w: int = int(fc.winner)
+	var col: Color = [MINT, Color("#ff6b6b"), LILAC][w]
+	var pq := _tex("battle/ui/plaque_glass_9slice.png")
+	if pq != null:
+		_nine(pq, r.grow(4), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.9 * a))
+	else:
+		_panel(r, col, 0.9 * a, 14)
+	_t(Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), false)
+	var head: String = ["YOU WIN THE ROUND", "YOU LOSE THE ROUND", "A DRAW"][w]
+	if int(fc.get("overgod", -1)) == 0:
+		head = "YOUR OVERGOD RISES"
+	elif int(fc.get("overgod", -1)) == 1:
+		head = "THEIR OVERGOD RISES"
+	_t(Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), true)
+	var left: Array = fc.left
+	var hp: Array = fc.hp
+	var line := "fighters standing %d vs %d   health left %d vs %d" % [left[0], left[1], hp[0], hp[1]]
+	_t(Vector2(r.get_center().x, r.position.y + 54), line, m.rocker, 15, Color(BONE, a), true)
+	# tug bar: your share of the health left
+	var tot := maxf(1.0, float(hp[0]) + float(hp[1]))
+	var br := Rect2(r.position.x + 24, r.end.y - 12, r.size.x - 48, 6)
+	draw_rect(br, Color(Color("#ff6b6b"), 0.85 * a))
+	draw_rect(Rect2(br.position, Vector2(br.size.x * float(hp[0]) / tot, br.size.y)), Color(MINT, 0.95 * a))
+
+## Nero 14:57: every match is recorded; the end screen copies it so it can be pasted into the chat.
+## Files: user://match_logs/<time>.txt, the newest 20 kept.
+const LOG_R := Rect2(720 / 2 - 170, 1140, 340, 62)
+var match_text := ""
+var log_copied := 0.0
+
+func _save_match_log() -> void:
+	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
+	match_text = R.match_log(ver)
+	var dir := "user://match_logs"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var f := FileAccess.open("%s/%s_%s.txt" % [dir, stamp, rival_id], FileAccess.WRITE)
+	if f != null:
+		f.store_string(match_text)
+		f.close()
+	var files := Array(DirAccess.get_files_at(dir))
+	files.sort()
+	while files.size() > 20:
+		DirAccess.remove_absolute(dir + "/" + str(files.pop_front()))
+
 func _after_round() -> void:
 	banner = {}
 	if R.phase == "over":
@@ -2045,6 +2121,7 @@ func _after_round() -> void:
 			m.gacha.add_resource("mulch", reward)
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
 		m.save["battles_played"] = int(m.save.get("battles_played", 0)) + 1   # the Quiet Plot tutorial watches this
+		_save_match_log()
 		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
 		info.merge(tally)
 		match_over.emit(info)
@@ -2883,6 +2960,8 @@ func _draw_board() -> void:
 		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
 	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
+	if phase == "plant" and pmode == "strip" and not foc and insp.is_empty() and drag.is_empty() and not fc.is_empty():
+		_draw_forecast()
 	if foc:
 		_draw_tap_focus(R.side[0].hand[sel])
 	elif phase == "plant" and not insp.is_empty() and sel < 0 and not R.at(insp[0], insp[1]).is_empty():
@@ -4349,3 +4428,6 @@ func _draw_over() -> void:
 	_t(Vector2(VW / 2, 972), "for the Merch Stand", m.rocker, 18, BONE, true)
 	_panel(Rect2(VW / 2 - 150, 1040, 300, 80), LILAC)
 	_t(Vector2(VW / 2, 1094), "PLAY AGAIN", m.metal, 40, BONE, true)
+	if match_text != "":
+		_panel(LOG_R, GOLD if log_copied > 0.0 else LILAC, 0.9, 14)
+		_t(LOG_R.get_center() + Vector2(0, 9), "COPIED: PASTE IT IN THE CHAT" if log_copied > 0.0 else "COPY MATCH LOG", m.rocker, 22 if log_copied <= 0.0 else 18, BONE, true)
