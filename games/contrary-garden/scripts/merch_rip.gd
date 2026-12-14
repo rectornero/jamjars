@@ -1170,9 +1170,9 @@ func _draw_pack_phase() -> void:
 			var a: Rect2 = c.from
 			var b := _row_slot(i)
 			var rr := Rect2(a.position.lerp(b.position, k) + Vector2(0, -sin(k * PI) * 60.0), a.size.lerp(b.size, k))
-			draw_set_transform_matrix(Transform2D(sin(k * PI) * 0.5, rr.get_center()))
-			_draw_card(Rect2(-rr.size * 0.5, rr.size), c, 1.0, 0.0, 1.0, false)
-			draw_set_transform_matrix(Transform2D())
+			# _draw_card sets its own (absolute) transform, so the toss spin is its tilt, never an outer
+			# transform (Nero 23:18: a tossed card was drawn huge in the top-left corner)
+			_draw_card(rr, c, 1.0, sin(k * PI) * 0.8, 1.0, false)
 	var sr := _stack_rect()
 	var left := 0
 	for c in cards:
