@@ -236,6 +236,8 @@ func start(a: String) -> void:
 	if not friend.is_empty():
 		R.rival_arch = friend.arch
 		rdeck = B.archetype_deck(friend.arch, B.SWAP.keys())
+	# 14 Dec: Showdown (4 setup turns, then one lane clash) unless Settings says Best of 5; scripted tutorial hands stay classic
+	B.SHOWDOWN = str(m.save.get("match_mode", "showdown")) == "showdown" and not story.has("hand")
 	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
@@ -255,6 +257,8 @@ func start(a: String) -> void:
 	peek_card = ""
 	undo_stack.clear()
 	info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!" if FAN_HAND else "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
+	if _sd():
+		info = "Turn 1 of 4. Plant, then NEXT TURN. On turn 4 every lane clashes: win 3 of 5 lanes."
 	bark = {}
 	_bark("start")
 	_sfx("q_open")
@@ -493,6 +497,11 @@ func _process(dt: float) -> void:
 		pend = Vector2i(-1, -1)
 	if not visible:
 		return
+	if not payoff_beat.is_empty():
+		payoff_beat.t = float(payoff_beat.t) + dt
+		if float(payoff_beat.t) > 1.2:
+			payoff_beat = {}
+	lane_flash = maxf(0.0, lane_flash - dt * 0.8)
 	# hit-stop: the world holds for a few frames on a card's impact (only the flash keeps going)
 	if freeze > 0.0:
 		freeze -= dt
@@ -601,7 +610,10 @@ func _process(dt: float) -> void:
 	match phase:
 		"rival":
 			if t_phase > 1.1:
-				_begin_fight()
+				if _sd() and not _last_turn():
+					_sd_next_turn()
+				else:
+					_begin_fight()
 		"fight":
 			_fight_tick(dt)
 		"round":
@@ -708,6 +720,8 @@ func undo() -> void:
 	_sfx("q_tap", 0.1)
 
 func _tap(v: Vector2) -> void:
+	if sel < 0 and drag.is_empty() and _tap_lane(v):
+		return
 	if wardrobe:
 		_tap_wardrobe(v)
 		return
@@ -866,7 +880,7 @@ func _tap_plant(v: Vector2) -> void:
 		return
 	if FIGHT_R.has_point(v):
 		# logs thread 15:49: four round-1 losses with an empty board; warn once per round
-		if not _has_fighter() and not fight_warned:
+		if not _has_fighter() and not fight_warned and not (_sd() and not _last_turn()):
 			fight_warned = true
 			_float(FIGHT_R.get_center() + Vector2(-120, -70), "NO FIGHTERS ON YOUR SIDE", Color("#ff9a8a"), false)
 			info = "No fighters on your side: you lose this round at once. Plant a fighter, or press FIGHT! again to go anyway."
@@ -880,8 +894,14 @@ func _tap_plant(v: Vector2) -> void:
 		var before: Array = []
 		for p in R.plants(1):
 			before.append(p)
+		var rh_before: Array = R.side[1].hand.duplicate()
 		if R.level != 0:
 			R.bot_plan(1)
+		if _sd():
+			for hid in rh_before:
+				if _payoff_id(str(hid)) and R.side[1].hand.count(hid) < rh_before.count(hid):
+					_payoff_moment(str(hid), 1)
+					break
 		rival_new.clear()
 		for p in R.plants(1):
 			if not (p in before):
@@ -941,6 +961,8 @@ func _tap_plant(v: Vector2) -> void:
 					if what != "":
 						undo_stack.append(snap)
 						_played(what, 1 if foe else 0, p, id)
+						if _sd() and _payoff_id(id):
+							_payoff_moment(id, 0)
 						sel = -1
 						pmode = "strip" if FAN_HAND else ("cards" if _any_playable() else "board")
 						focus_i = 0
@@ -967,6 +989,8 @@ func _tap_plant(v: Vector2) -> void:
 ## always says why, on the square itself and in the info line.
 func _why_not(id: String, s: int, p: Vector2i) -> String:
 	var cd := B.card(id)
+	if _payoff_locked(id):
+		return "NEEDS " + _payoff_needs(id) + " PLAYED FIRST"
 	if B.cost(id) > int(R.side[0].water):
 		return "NEED %d WATER (YOU HAVE %d)" % [B.cost(id), int(R.side[0].water)]
 	var ss := s
@@ -1642,6 +1666,208 @@ func _float(at: Vector2, s: String, col: Color, big := false) -> void:
 
 # ------------------------------------------------------------------ fight replay
 
+# ------------------------------------------------------------------ Showdown (14 Dec)
+
+func _sd() -> bool:
+	return B.SHOWDOWN
+
+func _turn() -> int:
+	if R == null:
+		return 0
+	var t = R.get("turn")
+	return int(t) if t != null else 0
+
+func _last_turn() -> bool:
+	if R != null and R.has_method("is_last_turn"):
+		return bool(R.is_last_turn())
+	return true
+
+## Turns 1-3: the rival has planted; the next setup turn starts (more water, 2 new cards).
+func _sd_next_turn() -> void:
+	if R.has_method("next_turn"):
+		R.next_turn()
+	phase = "plant"
+	t_phase = 0.0
+	pmode = _home()
+	sel = -1
+	fight_warned = false
+	bury_ok = Vector2i(-1, -1)
+	undo_stack.clear()
+	var tn := _turn()
+	info = "Turn %d of 4. More water and 2 new cards. %s" % [tn, "Last turn: press SHOWDOWN! to clash every lane." if _last_turn() else "Plant, then NEXT TURN."]
+	_float(Vector2(VW / 2, 640), "TURN %d / 4" % tn, GOLD, true)
+	_sfx("q_grow")
+
+func _lane_tot(s: int) -> Array:
+	if R != null and R.has_method("lane_totals"):
+		return R.lane_totals(s)
+	return []
+
+func _combo_card(id: String) -> bool:
+	return R != null and R.has_method("combo_card") and bool(R.combo_card(id))
+
+func _combo_ready() -> bool:
+	return R != null and R.has_method("combo_ready") and bool(R.combo_ready(0))
+
+const SDC := preload("res://scripts/battle/showdown_cards.gd")
+var payoff_beat := {}   # {"name": String, "t": float, "s": int}: the full-screen payoff moment
+var lane_flash := 0.0
+
+func _payoff_id(id: String) -> bool:
+	for b in SDC.COMBO:
+		if str(SDC.COMBO[b].payoff) == id:
+			return true
+	return false
+
+## A payoff whose pieces aren't played yet: the rules say so (guarded, the rules worker adds it).
+func _payoff_locked(id: String) -> bool:
+	return _sd() and _payoff_id(id) and R != null and R.has_method("payoff_locked") and bool(R.payoff_locked(0, id))
+
+func _payoff_needs(id: String) -> String:
+	for b in SDC.COMBO:
+		if str(SDC.COMBO[b].payoff) == id:
+			var nms: Array = []
+			for pc in SDC.COMBO[b].pieces:
+				nms.append(str(B.card(str(pc)).get("name", pc)).replace("Sow ", "").to_upper())
+			return " + ".join(nms)
+	return ""
+
+func _payoff_moment(id: String, s: int) -> void:
+	payoff_beat = {"name": str(B.card(id).get("name", id)).to_upper(), "t": 0.0, "s": s}
+	lane_flash = 1.0
+	hype = 1.0
+	_sfx("crowd")
+	_buzz(40)
+
+## The payoff beat: a dark fade, the card's name huge in gold, who played it under it.
+func _draw_payoff_beat() -> void:
+	if payoff_beat.is_empty():
+		return
+	var t: float = float(payoff_beat.t)
+	var a := clampf(t / 0.18, 0.0, 1.0) * clampf((1.2 - t) / 0.3, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.04, 0.78 * a))
+	var nm: String = str(payoff_beat.name)
+	var sc := 1.0 + 0.25 * maxf(0.0, 1.0 - t / 0.25)
+	var fs := int(_fit(nm, m.metal, 84, VW - 60) * sc)
+	var y := VH * 0.42
+	draw_rect(Rect2(0, y - fs * 1.1, VW, fs * 1.6), Color(GOLD, 0.12 * a))
+	_t(Vector2(VW / 2.0, y), nm, m.metal, fs, Color(GOLD, a), true)
+	var who := "YOUR COMBO!" if int(payoff_beat.s) == 0 else "%s'S COMBO!" % _rname().to_upper()
+	_t(Vector2(VW / 2.0, y + 56), who, m.rocker, 30, Color(BONE, a), true)
+
+## Showdown combo spells have no painted art yet: a code-drawn face in the band colour with the
+## band's mark (root, horns, note, skull) big in the window.
+func _sd_face(ar: Rect2, id: String, dim: Color) -> bool:
+	if not SDC.NEW_SPELLS.has(id) or _tex("battle/cards/%s.jpg" % id) != null:
+		return false   # painted art (art desk 3, 17:36) wins over the code face
+	var band: String = str(SDC.NEW_SPELLS[id].get("combo", "doom"))
+	var bc: Color = TYPE_COL.get(band, LILAC)
+	var top := Color(bc.darkened(0.25), 1.0) * dim
+	var bot := Color(bc.darkened(0.85), 1.0) * dim
+	top.a = 1.0
+	bot.a = 1.0
+	draw_polygon(PackedVector2Array([ar.position, Vector2(ar.end.x, ar.position.y), ar.end, Vector2(ar.position.x, ar.end.y)]),
+		PackedColorArray([top, top, bot, bot]))
+	var c := ar.get_center() + Vector2(0, -ar.size.y * 0.06)
+	var g := minf(ar.size.x, ar.size.y) * 0.34
+	draw_circle(c, g * 1.25, Color(0, 0, 0, 0.28))
+	var gc := Color(1.0, 0.93, 0.75, 0.92) * dim
+	gc.a = 0.92
+	var w := maxf(2.0, g * 0.16)
+	match str(SDC.COMBO_MARK.get(band, "")):
+		"root":
+			draw_line(c + Vector2(0, -g), c + Vector2(0, g * 0.4), gc, w * 1.4)
+			for k2 in 3:
+				var dx := (k2 - 1) * g * 0.6
+				draw_line(c + Vector2(0, g * 0.3), c + Vector2(dx, g), gc, w)
+				draw_line(c + Vector2(dx, g), c + Vector2(dx * 1.3, g * 1.15), gc, w * 0.6)
+			draw_circle(c + Vector2(0, -g), w * 1.1, gc)
+		"horns":
+			for sg in [-1.0, 1.0]:
+				var pts := PackedVector2Array()
+				for k2 in 9:
+					var f := k2 / 8.0
+					pts.append(c + Vector2(sg * (g * 0.25 + g * 0.65 * sin(f * 1.6)), g * 0.6 - f * g * 1.6))
+				draw_polyline(pts, gc, w * 1.2)
+			draw_circle(c + Vector2(0, g * 0.6), g * 0.35, gc)
+		"note":
+			draw_circle(c + Vector2(-g * 0.35, g * 0.6), g * 0.3, gc)
+			draw_line(c + Vector2(-g * 0.08, g * 0.6), c + Vector2(-g * 0.08, -g), gc, w)
+			draw_line(c + Vector2(-g * 0.08, -g), c + Vector2(g * 0.6, -g * 0.55), gc, w * 1.3)
+		"skull":
+			draw_circle(c + Vector2(0, -g * 0.15), g * 0.75, gc)
+			draw_rect(Rect2(c + Vector2(-g * 0.4, g * 0.35), Vector2(g * 0.8, g * 0.45)), gc)
+			var hol := Color(bc.darkened(0.85), 1.0)
+			draw_circle(c + Vector2(-g * 0.3, -g * 0.15), g * 0.2, hol)
+			draw_circle(c + Vector2(g * 0.3, -g * 0.15), g * 0.2, hol)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, g * 0.1), c + Vector2(-g * 0.1, g * 0.3), c + Vector2(g * 0.1, g * 0.3)]), hol)
+			for k2 in 3:
+				draw_line(c + Vector2((k2 - 1) * g * 0.22, g * 0.45), c + Vector2((k2 - 1) * g * 0.22, g * 0.8), hol, maxf(1.0, w * 0.4))
+		_:
+			draw_circle(c, g * 0.5, gc)
+	return true
+
+## Showdown: tapping a lane plaque explains it in the info line.
+func _tap_lane(v: Vector2) -> bool:
+	if not _sd() or phase != "plant" or wardrobe or friends_open or pmode == "cards":
+		return false
+	var mine := _lane_tot(0)
+	var theirs := _lane_tot(1)
+	if mine.size() < B.COLS or theirs.size() < B.COLS:
+		return false
+	for x in B.COLS:
+		var cx: float = _cell(0, Vector2i(x, 0)).get_center().x
+		if Rect2(cx - 50, MID_Y - 30, 100, 48).has_point(v):
+			info = "Lane %d: your %d/%d ATK/HP vs theirs %d/%d. Win 3 of 5 lanes." % [x + 1, int(mine[x].get("atk", 0)), int(mine[x].get("hp", 0)), int(theirs[x].get("atk", 0)), int(theirs[x].get("hp", 0))]
+			_sfx("q_tap", 0.15)
+			return true
+	return false
+
+## Plant phase: each column is a lane; a plaque on the fence shows your ATK/HP against the rival's there.
+func _draw_lane_totals() -> void:
+	var mine := _lane_tot(0)
+	var theirs := _lane_tot(1)
+	if mine.size() < B.COLS or theirs.size() < B.COLS:
+		return
+	for x in B.COLS:
+		var cx: float = _cell(0, Vector2i(x, 0)).get_center().x
+		var a: Dictionary = mine[x]
+		var b: Dictionary = theirs[x]
+		var pa: int = int(a.get("atk", 0)) + int(a.get("hp", 0))
+		var pb: int = int(b.get("atk", 0)) + int(b.get("hp", 0))
+		var col := LILAC
+		if pa > pb:
+			col = MINT
+		elif pa < pb:
+			col = Color("#ff6b6b")
+		var r := Rect2(cx - 50, MID_Y - 30, 100, 48).grow(6.0 * lane_flash)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.03, 0.08, 0.88).lerp(Color(GOLD.darkened(0.5), 0.95), lane_flash * 0.6)
+		sb.border_color = Color(col, 0.95 if pa + pb > 0 else 0.4).lerp(GOLD, lane_flash)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		draw_style_box(sb, r)
+		_t(Vector2(cx, r.position.y + 20), "%d/%d" % [int(a.get("atk", 0)), int(a.get("hp", 0))], m.metal, 20, col if pa + pb > 0 else Color(BONE, 0.5), true)
+		_t(Vector2(cx, r.position.y + 40), "vs %d/%d" % [int(b.get("atk", 0)), int(b.get("hp", 0))], m.rocker, 15, Color("#ff9a9a"), true)
+
+## End screen: who took each of the five lanes.
+func _draw_lane_result(y: float) -> void:
+	var lanes: Array = R.last_round.get("lanes", []) if R.last_round is Dictionary else []
+	if lanes.size() < B.COLS:
+		return
+	var n := [0, 0]
+	for l in lanes:
+		if int(l) < 2:
+			n[int(l)] += 1
+	_t(Vector2(VW / 2, y - 14), "LANES %d - %d" % [n[0], n[1]], m.metal, 30, BONE, true)
+	for x in B.COLS:
+		var c := Vector2(VW / 2 + (x - 2) * 120.0, y + 40)
+		var l: int = int(lanes[x])
+		var col: Color = [MINT, Color("#ff6b6b"), LILAC][clampi(l, 0, 2)]
+		draw_circle(c, 34, Color(0.06, 0.03, 0.08, 0.9))
+		draw_arc(c, 34, 0, TAU, 32, col, 4.0)
+		_t(c + Vector2(0, 7), ["YOU", "THEM", "DRAW"][clampi(l, 0, 2)], m.rocker, 17, col, true)
+
 func _begin_fight() -> void:
 	R.fight()
 	units.clear()
@@ -2032,13 +2258,16 @@ func _end_round() -> void:
 	shown_score = R.score.duplicate()
 	phase = "round"
 	t_phase = 0.0
-	var w: int = R.last_round.winner
+	var w: int = int(R.last_round.get("winner", R.winner)) if R.last_round is Dictionary else int(R.winner)
+	w = clampi(w, 0, 2)
 	if R.overgod >= 0:
 		banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
 		_bark("overgod")
 		_sfx("legend_moment", 0.0)
 	else:
 		banner = {"text": ["ROUND WON!", "ROUND LOST", "DRAW"][w], "col": [MINT, BLOOD, LILAC][w], "t": 0.0}
+		if _sd():
+			banner.text = ["LANES WON!", "LANES LOST", "LANES TIED"][w]
 		if w < 2:
 			_bark("round_lost" if w == 0 else "round_won")
 		_sfx("crowd" if w == 0 else "growl", 0.03)
@@ -2411,7 +2640,8 @@ func _overlay_bg() -> void:
 
 const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise": "icon_heal", "mosh": "icon_attack",
 	"fuse": "icon_fuse", "anthem": "icon_charge", "seed_burst": "icon_grow", "weeds": "icon_bury", "frost": "icon_freeze",
-	"uproot": "icon_uproot"}
+	"uproot": "icon_uproot", "deep_graft": "icon_grow", "crowning_night": "headliner_star", "wall_of_death": "icon_fuse",
+	"circle_pit": "icon_attack", "harmony": "icon_heal", "grand_chorus": "icon_charge", "spore_cloud": "icon_bury", "rot_bloom": "icon_bury"}
 
 ## One hand card as a big readable row: the card face on the left, name, cost and the full text.
 func _draw_row(r: Rect2, id: String, on: bool) -> void:
@@ -2541,6 +2771,8 @@ func _draw_focus() -> void:
 	var txt: String = str(cd.text)
 	if not ok:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
+	if _payoff_locked(id):
+		txt = "LOCKED: NEEDS %s played first. " % _payoff_needs(id) + txt
 	draw_multiline_string(m.body, Vector2(40, 850), txt, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
 	# outfit (skins): the card art wears it; tap to swap
 	if cd.has("species"):
@@ -2696,6 +2928,8 @@ func _draw() -> void:
 		_draw_friends()
 	if not cut.is_empty():
 		_draw_cut()
+	if _sd():
+		_draw_payoff_beat()
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 0.95, 0.85, flash * 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -2759,14 +2993,16 @@ func _draw_board() -> void:
 		draw_rect(Rect2(0, 0, VW, 92), Color(0.08, 0.05, 0.1, 0.92))
 		draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
 	_draw_back()
-	_t(Vector2(96, 46), "ROUND %d" % (shown_round + 1), m.metal, 34, Color("#f1d6ff"))
+	_t(Vector2(96, 46), ("TURN %d/4" % maxi(1, _turn())) if _sd() else ("ROUND %d" % (shown_round + 1)), m.metal, 34, Color("#f1d6ff"))
 	var wx: Dictionary = B.WEATHER[shown_weather]
 	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
 	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
 	if wi != null:
 		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
 	var pe := _tex("battle/ui/pip_empty_64.png")
-	for i in B.ROUNDS:
+	if _sd():
+		_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
+	for i in (0 if _sd() else B.ROUNDS):
 		var c := Vector2(VW - 230 + i * 44, 46)
 		if pe != null:
 			draw_texture_rect(pe, Rect2(c - Vector2(19, 19), Vector2(38, 38)), false)
@@ -2774,7 +3010,7 @@ func _draw_board() -> void:
 			draw_circle(c, 15, Color(0.1, 0.06, 0.12))
 			draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
 	var pip := 0
-	for s in 2:
+	for s in (0 if _sd() else 2):
 		for n in shown_score[s]:
 			var pc := Vector2(VW - 230 + pip * 44, 46)
 			var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
@@ -2964,7 +3200,7 @@ func _draw_board() -> void:
 			_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
 		var on := phase == "plant"
 		var fi := _tex("battle/ui/fight_idle.png")
-		if fi != null:
+		if fi != null and not _sd():
 			# painted button; its glow breathes while you can press it, and it sinks while pressed
 			var held: bool = on and not press.is_empty() and FIGHT_R.has_point(press.v)
 			var fr := FIGHT_R.grow(6)
@@ -2983,7 +3219,14 @@ func _draw_board() -> void:
 			sb.shadow_color = Color(BLOOD, 0.6 * (0.5 + 0.5 * sin(t_phase * 4.0)))
 			sb.shadow_size = 14
 			draw_style_box(sb, FIGHT_R)
-			_t(FIGHT_R.get_center() + Vector2(0, 15), "FIGHT!", m.metal, 44, BONE, true)
+			var fl := "FIGHT!"
+			if _sd():
+				fl = "SHOWDOWN!" if _last_turn() else "NEXT TURN"
+				if _last_turn():
+					sb.bg_color = Color("#b8263f") if on else Color("#3a2a3a")
+				else:
+					sb.bg_color = Color("#2d5a3a") if on else Color("#3a2a3a")
+			_t(FIGHT_R.get_center() + Vector2(0, 13), fl, m.metal, _fit(fl, m.metal, 44, FIGHT_R.size.x - 16), BONE, true)
 	elif phase == "fight":
 		var fast := _speed() > 1.0
 		_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
@@ -3003,8 +3246,22 @@ func _draw_board() -> void:
 		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
 	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
-	if phase == "plant" and pmode == "strip" and not foc and insp.is_empty() and drag.is_empty() and not fc.is_empty():
+	if _sd() and phase in ["plant", "rival"] and not foc:
+		_draw_lane_totals()
+	elif phase == "plant" and pmode == "strip" and not foc and insp.is_empty() and drag.is_empty() and not fc.is_empty():
 		_draw_forecast()
+	if _sd() and phase == "plant" and pmode == "strip" and drag.is_empty() and sel < 0 and _combo_ready():
+		var pu := 0.5 + 0.5 * sin(t_phase * 5.0)
+		var tr := Rect2(VW / 2 - 80, FAN_Y - 58, 160, 42)
+		var tb := StyleBoxFlat.new()
+		tb.bg_color = Color(0.12, 0.06, 0.02, 0.92)
+		tb.border_color = GOLD
+		tb.set_border_width_all(3)
+		tb.set_corner_radius_all(14)
+		tb.shadow_color = Color(GOLD, 0.35 + 0.4 * pu)
+		tb.shadow_size = 12
+		draw_style_box(tb, tr)
+		_t(tr.get_center() + Vector2(0, 11), "COMBO!", m.metal, 30, GOLD, true)
 	if foc:
 		_draw_tap_focus(R.side[0].hand[sel])
 	elif phase == "plant" and not insp.is_empty() and sel < 0 and not R.at(insp[0], insp[1]).is_empty():
@@ -3130,6 +3387,20 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 	else:
 		draw_rect(Rect2(lr.position + Vector2(4, 6), lr.size), Color(0, 0, 0, 0.35))
 	_draw_card(lr, hand[i], i == sel)
+	if _sd() and _combo_card(str(hand[i])):
+		if _combo_ready():
+			var cg := StyleBoxFlat.new()
+			cg.bg_color = Color(0, 0, 0, 0)
+			cg.border_color = Color(GOLD, 0.6 + 0.4 * sin(t_phase * 5.0))
+			cg.set_border_width_all(4)
+			cg.set_corner_radius_all(18)
+			cg.shadow_color = Color(GOLD, 0.3 + 0.3 * sin(t_phase * 5.0))
+			cg.shadow_size = 14
+			draw_style_box(cg, lr.grow(3))
+		var mc := lr.position + Vector2(68, 24)
+		draw_circle(mc, 15, Color(0.12, 0.06, 0.02, 0.95))
+		draw_arc(mc, 15, 0, TAU, 24, GOLD, 2.5)
+		_t(mc + Vector2(0, 6), "C", m.metal, 18, GOLD, true)
 	if i == hint_i and i != sel and drag.is_empty():
 		var hl := StyleBoxFlat.new()
 		hl.bg_color = Color(0, 0, 0, 0)
@@ -3179,6 +3450,8 @@ func _draw_tap_focus(id: String) -> void:
 		var tg: String = str(cd.get("target", ""))
 		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT"}.get(tg, "SPELL · ON YOUR PLANT")
 		lines.append(["EFFECT", str(cd.text)])
+		if _payoff_locked(id):
+			lines.push_front(["LOCKED", "NEEDS " + _payoff_needs(id) + " played first."])
 		if int(cd.cost) > R.side[0].water:
 			lines.append(["", "Not enough water this round."])
 		elif R.fallback(0, id):
@@ -3498,7 +3771,9 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 ## (512x768: art 92,102-423,430; ribbon 70,435-445,498; text plate 80,530-435,665; gem 84,82 r30).
 const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEALTH", "mosh": "+2 ATTACK", "fuse": "FUSE 2",
 	"anthem": "ULT HALF FULL", "seed_burst": "2 DAISIES", "weeds": "BLOCK SQUARE", "frost": "FREEZE 4", "uproot": "PULL UP",
-	"reaper": "TAKE FLOWER", "black_hail": "FLOWERS IN COL."}
+	"reaper": "TAKE FLOWER", "black_hail": "FLOWERS IN COL.",
+	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
+	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED"}
 
 func _frame_kind(id: String) -> String:
 	var cd := B.card(id)
@@ -3540,7 +3815,7 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	var aw: Rect2 = R2.call(92, 102, 423, 500)
 	if art != null:
 		draw_texture_rect(art, aw, false, dim)
-	else:
+	elif not _sd_face(aw, id, dim):
 		draw_rect(aw, Color("#3c2a4a"))
 	var frame := _tex("battle/cards_ui/card_frame_%s.png" % _frame_kind(id))
 	if frame != null:
@@ -3593,8 +3868,9 @@ func _card_col(id: String) -> Color:
 	return Color("#ff6a6a") if _frame_kind(id) == "blight" else Color("#c9a6ff")
 
 func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
+	var locked := _payoff_locked(id)
 	var cd := B.card(id)
-	var ok: bool = int(cd.cost) <= R.side[0].water
+	var ok: bool = int(cd.cost) <= R.side[0].water and not locked
 	var u := r.size.x / 226.0
 	var bc := _card_col(id)
 	var dim := Color(1, 1, 1) if ok else Color(0.5, 0.48, 0.55)
@@ -3637,7 +3913,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		else:
 			src = Rect2(0, 0, ts.x, ts.x / want)
 		draw_texture_rect_region(art, ar, src, dim)
-	else:
+	elif not _sd_face(ar, id, dim):
 		draw_rect(ar, Color("#3c2a4a"))
 	# shade the bottom and the left spine so the numbers and the name always read
 	var bh := ar.size.y * (0.18 if pfr != null else 0.30)
@@ -3749,6 +4025,15 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var gw := 158.0 * u if pb else r.size.x - sw - 14.0 * u
 	var plq := eff if eff != "" else nm
 	_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
+	if locked:
+		_draw_lock(r.position + Vector2(192.0, 250.0) * u, 16.0 * u)
+
+## A small padlock: a payoff whose combo pieces aren't played yet.
+func _draw_lock(c: Vector2, h: float) -> void:
+	draw_circle(c, h * 1.6, Color(0.05, 0.02, 0.06, 0.85))
+	draw_arc(c + Vector2(0, -h * 0.25), h * 0.55, PI, TAU, 12, GOLD, maxf(1.5, h * 0.22))
+	draw_rect(Rect2(c + Vector2(-h * 0.8, -h * 0.25), Vector2(h * 1.6, h * 1.2)), GOLD)
+	draw_circle(c + Vector2(0, h * 0.3), h * 0.2, Color(0.05, 0.02, 0.06))
 
 ## Nero 11:42 "the frames look bland": a forged-iron frame, bevelled, with the band colour as an
 ## inlaid line, thorn brackets on the corners and a small band gem on the top edge.
@@ -4463,7 +4748,12 @@ func _draw_over() -> void:
 		_t(Vector2(VW / 2, 250), ("Your" if R.overgod == 0 else _rname() + "'s") + " Plant God lived. The sky is theirs now.", m.rocker, 20, BONE, true)
 	else:
 		_t(Vector2(VW / 2, 420), "VICTORY!" if won else ("DEFEAT" if R.winner == 1 else "A DRAW"), m.metal, 96, MINT if won else BLOOD, true)
-		_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], _rname()], m.rocker, 30, BONE, true)
+		if _sd():
+			_t(Vector2(VW / 2, 470), "the showdown against %s" % _rname(), m.rocker, 26, BONE, true)
+		else:
+			_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], _rname()], m.rocker, 30, BONE, true)
+	if _sd():
+		_draw_lane_result(118.0)
 	# the two gardeners face off: the rival gloats or sulks, yours cheers or slumps
 	var bob := sin(t_phase * 3.0) * 6.0
 	_draw_rival(Rect2(VW - 330, 500 + (bob if R.winner == 1 else 0.0), 320, 320), "won" if R.winner == 1 else ("lost" if won else ""), Color.WHITE, true)
