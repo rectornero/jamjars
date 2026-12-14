@@ -3076,7 +3076,7 @@ func _draw_focus() -> void:
 		chips.append("MERGE ON ITS TWIN")
 	else:
 		var tg: String = str(cd.get("target", ""))
-		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL"}.get(tg, "ON YOUR PLANT")]
+		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL", "patch": "ON ANY SQUARE OF YOURS"}.get(tg, "ON YOUR PLANT")]
 		if cd.get("env", false):
 			chips.append("DEATH GOD")
 		if SHORT.has(id):
@@ -3808,7 +3808,7 @@ func _draw_tap_focus(id: String) -> void:
 			lines.push_front(["HEADLINER", str(cd.text)])
 	else:
 		var tg: String = str(cd.get("target", ""))
-		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT"}.get(tg, "SPELL · ON YOUR PLANT")
+		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT", "patch": "PATCH · ON ANY SQUARE OF YOURS"}.get(tg, "SPELL · ON YOUR PLANT")
 		lines.append(["EFFECT", str(cd.text)])
 		if _payoff_locked(id):
 			lines.push_front(["LOCKED", "NEEDS " + _payoff_needs(id) + " played first."])
