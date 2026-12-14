@@ -949,7 +949,9 @@ func _start_round() -> void:
 	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
 		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
 	# Easy (Nero 15:02, "the CPU cheats"): the rival plants first, so you see its garden and can answer it
-	if level == 0:
+	# Normal (Nero 19:54 card): the sides take turns planting first (rival first on odd rounds), so a band
+	# that answers the board (Blight) has no seat edge. Hard keeps the rival planting last.
+	if level == 0 or (level == 1 and round_i % 2 == 0):
 		bot_plan(1)
 
 ## SHOWDOWN turn 1: water 3 (no comeback, no weather, no headliner), the opening hand stays.
@@ -991,7 +993,7 @@ func next_turn() -> void:
 ## True when the rival plants AFTER you this turn: Normal and Hard on the classic rounds and on the
 ## lane clash's last turn. Easy always plants first; on lane clash turns 1-3 every rival plants first.
 func rival_last() -> bool:
-	return level != 0 and (not SHOWDOWN or is_last_turn())
+	return level != 0 and not (level == 1 and round_i % 2 == 0 and not SHOWDOWN) and (not SHOWDOWN or is_last_turn())
 
 func is_last_turn() -> bool:
 	return turn >= SETUP_TURNS
