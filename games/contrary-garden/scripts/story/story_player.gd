@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## Plays one Greenhorn Trials scene (story thread, 10 Dec). Lives on the story screen's 720x1280 stage, so every
 ## child is in canvas pixels. Staging follows Starchasers (docs/vn-staging.md there): the speaker stands waist-up
 ## near the middle behind the box and is lit, the others dim; a mood change swaps the face (the rival busts'
@@ -90,6 +91,7 @@ var music: AudioStreamPlayer
 var sfx: AudioStreamPlayer
 
 func setup(main, voice_node, f: Dictionary) -> void:
+	LetT.bind(self)
 	m = main
 	voices = voice_node
 	fonts = f
@@ -640,6 +642,4 @@ func _text_c(f: Font, s: String, p: Vector2, fs: int, col: Color, outline := 8) 
 	if w > VW - 40:
 		fs = int(fs * (VW - 40) / w)
 		w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	if outline > 0:
-		draw_string_outline(f, Vector2(p.x - w / 2, p.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, outline, Color(INK, col.a))
-	draw_string(f, Vector2(p.x - w / 2, p.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	LetT.draw(self, p, s, f, fs, col, 1, {"ink": INK} if outline > 0 else {})

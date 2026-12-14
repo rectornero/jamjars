@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Greenhorn Trials map (option A, "The Lane to the Bone Altar"): one tall painted hill climbed at night, the
 ## stages as iron medallions on a glowing lane, each rival beside their fence, the Bone Altar and the night sky
 ## at the top. Drag to scroll. Tap a stage to open its card. Art: assets/story/map_hill.jpg (a tall painting,
@@ -38,6 +39,7 @@ const PATH := [Vector2(375, 2800), Vector2(375, 2783), Vector2(300, 2667), Vecto
 const NODE_Y := [2745, 2640, 2525, 2410, 2290, 2190, 2060, 1920, 1815, 1745, 1630, 1530, 1440, 1335, 1230, 1110, 990, 720, 480]
 
 func setup(progress, f: Dictionary) -> void:
+	LetT.bind(self)
 	P = progress
 	fonts = f
 	size = Vector2(VW, VH)
@@ -225,7 +227,7 @@ func _draw_acts() -> void:
 		draw_set_transform(Vector2(sp.x, sp.y - scroll), -0.05, Vector2.ONE)
 		draw_rect(Rect2(0, -26, w2, 40), Color("#2a1a12"))
 		draw_rect(Rect2(0, -26, w2, 40), Color("#8a5a3a"), false, 2.0)
-		draw_string(fonts.rocker, Vector2(14, 2), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(act.get("color", "#f2c14e")))
+		LetT.draw(self, Vector2(14, 2), nm, fonts.rocker, 22, Color(act.get("color", "#f2c14e")), 0, {"xf": Transform2D(-0.05, Vector2(sp.x, sp.y - scroll))})
 		draw_set_transform(Vector2(0, -scroll), 0.0, Vector2.ONE)
 
 func _act(id: String) -> Dictionary:
@@ -262,7 +264,7 @@ func _draw_node(i: int) -> void:
 	var fs := 34 if label.length() <= 2 else 26
 	var f: Font = fonts.metal if label.is_valid_int() else fonts.body
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(f, Vector2(c.x - w / 2, c.y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BONE if open else Color("#5a4a62"))
+	LetT.draw(self, Vector2(c.x, c.y + fs * 0.36), label, f, fs, BONE if open else Color("#5a4a62"), 1, {"xf": Transform2D(0.0, Vector2(0, -scroll))})
 	# stars
 	var goals: Array = s.get("stars", [])
 	if goals.size() > 0 and open:
@@ -275,8 +277,7 @@ func _draw_node(i: int) -> void:
 		var tt: String = s.title
 		var tw: float = fonts.rocker.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		var tx: float = c.x + r + 14.0 if c.x < VW / 2 else c.x - r - 14.0 - tw
-		draw_string_outline(fonts.rocker, Vector2(tx, c.y + 7), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, INK)
-		draw_string(fonts.rocker, Vector2(tx, c.y + 7), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, BONE if not done else Color("#d8c8a8"))
+		LetT.draw(self, Vector2(tx, c.y + 7), tt, fonts.rocker, 20, BONE if not done else Color("#d8c8a8"), 0, {"xf": Transform2D(0.0, Vector2(0, -scroll))})
 
 func _star(p: Vector2, r: float, col: Color) -> void:
 	var pts := PackedVector2Array()

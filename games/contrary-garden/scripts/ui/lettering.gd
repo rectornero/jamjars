@@ -31,7 +31,7 @@ const LOOKS := {
 	# Pastel Metal, cute rather than grim: metal display, chunky round plaques, rounded body
 	"candy": {
 		"display": ["MetalMania-Regular.ttf", 0], "plaque": ["TitanOne-Regular.ttf", 0],
-		"number": ["TitanOne-Regular.ttf", 0], "body": ["Nunito-Variable.ttf", 650],
+		"number": ["TitanOne-Regular.ttf", 0], "body": ["Nunito-Variable.ttf", 650], "squeeze": 0.88,
 		"ink": Color("#2a0f2e"), "shadow": Color("#12051a"), "drop": 0.10, "out": 0.16,
 	},
 	# Old boxed fantasy game: inscribed capitals, gold leaf
@@ -48,14 +48,18 @@ const LOOKS := {
 	},
 }
 
-static func _font(spec: Array) -> Font:
+## squeeze < 1 narrows a wide face so it fits where the old narrow fonts were laid out.
+static func _font(spec: Array, squeeze := 1.0) -> Font:
 	var f: Font = load("res://assets/fonts/" + spec[0])
 	if f == null:
 		return ThemeDB.fallback_font
-	if int(spec[1]) > 0:
+	if int(spec[1]) > 0 or squeeze < 1.0:
 		var v := FontVariation.new()
 		v.base_font = f
-		v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): int(spec[1])}
+		if int(spec[1]) > 0:
+			v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): int(spec[1])}
+		if squeeze < 1.0:
+			v.variation_transform = Transform2D(Vector2(squeeze, 0), Vector2(0, 1), Vector2.ZERO)
 		return v
 	return f
 
@@ -67,7 +71,7 @@ static func setup(lk := "") -> Array:
 	F.clear()
 	_cap_k.clear()
 	for r in ["display", "plaque", "number", "body"]:
-		F[r] = _font(L[r])
+		F[r] = _font(L[r], float(L.get("squeeze", 1.0)) if r == "plaque" else 1.0)
 	_rows.clear()
 	_img = null
 	material()
@@ -177,7 +181,7 @@ static func face_font(font: Font, s: String) -> Font:
 	return font
 
 ## Draw lettering. align: 0 left (pos = baseline start), 1 centre, 2 right (pos = baseline end).
-## opts: xf (Transform2D the screen has set), shine (bool), flat (no gradient), ink (outline colour),
+## opts: xf (Transform2D the screen has set), fit (max width: narrower if wider), shine (bool), flat (no gradient), ink (outline colour),
 ## out (outline width factor), drop (shadow offset factor), role (force a role), width (max width).
 static func draw(ci: CanvasItem, pos: Vector2, s: String, font: Font, fs: int, col: Color, align := 0, opts := {}) -> void:
 	if s == "" or col.a <= 0.003:
@@ -190,9 +194,27 @@ static func draw(ci: CanvasItem, pos: Vector2, s: String, font: Font, fs: int, c
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var x := pos.x - (w / 2.0 if align == 1 else (w if align == 2 else 0.0))
 	var p := Vector2(x, pos.y)
+	var fit: float = opts.get("fit", -1.0)
+	if fit > 0.0 and w > fit:
+		# too wide for its plate: narrow it around its anchor instead of clipping or overlapping
+		var k := fit / w
+		var xf0: Transform2D = opts.get("xf", Transform2D.IDENTITY)
+		var sq := xf0 * Transform2D(0.0, Vector2(k, 1.0), 0.0, Vector2(pos.x * (1.0 - k), 0.0))
+		var o2 := opts.duplicate()
+		o2.erase("fit")
+		o2["xf"] = sq
+		ci.draw_set_transform_matrix(sq)
+		draw(ci, pos, s, font, fs, col, align, o2)
+		ci.draw_set_transform_matrix(xf0)
+		return
 	var L: Dictionary = LOOKS[look]
 	var a := col.a
 	var ink: Color = opts.get("ink", L.ink)
+	if col.get_luminance() < 0.3 and not opts.has("ink"):
+		# dark ink on a light plate or paper: engraved (a light lip below), never embossed
+		ci.draw_string(f, p + Vector2(0, maxf(1.0, fs * 0.05)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.97, 0.9, 0.4 * a))
+		ci.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		return
 	if role == "body":
 		var ow := maxi(2, int(fs * 0.14))
 		ci.draw_string_outline(f, p + Vector2(0, maxf(1.0, fs * 0.06)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ow + 1, Color(L.shadow, 0.45 * a))
@@ -210,7 +232,9 @@ static func draw(ci: CanvasItem, pos: Vector2, s: String, font: Font, fs: int, c
 		var bd := maxf(1.0, fs * 0.045)
 		ci.draw_string(f, p + Vector2(0, bd), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col.darkened(0.62), a))
 		ci.draw_string(f, p - Vector2(0, maxf(0.8, fs * 0.022)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col.lerp(Color.WHITE, 0.85), 0.8 * a))
-	if opts.get("flat", false) or fs < 14:
+	if ci.material == null:
+		ci.material = material()   # a canvas that was never bound: bind it now
+	if opts.get("flat", false) or fs < 14 or ci.material != _mat:
 		ci.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		return
 	var c := cap(f, fs)
@@ -221,3 +245,20 @@ static func draw(ci: CanvasItem, pos: Vector2, s: String, font: Font, fs: int, c
 	ci.draw_set_transform_matrix(xf * Transform2D(0.0, p - Vector2(0, c)))
 	ci.draw_string(f, Vector2(0, c), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, marker)
 	ci.draw_set_transform_matrix(xf)
+
+## Wrapped body text (draw_multiline_string with the lettering's soft outline). Same arguments as
+## CanvasItem.draw_multiline_string, plus the canvas first.
+static func para(ci: CanvasItem, pos: Vector2, s: String, font: Font, align: int, w: float, fs: int, lines: int, col: Color) -> void:
+	if s == "" or col.a <= 0.003:
+		return
+	if F.is_empty():
+		setup()
+	var L: Dictionary = LOOKS[look]
+	var a := col.a
+	if col.get_luminance() < 0.3:
+		ci.draw_multiline_string(font, pos + Vector2(0, maxf(1.0, fs * 0.05)), s, align, w, fs, lines, Color(1, 0.97, 0.9, 0.35 * a))
+	else:
+		var ow := maxi(2, int(fs * 0.14))
+		ci.draw_multiline_string_outline(font, pos + Vector2(0, maxf(1.0, fs * 0.06)), s, align, w, fs, lines, ow + 1, Color(L.shadow, 0.4 * a))
+		ci.draw_multiline_string_outline(font, pos, s, align, w, fs, lines, ow, Color(L.ink, 0.7 * a))
+	ci.draw_multiline_string(font, pos, s, align, w, fs, lines, col)

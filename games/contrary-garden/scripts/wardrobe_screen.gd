@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## Grimgor's Back-Room Wardrobe: pick what each species wears. Looks only: a skin never changes a
 ## number, and only your own plants wear one. Skins come from the Merch Stand's second banner
 ## (printed odds, no pity, "Take directly" works) or all at once with the greenhouse open.
@@ -21,6 +22,7 @@ var hover_sk := -1
 var msg := ""
 
 func setup(main) -> void:
+	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -230,7 +232,7 @@ func _draw() -> void:
 			tag = D.SPECIES[it.species].common + " only"
 		_text(r.end - Vector2(10, 52), tag, m.body, 11, Color(EMBER if wearing else LILAC, a), false, true)
 		if pt:
-			draw_multiline_string(m.body, r.position + Vector2(12, 48), it.blurb, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 12, 1, Color(BONE, 0.7 * a))
+			LetT.para(self, r.position + Vector2(12, 48), it.blurb, m.body, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 12, 1, Color(BONE, 0.7 * a))
 		else:
 			_wrap(r.position + Vector2(12, 46), it.blurb, m.body, 11, Color(BONE, 0.7 * a), r.size.x - 22)
 	var mr := _merch_rect()
@@ -266,12 +268,7 @@ func _oval(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 	return out
 
 func _text(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false, right := false) -> void:
-	if center:
-		draw_string(font, Vector2(pos.x - 2000, pos.y), s, HORIZONTAL_ALIGNMENT_CENTER, 4000, fs, col)
-	elif right:
-		draw_string(font, Vector2(pos.x - 400, pos.y), s, HORIZONTAL_ALIGNMENT_RIGHT, 400, fs, col)
-	else:
-		draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	LetT.draw(self, pos, s, font, fs, col, 1 if center else (2 if right else 0))
 
 func _wrap(pos: Vector2, s: String, font: Font, fs: int, col: Color, width: float) -> void:
-	draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, width, fs, 2, col)
+	LetT.para(self, pos, s, font, HORIZONTAL_ALIGNMENT_LEFT, width, fs, 2, col)

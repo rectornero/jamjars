@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Merch Stand as a GIG POSTER (Nero 9 Dec 10:15 "evolve this interface", 10:34 "a concert poster
 ## can be tried"). Each banner is one poster: the 5★ is the HEADLINER, the next two are SUPPORT,
 ## the rest are the openers in small print. Swipe (or the arrows) between posters. Pulls are big
@@ -33,9 +34,11 @@ var _fa: Font
 var _fb: Font
 var _k := 1.0              # poster scale (landscape squeezes the 790 px tall layout)
 var _o := Vector2.ZERO
+var _xf := Transform2D.IDENTITY   # the transform set while the poster draws (lettering needs it)
 
 
 func setup(p) -> void:
+	LetT.bind(self)
 	panel = p
 	_ft = panel.style.get("title_font") if panel.style.get("title_font") != null else ThemeDB.fallback_font
 	_fa = panel.style.get("accent_font") if panel.style.get("accent_font") != null else _ft
@@ -164,7 +167,13 @@ func _gui_input(e: InputEvent) -> void:
 # --- drawing helpers ----------------------------------------------------------
 
 func _t(p: Vector2, s: String, f: Font, fs: int, col: Color, w := -1.0, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	draw_string(f, p, s, align, w, fs, col)
+	var o := {"xf": _xf}
+	if w < 0.0 or align == HORIZONTAL_ALIGNMENT_LEFT:
+		LetT.draw(self, p, s, f, fs, col, 0, o)
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		LetT.draw(self, p + Vector2(w, 0), s, f, fs, col, 2, o)
+	else:
+		LetT.draw(self, p + Vector2(w / 2.0, 0), s, f, fs, col, 1, o)
 
 
 func _fit(s: String, f: Font, fs: int, w: float) -> int:
@@ -228,7 +237,7 @@ func _owned_stamp(p: Vector2, id: String) -> void:
 	var w: float = _fa.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0
 	draw_set_transform(_o + p * _k, -0.18, Vector2(_k, _k))
 	draw_rect(Rect2(-w * 0.5, -14, w, 26), Color(BLOOD, 0.9), false, 3.0)
-	draw_string(_fa, Vector2(-w * 0.5, 5), txt, HORIZONTAL_ALIGNMENT_CENTER, w, 16, BLOOD)
+	LetT.draw(self, Vector2(0, 5), txt, _fa, 16, BLOOD, 1, {"xf": Transform2D(-0.18, Vector2(_k, _k), 0.0, _o + p * _k)})
 	draw_set_transform(_o, 0.0, Vector2(_k, _k))
 
 
@@ -236,7 +245,7 @@ func _button(r: Rect2, label: String, cb: Callable, primary := false, enabled :=
 	draw_rect(r, (EMBER if primary else Color(VELVET.lightened(0.12))) if enabled else Color(VELVET, 0.7))
 	draw_rect(r, INK if primary else Color(LAV, 0.8 if enabled else 0.3), false, 3.0)
 	var f := _fit(label, _fa, fs, r.size.x - 16.0)
-	draw_string(_fa, Vector2(r.position.x, r.get_center().y + f * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, f, (INK if primary else BONE) if enabled else Color(BONE, 0.45))
+	_t(Vector2(r.position.x, r.get_center().y + f * 0.36), label, _fa, f, (INK if primary else BONE) if enabled else Color(BONE, 0.45), r.size.x)
 	hits.append([r, cb])
 
 
@@ -256,7 +265,7 @@ func _ticket(r: Rect2, top: String, big: String, cb: Callable, enabled: bool, co
 	draw_rect(r, INK, false, 3.0)
 	var sf := _fit("ADMIT", _fa, 16, stub - 10)
 	draw_set_transform(Vector2(r.position.x + stub * 0.5, r.get_center().y), -PI / 2.0, Vector2.ONE)
-	draw_string(_fa, Vector2(-r.size.y * 0.5, sf * 0.35), "ADMIT ONE" if "×1" in top else "ADMIT TEN", HORIZONTAL_ALIGNMENT_CENTER, r.size.y, sf, INK)
+	LetT.draw(self, Vector2(0, sf * 0.35), "ADMIT ONE" if "×1" in top else "ADMIT TEN", _fa, sf, INK, 1, {"xf": Transform2D(-PI / 2.0, Vector2(r.position.x + stub * 0.5, r.get_center().y))})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var mw := r.size.x - stub - 16.0
 	_t(Vector2(x + 8, r.position.y + r.size.y * 0.36), top, _fa, _fit(top, _fa, 18, mw), INK, mw)
@@ -341,7 +350,9 @@ func _poster(r0: Rect2) -> void:
 	_o = r0.position
 	var r := Rect2(Vector2.ZERO, r0.size / _k)
 	draw_set_transform(_o, 0.0, Vector2(_k, _k))
+	_xf = Transform2D(0.0, Vector2(_k, _k), 0.0, _o)
 	_poster_body(r)
+	_xf = Transform2D.IDENTITY
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

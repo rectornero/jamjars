@@ -414,6 +414,8 @@ func _button(parent: Node, text: String, size: int = 22, kind: String = "") -> B
 	b.add_theme_font_override("font", metal if kind == "primary" else rocker)
 	b.add_theme_font_size_override("font_size", size)
 	SkinT.style_button(b, kind)
+	# lettering (type thread): shrink the label until it fits the plate, never clip it
+	b.resized.connect(func(): SkinT.fit_label(b, size))
 	if kind != "chip":
 		b.custom_minimum_size = Vector2(0, 44)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -664,7 +666,7 @@ func _draw_plate(b: Button, k: String, n: int) -> void:
 	var on := k == gesture and screen == "play"
 	if on:
 		b.draw_rect(Rect2(Vector2(2, 2), b.size - Vector2(4, 4)), C_VOID, false, 4.0)
-	b.draw_string(metal, Vector2(9, 22), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, C_INK_SOFT)
+	LetT.draw(b, Vector2(9, 22), str(n), metal, 17, C_INK_SOFT, 0)
 	var rip: Array = D.GESTURES[k].ripple
 	for y in 3:
 		for x in 3:
@@ -681,7 +683,7 @@ func _draw_pips() -> void:
 		return
 	var w := pips.size.x
 	var t := "Gestures today"
-	pips.draw_string(rocker, Vector2(0, 18), t, HORIZONTAL_ALIGNMENT_CENTER, w, 15, C_LILAC)
+	LetT.draw(pips, Vector2(0, 18) + Vector2((w) / 2.0, 0), t, rocker, 15, C_LILAC, 1)
 	for i in GardenT.MAX_GESTURES:
 		var c := Vector2(w / 2 - 30 + i * 30, 36)
 		var used := i < g.gestures_today
@@ -689,7 +691,7 @@ func _draw_pips() -> void:
 		pips.draw_arc(c, 11, 0, TAU, 24, Color("#efe3d3") if i == 0 else C_LILAC, 2.0)
 	if not mode_gentle:
 		var s := "1 owed · 2 Encores" if g.gestures_today == 0 else ("%d more allowed" % (GardenT.MAX_GESTURES - g.gestures_today) if g.gestures_today < GardenT.MAX_GESTURES else "all spent: Dusk")
-		pips.draw_string(rocker, Vector2(0, 68), s, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("#9e8aae"))
+		LetT.draw(pips, Vector2(0, 68) + Vector2((w) / 2.0, 0), s, rocker, 12, Color("#9e8aae"), 1)
 
 ## The plant card: painted bust, name, type, bars; or the picked gesture when no plant is under the cursor.
 func _draw_card() -> void:
@@ -710,9 +712,9 @@ func _draw_card() -> void:
 		var x := 276.0
 		var nm := GardenT.form_name(c)
 		var fs := 28 if nm.length() < 22 else 22
-		cd.draw_string(metal, Vector2(x, 26), nm, HORIZONTAL_ALIGNMENT_LEFT, 336, fs, C_INK)
+		LetT.draw(cd, Vector2(x, 26), nm, metal, fs, C_INK, 0)
 		var ty: String = D.TYPES[spd.type].name
-		cd.draw_string(rocker, Vector2(x, 48), "%s · %s (%s)" % [spd.common, ty, spd.genre.to_lower()], HORIZONTAL_ALIGNMENT_LEFT, 336, 14, C_INK_SOFT)
+		LetT.draw(cd, Vector2(x, 48), "%s · %s (%s)" % [spd.common, ty, spd.genre.to_lower()], rocker, 14, C_INK_SOFT, 0)
 		var rows: Array = []
 		if GardenT.is_flower(c):
 			rows.append(["Bloom", float(c.still) / max(1, spd.adult) if c.form == "S" else 1.0, "%d/%d" % [c.still, spd.adult] if c.form == "S" else ("hush" if c.touched else "plays"), C_MINT])
@@ -723,41 +725,41 @@ func _draw_card() -> void:
 			rows.append(["Water", float(c.water) / 6.0, str(c.water), Color("#9ec9ff")])
 		var y := 64.0
 		for row in rows:
-			cd.draw_string(rocker, Vector2(x, y + 12), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			LetT.draw(cd, Vector2(x, y + 12), row[0], rocker, 15, C_INK, 0)
 			var br := Rect2(x + 84, y, 200, 14)
 			cd.draw_rect(br, Color("#d8cbe0"))
 			cd.draw_rect(Rect2(br.position, Vector2(br.size.x * clampf(row[1], 0, 1), br.size.y)), row[3])
 			cd.draw_rect(br, C_INK, false, 2.0)
-			cd.draw_string(rocker, Vector2(x + 294, y + 12), row[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			LetT.draw(cd, Vector2(x + 294, y + 12), row[2], rocker, 15, C_INK, 0)
 			y += 24
 		if not GardenT.is_flower(c):
 			var fy := y + 2
-			cd.draw_string(rocker, Vector2(x, fy + 4), "Fury", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			LetT.draw(cd, Vector2(x, fy + 4), "Fury", rocker, 15, C_INK, 0)
 			for i in 3:
 				var pc := Vector2(x + 92 + i * 22, fy)
 				cd.draw_circle(pc, 8, C_BLOOD if i < c.get("fury", 0) else Color(0, 0, 0, 0))
 				cd.draw_arc(pc, 8, 0, TAU, 20, C_INK, 2.0)
-			cd.draw_string(rocker, Vector2(x + 170, fy + 4), "Scars", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			LetT.draw(cd, Vector2(x + 170, fy + 4), "Scars", rocker, 15, C_INK, 0)
 			for i in mini(c.scars, 5):
 				var rc := Vector2(x + 222 + i * 18, fy)
 				cd.draw_circle(rc, 6, C_LILAC)
 				cd.draw_arc(rc, 6, 0, TAU, 16, C_INK, 2.0)
 			if c.scars == 0:
-				cd.draw_string(rocker, Vector2(x + 222, fy + 4), "none", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK_SOFT)
+				LetT.draw(cd, Vector2(x + 222, fy + 4), "none", rocker, 14, C_INK_SOFT, 0)
 		cd.draw_line(Vector2(0, 196), Vector2(cd.size.x, 196), Color(C_LILAC, 0.8), 2.0)
 	elif gesture != "" and gesture != "listen" and D.GESTURES.has(gesture):
 		var ic := SkinT.icon(gesture)
 		if ic:
 			cd.draw_texture_rect(ic, Rect2(4, 4, 80, 80), false)
-		cd.draw_string(metal, Vector2(104, 46), D.GESTURES[gesture].label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, C_INK)
-		cd.draw_string(rocker, Vector2(104, 74), "Hover a square to see what it disturbs.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK_SOFT)
+		LetT.draw(cd, Vector2(104, 46), D.GESTURES[gesture].label, metal, 40, C_INK, 0)
+		LetT.draw(cd, Vector2(104, 74), "Hover a square to see what it disturbs.", rocker, 15, C_INK_SOFT, 0)
 	elif gesture == "listen":
 		var ic2 := SkinT.icon("listen")
 		cd.draw_circle(Vector2(44, 44), 40, C_GRAVE_UI)
 		if ic2:
 			cd.draw_texture_rect(ic2, Rect2(14, 14, 60, 60), false)
-		cd.draw_string(metal, Vector2(104, 46), "Listen", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, C_INK)
-		cd.draw_string(rocker, Vector2(104, 74), "Free. Click any plant to hear it. Touches nothing.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK_SOFT)
+		LetT.draw(cd, Vector2(104, 46), "Listen", metal, 40, C_INK, 0)
+		LetT.draw(cd, Vector2(104, 74), "Free. Click any plant to hear it. Touches nothing.", rocker, 15, C_INK_SOFT, 0)
 
 const C_GRAVE_UI := Color("#1c0d24")
 
@@ -1162,12 +1164,12 @@ func _draw_title_bg() -> void:
 	# the logo
 	for o in [Vector2(5, 5), Vector2.ZERO]:
 		var col := C_BLOOD if o != Vector2.ZERO else C_INK
-		c.draw_string(metal, Vector2(56, 140) + o, "Contrary", HORIZONTAL_ALIGNMENT_LEFT, -1, 104, col)
-		c.draw_string(metal, Vector2(56, 236) + o, "Garden", HORIZONTAL_ALIGNMENT_LEFT, -1, 104, col)
-	c.draw_string(rocker, Vector2(62, 292), "My Grass Looks Darker", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, C_BLOOD)
-	c.draw_string(body, Vector2(64, 326), "The only enemy in this garden is the gardener.", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, C_INK_SOFT)
+		LetT.draw(c, Vector2(56, 140) + o, "Contrary", metal, 104, col, 0)
+		LetT.draw(c, Vector2(56, 236) + o, "Garden", metal, 104, col, 0)
+	LetT.draw(c, Vector2(62, 292), "My Grass Looks Darker", rocker, 32, C_BLOOD, 0)
+	LetT.draw(c, Vector2(64, 326), "The only enemy in this garden is the gardener.", body, 19, C_INK_SOFT, 0)
 	if save.years > 0:
-		c.draw_string(rocker, Vector2(64, 360), "Years tended %d · Commissions won %d" % [save.years, save.wins], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, C_INK_SOFT)
+		LetT.draw(c, Vector2(64, 360), "Years tended %d · Commissions won %d" % [save.years, save.wins], rocker, 16, C_INK_SOFT, 0)
 
 func _build_end() -> void:
 	end_root = _overlay_root()
@@ -1498,7 +1500,7 @@ func _draw_perfect() -> void:
 	for i in 5:
 		cv.draw_circle(base + Vector2(-50 + i * 25, -30), 3, Color("#c8c2cf"))
 	cv.draw_rect(Rect2(base + Vector2(-34, -16), Vector2(68, 22)), Color("#c8c2cf"))
-	cv.draw_string(rocker, base + Vector2(-30, 0), "PERFECT" if save.perfect else "PLANT", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+	LetT.draw(cv, base + Vector2(-30, 0), "PERFECT" if save.perfect else "PLANT", rocker, 14, C_INK, 0)
 	var c := {"species": "daisy", "graft": "", "form": "S" if d < 1 else ("B" if d < 3 else "BF"), "scars": mini(3, d / 3), "still": 0, "type": "plant"}
 	var sc := 1.6 + d * 0.22
 	var top := base + Vector2(0, -40 - (16.0 + 28.0) * sc)
@@ -1522,7 +1524,7 @@ func _draw_perfect() -> void:
 	_draw_plant(base + Vector2(0, -40), c, sc * bounce, sin(t_total * 2.0) * 0.05)
 	if save.perfect:
 		var w := metal.get_string_size("PERFECT", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
-		cv.draw_string(metal, Vector2(300 - w / 2, 70), "PERFECT", HORIZONTAL_ALIGNMENT_LEFT, -1, 64, C_EMBER)
+		LetT.draw(cv, Vector2(300 - w / 2, 70), "PERFECT", metal, 64, C_EMBER, 0)
 
 # ================================================================= flow
 
@@ -1667,7 +1669,7 @@ func _draw_gallery() -> void:
 		var tt := float(i) / 20
 		gc.draw_rect(Rect2(0, 720 * tt, 1280, 37), Color("#2c1a3a").lerp(Color("#0d0712"), tt))
 	var ttl := "THE YEAR'S GALLERY"
-	gc.draw_string(metal, Vector2(640 - metal.get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x / 2, 58), ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#f1d6ff"))
+	LetT.draw(gc, Vector2(640 - metal.get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x / 2, 58), ttl, metal, 44, Color("#f1d6ff"), 0)
 	var best: Dictionary = plants[0]
 	var sheet := _paint("res://assets/concept/sheet_%s.webp" % best.species)
 	if sheet:
@@ -1688,10 +1690,10 @@ func _draw_gallery() -> void:
 		var fs := 15
 		var w := rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		gc.draw_rect(Rect2(x - w / 2 - 6, 618, w + 12, 24), Color(C_INK, 0.85))
-		gc.draw_string(rocker, Vector2(x - w / 2, 636), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_EMBER if i == 0 else Color("#f1d6ff"))
+		LetT.draw(gc, Vector2(x - w / 2, 636), nm, rocker, fs, C_EMBER if i == 0 else Color("#f1d6ff"), 0)
 	cv = keep
 	var hint := "Click or Space for the judges' verdict"
-	gc.draw_string(body, Vector2(640 - body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2, 690), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#cbb8d6"))
+	LetT.draw(gc, Vector2(640 - body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2, 690), hint, body, 14, Color("#cbb8d6"), 0)
 
 ## v0.9.2: toggle furrow digging (the Cistern chip in the top bar, or D).
 func _toggle_dig() -> void:
@@ -2263,7 +2265,7 @@ func _draw_herb() -> void:
 			sil = false
 			var nm: String = D.cross_name(key) if _known(D.cross_name(key)) else "? ? ?"
 			var w := rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(rocker, Vector2(cp.x - w / 2, cp.y + 32), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff"))
+			LetT.draw(cv, Vector2(cp.x - w / 2, cp.y + 32), nm, rocker, 16, Color("#f1d6ff"), 0)
 			i += 1
 		return
 	var sp: Dictionary = D.SPECIES[herb_sp]
@@ -2296,7 +2298,7 @@ func _draw_herb() -> void:
 		sil = false
 		var label := n if known else "? ? ?"
 		var w := rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15).x
-		cv.draw_string(rocker, Vector2(x - minf(w, step - 8) / 2, fy + 26), label, HORIZONTAL_ALIGNMENT_LEFT, step - 8, 15 if not portrait else 12, Color("#f1d6ff") if known else Color("#8a7a96"))
+		LetT.draw(cv, Vector2(x - minf(w, step - 8) / 2, fy + 26), label, rocker, 15 if not portrait else 12, Color("#f1d6ff") if known else Color("#8a7a96"), 0)
 
 func _react(event: String) -> void:
 	var r := g.reaction(event)
@@ -2357,7 +2359,7 @@ func _draw_sigil(r: Rect2, c: Dictionary) -> void:
 		var pc := r.position + Vector2(10 + i * 14, r.size.y - 24)
 		cv.draw_circle(pc, 6.5, Color(D.TYPES[t].tint, 0.85))
 		cv.draw_arc(pc, 6.5, 0, TAU, 14, C_INK, 1.2)
-		cv.draw_string(rocker, pc + Vector2(-3.5, 4.5), D.TYPES[t].sigil, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		LetT.draw(cv, pc + Vector2(-3.5, 4.5), D.TYPES[t].sigil, rocker, 11, C_INK, 0)
 		i += 1
 
 func _seed_tip(k: String) -> String:
@@ -2838,12 +2840,12 @@ func _draw_top() -> void:
 			var gc := PLOT + Vector2(q) * CELL + Vector2(CELL / 2, 14)
 			cv.draw_rect(Rect2(gc + Vector2(-9, -6), Vector2(18, 18)), Color("#d9d2e3"))
 			cv.draw_circle(gc + Vector2(0, -6), 9, Color("#d9d2e3"))
-			cv.draw_string(metal, gc + Vector2(-5, 9), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, C_BLOOD)
+			LetT.draw(cv, gc + Vector2(-5, 9), "x", metal, 16, C_BLOOD, 0)
 	if abstain_t > 0:
 		var a := minf(1.0, abstain_t) * minf(1.0, (2.0 - abstain_t) * 3.0)
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.05, 0.14, 0.6 * a))
 		var w := metal.get_string_size("ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110).x
-		cv.draw_string(metal, Vector2(size.x / 2 - w / 2, 390), "ABSTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(C_EMBER, a))
+		LetT.draw(cv, Vector2(size.x / 2 - w / 2, 390), "ABSTAIN", metal, 110, Color(C_EMBER, a), 0)
 		for i in 24:
 			var ang := float(i) / 24 * TAU + t_total
 			var base := Vector2(size.x / 2, 350) + Vector2.from_angle(ang) * Vector2(300, 120)
@@ -2852,7 +2854,7 @@ func _draw_top() -> void:
 		var a2 := minf(1.0, stamp_t * 3.0)
 		var fs := int(70 + (0.6 - stamp_t) * 40)
 		var w2 := metal.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		cv.draw_string(metal, Vector2(PLOT.x + CELL * 3 - w2 / 2, PLOT.y + CELL * 3 + 20), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_INK, a2))
+		LetT.draw(cv, Vector2(PLOT.x + CELL * 3 - w2 / 2, PLOT.y + CELL * 3 + 20), stamp, metal, fs, Color(C_INK, a2), 0)
 	if flash > 0:
 		cv.draw_rect(Rect2(Vector2.ZERO, size), Color(flash_col, flash * 0.6))
 	var covered := false
@@ -2868,7 +2870,7 @@ func _draw_top() -> void:
 		var ta := minf(1.0, toast_t * 2.0)
 		cv.draw_rect(r, Color(C_INK, 0.9 * ta))
 		cv.draw_rect(r, Color(C_LILAC, ta), false, 2.0)
-		cv.draw_multiline_string(body, r.position + Vector2(14, 24), toast, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16, -1, Color(0.95, 0.91, 0.97, ta))
+		LetT.para(cv, r.position + Vector2(14, 24), toast, body, HORIZONTAL_ALIGNMENT_LEFT, maxw, 16, -1, Color(0.95, 0.91, 0.97, ta))
 
 func _draw_backdrop() -> void:
 	var h := size.y
@@ -2900,15 +2902,15 @@ func _draw_header() -> void:
 		cv.draw_colored_polygon(PackedVector2Array([Vector2(x, TOPBAR_H), Vector2(x + 6, TOPBAR_H + 9), Vector2(x + 12, TOPBAR_H)]), C_INK)
 		x += 26
 	if not portrait:
-		cv.draw_string(metal, Vector2(20, 31), "Contrary Garden", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("#f1d6ff"))
-		cv.draw_string(rocker, Vector2(22, 49), "My Grass Looks Darker", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_EMBER)
+		LetT.draw(cv, Vector2(20, 31), "Contrary Garden", metal, 28, Color("#f1d6ff"), 0)
+		LetT.draw(cv, Vector2(22, 49), "My Grass Looks Darker", rocker, 13, C_EMBER, 0)
 	var day := g.day if g.day <= D.YEAR_DAYS else D.YEAR_DAYS
 	var d := "Day %d · %s" % [day, g.season_name()]
 	if ghost:
 		d += " · Ghost Year"
 	var cx := 330.0 if portrait else 560.0
 	var dw := metal.get_string_size(d, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-	cv.draw_string(metal, Vector2(cx - dw / 2, 28), d, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, C_PATH)
+	LetT.draw(cv, Vector2(cx - dw / 2, 28), d, metal, 28, C_PATH, 0)
 	# the 40-night track: one tick a night, coloured by season, ending in the Frost skull
 	var seasons := [C_MINT, C_SKY2, C_EMBER, Color("#9ec9ff")]
 	var tw := 8.0
@@ -2924,7 +2926,7 @@ func _draw_header() -> void:
 	var ex := x0 + D.YEAR_DAYS * (tw + 2) + 4
 	if sk:
 		cv.draw_texture_rect(sk, Rect2(ex, 34, 18, 18), false)
-	cv.draw_string(rocker, Vector2(ex + 22, 50), "Frost in %d" % maxi(0, D.YEAR_DAYS - day), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#9ec9ff"))
+	LetT.draw(cv, Vector2(ex + 22, 50), "Frost in %d" % maxi(0, D.YEAR_DAYS - day), rocker, 12, Color("#9ec9ff"), 0)
 	_draw_cistern()
 	# the bottom bar behind the gesture plates
 	cv.draw_rect(Rect2(0, GBAR_Y, size.x, size.y - GBAR_Y), C_GRAVE_UI)
@@ -2974,7 +2976,7 @@ func _draw_neighbours() -> void:
 		else:
 			var label_pos := PLOT + Vector2(6, -CELL * 0.62 - 12 + 17)
 			cv.draw_rect(Rect2(label_pos + Vector2(-4, -14), Vector2(lw + 8, 19)), Color(C_INK, 0.72))
-			cv.draw_string(rocker, label_pos, n.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#efe3d3"))
+			LetT.draw(cv, label_pos, n.name, rocker, 14, Color("#efe3d3"), 0)
 
 func _draw_plot() -> void:
 	var frame := Rect2(PLOT - Vector2(6, 6), Vector2(CELL * D.SIZE + 12, CELL * D.SIZE + 12))
@@ -3073,7 +3075,7 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 		var crossing: bool = c.form == "BL" and g.cross_preview(p) != ""  # v0.9.5: two different adults within reach of a singing flower
 		if crossing:
 			ft = "CROSS"
-		cv.draw_string(body, r.position + Vector2(r.size.x - 50, r.size.y - 6), ft, HORIZONTAL_ALIGNMENT_RIGHT, 48, 12, C_MINT if crossing else Color("#ffe9d6"))
+		LetT.draw(cv, r.position + Vector2(r.size.x - 50, r.size.y - 6) + Vector2(48, 0), ft, body, 12, C_MINT if crossing else Color("#ffe9d6"), 2)
 		if c.form == "BL" and not c.touched and not reduce_motion:
 			var ph := fmod(t_total * 0.8, 1.0)
 			cv.draw_arc(r.get_center(), r.size.x * (0.3 + ph * 0.25), 0, TAU, 24, Color(C_LILAC, 0.5 * (1.0 - ph)), 2.0)
@@ -3095,14 +3097,14 @@ func _draw_badges(r: Rect2, c: Dictionary, p: Vector2i) -> void:
 	elif left == 0 and GardenT.stage(c) == 1 and c.scars >= 1:
 		txt = "FINAL TONIGHT"
 	if GardenT.stage(c) == 1 and c.scars < 1 and g.wild_ready(p, c):
-		cv.draw_string(metal, r.position + Vector2(4, r.size.y - 18), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, C_LILAC)
+		LetT.draw(cv, r.position + Vector2(4, r.size.y - 18), "?", metal, 18, C_LILAC, 0)
 	var pfs := 10
 	var tw: float = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x
 	while tw > r.size.x - 8 and pfs > 7:  # v0.9.3: never wider than its own square
 		pfs -= 1
 		tw = body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x
 	cv.draw_rect(Rect2(r.end.x - tw - 6, r.end.y - 15, tw + 5, 14), Color(C_INK, 0.72))
-	cv.draw_string(body, Vector2(r.end.x - tw - 3, r.end.y - 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs, C_EMBER if "TONIGHT" in txt else Color("#ffe9d6"))
+	LetT.draw(cv, Vector2(r.end.x - tw - 3, r.end.y - 4), txt, body, pfs, C_EMBER if "TONIGHT" in txt else Color("#ffe9d6"), 0)
 	_draw_risk(r, p)
 	if c.get("band", "") != "":
 		_draw_band_links(r, p, c)
@@ -3131,9 +3133,9 @@ func _draw_cistern() -> void:
 	for yy in [br.position.y + 8, br.end.y - 8]:
 		cv.draw_line(Vector2(br.position.x - 1, yy), Vector2(br.end.x + 1, yy), C_INK, 2.0)
 	cv.draw_rect(br, C_INK, false, 2.0)
-	cv.draw_string(rocker, r.position + Vector2(34, 19), "Cistern %d/%d" % [g.cistern, g.CISTERN_MAX], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#cfe9ff"))
+	LetT.draw(cv, r.position + Vector2(34, 19), "Cistern %d/%d" % [g.cistern, g.CISTERN_MAX], rocker, 13, Color("#cfe9ff"), 0)
 	var fl := "DIGGING %d/%d" % [g.furrow_count(), g.MAX_FURROWS] if dig_mode else "D: furrows %d/%d" % [g.furrow_count(), g.MAX_FURROWS]
-	cv.draw_string(body, r.position + Vector2(34, 37), fl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_EMBER if dig_mode else Color("#efe3d3", 0.8))
+	LetT.draw(cv, r.position + Vector2(34, 37), fl, body, 11, C_EMBER if dig_mode else Color("#efe3d3", 0.8), 0)
 
 ## A furrow: a dark trench with channels toward the plants it waters, wet while the Cistern lasts.
 func _draw_furrow(r: Rect2, p: Vector2i) -> void:
@@ -3182,7 +3184,7 @@ func _draw_risk(r: Rect2, p: Vector2i) -> void:
 	var pos := Vector2(r.get_center().x - w / 2, r.position.y + 30)
 	var pulse := 1.0 if reduce_motion or txt == "wilting" else 0.75 + 0.25 * sin(t_total * 6.0)
 	cv.draw_rect(Rect2(pos - Vector2(4, 11), Vector2(w + 8, 15)), Color(col, 0.85 * pulse))
-	cv.draw_string(body, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs, Color("#fff4ee"))
+	LetT.draw(cv, pos, txt, body, rfs, Color("#fff4ee"), 0)
 
 ## v0.9.2: a band (same-type plants touching) shows as a type-coloured chain link across the
 ## border they share. What the band does is on the plant card.
@@ -3886,7 +3888,7 @@ func _draw_telegraph() -> void:
 			var m: int = e.get(side_k, 0)
 			if m != 0:
 				var at_p: Vector2 = a if side_k == "ta" else b
-				cv.draw_string(rocker, at_p.lerp(a.lerp(b, 0.5), 0.5) + Vector2(-10, -6), "+1" if m > 0 else "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#ffd6a0") if m > 0 else Color("#cfc6d8"))
+				LetT.draw(cv, at_p.lerp(a.lerp(b, 0.5), 0.5) + Vector2(-10, -6), "+1" if m > 0 else "-1", rocker, 12, Color("#ffd6a0") if m > 0 else Color("#cfc6d8"), 0)
 		if e.winner != -1:
 			var dirv := (to - from).normalized()
 			var tip := from.lerp(to, 0.75)
@@ -3917,8 +3919,8 @@ func _draw_hover() -> void:
 				k += dash * 2
 		if c.type == "plant" and not shielded and not (gesture == "baptise" and q == hover):
 			cv.draw_rect(Rect2(r.position + Vector2(2, r.size.y - 34), Vector2(66, 30)), Color(C_INK, 0.75))
-			cv.draw_string(body, r.position + Vector2(6, r.size.y - 20), "%d -> 0" % c.still, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#ffd6dd"))
-			cv.draw_string(body, r.position + Vector2(6, r.size.y - 7), "+1 Fury", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffb38a"))
+			LetT.draw(cv, r.position + Vector2(6, r.size.y - 20), "%d -> 0" % c.still, body, 13, Color("#ffd6dd"), 0)
+			LetT.draw(cv, r.position + Vector2(6, r.size.y - 7), "+1 Fury", body, 11, Color("#ffb38a"), 0)
 	var hr := Rect2(PLOT + Vector2(hover) * CELL, Vector2(CELL, CELL)).grow(-2)
 	cv.draw_rect(hr, Color(1, 1, 1, 0.9) if ok else Color(0.2, 0.2, 0.2, 0.5), false, 3.0)
 
@@ -3934,7 +3936,7 @@ func _draw_fx() -> void:
 				var ww: float = body.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 				var a := minf(1.0, k * 2.0)
 				cv.draw_rect(Rect2(p.pos - Vector2(ww / 2 + 4, 11), Vector2(ww + 8, 15)), Color(C_INK, 0.75 * a))
-				cv.draw_string(body, p.pos - Vector2(ww / 2, 0), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(col, a))
+				LetT.draw(cv, p.pos - Vector2(ww / 2, 0), tx, body, 11, Color(col, a), 0)
 			"spark":
 				cv.draw_line(p.pos, p.pos - p.vel * 0.03, Color(col, k), 2.0)
 			"ember":
@@ -3962,7 +3964,7 @@ func _draw_fx() -> void:
 			"slash":
 				cv.draw_line(p.pos + Vector2(-p.size, p.size * 0.6), p.pos + Vector2(p.size, -p.size * 0.6), Color(col, k), 6.0 * k + 1)
 			"rune":
-				cv.draw_string(metal, p.pos, "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(col, k))
+				LetT.draw(cv, p.pos, "x", metal, 22, Color(col, k), 0)
 			"snow":
 				cv.draw_circle(p.pos, p.size, Color(1, 1, 1, minf(1.0, k * 2.0)))
 			"lightning":
@@ -4062,20 +4064,20 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 		var title: String = ev.name
 		var fs := 58 if not portrait else 40
 		var w := metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		cv.draw_string(metal, Vector2(ecx - w / 2, 150), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f1d6ff", a))
+		LetT.draw(cv, Vector2(ecx - w / 2, 150), title, metal, fs, Color("#f1d6ff", a), 0)
 		var sub := "common %s · %s%s" % [D.SPECIES[ev.species].common, D.SPECIES[ev.species].genre.to_lower(), "   ·   WILD FORM" if ev.get("wild", false) else ""]
 		var w2 := body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		cv.draw_string(body, Vector2(ecx - w2 / 2, 182), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#e9dcf2", a))
+		LetT.draw(cv, Vector2(ecx - w2 / 2, 182), sub, body, 18, Color("#e9dcf2", a), 0)
 		if ev.first:
 			var nf := "NEW FORM PRESSED INTO THE HERBARIUM"
 			var w3 := rocker.get_string_size(nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-			cv.draw_string(rocker, Vector2(ecx - w3 / 2, 622 if not portrait else 1090), nf, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(C_EMBER, a))
+			LetT.draw(cv, Vector2(ecx - w3 / 2, 622 if not portrait else 1090), nf, rocker, 18, Color(C_EMBER, a), 0)
 		if ev.has("seed"):
 			var sd := "+1 seed in your bag: %s" % D.seed_label(ev.seed)
 			var w4 := body.get_string_size(sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			cv.draw_string(body, Vector2(ecx - w4 / 2, 648 if not portrait else 1116), sd, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(C_MINT, a))
+			LetT.draw(cv, Vector2(ecx - w4 / 2, 648 if not portrait else 1116), sd, body, 16, Color(C_MINT, a), 0)
 		var hint := "click to continue"
-		cv.draw_string(body, Vector2(ecx - 40, 672 if not portrait else 1140), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#cbb8d6", a * 0.8))
+		LetT.draw(cv, Vector2(ecx - 40, 672 if not portrait else 1140), hint, body, 12, Color("#cbb8d6", a * 0.8), 0)
 	# v0.9.2: the first time, the full painted sheet takes the stage and stays until you click
 	if ev.first and not ghost and t >= 1.4:
 		var sheet := _paint("res://assets/concept/sheet_%s.webp" % ev.species)
@@ -4087,4 +4089,4 @@ func _draw_evolution(ev: Dictionary, t: float) -> void:
 			cv.draw_rect(sr.grow(6), Color(C_EMBER, sa), false, 3.0)
 			if t >= 2.1:
 				var pulse := 1.0 if reduce_motion else 0.7 + 0.3 * sin(t_total * 4.0)
-				cv.draw_string(rocker, Vector2(sr.position.x, sr.end.y + 34), "Click or Space when you've had your look.", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d6ff", sa * pulse))
+				LetT.draw(cv, Vector2(sr.position.x, sr.end.y + 34), "Click or Space when you've had your look.", rocker, 16, Color("#f1d6ff", sa * pulse), 0)
