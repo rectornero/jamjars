@@ -71,3 +71,11 @@ Deck unlocks: Mosh at the start, Choir after n3, Overgrowth after k3, Blight aft
 2. `battle_screen.story` keys for the lane clash: `rival, band, rival_deck (24 ids), stack (forced order, as in
    the grey-box SCN), you_deck_band or you_deck, altar_lane, no_combo_cards (e1)`.
 3. When those land, this thread switches campaign.json stars and the scene lines above, and updates story_test.
+
+## Switch-over (ready to run)
+
+`python3 tools/apply_lane_drafts.py` applies the 13 scene patches in `story/lane_drafts/scene_patches.json` and swaps
+`campaign_lane.json` in. Dry run 14 Dec: the scenes parse, but the 5 progress tests in story_test still use e1
+`rounds_lost` facts. At switch-over, change them to `lanes_lost`. The four `combo_beats` (e4, n3, k4, d4) are played
+by story_screen when the battle fires `combo` or `your_combo`, and need CGs circle_pit, grand_chorus, crowning_night,
+rot_bloom (briefs sent to art desk 3 on 14 Dec).
