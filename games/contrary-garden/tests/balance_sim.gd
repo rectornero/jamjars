@@ -44,6 +44,9 @@ func _init() -> void:
 	var stage_max := {}    # arch -> max stage histogram
 	var mlen := {}         # rounds -> count
 	var sweeps := 0
+	var god_reach := {}  # arch -> [God in wins, God in losses, wins, losses]
+	for a0 in B.ARCHETYPES.keys():
+		god_reach[a0] = [0, 0, 0, 0]
 	var wxs := {}   # weather -> {rounds, ticks, arch -> [rounds, wins]}
 	var tocc := {}  # tile -> [rounds with one occupant, occupant won]
 	var comebacks := 0
@@ -115,6 +118,9 @@ func _init() -> void:
 						if r.overgod == s:
 							god[ar] += 1
 						stage_max[ar][r.max_stage[s]] += 1
+						if r.max_stage[s] >= 5:
+							god_reach[ar][0 if r.winner == s else 1] += 1
+						god_reach[ar][2 if r.winner == s else 3] += 1
 						emp[ar][0] += r.plan_rounds
 						emp[ar][5] += 1
 						emp[ar][1] += r.empty_start[s]
@@ -168,6 +174,8 @@ func _init() -> void:
 	print(gl)
 	for a in archs:
 		print("  max stage reached, %s: %s" % [a, str(stage_max[a])])
+	var gr: Array = god_reach["doom"]
+	print("Doom reached God in %.1f%% of its wins and %.1f%% of its losses (%.1f%% of all doom games)" % [100.0 * gr[0] / maxi(gr[2], 1), 100.0 * gr[1] / maxi(gr[3], 1), 100.0 * (gr[0] + gr[1]) / maxi(gr[2] + gr[3], 1)])
 	print("\n== Weather (rounds, avg ticks, each band's round win %) ==")
 	for wk in wxs:
 		var wd: Dictionary = wxs[wk]
