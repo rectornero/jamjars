@@ -1428,6 +1428,7 @@ func _tick_bark(dt: float) -> void:
 	if bark.t > 1.0 + str(bark.text).length() / 34.0 + 1.8:
 		bark = {}
 
+var bark_right := true
 func _draw_bark(anchor: Vector2) -> void:
 	if bark.is_empty():
 		return
@@ -1437,7 +1438,13 @@ func _draw_bark(anchor: Vector2) -> void:
 	var bt := _tex("battle/ui/bubble_9slice.png")
 	if bt != null:
 		# painted parchment; the tail is part of the bottom edge, so the box grows down to hold it
-		_nine(bt, Rect2(r.position, r.size + Vector2(0, 30)), [80, 40, 40, 75], 0.42)
+		if bark_right:
+			# the rival sits on the right now: mirror the parchment so its tail points at them
+			draw_set_transform(boff + Vector2(r.get_center().x, 0) * k, 0.0, Vector2(-k, k))
+			_nine(bt, Rect2(Vector2(-r.size.x / 2, r.position.y), r.size + Vector2(0, 30)), [80, 40, 40, 75], 0.42)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		else:
+			_nine(bt, Rect2(r.position, r.size + Vector2(0, 30)), [80, 40, 40, 75], 0.42)
 	else:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.96, 0.92, 0.86, 0.96)
@@ -1541,6 +1548,18 @@ func _gardener() -> Dictionary:
 	return out
 
 ## Your gardener, layered outfit > skull > hat > tool on one canvas. flip faces it left.
+## Nero 12:49: the busts' straight bottom cut must not show: the lowest third melts away in slices.
+func _draw_bust(t: Texture2D, r: Rect2, tint: Color) -> void:
+	var ts := t.get_size()
+	var cut := 0.66
+	draw_texture_rect_region(t, Rect2(r.position, Vector2(r.size.x, r.size.y * cut)), Rect2(Vector2.ZERO, Vector2(ts.x, ts.y * cut)), tint)
+	var n := 14
+	for i in n:
+		var f0 := cut + (1.0 - cut) * float(i) / n
+		var f1 := cut + (1.0 - cut) * float(i + 1) / n
+		var a := pow(1.0 - (float(i) + 0.5) / n, 1.6)
+		draw_texture_rect_region(t, Rect2(r.position.x, r.position.y + r.size.y * f0, r.size.x, r.size.y * (f1 - f0)), Rect2(0, ts.y * f0, ts.x, ts.y * (f1 - f0)), Color(tint, tint.a * a))
+
 func _draw_you(r: Rect2, flip := false, tint := Color.WHITE) -> void:
 	var g := _gardener()
 	if flip:
@@ -1549,17 +1568,25 @@ func _draw_you(r: Rect2, flip := false, tint := Color.WHITE) -> void:
 	for part in ["outfit", "skull", "hat", "tool"]:
 		var t := _tex("battle/gardeners/parts/%s_%d.png" % [part, g[part]])
 		if t != null:
-			draw_texture_rect(t, r, false, tint)
+			_draw_bust(t, r, tint)
 	if flip:
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 
 ## The rival's bust: mood "" (plain), "won" or "lost" (falls back to plain while a face is being painted).
-func _draw_rival(r: Rect2, mood := "", tint := Color.WHITE) -> void:
+func _draw_rival(r: Rect2, mood := "", tint := Color.WHITE, flip := false) -> void:
+	if flip:
+		draw_set_transform(boff + Vector2(r.get_center().x, 0) * k, 0.0, Vector2(-k, k))
+		r = Rect2(Vector2(-r.size.x / 2, r.position.y), r.size)
+	_draw_rival_body(r, mood, tint)
+	if flip:
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+
+func _draw_rival_body(r: Rect2, mood := "", tint := Color.WHITE) -> void:
 	if not friend.is_empty():
 		for part in ["outfit", "skull", "hat", "tool"]:
 			var pt := _tex("battle/gardeners/parts/%s_%d.png" % [part, friend.g[part]])
 			if pt != null:
-				draw_texture_rect(pt, r, false, tint if mood != "lost" else Color(0.7, 0.66, 0.75))
+				_draw_bust(pt, r, tint if mood != "lost" else Color(0.7, 0.66, 0.75))
 		return
 	var base: String = RIVAL_ART.get(rival_id, "")
 	if base == "":
@@ -1570,7 +1597,7 @@ func _draw_rival(r: Rect2, mood := "", tint := Color.WHITE) -> void:
 	if t == null:
 		t = _tex("battle/gardeners/%s.png" % base)
 	if t != null:
-		draw_texture_rect(t, r, false, tint)
+		_draw_bust(t, r, tint)
 
 func _overlay_bg() -> void:
 	var bgt := _tex("battle/overlay_bg.jpg")
@@ -1855,7 +1882,7 @@ func _draw() -> void:
 	if cut.is_empty() and phase != "pick" and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
-		_draw_bark(Vector2(150, 540) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(140, 388)))
+		_draw_bark(Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372)))
 	if phase not in ["pick", "over"]:
 		_draw_shows()
 	if wardrobe:
@@ -2065,8 +2092,10 @@ func _draw_board() -> void:
 	if phase == "round" and not R.last_round.is_empty():
 		mood = ["lost", "won", ""][int(R.last_round.winner)]
 	var hop := absf(sin(t_phase * 8.0)) * 10.0 * hype
-	_draw_rival(Rect2(-6, 452 - hop, 170, 170), mood)
-	_draw_you(Rect2(VW - 164, 466 - hop, 160, 160), true)
+	# Nero 12:49: the gardeners sit on the diagonal: the rival up by its beds on the right, you down
+	# by yours on the left, both facing in
+	_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
+	_draw_you(Rect2(-8, 452 - hop, 172, 172))
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
 		if phase == "plant" and pmode == "strip":
@@ -2444,10 +2473,13 @@ func _draw_bed(s: int, p: Vector2i, r: Rect2) -> void:
 			rise = 1.0 - pow(1.0 - rise, 3.0)
 			if m.reduce_motion:
 				rise = 1.0
+			# taller than a bed (brambles rise above the rim): anchored by the bottom
+			var full_h := dst.size.y * sp.get_height() / 420.0
 			var h := sp.get_height() * rise
-			draw_texture_rect_region(sp, Rect2(dst.position.x, dst.end.y - dst.size.y * rise, dst.size.x, dst.size.y * rise), Rect2(0, 0, sp.get_width(), h))
+			draw_texture_rect_region(sp, Rect2(dst.position.x, dst.end.y - full_h * rise, dst.size.x, full_h * rise), Rect2(0, 0, sp.get_width(), h))
 			return
-		draw_texture_rect(sp, dst, false)
+		var fh := dst.size.y * sp.get_height() / 420.0
+		draw_texture_rect(sp, Rect2(dst.position.x, dst.end.y - fh, dst.size.x, fh), false)
 		return
 	var kk := r.size.x / (CELL - 6.0)
 	var lip := LIP * kk
@@ -3467,8 +3499,8 @@ func _draw_over() -> void:
 		_t(Vector2(VW / 2, 490), "%d - %d against %s" % [R.score[0], R.score[1], _rname()], m.rocker, 30, BONE, true)
 	# the two gardeners face off: the rival gloats or sulks, yours cheers or slumps
 	var bob := sin(t_phase * 3.0) * 6.0
-	_draw_rival(Rect2(10, 530 + (bob if R.winner == 1 else 0.0), 340, 340), "won" if R.winner == 1 else ("lost" if won else ""))
-	_draw_you(Rect2(VW - 350, 530 + (bob if won else 0.0), 340, 340), true, Color(1, 1, 1) if won or R.winner == 2 else Color(0.7, 0.66, 0.75))
+	_draw_rival(Rect2(VW - 330, 500 + (bob if R.winner == 1 else 0.0), 320, 320), "won" if R.winner == 1 else ("lost" if won else ""), Color.WHITE, true)
+	_draw_you(Rect2(10, 560 + (bob if won else 0.0), 320, 320), false, Color(1, 1, 1) if won or R.winner == 2 else Color(0.7, 0.66, 0.75))
 	_panel(Rect2(VW / 2 - 190, 880, 380, 110), GOLD)
 	_t(Vector2(VW / 2, 930), "+%d Mulch" % reward, m.metal, 46, GOLD, true)
 	_t(Vector2(VW / 2, 972), "for the Merch Stand", m.rocker, 18, BONE, true)
