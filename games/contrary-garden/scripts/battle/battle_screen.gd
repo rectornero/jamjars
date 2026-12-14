@@ -1991,7 +1991,45 @@ func _end_round() -> void:
 	if w == 0 or R.overgod == 0:
 		_stage_fx("confetti", GOLD)
 		_stage_fx("pyro", GOLD)
+	if not recap.is_empty():
+		recap.why = _round_why(w)
 	units.clear()
+
+## One plain line on why the round went the way it did (Nero 14:41: "I often lose, but idk why").
+func _round_why(w: int) -> String:
+	var fighters := [0, 0]
+	var fell := [0, 0]
+	var froze := 0
+	var side_of := {}
+	for u in R.start_units:
+		side_of[u.uid] = u.side
+		if not B.is_flower(u.sp):
+			fighters[u.side] += 1
+	for e in events:
+		if e.kind == "die" and side_of.has(e.get("to", -1)):
+			fell[side_of[e.to]] += 1
+		elif e.kind == "chill" and side_of.get(e.get("to", -1), 1) == 0:
+			froze += int(e.amt)
+	var hp: Array = R.last_round.get("hp", [0, 0])
+	if R.overgod >= 0:
+		return ""
+	if fighters[0] == 0:
+		return "No fighters planted: flowers help, but can't win a round."
+	if fighters[1] == 0:
+		return "They had no fighters on the field."
+	var best: String = str(recap.top[mini(w, 1)]).replace("_", " ")
+	if w == 1:
+		if fell[0] >= fighters[0]:
+			var why := "All your fighters fell. Their %s hit hardest." % best if best != "" else "All your fighters fell."
+			if froze >= 4:
+				why += " You were frozen %d ticks." % froze
+			return why
+		return "Time ran out: they kept more health (%d vs your %d)." % [hp[1], hp[0]]
+	if w == 0:
+		if fell[1] >= fighters[1]:
+			return "Every rival fighter fell. Your %s led the way." % best if best != "" else "Every rival fighter fell."
+		return "Time ran out: you kept more health (%d vs %d)." % [hp[0], hp[1]]
+	return "Even health when time ran out."
 
 func _after_round() -> void:
 	banner = {}
@@ -2889,7 +2927,8 @@ func _draw_recap() -> void:
 	var a := clampf((t_phase - 0.35) * 4.0, 0.0, 1.0)
 	if a <= 0.0:
 		return
-	var r := Rect2(70, 1010 + (1.0 - a) * 30.0, VW - 140, 170)
+	var why: String = str(recap.get("why", ""))
+	var r := Rect2(70, 1010 + (1.0 - a) * 30.0, VW - 140, 170 + (44 if why != "" else 0))
 	_panel(r, LILAC, 0.95 * a, 18)
 	var cols := [r.position.x + r.size.x * 0.3, r.position.x + r.size.x * 0.75]
 	_t(Vector2(cols[0], r.position.y + 30), "YOU", m.metal, 26, Color(MINT, a), true)
@@ -2902,7 +2941,12 @@ func _draw_recap() -> void:
 			_t(Vector2(cols[sd], y), str(rows[i][1][sd]), m.rocker, 24, Color(BONE, a), true)
 	for sd in 2:
 		if recap.top[sd] != "":
-			_t(Vector2(cols[sd], r.end.y - 14), "best: " + str(recap.top[sd]).replace("_", " "), m.rocker, 16, Color(GOLD, a), true)
+			_t(Vector2(cols[sd], r.position.y + 156), "best: " + str(recap.top[sd]).replace("_", " "), m.rocker, 16, Color(GOLD, a), true)
+	if why != "":
+		var wr := Rect2(r.position.x + 10, r.end.y - 44, r.size.x - 20, 36)
+		_panel(wr, GOLD, 0.9 * a, 12)
+		var fs := 18 if m.rocker.get_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x < wr.size.x - 24 else 14
+		_t(Vector2(wr.get_center().x, wr.position.y + 25), why, m.rocker, fs, Color(BONE, a), true)
 	_t(Vector2(VW / 2, r.end.y + 26), "tap to go on", m.rocker, 16, Color(LILAC, 0.8 * a), true)
 
 ## A short buzz on phones (off in Settings with reduce motion or haptics off).
