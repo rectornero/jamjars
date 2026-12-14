@@ -76,6 +76,9 @@ var FIT := 96.0
 var ORG := Vector2.ZERO
 var zoom := 1.0
 var pan := Vector2.ZERO
+var fit_tier := -1             # Nero 12:39 (B): the camera fits your planted plot; refits when it grows
+var fit_zoom := 1.0
+var whole := false             # the fit button shows the whole fence instead
 var pan_v := Vector2.ZERO       # fling: the plot keeps gliding a little after you let go (feel pass)
 var snap_q := Vector2i(-1, -1)  # the twin a carried plant is snapping to
 var touches := {}
@@ -148,6 +151,8 @@ func setup(main) -> void:
 var tut   # quiet_tutorial.gd: the first five minutes (QA 1.0)
 func open() -> void:
 	R = QR.new()
+	fit_tier = -1
+	whole = false
 	var d: Dictionary = m.save.get("quiet", {})
 	var fresh := d.is_empty()
 	if not fresh:
@@ -562,6 +567,13 @@ func _lay() -> void:
 	var nxt := _grid()
 	var a := _plot_area()
 	FIT = floorf(minf(minf(a.size.x / nxt.x, a.size.y / nxt.y), 150.0))
+	if fit_tier != R.tier and not whole:
+		fit_tier = R.tier
+		var cur := R.size()
+		zoom = clampf(minf(a.size.x / (cur.x * FIT), a.size.y / (cur.y * FIT)) * 0.97, 1.0, _zmax())
+		var c0 := FIT * zoom
+		pan = a.get_center() - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
+		fit_zoom = zoom
 	zoom = clampf(zoom, 1.0, _zmax())
 	CELL = FIT * zoom
 	var full := Vector2(nxt) * CELL
@@ -803,8 +815,14 @@ func _act(a: String, arg) -> void:
 		"zoom":
 			_zoom_at(_plot_area().get_center(), float(arg))
 		"fit":
-			zoom = 1.0
-			pan = Vector2.ZERO
+			# toggles between your plot filling the view and the whole fence
+			if not whole and absf(zoom - fit_zoom) < 0.02 and zoom > 1.01:
+				zoom = 1.0
+				pan = Vector2.ZERO
+				whole = true
+			else:
+				whole = false
+				fit_tier = -1
 		"autosow":
 			_auto_sow(false)
 		"autosow_all":
@@ -1969,7 +1987,7 @@ func _draw_zoom() -> void:
 	var cy := a.end.y - rad - 10
 	_round(Vector2(cx, cy), rad, "minus", "", "zoom", 0.8, zoom > 1.01)
 	_round(Vector2(cx, cy - rad * 2 - 10), rad, "plus", "", "zoom", 1.25, zoom < _zmax() - 0.01)
-	if zoom > 1.01:
+	if zoom > 1.01 or R.size() != _grid():
 		_round(Vector2(cx, cy - rad * 4 - 20), rad, "fit", "", "fit", null)
 	# auto sow (Nero 11:05): bottom-left, opposite the zoom
 	var lx := a.position.x + rad + 10
