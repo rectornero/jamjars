@@ -19,7 +19,7 @@ const STEPS := [
 	{"goal": "pull", "mark": "panel:more", "gift": "mulch", "title": "Seeds cost Mulch.",
 		"text": "Here's Mulch for one packet, on me. Open More, then the Merch Stand, and rip your first seed packet. Every plant can also be picked directly there, no luck needed."},
 	{"goal": "battle", "mark": "battle", "title": "Plants love a fight.",
-		"text": "Tap the cards up top for a Card Battle. Play cards to plant on your grid, press FIGHT and watch. Brawlers in the front row, shooters at the back. Best of five."},
+		"text": "Tap the cards up top for a Card Battle. Play cards to plant on your grid, press FIGHT and watch. Wrestlers on the fence, shooters behind them, flowers at the back. First to four rounds."},
 	{"goal": "ok", "mark": "", "title": "That's the lot.",
 		"text": "Plants keep growing while you're away, and nothing here can die. Settings has How it works if you forget anything. I was never here.", "ok": "Thanks, Vex"},
 ]

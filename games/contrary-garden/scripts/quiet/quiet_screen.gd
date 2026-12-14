@@ -4014,7 +4014,7 @@ const MANUAL := [
 		"Every plant you reach unlocks its song in the Songbook. Tap Sing on a plant to watch it perform.",
 		"Skin on a plant's ring (or Plant Skins in More) changes its look. Looks never change strength."]],
 	["CARD BATTLES", [
-		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; best of five rounds wins. Survivors stay and grow.",
+		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; hits that get through land on the rival Skulled One. First to four rounds wins. Survivors stay and grow.",
 		"Each round gives water to spend on cards (4 + the round, up to 8) and a fresh hand. Sow onto a twin to merge it, right there on the grid.",
 		"The FRONT row is for brawlers (melee +1). The BACK row is for shooters (ranged and lob +1 attack; melee and pierce get +25% health there). Tap a plant card once to see who it will hit, tap again to plant.",
 		"Raise a God and keep it on the Altar through a fight: its Overgod rises and you win outright."]],

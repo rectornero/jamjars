@@ -55,10 +55,10 @@ static var TRIO_ATK := 2   # THE LINE (Nero 18:27): wrestler + shooter + support
 static var TRIO_HP := 4
 ## COMBOS (Nero 18:27), war only. Overgrowth: a doom plant with a twin (merged on a twin, or the same kind
 ## elsewhere in your garden) fights x PAIR_K; a doom plant with no twin fights x LONE_K.
-static var PAIR_K := 1.4
-static var LONE_K := 0.9
+static var PAIR_K := 1.5
+static var LONE_K := 1.0
 ## Choir: an Epic plant gets +1 health (and +1 attack per 2) for every kind of plant in your garden past the first.
-static var CHOIR_CAP := 2
+static var CHOIR_CAP := 1
 static var CHOIR_HP := 1
 static var CHOIR_ATK_EVERY := 0   # +1 attack per this many kinds (0 = none)
 ## Blight: a Grim plant with nothing touching it gets +BLIGHT_ATK attack and +BLIGHT_HP health.
@@ -85,8 +85,8 @@ const LEADERS := {
 	"ld_doom": {"name": "Old Root", "cost": 3, "target": "plant", "leader": "doom",
 		"text": "Leader. A plant of yours climbs one stage; on a Final or bigger plant it counts as a merge. Back in your hand every round."},
 	"ld_pit": {"name": "Pit Boss", "cost": 2, "target": "plant", "leader": "pit",
-		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +3 health this round. Back in your hand every round."},
-	"ld_epic": {"name": "Choirmaster", "cost": 2, "target": "none", "leader": "epic",
+		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +6 health this round. Back in your hand every round."},
+	"ld_epic": {"name": "Choirmaster", "cost": 3, "target": "none", "leader": "epic",
 		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
 	"ld_grim": {"name": "Black Lantern", "cost": 2, "target": "foe_plant", "leader": "grim",
 		"text": "Leader. A rival plant and every rival plant touching it start the next fight poisoned (1 a tick for 3 ticks). Back in your hand every round."},
@@ -128,7 +128,7 @@ const UNIT := {
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
 	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
-	"thistle": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
+	"thistle": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
 	"rose": {"hp": 5, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
@@ -217,13 +217,29 @@ static func archetype_deck(id: String, owned: Array = []) -> Array:
 	var base: Array = LONG_DECKS[id] if LONG_GAME and LONG_DECKS.has(id) else ARCHETYPES[id].deck
 	for c in base:
 		var sp: String = c.substr(4) if c.begins_with("sow_") else ""
-		out.append("sow_" + SWAP[sp] if SWAP.has(sp) and not (sp in owned) else c)
+		var cid: String = "sow_" + SWAP[sp] if SWAP.has(sp) and not (sp in owned) else c
+		if LONG_GAME and cid != c and out.count(cid) + _count_base_left(base, out, cid) >= 2:
+			# the long game keeps at most 2 copies: an unowned species becomes another starter of its role
+			var alts: Array = SWAP_ROLE.get(role(sp), []) + SWAP_ROLE.wrestler + SWAP_ROLE.shooter + SWAP_ROLE.supporter
+			for alt in alts:
+				if out.count("sow_" + alt) + _count_base_left(base, out, "sow_" + alt) < 2:
+					cid = "sow_" + alt
+					break
+		out.append(cid)
 	return out
+
+## Starter species by role, for long-game swaps (every player owns these).
+const SWAP_ROLE := {"wrestler": ["thistle", "rose", "moss", "fern"], "shooter": ["nightshade", "daisy"],
+	"supporter": ["amp_lily", "hush_tulip", "requiem_orchid"]}
+
+## Copies of id still to come in base after the cards already placed in out.
+static func _count_base_left(base: Array, out: Array, id: String) -> int:
+	return base.slice(out.size()).count(id)
 
 
 ## Bot rivals: name, archetype, smarts (0 random .. 2 greedy).
 const RIVALS := {
-	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 1},
+	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 2},
 	"vex": {"name": "Sister Vex", "arch": "epic", "smarts": 2},
 	"kettlebrand": {"name": "Kettlebrand", "arch": "doom", "smarts": 2},
 	"mildew": {"name": "Mother Mildew", "arch": "grim", "smarts": 2},
@@ -397,6 +413,7 @@ var altar_lane := -1            # altar_lane: the Altar is the back square of th
 
 var skull := [70, 70]          # GARDEN WAR: each Skulled One's health
 var skull_hit := [0, 0]        # damage each Skulled One took in the last fight
+var gone: Array = []            # GARDEN WAR: plants that left after the last fight (second defeat)
 
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
 	skull = [SKULL_HP, SKULL_HP]
@@ -1297,7 +1314,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = _climb(c, true)
 			"ld_pit":
 				c.scars = int(c.scars) + 1
-				c.boost_hp = int(c.boost_hp) + 3
+				c.boost_hp = int(c.boost_hp) + 6   # balance thread 18:42
 				what = "mosh"
 			"ld_epic":
 				var free2 := free_soil(s)
@@ -2339,6 +2356,7 @@ func _settle(us: Array, ticks: int) -> void:
 			w = 1
 	# The dead leave the plot; survivors grow, Gods count their fights.
 	var grew: Array = []
+	gone = []
 	var gods := [0, 0]
 	for u in us:
 		var c: Dictionary = at(u.side, u.pos)
@@ -2349,8 +2367,9 @@ func _settle(us: Array, ticks: int) -> void:
 				if int(c.get("downs", 0)) < (2 if arch_of(u.side) == "doom" else 1):
 					c["downs"] = int(c.get("downs", 0)) + 1
 					continue
+				# Nero 18:36: no graves in the war (too Plants vs Zombies): it respawns and walks off, sulking
+				gone.append({"side": u.side, "pos": u.pos, "sp": c.sp, "sp2": c.sp2, "uid": c.uid})
 				put(u.side, u.pos, {})
-				side[u.side].graves[u.pos] = true
 				continue
 			if SURVIVOR_CLIMB and not c.get("hl", false) and int(c.stage) < 5:
 				var wc := _climb(c, true)
@@ -2381,7 +2400,7 @@ func _settle(us: Array, ticks: int) -> void:
 	if w < 2:
 		score[w] += 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
-	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate()}
+	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate(), "gone": gone.duplicate(true)}
 	var dead := [0, 0]
 	for u in us:
 		if u.hp <= 0 and not is_flower(u.sp):
