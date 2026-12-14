@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/grimgor_lost.png-f327f0ae55bc7ac07a3c2d217688
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

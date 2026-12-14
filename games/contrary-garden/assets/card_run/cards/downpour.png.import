@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/downpour.png-839f7e7d2c8c706d4fd30b4e5004eda9
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
