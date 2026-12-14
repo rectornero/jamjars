@@ -303,6 +303,14 @@ func _hook_battle() -> void:
 func _on_match_over(info: Dictionary) -> void:
 	if pending.is_empty():
 		return
+	info = info.duplicate()
+	# Lane clash: lane results come from the showdown (battle_rules.last_round.lanes = winner per lane) until
+	# battle_screen sends lanes_won/lanes_lost itself.
+	if not info.has("lanes") and m.battle_root != null and m.battle_root.get("R") != null:
+		var lr = m.battle_root.R.get("last_round")
+		if lr is Dictionary and lr.has("lanes"):
+			var ln: Array = lr.lanes
+			info["lanes"] = [ln.count(0), ln.count(1)]
 	pending.info = info
 
 func _lesson(s: Dictionary) -> void:

@@ -30,6 +30,12 @@ Gran: ...You've always been an odd one. Eat your gravel.
 [/choice]
 -- That night, you take the daisy and climb the lane toward the East Fence, where the old champion Grimgor keeps a patch under a tarp marked WEAPONS.
 -- Everyone knows what is under the tarp. Nobody has ever said it out loud.
+-- Gran tells one story every winter, the one about the Bone Altar. She tells it badly on purpose, so nobody tries it.
+Gran (dark): Seedling. Grown. Final. Titan. Colossus. God. Six steps, Thirteen. A plant that climbs all six and stands on the Altar through a whole drill...
+Gran: ...wakes the thing in the sky that's been waiting for it. The Overgod. Nobody's done it since your grandad. And look what happened to HIM.
+You: What happened to him?
+Gran (smug): He got a NAME. Disgusting. Eat your gravel.
+-- In your boot, the daisy shifts. Two leaves. Step one of six.
 [slam THE GREENHORN TRIALS]
 [sfx slam]
 
@@ -48,12 +54,13 @@ Grimgor (dark): ...You've got something in there that's ALIVE, and you've been k
 Grimgor (smug): Ha! A greenhorn! At my fence! Oh, this is the best night of the Frost.
 -- He lifts the tarp. Under it is a garden that has clearly been through several wars and won most of them. Thistles the size of war-boars turn their heads to look at you.
 [cg grimgor_tarp]
-Grimgor: Listen close, sprout. Down here we don't "garden". We DRILL. Your plants against mine, square by square, until someone's patch is all hurt and no hope.
-Grimgor: Drag a seed card from your hand onto an empty square. That's sowing. Each card costs water, and you get more water every round.
-Grimgor: When you've planted what you can afford, hit FIGHT and keep your hands OFF. That's the hard part. Holding still while they fight.
+Grimgor: Listen close, sprout. Down here we don't "garden". We DRILL. Five lanes, yours against mine. Front plant fights front plant. When one drops, the next one steps up.
+Grimgor: Four turns to plant. Three water, then four, five, six, and what you don't spend you keep. Drag a seed onto an empty square. That's sowing.
+Grimgor (smug): I go first. I'll even tell you where. MIDDLE LANE. I'm always stacking the middle lane.
+Grimgor: After the fourth turn you hit FIGHT and keep your hands OFF. My last card stays face down till then. That's the hard part. Holding still while they fight.
 Grimgor (dark): Holding still is how you love something, Thirteen. Your Gran never told you that, eh? No. She wouldn't.
 [cg off]
-Grimgor: First to win three rounds wins the drill. I'll go easy. I'll only use my small thistles.
+Grimgor: Win three lanes, you win the drill. One fight. No second go. I'll go easy. I'll only use my small thistles.
 Grimgor (smug): My small thistles have killed a horse.
 [slam DRILL!]
 
@@ -139,7 +146,9 @@ Grimgor (shout): Now you will face the Hoarder at full strength. Every seed I ha
 [shake]
 -- He shakes his beard. Seeds rain onto the patch like hail. Each one lands, sprouts, and screams a power chord.
 [flash]
-Grimgor: My band is MOSH. When my plants kill, they get angrier. When they're angry enough, they fuse into things that should not exist.
+Grimgor: My band is MOSH. Mosh gives a plant a scar and makes it angry. Fuse glues two angry plants into one thing that should not exist. And Circle Pit...
+Grimgor (shout): CIRCLE PIT MAKES EVERY SCAR HIT TWICE.
+Grimgor (smug): When my hand glows, I've got all three. I'll tell you. I can't NOT tell you. Stop me if you can: freeze the scarred one, pull it up, anything.
 Grimgor (dark): And I do not hold back with family. And you, sprout, are suddenly family. I don't make the rules. I just break everyone who does.
 [cg off]
 -- Choose your band. Any band. This is a real drill now, no small thistles.
@@ -151,7 +160,7 @@ Grimgor (dark): And I do not hold back with family. And you, sprout, are suddenl
 [music story_low]
 [show Grimgor hurt]
 -- Dawn. Grimgor sits in the wreck of his patch with a thistle in his lap, stroking its spikes the wrong way so they stay sharp.
-Grimgor (hurt): Twenty-six years married. Five rounds of seven I lose the vows. I know how to lose, Thirteen. I'm the best loser in the Marrow Country.
+Grimgor (hurt): Twenty-six years married. Five lanes of seven I lose the arguments. I know how to lose, Thirteen. I'm the best loser in the Marrow Country.
 Grimgor: But I never lost to a greenhorn. That's new. That's... that's a scar I'll want to show people.
 [show Grimgor smug]
 Grimgor: A rose. Take it. It was my mother's. She's a hundred and nine and she's going to beat me so hard when she finds out.
