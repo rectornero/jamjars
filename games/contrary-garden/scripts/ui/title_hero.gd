@@ -1,6 +1,6 @@
 extends Control
 ## The title screen, redone 10 Dec (Nero 10:46: "it's not 1990!"). Full-bleed painted art,
-## a forged logo, two big doors (the Quiet Plot and the Card Run) and a dock of medallions
+## a forged logo, three doors (Story, Duels, Merch Stand; Nero 23:21) and a dock of medallions
 ## for the rest. It sits on top of the old title, which stays underneath for dev use.
 ##
 ## STYLE picks what fills the screen behind the buttons:
@@ -203,9 +203,15 @@ func _doors() -> void:
 	var H := size.y
 	var bw := W - 96.0 if pt else W * 0.36
 	var x := (W - bw) / 2 if pt else 64.0
-	var y := H * 0.64 if pt else H * 0.5
-	_door(Rect2(x, y, bw, 108 if pt else 86), "THE QUIET PLOT", "Your garden. No hurry, nothing dies.", "quiet", true)
-	_door(Rect2(x, y + (128 if pt else 102), bw, 84 if pt else 68), "PLAY THE CARD RUN", "Plant cards on a grid and fight a rival garden, best of five.", "cards", false)
+	# Nero 23:21: "Story should be main option, and card runs should become duels right below. Gacha
+	# should be a main option too, not a side, and the garden is tbd" (the garden waits in the dock).
+	var y := H * 0.57 if pt else H * 0.465
+	var h1 := 108.0 if pt else 86.0
+	var h2 := 84.0 if pt else 68.0
+	var gap := 16.0 if pt else 12.0
+	_door(Rect2(x, y, bw, h1), "STORY", "The Skulled Ones, one garden at a time.", "story", true)
+	_door(Rect2(x, y + h1 + gap, bw, h2), "DUELS", "Pick a band, plant cards, beat a rival garden.", "cards", false)
+	_door(Rect2(x, y + h1 + h2 + gap * 2, bw, h2), "MERCH STAND", "Pull outfits, seeds and new species. Never paid.", "merch", false)
 
 func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void:
 	var down := press == act
@@ -250,7 +256,7 @@ func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void
 
 func _dock() -> void:
 	var pt := _pt()
-	var items := [["story", "Story", "res://assets/quiet/ui/icon_book.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"], ["merch", "Merch Stand", "res://assets/quiet/ui/icon_merch.png"],
+	var items := [["quiet", "Quiet Plot", "res://assets/quiet/ui/icon_sow.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"],
 		["perfect", "Perfect Plant", "res://assets/quiet/ui/icon_sow.png"], ["settings", "Settings", "res://assets/quiet/ui/icon_settings.png"]]
 	# Nero 18:55 (QA 1.0): the Shed minigames and Perfect Plant are hidden, not deleted. The dev
 	# "Classic year: shown" switch brings their doors back for testing.
