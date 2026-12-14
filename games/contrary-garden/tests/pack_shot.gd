@@ -28,6 +28,8 @@ func _process(_d: float) -> bool:
 			if a.begins_with("--mode="):
 				md = a.substr(7)
 		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--open="):
+				_cer_cls().OPEN_STYLE = a.substr(7)
 			if a.begins_with("--look="):
 				_cer_cls().PULL_LOOK = a.substr(7)
 		if md != "":
@@ -43,6 +45,8 @@ func _process(_d: float) -> bool:
 	if f == 50: _save("/tmp/pk_1_pack.png")
 	if f == 52: _cer()._tear_pack()
 	if f == 56: _save("/tmp/pk_2_tear.png")
+	if f == 60: _save("/tmp/pk_2b_tear.png")
+	if f == 54: _save("/tmp/pk_2a_tear.png")
 	if f >= 90 and f < 400 and f % 12 == 0:
 		var c = _cer()
 		if c.focus < 0 and c.stack_i < c.cards.size() and c.cards[c.stack_i].state == "open" and c.cards[c.stack_i].rank >= 1 and not FileAccess.file_exists("/tmp/pk_6_rare.png"):

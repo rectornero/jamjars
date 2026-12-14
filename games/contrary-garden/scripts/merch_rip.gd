@@ -30,6 +30,9 @@ static var FRAME := "ornate"
 ## Pull look (14 Dec feel pass): "plain" (dark stall, tiny haul row), "spot" (a beam in the top card's
 ## own colour, haul in two big rows) or "crowd" (spot + the painted skeleton fans cheering by rarity).
 static var PULL_LOOK := "crowd"
+## How a packet opens (CG-055 patent check): "burst" = it swells and bursts into seeds and petals,
+## no tear; "tear" = the old strip torn off the top.
+static var OPEN_STYLE := "burst"
 static var PACK_TEN := true   # "ornate" (riveted thorn-iron), "thin" (slim metal) or "full" (full-bleed)
 
 const SEED_SHOUTS := [
@@ -570,7 +573,8 @@ func _tear_pack() -> void:
 	var r := _stack_rect()
 	var ph := r.size.y * _pk_h(r)
 	var top := r.position.y + (r.size.y - ph) * 0.5
-	strips.append({"p": Vector2(r.position.x, top), "w": r.size.x, "h": ph * _tear_f, "v": Vector2(420.0, -760.0), "rot": 0.0, "rs": 6.0})
+	if OPEN_STYLE == "tear":
+		strips.append({"p": Vector2(r.position.x, top), "w": r.size.x, "h": ph * _tear_f, "v": Vector2(420.0, -760.0), "rot": 0.0, "rs": 6.0})
 	shake = 0.3
 	flash = 0.8
 	flash_col = col
@@ -582,6 +586,8 @@ func _tear_pack() -> void:
 		a.finished.connect(a.queue_free)
 	panel._play(best)
 	var m := Vector2(r.get_center().x, top + ph * _tear_f)
+	if OPEN_STYLE != "tear":
+		m = r.get_center()
 	for j in 60:
 		var ang := randf_range(-PI * 0.95, -PI * 0.05)
 		_add("spark" if j % 3 == 0 else "petal", m, Vector2(cos(ang), sin(ang)) * randf_range(220, 700), col.lerp(GOLD, randf() * 0.5), 1.2, randf_range(4, 11))
@@ -631,7 +637,12 @@ func _rip(i: int) -> void:
 	var r := _slot(i)
 	var ty := r.position.y + r.size.y * _pk_h(r) * _tear_f
 	var dir := 1.0 if randf() < 0.5 else -1.0
-	strips.append({"p": r.position, "w": r.size.x, "h": r.size.y * _pk_h(r) * _tear_f, "v": Vector2(dir * 380.0, -700.0), "rot": 0.0, "rs": dir * 7.0})
+	if OPEN_STYLE == "tear":
+		strips.append({"p": r.position, "w": r.size.x, "h": r.size.y * _pk_h(r) * _tear_f, "v": Vector2(dir * 380.0, -700.0), "rot": 0.0, "rs": dir * 7.0})
+	else:
+		for j in 26:
+			var ang := randf() * TAU
+			_add("spark" if j % 3 == 0 else "petal", r.get_center(), Vector2(cos(ang), sin(ang)) * randf_range(160, 520), c.col.lerp(GOLD, randf() * 0.4), 1.0, randf_range(3, 9))
 	shake = maxf(shake, (0.1 if multi else 0.25) + 0.06 * c.rank)
 	flash = maxf(flash, 0.35 + 0.2 * c.rank if multi else 1.0)
 	flash_col = c.col
@@ -1082,7 +1093,10 @@ func _draw_slot(i: int) -> void:
 		"ripped":
 			var k := clampf(c.t / 0.28, 0.0, 1.0)
 			_draw_card(r, c, 0.0, 0.0, 1.0, false)
-			_draw_packet(Rect2(r.position + Vector2(0, k * k * r.size.y * 0.9), r.size), c, 1.0 - k, true)
+			if OPEN_STYLE == "tear":
+				_draw_packet(Rect2(r.position + Vector2(0, k * k * r.size.y * 0.9), r.size), c, 1.0 - k, true)
+			else:
+				_draw_packet(r.grow(r.size.x * (0.05 + 0.3 * k)), c, pow(1.0 - k, 2.0))
 		"flip", "open":
 			var lift := 0.0
 			if c.state == "open" and c.t < 0.3:
@@ -1153,7 +1167,10 @@ func _draw_pack_phase() -> void:
 		_draw_packet(pr, {"col": col, "rank": RANK[best]}, 1.0)
 	elif pack.state == "torn" and pack.t < 0.6 and stack_i == 0:
 		var k := clampf(pack.t / 0.5, 0.0, 1.0)
-		_draw_packet(Rect2(sr.position + Vector2(0, k * k * sr.size.y * 1.1), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, true)
+		if OPEN_STYLE == "tear":
+			_draw_packet(Rect2(sr.position + Vector2(0, k * k * sr.size.y * 1.1), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, true)
+		else:
+			_draw_packet(sr.grow(sr.size.x * (0.05 + 0.3 * k)), {"col": col, "rank": RANK[best]}, pow(1.0 - k, 2.0))
 
 func _draw_packet(r: Rect2, c: Dictionary, a: float, torn := false) -> void:
 	var h := r.size.y * _pk_h(r)
@@ -1644,6 +1661,10 @@ func _draw_god(c: Dictionary) -> void:
 		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
 
+func _open_word() -> String:
+	return "SWIPE ACROSS TO TEAR" if OPEN_STYLE == "tear" else "SWIPE TO BURST IT OPEN"
+
+
 func _draw_texts() -> void:
 	var w := size.x
 	if focus >= 0:
@@ -1651,8 +1672,8 @@ func _draw_texts() -> void:
 	if phase == "pack" and pack.get("t", 0.0) > 0.4:
 		var y := _stack_rect().end.y + 46.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		draw_string_outline(_ft, Vector2(0, y), "SWIPE ACROSS TO TEAR", HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
-		draw_string(_ft, Vector2(0, y), "SWIPE ACROSS TO TEAR", HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
+		draw_string_outline(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
 		draw_string(_fa, Vector2(0, _stack_rect().position.y - 24.0), "TEN-CARD PACK", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(BONE, 0.85))
 	elif phase == "stack":
 		var y := _stack_rect().end.y + 40.0
@@ -1669,7 +1690,7 @@ func _draw_texts() -> void:
 	elif phase == "ready":
 		var y := (_slot(9).end.y if multi else _slot(0).end.y) + 40.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		var t := "SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP"
+		var t := ("SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP") if OPEN_STYLE == "tear" else ("SWIPE ACROSS TO BURST" if multi else "SWIPE TO BURST")
 		draw_string_outline(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
 		draw_string(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
 		if not multi:
