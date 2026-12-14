@@ -2785,7 +2785,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_string(m.rocker, Vector2(-0.2, -0.2), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#c4b0b9") if ok else Color("#7a6c74"))
 		draw_set_transform_matrix(base)
 	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
-	_gild(Vector2(name_x, r.end.y - 17.0 * u), nm, m.metal, _fit(nm, m.metal, int(23 * u), r.size.x - sw - 14.0 * u), ok)
+	var gx2 := r.position.x + 134.0 * u if pb else name_x
+	var gw := 158.0 * u if pb else r.size.x - sw - 14.0 * u
+	_gild(Vector2(gx2, r.end.y - 17.0 * u), nm, m.metal, _fit(nm, m.metal, int(23 * u), gw), ok)
 
 ## Nero 11:42 "the frames look bland": a forged-iron frame, bevelled, with the band colour as an
 ## inlaid line, thorn brackets on the corners and a small band gem on the top edge.
