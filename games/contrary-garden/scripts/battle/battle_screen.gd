@@ -39,6 +39,10 @@ const ULT_LINE := {
 	"snowdrop": "THE LAST DANCE IS ON THIN ICE!",
 	"cactus": "COME AT ME! ALL OF YOU! NOW!",
 	"sunflower": "THE SUN BURNS FOR MY KIN!",
+	"strangler_fig": "HOLD STILL! THE ROOTS DECIDE!",
+	"burdock": "HIT ME AGAIN! I DARE YOU!",
+	"clover": "ALL OF US! LOUDER! NOW!",
+	"bindweed": "NO SONG FOR YOU TONIGHT!",
 }
 
 var m
@@ -193,7 +197,8 @@ var hits: Array = []         # impact bursts
 ## How each plant attacks: its prop and its motion.
 const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
 	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts",
-	"flytrap": "jaws", "snowdrop": "darts", "cactus": "throw", "sunflower": "flare"}
+	"flytrap": "jaws", "snowdrop": "darts", "cactus": "throw", "sunflower": "flare",
+	"strangler_fig": "fist", "burdock": "throw", "clover": "flare", "bindweed": "whip"}
 const STYLE_DUR := {"throw": 0.42, "whip": 0.26, "scythe": 0.3, "flare": 0.22, "fist": 0.34, "spit": 0.4, "jaws": 0.3, "darts": 0.24}
 ## Each plant's hit pop: particle kind, colours, count.
 const POP := {
@@ -209,10 +214,17 @@ const POP := {
 	"snowdrop": ["spark", [Color("#ffffff"), Color("#cfe6ff"), Color("#9ec9ff")], 18],
 	"cactus": ["chunk", [Color("#6f9a4a"), Color("#e0447a"), Color("#d8e0a0")], 14],
 	"sunflower": ["spark", [Color("#f2a93b"), Color("#ffe08a"), Color("#5a3a1a")], 18],
+	"strangler_fig": ["dirt", [Color("#8a6a4a"), Color("#5a7a3a"), Color("#3a2a1a")], 16],
+	"burdock": ["chunk", [Color("#b0507a"), Color("#6a8a3a"), Color("#e88ab0")], 14],
+	"clover": ["spark", [Color("#f2f2e6"), Color("#5aa84a"), Color("#e0a0c0")], 18],
+	"bindweed": ["chunk", [Color("#4a6a4a"), Color("#e8e0f0"), Color("#9c7ac8")], 14],
 }
 const PROP := {"thistle": "thistle_burr", "rose": "rose_whip", "fern": "fern_scythe", "daisy": "daisy_flare", "moss": "moss_fist",
 	"nightshade": "nightshade_berry", "pitcher": "pitcher_jaws", "dandelion": "dandelion_seeds",
-	"flytrap": "flytrap_bite", "snowdrop": "snowdrop_icicle", "cactus": "cactus_needles", "sunflower": "sunflower_seed"}
+	"flytrap": "flytrap_bite", "snowdrop": "snowdrop_icicle", "cactus": "cactus_needles", "sunflower": "sunflower_seed",
+	"strangler_fig": "moss_fist", "burdock": "thistle_burr", "clover": "daisy_flare", "bindweed": "rose_whip"}
+## Duel band plants with no painting yet borrow a look until the art desk paints them (Nero 19:31 card).
+const SP_STAND_IN := {"strangler_fig": "pitcher", "burdock": "thistle", "clover": "daisy", "bindweed": "nightshade"}
 var shown_score := [0, 0]     # the canvas offset this frame (with shake)
 
 func setup(main) -> void:
@@ -281,6 +293,10 @@ func start(a: String) -> void:
 	B.SHOWDOWN = str(m.save.get("lane_clash_dev", "off")) == "on" and story.is_empty()
 	# Nero 19:09: the 0.18.5 long game (garden war, combos, fight feel) is off; dev row "Long game" only
 	B.LONG_GAME = str(m.save.get("long_game_dev", "off")) == "on" and story.is_empty()
+	# Card Run switches (Nero 19:26), Settings > Try; never in story battles
+	B.STICKY = bool(m.save.get("sw_sticky", false)) and story.is_empty()
+	B.KEEP_DRAW = bool(m.save.get("sw_draw2", false)) and story.is_empty()
+	B.PATCHES = bool(m.save.get("sw_patches", false)) and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
 	if B.SHOWDOWN and not ln.is_empty():
 		if ln.has("you_band"):
@@ -387,6 +403,8 @@ func _owned(sp: String) -> bool:
 	return not B.SWAP.has(sp) or sp in m.save.get("unlocked", []) or m.save.get("greenhouse", false)
 
 func _model(sp: String, sp2: String, stage: int) -> Texture2D:
+	if SP_STAND_IN.has(sp) and _tex("models/%s_S.png" % sp) == null:
+		sp = SP_STAND_IN[sp]
 	if sp2 != "":
 		var key: String = D.cross_key(sp, sp2).replace("+", "_")
 		var f := _tex("quiet/fusions/%s_model.png" % key)
@@ -406,6 +424,8 @@ func _model(sp: String, sp2: String, stage: int) -> Texture2D:
 func _art(sp: String, stage: int) -> Texture2D:
 	if not _owned(sp):
 		return null
+	if SP_STAND_IN.has(sp) and _tex("merch/cards/%s.jpg" % sp) == null:
+		sp = SP_STAND_IN[sp]
 	var wk := _worn(sp)
 	if stage < 3 and str(wk.get("art", "")) != "" and ResourceLoader.exists(str(wk.art)):
 		return load(str(wk.art))
@@ -1725,6 +1745,10 @@ func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 			shake = 0.5
 			_sfx("q_fuse")
 			_float(r.get_center(), "FUSED WITH %s!" % str(c.get("sp2", "")).replace("_", " ").to_upper(), GOLD, true)
+		"patch":
+			_emit(r.get_center(), 30, "spark", [GOLD, Color("#c9a86a"), BONE], 300, 120, 1.0)
+			_float(r.get_center(), str(B.card(id).get("name", "PATCH")).to_upper() + "!", GOLD, true)
+			_sfx("q_feed")
 		"water":
 			_emit(r.get_center(), 24, "drop", [WATER, Color("#c8ecff")], 240, 200)
 			_sfx("q_water")
@@ -2166,10 +2190,21 @@ func _draw_fuse_hint(p: Vector2i, rr: Rect2) -> void:
 func _play_event(e: Dictionary) -> void:
 	var to: Dictionary = units.get(e.get("to", -1), {})
 	var fr: Dictionary = units.get(e.get("from", -1), {})
-	if e.has("hp") and not to.is_empty() and not (e.kind in ["hit", "ult_hit"] and not fr.is_empty()):
+	if e.has("hp") and not to.is_empty() and not (e.kind in ["hit", "ult_hit", "dive", "surf"] and not fr.is_empty()):
 		to.hp = e.hp
+	if e.kind == "dive" and not fr.is_empty():
+		_float(_upos(fr) + Vector2(0, -56), "STAGE DIVE!", Color("#ff7a4a"), true)
+		shake = maxf(shake, 0.35)
 	match e.kind:
-		"hit", "ult_hit":
+		"bind":
+			if not to.is_empty():
+				_emit(_upos(to), 12, "chunk", [Color("#4a6a4a"), Color("#9c7ac8")], 160, 60, 0.8)
+				_float(_upos(to) + Vector2(0, -40), "BOUND", Color("#c8a8ff"))
+		"patch":
+			if not to.is_empty():
+				_emit(_upos(to), 16, "spark", [GOLD, Color("#c9a86a")], 200, 60, 0.9)
+				_float(_upos(to) + Vector2(0, -64), str(e.name).to_upper(), Color("#ffd98a"), true)
+		"hit", "ult_hit", "dive", "surf":
 			if B.war() and e.kind == "hit" and not fr.is_empty() and not to.is_empty():
 				_war_hit(e, fr, to)
 			elif not fr.is_empty() and not to.is_empty():
@@ -2178,7 +2213,7 @@ func _play_event(e: Dictionary) -> void:
 				fr.dir = (_upos(to) - _upos(fr)).normalized()
 				fr.act = 1.0
 				aims.append({"a": _upos(fr), "b": _upos(to), "t": 0.0, "side": fr.side})
-				var big: bool = e.kind == "ult_hit"
+				var big: bool = e.kind in ["ult_hit", "dive"]
 				shots.append({"sp": fr.sp, "a": _upos(fr), "b": _upos(to), "t": 0.0, "dur": STYLE_DUR.get(STYLE.get(fr.sp, "throw"), 0.34) * (1.25 if big else 1.0),
 					"to": e.to, "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
 				_sfx("q_tap", 0.3)
@@ -3045,7 +3080,7 @@ func _draw_focus() -> void:
 		chips.append("MERGE ON ITS TWIN")
 	else:
 		var tg: String = str(cd.get("target", ""))
-		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL"}.get(tg, "ON YOUR PLANT")]
+		chips = [{"foe_plant": "ON A RIVAL PLANT", "foe_soil": "ON RIVAL SOIL", "foe_flower": "ON A RIVAL FLOWER", "none": "ANYWHERE", "soil": "ON YOUR SOIL", "patch": "ON ANY SQUARE OF YOURS"}.get(tg, "ON YOUR PLANT")]
 		if cd.get("env", false):
 			chips.append("DEATH GOD")
 		if SHORT.has(id):
@@ -3458,6 +3493,7 @@ func _draw_board() -> void:
 					var lbl: String = B.STAGES[c.stage]
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
 	_draw_spot_beams()
+	_draw_patches()
 	if B.war() and phase != "fight":
 		_draw_war_marks()
 	# the gardeners watch from beside the fence (rival left, you right), with won/lost faces after a round
@@ -3776,7 +3812,7 @@ func _draw_tap_focus(id: String) -> void:
 			lines.push_front(["HEADLINER", str(cd.text)])
 	else:
 		var tg: String = str(cd.get("target", ""))
-		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT"}.get(tg, "SPELL · ON YOUR PLANT")
+		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT", "patch": "PATCH · ON ANY SQUARE OF YOURS"}.get(tg, "SPELL · ON YOUR PLANT")
 		lines.append(["EFFECT", str(cd.text)])
 		if _payoff_locked(id):
 			lines.push_front(["LOCKED", "NEEDS " + _payoff_needs(id) + " played first."])
@@ -4018,6 +4054,9 @@ func _merge_label(c: Dictionary) -> String:
 	var st := int(c.get("stage", 0))
 	if st < 2 or st >= 5:
 		return B.STAGES[st].to_upper() + "!"
+	var gg: String = R.god_gate(0, c) if st == 4 else ""
+	if gg != "" and int(c.get("pts", 0)) >= B.giant_need(c):
+		return "GOD NEEDS " + gg
 	return "%s %d/%d" % [B.STAGES[st + 1].to_upper(), int(c.get("pts", 0)), B.giant_need(c)]
 
 ## Nero 12:41 "spotlight should be actual light": a stage beam slanting down from above onto the
@@ -4107,7 +4146,11 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED"}
 
 ## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
-const ART_STAND_IN := {"rot_patch": "weeds", "ld_doom": "overgrow", "ld_pit": "mosh", "ld_epic": "anthem", "ld_grim": "black_hail"}
+const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",
+	"pt_spike_pit": "fuse", "pt_crowd_surf": "mosh", "pt_encore": "anthem", "pt_choir_loft": "seed_burst", "pt_sprout_bed": "seed_burst",
+	"pt_creeping_rot": "weeds", "pt_lone_shadow": "frost", "pt_venom_well": "black_hail",
+	"graft": "overgrow", "iron_bark": "baptise", "stage_dive": "mosh", "death_wall": "fuse",
+	"choir_harmony": "anthem", "chorus_line": "seed_burst", "blight_spores": "weeds", "rot_patch": "weeds", "ld_doom": "overgrow", "ld_pit": "mosh", "ld_epic": "anthem", "ld_grim": "black_hail"}
 func _spell_art(id: String) -> Texture2D:
 	var t := _tex("battle/cards/%s.jpg" % id)
 	if t == null and ART_STAND_IN.has(id):
@@ -5549,3 +5592,19 @@ func _tick_combos() -> void:
 		hype = 1.0
 		_sfx("legend_moment", 0.0)
 		_buzz(60)
+
+
+## PATCHES switch (Nero 19:26): a small forged plaque in the top-left corner of each patched square.
+func _draw_patches() -> void:
+	if not B.PATCHES or B.SHOWDOWN:
+		return
+	for s in 2:
+		var pt: Dictionary = R.side[s].get("patches", {})
+		for q in pt.keys():
+			var r := _cell(s, q)
+			var nm: String = str(B.PATCH_CARDS.get(pt[q], {}).get("short", "PATCH"))
+			var w := 14.0 + nm.length() * 9.0
+			var box := Rect2(r.position + Vector2(4, 4), Vector2(w, 22))
+			draw_rect(box, Color(0.1, 0.06, 0.04, 0.85))
+			draw_rect(box, GOLD if s == 0 else Color("#c87a7a"), false, 2.0)
+			_t(box.position + Vector2(w / 2.0, 17), nm, m.rocker, 13, GOLD if s == 0 else Color("#ffb0a0"), true)

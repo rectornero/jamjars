@@ -70,7 +70,7 @@ static var ROT_POISON := 2
 static var SURVIVOR_CLIMB := true
 const ROLE := {"thistle": "wrestler", "moss": "wrestler", "cactus": "wrestler", "pitcher": "wrestler", "rose": "wrestler",
 	"flytrap": "wrestler", "fern": "wrestler", "nightshade": "shooter", "dandelion": "shooter", "snowdrop": "shooter",
-	"daisy": "shooter", "sunflower": "supporter"}
+	"daisy": "shooter", "sunflower": "supporter", "strangler_fig": "wrestler", "burdock": "wrestler", "clover": "shooter", "bindweed": "shooter"}
 const ROLE_NAME := {"wrestler": "WRESTLER", "shooter": "SHOOTER", "supporter": "SUPPORTER"}
 const ROLE_HELP := {"wrestler": "Fights on the fence: from the front of its column it hits the rival front of the same column. Behind another plant it waits its turn. An open column lets it hit the rival Skulled One.",
 	"shooter": "Light help from anywhere: hits the weakest rival plant on the fence.",
@@ -148,6 +148,15 @@ const UNIT := {
 		"help": "Enemies in its column and the two beside it must hit it first; whoever hits it takes 1 back.", "ult_help": "Shields every plant touching it for 4."},
 	"sunflower": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "sun", "ult": "Solar Flare",
 		"help": "Each time it attacks, the most hurt ally heals 1.", "ult_help": "Heals every ally 3."},
+	# Duel band plants (Nero 19:31 card): art desk paints them; stand-in art until then.
+	"strangler_fig": {"hp": 12, "atk": 2, "spd": 4, "cost": 3, "ab": "roots", "ult": "Strangle",
+		"help": "When it's hit, the plants touching it heal 1.", "ult_help": "Hits its target for double damage and holds it for 2 ticks."},
+	"burdock": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "grudge", "ult": "Burr Barrage",
+		"help": "+1 attack every time it takes a hit (up to +4).", "ult_help": "Hits every enemy in its target's column."},
+	"clover": {"hp": 3, "atk": 1, "spd": 3, "cost": 1, "ab": "huddle", "ult": "Lucky Leaf",
+		"help": "+1 attack for every plant of yours touching it.", "ult_help": "Heals itself and every plant touching it 3."},
+	"bindweed": {"hp": 8, "atk": 3, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
+		"help": "The plant it hits can't charge its ultimate for the rest of the fight.", "ult_help": "Every enemy in its column loses its charge and is bound."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
 	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
@@ -170,6 +179,21 @@ const SPELLS := {
 		"text": "A plant starts the fight with its ultimate half charged."},
 	"seed_burst": {"name": "Seed Burst", "cost": 3, "target": "none",
 		"text": "Two daisy seedlings pop up on empty squares of your garden."},
+	# Duel band cards (Nero 19:31 card): Overgrowth, Mosh, Choir, Blight.
+	"graft": {"name": "Graft", "cost": 2, "target": "plant",
+		"text": "Pull a copy of a plant from your deck and graft it on: the plant climbs one stage. It counts as a merge."},
+	"iron_bark": {"name": "Iron Bark", "cost": 1, "target": "plant",
+		"text": "A Final or bigger plant takes half damage in the next fight."},
+	"stage_dive": {"name": "Stage Dive", "cost": 1, "target": "plant",
+		"text": "When the fight starts, a plant slams the rival plant across from it for its attack."},
+	"death_wall": {"name": "Wall of Death", "cost": 2, "target": "plant",
+		"text": "Your whole front row gets +2 attack in the next fight."},
+	"choir_harmony": {"name": "Harmony", "cost": 2, "target": "plant",
+		"text": "This round, every plant of yours gets +1 health for each different kind you have (up to +3)."},
+	"chorus_line": {"name": "Chorus Line", "cost": 2, "target": "plant",
+		"text": "A seedling copy of one of your plants pops up on an empty square touching it."},
+	"blight_spores": {"name": "Spore Cloud", "cost": 1, "target": "foe_plant",
+		"text": "Every rival plant in one column starts the next fight poisoned (1 a tick for 4 ticks)."},
 	"rot_patch": {"name": "Rot Patch", "cost": 1, "target": "foe_soil",
 		"text": "Rot an empty square in the rival's garden for 3 rounds: nothing grows there, and rival plants in that column start every fight poisoned."},
 	"weeds": {"name": "Weeds", "cost": 1, "target": "foe_soil",
@@ -207,16 +231,19 @@ const ARCHETYPES := {
 ## second one sets off the combo. The pairs use starter species only, so every player can draw them.
 static var DUEL20 := true
 const DUEL_DECKS := {
+	# Nero 19:31: "never" borrow cards from other bands. Only each band's own cards, at most 2 copies.
 	"doom": ["sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_sunflower", "sow_sunflower", "sow_amp_lily", "sow_amp_lily",
-		"sow_requiem_orchid", "sow_requiem_orchid", "overgrow", "overgrow", "ripen", "ripen", "baptise", "baptise", "anthem", "anthem",
-		"sow_hush_tulip", "sow_hush_tulip"],
+		"sow_requiem_orchid", "sow_requiem_orchid", "overgrow", "overgrow", "ripen", "ripen", "graft", "graft", "iron_bark", "iron_bark",
+		"sow_strangler_fig", "sow_strangler_fig"],
 	"pit": ["sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_cactus", "sow_cactus", "sow_rose", "sow_rose",
-		"sow_riot_poppy", "sow_riot_poppy", "fuse", "fuse", "mosh", "mosh", "overgrow", "overgrow", "sow_fern", "sow_fern", "sow_nightshade", "sow_nightshade"],
+		"sow_riot_poppy", "sow_riot_poppy", "fuse", "fuse", "mosh", "mosh", "stage_dive", "stage_dive", "death_wall", "death_wall",
+		"sow_burdock", "sow_burdock"],
 	"epic": ["sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_flytrap", "sow_flytrap", "sow_hush_tulip", "sow_hush_tulip",
-		"sow_ballad_iris", "sow_ballad_iris", "seed_burst", "seed_burst", "anthem", "anthem", "baptise", "baptise", "overgrow", "overgrow",
-		"sow_amp_lily", "sow_amp_lily"],
-	"grim": ["sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_snowdrop", "sow_snowdrop", "sow_cactus", "sow_cactus",
-		"sow_pitcher", "sow_pitcher", "weeds", "weeds", "frost", "frost", "uproot", "uproot", "reaper", "black_hail", "overgrow", "overgrow"],
+		"sow_ballad_iris", "seed_burst", "seed_burst", "anthem", "anthem", "baptise", "choir_harmony", "choir_harmony",
+		"chorus_line", "chorus_line", "sow_clover", "sow_clover"],
+	"grim": ["sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_snowdrop", "sow_snowdrop",
+		"frost", "frost", "uproot", "uproot", "reaper", "black_hail", "rot_patch", "rot_patch", "blight_spores", "blight_spores",
+		"sow_bindweed", "sow_bindweed"],
 }
 const COMBOS := [
 	{"id": "deep_harvest", "band": "doom", "a": "overgrow", "b": "ripen", "name": "DEEP HARVEST",
@@ -331,7 +358,7 @@ static func archetype_deck(id: String, owned: Array = []) -> Array:
 	for c in base:
 		var sp: String = c.substr(4) if c.begins_with("sow_") else ""
 		var cid: String = "sow_" + SWAP[sp] if SWAP.has(sp) and not (sp in owned) else c
-		if (LONG_GAME or DUEL20) and cid != c and out.count(cid) + _count_base_left(base, out, cid) >= 2:
+		if LONG_GAME and cid != c and out.count(cid) + _count_base_left(base, out, cid) >= 2:
 			# the long game keeps at most 2 copies: an unowned species becomes another starter of its role
 			var alts: Array = SWAP_ROLE.get(role(sp), []) + SWAP_ROLE.wrestler + SWAP_ROLE.shooter + SWAP_ROLE.supporter
 			for alt in alts:
@@ -416,6 +443,11 @@ static func combo_card(id: String) -> bool:
 static func card(id: String) -> Dictionary:
 	if LEADERS.has(id):
 		return LEADERS[id]
+	if PATCH_CARDS.has(id):
+		var pc: Dictionary = PATCH_CARDS[id].duplicate()
+		pc["cost"] = 0
+		pc["target"] = "patch"
+		return pc
 	if id.begins_with("hl_"):
 		var hsp := id.substr(3)
 		if not UNIT.has(hsp):
@@ -782,6 +814,64 @@ func mosh_ready(s: int) -> bool:
 ## The leader card of side s's band ("" when its band has none).
 ## Nero 19:15 14 Dec (via coordinator): the band leaders stay on top of the 16-card themed decks.
 static var LEADERS_ON := true
+
+## SWITCHES (Nero 19:24-19:35, Settings rows, all off by default; the screen sets them from the save).
+## STICKY: knocked-out plants stay on the plot (no graves, no drop to Seedling). Only the round winner's
+## standing plants grow; the loser's plants don't. God needs two merge cards on the plant in one round
+## and GOD_WINS round wins (Overgrowth: every Overgrow, Ripen or Graft counts as a win). Overgod: a God
+## on the Altar that is still standing after GOD_HOLD fights.
+static var STICKY := false
+const GOD_WINS := 2
+## KEEP_DRAW: keep your hand and draw KEEP_N each round instead of a fresh hand; Choir draws 1 more
+## (that replaces its daisy sprout).
+static var KEEP_DRAW := false
+const KEEP_N := 2
+var _cs := 0   # the side whose card is being played (for _climb)
+const MERGE_CARDS := ["overgrow", "ripen", "graft", "ld_doom"]
+
+## PATCHES (Nero 19:26 "let the player set them: you choose patches from your archetype, and place them
+## down"): with the switch on, the passive band traits are off. Instead each band gets three patch cards
+## (free, in hand until placed). A placed patch stays on that square for the match and says so when it fires.
+static var PATCHES := false
+const PATCH_SETS := {"doom": ["pt_root_bed", "pt_twin_bed", "pt_deep_roots"],
+	"pit": ["pt_mosh_floor", "pt_spike_pit", "pt_crowd_surf"],
+	"epic": ["pt_encore", "pt_choir_loft", "pt_sprout_bed"],
+	"grim": ["pt_creeping_rot", "pt_lone_shadow", "pt_venom_well"]}
+const PATCH_CARDS := {
+	"pt_root_bed": {"name": "Root Bed", "short": "ROOT", "text": "Patch. A plant here that wins its fight climbs one more stage. It counts as a merge."},
+	"pt_twin_bed": {"name": "Twin Bed", "short": "TWIN", "text": "Patch. A plant here gets +50% health and attack while you have another of its kind."},
+	"pt_deep_roots": {"name": "Deep Roots", "short": "ROOTS", "text": "Patch. A plant here that falls drops back to a Seedling instead of leaving."},
+	"pt_mosh_floor": {"name": "Mosh Floor", "short": "MOSH", "text": "Patch. A plant here gets +2 attack for the match every time it knocks out a rival."},
+	"pt_spike_pit": {"name": "Spike Pit", "short": "SPIKES", "text": "Patch. Whoever hits the plant here takes 2 back."},
+	"pt_crowd_surf": {"name": "Crowd Surf", "short": "SURF", "text": "Patch. When the plant here knocks out a rival, it slams another rival for half its attack."},
+	"pt_encore": {"name": "Encore Stage", "short": "ENCORE", "text": "Patch. A plant here starts every fight with its ultimate half charged."},
+	"pt_choir_loft": {"name": "Choir Loft", "short": "LOFT", "text": "Patch. The plant here and the plants touching it get +1 health for each kind you have (up to +3)."},
+	"pt_sprout_bed": {"name": "Sprout Bed", "short": "SPROUT", "text": "Patch. Every round, if this square is empty, a daisy seedling sprouts here."},
+	"pt_creeping_rot": {"name": "Creeping Rot", "short": "ROT", "text": "Patch. Rival plants in this column start every fight poisoned (2)."},
+	"pt_lone_shadow": {"name": "Lone Shadow", "short": "LONE", "text": "Patch. A plant here with nothing touching it gets +3 attack and +3 health."},
+	"pt_venom_well": {"name": "Venom Well", "short": "VENOM", "text": "Patch. The hits of the plant here poison for 2 more."},
+}
+
+func patch_at(s: int, p: Vector2i) -> String:
+	return str(side[s].get("patches", {}).get(p, "")) if PATCHES and not SHOWDOWN else ""
+
+## Band traits (TRAITS) run only with the patches switch off.
+func trait_on(s: int, band: String) -> bool:
+	return not PATCHES and arch_of(s) == band
+
+## God credit for side s under STICKY: round wins, plus Overgrowth's merge cards.
+func god_credit(s: int) -> int:
+	return int(side[s].get("gcred", 0))
+
+func god_gate(s: int, c: Dictionary) -> String:
+	if not STICKY or int(c.get("stage", 0)) != 4:
+		return ""
+	var need: Array = []
+	if god_credit(s) < GOD_WINS:
+		need.append("%d/%d WINS" % [god_credit(s), GOD_WINS])
+	if int(c.get("rm", 0)) < 2:
+		need.append("2 MERGES THIS ROUND")
+	return " · ".join(need)
 func leader_of(s: int) -> String:
 	var lid := "ld_" + arch_of(s)
 	return lid if (LONG_GAME or LEADERS_ON) and not SHOWDOWN and LEADERS.has(lid) else ""
@@ -799,6 +889,8 @@ func _start_round() -> void:
 		if round_i > 0:
 			if LONG_GAME:
 				_draw(s, HAND_DRAW)
+			elif KEEP_DRAW:
+				_draw(s, KEEP_N + (1 if arch_of(s) == "epic" else 0))
 			else:
 				side[s].discard.append_array(side[s].hand)
 				side[s].hand.clear()
@@ -809,6 +901,16 @@ func _start_round() -> void:
 				side[s].discard.erase(lid)
 			if not (lid in side[s].hand):
 				side[s].hand.push_front(lid)
+		if PATCHES and not SHOWDOWN:
+			var placed: Array = side[s].get("patches", {}).values()
+			for pid in PATCH_SETS.get(arch_of(s), []):
+				side[s].discard.erase(pid)
+				side[s].pile.erase(pid)
+				if not (pid in placed) and not (pid in side[s].hand):
+					side[s].hand.push_front(pid)
+			for q in side[s].get("patches", {}).keys():
+				if side[s].patches[q] == "pt_sprout_bed" and at(s, q).is_empty() and not side[s].weeds.has(q):
+					put(s, q, _new_plant("daisy"))
 		var hl: Dictionary = side[s].get("headliner", {})
 		if not hl.is_empty():
 			var hid: String = "hl_" + str(hl.sp)
@@ -824,9 +926,13 @@ func _start_round() -> void:
 			c.charge0 = 0
 			c.frost = 0
 			c.erase("blight")
+			c.erase("bark")
+			c.erase("dive")
+			c.erase("rm")
+			c.erase("wall")
 		side[s]["rplayed"] = []
 		side[s]["combos_done"] = []
-		if arch_of(s) == "epic" and round_i > 0:
+		if trait_on(s, "epic") and round_i > 0 and not KEEP_DRAW:
 			var n := plants(s).size()
 			var free := free_soil(s)
 			if n < 3 and not free.is_empty():
@@ -1036,6 +1142,24 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		elif "poison" in abs_ and _alone(s, p):
 			a += 2
 		var mates := bandmates(s, p)
+		var ptc := patch_at(s, p)
+		if ptc == "pt_twin_bed":
+			for q in plants(s):
+				if q != p and str(at(s, q).sp) == str(c.sp):
+					h = int(round(h * 1.5))
+					a = int(round(a * 1.5))
+					break
+		if ptc == "pt_lone_shadow" and _alone(s, p):
+			a += 3
+			h += 3
+		if PATCHES:
+			for q in [p] + around(p):
+				if patch_at(s, q) == "pt_choir_loft":
+					var kd3 := {}
+					for q2 in plants(s):
+						kd3[str(at(s, q2).sp)] = true
+					h += mini(kd3.size(), 3)
+					break
 		match type_of(c):
 			"pit": a += mini(mates, 2)
 			"doom": pass   # balance thread 16:44: the +2 health per doom mate paid for going wide; One Root instead
@@ -1048,7 +1172,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		h = int(round(h * 1.25))
 	# ONE ROOT (balance thread 16:44, Nero 16:22 "spreading the front row is still the meta"): an
 	# Overgrowth plant that is strictly the tallest of yours, with 3 fighters or fewer, gets +10% per stage
-	if one_root(s, p):
+	if not PATCHES and one_root(s, p):
 		var k := 1.0 + 0.10 * int(c.stage)
 		h = int(round(h * k))
 		a = int(round(a * k))
@@ -1068,7 +1192,11 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		a += 1
 		h -= 2
 	h += int(c.boost_hp)
-	a += int(c.get("boost_atk", 0))
+	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0))
+	if c.sp == "clover":
+		for q in around(p):
+			if not at(s, q).is_empty():
+				a += 1
 	# every-tick plants (dandelion) keep at most +3 flat attack on top of their base (balance thread, 14 Dec)
 	if spd <= 1:
 		var base_a := int(round(atk * m))
@@ -1158,7 +1286,7 @@ func can_play(s: int, id: String, p: Vector2i) -> bool:
 	if direct(s, id, p):
 		return true
 	# grey-box: a card with no target can't be played (no burying or banking in the showdown); a leader is never buried
-	if SHOWDOWN or LEADERS.has(id) or has_target(s, id):
+	if SHOWDOWN or LEADERS.has(id) or id.begins_with("pt_") or has_target(s, id):
 		return false
 	return _bury_ok(s, p)
 
@@ -1198,6 +1326,8 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 		if SHOWDOWN and id == "spore_cloud":
 			return not f.is_empty() and not is_flower(f.sp)
 		return not f.is_empty() and not is_flower(f.sp)
+	if id.begins_with("pt_"):
+		return PATCHES and not side[s].get("patches", {}).has(p)
 	var c: Dictionary = at(s, p)
 	if id.begins_with("hl_"):
 		return c.is_empty() and not side[s].weeds.has(p) and plantable(s, p)
@@ -1235,6 +1365,21 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 			return not is_flower(c.sp) and c.stage < 5
 		"wall_of_death":
 			return not is_flower(c.sp)
+		"graft":
+			return not is_flower(c.sp) and c.sp2 == "" and c.stage < 5 and ("sow_" + str(c.sp)) in (side[s].pile + side[s].discard)
+		"iron_bark":
+			return not is_flower(c.sp) and c.stage >= 2 and not c.get("bark", false)
+		"stage_dive":
+			return not is_flower(c.sp) and not c.get("dive", false)
+		"death_wall", "choir_harmony":
+			return not is_flower(c.sp)
+		"chorus_line":
+			if is_flower(c.sp):
+				return false
+			for q in around(p):
+				if at(s, q).is_empty() and not side[s].weeds.has(q) and plantable(s, q):
+					return true
+			return false
 	return true
 
 func free_soil(s: int) -> Array:
@@ -1254,7 +1399,8 @@ func free_soil(s: int) -> Array:
 ## Taunt (moss) still pulls everyone within one column.
 static var POSITIONS := true
 const REACH := {"thistle": "melee", "moss": "melee", "pitcher": "melee", "rose": "melee", "fern": "pierce",
-	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob", "flytrap": "melee", "snowdrop": "ranged", "cactus": "melee", "sunflower": "lob"}
+	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob", "flytrap": "melee", "snowdrop": "ranged", "cactus": "melee", "sunflower": "lob",
+	"strangler_fig": "melee", "burdock": "melee", "clover": "lob", "bindweed": "ranged"}
 const REACH_NAME := {"melee": "MELEE", "pierce": "PIERCE", "ranged": "RANGED", "lob": "LOB"}
 const REACH_HELP := {"melee": "Hits the nearest enemy, front row first.", "pierce": "Hits the nearest enemy, and the one behind it for half.",
 	"ranged": "Hits the weakest enemy, nearest columns first.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
@@ -1381,6 +1527,18 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 		return "bank"
 	if SHOWDOWN:
 		return _sd_play(s, id, p)
+	_cs = s
+	if id.begins_with("pt_"):
+		if not sd.has("patches"):
+			sd["patches"] = {}
+		sd.patches[p] = id
+		sd.discard.erase(id)
+		rec.append("  PATCH %s %s @%d,%d" % [["you", "rival"][s], PATCH_CARDS[id].name, p.x, p.y])
+		return "patch"
+	if not c.is_empty() and (id in MERGE_CARDS or (id.begins_with("sow_") and str(c.get("sp", "")) == str(card(id).get("species", "")))):
+		c["rm"] = int(c.get("rm", 0)) + 1
+	if STICKY and arch_of(s) == "doom" and id in ["overgrow", "ripen", "graft"]:
+		sd["gcred"] = int(sd.get("gcred", 0)) + 1
 	if id.begins_with("hl_"):
 		var hp_ := _new_plant(card(id).species)
 		hp_.stage = 1
@@ -1572,6 +1730,51 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"rot_bloom":
 				sd["rot"] = true
 				what = "rot"
+			"graft":
+				var gid := "sow_" + str(c.sp)
+				for src in ["pile", "discard"]:
+					var gi: int = side[s][src].rfind(gid)
+					if gi >= 0:
+						side[s][src].remove_at(gi)
+						break
+				what = _climb(c, true)
+			"iron_bark":
+				c["bark"] = true
+				what = "water"
+			"stage_dive":
+				c["dive"] = true
+				what = "mosh"
+			"death_wall":
+				for x in COLS:
+					var o: Dictionary = at(s, Vector2i(x, 0))
+					if not o.is_empty() and not is_flower(o.sp):
+						o["wall"] = int(o.get("wall", 0)) + 2
+				what = "mosh"
+			"choir_harmony":
+				var kd := {}
+				for q in plants(s):
+					kd[str(at(s, q).sp)] = true
+				var add := mini(kd.size(), 3)
+				for q in plants(s):
+					var o: Dictionary = at(s, q)
+					if not is_flower(o.sp):
+						o.boost_hp = int(o.boost_hp) + add
+				what = "chorus"
+			"chorus_line":
+				var spots: Array = []
+				for q in around(p):
+					if at(s, q).is_empty() and not side[s].weeds.has(q) and plantable(s, q):
+						spots.append(q)
+				spots.sort_custom(func(a, b): return a.y > b.y if a.y != b.y else a.x < b.x)
+				if not spots.is_empty():
+					put(s, spots[0], _new_plant(str(c.sp)))
+				what = "burst"
+			"blight_spores":
+				for y in ROWS:
+					var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+					if not f.is_empty() and not is_flower(f.sp):
+						f["blight"] = int(f.get("blight", 0)) + 4
+				what = "blight"
 	return what
 
 ## SHOWDOWN card effects, as the grey-box plays them. Returns the same words as _play.
@@ -1723,6 +1926,9 @@ func _climb(c: Dictionary, spell := false) -> String:
 	if c.stage >= 5 or (SHOWDOWN and c.stage >= 4):
 		return ""
 	c.pts = int(c.pts) + 1
+	if c.pts >= giant_need(c) and STICKY and int(c.stage) == 4 and god_gate(_cs, c) != "":
+		c.pts = giant_need(c)   # ready, waiting on the God rule
+		return "merge"
 	if c.pts >= giant_need(c):
 		c.pts = 0
 		c.stage += 1
@@ -1840,6 +2046,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v -= 2.0
 		v -= absf(p.x - 2) * 0.3
 		return v
+	if id.begins_with("pt_"):
+		return _patch_value(s, id, p)
 	match id:
 		"ld_doom": return 5.5 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
 		"ld_pit": return 4.5 + (2.0 if p.y == 0 else 0.0) + c.stage * 0.5
@@ -1880,6 +2088,31 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		"uproot":
 			var f: Dictionary = at(1 - s, p)
 			return 4.0 + f.stage * 2.5 + (3.0 if f.stage == 0 else 0.0)
+		"graft": return 6.5 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
+		"iron_bark": return 2.5 + c.stage * 1.5 + (1.5 if p.y == 0 else 0.0)
+		"stage_dive":
+			var st2 := stats(s, p)
+			return 2.0 + float(st2.atk) * 0.8 + (1.0 if p.y == 0 else 0.0)
+		"death_wall":
+			var nf2 := 0
+			for x in COLS:
+				var o: Dictionary = at(s, Vector2i(x, 0))
+				if not o.is_empty() and not is_flower(o.sp):
+					nf2 += 1
+			return 1.0 + nf2 * 2.0
+		"choir_harmony":
+			var kd2 := {}
+			for q in plants(s):
+				kd2[str(at(s, q).sp)] = true
+			return 1.0 + mini(kd2.size(), 4) * plants(s).size() * 0.5
+		"chorus_line": return 3.5 + c.stage * 0.5
+		"blight_spores":
+			var nb := 0
+			for y in ROWS:
+				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+				if not f.is_empty() and not is_flower(f.sp):
+					nb += 1 + int(f.stage)
+			return 1.5 + nb * 1.5
 		"deep_graft": return 5.0 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
 		"crowning_night": return 12.0 if int(c.stage) >= 4 and tile(p) == "altar" else 2.0 + c.stage
 		"wall_of_death": return 1.5
@@ -1905,6 +2138,33 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 					n += 1
 			return 1.0 + n * 3.0 if not side[s].get("rot", false) else 0.0
 	return 1.0
+
+## Bot: where a patch does most. Plant patches go under your biggest fighters; Sprout Bed on empty soil;
+## Creeping Rot across from the rival's fullest column.
+func _patch_value(s: int, id: String, p: Vector2i) -> float:
+	var c: Dictionary = at(s, p)
+	var fighter: bool = not c.is_empty() and not is_flower(c.sp)
+	match id:
+		"pt_sprout_bed":
+			return 4.0 if c.is_empty() else 0.5
+		"pt_creeping_rot":
+			var n := 0
+			for y in ROWS:
+				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+				if not f.is_empty() and not is_flower(f.sp):
+					n += 1
+			return 1.0 + n * 2.0 - (0.5 if not c.is_empty() else 0.0)
+		"pt_choir_loft":
+			var n2 := 0
+			for q in [p] + around(p):
+				if not at(s, q).is_empty() and not is_flower(at(s, q).sp):
+					n2 += 1
+			return 1.0 + n2 * 1.5
+		"pt_spike_pit":
+			return (4.0 + (2.0 if p.y == 0 else 0.0) + c.stage) if fighter else 0.5
+		"pt_lone_shadow":
+			return (3.0 + (3.0 if _alone(s, p) else 0.0) + c.stage) if fighter else 0.5
+	return (4.0 + c.stage * 1.5 + (1.0 if p.y == 0 else 0.0)) if fighter else 0.5
 
 ## GARDEN WAR bot: wrestlers to the fence (cover the columns the rival attacks, or open ones to breach),
 ## shooters to the middle, supporters to the back of a column that has fighters, and finish trios.
@@ -2126,8 +2386,19 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 		var soak := mini(dst.shield, a)
 		dst.shield -= soak
 		a -= soak
+	if dst.get("bark", false):
+		a = (a + 1) / 2
 	dst.hp -= a
-	dst.charge += 10 * dst.charge_k
+	if not dst.get("bound", false):
+		dst.charge += 10 * dst.charge_k
+	if a > 0 and dst.hp > 0 and "grudge" in dst.abs and int(dst.get("grudge", 0)) < 4:
+		dst.grudge = int(dst.get("grudge", 0)) + 1
+		dst.atk += 1
+	if a > 0 and dst.hp > 0 and "roots" in dst.abs:
+		for o in us:
+			if o.side == dst.side and o.hp > 0 and o != dst and not is_flower(o.sp) and absi(o.pos.x - dst.pos.x) + absi(o.pos.y - dst.pos.y) == 1 and o.hp < o.max_hp:
+				o.hp += 1
+				log.append({"t": t, "kind": "heal", "from": dst.uid, "to": o.uid, "amt": 1, "hp": o.hp})
 	log.append({"t": t, "kind": kind, "from": src.uid, "to": dst.uid, "amt": amt, "hp": maxi(dst.hp, 0)})
 	if dst.hp <= 0 and dst.ward and not dst.warded:
 		dst.hp = 1
@@ -2135,9 +2406,21 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 		log.append({"t": t, "kind": "ward", "to": dst.uid, "hp": 1})
 	if dst.hp <= 0:
 		_die(us, dst, t)
-		if arch_of(src.side) == "pit" and src.hp > 0:
+		if trait_on(src.side, "pit") and src.hp > 0:
 			src.atk += 1
 			log.append({"t": t, "kind": "pit", "to": src.uid})
+		if str(src.get("pt", "")) == "pt_mosh_floor" and src.hp > 0:
+			src.atk += 2
+			log.append({"t": t, "kind": "pit", "to": src.uid})
+			log.append({"t": t, "kind": "patch", "to": src.uid, "name": "Mosh Floor"})
+		if str(src.get("pt", "")) == "pt_crowd_surf" and src.hp > 0 and kind != "surf":
+			var others: Array = []
+			for f in us:
+				if f.side == dst.side and f.hp > 0 and not is_flower(f.sp):
+					others.append(f)
+			if not others.is_empty():
+				log.append({"t": t, "kind": "patch", "to": src.uid, "name": "Crowd Surf"})
+				_hit(us, src, others[rng.randi_range(0, others.size() - 1)], maxi(1, int(src.atk) / 2), t, "surf")
 	if kind == "hit" and src.hp > 0:
 		for y in ROWS:
 			if tile(Vector2i(src.pos.x, y)) == "hedge":
@@ -2147,6 +2430,12 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 					_die(us, src, t)
 					return
 				break
+	if kind == "hit" and str(dst.get("pt", "")) == "pt_spike_pit" and src.hp > 0 and dst.hp > 0:
+		src.hp -= 2
+		log.append({"t": t, "kind": "thorns", "from": dst.uid, "to": src.uid, "amt": 2, "hp": maxi(src.hp, 0)})
+		if src.hp <= 0:
+			_die(us, src, t)
+			return
 	if kind == "hit" and "thorns" in dst.abs and src.hp > 0:
 		src.hp -= 1
 		log.append({"t": t, "kind": "thorns", "from": dst.uid, "to": src.uid, "amt": 1, "hp": maxi(src.hp, 0)})
@@ -2248,6 +2537,29 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 		"fast":
 			for f in foes:
 				_hit(us, me, f, maxi(1, me.atk / 2), t, "ult_hit")
+		"roots":
+			var tg1 := _target(us, me)
+			if not tg1.is_empty():
+				_hit(us, me, tg1, me.atk * 2, t, "ult_hit")
+				if tg1.hp > 0 and not _giant_guard(tg1):
+					tg1.cd += 2
+		"grudge":
+			var tg2 := _target(us, me)
+			if not tg2.is_empty():
+				for f in foes.duplicate():
+					if f.pos.x == tg2.pos.x and f.hp > 0:
+						_hit(us, me, f, me.atk, t, "ult_hit")
+		"huddle":
+			for o in us:
+				if o.side == me.side and o.hp > 0 and not is_flower(o.sp) and absi(o.pos.x - me.pos.x) + absi(o.pos.y - me.pos.y) <= 1:
+					o.hp = mini(o.hp + 3, o.max_hp)
+					log.append({"t": t, "kind": "heal", "from": me.uid, "to": o.uid, "amt": 3, "hp": o.hp})
+		"bind":
+			for f in foes:
+				if f.pos.x == me.pos.x:
+					f.charge = 0
+					f.bound = true
+					log.append({"t": t, "kind": "bind", "from": me.uid, "to": f.uid})
 
 ## Rot Patch: poison for a plant of side s standing in a rotted column.
 func _rot_poison(s: int, p: Vector2i) -> int:
@@ -2272,9 +2584,9 @@ func fight() -> void:
 			var c: Dictionary = at(s, p)
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
-				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if arch_of(s) == "grim" else 0), "abs": st.abs, "charge": int(c.charge0),
+				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if patch_at(s, p) == "pt_venom_well" else 0), "abs": st.abs, "charge": maxi(int(c.charge0), CHARGE_MAX / 2 if patch_at(s, p) == "pt_encore" else 0),
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)) + _rot_poison(s, p), "dead": false,
-				"ult": st.ult, "bonus": 0})
+				"ult": st.ult, "bonus": 0, "bark": c.get("bark", false), "dive": c.get("dive", false), "grudge": 0, "bound": false, "pt": patch_at(s, p)})
 	start_units = us.duplicate(true)
 	for s in 2:
 		var bl: Array = []
@@ -2287,6 +2599,29 @@ func fight() -> void:
 		var fz: int = int(at(u.side, u.pos).get("frost", 0))
 		if fz > 0:
 			log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": fz})
+	# PATCHES: say which patches are working this fight, and Creeping Rot poisons the column across
+	for u in us:
+		if str(u.get("pt", "")) != "" and not is_flower(u.sp):
+			log.append({"t": 0, "kind": "patch", "to": u.uid, "name": PATCH_CARDS[u.pt].name})
+	if PATCHES:
+		for s in 2:
+			for q in side[s].get("patches", {}).keys():
+				if side[s].patches[q] == "pt_creeping_rot":
+					for f in us:
+						if f.side != s and f.pos.x == q.x and not is_flower(f.sp):
+							f.poison += 2
+							log.append({"t": 0, "kind": "poison", "from": -1, "to": f.uid, "amt": 2})
+	# Stage Dive: the diver slams the rival plant across from it (front-most in its column) as the fight starts
+	for u in us:
+		if u.dive and u.hp > 0:
+			var tgd: Dictionary = {}
+			for f in us:
+				if f.side != u.side and f.hp > 0 and not is_flower(f.sp) and f.pos.x == u.pos.x and (tgd.is_empty() or f.pos.y < tgd.pos.y):
+					tgd = f
+			if tgd.is_empty():
+				tgd = _target(us, u)
+			if not tgd.is_empty():
+				_hit(us, u, tgd, int(u.atk), 0, "dive")
 	var t := 0
 	var wr := war()
 	skull_hit = [0, 0]
@@ -2361,7 +2696,11 @@ func fight() -> void:
 					if v.side == tg.side and v.hp > 0 and not is_flower(v.sp) and v.pos == tg.pos + Vector2i(0, 1):
 						_hit(us, u, v, maxi(1, (dmg + 1) / 2), t, "pierce")
 						break
-			u.charge += (37 if weather == "eclipse" else 25) * u.charge_k
+			if not u.get("bound", false):
+				u.charge += (37 if weather == "eclipse" else 25) * u.charge_k
+			if "bind" in u.abs and tg.hp > 0 and not tg.bound:
+				tg.bound = true
+				log.append({"t": t, "kind": "bind", "from": u.uid, "to": tg.uid})
 			if "slow" in u.abs:
 				u.bonus = mini(u.bonus + 1, 5)
 			if "poison" in u.abs and tg.hp > 0:
@@ -2506,8 +2845,27 @@ func _settle(us: Array, ticks: int) -> void:
 				c.god_fights = int(c.god_fights) + 1
 				gods[u.side] = maxi(gods[u.side], c.god_fights)
 			continue
+		if STICKY and not is_flower(c.sp):
+			# knocked out: it stays, hurt pride and all, and doesn't grow this round
+			if u.hp > 0 and u.side == w and patch_at(u.side, u.pos) == "pt_root_bed" and not c.get("hl", false):
+				_cs = u.side
+				_climb(c, true)
+			if u.hp > 0 and u.side == w:
+				var cap2 := 1 if c.get("hl", false) else 2
+				if c.stage < cap2:
+					c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap2)
+					grew.append(c.uid)
+			if c.stage == 5 and tile(u.pos) == "altar" and u.hp > 0:
+				c.god_fights = int(c.god_fights) + 1
+				gods[u.side] = maxi(gods[u.side], c.god_fights)
+			continue
+		if u.hp <= 0 and patch_at(u.side, u.pos) == "pt_deep_roots" and not is_flower(c.sp):
+			c.stage = 0
+			c.pts = 0
+			c.god_fights = 0
+			continue
 		if u.hp <= 0:
-			if c.stage >= 1 and arch_of(u.side) == "doom" and not is_flower(c.sp):
+			if c.stage >= 1 and trait_on(u.side, "doom") and not is_flower(c.sp):
 				c.stage = 0
 				c.pts = 0
 				c.god_fights = 0
@@ -2519,6 +2877,10 @@ func _settle(us: Array, ticks: int) -> void:
 		if c.stage < cap:
 			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap)
 			grew.append(c.uid)
+		if patch_at(u.side, u.pos) == "pt_root_bed" and u.side == w and not c.get("hl", false):
+			_cs = u.side
+			if _climb(c, true) != "":
+				grew.append(c.uid)
 		# Nero 15:25 "flowers can Overgod easy": flowers never die, so only a fighting God counts
 		# balance thread 16:44: a fight only counts if the God ends it at 75% health or more
 		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp) and u.hp * 4 >= u.max_hp * 3:
@@ -2526,6 +2888,8 @@ func _settle(us: Array, ticks: int) -> void:
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
 		score[w] += 1
+		if STICKY:
+			side[w]["gcred"] = int(side[w].get("gcred", 0)) + 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
 	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate(), "gone": gone.duplicate(true)}
 	var dead := [0, 0]

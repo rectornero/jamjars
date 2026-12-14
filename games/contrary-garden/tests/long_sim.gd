@@ -8,6 +8,9 @@ func _init() -> void:
 	B.WAR = OS.get_environment("WAR_OFF") == ""
 	B.LEADERS_ON = OS.get_environment("LEADERS_OFF") == ""
 	B.DUEL20 = OS.get_environment("DUEL_OFF") == ""
+	B.STICKY = OS.get_environment("STICKY") != ""
+	B.KEEP_DRAW = OS.get_environment("DRAW2") != ""
+	B.PATCHES = OS.get_environment("PATCHES") != ""
 	if OS.get_environment("SKULL") != "":
 		B.SKULL_HP = int(OS.get_environment("SKULL"))
 	if OS.get_environment("NOCLIMB") != "":

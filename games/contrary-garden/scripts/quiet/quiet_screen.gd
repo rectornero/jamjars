@@ -581,7 +581,7 @@ func _plot_area() -> Rect2:
 
 static var BACKDROP := true
 ## The painted soil of plot_backdrop_landscape.png, as fractions of the picture (art desk 3, 19:39).
-const WIDE_SOIL := Rect2(0.40, 0.247, 0.565, 0.62)
+const WIDE_SOIL := Rect2(0.4375, 0.137, 0.456, 0.651)
 ## PC wide layout (Nero 14 Dec 19:36): the art desk's wide night garden, when it lands.
 func _bd_wide() -> Texture2D:
 	return _qtex("ui/plot_backdrop_landscape.png") if not PT and BACKDROP else null
@@ -1074,6 +1074,18 @@ func _act(a: String, arg) -> void:
 		"long_game_dev":
 			m.save["long_game_dev"] = str(arg)
 			m._write_save()
+		"dev_mode":
+			# Settings "Dev modes" row: lane_clash_dev / long_game_dev flip between "off" and "on"
+			m.save[str(arg)] = "off" if str(m.save.get(str(arg), "off")) == "on" else "on"
+			m._write_save()
+		"sw_toggle":
+			# Nero 19:26 "make switches for everything": try each Card Run idea on its own
+			var on := not bool(m.save.get(str(arg), false))
+			m.save[str(arg)] = on
+			m._write_save()
+			_toast({"sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
+				"sw_draw2": "Keep and draw 2: you keep your hand and draw 2 each round (Choir draws 3).",
+				"sw_patches": "Patches: band traits are off; place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -2427,7 +2439,7 @@ func _draw_panel() -> void:
 	if panel == "tree":
 		pr = Rect2(10, 108, 700, 1160) if PT else Rect2(60, 20, 1160, 680)
 	elif panel == "settings":
-		pr = Rect2(14, 96, 692, 1120) if PT else Rect2(90, 20, 1100, 680)
+		pr = Rect2(14, 96, 692, 1120) if PT else Rect2(90, 10, 1100, 700)
 	_iron_panel(pr)
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
@@ -4107,13 +4119,13 @@ func _set_row(x: float, y: float, w: float, label: String, opts: Array, cur, act
 	var lw := 150.0 if PT else 170.0
 	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
 	for i in opts.size():
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0 if PT else 54.0), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
 
 func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
 	var lw := 150.0 if PT else 170.0
 	var v: int = m.vol(bus)
-	var bh := 50.0 if PT else 54.0
+	var bh := 50.0
 	_button(Rect2(x + lw, y, 54, bh), "-", "vol", [bus, v - 1], false, v > 0, 24)
 	_button(Rect2(x + w - 54, y, 54, bh), "+", "vol", [bus, v + 1], false, v < 10, 24)
 	var bx := x + lw + 64
@@ -4127,6 +4139,9 @@ func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	_t(Vector2(bx + bwid / 2.0, y + 35), "OFF" if v == 0 else "%d" % (v * 10) + "%", m.rocker, 16, BONE, true)
 
 func _draw_settings(pr: Rect2) -> void:
+	# 14 Dec 19:55 (Nero "Settings is broken: the interface cuts it"): rows ran under the bottom bar.
+	# PC: two columns (sound, text, motion | tips, Card Run, logs) on a taller panel; phone: one column,
+	# the dropped Ten-packs row hidden and the dev modes share one row, so all rows clear the bar.
 	var x := pr.position.x + 24
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
@@ -4134,7 +4149,8 @@ func _draw_settings(pr: Rect2) -> void:
 	btns.append([Rect2(x, y - 34, 220, 44), "dev_tap", null])
 	if not PT:
 		w = (pr.size.x - 72) / 2.0
-	var rs := 54.0 if PT else 62.0   # row step (portrait is tighter so the log and Match rows fit)
+	var rs := 54.0
+	var bh := 50.0
 	var yy := y + 26
 	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
 	yy += 28
@@ -4147,10 +4163,7 @@ func _draw_settings(pr: Rect2) -> void:
 	_set_row(x, yy, w, "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
 	yy += rs
 	_set_row(x, yy, w, "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
-	yy += 62 if PT else 70
-	if not PT:
-		x += w + 24
-		yy = y + 26
+	yy += rs + 6
 	_t(Vector2(x, yy + 18), "MOTION", m.rocker, 18, EMBER)
 	yy += 28
 	var rm: bool = m.reduce_motion
@@ -4161,32 +4174,34 @@ func _draw_settings(pr: Rect2) -> void:
 	var mode: String = m.save.get("evo_anim", "first")
 	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
 	yy += rs
-	# portrait: the Reveals note gives its room to the Rival row (Nero 14:59)
 	if not PT:
-		_wrap(Vector2(x, yy + 14), "Reveals: the full-screen art when a plant evolves, merges or fuses. Plants still shout every time.", 14, Color(BONE, 0.75), w, 2)
-		yy += 58
+		x += w + 24
+		yy = y + 26
 	_t(Vector2(x, yy + 18), "BANNERS AND TIPS", m.rocker, 18, EMBER)
 	yy += 28
 	var un: bool = m.save.get("unchain_time", false)
-	_button(Rect2(x, yy, w, 56), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
-	yy += 60 if PT else 64
+	_button(Rect2(x, yy, w, bh), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
+	yy += rs
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
 	yy += rs
-	_set_row(x, yy, w, "Ten-packs", [["stack", "Stack"], ["fan", "Fan"], ["setlist", "Setlist"]], str(m.save.get("pack_mode", "stack")), "pack_mode")
-	yy += rs
+	# Ten-packs row hidden: packs are dropped (Nero 15:52 "don't use packs!"); pack_mode code kept
+	if not PT:
+		yy += 6
+		_t(Vector2(x, yy + 18), "CARD RUN", m.rocker, 18, EMBER)
+		yy += 28
 	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
 	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
-	# Nero 18:09 14 Dec: the lane clash is off; the row only shows with Dev tools on
+	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
+	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_sticky", "Sticky plants"], ["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
+	yy += rs
+	# Nero 18:09 / 19:09 14 Dec: lane clash and the 0.18.5 long game are dev only, on one row
 	if dev_shown():
-		_set_row(x, yy, w, "Lane clash", [["off", "Off (Card Run)"], ["on", "On (dev)"]], str(m.save.get("lane_clash_dev", "off")), "lane_clash_dev")
-		yy += rs
-		# Nero 19:09 14 Dec ("much worse... added steps for no benefit"): the 0.18.5 long game is dev only
-		_set_row(x, yy, w, "Long game", [["off", "Off (0.18.3)"], ["on", "On (dev)"]], str(m.save.get("long_game_dev", "off")), "long_game_dev")
+		_toggle_row(x, yy, w, "Dev modes", [["dev_mode", "lane_clash_dev", "Lane clash"], ["dev_mode", "long_game_dev", "Long game"]])
 		yy += rs
 	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs
@@ -4199,6 +4214,17 @@ func _draw_settings(pr: Rect2) -> void:
 	for i in ex.size():
 		_button(Rect2(pr.position.x + 24 + i * (bw + 8), pr.end.y - 76, bw, 56), ex[i][0], ex[i][1], ex[i][2], false, true, 16)
 	_button(Rect2(pr.position.x + 24 + ex.size() * (bw + 8), pr.end.y - 76, bw, 56), "Close", "close_panel", null, false, true, 18)
+
+## A row of on/off toggles that each flip their own save key: [action, key, label]. "dev_mode" keys
+## hold "on"/"off", the rest bools.
+func _toggle_row(x: float, y: float, w: float, label: String, opts: Array) -> void:
+	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
+	var lw := 150.0 if PT else 170.0
+	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
+	for i in opts.size():
+		var o: Array = opts[i]
+		var on: bool = str(m.save.get(o[1], "off")) == "on" if o[0] == "dev_mode" else bool(m.save.get(o[1], false))
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0), o[2], o[0], o[1], on, true, 17)
 
 func _draw_shouts() -> void:
 	for sh in shouts:
