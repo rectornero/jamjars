@@ -67,6 +67,9 @@ var floaters: Array = []
 ## Water vial (Nero 10:45-10:46: water is core, wobbling liquid in a container, vertical on the right).
 var water_shown := -1.0          # eased level the vial shows
 var slosh := 0.0                 # wobble energy: kicks on every change
+var water_shown_r := -1.0        # the rival's vial (mirrored on the left)
+var slosh_r := 0.0
+var rain_fill := 0.0             # >0 while the round's refill rains into the vials
 var vial_shake := 0.0            # dry rattle when a card costs more than you have
 var drips: Array = []            # drops flying from the vial to a played card's square
 ## Card activations (Nero 10:45 "various card activation effects"): the card flies to its square,
@@ -323,7 +326,7 @@ func _sap(sp: String) -> Array:
 
 ## Field look (Nero 10:44 "why aren't we using 2.5D and some solids?"): FIELD_25D draws each grid as
 ## raised soil beds in gentle perspective (far rows smaller and flatter), with visible front faces.
-static var FIELD_25D := false
+static var FIELD_25D := true
 const ROW_K := [0.86, 0.93, 1.0]      # screen row 0 (far) .. 2 (near) of each grid
 const FLAT := 0.80                    # foreshortening of a bed's top face
 const LIP := 16.0                     # the bed's visible front face at full scale
@@ -1565,6 +1568,7 @@ func _draw_focus() -> void:
 	var gc: Vector2 = cr.position + Vector2(84 * cr.size.x / 512.0, 82 * cr.size.y / 768.0)
 	draw_circle(gc, 34, Color("#1d4f8f") if ok else Color(0.25, 0.25, 0.3))
 	draw_arc(gc, 34, 0, TAU, 28, Color("#bfe3ff"), 4.0)
+	_cost_gem_state(gc, 34, ok)
 	_t(gc + Vector2(0, 17), str(B.cost(id)), m.metal, 46, BONE, true)
 	# type crest top-right for plants, effect icon for spells
 	var crest: Texture2D = null
@@ -2351,6 +2355,7 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	var gc: Vector2 = fr.position + Vector2(84 * sx, 82 * sy)
 	if frame == null:
 		draw_circle(gc, 30 * sx, Color("#2a5a9a"))
+	_cost_gem_state(gc, 30 * sx, ok)
 	_t(gc + Vector2(0, 30 * sx * 0.45), str(cd.cost), m.metal, int(maxf(16, 46 * sx)), BONE if ok else Color(BONE, 0.5), true)
 
 func _draw_fx() -> void:
@@ -2490,6 +2495,18 @@ func _tick_water(dt: float) -> void:
 	var w := float(R.side[0].water)
 	if water_shown < 0.0:
 		water_shown = w
+	if w > water_shown + 0.5:
+		rain_fill = 1.0
+		_sfx("q_water", 0.2)
+	rain_fill = maxf(0.0, rain_fill - dt * 0.9)
+	if R.side.size() > 1:
+		var wr := float(R.side[1].water)
+		if water_shown_r < 0.0:
+			water_shown_r = wr
+		if absf(water_shown_r - wr) > 0.01:
+			slosh_r = minf(1.0, slosh_r + dt * 3.0)
+		water_shown_r = move_toward(water_shown_r, wr, dt * 6.0)
+		slosh_r = maxf(0.0, slosh_r - dt * 0.7)
 	if absf(water_shown - w) > 0.01:
 		slosh = minf(1.0, slosh + dt * 3.0)
 	water_shown = move_toward(water_shown, w, dt * 6.0)
@@ -2504,10 +2521,20 @@ func _tick_water(dt: float) -> void:
 func _draw_vial() -> void:
 	if R == null or phase not in ["plant", "rival"]:
 		return
+	if R.side.size() > 1:
+		_draw_one_vial(1)
+	_draw_one_vial(0)
+
+func _draw_one_vial(who: int) -> void:
 	var mx := float(R.water_for(R.round_i))
 	var full := maxf(mx, 1.0)
 	var vr := VIAL
-	vr.position.x += sin(t_phase * 60.0) * 4.0 * vial_shake
+	var water_shown: float = self.water_shown if who == 0 else water_shown_r
+	var slosh: float = self.slosh if who == 0 else slosh_r
+	if who == 1:
+		vr = Rect2(VW - VIAL.end.x, VIAL.position.y - 520, VIAL.size.x, VIAL.size.y * 0.7)
+	else:
+		vr.position.x += sin(t_phase * 60.0) * 4.0 * vial_shake
 	var inner := vr.grow(-5)
 	# glass back and rim
 	var sb := StyleBoxFlat.new()
@@ -2537,7 +2564,7 @@ func _draw_vial() -> void:
 			draw_circle(Vector2(inner.position.x + 6 + i * 8, by), 2.5, Color(1, 1, 1, 0.35))
 	# what the chosen card would spend: that band glows and blinks
 	var hand: Array = R.side[0].hand
-	if phase == "plant" and sel >= 0 and sel < hand.size():
+	if who == 0 and phase == "plant" and sel >= 0 and sel < hand.size():
 		var cst := float(B.cost(hand[sel]))
 		var after := maxf(0.0, water_shown - cst)
 		var ay := inner.end.y - inner.size.y * clampf(after / full, 0.0, 1.0)
@@ -2556,7 +2583,16 @@ func _draw_vial() -> void:
 	# the count on a little cap
 	var cap := Rect2(vr.position.x - 8, vr.position.y - 40, vr.size.x + 16, 36)
 	_panel(cap, WATER, 0.95, 12)
-	_t(cap.get_center() + Vector2(0, 11), "%d" % R.side[0].water, m.metal, 30, WATER, true)
+	_t(cap.get_center() + Vector2(0, 11), "%d" % R.side[who].water, m.metal, 30, WATER, true)
+	# the round's refill: rain falls into the open top
+	if rain_fill > 0.0:
+		for i in 7:
+			var x := inner.position.x + 3 + fmod(i * 9.0, inner.size.x - 6)
+			var yy := vr.position.y - 120 + fmod((1.0 - rain_fill) * 600.0 + i * 37.0, 150.0)
+			if yy < sy:
+				draw_line(Vector2(x, yy), Vector2(x, yy + 14), Color(WATER.lightened(0.3), rain_fill), 3.0)
+	if who == 1:
+		return
 	# drops in flight to the square that spent them
 	for d in drips:
 		if d.t < 0.0:
@@ -2564,6 +2600,20 @@ func _draw_vial() -> void:
 		var u := clampf(d.t / 0.45, 0.0, 1.0)
 		var pos: Vector2 = d.a.lerp(d.b, u) + Vector2(0, -120.0 * sin(PI * u))
 		draw_colored_polygon(PackedVector2Array([pos + Vector2(0, -10), pos + Vector2(7, 2), pos + Vector2(0, 8), pos + Vector2(-7, 2)]), Color(WATER, 1.0 - u * 0.5))
+
+## Lit gem = you can pay: a soft breathing halo. Dry gem = you can't: dulled, with a crack.
+func _cost_gem_state(gc: Vector2, rr: float, ok: bool) -> void:
+	if ok:
+		var br := 0.5 + 0.5 * sin(t_phase * 3.0 + gc.x * 0.05)
+		draw_arc(gc, rr * 1.12, 0, TAU, 28, Color("#9fdcff", 0.35 + 0.35 * br), maxf(2.0, rr * 0.16))
+		draw_circle(gc + Vector2(-rr * 0.35, -rr * 0.4), rr * 0.18, Color(1, 1, 1, 0.55))
+	else:
+		draw_circle(gc, rr * 0.95, Color(0.12, 0.1, 0.12, 0.62))
+		var w := maxf(1.5, rr * 0.08)
+		var c := Color(0.85, 0.78, 0.7, 0.75)
+		var pts := PackedVector2Array([gc + Vector2(-rr * 0.2, -rr * 0.85), gc + Vector2(rr * 0.05, -rr * 0.3), gc + Vector2(-rr * 0.12, rr * 0.05), gc + Vector2(rr * 0.25, rr * 0.6)])
+		draw_polyline(pts, c, w)
+		draw_line(pts[1], pts[1] + Vector2(rr * 0.4, -rr * 0.1), c, w * 0.7)
 
 ## Ultimate cutscene: the plant's painted art full screen, its ultimate's name, the line it belts out.
 func _draw_cut() -> void:
