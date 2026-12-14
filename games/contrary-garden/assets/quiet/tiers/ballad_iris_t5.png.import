@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/ballad_iris_t5.png-d08a3b1be8fe19eaa2d8d8b72e
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.75
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

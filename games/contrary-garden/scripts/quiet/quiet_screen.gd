@@ -3497,6 +3497,53 @@ func _draw_critters() -> void:
 
 # ------------------------------------------------------------------ the full-art reveal (Nero 17:16)
 
+const REVEAL_MAX_UP := 1.7
+var _opaque_cache := {}
+
+## A painting too small to cover the screen sharply: shown whole, at most REVEAL_MAX_UP real
+## pixels per painted pixel, over a dark stage lit in the plant's colour.
+func _reveal_framed(art: Texture2D, t: float, a: float, tint: Color, scr: float, name_y: float) -> void:
+	var W := size.x
+	var Hh := size.y
+	var ts := art.get_size()
+	draw_rect(Rect2(0, 0, W, Hh), Color(0.03, 0.01, 0.05, a))
+	var top := 96.0
+	var bot := name_y - 40.0
+	var kf := minf(minf((W - 40.0) / ts.x, (bot - top) / ts.y), REVEAL_MAX_UP / scr)
+	var zoom := 1.0 + (0.0 if m.reduce_motion else 0.05 * exp(-t * 0.8) + 0.01 * sin(t * 0.7))
+	var sz := ts * kf * zoom
+	var cen := Vector2(W * 0.5, (top + bot) * 0.5)
+	# the stage light: soft rings of the plant's colour behind the painting
+	for i in 10:
+		var rr := maxf(sz.x, sz.y) * (0.95 - i * 0.07)
+		draw_circle(cen, rr, Color(tint.darkened(0.2), 0.035 * a))
+	# rays from above
+	if not m.reduce_motion:
+		for i in 5:
+			var rx := W * (0.18 + i * 0.16) + sin(t * 0.5 + i) * 18.0
+			draw_colored_polygon(PackedVector2Array([Vector2(rx - 10, 0), Vector2(rx + 10, 0), Vector2(rx + 90, Hh * 0.8), Vector2(rx - 90, Hh * 0.8)]), Color(tint.lightened(0.4), 0.025 * a))
+	var al := clampf((t - 0.05) / 0.35, 0.0, 1.0) * a
+	var breathe := 0.0 if m.reduce_motion else sin(t * 1.6) * 0.006
+	var piv := Vector2(cen.x, cen.y + sz.y * 0.5)
+	draw_set_transform_matrix(Transform2D(Vector2(1.0 - breathe * 0.5, 0), Vector2(0, 1.0 + breathe), piv) * Transform2D(0.0, -piv))
+	var r := Rect2(cen - sz * 0.5, sz)
+	if not _opaque_cache.has(art.resource_path):
+		var im := art.get_image()
+		_opaque_cache[art.resource_path] = im == null or im.detect_alpha() == Image.ALPHA_NONE
+	var opaque: bool = _opaque_cache[art.resource_path]
+	if opaque:
+		# a painted card: shadow, then a thin gilded edge
+		draw_rect(r.grow(10).grow_individual(0, 0, 0, 6), Color(0, 0, 0, 0.45 * al))
+		draw_rect(r.grow(4), Color("#c9a24a", al))
+		draw_rect(r.grow(2), Color("#2a1630", al))
+	else:
+		# a plant cut-out stands on a shadow
+		var fy := r.end.y - sz.y * 0.03
+		for i in 6:
+			draw_circle(Vector2(cen.x, fy), sz.x * (0.36 - i * 0.05), Color(0, 0, 0, 0.08 * al))
+	draw_texture_rect(art, r, false, Color(1, 1, 1, al))
+	draw_set_transform_matrix(Transform2D())
+
 ## A plant's full painting, big: the first time a form or a merge level appears (and any time from
 ## Look). The painting is the per-level art from assets/quiet/tiers/ when the art desk has made it,
 ## else the species' painted sheet; the plant itself stands in front, breathing.
@@ -3547,6 +3594,14 @@ func _draw_reveal() -> void:
 	if art == null:
 		art = m._paint("res://assets/concept/sheet_%s.webp" % sp)
 	draw_rect(Rect2(0, 0, W, Hh), Color(0.03, 0.01, 0.05, a))
+	# Nero 22:59 "blurry are the full arts": a phone draws the 720 canvas at 1.5-2x, so a painting
+	# cropped to cover the screen gets stretched 2-3.5x (512 cards, 448 tier models, landscape God
+	# CGs). When cover would stretch it past REVEAL_MAX_UP real pixels, show it whole and sharp
+	# instead, framed on a dark stage in the plant's colours.
+	var scr := maxf(1.0, float(get_window().size.x) / maxf(1.0, get_viewport_rect().size.x))
+	if art != null and maxf(W / art.get_size().x, Hh / art.get_size().y) * scr > REVEAL_MAX_UP:
+		_reveal_framed(art, t, a, tint, scr, Hh * (0.74 if PT else 0.7))
+		art = null
 	if art != null:
 		var ts := art.get_size()
 		var zoom := 1.0 + (0.0 if m.reduce_motion else 0.08 * exp(-t * 0.6) + 0.015 * sin(t * 0.7))
