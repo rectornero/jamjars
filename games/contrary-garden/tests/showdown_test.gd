@@ -13,7 +13,10 @@ func _init() -> void:
 	var rivals := ["kettlebrand", "grimgor", "vex", "mildew"]
 	var tally := [0, 0, 0]
 	var gods := 0
-	for sd in 20:
+	var god_units := 0
+	var band_w := {}
+	var band_n := {}
+	for sd in 200:
 		var R = B.new()
 		R.player_arch = bands[sd % 4]
 		R.setup(1000 + sd, rivals[(sd + 1) % 4])
@@ -40,10 +43,19 @@ func _init() -> void:
 			ok(R.winner == 0, "seed %d: 3 lanes win" % sd)
 		if R.overgod >= 0:
 			gods += 1
+		for u in R.start_units:
+			if int(u.stage) == 5:
+				god_units += 1
+		for s in 2:
+			var bd: String = R.band_of(s)
+			band_n[bd] = int(band_n.get(bd, 0)) + 1
+			if R.winner == s:
+				band_w[bd] = int(band_w.get(bd, 0)) + 1
 		tally[clampi(R.winner, 0, 2)] += 1
 		var lt: Array = R.lane_totals(0)
 		ok(lt.size() == 5, "seed %d: lane_totals" % sd)
-		print("seed %d %s vs %s (%s): winner %d lanes %s overgod %d log %d" % [sd, R.band_of(0), R.rival, R.band_of(1), R.winner, str(lanes), R.overgod, R.log.size()])
+		if sd < 12:
+			print("seed %d %s vs %s (%s): winner %d lanes %s overgod %d log %d" % [sd, R.band_of(0), R.rival, R.band_of(1), R.winner, str(lanes), R.overgod, R.log.size()])
 	# band merge: a same-band plant merges onto your own plant and keeps the bottom species
 	var M = B.new()
 	M.setup(7, "grimgor")
@@ -59,9 +71,16 @@ func _init() -> void:
 	if not B.sd_table("COMBO").is_empty():
 		ok(B.combo_card("crowning_night") and not B.combo_card("sow_fern"), "combo_card")
 		M.side[0].band = "doom"
-		M.side[0].hand = ["deep_graft", "ripen", "crowning_night"]
+		M.side[0].hand = ["overgrow", "ripen", "crowning_night"]
 		ok(M.combo_ready(0), "combo_ready")
+		B.SHOWDOWN = true
+		ok(M.payoff_locked(0, "crowning_night") and not M.payoff_locked(0, "overgrow"), "payoff locked until pieces played")
+		M.side[0]["played"] = ["overgrow", "ripen"]
+		ok(not M.payoff_locked(0, "crowning_night"), "payoff unlocked")
 		ok(not B.card("rot_bloom").is_empty(), "card() knows the new spells")
+	for bd in band_n:
+		print("band %s: win rate %.0f%% (%d/%d)" % [bd, 100.0 * int(band_w.get(bd, 0)) / int(band_n[bd]), int(band_w.get(bd, 0)), int(band_n[bd])])
+	print("gods at fight start %d" % god_units)
 	print("showdown: wins you %d rival %d draw %d, overgods %d" % [tally[0], tally[1], tally[2], gods])
 	B.SHOWDOWN = false
 	print("showdown_test: %d failures" % fails)

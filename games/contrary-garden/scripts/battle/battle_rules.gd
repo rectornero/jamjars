@@ -143,6 +143,9 @@ const RIVALS := {
 ## Off = classic best of 5, exactly as before.
 static var SHOWDOWN := false
 const SETUP_TURNS := 4
+## SHOWDOWN base stats (grey-box tuning, 14 Dec); applied in stats() only when SHOWDOWN.
+const SHOWDOWN_UNIT := {"thistle": {"atk": 2, "hp": 4}, "dandelion": {"atk": 2, "hp": 2}, "moss": {"atk": 2, "hp": 8},
+	"nightshade": {"atk": 3, "hp": 3}, "snowdrop": {"atk": 1, "hp": 3}, "daisy": {"atk": 1, "hp": 5}}
 const SD_PATH := "res://scripts/battle/showdown_cards.gd"
 ## Targets of the showdown spells, as battle_rules understands them.
 const SD_TARGET := {"crowning_night": "plant", "wall_of_death": "plant", "circle_pit": "none", "grand_chorus": "none",
@@ -467,16 +470,31 @@ func band_of(s: int) -> String:
 	var b := str(side[s].get("band", ""))
 	return b if b != "" else arch_of(s)
 
-## The hand holds both combo pieces and the payoff of its band.
+## The hand holds its band's payoff, and both combo pieces were played this match or are in hand.
 func combo_ready(s: int) -> bool:
 	var e = sd_table("COMBO").get(band_of(s), {})
 	if not (e is Dictionary) or e.is_empty():
 		return false
 	var hand: Array = side[s].hand
+	var done: Array = side[s].get("played", [])
 	for id in e.get("pieces", []):
-		if not (id in hand):
+		if not (id in hand) and not (id in done):
 			return false
 	return str(e.get("payoff", "")) in hand
+
+## SHOWDOWN: a payoff stays locked until side s has played both of its pieces this match.
+func payoff_locked(s: int, id: String) -> bool:
+	if not SHOWDOWN:
+		return false
+	var cm := sd_table("COMBO")
+	for b in cm:
+		var e = cm[b]
+		if e is Dictionary and str(e.get("payoff", "")) == id:
+			var done: Array = side[s].get("played", [])
+			for pc in e.get("pieces", []):
+				if not (pc in done):
+					return true
+	return false
 
 ## Per lane (column), the summed attack and health of side s's fighters.
 func lane_totals(s: int) -> Array:
@@ -539,6 +557,9 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var u: Dictionary = UNIT[c.sp]
 	var hp := float(u.hp)
 	var atk := float(u.atk)
+	if SHOWDOWN and SHOWDOWN_UNIT.has(c.sp):
+		hp = float(SHOWDOWN_UNIT[c.sp].hp)
+		atk = float(SHOWDOWN_UNIT[c.sp].atk)
 	var spd: int = u.spd
 	var abs_: Array = [u.ab]
 	if c.sp == "cactus":
@@ -603,6 +624,11 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		h -= 2
 	h += int(c.boost_hp)
 	a += int(c.get("boost_atk", 0))
+	# SHOWDOWN Rose: +1 attack per other plant of yours in its lane (flowers included)
+	if SHOWDOWN and c.sp == "rose":
+		for y in ROWS:
+			if y != p.y and not at(s, Vector2i(p.x, y)).is_empty():
+				a += 1
 	# every-tick plants (dandelion) keep at most +3 flat attack on top of their base (balance thread, 14 Dec)
 	if spd <= 1:
 		var base_a := int(round(atk * m))
@@ -651,6 +677,8 @@ func can_play(s: int, id: String, p: Vector2i) -> bool:
 	var cd := card(id)
 	if cd.is_empty() or cost(id) > int(side[s].water):
 		return false
+	if SHOWDOWN and payoff_locked(s, id):
+		return false
 	if direct(s, id, p):
 		return true
 	if has_target(s, id):
@@ -683,11 +711,13 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	if tg.begins_with("foe"):
 		var f: Dictionary = at(1 - s, p)
 		if tg == "foe_soil":
+			if SHOWDOWN and tile(p) == "altar":
+				return false
 			return f.is_empty() and not side[1 - s].weeds.has(p) and plantable(1 - s, p)
 		if tg == "foe_flower":
 			return not f.is_empty() and is_flower(f.sp)
 		if id == "uproot":
-			return not f.is_empty() and not is_flower(f.sp) and f.stage <= 1
+			return not f.is_empty() and not is_flower(f.sp) and f.stage <= (2 if SHOWDOWN else 1)
 		return not f.is_empty() and not is_flower(f.sp)
 	var c: Dictionary = at(s, p)
 	if id.begins_with("hl_"):
@@ -695,22 +725,24 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			return not side[s].weeds.has(p) and plantable(s, p)
-		if SHOWDOWN and not is_flower(c.sp) and not is_flower(str(cd.species)) and c.stage < 5 and not c.get("hl", false) \
+		if SHOWDOWN and not is_flower(c.sp) and not is_flower(str(cd.species)) and c.stage < 4 and not c.get("hl", false) \
 				and type_of(c) == str(D.SPECIES[cd.species].type):
 			return true
-		return c.sp == cd.species and c.sp2 == "" and c.stage < 5 and not c.get("hl", false)
+		return c.sp == cd.species and c.sp2 == "" and c.stage < (4 if SHOWDOWN else 5) and not c.get("hl", false)
 	if c.is_empty():
 		return false
 	if c.get("hl", false) and id in ["overgrow", "ripen", "fuse"]:
 		return false
 	match id:
 		"overgrow":
-			return c.stage < 5
+			return c.stage < (4 if SHOWDOWN else 5)
 		"ripen":
-			return c.stage >= 2 and c.stage < 5
+			return c.stage >= 2 and c.stage < (4 if SHOWDOWN else 5)
 		"fuse":
 			return _fuse_partner(s, p).x >= 0 or _fuse_pull(s, p) != ""
-		"deep_graft", "crowning_night":
+		"deep_graft":
+			return not is_flower(c.sp) and c.stage < 4
+		"crowning_night":
 			return not is_flower(c.sp) and c.stage < 5
 		"wall_of_death":
 			return not is_flower(c.sp)
@@ -828,6 +860,10 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 	sd.water -= cost(id)
 	sd.hand.remove_at(i)
 	sd.discard.append(id)
+	if SHOWDOWN:
+		if not sd.has("played"):
+			sd["played"] = []
+		sd.played.append(id)
 	var c: Dictionary = at(s, p)
 	var what := ""
 	if not direct(s, id, p):
@@ -858,6 +894,11 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				np.stage = maxi(int(np.stage), 1)
 			put(s, p, np)
 			what = "sow"
+			if SHOWDOWN and np.sp == "nightshade":
+				for y in ROWS:
+					var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+					if not f.is_empty() and not is_flower(f.sp):
+						f["spore"] = int(f.get("spore", 0)) + 3
 		else:
 			what = _climb(c)
 	else:
@@ -951,7 +992,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = "circle"
 			"harmony", "grand_chorus":
 				var mine: Array = plants(s)
-				var k := 1 if id == "harmony" else mine.size()
+				var k := 1 if id == "harmony" else mine.size() / 2
 				for q in mine:
 					var o: Dictionary = at(s, q)
 					if is_flower(o.sp):
@@ -975,7 +1016,7 @@ func _climb(c: Dictionary, spell := false) -> String:
 	if c.stage < 2:
 		c.stage += 1
 		return "grow" if spell else "merge"
-	if c.stage >= 5:
+	if c.stage >= 5 or (SHOWDOWN and c.stage >= 4):
 		return ""
 	c.pts = int(c.pts) + 1
 	if c.pts >= giant_need(c):
@@ -1473,7 +1514,9 @@ func _fight_lanes() -> void:
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			var st := stats(s, p)
-			var twice: bool = bool(side[s].get("circle", false)) and int(c.scars) > 0
+			var twice := false
+			if bool(side[s].get("circle", false)) and not is_flower(c.sp):
+				st.atk = int(st.atk) * 2 if int(c.scars) > 0 else int(st.atk) + 1
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
 				"atk": st.atk, "spd": st.spd, "cd": st.spd + int(c.get("frost", 0)), "venom": st.venom + (1 if arch_of(s) == "grim" else 0),
 				"abs": st.abs, "charge": int(c.charge0), "charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0,
@@ -1492,11 +1535,16 @@ func _fight_lanes() -> void:
 			log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": fz})
 	# Rot Bloom: poisoned rival plants lose half their health as the fight starts
 	for u in us:
-		if bool(side[1 - u.side].get("rot", false)) and int(u.poison) > 0 and not is_flower(u.sp):
+		if not bool(side[1 - u.side].get("rot", false)) or is_flower(u.sp):
+			continue
+		if int(u.poison) > 0:
 			var cut: int = int(u.hp) / 2
+			u.atk = int(u.atk) - int(u.atk) / 2
 			if cut > 0:
 				u.hp -= cut
 				log.append({"t": 0, "kind": "poisoned", "to": u.uid, "amt": cut, "hp": u.hp})
+		else:
+			u.atk = maxi(int(u.atk) - 1, 0)
 	var t := 0
 	while t < MAX_TICKS:
 		t += 1

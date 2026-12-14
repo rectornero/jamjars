@@ -12,15 +12,15 @@ const NEW_SPELLS := {
 	"wall_of_death": {"name": "Wall of Death", "cost": 2, "target": "plant", "combo": "pit",
 		"text": "The crowd splits and slams together: swap two of your lanes, plants and all."},
 	"circle_pit": {"name": "Circle Pit", "cost": 3, "target": "none", "combo": "pit",
-		"text": "Every scarred plant of yours attacks twice in the showdown."},
+		"text": "Your scarred plants hit twice as hard in the showdown; your other plants get +1 attack."},
 	"harmony": {"name": "Harmony", "cost": 2, "target": "none", "combo": "epic",
 		"text": "Your garden sings in tune: every plant of yours gets +1 attack and +1 health."},
 	"grand_chorus": {"name": "Grand Chorus", "cost": 3, "target": "none", "combo": "epic",
-		"text": "Every plant of yours gets +1 attack and +1 health for each plant you own."},
-	"spore_cloud": {"name": "Spore Cloud", "cost": 2, "target": "foe_plant", "combo": "grim",
+		"text": "Every plant of yours gets +1 attack and +1 health for every two plants you own."},
+	"spore_cloud": {"name": "Spore Cloud", "cost": 1, "target": "foe_plant", "combo": "grim",
 		"text": "A choking cloud of spores poisons every rival plant in that lane."},
 	"rot_bloom": {"name": "Rot Bloom", "cost": 3, "target": "none", "combo": "grim",
-		"text": "Poisoned rival plants lose half their health as the showdown starts."},
+		"text": "Poisoned rival plants lose half their health and attack; the other rival plants lose 1 attack."},
 }
 
 ## 24 cards each, from the plan's draft lists.
@@ -28,7 +28,7 @@ const DECKS := {
 	"doom": ["sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_sunflower", "sow_sunflower",
 		"sow_amp_lily", "sow_requiem_orchid", "sow_moss", "sow_cactus", "sow_hush_tulip",
 		"overgrow", "overgrow", "ripen", "ripen", "baptise", "baptise", "anthem", "uproot", "frost",
-		"deep_graft", "deep_graft", "crowning_night", "crowning_night"],
+		"deep_graft", "deep_graft", "deep_graft", "crowning_night"],
 	"pit": ["sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_cactus", "sow_cactus",
 		"sow_riot_poppy", "sow_riot_poppy", "sow_rose", "sow_flytrap", "sow_nightshade",
 		"fuse", "fuse", "mosh", "mosh", "overgrow", "baptise", "anthem", "weeds", "frost",
@@ -43,13 +43,14 @@ const DECKS := {
 		"spore_cloud", "spore_cloud", "rot_bloom", "rot_bloom"],
 }
 
-## Two pieces and a payoff per band, all in that band's deck. With 11 draws from 24 the full set
+## Two pieces and a payoff per band; a payoff is playable only once both pieces were played this
+## match by that side (grey-box tuning)., all in that band's deck. With 11 draws from 24 the full set
 ## shows up in roughly a third of matches: reachable, never guaranteed.
 const COMBO := {
-	"doom": {"pieces": ["deep_graft", "ripen"], "payoff": "crowning_night"},
-	"pit": {"pieces": ["wall_of_death", "mosh"], "payoff": "circle_pit"},
-	"epic": {"pieces": ["harmony", "sow_ballad_iris"], "payoff": "grand_chorus"},
-	"grim": {"pieces": ["spore_cloud", "weeds"], "payoff": "rot_bloom"},
+	"doom": {"pieces": ["overgrow", "ripen"], "payoff": "crowning_night"},
+	"pit": {"pieces": ["mosh", "fuse"], "payoff": "circle_pit"},
+	"epic": {"pieces": ["seed_burst", "sow_ballad_iris"], "payoff": "grand_chorus"},
+	"grim": {"pieces": ["sow_nightshade", "spore_cloud"], "payoff": "rot_bloom"},
 }
 
 ## The mark the screen draws on a band's combo pieces and payoff.
