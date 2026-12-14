@@ -3510,7 +3510,7 @@ func _draw_board() -> void:
 					for i in 3:
 						draw_arc(ctr, r.size.x * (0.36 + i * 0.07), PI * 0.05, PI * 0.95, 20, Color(Color("#9be36a"), gl * (0.7 - i * 0.2)), 3.0 - i)
 					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % (10 * int(c.stage)), m.rocker, 12, Color("#c8f59a"), true)
-				_draw_merge_pips(r, c, p)
+				_draw_merge_pips(r, c, p, s)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
 					var star := _tex("battle/cards_ui/headliner_star.png")
@@ -3590,7 +3590,7 @@ func _draw_board() -> void:
 			_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
 		var on := phase == "plant"
 		var fi := _tex("battle/ui/fight_idle.png")
-		if fi != null and not _sd():
+		if fi != null and not _sd() and R.phase != "patches":
 			# painted button; its glow breathes while you can press it, and it sinks while pressed
 			var held: bool = on and not press.is_empty() and FIGHT_R.has_point(press.v)
 			var fr := FIGHT_R.grow(6)
@@ -4120,11 +4120,11 @@ func _draw_spot_beams() -> void:
 					draw_circle(dp, 1.6, Color(1, 1, 0.9, 0.55 * sin(u * PI)))
 
 ## Merge points toward the next giant stage, as pips at the top of the square (Final, Titan, Colossus).
-func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
+func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -> void:
 	var st := int(c.get("stage", 0))
 	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
 	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
-		if R.tile(p) == "altar":
+		if R.on_altar(sd, p):
 			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), B.GOD_HOLD], m.rocker, 13, GOLD, true)
 		else:
 			_t(Vector2(r.get_center().x, r.position.y + 14), "NO ALTAR", m.rocker, 12, Color(BONE, 0.8), true)

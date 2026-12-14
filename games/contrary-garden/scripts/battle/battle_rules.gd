@@ -660,6 +660,8 @@ static func _deck_band(dk: Array) -> String:
 			best = str(k)
 	return best
 
+static var TILE_MODE := "altar"
+
 func _roll_tiles() -> void:
 	tiles.clear()
 	var free: Array = []
@@ -676,6 +678,13 @@ func _roll_tiles() -> void:
 			if free[i].y == ROWS - 1:
 				tiles[free[i]] = "altar"
 				break
+		return
+	# Nero 22:52 "not sure i like random altar, spotlight and roots" (card A recommended, built while he picks):
+	# "altar" = one Altar on the back-middle square, nothing random; "none" = no tiles; "random" = as before.
+	if TILE_MODE == "none":
+		return
+	if TILE_MODE == "altar":
+		tiles[Vector2i(COLS / 2, ROWS - 1)] = "altar"
 		return
 	# the altar sits in the back two rows; two other tiles anywhere
 	for i in free.size():
@@ -717,6 +726,13 @@ func cover_of(s: int, q: Vector2i) -> Vector2i:
 				if p + o == q:
 					return p
 	return Vector2i(-1, -1)
+
+## A giant counts as on the Altar when any square it covers is the Altar.
+func on_altar(s: int, p: Vector2i) -> bool:
+	for q in foot(s, p):
+		if tile(q) == "altar":
+			return true
+	return false
 
 ## The square a tap on q means: the giant's own square when q is under a giant.
 func anchor(s: int, q: Vector2i) -> Vector2i:
@@ -1844,7 +1860,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"deep_graft":
 				what = _climb(c, true)
 			"crowning_night":
-				if int(c.stage) >= 4 and tile(p) == "altar":
+				if int(c.stage) >= 4 and on_altar(s, p):
 					c.stage = 5
 					c.pts = 0
 					what = "god"
@@ -3001,7 +3017,7 @@ func _settle(us: Array, ticks: int) -> void:
 				var wc := _climb(c, true)
 				if wc != "":
 					grew.append(c.uid)
-			if c.stage == 5 and tile(u.pos) == "altar" and u.hp * 4 >= u.max_hp * 3:
+			if c.stage == 5 and on_altar(u.side, u.pos) and u.hp * 4 >= u.max_hp * 3:
 				c.god_fights = int(c.god_fights) + 1
 				gods[u.side] = maxi(gods[u.side], c.god_fights)
 			continue
@@ -3015,7 +3031,7 @@ func _settle(us: Array, ticks: int) -> void:
 				if c.stage < cap2:
 					c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap2)
 					grew.append(c.uid)
-			if c.stage == 5 and tile(u.pos) == "altar" and u.hp > 0:
+			if c.stage == 5 and on_altar(u.side, u.pos) and u.hp > 0:
 				c.god_fights = int(c.god_fights) + 1
 				gods[u.side] = maxi(gods[u.side], c.god_fights)
 			continue
@@ -3043,7 +3059,7 @@ func _settle(us: Array, ticks: int) -> void:
 				grew.append(c.uid)
 		# Nero 15:25 "flowers can Overgod easy": flowers never die, so only a fighting God counts
 		# balance thread 16:44: a fight only counts if the God ends it at 75% health or more
-		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp) and u.hp * 4 >= u.max_hp * 3:
+		if c.stage == 5 and on_altar(u.side, u.pos) and not is_flower(c.sp) and u.hp * 4 >= u.max_hp * 3:
 			c.god_fights = int(c.god_fights) + 1
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
@@ -3106,7 +3122,7 @@ func _fight_lanes() -> void:
 				"atk": st.atk, "spd": st.spd, "cd": st.spd, "venom": 0, "abs": st.abs, "charge": 0, "charge_k": 1, "ward": st.ward,
 				"warded": false, "shield": 0, "poison": int(c.get("spore", 0)), "dead": false, "ult": "", "bonus": 0,
 				"twice": str(st.fx) == "twice", "th": int(st.th), "fx": str(st.fx), "scar": int(c.scars) > 0,
-				"god": int(c.stage) == 5 and tile(p) == "altar" and not is_flower(c.sp)})
+				"god": int(c.stage) == 5 and on_altar(s, p) and not is_flower(c.sp)})
 	start_units = us.duplicate(true)
 	for s in 2:
 		var bl: Array = []
