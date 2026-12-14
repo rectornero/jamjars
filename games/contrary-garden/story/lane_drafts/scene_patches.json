@@ -65,6 +65,16 @@
    "file": "altar.txt",
    "old": "Vorga: Four drills. One after another. Grimgor, Vex, Kettlebrand, Mildew. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal.",
    "new": "Vorga: Four drills. One deck for all four. Grimgor, Vex, Kettlebrand, Mildew. Each of them WILL try their combo on you. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal."
+  },
+  {
+   "file": "east.txt",
+   "old": "-- Everyone knows what is under the tarp. Nobody has ever said it out loud.\n",
+   "new": "-- Everyone knows what is under the tarp. Nobody has ever said it out loud.\n-- Gran tells one story every winter, the one about the Bone Altar. She tells it badly on purpose, so nobody tries it.\nGran (dark): Seedling. Grown. Final. Titan. Colossus. God. Six steps, Thirteen. A plant that climbs all six and stands on the Altar through a whole drill...\nGran: ...wakes the thing in the sky that's been waiting for it. The Overgod. Nobody's done it since your grandad. And look what happened to HIM.\nYou: What happened to him?\nGran (smug): He got a NAME. Disgusting. Eat your gravel.\n-- In your boot, the daisy shifts. Two leaves. Step one of six.\n"
+  },
+  {
+   "file": "altar.txt",
+   "old": "-- High above the Bone Altar, the night sky shifts. Something too big to fit in the world settles among the stars to watch your patch. Then another.\n[cg overgods_sky]\n-- The Overgods. The Gods of Destruction were always fans. Now they're YOUR fans.\n",
+   "new": "-- On the Bone Altar, where the boot-daisy first cracked the step, a God stands. Your God. Six steps, every one of them earned in a lane.\n[shake]\n-- High above the Bone Altar, the night sky shifts. Something too big to fit in the world unfolds among the stars: a daisy the size of the moon, with the moon for its middle. It looks down at your patch, and it is very, very pleased.\n[cg overgods_sky]\n[slam OVERGOD]\n-- The Overgods. The Gods of Destruction were always fans. Tonight one of them is YOURS.\nGran (hurt): Your grandad's was a thistle. A comet that never landed. ...Yours is prettier. Don't tell him.\n"
   }
  ],
  "combo_beats": {
