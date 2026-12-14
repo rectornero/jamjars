@@ -328,15 +328,20 @@ func _card_rect(i: int, n: int) -> Rect2:
 	return Rect2(x, HAND_Y - 6 + (-18.0 if i == sel else 0.0), w, 141)
 
 ## The fanned hand: cards overlap a little, tilt out from the centre and the chosen one rises.
-const FAN_W := 116.0
-const FAN_H := 170.0
-const FAN_Y := 1012.0
+static var FAN_W := 116.0
+static var FAN_H := 170.0
+static var FAN_Y := 1012.0
 func _fan_rect(i: int, n: int) -> Rect2:
 	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
 	var c := float(i) - (n - 1) / 2.0
 	var x := (VW - tot) / 2.0 + i * step
-	var y := FAN_Y + c * c * 2.5 - (34.0 if i == sel else 0.0)
+	var y := FAN_Y + c * c * 2.5
+	if i == sel:
+		# the chosen card pops up at 1.5x so its name and numbers read easily (Nero 10:42 "big enough?")
+		var big := Vector2(FAN_W, FAN_H) * 1.25
+		var cx := clampf(x + FAN_W / 2.0, big.x / 2.0 + 8.0, VW - big.x / 2.0 - 8.0)
+		return Rect2(cx - big.x / 2.0, 1198.0 - big.y, big.x, big.y)
 	return Rect2(x, y, FAN_W, FAN_H)
 func _fan_angle(i: int, n: int) -> float:
 	return 0.0 if i == sel else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
@@ -1904,8 +1909,6 @@ func _draw_board() -> void:
 			for i in hand.size():
 				if i != sel and not (not drag.is_empty() and drag.card == i):
 					_draw_fan_card(i, hand)
-			if sel >= 0 and sel < hand.size() and (drag.is_empty() or drag.card != sel):
-				_draw_fan_card(sel, hand)
 		elif phase == "plant" and pmode == "board":
 			_panel(CARDS_R, GOLD, 0.92, 20)
 			_t(CARDS_R.get_center() + Vector2(0, 14), "MY CARDS (%d)" % hand.size(), m.metal, 40, GOLD, true)
@@ -1954,6 +1957,9 @@ func _draw_board() -> void:
 	if crowd != null:
 		var cy := 930.0 - hype * 14.0 * absf(sin(t_phase * 12.0))
 		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
+	# the chosen card sits on top of everything at the bottom (crowd included)
+	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel):
+		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
 	if phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
 		var ir := Rect2(168, 548, VW - 336, 92)

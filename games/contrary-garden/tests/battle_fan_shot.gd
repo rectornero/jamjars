@@ -6,11 +6,15 @@ var f := 0
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+var big := "--big" in OS.get_cmdline_user_args()
 func _shot(n: String) -> void:
-	root.get_viewport().get_texture().get_image().save_png("/tmp/fan_%s.png" % n)
+	root.get_viewport().get_texture().get_image().save_png("/tmp/fan%s_%s.png" % ["big" if big else "", n])
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:
+		if big:
+			var BS = load("res://scripts/battle/battle_screen.gd")
+			BS.FAN_W = 150.0; BS.FAN_H = 220.0; BS.FAN_Y = 1000.0
 		main.show_cards()
 		b = main.battle_root
 		b.rival_id = "kettlebrand"
