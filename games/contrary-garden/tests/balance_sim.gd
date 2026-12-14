@@ -23,7 +23,7 @@ func _init() -> void:
 			args[kv[0]] = kv[1]
 	B = _load_rules(args.rules)
 	var n := int(args.n)
-	var owned: Array = ["pitcher", "dandelion"] if args.owned == "1" else []
+	var owned: Array = B.SWAP.keys() if args.owned == "1" else []
 	var archs: Array = B.ARCHETYPES.keys()
 	var win := {}        # "a|b" -> wins of a (a on either seat)
 	var games := {}
