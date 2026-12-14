@@ -47,14 +47,18 @@ func _init() -> void:
 	p.stage = 2
 	g.tiles = {Vector2i(2, 1): "altar"}
 	g.put(0, Vector2i(2, 1), p)
-	for k in 7:
+	for k in 3:
 		g._climb(p, true)
-	ok(p.stage == 5, "seven merges past Final make a God (got %d)" % p.stage)
-	g.side[1].grid[0] = g._new_plant("daisy")
-	g.side[0].hand.clear()
-	g.side[1].hand.clear()
-	g.fight()
-	ok(g.overgod == 0 and g.phase == "over" and g.winner == 0, "a God that survives a fight raises its Overgod")
+	ok(p.stage == 5, "three merges past Final make a God (got %d)" % p.stage)
+	for fi in B.GOD_HOLD:
+		if g.phase == "over":
+			break
+		g.side[1].grid[0] = g._new_plant("daisy")
+		g.side[0].hand.clear()
+		g.side[1].hand.clear()
+		g.phase = "plant"
+		g.fight()
+	ok(g.overgod == 0 and g.phase == "over" and g.winner == 0, "a God that holds the Altar for GOD_HOLD fights raises its Overgod")
 	# archetype swap of banner species
 	var d: Array = B.archetype_deck("doom")
 	ok(not ("sow_pitcher" in d), "pitcher swapped when not owned")

@@ -21,11 +21,11 @@ const HAND_DRAW := 3
 const HAND_MAX := 7
 const MAX_TICKS := 90
 const CHARGE_MAX := 100
-const GOD_HOLD := 1
+const GOD_HOLD := 2
 const STAGES := ["Seedling", "Grown", "Final", "Titan", "Colossus", "God"]
-const MULT := [1.0, 1.6, 2.3, 3.4, 5.0, 8.0]
+const MULT := [1.0, 1.6, 2.3, 3.2, 4.4, 5.2]
 ## Merge points a Final+ plant needs to climb to the next giant tier.
-const GIANT_PTS := [0, 0, 1, 2, 4]
+const GIANT_PTS := [0, 0, 1, 1, 1]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
@@ -720,6 +720,8 @@ func _climb(c: Dictionary, spell := false) -> String:
 	if c.stage < 2:
 		c.stage += 1
 		return "grow" if spell else "merge"
+	if c.stage >= 5:
+		return ""
 	c.pts = int(c.pts) + 1
 	if c.pts >= GIANT_PTS[c.stage]:
 		c.pts = 0
@@ -938,6 +940,7 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 		"chill":
 			for f in foes:
 				f.cd += 3
+				log.append({"t": t, "kind": "chill", "from": me.uid, "to": f.uid, "amt": 3})
 		"sun":
 			for o in us:
 				if o.side == me.side and o.hp > 0:
@@ -1006,6 +1009,11 @@ func fight() -> void:
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
 				"ult": st.ult, "bonus": 0})
 	start_units = us.duplicate(true)
+	# Nero 14:33: a frozen plant looked "targetless"; say so in the log, so the screen can show the ice
+	for u in us:
+		var fz: int = int(at(u.side, u.pos).get("frost", 0))
+		if fz > 0:
+			log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": fz})
 	var t := 0
 	while t < MAX_TICKS:
 		t += 1
@@ -1072,6 +1080,7 @@ func fight() -> void:
 				_hit(us, u, tg, dmg, t, "snap")
 			if "chill" in u.abs and tg.hp > 0:
 				tg.cd += 1
+				log.append({"t": t, "kind": "chill", "from": u.uid, "to": tg.uid, "amt": 1})
 			if "sun" in u.abs:
 				var low: Dictionary = {}
 				for o in us:

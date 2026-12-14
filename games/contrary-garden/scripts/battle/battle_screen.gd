@@ -1593,8 +1593,15 @@ func _begin_fight() -> void:
 	units.clear()
 	for u in R.start_units:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
-			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO}
+			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd)}
 	events = R.log.duplicate()
+	# Nero 14:33 ("it was targetless for a while"): every fighter shows a wind-up bar to its next swing,
+	# so a slow or chilled plant reads as waiting, not lost
+	for e in events:
+		if e.kind in ["hit", "ult", "ult_hit"] and units.has(e.get("from", -1)):
+			var sw: Array = units[e.from].sw
+			if sw.is_empty() or int(sw.back()) != int(e.t):
+				sw.append(int(e.t))
 	recap = {"dmg": [0, 0], "kills": [0, 0], "ults": [0, 0], "top": ["", ""], "top_dmg": [0, 0]}
 	board_live = {"dmg": [0, 0], "ko": [0, 0], "chain_side": -1, "chain_n": 0, "chain_t": 0.0, "call": "", "call_t": 9.0, "call_col": GOLD, "pop": [0.0, 0.0]}
 	pyro.clear()
@@ -1637,6 +1644,16 @@ func _begin_fight() -> void:
 	t_phase = 0.0
 	info = ""
 	_sfx("riff", 0.0)
+
+## How far a fighter is into its wind-up to the next swing (0..1), or -1 when it never swings again.
+func _windup(u: Dictionary) -> float:
+	var now := clock / TICK
+	var prev := 0.0
+	for tt in u.get("sw", []):
+		if float(tt) > now:
+			return clampf((now - prev) / maxf(float(tt) - prev, 0.01), 0.0, 1.0)
+		prev = float(tt)
+	return -1.0
 
 func _upos(u: Dictionary) -> Vector2:
 	return _cell(u.side, u.pos).get_center()
@@ -1802,6 +1819,16 @@ func _play_event(e: Dictionary) -> void:
 		"ward":
 			if not to.is_empty():
 				_float(_upos(to) + Vector2(0, -40), "SPARED!", LILAC)
+		"chill":
+			# snowdrop chill / Frostbite / Frost card: the plant waits; show the ice and say how long
+			if not to.is_empty():
+				to.ice_end = maxf(float(to.get("ice_end", 0.0)), clock) + float(e.amt) * TICK
+				_emit(_upos(to), 10 + 4 * int(e.amt), "spark", [Color("#d8f4ff"), Color("#8fd0ff")], 160, 40, 0.8)
+				if clock - float(to.get("chill_said", -9.0)) > 0.5 or int(e.amt) >= 3:
+					to.chill_said = clock
+					_float(_upos(to) + Vector2(0, -58), ("FROZEN %d" if int(e.amt) >= 3 else "CHILLED +%d") % int(e.amt), Color("#bfe8ff"), int(e.amt) >= 3)
+				if int(e.amt) >= 3:
+					_sfx("frost", 0.02)
 
 func _impact(sh: Dictionary) -> void:
 	var to: Dictionary = units.get(sh.to, {})
@@ -1964,7 +1991,45 @@ func _end_round() -> void:
 	if w == 0 or R.overgod == 0:
 		_stage_fx("confetti", GOLD)
 		_stage_fx("pyro", GOLD)
+	if not recap.is_empty():
+		recap.why = _round_why(w)
 	units.clear()
+
+## One plain line on why the round went the way it did (Nero 14:41: "I often lose, but idk why").
+func _round_why(w: int) -> String:
+	var fighters := [0, 0]
+	var fell := [0, 0]
+	var froze := 0
+	var side_of := {}
+	for u in R.start_units:
+		side_of[u.uid] = u.side
+		if not B.is_flower(u.sp):
+			fighters[u.side] += 1
+	for e in events:
+		if e.kind == "die" and side_of.has(e.get("to", -1)):
+			fell[side_of[e.to]] += 1
+		elif e.kind == "chill" and side_of.get(e.get("to", -1), 1) == 0:
+			froze += int(e.amt)
+	var hp: Array = R.last_round.get("hp", [0, 0])
+	if R.overgod >= 0:
+		return ""
+	if fighters[0] == 0:
+		return "No fighters planted: flowers help, but can't win a round."
+	if fighters[1] == 0:
+		return "They had no fighters on the field."
+	var best: String = str(recap.top[mini(w, 1)]).replace("_", " ")
+	if w == 1:
+		if fell[0] >= fighters[0]:
+			var why := "All your fighters fell. Their %s hit hardest." % best if best != "" else "All your fighters fell."
+			if froze >= 4:
+				why += " You were frozen %d ticks." % froze
+			return why
+		return "Time ran out: they kept more health (%d vs your %d)." % [hp[1], hp[0]]
+	if w == 0:
+		if fell[1] >= fighters[1]:
+			return "Every rival fighter fell. Your %s led the way." % best if best != "" else "Every rival fighter fell."
+		return "Time ran out: you kept more health (%d vs %d)." % [hp[0], hp[1]]
+	return "Even health when time ran out."
 
 func _after_round() -> void:
 	banner = {}
@@ -2686,7 +2751,17 @@ func _draw_board() -> void:
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
 			var r := _cell(u.side, u.pos)
 			if not B.is_flower(u.sp):
+				var iced: bool = clock < float(u.get("ice_end", 0.0))
+				if iced:
+					var ia := clampf((float(u.ice_end) - clock) / TICK, 0.35, 1.0)
+					draw_circle(r.get_center() + Vector2(0, -6), r.size.x * 0.42, Color(0.75, 0.9, 1.0, 0.26 * ia))
+					draw_arc(r.get_center() + Vector2(0, -6), r.size.x * 0.42, 0, TAU, 36, Color(0.86, 0.96, 1.0, 0.75 * ia), 3.0)
 				_bar(Rect2(r.position.x + 12, r.end.y - 16, r.size.x - 24, 9), float(u.hp) / maxf(u.max, 1), MINT if u.side == 0 else Color("#ff6b6b"))
+				var wind := _windup(u)
+				if wind >= 0.0:
+					var wr := Rect2(r.position.x + 18, r.end.y - 5, r.size.x - 36, 4)
+					draw_rect(wr, Color(0.02, 0.01, 0.03, 0.7))
+					draw_rect(Rect2(wr.position, Vector2(wr.size.x * wind, wr.size.y)), Color("#8fd0ff") if iced else Color(GOLD, 0.9))
 	else:
 		for s in 2:
 			for p in R.plants(s):
@@ -2696,7 +2771,7 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
-				_draw_merge_pips(r, c)
+				_draw_merge_pips(r, c, p)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
 					var star := _tex("battle/cards_ui/headliner_star.png")
@@ -2852,7 +2927,8 @@ func _draw_recap() -> void:
 	var a := clampf((t_phase - 0.35) * 4.0, 0.0, 1.0)
 	if a <= 0.0:
 		return
-	var r := Rect2(70, 1010 + (1.0 - a) * 30.0, VW - 140, 170)
+	var why: String = str(recap.get("why", ""))
+	var r := Rect2(70, 1010 + (1.0 - a) * 30.0, VW - 140, 170 + (44 if why != "" else 0))
 	_panel(r, LILAC, 0.95 * a, 18)
 	var cols := [r.position.x + r.size.x * 0.3, r.position.x + r.size.x * 0.75]
 	_t(Vector2(cols[0], r.position.y + 30), "YOU", m.metal, 26, Color(MINT, a), true)
@@ -2865,7 +2941,12 @@ func _draw_recap() -> void:
 			_t(Vector2(cols[sd], y), str(rows[i][1][sd]), m.rocker, 24, Color(BONE, a), true)
 	for sd in 2:
 		if recap.top[sd] != "":
-			_t(Vector2(cols[sd], r.end.y - 14), "best: " + str(recap.top[sd]).replace("_", " "), m.rocker, 16, Color(GOLD, a), true)
+			_t(Vector2(cols[sd], r.position.y + 156), "best: " + str(recap.top[sd]).replace("_", " "), m.rocker, 16, Color(GOLD, a), true)
+	if why != "":
+		var wr := Rect2(r.position.x + 10, r.end.y - 44, r.size.x - 20, 36)
+		_panel(wr, GOLD, 0.9 * a, 12)
+		var fs := 18 if m.rocker.get_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x < wr.size.x - 24 else 14
+		_t(Vector2(wr.get_center().x, wr.position.y + 25), why, m.rocker, fs, Color(BONE, a), true)
 	_t(Vector2(VW / 2, r.end.y + 26), "tap to go on", m.rocker, 16, Color(LILAC, 0.8 * a), true)
 
 ## A short buzz on phones (off in Settings with reduce motion or haptics off).
@@ -3239,8 +3320,16 @@ func _draw_spot_beams() -> void:
 					draw_circle(dp, 1.6, Color(1, 1, 0.9, 0.55 * sin(u * PI)))
 
 ## Merge points toward the next giant stage, as pips at the top of the square (Final, Titan, Colossus).
-func _draw_merge_pips(r: Rect2, c: Dictionary) -> void:
+func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
 	var st := int(c.get("stage", 0))
+	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
+	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
+		if R.tile(p) == "altar":
+			var left: int = maxi(1, B.GOD_HOLD - int(c.get("god_fights", 0)))
+			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD IN %d FIGHT%s" % [left, "" if left == 1 else "S"], m.rocker, 13, GOLD, true)
+		else:
+			_t(Vector2(r.get_center().x, r.position.y + 14), "NOT ON THE ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
+		return
 	if st < 2 or st >= 5 or c.get("sp2", "") != "" or c.get("hl", false) or B.is_flower(str(c.get("sp", ""))):
 		return
 	var need: int = B.GIANT_PTS[st]
