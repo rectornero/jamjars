@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Seed Packet Rip: Contrary Garden's pull ceremony at the Merch Stand (Nero 9 Dec 09:53,
 ## reworked 10 Dec: "ten pulls feel weird: ten packs would feel much better"; cards use the
 ## painterly plant art with a focus moment for 4★ and 5★, after Starchasers' deal-and-flip).
@@ -111,7 +110,6 @@ const MOMENT_LEN := 4.8
 
 
 func setup(p, res: Array, _taken := false) -> void:
-	LetT.bind(self)
 	panel = p
 	results = res
 	multi = res.size() > 1
@@ -1057,7 +1055,8 @@ func _draw_moment(c: Dictionary) -> void:
 		draw_set_transform(Vector2.ZERO)
 		if subt != "":
 			var sa := clampf((u - 0.95) * 5.0, 0.0, 1.0)
-			LetT.draw(self, Vector2(0, ny - fs - 6) + Vector2((W) / 2.0, 0), subt, _fa, 22, Color(BONE, sa), 1)
+			draw_string_outline(_fa, Vector2(0, ny - fs - 6), subt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, 6, Color(INK, sa))
+			draw_string(_fa, Vector2(0, ny - fs - 6), subt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color(BONE, sa))
 		# rarity: stars pop, then the word
 		var st: int = STARS[c.r.rarity]
 		for j in st:
@@ -1071,7 +1070,7 @@ func _draw_moment(c: Dictionary) -> void:
 		if ra > 0.0:
 			var word := "%d-STAR %s" % [st, "LEGEND" if c.r.rarity == "legend" else "EPIC"]
 			var sp := "  ".join(word.split(""))
-			LetT.draw(self, Vector2(0, ny + 102.0) + Vector2((W) / 2.0, 0), sp, _fa, 18, Color(BONE, ra), 1)
+			draw_string(_fa, Vector2(0, ny + 102.0), sp, HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color(BONE, ra))
 	# the shout types itself out
 	if u >= 1.9:
 		var line: String = c.line
@@ -1080,10 +1079,11 @@ func _draw_moment(c: Dictionary) -> void:
 		var jit := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (2.0 if nch < line.length() else 0.6)
 		var fs2 := 30
 		var lw := W - 90.0
-		LetT.para(self, Vector2(45, H * 0.84) + jit, shown, _fa, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, Color(1, 0.97, 0.92))
+		draw_multiline_string_outline(_fa, Vector2(45, H * 0.84) + jit, shown, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, 8, Color(INK, 1.0))
+		draw_multiline_string(_fa, Vector2(45, H * 0.84) + jit, shown, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, Color(1, 0.97, 0.92))
 	if u > 2.6:
 		var a2 := 0.45 + 0.35 * sin(age * 4.0)
-		LetT.draw(self, Vector2(0, H - lb - 14) + Vector2((W) / 2.0, 0), "tap to continue", _fa, 16, Color(BONE, a2), 1)
+		draw_string(_fa, Vector2(0, H - lb - 14), "tap to continue", HORIZONTAL_ALIGNMENT_CENTER, W, 16, Color(BONE, a2))
 
 
 func _draw_rays(c: Vector2, k: float, cc: Color) -> void:
@@ -1142,7 +1142,7 @@ func _draw_pack_phase() -> void:
 			draw_rect(Rect2(lr.position + Vector2(8, 10), lr.size), Color(0, 0, 0, 0.4))
 			draw_rect(lr, Color(0.92, 0.88, 0.8))
 			draw_rect(Rect2(lr.position, Vector2(lr.size.x, size.y * 0.05)), Color(0.11, 0.04, 0.08))
-			LetT.draw(self, Vector2(lr.position.x, lr.position.y + size.y * 0.036) + Vector2((lr.size.x) / 2.0, 0), "TONIGHT'S SETLIST", _ft, 30, Color("#ff5a6e"), 1)
+			draw_string(_ft, Vector2(lr.position.x, lr.position.y + size.y * 0.036), "TONIGHT'S SETLIST", HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, 30, Color("#ff5a6e"))
 		for i in cards.size():
 			if i == focus:
 				continue
@@ -1152,11 +1152,11 @@ func _draw_pack_phase() -> void:
 				_draw_card(r, c, 0.0, 0.0, 1.0, false)
 				if mode == "setlist":
 					var hl := "???  (HEADLINER)" if i == cards.size() - 1 else "???"
-					LetT.draw(self, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, hl], _fa, 26, Color(0.45, 0.3, 0.2), 0)
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, hl], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.45, 0.3, 0.2))
 			else:
 				_draw_slot(i)
 				if mode == "setlist":
-					LetT.draw(self, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, _short(str(c.r.name))], _fa, 26, c.col.darkened(0.45), 0)
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, _short(str(c.r.name))], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, c.col.darkened(0.45))
 		return
 	for i in cards.size():
 		if i == focus:
@@ -1423,7 +1423,8 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		var nm := _short(str(c.r.name)).to_upper()
 		var fs := _fit(nm, _ft, int(ar.size.x * 0.16), ar.size.x - m * 2.0)
 		var ny := ar.end.y - ar.size.y * 0.075
-		LetT.draw(self, Vector2(ar.position.x, ny) + Vector2((ar.size.x) / 2.0, 0), nm, _ft, fs, Color((GOLD if gold else BONE), a), 1)
+		draw_string_outline(_ft, Vector2(ar.position.x, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, fs, maxi(2, fs / 5), Color(INK, a))
+		draw_string(_ft, Vector2(ar.position.x, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, fs, Color((GOLD if gold else BONE), a))
 		# stars along the top, on a dark ribbon
 		var st: int = STARS[c.r.rarity]
 		var sr := ar.size.x * 0.055
@@ -1440,7 +1441,7 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 			var tw := _fa.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x + 10
 			var tr := Rect2(Vector2(ar.end.x - tw - 4, ar.position.y + sr * 3.0), Vector2(tw, tfs + 6))
 			draw_rect(tr, Color(MINT, a))
-			LetT.draw(self, Vector2(tr.position.x, tr.end.y - 4) + Vector2((tr.size.x) / 2.0, 0), tag, _fa, tfs, Color(INK, a), 1)
+			draw_string(_fa, Vector2(tr.position.x, tr.end.y - 4), tag, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, tfs, Color(INK, a))
 		# the foil: a diagonal band of light. Every card gets one pass as it flips; 4★+ keep shining.
 		var sweep := -1.0
 		if c.state == "open" and c.t < 0.8:
@@ -1598,7 +1599,7 @@ func _pennant(r: Rect2, c: Dictionary, tl: float, a: float) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - w * 0.5, top), Vector2(cx + w * 0.5, top), Vector2(cx + w * 0.5, top + r.size.y * 0.04), Vector2(cx - w * 0.5, top + r.size.y * 0.04)]), Color(INK, 0.5 * a))
 	var nm := _short(str(c.r.name))
 	var fs := _fit(nm, _ft, int(r.size.x * 0.13), w * 0.7)
-	LetT.draw(self, Vector2(cx - w * 0.5, top + r.size.y * 0.17) + Vector2((w) / 2.0, 0), nm, _ft, fs, Color(INK, a), 1)
+	draw_string(_ft, Vector2(cx - w * 0.5, top + r.size.y * 0.17), nm, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(INK, a))
 	_skull(Vector2(cx + sw * 0.5, top + r.size.y * 0.3), r.size.x * 0.07, a)
 
 
@@ -1736,14 +1737,15 @@ func _draw_stage() -> void:
 			lc = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
 		elif vr == "shiny":
 			lc = Color.from_hsv(fmod(age * 0.25, 1.0), 0.4, 1.0)
-		LetT.draw(self, Vector2(0, py) + Vector2((w) / 2.0, 0), l1, _ft, 24, lc, 1)
+		draw_string_outline(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, 6, INK)
+		draw_string(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, lc)
 		to = Rect2(to.position + Vector2(0, 34), to.size)
 	if sub != "":
 		var bw2 := minf(w - 60.0, to.size.x * 1.15)
 		var bx := w * 0.5 - bw2 * 0.5
 		if c.rank >= 2:
 			bx = maxf(20.0, w * 0.5 - bw2 * 0.5 - w * 0.12)
-		LetT.para(self, Vector2(bx, to.end.y + 40.0), sub, _fa, HORIZONTAL_ALIGNMENT_CENTER if c.rank < 2 else HORIZONTAL_ALIGNMENT_LEFT, bw2 * (0.7 if c.rank >= 2 else 1.0), 17, 4, Color(BONE, 0.85))
+		draw_multiline_string(_fa, Vector2(bx, to.end.y + 40.0), sub, HORIZONTAL_ALIGNMENT_CENTER if c.rank < 2 else HORIZONTAL_ALIGNMENT_LEFT, bw2 * (0.7 if c.rank >= 2 else 1.0), 17, 4, Color(BONE, 0.85))
 	var pop2 := clampf((ft - 0.3) * 5.0, 0.0, 1.0)
 	if pop2 > 0.0:
 		var t: String = c.line
@@ -1756,10 +1758,10 @@ func _draw_stage() -> void:
 		draw_rect(br, BONE)
 		draw_rect(br, INK, false, 3.0)
 		if pop2 >= 1.0:
-			LetT.draw(self, Vector2(br.position.x, sy) + Vector2((br.size.x) / 2.0, 0), t, _fa, sz, INK, 1)
+			draw_string(_fa, Vector2(br.position.x, sy), t, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, sz, INK)
 	if ft > 0.8:
 		var a := 0.55 + 0.45 * sin(age * 4.0)
-		LetT.draw(self, Vector2(0, size.y - 34) + Vector2((w) / 2.0, 0), "drag to tilt · tap to go on", _fa, 18, Color(BONE, a), 1)
+		draw_string(_fa, Vector2(0, size.y - 34), "drag to tilt · tap to go on", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, a))
 
 
 func _draw_god(c: Dictionary) -> void:
@@ -1783,7 +1785,7 @@ func _draw_god(c: Dictionary) -> void:
 		draw_rect(br, BONE)
 		draw_rect(br, INK, false, 3.0)
 		draw_colored_polygon(PackedVector2Array([br.end - Vector2(28, 0), br.end - Vector2(8, 0), br.end + Vector2(16, 22)]), BONE)
-		LetT.draw(self, bp, god_line, _fa, fs, INK, 0)
+		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
 
 func _open_word() -> String:
@@ -1797,8 +1799,9 @@ func _draw_texts() -> void:
 	if phase == "pack" and pack.get("t", 0.0) > 0.4:
 		var y := _stack_rect().end.y + 46.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), _open_word(), _ft, 30, Color(col.lerp(BONE, 0.3), a), 1)
-		LetT.draw(self, Vector2(0, _stack_rect().position.y - 24.0) + Vector2((w) / 2.0, 0), "TEN BURIED CARDS" if OPEN_STYLE == "dig" else "TEN-CARD PACK", _fa, 26, Color(BONE, 0.85), 1)
+		draw_string_outline(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
+		draw_string(_fa, Vector2(0, _stack_rect().position.y - 24.0), "TEN BURIED CARDS" if OPEN_STYLE == "dig" else "TEN-CARD PACK", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(BONE, 0.85))
 	elif phase == "stack":
 		var y := _stack_rect().end.y + 40.0
 		var n := mini(stack_i + 1, cards.size())
@@ -1809,22 +1812,25 @@ func _draw_texts() -> void:
 		elif mode == "setlist":
 			y = size.y * 0.94
 			t = "TAP FOR THE NEXT SONG"
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), t, _fa, 22, Color(BONE, 0.85), 1)
+		draw_string_outline(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, 6, Color(INK, 0.9))
+		draw_string(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color(BONE, 0.85))
 	elif phase == "ready":
 		var y := (_slot(9).end.y if multi else _slot(0).end.y) + 40.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
 		var t := ("SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP") if OPEN_STYLE == "tear" else (("SWIPE ACROSS TO DIG" if multi else "SWIPE TO DIG") if OPEN_STYLE == "dig" else ("SWIPE ACROSS TO BURST" if multi else "SWIPE TO BURST"))
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), t, _ft, 30, Color(col.lerp(BONE, 0.3), a), 1)
+		draw_string_outline(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
 		if not multi:
-			LetT.draw(self, Vector2(0, y + 32) + Vector2((w) / 2.0, 0), "or tap", _fa, 18, Color(BONE, 0.6), 1)
+			draw_string(_fa, Vector2(0, y + 32), "or tap", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.6))
 	elif phase == "show":
 		var top := _slot(0).position.y - 30.0
-		LetT.draw(self, Vector2(0, top) + Vector2((w) / 2.0, 0), "THE HAUL", _ft, 32, col.lerp(BONE, 0.3), 1)
+		draw_string_outline(_ft, Vector2(0, top), "THE HAUL", HORIZONTAL_ALIGNMENT_CENTER, w, 32, 8, INK)
+		draw_string(_ft, Vector2(0, top), "THE HAUL", HORIZONTAL_ALIGNMENT_CENTER, w, 32, col.lerp(BONE, 0.3))
 		var y := _slot(cards.size() - 1).end.y + 44.0
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), "tap a card to look closer", _fa, 18, Color(BONE, 0.7), 1)
+		draw_string(_fa, Vector2(0, y), "tap a card to look closer", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.7))
 		if pt > 0.4:
 			var a := 0.55 + 0.45 * sin(age * 4.0)
-			LetT.draw(self, Vector2(0, size.y - 40) + Vector2((w) / 2.0, 0), "tap anywhere else to continue", _fa, 20, Color(BONE, a), 1)
+			draw_string(_fa, Vector2(0, size.y - 40), "tap anywhere else to continue", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(BONE, a))
 
 
 var _tc := {}

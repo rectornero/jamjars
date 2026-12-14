@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## Shared screen for the Shed minigames (games 4 to 6; 1 to 3 may use it too).
 ## Host contract (agreed with the build thread, 7 Dec 14:55):
 ##   var mg = load("res://scripts/minigames/<id>.gd").new(); add_child(mg); mg.setup(main, plant)
