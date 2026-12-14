@@ -101,6 +101,33 @@ Fonts are the game's existing Caveat, Nunito and Cinzel (SIL OFL 1.1, OD-015). N
 | OD-036 | Life panels (`scripts/warm/life_panel.gd`, `life_*.gd`): workbench, chapel shelf, duty desk, hall counter; Rest lamp and Closeness cups | design, code | Claude for Nero, 2026-12-07 | studio-owned | clear with conditions | n/a | Needs as objects, own names. No NSO, Monster Prom or Persona stat names, no OS-window look, no Spiritfarer art. |
 | OD-037 | Warm UI facade and tests (`scripts/warm/warm.gd`, `tests/warm_*.gd`) | code | Claude for Nero, 2026-12-07 | studio-owned | clear | n/a | |
 
+
+## Depth prototypes: licence check against Danganronpa (2026-12-14, Nero asked; web check, not legal advice)
+
+Nero 14 Dec 10:37 UTC asked for depth on the evening page ("Danganronpa was creative") and 10:47 for a licence check
+against Danganronpa (Spike Chunsoft). Prototypes in commit 92462c5, behind `Hub.depth_mode` (default flat).
+Game ideas and techniques are free to use; the protected part is the specific expression (art, characters, text, music,
+UI layout, logos) and the overall look and feel when copied closely (US Copyright Office FL-108; Tetris v. Xio, D.N.J. 2012).
+Danganronpa's own description of its look is "2.5D": 2D illustrations of characters and objects placed in a 3D space,
+with its own camera work (store listing, Danganronpa V3).
+
+| our piece | what it really is | prior art far older than Danganronpa | too close to Danganronpa? | verdict |
+|---|---|---|---|---|
+| A: three flat layers (room, her, cut front) sliding with pointer or tilt | multiplane parallax | Disney multiplane camera (1937), parallax scrolling (Moon Patrol, 1982), toy theatre and kamishibai paper sets (19th century) | no: ours is one painted 2D room cut into layers, seen from a fixed front view; theirs is a 3D-modelled room with 2D figures in it and a moving 3D camera | clear |
+| A: paper shadows under the cut layers and behind her | drop shadow | standard 2D technique | no | clear |
+| A: the view leans in toward what you point at | camera zoom to a point of interest | VN zoom commands (Ren'Py), point-and-click adventures | no, as long as there is no aiming reticle (see below) | clear |
+| A: a tap flexes the paper and she glances at it | touch feedback plus look-at | Live2D look-at, OD-031 | no | clear (OD-031's patent condition still applies) |
+| B: room softens behind her while she speaks | depth-of-field blur | photography, film, every engine's DoF | no | clear |
+
+What we never add, so the look stays ours (Danganronpa's signature expression): first-person free look around a 3D
+classroom; a crosshair or reticle investigation cursor; flat character standees that rotate to face the camera inside a
+3D room; rooms that unfold like a pop-up book; hidden collectible coins; its black, white and hot-pink "psycho-pop"
+palette or pink blood; its mascot bear, characters, fonts, UI frames, trial screens or terms (Truth Bullets, Nonstop
+Debate, Class Trial). No Danganronpa name or comparison in store text or marketing (trademark).
+Patents: this web check found no Spike Chunsoft patent on presentation; parallax and depth of field are decades old.
+A J-PlatPat / Google Patents search on assignee Spike Chunsoft (and Spike, Chunsoft) stays on the pre-launch list with
+OD-031's.
+
 ## The evening page: the character is the interface (built 2026-12-07 for all eight)
 
 Nero (18:53 UTC): "Work on new dates' UI/UX." Built from the plan below, first for Clem, Delia, Charlotte and Mara (build v1.3.1), then the same evening for Wilhelm, Martin, Matilda and Aria. The life panels now show only on the list page ("List view").
