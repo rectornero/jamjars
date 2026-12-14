@@ -21,6 +21,12 @@ func _cer():
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:
+		var md := ""
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--mode="):
+				md = a.substr(7)
+		if md != "":
+			main.save["pack_mode"] = md
 		main._show_merch()
 	if f == 10:
 		var r: Array = []
@@ -40,9 +46,11 @@ func _process(_d: float) -> bool:
 			c._leave_focus()
 		elif c.moment >= 0.0:
 			c.moment = 99.0
-		else:
+		elif c.mode == "stack":
 			c._toss()
-		if c.stack_i == 4 and not FileAccess.file_exists("/tmp/pk_3_stack.png"):
+		else:
+			c._flip_next()
+		if (c.stack_i == 4 or c.cards.filter(func(x): return x.state == "open").size() == 4) and not FileAccess.file_exists("/tmp/pk_3_stack.png"):
 			_save("/tmp/pk_3_stack.png")
 		if c.phase == "show" and c.pt > 0.6:
 			_save("/tmp/pk_5_haul.png")

@@ -876,6 +876,9 @@ func _act(a: String, arg) -> void:
 		"haptics_off":
 			m.save["haptics_off"] = bool(arg)
 			m._write_save()
+		"pack_mode":
+			m.save["pack_mode"] = str(arg)
+			m._write_save()
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -3943,6 +3946,8 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += 64
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
+	yy += 62
+	_set_row(x, yy, w, "Ten-packs", [["stack", "Stack"], ["fan", "Fan"], ["setlist", "Setlist"]], str(m.save.get("pack_mode", "stack")), "pack_mode")
 	yy += 62
 	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["To the title", "back", null]]
 	if dev_shown():

@@ -88,6 +88,7 @@ var moment := -1.0           # time into the 5★ full-screen moment, -1 when no
 var _slammed := false
 var pack := {}               # the ten-card pack: {state: sealed|torn, t}
 var stack_i := 0             # next card to come off the stack
+var mode := "stack"          # stack | fan | setlist (Nero 11:13: all three approved; Settings picks)
 var _sp := Vector2.ZERO      # where a press on the stack began
 const MOMENT_LEN := 4.8
 
@@ -115,6 +116,12 @@ func setup(p, res: Array, _taken := false) -> void:
 		c["cover"] = a[1]
 		cards.append(c)
 	if multi and PACK_TEN:
+		mode = "stack"
+		for ch in get_tree().root.get_children():
+			if ch.has_method("_write_save") and "save" in ch:
+				mode = str(ch.save.get("pack_mode", "stack"))
+		if mode not in ["stack", "fan", "setlist"]:
+			mode = "stack"
 		phase = "pack"
 		pack = {"state": "sealed", "t": 0.0}
 		for c in cards:
@@ -198,9 +205,36 @@ func _row_slot(i: int) -> Rect2:
 	var w := (size.x - 40.0 - 9 * 6.0) / 10.0
 	return Rect2(Vector2(20.0 + i * (w + 6.0), size.y * 0.1), Vector2(w, w * CARD_ASP))
 
+func _fan_slot(i: int) -> Rect2:
+	var n := cards.size()
+	var w := minf(size.x * 0.2, 150.0)
+	var h := w * CARD_ASP
+	var step := (size.x - 40.0 - w) / maxf(n - 1, 1)
+	var off := float(i) - (n - 1) / 2.0
+	return Rect2(Vector2(20.0 + i * step, size.y * 0.5 - h * 0.5 + off * off * 4.0), Vector2(w, h))
+
+func _list_slot(i: int) -> Rect2:
+	var rowh := minf((size.y * 0.72) / 10.0, 96.0)
+	var h := rowh - 8.0
+	return Rect2(Vector2(size.x * 0.16, size.y * 0.16 + i * rowh), Vector2(h / CARD_ASP, h))
+
 func _slot(i: int) -> Rect2:
 	if multi and PACK_TEN and i < cards.size():
 		var c: Dictionary = cards[i]
+		if mode == "fan" and phase in ["pack", "stack"]:
+			return _fan_slot(i)
+		if mode == "setlist" and phase in ["pack", "stack"]:
+			return _list_slot(i)
+		if mode == "setlist" and phase == "show":
+			var k2 := 1.0 - pow(1.0 - clampf(pt / 0.45, 0.0, 1.0), 3.0)
+			var a2 := _list_slot(i)
+			var b2 := _grid_slot(i)
+			return Rect2(a2.position.lerp(b2.position, k2), a2.size.lerp(b2.size, k2))
+		if mode == "fan" and phase == "show":
+			var k3 := 1.0 - pow(1.0 - clampf(pt / 0.45, 0.0, 1.0), 3.0)
+			var a3 := _fan_slot(i)
+			var b3 := _grid_slot(i)
+			return Rect2(a3.position.lerp(b3.position, k3), a3.size.lerp(b3.size, k3))
 		if c.get("top", false) or c.state == "stack":
 			return _stack_rect()
 		if phase in ["pack", "stack"]:
@@ -233,6 +267,10 @@ func _place_buttons() -> void:
 		if PACK_TEN:
 			ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, _stack_rect().end.y + 64.0)
 			ra.visible = phase == "stack" and focus < 0 and moment < 0.0 and stack_i < cards.size() - 1 and not _ripall
+			if mode == "fan":
+				ra.position.y = _fan_slot(0).end.y + 120.0
+			elif mode == "setlist":
+				ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, size.y * 0.95)
 		else:
 			ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, _slot(9).end.y + 70.0)
 			ra.visible = phase == "ready" and focus < 0 and _sealed() > 1
@@ -369,6 +407,19 @@ func _pack_tick(dt: float) -> void:
 			pt = 0.0
 			_ripall = false
 		return
+	if mode != "stack":
+		if focus < 0 and queue.is_empty() and moment < 0.0 and cards.all(func(c): return c.state == "open"):
+			phase = "show"
+			pt = 0.0
+			_ripall = false
+			stack_i = cards.size()
+			return
+		if _ripall and focus < 0 and queue.is_empty() and moment < 0.0:
+			_ripall_t -= dt
+			if _ripall_t <= 0.0:
+				_flip_next()
+				_ripall_t = 0.22
+		return
 	var c: Dictionary = cards[stack_i]
 	if c.state == "stack" and pack.t > 0.35:
 		c.state = "flip"
@@ -381,6 +432,22 @@ func _pack_tick(dt: float) -> void:
 		if _ripall_t <= 0.0:
 			_toss()
 			_ripall_t = 0.18 if stack_i < cards.size() - 1 else 0.5
+
+## Fan and setlist: turn over the next face-down card (the setlist goes in order, best last).
+func _flip_next() -> void:
+	for i in cards.size():
+		if cards[i].state == "stack":
+			_flip(i)
+			return
+
+func _flip(i: int) -> void:
+	var c: Dictionary = cards[i]
+	if c.state != "stack" or focus >= 0 or not queue.is_empty() or moment >= 0.0:
+		return
+	c.state = "flip"
+	c.t = 0.0
+	c.flip = 0.0
+	panel._play("toss")
 
 ## Tear the ten-card pack open.
 func _tear_pack() -> void:
@@ -572,7 +639,14 @@ func _gui_input(e: InputEvent) -> void:
 			_sp = e.position
 			_ripall = false
 		elif press and not e.pressed:
-			if _stack_rect().grow(40).has_point(_sp):
+			if mode == "fan":
+				for i in range(cards.size() - 1, -1, -1):
+					if cards[i].state == "stack" and _fan_slot(i).grow(4).has_point(_sp):
+						_flip(i)
+						break
+			elif mode == "setlist":
+				_flip_next()
+			elif _stack_rect().grow(40).has_point(_sp):
 				_toss()
 		accept_event()
 		return
@@ -852,6 +926,28 @@ func _draw_slot(i: int) -> void:
 ## The pack and the stack: flicked cards sit in the top row; the pile under the top card shows its
 ## depth; the pack itself until it is torn, then its bottom half drops away.
 func _draw_pack_phase() -> void:
+	if mode != "stack" and phase == "stack":
+		if mode == "setlist":
+			var lr := Rect2(size.x * 0.08, size.y * 0.1, size.x * 0.84, size.y * 0.8)
+			draw_rect(Rect2(lr.position + Vector2(8, 10), lr.size), Color(0, 0, 0, 0.4))
+			draw_rect(lr, Color(0.92, 0.88, 0.8))
+			draw_rect(Rect2(lr.position, Vector2(lr.size.x, size.y * 0.05)), Color(0.11, 0.04, 0.08))
+			draw_string(_ft, Vector2(lr.position.x, lr.position.y + size.y * 0.036), "TONIGHT'S SETLIST", HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, 30, Color("#ff5a6e"))
+		for i in cards.size():
+			if i == focus:
+				continue
+			var c: Dictionary = cards[i]
+			var r := _slot(i)
+			if c.state == "stack":
+				_draw_card(r, c, 0.0, 0.0, 1.0, false)
+				if mode == "setlist":
+					var hl := "???  (HEADLINER)" if i == cards.size() - 1 else "???"
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, hl], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.45, 0.3, 0.2))
+			else:
+				_draw_slot(i)
+				if mode == "setlist":
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, _short(str(c.r.name))], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, c.col.darkened(0.45))
+		return
 	for i in cards.size():
 		if i == focus:
 			continue
@@ -1370,6 +1466,12 @@ func _draw_texts() -> void:
 		var y := _stack_rect().end.y + 40.0
 		var n := mini(stack_i + 1, cards.size())
 		var t := "FLICK OR TAP  ·  %d / %d" % [n, cards.size()]
+		if mode == "fan":
+			y = _fan_slot(0).end.y + 90.0
+			t = "TAP A CARD TO TURN IT"
+		elif mode == "setlist":
+			y = size.y * 0.94
+			t = "TAP FOR THE NEXT SONG"
 		draw_string_outline(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, 6, Color(INK, 0.9))
 		draw_string(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color(BONE, 0.85))
 	elif phase == "ready":
