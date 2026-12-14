@@ -570,9 +570,10 @@ func _lay() -> void:
 	if fit_tier != R.tier and not whole:
 		fit_tier = R.tier
 		var cur := R.size()
-		zoom = clampf(minf(a.size.x / (cur.x * FIT), a.size.y / (cur.y * FIT)) * 0.97, 1.0, _zmax())
+		# leave room under the plot for the planter's front wall (Nero 12:45 A)
+		zoom = clampf(minf(a.size.x / (cur.x * FIT) * 0.93, a.size.y * 0.9 / (cur.y * FIT)), 1.0, _zmax())
 		var c0 := FIT * zoom
-		pan = a.get_center() - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
+		pan = a.get_center() - Vector2(0, a.size.y * 0.04) - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
 		fit_zoom = zoom
 	zoom = clampf(zoom, 1.0, _zmax())
 	CELL = FIT * zoom
@@ -582,6 +583,70 @@ func _lay() -> void:
 		lim += Vector2(CELL, CELL) * 0.5
 	pan = pan.clamp(-lim, lim)
 	ORG = a.position + (a.size - full) / 2.0 + pan + _shake_off()
+
+## Nero 12:45 (A): the whole plot is ONE raised planter box, like the battle beds: a far rim, side
+## walls, a thick front wall with iron straps and moss, and its shadow. Painted kit from the art desk
+## (quiet/planter/*) when present, else drawn here from the battle bed's own wood.
+func _wall_h() -> float:
+	return clampf(CELL * 0.42, 18.0, 58.0)
+
+func _planter_rect() -> Rect2:
+	return Rect2(ORG, Vector2(R.size()) * CELL)
+
+func _draw_planter_back() -> void:
+	var pr := _planter_rect()
+	var wh := _wall_h()
+	var sw := wh * 0.32
+	# shadow on the courtyard, then the box body behind the soil
+	draw_rect(Rect2(pr.position + Vector2(-sw + 10, 14), pr.size + Vector2(sw * 2, wh)), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(pr.position - Vector2(sw, wh * 0.28), pr.size + Vector2(sw * 2, wh * 0.28)), Color("#2a1a1e"))
+
+func _draw_planter() -> void:
+	var pr := _planter_rect()
+	var wh := _wall_h()
+	var sw := wh * 0.32
+	var wood := Color("#5a3a2e")
+	var dark := Color("#2c1c1a")
+	# far rim: a thin lit plank with moss
+	var rim := Rect2(pr.position.x - sw, pr.position.y - wh * 0.28, pr.size.x + sw * 2, wh * 0.28)
+	draw_rect(rim, wood.darkened(0.15))
+	draw_rect(Rect2(rim.position, Vector2(rim.size.x, 2)), Color(1, 0.85, 0.7, 0.35))
+	# side walls (seen edge-on), darker
+	for side in [-1, 1]:
+		var x: float = pr.position.x - sw if side < 0 else pr.end.x
+		draw_rect(Rect2(x, rim.position.y, sw, pr.size.y + wh * 0.28), wood.darkened(0.35))
+		draw_rect(Rect2(x + (sw - 2 if side < 0 else 0), rim.position.y, 2, pr.size.y + wh * 0.28), Color(0, 0, 0, 0.4))
+	# the front wall: planks, iron straps, moss on the lip
+	var fw := Rect2(pr.position.x - sw, pr.end.y, pr.size.x + sw * 2, wh)
+	var bed := _tex_any("res://assets/battle/field/bed_empty.png")
+	if bed != null:
+		draw_texture_rect_region(bed, fw, Rect2(60, 318, 392, 70), Color(1, 0.95, 0.95))
+	else:
+		draw_rect(fw, wood)
+	draw_rect(Rect2(fw.position.x, fw.end.y - wh * 0.22, fw.size.x, wh * 0.22), Color(0, 0, 0, 0.35))
+	var n := maxi(2, int(fw.size.x / 180.0))
+	for i in n + 1:
+		var sx := fw.position.x + 10.0 + (fw.size.x - 20.0) * float(i) / n
+		draw_rect(Rect2(sx - 5, fw.position.y, 10, fw.size.y), Color("#3b3438"))
+		draw_rect(Rect2(sx - 5, fw.position.y, 2, fw.size.y), Color("#8d8086"))
+		for ry in [0.3, 0.72]:
+			draw_circle(Vector2(sx, fw.position.y + fw.size.y * ry), 2.6, Color("#a3949b"))
+	# the lip: light catches the top edge, moss hangs over it
+	draw_rect(Rect2(fw.position.x, fw.position.y, fw.size.x, 3), Color(1, 0.88, 0.75, 0.45))
+	for i in int(fw.size.x / 14.0):
+		var mx := fw.position.x + 7.0 + i * 14.0
+		var mh := 4.0 + float((i * 37) % 9)
+		draw_rect(Rect2(mx - 4, fw.position.y - 1, 8, mh), Color("#3f5a2a").lerp(Color("#5d7a3a"), float(i % 3) / 2.0))
+	# the soil sits a little lower than the rim: a shade along the top inside edge
+	draw_rect(Rect2(pr.position, Vector2(pr.size.x, 6)), Color(0, 0, 0, 0.3))
+	draw_rect(Rect2(pr.position, Vector2(4, pr.size.y)), Color(0, 0, 0, 0.22))
+	draw_rect(Rect2(pr.end.x - 4, pr.position.y, 4, pr.size.y), Color(0, 0, 0, 0.22))
+
+var _tany := {}
+func _tex_any(path: String) -> Texture2D:
+	if not _tany.has(path):
+		_tany[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tany[path]
 
 func _zmax() -> float:
 	return maxf(1.0, 320.0 / maxf(FIT, 1.0))
@@ -1339,7 +1404,9 @@ func _draw() -> void:
 		_draw_perform()
 		return
 	_sky(Rect2(Vector2.ZERO, size))
+	_draw_planter_back()
 	_draw_plot()
+	_draw_planter()
 	_draw_critters()
 	_draw_fireflies()
 	_draw_fx()
