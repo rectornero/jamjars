@@ -29,10 +29,12 @@ const LONG_ROUNDS := 7
 const LONG_TO_WIN := 4
 const LONG_WATER := [3, 4, 5, 6, 7, 8, 10]
 const LONG_HAND_MAX := 10
+## FIRST TO 5 (Nero 22:53 "a 5 wins needed mode"): a Settings > Try switch; best of nine.
+static var FIRST_TO_5 := false
 static func rounds() -> int:
-	return LONG_ROUNDS if LONG_GAME else ROUNDS
+	return LONG_ROUNDS if LONG_GAME else (9 if FIRST_TO_5 else ROUNDS)
 static func to_win() -> int:
-	return LONG_TO_WIN if LONG_GAME else TO_WIN
+	return LONG_TO_WIN if LONG_GAME else (5 if FIRST_TO_5 else TO_WIN)
 static func hand_max() -> int:
 	return LONG_HAND_MAX if LONG_GAME else HAND_MAX
 
@@ -902,12 +904,6 @@ func _start_round() -> void:
 			if not (lid in side[s].hand):
 				side[s].hand.push_front(lid)
 		if PATCHES and not SHOWDOWN:
-			var placed: Array = side[s].get("patches", {}).values()
-			for pid in PATCH_SETS.get(arch_of(s), []):
-				side[s].discard.erase(pid)
-				side[s].pile.erase(pid)
-				if not (pid in placed) and not (pid in side[s].hand):
-					side[s].hand.push_front(pid)
 			for q in side[s].get("patches", {}).keys():
 				if side[s].patches[q] == "pt_sprout_bed" and at(s, q).is_empty() and not side[s].weeds.has(q):
 					put(s, q, _new_plant("daisy"))
@@ -949,6 +945,16 @@ func _start_round() -> void:
 	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
 		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
 	# Easy (Nero 15:02, "the CPU cheats"): the rival plants first, so you see its garden and can answer it
+	# PATCHES (Nero 22:52 "placing tiles needs a phase of its own"): before the first round each side
+	# places its band's three patches (free); the hand waits aside until end_patches().
+	if PATCHES and not SHOWDOWN and round_i == 0:
+		for s in 2:
+			side[s]["stash"] = side[s].hand.duplicate()
+			side[s].hand = PATCH_SETS.get(arch_of(s), []).duplicate()
+		phase = "patches"
+		rec.append("PATCHES | you: %s | rival: %s" % [", ".join(side[0].hand), ", ".join(side[1].hand)])
+		bot_plan(1)
+		return
 	# Normal (Nero 19:54 card): the sides take turns planting first (rival first on odd rounds), so a band
 	# that answers the board (Blight) has no seat edge. Hard keeps the rival planting last.
 	if level == 0 or (level == 1 and round_i % 2 == 0):
@@ -992,6 +998,19 @@ func next_turn() -> void:
 
 ## True when the rival plants AFTER you this turn: Normal and Hard on the classic rounds and on the
 ## lane clash's last turn. Easy always plants first; on lane clash turns 1-3 every rival plants first.
+## Ends the patch phase: unplaced patches are dropped, the hands come back, round 1 planting starts.
+func end_patches() -> void:
+	if phase != "patches":
+		return
+	for s in 2:
+		side[s].hand = side[s].get("stash", []).duplicate()
+		side[s].erase("stash")
+	phase = "plant"
+	sort_hand(0)
+	rec.append("  PLACED you: %s | rival: %s" % [str(side[0].get("patches", {}).values()), str(side[1].get("patches", {}).values())])
+	if level == 0 or (level == 1 and round_i % 2 == 0):
+		bot_plan(1)
+
 func rival_last() -> bool:
 	return level != 0 and not (level == 1 and round_i % 2 == 0 and not SHOWDOWN) and (not SHOWDOWN or is_last_turn())
 
@@ -1278,7 +1297,7 @@ func _alone(s: int, p: Vector2i) -> bool:
 ## Nero 12:21: every card is always playable. With no target it is BURIED in one of your empty
 ## squares (the next seedling sown there starts a stage up); on a full garden it banks +1 water.
 func can_play(s: int, id: String, p: Vector2i) -> bool:
-	if phase != "plant" or not inside(p):
+	if not inside(p) or not (phase == "plant" or (phase == "patches" and id.begins_with("pt_"))):
 		return false
 	var cd := card(id)
 	if cd.is_empty() or cost(id) > int(side[s].water):

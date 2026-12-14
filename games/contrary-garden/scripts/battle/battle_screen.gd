@@ -294,7 +294,8 @@ func start(a: String) -> void:
 	# Nero 19:09: the 0.18.5 long game (garden war, combos, fight feel) is off; dev row "Long game" only
 	B.LONG_GAME = str(m.save.get("long_game_dev", "off")) == "on" and story.is_empty()
 	# Card Run switches (Nero 19:26), Settings > Try; never in story battles
-	B.STICKY = bool(m.save.get("sw_sticky", false)) and story.is_empty()
+	B.STICKY = false   # Nero 22:52: "sticky plants would be imbalanced, remove" (code kept)
+	B.FIRST_TO_5 = bool(m.save.get("sw_five", false)) and story.is_empty()
 	B.KEEP_DRAW = bool(m.save.get("sw_draw2", false)) and story.is_empty()
 	B.PATCHES = bool(m.save.get("sw_patches", false)) and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
@@ -336,6 +337,8 @@ func start(a: String) -> void:
 	peek_card = ""
 	undo_stack.clear()
 	info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!" if FAN_HAND else "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
+	if R.phase == "patches":
+		info = "Before round 1: drag your band's three patches onto any of your squares (free, they stay all match). Then START ROUND."
 	if _sd():
 		info = "Turn 1 of 4. Plant, then NEXT TURN. On turn 4 every lane clashes: win 3 of 5 lanes."
 	bark = {}
@@ -989,6 +992,14 @@ func _tap_plant(v: Vector2) -> void:
 			return
 	if UNDO_R.has_point(v) and not undo_stack.is_empty():
 		undo()
+		return
+	if FIGHT_R.has_point(v) and R.phase == "patches":
+		# Nero 22:52: patches have a phase of their own; START ROUND brings the hand back
+		R.end_patches()
+		sel = -1
+		undo_stack.clear()
+		info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!"
+		_sfx("slam", 0.02)
 		return
 	if FIGHT_R.has_point(v):
 		# logs thread 15:49: four round-1 losses with an empty board; warn once per round
@@ -3574,7 +3585,7 @@ func _draw_board() -> void:
 			sb.shadow_color = Color(BLOOD, 0.6 * (0.5 + 0.5 * sin(t_phase * 4.0)))
 			sb.shadow_size = 14
 			draw_style_box(sb, FIGHT_R)
-			var fl := "FIGHT!"
+			var fl := "START ROUND" if R.phase == "patches" else "FIGHT!"
 			if _sd():
 				fl = "SHOWDOWN!" if _last_turn() else "NEXT TURN"
 				if _last_turn():

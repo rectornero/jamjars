@@ -1083,9 +1083,9 @@ func _act(a: String, arg) -> void:
 			var on := not bool(m.save.get(str(arg), false))
 			m.save[str(arg)] = on
 			m._write_save()
-			_toast({"sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
+			_toast({"sw_five": "First to 5: a match is best of nine rounds.", "sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
 				"sw_draw2": "Keep and draw 2: you keep your hand and draw 2 each round (Choir draws 3).",
-				"sw_patches": "Patches: band traits are off; place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
+				"sw_patches": "Patches: band traits are off; before round 1 you place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -4198,7 +4198,7 @@ func _draw_settings(pr: Rect2) -> void:
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
 	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
-	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_sticky", "Sticky plants"], ["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
+	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_five", "First to 5"], ["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
 	yy += rs
 	# Nero 18:09 / 19:09 14 Dec: lane clash and the 0.18.5 long game are dev only, on one row
 	if dev_shown():
