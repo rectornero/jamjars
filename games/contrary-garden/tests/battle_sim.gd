@@ -22,7 +22,7 @@ func _init() -> void:
 			for k in n:
 				var b = B.new()
 				b.player_arch = arch
-				b.setup(1000 + k * 7, rv, B.archetype_deck(arch, ["pitcher", "dandelion"]))
+				b.setup(1000 + k * 7, rv, B.archetype_deck(arch, B.SWAP.keys()))
 				var guard := 0
 				while b.phase != "over" and guard < 10:
 					guard += 1

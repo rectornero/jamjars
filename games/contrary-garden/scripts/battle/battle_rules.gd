@@ -92,7 +92,7 @@ const SPELLS := {
 const ARCHETYPES := {
 	"doom": {"name": "Overgrowth", "type": "doom", "how": "Merge and tank your way to a Plant God and its Overgod.",
 		"deck": ["sow_fern", "sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_pitcher", "sow_amp_lily", "sow_requiem_orchid",
-			"overgrow", "overgrow", "overgrow", "sow_sunflower", "sow_sunflower", "baptise", "ripen", "ripen"]},
+			"overgrow", "overgrow", "overgrow", "overgrow", "sow_sunflower", "sow_sunflower", "ripen", "ripen"]},
 	"pit": {"name": "Mosh", "type": "pit", "how": "Fuse plants into hybrids and hit hard.",
 		"deck": ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_riot_poppy",
 			"sow_riot_poppy", "sow_rose", "sow_cactus", "fuse", "mosh", "mosh", "sow_cactus", "overgrow"]},
