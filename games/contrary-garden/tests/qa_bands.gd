@@ -1,11 +1,16 @@
 extends SceneTree
 ## QA: bot vs bot, every band against every rival, both bots on Normal; win % per pair.
+## Default: the player plans first every turn (as the screen plays it on Normal).
+## QA_ORDER=greybox: seats alternate like the grey-box sim (lane_clash_sim.js): in even matches the
+## player plans first on turns 1-3 and second on turn 4, in odd matches the rival does. QA_N = matches per pair.
 const B := preload("res://scripts/battle/battle_rules.gd")
 func _init() -> void:
 	B.SHOWDOWN = true
 	var bands := ["doom", "pit", "epic", "grim"]
 	var rivals := ["kettlebrand", "grimgor", "vex", "mildew"]
-	var N := 120
+	var N := int(OS.get_environment("QA_N")) if OS.get_environment("QA_N") != "" else 120
+	var gb_order := OS.get_environment("QA_ORDER") == "greybox"
+	print("order: %s, %d per pair" % ["grey-box (alternating seats)" if gb_order else "player first every turn", N])
 	var tot := {}
 	for bi in 4:
 		var line := "%s:" % bands[bi]
@@ -23,8 +28,11 @@ func _init() -> void:
 				var guard := 0
 				while R.phase == "plant" and guard < 8:
 					guard += 1
-					R.bot_plan(0)
-					R.bot_plan(1)
+					var me_first := true
+					if gb_order:
+						me_first = (sd % 2 == 0) != R.is_last_turn()
+					R.bot_plan(0 if me_first else 1)
+					R.bot_plan(1 if me_first else 0)
 					if not R.is_last_turn():
 						R.next_turn()
 					else:

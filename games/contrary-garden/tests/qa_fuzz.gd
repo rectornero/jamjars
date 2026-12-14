@@ -77,7 +77,8 @@ func _init() -> void:
 				R.next_turn()
 				if R.side[0].water != left + 2 + R.turn:
 					note("water carry-over wrong", "seed %d turn %d left %d now %d" % [sd, R.turn, left, R.side[0].water])
-				if R.side[0].hand.size() != h0 + mini(2, p0):
+				# grey-box: draws stop at 8 cards in hand (B.SD_HAND_MAX)
+				if R.side[0].hand.size() != mini(h0 + mini(2, p0), maxi(h0, B.SD_HAND_MAX)):
 					note("draw 2 wrong", "seed %d turn %d hand %d -> %d pile %d" % [sd, R.turn, h0, R.side[0].hand.size(), p0])
 			else:
 				R.bot_plan(1)
