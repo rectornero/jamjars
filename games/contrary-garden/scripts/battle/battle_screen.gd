@@ -142,6 +142,12 @@ var boff := Vector2.ZERO
 var shown_round := 0
 var shown_weather := "clear"
 var shots: Array = []        # attack props in flight
+## Nero 13:15 fight centre stage: B clash zone, C live scoreboard, D pyro/smoke/lasers, E projectile spectacle
+var slowmo := 0.0            # real seconds of slow motion left (kills)
+var board_live := {}         # {dmg:[0,0], ko:[0,0], chain_side, chain_n, chain_t, call, call_t, call_col}
+var pyro: Array = []         # flame jets, smoke puffs, laser sweeps, confetti {kind,t,life,x,...}
+var clashes: Array = []      # clash bursts in the middle {p,t,big}
+const MID_Y := 522.0
 var hits: Array = []         # impact bursts
 ## How each plant attacks: its prop and its motion.
 const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
@@ -478,6 +484,11 @@ func _process(dt: float) -> void:
 		cflash.t += dt
 		if cflash.t > 0.55:
 			cflash = {}
+	_tick_stage(dt)
+	if slowmo > 0.0:
+		slowmo -= dt
+		if not m.reduce_motion:
+			dt *= 0.3
 	var want_f := 1.0 if (phase == "plant" and pmode == "strip" and sel >= 0 and drag.is_empty() and not m.reduce_motion) else 0.0
 	if phase == "plant" and pmode == "strip" and sel >= 0 and drag.is_empty() and m.reduce_motion:
 		want_f = 1.0
@@ -537,7 +548,16 @@ func _process(dt: float) -> void:
 	if not banner.is_empty():
 		banner.t += dt
 	for sh in shots:
+		var u_prev := clampf(sh.t / sh.dur, 0.0, 1.0)
 		sh.t += dt
+		var u_now := clampf(sh.t / sh.dur, 0.0, 1.0)
+		var ya: float = sh.a.y + (sh.b.y - sh.a.y) * u_prev
+		var yb: float = sh.a.y + (sh.b.y - sh.a.y) * u_now
+		if (ya - MID_Y) * (yb - MID_Y) <= 0.0 and not sh.get("crossed", false):
+			sh.crossed = true
+			sh.cross_x = sh.a.x + (sh.b.x - sh.a.x) * u_now
+			sh.cross_c = clock
+			_check_clash(sh)
 		if sh.t >= sh.dur and not sh.get("landed", false):
 			sh.landed = true
 			_impact(sh)
@@ -1087,6 +1107,196 @@ func _draw_acts() -> void:
 			draw_texture_rect(tx, Rect2(-ww / 2.0, -hh, ww, hh), false, Color(1, 1, 1, alpha))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 
+## ---- Nero 13:15: the centre of the board becomes a stage during fights ----
+## B: shots from both sides that cross the middle together collide in a clash burst; two ultimates in
+##    flight at once lock into a tug-of-war beam. C: a forged-iron scoreboard tallies damage and KOs live,
+##    calls hit chains and KOs in metal type. D: pyro jets, smoke and laser sweeps on big moments.
+## E: projectiles fly bigger with glowing trails; a kill drops into slow motion for a beat.
+func _check_clash(sh: Dictionary) -> void:
+	for o in shots:
+		if o == sh or o.get("side", 0) == sh.get("side", 0) or not o.get("crossed", false):
+			continue
+		if absf(float(o.get("cross_c", -9.0)) - float(sh.cross_c)) < 0.35:
+			var at := Vector2((float(o.cross_x) + float(sh.cross_x)) / 2.0, MID_Y)
+			var big: bool = sh.big or o.big
+			clashes.append({"p": at, "t": 0.0, "big": big, "ca": TYPE_COL[D.SPECIES[sh.sp].type], "cb": TYPE_COL[D.SPECIES[o.sp].type]})
+			_emit(at, 30 if big else 18, "spark", [GOLD, BONE, TYPE_COL[D.SPECIES[sh.sp].type], TYPE_COL[D.SPECIES[o.sp].type]], 420, 60, 0.9)
+			_sfx("cast_slash", 0.08)
+			shake = maxf(shake, 0.35)
+			if not m.reduce_motion:
+				freeze = maxf(freeze, 0.06)
+			_stage_call("CLASH!", BONE)
+			return
+
+func _score_hit(side: int, amt: int, big: bool, kill: bool) -> void:
+	if board_live.is_empty():
+		return
+	board_live.dmg[side] += amt
+	board_live.pop[side] = 1.0
+	if board_live.chain_side == side and clock - float(board_live.chain_t) < 1.4:
+		board_live.chain_n += 1
+	else:
+		board_live.chain_side = side
+		board_live.chain_n = 1
+	board_live.chain_t = clock
+	if kill:
+		board_live.ko[side] += 1
+		_stage_call("KO!", Color("#ff5a4a") if side == 1 else GOLD)
+		_stage_fx("pyro", Color("#ff8a3a"))
+		_stage_fx("smoke", BONE)
+		if not m.reduce_motion:
+			slowmo = 0.45
+	elif int(board_live.chain_n) >= 3:
+		_stage_call("%dx CHAIN!" % int(board_live.chain_n), GOLD if side == 0 else Color("#ff7a8a"))
+	elif big:
+		_stage_fx("smoke", BONE)
+
+func _stage_call(txt: String, col: Color) -> void:
+	if board_live.is_empty():
+		return
+	board_live.call = txt
+	board_live.call_t = 0.0
+	board_live.call_col = col
+
+func _stage_fx(kind: String, col: Color) -> void:
+	if m.reduce_motion and kind != "smoke":
+		return
+	match kind:
+		"pyro":
+			for x in [46.0, VW - 46.0]:
+				pyro.append({"kind": "flame", "t": 0.0, "life": 0.9, "x": x, "col": col})
+			_sfx("cast_column_big", 0.1)
+		"smoke":
+			for i in 5:
+				pyro.append({"kind": "smoke", "t": -i * 0.05, "life": 1.6, "x": randf_range(120, VW - 120), "y": MID_Y + randf_range(-30, 40), "col": col, "vx": randf_range(-30, 30)})
+		"lasers":
+			for i in 4:
+				pyro.append({"kind": "laser", "t": -i * 0.08, "life": 1.1, "x": 0.0 if i % 2 == 0 else VW, "col": col.lerp(Color.WHITE, 0.2 * (i / 2))})
+		"confetti":
+			for i in 40:
+				pyro.append({"kind": "confetti", "t": 0.0, "life": 2.2, "x": randf_range(80, VW - 80), "y": MID_Y - 40, "vx": randf_range(-160, 160), "vy": randf_range(-520, -220), "col": [GOLD, Color("#ff6b8a"), LILAC, MINT][i % 4], "r": randf() * TAU})
+
+func _tick_stage(dt: float) -> void:
+	for c in clashes:
+		c.t += dt
+	clashes = clashes.filter(func(c): return c.t < 0.6)
+	for f in pyro:
+		f.t += dt
+		if f.kind == "confetti" and f.t > 0.0:
+			f.vy += 700.0 * dt
+			f.x += f.vx * dt
+			f.y += f.vy * dt
+			f.r += dt * 6.0
+	pyro = pyro.filter(func(f): return f.t < f.life)
+	if not board_live.is_empty():
+		board_live.call_t += dt
+		for i in 2:
+			board_live.pop[i] = maxf(0.0, float(board_live.pop[i]) - dt * 3.0)
+
+const SCORE_R := Rect2(196, 404, 328, 104)
+func _draw_stage_back() -> void:
+	if phase not in ["fight", "round"] or board_live.is_empty():
+		return
+	# laser sweeps from the top corners across the middle
+	for f in pyro:
+		if f.kind != "laser" or f.t < 0.0:
+			continue
+		var u: float = f.t / f.life
+		var a := sin(u * PI)
+		var src := Vector2(f.x, 96)
+		var ang: float = (PI * 0.5 + (0.9 - 1.5 * u) * (1.0 if f.x < 1.0 else -1.0))
+		var tip := src + Vector2.from_angle(ang) * 900.0
+		draw_line(src, tip, Color(f.col, 0.18 * a), 26.0)
+		draw_line(src, tip, Color(f.col, 0.5 * a), 8.0)
+		draw_line(src, tip, Color(1, 1, 1, 0.7 * a), 2.0)
+	# smoke under the shots
+	for f in pyro:
+		if f.kind != "smoke" or f.t < 0.0:
+			continue
+		var u2: float = f.t / f.life
+		var r := 30.0 + 70.0 * u2
+		draw_circle(Vector2(f.x + f.vx * f.t, f.y - 30.0 * f.t), r, Color(0.75, 0.68, 0.78, 0.22 * (1.0 - u2)))
+		draw_circle(Vector2(f.x + f.vx * f.t + r * 0.4, f.y - 30.0 * f.t + 8.0), r * 0.7, Color(0.85, 0.78, 0.86, 0.16 * (1.0 - u2)))
+
+func _draw_stage_front() -> void:
+	if phase not in ["fight", "round"] or board_live.is_empty():
+		return
+	# ultimates in flight from both sides at once: a tug of war of two beams meeting in the middle
+	var bigs := [null, null]
+	for sh in shots:
+		if sh.big and sh.t < sh.dur:
+			bigs[int(sh.side)] = sh
+	if bigs[0] != null and bigs[1] != null:
+		var mid := Vector2(VW / 2.0 + sin(t_phase * 9.0) * 40.0, MID_Y)
+		for i in 2:
+			var sh2: Dictionary = bigs[i]
+			var c2: Color = TYPE_COL[D.SPECIES[sh2.sp].type]
+			draw_line(sh2.a, mid, Color(c2, 0.35), 22.0)
+			draw_line(sh2.a, mid, Color(c2.lerp(Color.WHITE, 0.5), 0.9), 6.0)
+		draw_circle(mid, 26.0 + 6.0 * sin(t_phase * 30.0), Color(1, 1, 1, 0.9))
+	# clash bursts
+	for c in clashes:
+		var u: float = c.t / 0.6
+		var rr: float = (40.0 if not c.big else 70.0) * (0.4 + u)
+		draw_circle(c.p, rr * 0.6, Color(1, 1, 1, 0.8 * (1.0 - u)))
+		draw_arc(c.p, rr, 0, TAU, 40, Color(c.ca, 1.0 - u), 5.0)
+		draw_arc(c.p, rr * 1.35, 0, TAU, 40, Color(c.cb, 0.8 * (1.0 - u)), 3.0)
+		for i in 8:
+			var d := Vector2.from_angle(i * TAU / 8.0 + 0.3)
+			draw_line(c.p + d * rr * 0.7, c.p + d * rr * 1.8, Color(GOLD, 1.0 - u), 3.0)
+	# flame jets from the fence posts
+	for f in pyro:
+		if f.kind != "flame":
+			continue
+		var u3: float = f.t / f.life
+		var h := 260.0 * sin(minf(1.0, u3 * 3.0) * PI * 0.5) * (1.0 - u3 * 0.5)
+		var base := Vector2(f.x, 660.0)
+		for j in 5:
+			var w := (34.0 - j * 6.0) * (1.0 + 0.15 * sin(t_phase * 40.0 + j))
+			var hh := h * (1.0 - j * 0.14)
+			var col: Color = [Color("#ff3a1a"), Color("#ff7a1a"), Color("#ffb43a"), Color("#ffe48a"), Color.WHITE][j]
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 0), base + Vector2(sin(t_phase * 23.0 + j) * 8.0, -hh), base + Vector2(w, 0)]), Color(col, 0.85 * (1.0 - u3 * 0.7)))
+	for f in pyro:
+		if f.kind == "confetti" and f.t >= 0.0:
+			draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(f.r, Vector2(f.x, f.y)))
+			draw_rect(Rect2(-6, -3 * absf(cos(f.r * 2.0)) - 1, 12, 6 * absf(cos(f.r * 2.0)) + 2), Color(f.col, clampf((f.life - f.t) / 0.4, 0, 1)))
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+	# the iron scoreboard
+	var r := SCORE_R
+	var plq := _tex("battle/stage/scoreboard.png")
+	if plq != null:
+		draw_texture_rect(plq, r.grow(10), false)
+	else:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.05, 0.09, 0.92)
+		sb.set_corner_radius_all(14)
+		sb.border_color = Color("#8d8086")
+		sb.set_border_width_all(5)
+		sb.shadow_color = Color(0, 0, 0, 0.5)
+		sb.shadow_size = 8
+		draw_style_box(sb, r)
+		for q in [r.position + Vector2(12, 12), Vector2(r.end.x - 12, r.position.y + 12), Vector2(r.position.x + 12, r.end.y - 12), r.end - Vector2(12, 12)]:
+			draw_circle(q, 5.0, Color("#3b3438"))
+			draw_circle(q + Vector2(-1, -1), 2.5, Color("#b8a8b0"))
+	var cx := r.get_center().x
+	draw_line(Vector2(cx, r.position.y + 16), Vector2(cx, r.end.y - 16), Color("#5a4a58"), 3.0)
+	for i in 2:
+		var xx := r.position.x + r.size.x * (0.25 if i == 0 else 0.75)
+		var pc: float = board_live.pop[i]
+		_t(Vector2(xx, r.position.y + 28), "YOU" if i == 0 else _rname().to_upper(), m.rocker, _fit("YOU" if i == 0 else _rname().to_upper(), m.rocker, 15, r.size.x * 0.45), Color(BONE, 0.85), true)
+		_gild(Vector2(xx, r.position.y + 70 - pc * 6.0), str(int(board_live.dmg[i])), m.metal, int(40 + pc * 12.0), true)
+		_t(Vector2(xx, r.end.y - 10), "KO %d" % int(board_live.ko[i]), m.rocker, 14, Color("#ff7a6a") if i == 1 else GOLD, true)
+	# the call: CLASH!, KO!, 3x CHAIN!, ultimate names
+	var ct: float = board_live.call_t
+	if str(board_live.call) != "" and ct < 1.1:
+		var pop := 1.0 + 0.5 * maxf(0.0, 1.0 - ct * 6.0)
+		var a := clampf((1.1 - ct) / 0.3, 0.0, 1.0)
+		var txt: String = board_live.call
+		var fs := int(_fit(txt, m.metal, 58, VW - 120) * pop)
+		var at := Vector2(VW / 2.0, r.end.y + 50)
+		draw_string_outline(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, 10, Color(0.05, 0.0, 0.04, 0.9 * a))
+		draw_string(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(board_live.call_col, a))
+
 ## Which activation a play gets.
 func _cast_kind(what: String, id: String) -> String:
 	if what in ["titan", "colossus", "god", "headliner"]:
@@ -1210,6 +1420,9 @@ func _begin_fight() -> void:
 			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO}
 	events = R.log.duplicate()
 	recap = {"dmg": [0, 0], "kills": [0, 0], "ults": [0, 0], "top": ["", ""], "top_dmg": [0, 0]}
+	board_live = {"dmg": [0, 0], "ko": [0, 0], "chain_side": -1, "chain_n": 0, "chain_t": 0.0, "call": "", "call_t": 9.0, "call_col": GOLD, "pop": [0.0, 0.0]}
+	pyro.clear()
+	clashes.clear()
 	var by_uid := {}
 	for u in R.start_units:
 		by_uid[u.uid] = u
@@ -1381,6 +1594,9 @@ func _play_event(e: Dictionary) -> void:
 				fr.dir = Vector2(0, -1 if fr.side == 0 else 1)
 				_emit(_upos(fr), 40, "spark", [GOLD, BONE, TYPE_COL[D.SPECIES[fr.sp].type]], 420, 0, 1.2)
 				shake = 0.5
+				_stage_fx("lasers", TYPE_COL[D.SPECIES[fr.sp].type])
+				_stage_fx("pyro", GOLD)
+				_stage_call(str(e.name).to_upper() + "!", TYPE_COL[D.SPECIES[fr.sp].type].lerp(Color.WHITE, 0.3))
 		"die":
 			for sh in shots:
 				if sh.to == e.to:
@@ -1428,6 +1644,7 @@ func _impact(sh: Dictionary) -> void:
 		_emit(sh.b, 20, "spark", [BONE, GOLD], 380, 40, 1.0)
 		shake = maxf(shake, 0.4)
 	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
+	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
 	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
 	if sh.kill:
 		hype = maxf(hype, 0.7)
@@ -1451,7 +1668,7 @@ func _draw_shots() -> void:
 		var a: Vector2 = sh.a
 		var b: Vector2 = sh.b
 		var st: String = STYLE.get(sh.sp, "throw")
-		var sc := 2.0 if sh.big else 0.6   # Nero 12:19: plain attacks stay small, ultimates go big
+		var sc := 2.0 if sh.big else 0.85   # Nero 12:19: plain attacks stay small, ultimates go big
 		var col: Color = TYPE_COL[D.SPECIES[sh.sp].type]
 		var tex := _prop(PROP.get(sh.sp, ""))
 		match st:
@@ -1567,6 +1784,9 @@ func _end_round() -> void:
 		if w < 2:
 			_bark("round_lost" if w == 0 else "round_won")
 		_sfx("crowd" if w == 0 else "growl", 0.03)
+	if w == 0 or R.overgod == 0:
+		_stage_fx("confetti", GOLD)
+		_stage_fx("pyro", GOLD)
 	units.clear()
 
 func _after_round() -> void:
@@ -2104,8 +2324,10 @@ func _draw() -> void:
 		_draw_board()
 	if phase == "plant" and pmode == "cards" and not wardrobe and not friends_open:
 		_draw_focus()
+	_draw_stage_back()
 	_draw_shots()
 	_draw_fx()
+	_draw_stage_front()
 	if cut.is_empty() and phase != "pick" and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
@@ -3724,6 +3946,9 @@ func _draw_cut_poster() -> void:
 	var art := _tex("battle/ult/%s.jpg" % cut.sp) if _owned(cut.sp) else null
 	if art == null:
 		art = _art(cut.sp, cut.stage)
+	if art == null:
+		# the rival's (or a not-yet-owned) plant: never a blank poster
+		art = _tex("battle/ult/%s.jpg" % cut.sp)
 	var drop := clampf(t / 0.22, 0.0, 1.0)
 	var sc := lerpf(1.7, 1.0, drop * drop)
 	var rot := deg_to_rad(-7.0 if cut.side == 0 else 7.0) * (0.6 + 0.4 * drop)
