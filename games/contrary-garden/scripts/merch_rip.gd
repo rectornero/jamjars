@@ -1099,7 +1099,7 @@ func _draw_slot(i: int) -> void:
 				_draw_packet(Rect2(r.position + Vector2(0, k * k * r.size.y * 0.9), r.size), c, 1.0 - k, true)
 			else:
 				if OPEN_STYLE == "dig":
-					_draw_mound(Rect2(r.position + Vector2(0, k * r.size.y * 0.5), r.size), c, 1.0 - k)
+					_draw_mound(Rect2(r.position + Vector2(0, k * r.size.y * 0.5), r.size), c, 1.0 - k, k)
 				else:
 					_draw_packet(r.grow(r.size.x * (0.05 + 0.3 * k)), c, pow(1.0 - k, 2.0))
 		"flip", "open":
@@ -1176,7 +1176,7 @@ func _draw_pack_phase() -> void:
 			_draw_packet(Rect2(sr.position + Vector2(0, k * k * sr.size.y * 1.1), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, true)
 		else:
 			if OPEN_STYLE == "dig":
-				_draw_mound(Rect2(sr.position + Vector2(0, k * sr.size.y * 0.5), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k)
+				_draw_mound(Rect2(sr.position + Vector2(0, k * sr.size.y * 0.5), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, k)
 			else:
 				_draw_packet(sr.grow(sr.size.x * (0.05 + 0.3 * k)), {"col": col, "rank": RANK[best]}, pow(1.0 - k, 2.0))
 
@@ -1209,7 +1209,39 @@ func _draw_packet(r: Rect2, c: Dictionary, a: float, torn := false) -> void:
 var _soil_tex: Texture2D
 ## A mound of soil with the card buried inside: its TRUE rarity light glows through cracks (honest,
 ## from the first frame). No package: you dig the card up (CG-055).
-func _draw_mound(r: Rect2, c: Dictionary, a: float) -> void:
+## Painted mounds (assets/merch/rip/dig/, 512x448, bottom-centre aligned). open_k >= 0 = the dig-open
+## animation (burst mound_c + dirt_spray fading); otherwise closed mound_a with the TRUE rarity's
+## cracking mound pulsing over it. Falls back to the code-drawn mound if a texture is missing.
+const DIG_DIR := "res://assets/merch/rip/dig/"
+func _draw_mound(r: Rect2, c: Dictionary, a: float, open_k := -1.0) -> void:
+	var rk := int(c.get("rank", 0))
+	var crack := _tex_cached(DIG_DIR + ["mound_silver", "mound_plum", "mound_gold"][clampi(rk, 0, 2)] + ".png")
+	var closed := _tex_cached(DIG_DIR + "mound_a.png")
+	if closed != null and crack != null:
+		var w := r.size.x * 1.3
+		var h := w * 448.0 / 512.0
+		if h > r.size.y * 1.15:
+			h = r.size.y * 1.15
+			w = h * 512.0 / 448.0
+		var mr := Rect2(Vector2(r.get_center().x - w * 0.5, r.position.y + r.size.y * 0.98 - h), Vector2(w, h))
+		var pulse := 0.5 + 0.5 * sin(age * 5.0 + r.position.x * 0.02)
+		for i in 3:
+			draw_circle(mr.get_center() + Vector2(0, h * 0.15), w * (0.42 - i * 0.1) * (0.85 + 0.15 * pulse), Color(c.col, (0.05 + 0.03 * rk) * a))
+		if open_k >= 0.0:
+			var burst := _tex_cached(DIG_DIR + "mound_c.png")
+			var spray := _tex_cached(DIG_DIR + "dirt_spray.png")
+			if burst != null:
+				draw_texture_rect(burst, mr, false, Color(1, 1, 1, a))
+			else:
+				draw_texture_rect(crack, mr, false, Color(1, 1, 1, a))
+			if spray != null:
+				var sk := 1.0 + 0.35 * open_k
+				var sr2 := Rect2(Vector2(mr.get_center().x - w * sk * 0.5, mr.end.y - h * sk - h * 0.25 * open_k), Vector2(w * sk, h * sk))
+				draw_texture_rect(spray, sr2, false, Color(1, 1, 1, pow(1.0 - open_k, 1.5)))
+			return
+		draw_texture_rect(closed, mr, false, Color(1, 1, 1, a))
+		draw_texture_rect(crack, mr, false, Color(1, 1, 1, a * (0.55 + 0.45 * pulse)))
+		return
 	if _soil_tex == null:
 		_soil_tex = _tex("res://assets/tiles_painted/soil_cracked.png")
 	var pulse := 0.5 + 0.5 * sin(age * 5.0 + r.position.x * 0.02)
