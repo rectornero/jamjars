@@ -19,3 +19,11 @@ ISSUE x4 Crowning Night off-Altar/non-Colossus climbs instead
 ISSUE x2 Crowning Night buried with no own plant
 ISSUE x1 Ripen on a non-doom Final stops at Titan 1/2
 ```
+
+## Card costs and spell effects (tests/qa_costs.gd)
+```
+COST DIFFS: wall_of_death 2 (grey-box 1), harmony 2 (grey-box 1)
+EFFECT anthem on Thistle: 3/4 -> 3/4 (port: ult charge half full; grey-box +2 attack)
+EFFECT frost on rival Thistle: 2/4 -> 2/4 (port: first swing 4 ticks later; grey-box -2 attack)
+EFFECT baptise +4 hp, mosh +2 atk, overgrow +1 stage: match
+```
