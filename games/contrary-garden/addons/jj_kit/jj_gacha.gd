@@ -75,19 +75,29 @@ func item(id: String) -> Dictionary:
 
 ## Exact chance (0..1) of each item on one pull, from the banner rates.
 ## Rarities with no items in the pool hand their share to the others, pro rata.
+## Items marked "once" (a game's cards and skins) leave the pool when owned, so they never repeat;
+## their rarity's share goes to what is left by the same rule.
 func odds(banner_id: String) -> Dictionary:
 	var b: Dictionary = banners[banner_id]
 	var counts := {}
 	for it in b.pool:
-		counts[it.rarity] = counts.get(it.rarity, 0) + 1
+		if _live(it):
+			counts[it.rarity] = counts.get(it.rarity, 0) + 1
 	var live_total := 0.0
 	for r in counts:
 		live_total += float(b.rates.get(r, 0.0))
 	var out := {}
 	for it in b.pool:
+		if not _live(it) or live_total <= 0.0:
+			out[it.id] = 0.0
+			continue
 		var share := float(b.rates.get(it.rarity, 0.0)) / live_total
 		out[it.id] = share / counts[it.rarity]
 	return out
+
+
+func _live(it: Dictionary) -> bool:
+	return not (it.get("once", false) and owned.has(it.id))
 
 
 ## Rows for the odds table printed on the banner: [{rarity, word, shape, percent, each_percent, items}]
@@ -96,6 +106,8 @@ func odds_table(banner_id: String) -> Array:
 	var rows := {}
 	for it in banners[banner_id].pool:
 		var r: String = it.rarity
+		if not _live(it):
+			continue
 		if not rows.has(r):
 			rows[r] = {"rarity": r, "word": RARITIES[r].word, "shape": RARITIES[r].shape, "percent": 0.0, "each_percent": per_item[it.id] * 100.0, "items": 0}
 		rows[r].percent += per_item[it.id] * 100.0
@@ -131,7 +143,8 @@ func take_price(item_id: String, currency: String) -> int:
 ## Expected number of pulls to get this exact item once (1 / chance).
 func expected_pulls_for(item_id: String) -> float:
 	var it := item(item_id)
-	return 1.0 / float(odds(it.banner)[item_id])
+	var o := float(odds(it.banner).get(item_id, 0.0))
+	return 1.0 / o if o > 0.0 else INF
 
 
 func can_afford(currency: String, amount: int) -> bool:
@@ -162,19 +175,23 @@ func add_resource(currency: String, amount: int) -> void:
 func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 	if not pulls_enabled or not _pay(currency, pull_price(banner_id, currency, n)):
 		return []
-	var per_item := odds(banner_id)
 	var out: Array = []
 	for i in n:
+		# odds again on every roll: a card or skin pulled earlier in a ten-pull has left the pool
+		var per_item := odds(banner_id)
 		var roll := rng.randf()
 		var picked := ""
 		var acc := 0.0
 		for it in banners[banner_id].pool:
-			acc += per_item[it.id]
-			if roll < acc:
+			acc += float(per_item.get(it.id, 0.0))
+			if roll < acc and float(per_item.get(it.id, 0.0)) > 0.0:
 				picked = it.id
 				break
 		if picked == "":
-			picked = banners[banner_id].pool[-1].id  # float rounding at the very top
+			# float rounding at the very top: the last item still in the pool
+			for it in banners[banner_id].pool:
+				if float(per_item.get(it.id, 0.0)) > 0.0:
+					picked = it.id
 		out.append(_grant(picked, "pulled", banner_id))
 	pulls_total += n
 	changed.emit()
