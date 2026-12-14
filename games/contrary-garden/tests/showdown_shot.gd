@@ -1,6 +1,7 @@
 extends SceneTree
 ## 14 Dec: Showdown mode. Plant a few cards on turn 1, NEXT TURN, plant more, screenshot the plant
-## phase with lane totals (/tmp/sd1.png); then fight on turn 4 and shoot the end screen (/tmp/sd2.png).
+## phase with lane totals (/tmp/sd1.png), a combo spell's drawn face (/tmp/sd3.png), the payoff beat
+## (/tmp/sd4.png); then fight on turn 4 and shoot the end screen (/tmp/sd2.png).
 var main
 var b
 var f := 0
@@ -45,6 +46,21 @@ func _process(_d: float) -> bool:
 			if not (id in h):
 				h.append(id)
 		print("combo ready ", b._combo_ready())
+	if f == 112:
+		# the code-drawn face of a new combo spell, big in the card view (/tmp/sd3.png)
+		b.pmode = "cards"
+		b.focus_i = b.R.side[0].hand.find("crowning_night")
+		print("payoff locked ", b._payoff_locked("crowning_night"), " needs ", b._payoff_needs("crowning_night"))
+		print("lane tap ", b._tap_lane(Vector2(b._cell(0, Vector2i(2, 0)).get_center().x, b.MID_Y - 6)), " ", b.info)
+	if f == 114:
+		root.get_texture().get_image().save_png("/tmp/sd3.png")
+		b.pmode = b._home()
+		b._payoff_moment("crowning_night", 0)
+	if f == 116:
+		b.payoff_beat.t = 0.5
+	if f == 117:
+		root.get_texture().get_image().save_png("/tmp/sd4.png")
+		b.payoff_beat = {}
 	if f == 120:
 		print("turn ", b.R.turn, " phase ", b.phase, " lanes you ", b._lane_tot(0), " rival ", b._lane_tot(1))
 		root.get_texture().get_image().save_png("/tmp/sd1.png")
