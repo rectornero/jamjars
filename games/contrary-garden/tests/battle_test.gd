@@ -10,6 +10,8 @@ func ok(c: bool, what: String) -> void:
 
 func _init() -> void:
 	B.LONG_GAME = false   # these are the classic (0.17) rule checks; the long game has tests/long_test.gd
+	B.LEADERS_ON = false
+	B.DUEL20 = false
 	var b = B.new()
 	b.setup(7, "grimgor", ["sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "overgrow", "sow_amp_lily", "fuse"])
 	ok(b.side[0].hand.size() == 5, "5 cards to start")

@@ -201,6 +201,119 @@ const ARCHETYPES := {
 			"frost", "reaper", "uproot", "sow_snowdrop", "black_hail", "sow_snowdrop", "sow_moss"]},
 }
 
+## DUEL DECKS + COMBOS (Nero 19:20 14 Dec: "two cards combos that happen randomly that are much stronger in
+## the duels... Still few cards, maybe 20, cap at 2, but combos"). Each band: 20 themed cards, at most 2 copies,
+## and two pairs. Draw both cards of a pair into the same hand and they glow; play both in one round and the
+## second one sets off the combo. The pairs use starter species only, so every player can draw them.
+static var DUEL20 := true
+const DUEL_DECKS := {
+	"doom": ["sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_sunflower", "sow_sunflower", "sow_amp_lily", "sow_amp_lily",
+		"sow_requiem_orchid", "sow_requiem_orchid", "overgrow", "overgrow", "ripen", "ripen", "baptise", "baptise", "anthem", "anthem",
+		"sow_hush_tulip", "sow_hush_tulip"],
+	"pit": ["sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_cactus", "sow_cactus", "sow_rose", "sow_rose",
+		"sow_riot_poppy", "sow_riot_poppy", "fuse", "fuse", "mosh", "mosh", "overgrow", "overgrow", "sow_fern", "sow_fern", "sow_nightshade", "sow_nightshade"],
+	"epic": ["sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_flytrap", "sow_flytrap", "sow_hush_tulip", "sow_hush_tulip",
+		"sow_ballad_iris", "sow_ballad_iris", "seed_burst", "seed_burst", "anthem", "anthem", "baptise", "baptise", "overgrow", "overgrow",
+		"sow_amp_lily", "sow_amp_lily"],
+	"grim": ["sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_snowdrop", "sow_snowdrop", "sow_cactus", "sow_cactus",
+		"sow_pitcher", "sow_pitcher", "weeds", "weeds", "frost", "frost", "uproot", "uproot", "reaper", "black_hail", "overgrow", "overgrow"],
+}
+const COMBOS := [
+	{"id": "deep_harvest", "band": "doom", "a": "overgrow", "b": "ripen", "name": "DEEP HARVEST",
+		"text": "Overgrow + Long Ripening: that plant climbs another stage and gets +6 health this round."},
+	{"id": "old_growth", "band": "doom", "a": "sow_fern", "b": "sow_requiem_orchid", "name": "OLD GROWTH",
+		"text": "Fern + Requiem Orchid: every fern of yours climbs a stage."},
+	{"id": "pit_fusion", "band": "pit", "a": "fuse", "b": "mosh", "name": "PIT FUSION",
+		"text": "Fuse + Mosh: that plant takes two more scars (+4 attack for the match)."},
+	{"id": "riot_wall", "band": "pit", "a": "sow_thistle", "b": "sow_riot_poppy", "name": "RIOT WALL",
+		"text": "Thistle + Riot Poppy: every thistle of yours takes a scar (+2 attack for the match)."},
+	{"id": "full_choir", "band": "epic", "a": "seed_burst", "b": "anthem", "name": "FULL CHOIR",
+		"text": "Seed Burst + Anthem: every plant of yours starts the fight with its ultimate fully charged."},
+	{"id": "duet", "band": "epic", "a": "sow_daisy", "b": "sow_rose", "name": "DUET",
+		"text": "Daisy + Rose: every daisy and rose of yours gets +4 health and starts half charged."},
+	{"id": "shatter", "band": "grim", "a": "frost", "b": "uproot", "name": "SHATTER",
+		"text": "Frost + Uproot: every rival plant in that column freezes and drops a stage."},
+	{"id": "black_moss", "band": "grim", "a": "sow_nightshade", "b": "sow_moss", "name": "BLACK MOSS",
+		"text": "Nightshade + Moss: every rival plant starts the next fight poisoned."},
+]
+var combo_log: Array = []      # {s, id, name, p} for the screen
+
+## The combo pairs a card belongs to (duels only).
+static func combos_of(id: String) -> Array:
+	var out: Array = []
+	if not DUEL20 or LONG_GAME or SHOWDOWN:
+		return out
+	for cb in COMBOS:
+		if cb.a == id or cb.b == id:
+			out.append(cb)
+	return out
+
+## Is this card of side s lit: its partner is in the same hand, or was played this round?
+func combo_lit(s: int, id: String) -> bool:
+	for cb in combos_of(id):
+		var other: String = cb.b if cb.a == id else cb.a
+		if str(cb.id) in side[s].get("combos_done", []):
+			continue
+		var h: Array = side[s].hand.duplicate()
+		h.erase(id)
+		if other in h or other in side[s].get("rplayed", []):
+			return true
+	return false
+
+func _check_combo(s: int, id: String, p: Vector2i) -> void:
+	if not side[s].has("rplayed"):
+		side[s]["rplayed"] = []
+	if not side[s].has("combos_done"):
+		side[s]["combos_done"] = []
+	for cb in combos_of(id):
+		var other: String = cb.b if cb.a == id else cb.a
+		if other in side[s].rplayed and not (str(cb.id) in side[s].combos_done):
+			side[s].combos_done.append(str(cb.id))
+			_combo(s, str(cb.id), p)
+			combo_log.append({"s": s, "id": cb.id, "name": cb.name, "p": p})
+			rec.append("  COMBO %s %s" % [["you", "rival"][s], cb.name])
+			break
+	side[s].rplayed.append(id)
+
+func _combo(s: int, cid: String, p: Vector2i) -> void:
+	var c: Dictionary = at(s, p)
+	match cid:
+		"deep_harvest":
+			if not c.is_empty() and not is_flower(c.sp):
+				_climb(c, true)
+				c.boost_hp = int(c.boost_hp) + 6
+		"old_growth":
+			for q in plants(s):
+				if str(at(s, q).sp) == "fern":
+					_climb(at(s, q), true)
+		"pit_fusion":
+			if not c.is_empty() and not is_flower(c.sp):
+				c.scars = int(c.scars) + 2
+		"riot_wall":
+			for q in plants(s):
+				if str(at(s, q).sp) == "thistle":
+					at(s, q).scars = int(at(s, q).scars) + 1
+		"full_choir":
+			for q in plants(s):
+				at(s, q).charge0 = CHARGE_MAX
+		"duet":
+			for q in plants(s):
+				var o: Dictionary = at(s, q)
+				if str(o.sp) in ["daisy", "rose"]:
+					o.boost_hp = int(o.boost_hp) + 4
+					o.charge0 = maxi(int(o.charge0), CHARGE_MAX / 2)
+		"shatter":
+			for y in ROWS:
+				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+				if not f.is_empty() and not is_flower(f.sp):
+					f.frost = maxi(int(f.frost), 4)
+					f.stage = maxi(0, int(f.stage) - 1)
+		"black_moss":
+			for q in plants(1 - s):
+				var f: Dictionary = at(1 - s, q)
+				if not is_flower(f.sp):
+					f["blight"] = 3
+
 ## Band traits (Nero 12:21: merge and swarm decks should rarely face an empty garden).
 const TRAITS := {
 	"doom": "Deep Roots: a Grown or bigger plant that dies drops back to a Seedling instead. One Root: your single tallest Overgrowth plant (Final or bigger) gets +10% health and attack per stage while you field 3 fighters or fewer.",
@@ -214,11 +327,11 @@ const SWAP := {"pitcher": "fern", "dandelion": "thistle", "flytrap": "rose", "sn
 
 static func archetype_deck(id: String, owned: Array = []) -> Array:
 	var out: Array = []
-	var base: Array = LONG_DECKS[id] if LONG_GAME and LONG_DECKS.has(id) else ARCHETYPES[id].deck
+	var base: Array = LONG_DECKS[id] if LONG_GAME and LONG_DECKS.has(id) else (DUEL_DECKS[id] if DUEL20 and DUEL_DECKS.has(id) else ARCHETYPES[id].deck)
 	for c in base:
 		var sp: String = c.substr(4) if c.begins_with("sow_") else ""
 		var cid: String = "sow_" + SWAP[sp] if SWAP.has(sp) and not (sp in owned) else c
-		if LONG_GAME and cid != c and out.count(cid) + _count_base_left(base, out, cid) >= 2:
+		if (LONG_GAME or DUEL20) and cid != c and out.count(cid) + _count_base_left(base, out, cid) >= 2:
 			# the long game keeps at most 2 copies: an unowned species becomes another starter of its role
 			var alts: Array = SWAP_ROLE.get(role(sp), []) + SWAP_ROLE.wrestler + SWAP_ROLE.shooter + SWAP_ROLE.supporter
 			for alt in alts:
@@ -667,9 +780,11 @@ func mosh_ready(s: int) -> bool:
 	return false
 
 ## The leader card of side s's band ("" when its band has none).
+## Nero 19:15 14 Dec (via coordinator): the band leaders stay on top of the 16-card themed decks.
+static var LEADERS_ON := true
 func leader_of(s: int) -> String:
 	var lid := "ld_" + arch_of(s)
-	return lid if LONG_GAME and LEADERS.has(lid) else ""
+	return lid if (LONG_GAME or LEADERS_ON) and not SHOWDOWN and LEADERS.has(lid) else ""
 
 func _start_round() -> void:
 	if SHOWDOWN:
@@ -709,6 +824,8 @@ func _start_round() -> void:
 			c.charge0 = 0
 			c.frost = 0
 			c.erase("blight")
+		side[s]["rplayed"] = []
+		side[s]["combos_done"] = []
 		if arch_of(s) == "epic" and round_i > 0:
 			var n := plants(s).size()
 			var free := free_soil(s)
@@ -1234,6 +1351,8 @@ func targets(s: int, id: String) -> Array:
 func play(s: int, i: int, p: Vector2i) -> String:
 	var id0: String = side[s].hand[i] if i >= 0 and i < side[s].hand.size() else ""
 	var what := _play(s, i, p)
+	if what != "" and not (what in ["bury", "bank"]) and not LONG_GAME and not SHOWDOWN:
+		_check_combo(s, id0, p)
 	if what != "":
 		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
 	return what
@@ -1651,6 +1770,14 @@ func bot_plan(s: int) -> void:
 			var id: String = sd.hand[i]
 			for p in targets(s, id):
 				var v := _value(s, id, p) if smarts > 0 else rng.randf() * 10.0
+				if smarts > 0 and direct(s, id, p):
+					# duel combos: finish a pair this round, or start one whose partner is in hand
+					for cb in combos_of(id):
+						var other: String = cb.b if cb.a == id else cb.a
+						if other in side[s].get("rplayed", []) and not (str(cb.id) in side[s].get("combos_done", [])):
+							v += 6.0
+						elif other in side[s].hand and cost(id) + cost(other) <= int(side[s].water):
+							v += 2.5
 				# grey-box bot: a card it scores 0 or less is never played (the noise can't lift it)
 				if SHOWDOWN and smarts > 0 and v <= 0.0:
 					continue
