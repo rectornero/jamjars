@@ -142,6 +142,12 @@ const GARD_R := Rect2(86, 14, 60, 60)
 const HL_R := Rect2(24, 1170, VW - 232, 86)
 const RIVAL_FACE_R := Rect2(VW - 168, 6, 160, 160)
 var boff := Vector2.ZERO
+## PC wide layout (Nero 14 Dec 19:28, option 2): the board keeps its phone size in the middle; the
+## canvas units left over at each side (wing) hold the two gardeners, big, the rival's line and the
+## forecast. A phone (or any window narrower than ~16:10) has no wings and is unchanged.
+var wing := 0.0
+func _wide() -> bool:
+	return wing >= 470.0
 var shown_round := 0
 var shown_weather := "clear"
 var shots: Array = []        # attack props in flight
@@ -586,6 +592,7 @@ func _process(dt: float) -> void:
 	var sz := size if size.x > 0 else Vector2(VW, VH)
 	k = minf(sz.x / VW, sz.y / VH)
 	off = (sz - Vector2(VW, VH) * k) / 2.0
+	wing = off.x / k if k > 0.0 else 0.0
 	t_phase += dt
 	if not press.is_empty() and drag.is_empty() and press.card >= 0:
 		press.t += dt
@@ -2607,7 +2614,7 @@ var fc_t := 0.0
 const FC_R := Rect2(130, 472, 460, 74)
 
 func _draw_forecast() -> void:
-	var r := FC_R
+	var r := FC_R if not _wide() else Rect2(-wing / 2.0 - FC_R.size.x / 2.0, 330, FC_R.size.x, FC_R.size.y)
 	var a := clampf(fc_t * 4.0, 0.0, 1.0)
 	var w: int = int(fc.winner)
 	var col: Color = [MINT, Color("#ff6b6b"), LILAC][w]
@@ -3177,6 +3184,8 @@ func _draw() -> void:
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 12.0 if not m.reduce_motion else Vector2.ZERO
 	boff = off + sh * k
 	draw_set_transform(boff, 0.0, Vector2(k, k))
+	if _wide():
+		_draw_wings_back()
 	var board := _tex("battle/board_portrait.png")
 	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
 	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
@@ -3205,7 +3214,10 @@ func _draw() -> void:
 	if cut.is_empty() and phase not in ["pick", "fight"] and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
-		_draw_bark(Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372)))
+		var ba := Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372))
+		if _wide() and phase != "over" and not focus_view:
+			ba = Vector2(VW + wing / 2.0 - 215.0, 150)   # over the rival's head in the right wing
+		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
 	if wardrobe:
@@ -3225,6 +3237,8 @@ func _draw_back() -> void:
 	_t(BACK_R.get_center() + Vector2(0, 11), "<", m.metal, 34, BONE, true)
 
 func _draw_pick() -> void:
+	if _wide():
+		_draw_wing_gardeners("", 0.0)
 	_draw_back()
 	_panel(GARD_R, LILAC, 0.9, 30)
 	_draw_you(GARD_R.grow(4))
@@ -3448,8 +3462,11 @@ func _draw_board() -> void:
 	var hop := absf(sin(t_phase * 8.0)) * 10.0 * hype
 	# Nero 12:49: the gardeners sit on the diagonal: the rival up by its beds on the right, you down
 	# by yours on the left, both facing in
-	_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
-	_draw_you(Rect2(-8, 452 - hop, 172, 172))
+	if _wide():
+		_draw_wing_gardeners(mood, hop)
+	else:
+		_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
+		_draw_you(Rect2(-8, 452 - hop, 172, 172))
 	_draw_skulls()
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
@@ -5474,3 +5491,46 @@ func _throw_parts(p: Vector2, sp: String, n: int) -> void:
 		var v := Vector2(randf_range(-1.0, 1.0) * 760.0, -randf_range(520.0, 820.0))
 		fx.append({"p": p, "v": v, "t": 0.0, "life": randf_range(1.1, 1.5), "col": Color.WHITE, "sz": randf_range(2.0, 2.6),
 			"kind": "part", "rot": randf() * TAU, "vr": randf_range(-11, 11), "tex": t, "g": 1300.0})
+
+## ---- PC wide layout helpers (wing art and the big gardeners) ----
+## The garden behind the board, stretched across the whole window and dimmed, so the sides read as the
+## same place; a soft shadow sets the board apart.
+func _draw_wings_back() -> void:
+	var t := _tex("battle/field/field_back.jpg")
+	if t == null:
+		t = _tex("battle/board_portrait.png")
+	var full := Rect2(-wing, 0, VW + wing * 2.0, VH)
+	if t != null:
+		var ts := t.get_size()
+		var sh := ts.x * full.size.y / full.size.x
+		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), Color(0.42, 0.38, 0.46))
+	else:
+		draw_rect(full, Color("#140c18"))
+	var dark := Color(0.02, 0.0, 0.04, 0.0)
+	var edge := Color(0.02, 0.0, 0.04, 0.55)
+	for sd in [-1.0, 1.0]:
+		var x0: float = 0.0 if sd < 0.0 else VW
+		var x1: float = x0 + 70.0 * sd
+		draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, VH), Vector2(x0, VH)]), PackedColorArray([edge, dark, dark, edge]))
+	draw_rect(Rect2(-wing, 0, wing, VH), Color(0.02, 0.0, 0.04, 0.12))
+	draw_rect(Rect2(VW, 0, wing, VH), Color(0.02, 0.0, 0.04, 0.12))
+
+## You stand in the left wing, the rival in the right one, both facing the board, with a name plate.
+func _draw_wing_gardeners(mood: String, hop: float) -> void:
+	var s := minf(wing * 0.86, 560.0)
+	var rr := Rect2(VW + wing / 2.0 - s / 2.0, 330.0 - hop, s, s)
+	var yr := Rect2(-wing / 2.0 - s / 2.0, 470.0 - hop, s, s)
+	_draw_rival(rr, mood, Color.WHITE, true)
+	_draw_you(yr)
+	_wing_plate(Vector2(rr.get_center().x, rr.position.y + s * 0.8), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+	_wing_plate(Vector2(yr.get_center().x, yr.position.y + s * 0.8), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
+
+func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
+	var r := Rect2(top.x - 170.0, top.y, 340.0, 78.0)
+	var pq := _tex("battle/ui/plaque_glass_9slice.png")
+	if pq != null:
+		_nine(pq, r, [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
+	else:
+		_panel(r, col, 0.9, 14)
+	_t(Vector2(r.get_center().x, r.position.y + 38), nm, m.metal, _fit(nm, m.metal, 32, r.size.x - 30), col, true)
+	_t(Vector2(r.get_center().x, r.position.y + 64), sub, m.rocker, 17, BONE, true)
