@@ -2286,10 +2286,10 @@ func _round(c: Vector2, rad: float, icon: String, label: String, action: String,
 	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
 	if label != "":
 		var fs := 16 if PT else 14
-		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16
+		var lw: float = minf(m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16, rad * 2.5)   # never wider than its slot
 		var lr := Rect2(c.x - lw / 2, c.y + rad + 4, lw, fs + 10)
 		_plaque(lr, LILAC, 1.0 if hot else 0.5)
-		_t(lr.position + Vector2(8, fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.45))
+		LetT.draw(self, Vector2(c.x, lr.position.y + fs + 2), label, m.rocker, _fs(fs), BONE if hot else Color(BONE, 0.45), 1, {"fit": lw - 10})
 		hit = hit.merge(lr)
 	if hot:
 		btns.append([hit, action, arg])
