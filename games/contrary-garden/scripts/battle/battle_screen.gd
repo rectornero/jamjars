@@ -1758,8 +1758,8 @@ func _draw_payoff_beat() -> void:
 ## Showdown combo spells have no painted art yet: a code-drawn face in the band colour with the
 ## band's mark (root, horns, note, skull) big in the window.
 func _sd_face(ar: Rect2, id: String, dim: Color) -> bool:
-	if not SDC.NEW_SPELLS.has(id):
-		return false
+	if not SDC.NEW_SPELLS.has(id) or _tex("battle/cards/%s.jpg" % id) != null:
+		return false   # painted art (art desk 3, 17:36) wins over the code face
 	var band: String = str(SDC.NEW_SPELLS[id].get("combo", "doom"))
 	var bc: Color = TYPE_COL.get(band, LILAC)
 	var top := Color(bc.darkened(0.25), 1.0) * dim
