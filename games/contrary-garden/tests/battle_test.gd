@@ -89,8 +89,13 @@ func _init() -> void:
 	var hlb = B.new()
 	hlb.setup(11, "vex", ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle"], [], {"sp": "thistle", "big": true})
 	hlb.tiles.clear()
-	ok(hlb.side[0].hand[0] == "hl_thistle", "headliner card in the first hand")
-	ok(hlb.play(0, 0, Vector2i(2, 0)) == "headliner", "headliner plays")
+	ok("hl_thistle" in hlb.side[0].hand, "headliner card in the first hand")
+	ok(hlb.play(0, hlb.side[0].hand.find("hl_thistle"), Vector2i(2, 0)) == "headliner", "headliner plays")
+	var sorted_ok := true
+	for hi in range(1, hlb.side[0].hand.size()):
+		if int(B.card(hlb.side[0].hand[hi - 1]).cost) > int(B.card(hlb.side[0].hand[hi]).cost):
+			sorted_ok = false
+	ok(sorted_ok, "the player's hand is sorted by cost")
 	ok(hlb.at(0, Vector2i(2, 0)).stage == 1 and hlb.at(0, Vector2i(2, 0)).hl, "headliner starts Grown")
 	ok(not hlb.can_play(0, "sow_thistle", Vector2i(2, 0)) or hlb.fallback(0, "sow_thistle"), "headliner can't merge")
 	ok(not hlb.direct(0, "sow_thistle", Vector2i(2, 0)), "sow on headliner is not a merge")

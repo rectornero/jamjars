@@ -76,6 +76,12 @@ var FIT := 96.0
 var ORG := Vector2.ZERO
 var zoom := 1.0
 var pan := Vector2.ZERO
+var fit_tier := -1             # Nero 12:39 (B): the camera fits your planted plot; refits when it grows
+var fit_zoom := 1.0
+var fit_pan := Vector2.ZERO
+var whole := false             # the fit button shows the whole fence instead
+var pan_v := Vector2.ZERO       # fling: the plot keeps gliding a little after you let go (feel pass)
+var snap_q := Vector2i(-1, -1)  # the twin a carried plant is snapping to
 var touches := {}
 var pinch_d := 0.0
 var pinch_mid := Vector2.ZERO
@@ -146,6 +152,8 @@ func setup(main) -> void:
 var tut   # quiet_tutorial.gd: the first five minutes (QA 1.0)
 func open() -> void:
 	R = QR.new()
+	fit_tier = -1
+	whole = false
 	var d: Dictionary = m.save.get("quiet", {})
 	var fresh := d.is_empty()
 	if not fresh:
@@ -373,6 +381,12 @@ func _process(dt: float) -> void:
 		queue_redraw()
 		return
 	_critter_tick(dt)
+	if not pressing and pan_v.length() > 8.0 and not m.reduce_motion:
+		pan += pan_v * dt
+		pan_v *= exp(-dt * 5.5)
+		queue_redraw()
+	elif not pressing:
+		pan_v = Vector2.ZERO
 	if panel == "" and not evo_q.is_empty():
 		var e: Array = evo_q[0]
 		e[1] -= dt
@@ -554,14 +568,141 @@ func _lay() -> void:
 	var nxt := _grid()
 	var a := _plot_area()
 	FIT = floorf(minf(minf(a.size.x / nxt.x, a.size.y / nxt.y), 150.0))
+	if fit_tier != R.tier and not whole:
+		fit_tier = R.tier
+		var cur := R.size()
+		# leave room under the plot for the planter's front wall (Nero 12:45 A)
+		# the whole planter (rim, side walls, front wall) shows above the action bar
+		var inner := Rect2(a.position + Vector2(46, 34), a.size - Vector2(92, 34 + 96 + 78))
+		zoom = clampf(minf(inner.size.x / (cur.x * FIT), inner.size.y / (cur.y * FIT)), 1.0, _zmax())
+		var c0 := FIT * zoom
+		pan = inner.get_center() - Vector2(cur) * c0 / 2.0 - a.position - (a.size - Vector2(nxt) * c0) / 2.0
+		fit_pan = pan
+		fit_zoom = zoom
 	zoom = clampf(zoom, 1.0, _zmax())
 	CELL = FIT * zoom
 	var full := Vector2(nxt) * CELL
 	var lim := ((full - a.size) / 2.0).max(Vector2.ZERO)
 	if zoom > 1.01:
 		lim += Vector2(CELL, CELL) * 0.5
+	if not whole:
+		lim = lim.max(fit_pan.abs() + Vector2(CELL, CELL) * 0.5)
 	pan = pan.clamp(-lim, lim)
 	ORG = a.position + (a.size - full) / 2.0 + pan + _shake_off()
+
+## Nero 12:45 (A): the whole plot is ONE raised planter box, like the battle beds: a far rim, side
+## walls, a thick front wall with iron straps and moss, and its shadow. Painted kit from the art desk
+## (quiet/planter/*) when present, else drawn here from the battle bed's own wood.
+func _wall_h() -> float:
+	return clampf(CELL * 0.42, 18.0, 58.0)
+
+func _planter_rect() -> Rect2:
+	return Rect2(ORG, Vector2(R.size()) * CELL)
+
+func _draw_planter_back() -> void:
+	var pr := _planter_rect()
+	var wh := _wall_h()
+	var sw := wh * 0.32
+	# shadow on the courtyard, then the box body behind the soil
+	draw_rect(Rect2(pr.position + Vector2(-sw + 10, 14), pr.size + Vector2(sw * 2, wh * 1.5)), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(pr.position - Vector2(sw, wh * 0.28), pr.size + Vector2(sw * 2, wh * 0.28)), Color("#2a1a1e"))
+
+## The art desk's painted planter kit (Nero 12:46: props are painted, never code-drawn).
+func _draw_planter_painted(pr: Rect2) -> void:
+	var fh := clampf(CELL * 1.0, 56.0, 96.0)
+	var sc := fh / 216.0
+	var sw := 72.0 * sc * 0.75
+	var rh := 58.0 * sc
+	# far rim and the two side walls
+	_tile_x(_pt("rim_back"), pr.position.x - sw, pr.end.x + sw, pr.position.y - rh * 0.75, rh)
+	_tile_y(_pt("side_l"), pr.position.x - sw, pr.position.y, pr.end.y, sw)
+	_tile_y(_pt("side_r"), pr.end.x, pr.position.y, pr.end.y, sw)
+	# soil sits below the rim: a shade along the inner edges
+	draw_rect(Rect2(pr.position, Vector2(pr.size.x, 8)), Color(0, 0, 0, 0.32))
+	# back posts
+	var tl := _pt("corner_tl")
+	var tr := _pt("corner_tr")
+	var cw := 100.0 * sc
+	var chh := 150.0 * sc
+	draw_texture_rect(tl, Rect2(pr.position.x - sw - cw * 0.3, pr.position.y - chh * 0.72, cw, chh), false)
+	draw_texture_rect(tr, Rect2(pr.end.x + sw - cw * 0.7, pr.position.y - chh * 0.72, cw, chh), false)
+	# the front wall, then its corner posts
+	var fy := pr.end.y - fh * 0.16
+	_tile_x(_pt("front"), pr.position.x - sw, pr.end.x + sw, fy, fh)
+	var bw := 104.0 * sc
+	var bh := 296.0 * sc
+	draw_texture_rect(_pt("corner_bl"), Rect2(pr.position.x - sw - bw * 0.35, fy + fh - bh, bw, bh), false)
+	draw_texture_rect(_pt("corner_br"), Rect2(pr.end.x + sw - bw * 0.65, fy + fh - bh, bw, bh), false)
+
+func _pt(n: String) -> Texture2D:
+	return _tex_any("res://assets/quiet/planter/planter_%s.png" % n)
+
+## Tiles t along x from x0 to x1 at height h (keeps the art's aspect), cropping the last tile.
+func _tile_x(t: Texture2D, x0: float, x1: float, y: float, h: float) -> void:
+	var w := t.get_width() * h / t.get_height()
+	var x := x0
+	while x < x1 - 0.5:
+		var ww := minf(w, x1 - x)
+		draw_texture_rect_region(t, Rect2(x, y, ww, h), Rect2(0, 0, t.get_width() * ww / w, t.get_height()))
+		x += w
+
+func _tile_y(t: Texture2D, x: float, y0: float, y1: float, w: float) -> void:
+	var h := t.get_height() * w / t.get_width()
+	var y := y0
+	while y < y1 - 0.5:
+		var hh := minf(h, y1 - y)
+		draw_texture_rect_region(t, Rect2(x, y, w, hh), Rect2(0, 0, t.get_width(), t.get_height() * hh / h))
+		y += h
+
+func _draw_planter() -> void:
+	var pr := _planter_rect()
+	if _pt("front") != null:
+		_draw_planter_painted(pr)
+		return
+	var wh := _wall_h()
+	var sw := wh * 0.32
+	var wood := Color("#5a3a2e")
+	var dark := Color("#2c1c1a")
+	# far rim: a thin lit plank with moss
+	var rim := Rect2(pr.position.x - sw, pr.position.y - wh * 0.28, pr.size.x + sw * 2, wh * 0.28)
+	draw_rect(rim, wood.darkened(0.15))
+	draw_rect(Rect2(rim.position, Vector2(rim.size.x, 2)), Color(1, 0.85, 0.7, 0.35))
+	# side walls (seen edge-on), darker
+	for side in [-1, 1]:
+		var x: float = pr.position.x - sw if side < 0 else pr.end.x
+		draw_rect(Rect2(x, rim.position.y, sw, pr.size.y + wh * 0.28), wood.darkened(0.35))
+		draw_rect(Rect2(x + (sw - 2 if side < 0 else 0), rim.position.y, 2, pr.size.y + wh * 0.28), Color(0, 0, 0, 0.4))
+	# the front wall: planks, iron straps, moss on the lip
+	var fw := Rect2(pr.position.x - sw, pr.end.y, pr.size.x + sw * 2, wh)
+	var bed := _tex_any("res://assets/battle/field/bed_empty.png")
+	if bed != null:
+		draw_texture_rect_region(bed, fw, Rect2(60, 318, 392, 70), Color(1, 0.95, 0.95))
+	else:
+		draw_rect(fw, wood)
+	draw_rect(Rect2(fw.position.x, fw.end.y - wh * 0.22, fw.size.x, wh * 0.22), Color(0, 0, 0, 0.35))
+	var n := maxi(2, int(fw.size.x / 180.0))
+	for i in n + 1:
+		var sx := fw.position.x + 10.0 + (fw.size.x - 20.0) * float(i) / n
+		draw_rect(Rect2(sx - 5, fw.position.y, 10, fw.size.y), Color("#3b3438"))
+		draw_rect(Rect2(sx - 5, fw.position.y, 2, fw.size.y), Color("#8d8086"))
+		for ry in [0.3, 0.72]:
+			draw_circle(Vector2(sx, fw.position.y + fw.size.y * ry), 2.6, Color("#a3949b"))
+	# the lip: light catches the top edge, moss hangs over it
+	draw_rect(Rect2(fw.position.x, fw.position.y, fw.size.x, 3), Color(1, 0.88, 0.75, 0.45))
+	for i in int(fw.size.x / 14.0):
+		var mx := fw.position.x + 7.0 + i * 14.0
+		var mh := 4.0 + float((i * 37) % 9)
+		draw_rect(Rect2(mx - 4, fw.position.y - 1, 8, mh), Color("#3f5a2a").lerp(Color("#5d7a3a"), float(i % 3) / 2.0))
+	# the soil sits a little lower than the rim: a shade along the top inside edge
+	draw_rect(Rect2(pr.position, Vector2(pr.size.x, 6)), Color(0, 0, 0, 0.3))
+	draw_rect(Rect2(pr.position, Vector2(4, pr.size.y)), Color(0, 0, 0, 0.22))
+	draw_rect(Rect2(pr.end.x - 4, pr.position.y, 4, pr.size.y), Color(0, 0, 0, 0.22))
+
+var _tany := {}
+func _tex_any(path: String) -> Texture2D:
+	if not _tany.has(path):
+		_tany[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tany[path]
 
 func _zmax() -> float:
 	return maxf(1.0, 320.0 / maxf(FIT, 1.0))
@@ -669,6 +810,7 @@ func _gui_input(e: InputEvent) -> void:
 			pressing = true
 			dragging = false
 			press_pos = e.position
+			pan_v = Vector2.ZERO
 		else:
 			if drag_from.x >= 0:
 				if not pinched:
@@ -695,6 +837,7 @@ func _gui_input(e: InputEvent) -> void:
 			queue_redraw()
 		elif dragging and not pinched:
 			pan += e.relative
+			pan_v = pan_v.lerp(e.relative * 60.0, 0.5)
 			queue_redraw()
 		accept_event()
 
@@ -793,8 +936,14 @@ func _act(a: String, arg) -> void:
 		"zoom":
 			_zoom_at(_plot_area().get_center(), float(arg))
 		"fit":
-			zoom = 1.0
-			pan = Vector2.ZERO
+			# toggles between your plot filling the view and the whole fence
+			if not whole and absf(zoom - fit_zoom) < 0.02 and zoom > 1.01:
+				zoom = 1.0
+				pan = Vector2.ZERO
+				whole = true
+			else:
+				whole = false
+				fit_tier = -1
 		"autosow":
 			_auto_sow(false)
 		"autosow_all":
@@ -862,6 +1011,15 @@ func _act(a: String, arg) -> void:
 			m.apply_settings()
 		"tips":
 			m.save["tips"] = bool(arg)
+			m._write_save()
+		"haptics_off":
+			m.save["haptics_off"] = bool(arg)
+			m._write_save()
+		"pack_mode":
+			m.save["pack_mode"] = str(arg)
+			m._write_save()
+		"suggest_card":
+			m.save["suggest_card"] = bool(arg)
 			m._write_save()
 		"tut_skip":
 			tut.skip()
@@ -1272,11 +1430,13 @@ func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := fals
 		draw_string(font, Vector2(x + 1, pos.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
 	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
-func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> void:
+## Draws wrapped text; returns the height it took (so stacked paragraphs never overlap).
+func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> float:
 	fs = _fs(fs)
 	var fo: Font = font if font != null else m.body
 	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
 	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
+	return fo.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines).y
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
 	_skin_button(r, on, enabled)
@@ -1300,8 +1460,11 @@ func _draw() -> void:
 		_draw_perform()
 		return
 	_sky(Rect2(Vector2.ZERO, size))
+	_draw_planter_back()
 	_draw_plot()
+	_draw_planter()
 	_draw_critters()
+	_draw_fireflies()
 	_draw_fx()
 	_draw_weather()
 	for r in rings:
@@ -1855,7 +2018,11 @@ func _note(at: Vector2, sz: float, col: Color, double := false) -> void:
 ## The card under the plot (portrait) or beside it (landscape): what you touched, in words.
 func _draw_card() -> void:
 	var r := _card_rect()
-	_iron_panel(r)
+	var bp := _qtex_abs("res://assets/battle/ui/plot_bottom_panel_9slice.png")
+	if bp != null:
+		_nine(bp, r.grow(4), [170, 95, 170, 95], 0.42)
+	else:
+		_iron_panel(r)
 	var x := r.position.x + 18
 	var y := r.position.y + 34
 	var w := r.size.x - 36
@@ -1943,7 +2110,7 @@ func _draw_zoom() -> void:
 	var cy := a.end.y - rad - 10
 	_round(Vector2(cx, cy), rad, "minus", "", "zoom", 0.8, zoom > 1.01)
 	_round(Vector2(cx, cy - rad * 2 - 10), rad, "plus", "", "zoom", 1.25, zoom < _zmax() - 0.01)
-	if zoom > 1.01:
+	if zoom > 1.01 or R.size() != _grid():
 		_round(Vector2(cx, cy - rad * 4 - 20), rad, "fit", "", "fit", null)
 	# auto sow (Nero 11:05): bottom-left, opposite the zoom
 	var lx := a.position.x + rad + 10
@@ -2040,6 +2207,25 @@ func _round(c: Vector2, rad: float, icon: String, label: String, action: String,
 
 var _qtex_cache := {}
 ## A painted Quiet Plot asset from res://assets/quiet/ (null until the art desk delivers it).
+## A painted nine-slice (art desk battle-ui set, 14 Dec): corners at sc of their painted size,
+## edges and middle stretch. mg = [left, top, right, bottom] in source pixels.
+func _nine(t: Texture2D, r: Rect2, mg: Array, sc: float, mod := Color.WHITE) -> void:
+	var ts := t.get_size()
+	var sx := [0.0, mg[0], ts.x - mg[2], ts.x]
+	var sy := [0.0, mg[1], ts.y - mg[3], ts.y]
+	var dl := minf(mg[0] * sc, r.size.x * 0.45)
+	var dr := minf(mg[2] * sc, r.size.x * 0.45)
+	var dt := minf(mg[1] * sc, r.size.y * 0.45)
+	var db := minf(mg[3] * sc, r.size.y * 0.45)
+	var dx := [r.position.x, r.position.x + dl, r.end.x - dr, r.end.x]
+	var dy := [r.position.y, r.position.y + dt, r.end.y - db, r.end.y]
+	for j in 3:
+		for i in 3:
+			var src := Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j])
+			var dst := Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j])
+			if dst.size.x > 0.5 and dst.size.y > 0.5:
+				draw_texture_rect_region(t, dst, src, mod)
+
 func _qtex(rel: String) -> Texture2D:
 	if not _qtex_cache.has(rel):
 		var p := "res://assets/quiet/" + rel
@@ -2240,8 +2426,7 @@ func _draw_panel() -> void:
 			_t(Vector2(x, y), "WHILE YOU WERE AWAY", m.metal, 34, SPECTRE)
 			var yy := y + 44
 			for s in away_lines:
-				_wrap(Vector2(x, yy), s, 18, BONE, w)
-				yy += 34
+				yy += _wrap(Vector2(x, yy), s, 18, BONE, w) + 12
 			_button(Rect2(pr.get_center().x - 110, pr.end.y - 76, 220, 56), "Back to the plot", "close_panel", null, true)
 		"extend":
 			_t(Vector2(x, y), "EXTEND THE PLOT", m.metal, 34, SPECTRE)
@@ -2302,6 +2487,27 @@ func _draw_giant_fx(base: Vector2, lv: int, fr: Rect2) -> void:
 			var lx := fr.position.x + fmod(t * 97.0, fr.size.x)
 			draw_polyline(PackedVector2Array([Vector2(lx, fr.position.y - 40), Vector2(lx + 14, fr.position.y + 20), Vector2(lx - 6, fr.position.y + 50), Vector2(lx + 10, cen.y)]), Color(1, 1, 0.85, 0.9), 4.0)
 
+## A short buzz on phones (Settings: haptics off, or reduce motion).
+func _buzz(ms: int) -> void:
+	if m.save.get("haptics_off", false) or not OS.has_feature("mobile"):
+		return
+	Input.vibrate_handheld(ms)
+
+## Idle life: a few fireflies drift over the plot, brighter at night. Calm, never clickable.
+func _draw_fireflies() -> void:
+	if m.reduce_motion or not panel.is_empty():
+		return
+	var a := _plot_area()
+	var tt: float = m.t_total
+	for i in 9:
+		var ph := i * 1.7
+		var p := a.position + Vector2(fmod(i * 0.37 + tt * 0.013 * (1 + i % 3), 1.0) * a.size.x, fmod(i * 0.61 + sin(tt * 0.2 + ph) * 0.05, 1.0) * a.size.y * 0.8 + a.size.y * 0.1)
+		p += Vector2(sin(tt * 0.9 + ph) * 18.0, cos(tt * 0.7 + ph * 1.3) * 12.0)
+		var lit := 0.5 + 0.5 * sin(tt * 2.2 + ph * 2.0)
+		draw_circle(p, 9.0, Color(1.0, 0.92, 0.5, 0.10 * lit))
+		draw_circle(p, 4.0, Color(1.0, 0.95, 0.6, 0.25 * lit))
+		draw_circle(p, 1.8, Color(1, 1, 0.85, 0.75 * lit))
+
 func _draw_drag() -> void:
 	if drag_from.x < 0 or drag_pos == Vector2.ZERO:
 		return
@@ -2323,6 +2529,17 @@ func _draw_drag() -> void:
 	# it does not want to go (Nero 11:20): it thrashes, kicks its roots and sheds bits as you carry it
 	var tt: float = m.t_total
 	var fb := drag_pos + Vector2(0, CELL * 0.3)
+	# merge snap (feel pass): over a twin it can merge or fuse with, the carried plant leans into it
+	var snap := Vector2i(-1, -1)
+	if over.x >= 0:
+		var oa2 := R.anchor(over)
+		if R.can_merge(oa2, drag_from) == "ok" or R.can_fuse(oa2, drag_from) == "ok":
+			snap = oa2
+			fb = fb.lerp(_plant_base(oa2), 0.55)
+	if snap != snap_q:
+		snap_q = snap
+		if snap.x >= 0:
+			_buzz(12)
 	var jit := Vector2(sin(tt * 37.0) * 3.0, cos(tt * 29.0) * 2.0) * (0.0 if m.reduce_motion else 1.0)
 	var rot := (sin(tt * 13.0) * 0.28 + sin(tt * 31.0) * 0.08) * (0.0 if m.reduce_motion else 1.0)
 	var sq := 0.12 * sin(tt * 18.0)
@@ -2490,8 +2707,12 @@ func _draw_seeds(pr: Rect2) -> void:
 		if cr.end.y > pr.end.y - 96:
 			break
 		var on := k == seed
-		draw_rect(cr, Color(EMBER, 0.25) if on else Color(INK, 0.92))
-		draw_rect(cr, EMBER if on else Color(LILAC, 0.5), false, 2.0)
+		var st := _qtex_abs("res://assets/battle/ui/seed_tile%s.png" % ("_selected" if on else ""))
+		if st != null:
+			_nine(st, cr.grow(3), [40, 40, 40, 40], 0.5)
+		else:
+			draw_rect(cr, Color(EMBER, 0.25) if on else Color(INK, 0.92))
+			draw_rect(cr, EMBER if on else Color(LILAC, 0.5), false, 2.0)
 		m.cv = self
 		m.rage = 0.0
 		m.sprite_anim = ""
@@ -3855,6 +4076,8 @@ func _draw_settings(pr: Rect2) -> void:
 	var rm: bool = m.reduce_motion
 	_set_row(x, yy, w, "Reduce", [[false, "Full motion"], [true, "Reduce motion"]], rm, "reduce_motion")
 	yy += 62
+	_set_row(x, yy, w, "Buzz", [[false, "Phone buzz on"], [true, "No buzz"]], bool(m.save.get("haptics_off", false)), "haptics_off")
+	yy += 62
 	var mode: String = m.save.get("evo_anim", "first")
 	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
 	yy += 62
@@ -3867,6 +4090,10 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += 64
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
+	yy += 62
+	_set_row(x, yy, w, "Ten-packs", [["stack", "Stack"], ["fan", "Fan"], ["setlist", "Setlist"]], str(m.save.get("pack_mode", "stack")), "pack_mode")
+	yy += 62
+	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
 	yy += 62
 	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["To the title", "back", null]]
 	if dev_shown():
@@ -4399,6 +4626,7 @@ func _juice(kind: String, q: Vector2i, x := {}) -> void:
 			shake = maxf(shake, 0.35 + 0.2 * k)
 			if not x.get("silent", false):
 				_qsfx("q_titan" if big else ("q_fuse" if kind == "fuse" else "q_merge"), 0.03)
+			_buzz(int(18 + 14 * k) if not big else 70)
 
 func _juice_tick(dt: float) -> void:
 	for fl in flights:

@@ -8,9 +8,16 @@ func _initialize() -> void:
 	root.add_child(main)
 func _save(p: String) -> void:
 	root.get_texture().get_image().save_png(p)
+func _find(n):
+	if n.has_method("_rip_all"):
+		return n
+	for ch in n.get_children():
+		var r = _find(ch)
+		if r != null:
+			return r
+	return null
 func _cer():
-	var o = main.merch_root._overlay
-	return o.get_child(0) if o != null and o.get_child_count() > 0 else null
+	return _find(root)
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:

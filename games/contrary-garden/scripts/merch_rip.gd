@@ -22,7 +22,12 @@ const BONE := Color("#efe3d3")
 const EMBER := Color("#ff9a3c")
 const GOLD := Color("#ffd36a")
 const CARD_ASP := 1.5
-static var FRAME := "ornate"   # "ornate" (riveted thorn-iron), "thin" (slim metal) or "full" (full-bleed)
+static var FRAME := "ornate"
+## Ten-card pack (Nero 14 Dec 10:50 + card A 11:12): a ten-pull is ONE pack. Tear it, then flick the
+## cards off a face-down stack one by one, best last (4★/5★ keep their focus and full-screen moment);
+## each flicked card flies to a row at the top, and the haul spreads into the grid at the end.
+## false = the 10 Dec ten-packets grid.
+static var PACK_TEN := true   # "ornate" (riveted thorn-iron), "thin" (slim metal) or "full" (full-bleed)
 
 const SEED_SHOUTS := [
 	"I WAS BORN IN A PACKET. I WILL DIE IN BATTLE.",
@@ -37,6 +42,16 @@ const GRIMGOR := {
 	"rare": "\"That one was my favourite. Was.\"",
 	"epic": "\"No. Not that one. ...Fine. FINE.\"",
 }
+## Single pulls are one of a kind (Nero 11:13, decided 11:39): each gets a personality trait and a
+## variant: common (most), alternate colour (recoloured art and frame) or shiny (rainbow foil frame,
+## and a shiny frame round the stars). Looks only: no stats, no paid chance, odds shown in the shop.
+const VAR_ODDS := {"shiny": 0.03, "alt": 0.12}
+const VAR_NAME := {"common": "COMMON", "alt": "ALTERNATE COLOUR", "shiny": "SHINY"}
+## alternate colours: art tint (can brighten a channel) and the frame/lip colour that goes with it
+const ALT_TINT := [Color(0.72, 0.9, 1.3), Color(1.25, 0.72, 0.98), Color(0.82, 1.22, 0.72), Color(1.28, 1.0, 0.6)]
+const ALT_FRAME := [Color("#5fb8ff"), Color("#ff6fcf"), Color("#8dff6a"), Color("#ffc246")]
+static var FORCE_VAR := ""   # tests: force a variant
+const TRAITS := ["LOUD", "SHY", "GRUMPY", "DRAMATIC", "SLEEPY", "SHOW-OFF", "POLITE", "FERAL"]
 const GOD_LINES := ["NICE PULL.", "\\m/  RESPECT.", "GOOD TASTE, LITTLE ONE.", "THAT ONE ROCKS."]
 
 var panel
@@ -81,6 +96,10 @@ var _sting: AudioStream
 var trail: Array = []        # the finger's glowing swipe trail: [pos, life]
 var moment := -1.0           # time into the 5★ full-screen moment, -1 when none
 var _slammed := false
+var pack := {}               # the ten-card pack: {state: sealed|torn, t}
+var stack_i := 0             # next card to come off the stack
+var mode := "stack"          # stack | fan | setlist (Nero 11:13: all three approved; Settings picks)
+var _sp := Vector2.ZERO      # where a press on the stack began
 const MOMENT_LEN := 4.8
 
 
@@ -106,19 +125,120 @@ func setup(p, res: Array, _taken := false) -> void:
 		c["art"] = a[0]
 		c["cover"] = a[1]
 		cards.append(c)
+	if multi and PACK_TEN:
+		mode = "stack"
+		for ch in get_tree().root.get_children():
+			if ch.has_method("_write_save") and "save" in ch:
+				mode = str(ch.save.get("pack_mode", "stack"))
+		if mode not in ["stack", "fan", "setlist"]:
+			mode = "stack"
+		phase = "pack"
+		pack = {"state": "sealed", "t": 0.0}
+		for c in cards:
+			c.state = "stack"
+	if not multi and not _taken and not cards.is_empty():
+		_press(cards[0])
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var skip: Button = panel._button("Skip", _end, false, 14)
 	skip.size = Vector2(96, 40)
 	skip.name = "Skip"
 	add_child(skip)
 	if multi:
-		var ra: Button = panel._button("Rip all", _rip_all, true, 16)
+		var ra: Button = panel._button("Flip all" if PACK_TEN else "Rip all", _rip_all, true, 16)
 		ra.size = Vector2(150, 52)
 		ra.name = "RipAll"
 		add_child(ra)
 	god_line = GOD_LINES[randi() % GOD_LINES.size()]
 	panel._play("toss")
 
+
+func _main():
+	for ch in get_tree().root.get_children():
+		if ch.has_method("_write_save") and "save" in ch:
+			return ch
+	return null
+
+func _press(c: Dictionary) -> void:
+	var mm = _main()
+	var n := 1
+	if mm != null:
+		n = int(mm.save.get("press_n", 0)) + 1
+		mm.save["press_n"] = n
+	var roll := randf()
+	var vr := "shiny" if roll < VAR_ODDS.shiny else ("alt" if roll < VAR_ODDS.shiny + VAR_ODDS.alt else "common")
+	if FORCE_VAR != "":
+		vr = FORCE_VAR
+	var pr := {"id": str(c.r.id), "n": n, "var": vr, "tint": randi() % ALT_TINT.size(), "trait": TRAITS[randi() % TRAITS.size()]}
+	c["press"] = pr
+	if mm != null:
+		var lst: Array = mm.save.get("pressings", [])
+		lst.append(pr)
+		mm.save["pressings"] = lst
+		mm._write_save()
+
+## Shiny pulls keep a rainbow light sweeping over the card with the tilt.
+func _draw_press(r: Rect2, c: Dictionary, a: float) -> void:
+	var pr: Dictionary = c.press
+	if str(pr.get("var", "")) != "shiny":
+		return
+	var sw := r.size.x * 0.22
+	for k in 2:
+		var x0 := r.position.x + fmod(age * 120.0 + tilt * 160.0 + k * r.size.x * 0.7, r.size.x + sw * 2.0) - sw
+		var sk := r.size.y * 0.35
+		var pts := PackedVector2Array([Vector2(x0, r.position.y), Vector2(x0 + sw, r.position.y), Vector2(x0 + sw - sk, r.end.y), Vector2(x0 - sk, r.end.y)])
+		for i in pts.size():
+			pts[i].x = clampf(pts[i].x, r.position.x + 6, r.end.x - 6)
+		if pts[1].x - pts[0].x > 1.0 or pts[2].x - pts[3].x > 1.0:
+			draw_colored_polygon(pts, Color(Color.from_hsv(fmod(age * 0.2 + k * 0.5, 1.0), 0.35, 1.0), 0.14 * a))
+
+## A border that runs through the rainbow, cycling with time (shiny frames).
+func _rainbow_rect(r: Rect2, w: float, a: float, ph: float) -> void:
+	var n := 18
+	var edges := [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]
+	var j := 0
+	for e in edges:
+		for i in n:
+			var p0: Vector2 = e[0].lerp(e[1], float(i) / n)
+			var p1: Vector2 = e[0].lerp(e[1], float(i + 1) / n)
+			draw_line(p0, p1, Color(Color.from_hsv(fmod(ph + j / (4.0 * n), 1.0), 0.45, 1.0), a), w)
+			j += 1
+
+## Alternate colour and shiny frames, drawn over the card's own frame (card-local transform).
+func _draw_variant(lr: Rect2, ar: Rect2, c: Dictionary, a: float, face: bool) -> void:
+	if not face or not c.has("press"):
+		return
+	var pr: Dictionary = c.press
+	var vr := str(pr.get("var", "common"))
+	if vr == "common":
+		return
+	var w := maxf(2.0, lr.size.x * 0.022)
+	# hug the painted frame's real edge (it has a clear margin)
+	if FRAME == "ornate" and _frame_tex(false) != null:
+		lr = lr.grow(-lr.size.x * 0.03)
+	if vr == "alt":
+		var fc: Color = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
+		draw_rect(lr.grow(-w * 0.5), Color(fc, 0.95 * a), false, w)
+		draw_rect(lr.grow(-w * 1.6), Color(fc.darkened(0.5), 0.8 * a), false, maxf(1.0, w * 0.4))
+		return
+	# shiny: a rainbow foil frame, silver inside it, and twinkles on the corners
+	_rainbow_rect(lr.grow(-w * 0.5), w * 1.4, 0.95 * a, age * 0.25)
+	draw_rect(lr.grow(-w * 1.5), Color(0.9, 0.93, 1.0, 0.85 * a), false, maxf(1.0, w * 0.45))
+	for q in [lr.position, Vector2(lr.end.x, lr.position.y), lr.end, Vector2(lr.position.x, lr.end.y)]:
+		var tw := 0.5 + 0.5 * sin(age * 4.0 + q.x * 0.03 + q.y * 0.02)
+		var gs := lr.size.x * 0.05 * (0.6 + 0.6 * tw)
+		draw_line(q - Vector2(gs, 0), q + Vector2(gs, 0), Color(1, 1, 1, 0.9 * a), 2.0)
+		draw_line(q - Vector2(0, gs), q + Vector2(0, gs), Color(1, 1, 1, 0.9 * a), 2.0)
+	# the shiny frame round the stars
+	var st: int = STARS[c.r.rarity]
+	var sr := ar.size.x * 0.055
+	var sf := Rect2(Vector2(ar.get_center().x - st * sr * 1.15 - sr * 0.5, ar.position.y + sr * 0.1), Vector2(st * sr * 2.3 + sr * 1.0, sr * 2.6))
+	_rainbow_rect(sf, maxf(2.0, sr * 0.22), a, age * 0.4 + 0.5)
+	draw_rect(sf.grow(-sr * 0.22), Color(1, 1, 1, 0.6 * a), false, 1.0)
+	var tw2 := 0.5 + 0.5 * sin(age * 6.0)
+	for q2 in [sf.position, sf.end]:
+		var g2 := sr * 0.7 * (0.5 + tw2)
+		draw_line(q2 - Vector2(g2, 0), q2 + Vector2(g2, 0), Color(1, 1, 1, 0.9 * a), 1.5)
+		draw_line(q2 - Vector2(0, g2), q2 + Vector2(0, g2), Color(1, 1, 1, 0.9 * a), 1.5)
 
 func _tex(path: String) -> Texture2D:
 	if path == "" or not ResourceLoader.exists(path):
@@ -176,7 +296,58 @@ func _stage_rect() -> Rect2:
 	return Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y * 0.47 - h * 0.5), Vector2(w, h))
 
 
+func _stack_rect() -> Rect2:
+	var h := minf(size.y * 0.48, size.x * 0.6 * CARD_ASP)
+	var w := h / CARD_ASP
+	return Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y * 0.56 - h * 0.5), Vector2(w, h))
+
+func _row_slot(i: int) -> Rect2:
+	var w := (size.x - 40.0 - 9 * 6.0) / 10.0
+	return Rect2(Vector2(20.0 + i * (w + 6.0), size.y * 0.1), Vector2(w, w * CARD_ASP))
+
+func _fan_slot(i: int) -> Rect2:
+	var n := cards.size()
+	var w := minf(size.x * 0.2, 150.0)
+	var h := w * CARD_ASP
+	var step := (size.x - 40.0 - w) / maxf(n - 1, 1)
+	var off := float(i) - (n - 1) / 2.0
+	return Rect2(Vector2(20.0 + i * step, size.y * 0.5 - h * 0.5 + off * off * 4.0), Vector2(w, h))
+
+func _list_slot(i: int) -> Rect2:
+	var rowh := minf((size.y * 0.72) / 10.0, 96.0)
+	var h := rowh - 8.0
+	return Rect2(Vector2(size.x * 0.16, size.y * 0.16 + i * rowh), Vector2(h / CARD_ASP, h))
+
 func _slot(i: int) -> Rect2:
+	if multi and PACK_TEN and i < cards.size():
+		var c: Dictionary = cards[i]
+		if mode == "fan" and phase in ["pack", "stack"]:
+			return _fan_slot(i)
+		if mode == "setlist" and phase in ["pack", "stack"]:
+			return _list_slot(i)
+		if mode == "setlist" and phase == "show":
+			var k2 := 1.0 - pow(1.0 - clampf(pt / 0.45, 0.0, 1.0), 3.0)
+			var a2 := _list_slot(i)
+			var b2 := _grid_slot(i)
+			return Rect2(a2.position.lerp(b2.position, k2), a2.size.lerp(b2.size, k2))
+		if mode == "fan" and phase == "show":
+			var k3 := 1.0 - pow(1.0 - clampf(pt / 0.45, 0.0, 1.0), 3.0)
+			var a3 := _fan_slot(i)
+			var b3 := _grid_slot(i)
+			return Rect2(a3.position.lerp(b3.position, k3), a3.size.lerp(b3.size, k3))
+		if c.get("top", false) or c.state == "stack":
+			return _stack_rect()
+		if phase in ["pack", "stack"]:
+			return _row_slot(i)
+		if phase == "show":
+			var k := clampf(pt / 0.45, 0.0, 1.0)
+			k = 1.0 - pow(1.0 - k, 3.0)
+			var a := _row_slot(i)
+			var b := _grid_slot(i)
+			return Rect2(a.position.lerp(b.position, k), a.size.lerp(b.size, k))
+	return _grid_slot(i)
+
+func _grid_slot(i: int) -> Rect2:
 	if not multi:
 		return _stage_rect()
 	var cs := _grid_card()
@@ -193,8 +364,16 @@ func _place_buttons() -> void:
 		s.position = Vector2(size.x - 110, 14)
 	var ra = get_node_or_null("RipAll")
 	if ra != null:
-		ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, _slot(9).end.y + 70.0)
-		ra.visible = phase == "ready" and focus < 0 and _sealed() > 1
+		if PACK_TEN:
+			ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, _stack_rect().end.y + 64.0)
+			ra.visible = phase == "stack" and focus < 0 and moment < 0.0 and stack_i < cards.size() - 1 and not _ripall
+			if mode == "fan":
+				ra.position.y = _fan_slot(0).end.y + 120.0
+			elif mode == "setlist":
+				ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, size.y * 0.95)
+		else:
+			ra.position = Vector2(size.x * 0.5 - ra.size.x * 0.5, _slot(9).end.y + 70.0)
+			ra.visible = phase == "ready" and focus < 0 and _sealed() > 1
 
 
 func _sealed() -> int:
@@ -236,6 +415,13 @@ func _process(dt: float) -> void:
 					c.state = "open"
 					c.t = 0.0
 					_landed(i)
+			"toss":
+				if c.t >= 0.32:
+					c.state = "open"
+					c.t = 0.3
+					_dust(_slot(i))
+	if phase in ["pack", "stack"]:
+		_pack_tick(dt)
 	if phase == "deal" and cards.all(func(c): return c.state != "fly"):
 		phase = "ready"
 		pt = 0.0
@@ -308,6 +494,105 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
+func _pack_tick(dt: float) -> void:
+	pack.t += dt
+	if phase == "pack" and pack.state == "sealed" and randf() < dt * 10.0:
+		var r := _stack_rect()
+		_spark(Vector2(randf_range(r.position.x + 10, r.end.x - 10), r.position.y + r.size.y * _pk_h(r) * _tear_f + 20), Vector2(randf_range(-40, 40), randf_range(-160, -60)), col, 0.7)
+	if phase != "stack":
+		return
+	if stack_i >= cards.size():
+		if focus < 0 and queue.is_empty() and moment < 0.0 and cards.all(func(c): return c.state == "open"):
+			phase = "show"
+			pt = 0.0
+			_ripall = false
+		return
+	if mode != "stack":
+		if focus < 0 and queue.is_empty() and moment < 0.0 and cards.all(func(c): return c.state == "open"):
+			phase = "show"
+			pt = 0.0
+			_ripall = false
+			stack_i = cards.size()
+			return
+		if _ripall and focus < 0 and queue.is_empty() and moment < 0.0:
+			_ripall_t -= dt
+			if _ripall_t <= 0.0:
+				_flip_next()
+				_ripall_t = 0.22
+		return
+	var c: Dictionary = cards[stack_i]
+	if c.state == "stack" and pack.t > 0.35:
+		c.state = "flip"
+		c.t = 0.0
+		c.flip = 0.0
+		c.top = true
+		panel._play("toss")
+	elif _ripall and c.state == "open" and focus < 0 and queue.is_empty() and moment < 0.0:
+		_ripall_t -= dt
+		if _ripall_t <= 0.0:
+			_toss()
+			_ripall_t = 0.18 if stack_i < cards.size() - 1 else 0.5
+
+## Fan and setlist: turn over the next face-down card (the setlist goes in order, best last).
+func _flip_next() -> void:
+	for i in cards.size():
+		if cards[i].state == "stack":
+			_flip(i)
+			return
+
+func _flip(i: int) -> void:
+	var c: Dictionary = cards[i]
+	if c.state != "stack" or focus >= 0 or not queue.is_empty() or moment >= 0.0:
+		return
+	c.state = "flip"
+	c.t = 0.0
+	c.flip = 0.0
+	panel._play("toss")
+
+## Tear the ten-card pack open.
+func _tear_pack() -> void:
+	if phase != "pack" or pack.state != "sealed":
+		return
+	pack.state = "torn"
+	pack.t = 0.0
+	phase = "stack"
+	var r := _stack_rect()
+	var ph := r.size.y * _pk_h(r)
+	var top := r.position.y + (r.size.y - ph) * 0.5
+	strips.append({"p": Vector2(r.position.x, top), "w": r.size.x, "h": ph * _tear_f, "v": Vector2(420.0, -760.0), "rot": 0.0, "rs": 6.0})
+	shake = 0.3
+	flash = 0.8
+	flash_col = col
+	if _crack != null:
+		var a := AudioStreamPlayer.new()
+		a.stream = _crack
+		add_child(a)
+		a.play()
+		a.finished.connect(a.queue_free)
+	panel._play(best)
+	var m := Vector2(r.get_center().x, top + ph * _tear_f)
+	for j in 60:
+		var ang := randf_range(-PI * 0.95, -PI * 0.05)
+		_add("spark" if j % 3 == 0 else "petal", m, Vector2(cos(ang), sin(ang)) * randf_range(220, 700), col.lerp(GOLD, randf() * 0.5), 1.2, randf_range(4, 11))
+	if RANK[best] >= 2:
+		for j in 4:
+			_bolt(m, m + Vector2(randf_range(-size.x * 0.4, size.x * 0.4), randf_range(-size.y * 0.4, -size.y * 0.15)), col)
+
+## Flick the top card to the haul row; the next one turns over.
+func _toss() -> void:
+	if stack_i >= cards.size():
+		return
+	var c: Dictionary = cards[stack_i]
+	if c.state != "open" or focus >= 0 or not queue.is_empty():
+		return
+	c.from = _stack_rect()
+	c.top = false
+	c.state = "toss"
+	c.t = 0.0
+	stack_i += 1
+	pack.t = 0.12
+	panel._play("toss")
+
 func _next_sealed() -> int:
 	for i in cards.size():
 		if cards[i].state == "sealed":
@@ -316,6 +601,10 @@ func _next_sealed() -> int:
 
 
 func _rip_all() -> void:
+	if phase == "stack":
+		_ripall = true
+		_ripall_t = 0.0
+		return
 	if phase != "ready":
 		return
 	_ripall = true
@@ -432,6 +721,35 @@ func _gui_input(e: InputEvent) -> void:
 			tilt_to = clampf((e.position.x - size.x * 0.5) / (size.x * 0.4), -1.0, 1.0)
 		accept_event()
 		return
+	if phase == "pack":
+		if press and e.pressed:
+			_drag = true
+		elif press and not e.pressed:
+			_drag = false
+			if _stack_rect().has_point(e.position) and pack.t > 0.3:
+				_tear_pack()
+		elif e is InputEventMouseMotion and _drag:
+			trail.append([e.position, 0.35])
+			if _stack_rect().grow(20).has_point(e.position) and absf(e.relative.x) > 4.0 and pack.t > 0.3:
+				_tear_pack()
+		accept_event()
+		return
+	if phase == "stack":
+		if press and e.pressed:
+			_sp = e.position
+			_ripall = false
+		elif press and not e.pressed:
+			if mode == "fan":
+				for i in range(cards.size() - 1, -1, -1):
+					if cards[i].state == "stack" and _fan_slot(i).grow(4).has_point(_sp):
+						_flip(i)
+						break
+			elif mode == "setlist":
+				_flip_next()
+			elif _stack_rect().grow(40).has_point(_sp):
+				_toss()
+		accept_event()
+		return
 	if phase == "ready" or phase == "deal":
 		if press and e.pressed:
 			_drag = true
@@ -528,10 +846,13 @@ func _draw() -> void:
 	for i in 6:
 		draw_circle(Vector2(size.x * 0.5, size.y * 0.42), size.x * (0.9 - i * 0.12), Color(col.darkened(0.5), 0.035 * dim))
 	_draw_rays(Vector2(size.x * 0.5, size.y * 0.45), 0.5 if phase != "deal" else 0.2, col)
-	for i in cards.size():
-		if i == focus:
-			continue
-		_draw_slot(i)
+	if multi and PACK_TEN and phase in ["pack", "stack"]:
+		_draw_pack_phase()
+	else:
+		for i in cards.size():
+			if i == focus:
+				continue
+			_draw_slot(i)
 	for s in strips:
 		_draw_strip(s)
 	if focus >= 0:
@@ -702,6 +1023,71 @@ func _draw_slot(i: int) -> void:
 			_draw_card(r.grow(r.size.x * lift), c, c.flip, 0.0, 1.0, false)
 
 
+## The pack and the stack: flicked cards sit in the top row; the pile under the top card shows its
+## depth; the pack itself until it is torn, then its bottom half drops away.
+func _draw_pack_phase() -> void:
+	if mode != "stack" and phase == "stack":
+		if mode == "setlist":
+			var lr := Rect2(size.x * 0.08, size.y * 0.1, size.x * 0.84, size.y * 0.8)
+			draw_rect(Rect2(lr.position + Vector2(8, 10), lr.size), Color(0, 0, 0, 0.4))
+			draw_rect(lr, Color(0.92, 0.88, 0.8))
+			draw_rect(Rect2(lr.position, Vector2(lr.size.x, size.y * 0.05)), Color(0.11, 0.04, 0.08))
+			draw_string(_ft, Vector2(lr.position.x, lr.position.y + size.y * 0.036), "TONIGHT'S SETLIST", HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, 30, Color("#ff5a6e"))
+		for i in cards.size():
+			if i == focus:
+				continue
+			var c: Dictionary = cards[i]
+			var r := _slot(i)
+			if c.state == "stack":
+				_draw_card(r, c, 0.0, 0.0, 1.0, false)
+				if mode == "setlist":
+					var hl := "???  (HEADLINER)" if i == cards.size() - 1 else "???"
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, hl], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.45, 0.3, 0.2))
+			else:
+				_draw_slot(i)
+				if mode == "setlist":
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, _short(str(c.r.name))], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, c.col.darkened(0.45))
+		return
+	for i in cards.size():
+		if i == focus:
+			continue
+		var c: Dictionary = cards[i]
+		if c.state == "open" and not c.get("top", false):
+			_draw_slot(i)
+		elif c.state == "toss":
+			var k := clampf(c.t / 0.32, 0.0, 1.0)
+			k = 1.0 - pow(1.0 - k, 3.0)
+			var a: Rect2 = c.from
+			var b := _row_slot(i)
+			var rr := Rect2(a.position.lerp(b.position, k) + Vector2(0, -sin(k * PI) * 60.0), a.size.lerp(b.size, k))
+			draw_set_transform_matrix(Transform2D(sin(k * PI) * 0.5, rr.get_center()))
+			_draw_card(Rect2(-rr.size * 0.5, rr.size), c, 1.0, 0.0, 1.0, false)
+			draw_set_transform_matrix(Transform2D())
+	var sr := _stack_rect()
+	var left := 0
+	for c in cards:
+		if c.state == "stack":
+			left += 1
+	if phase == "stack":
+		for j in range(mini(left, 6), 0, -1):
+			var off := Vector2(j * 3.0, j * 4.0)
+			var dc: Dictionary = cards[mini(cards.size() - 1, stack_i + j)]
+			_draw_card(Rect2(sr.position + off, sr.size), dc, 0.0, 0.0, 1.0, false)
+		if stack_i < cards.size() and stack_i != focus:
+			var tc: Dictionary = cards[stack_i]
+			if tc.state in ["flip", "open"]:
+				var lift := 0.0
+				if tc.state == "open" and tc.t < 0.3:
+					lift = sin(tc.t / 0.3 * PI) * 0.04
+				_draw_card(sr.grow(sr.size.x * lift), tc, tc.flip, 0.0, 1.0, false)
+	if phase == "pack":
+		var drop := clampf(pack.t / 0.4, 0.0, 1.0)
+		var pr := Rect2(sr.position + Vector2(0, pow(1.0 - drop, 3.0) * -size.y * 0.7), sr.size)
+		_draw_packet(pr, {"col": col, "rank": RANK[best]}, 1.0)
+	elif pack.state == "torn" and pack.t < 0.6 and stack_i == 0:
+		var k := clampf(pack.t / 0.5, 0.0, 1.0)
+		_draw_packet(Rect2(sr.position + Vector2(0, k * k * sr.size.y * 1.1), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, true)
+
 func _draw_packet(r: Rect2, c: Dictionary, a: float, torn := false) -> void:
 	var h := r.size.y * _pk_h(r)
 	var pr := Rect2(Vector2(r.position.x, r.position.y + (r.size.y - h) * 0.5), Vector2(r.size.x, h))
@@ -746,6 +1132,13 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 	var lr := Rect2(-s * 0.5, s)
 	var rc: Color = c.col
 	var gold: bool = c.rank >= 2
+	var vt := Color(1, 1, 1)
+	var pv: Dictionary = c.get("press", {})
+	var alt_v := str(pv.get("var", "")) == "alt"
+	if alt_v and flip > 0.5:
+		vt = ALT_TINT[int(pv.get("tint", 0)) % ALT_TINT.size()]
+		rc = ALT_FRAME[int(pv.get("tint", 0)) % ALT_FRAME.size()]
+		gold = false
 	# shadow and rarity glow (honest from the start)
 	var orn := FRAME == "ornate"
 	var painted := orn and _frame_tex(gold) != null
@@ -805,12 +1198,12 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 				reg.position = (ts - rs2) * 0.5 + slack * 0.0 + Vector2(-tl * ts.x * 0.025, 0.0)
 				reg.size = rs2
 				reg.position = reg.position.clamp(Vector2.ZERO, ts - reg.size)
-				draw_texture_rect_region(tex, ar, reg, Color(1, 1, 1, a))
+				draw_texture_rect_region(tex, ar, reg, Color(vt.r, vt.g, vt.b, a))
 			else:
 				_backdrop(ar, rc, a)
 				var k := minf(ar.size.x / ts.x, ar.size.y * 0.7 / ts.y) * 0.95
 				var ds := ts * k
-				draw_texture_rect(tex, Rect2(ar.get_center() - ds * 0.5 + Vector2(-tl * 4.0, -ar.size.y * 0.04), ds), false, Color(1, 1, 1, a))
+				draw_texture_rect(tex, Rect2(ar.get_center() - ds * 0.5 + Vector2(-tl * 4.0, -ar.size.y * 0.04), ds), false, Color(vt.r, vt.g, vt.b, a))
 		# nameplate: a dark fade at the bottom
 		var np := ar.size.y * 0.3
 		var y0 := ar.end.y - np
@@ -867,10 +1260,12 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		draw_circle(gp, gs * 1.15, Color(0, 0, 0, 0.6 * a))
 		draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs, 0), gp + Vector2(0, -gs * 1.1), gp + Vector2(gs, 0), gp + Vector2(0, gs * 1.1)]), Color(gc, a))
 		draw_colored_polygon(PackedVector2Array([gp + Vector2(-gs * 0.5, -gs * 0.05), gp + Vector2(0, -gs * 0.75), gp + Vector2(gs * 0.15, -gs * 0.25)]), Color(1, 1, 1, (0.55 + 0.4 * sin(age * 3.0)) * a))
+		_draw_variant(lr, ar, c, a, face)
 		draw_set_transform_matrix(Transform2D())
 		return
 	if orn:
 		_iron_bosses(lr, m, rc, gold, a, face)
+		_draw_variant(lr, ar, c, a, face)
 		draw_set_transform_matrix(Transform2D())
 		return
 	if bleed:
@@ -885,6 +1280,7 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 			var cp := Vector2(lr.size.x * 0.5 * cx, lr.size.y * 0.5 * cy)
 			var tlen := m * 2.2
 			draw_colored_polygon(PackedVector2Array([cp, cp - Vector2(cx * tlen, 0), cp - Vector2(cx * m * 0.9, cy * m * 0.9), cp - Vector2(0, cy * tlen)]), Color(rc.lerp(Color.WHITE, 0.35) if not gold else GOLD, a))
+	_draw_variant(lr, ar, c, a, face)
 	draw_set_transform_matrix(Transform2D())
 
 
@@ -1113,11 +1509,26 @@ func _draw_stage() -> void:
 	var grow := 1.0 + (0.06 * sin(clampf(ft / 0.5, 0.0, 1.0) * PI) if c.rank >= 1 else 0.0)
 	r = r.grow_individual(r.size.x * (grow - 1.0) * 0.5, r.size.y * (grow - 1.0) * 0.5, r.size.x * (grow - 1.0) * 0.5, r.size.y * (grow - 1.0) * 0.5)
 	_draw_card(r, c, 1.0, tilt * e, 1.0, true)
+	if c.has("press"):
+		_draw_press(r, c, e)
 	if e < 0.98 or f_back:
 		return
 	# the blurb under the card (the name and stars are on the card itself)
 	var w := size.x
 	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	if c.has("press"):
+		var pr: Dictionary = c.press
+		var py := to.end.y + 34.0
+		var vr := str(pr.get("var", "common"))
+		var l1 := "%s  ·  %s" % [str(pr.trait), VAR_NAME.get(vr, "COMMON")]
+		var lc := BONE
+		if vr == "alt":
+			lc = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
+		elif vr == "shiny":
+			lc = Color.from_hsv(fmod(age * 0.25, 1.0), 0.4, 1.0)
+		draw_string_outline(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, 6, INK)
+		draw_string(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, lc)
+		to = Rect2(to.position + Vector2(0, 34), to.size)
 	if sub != "":
 		var bw2 := minf(w - 60.0, to.size.x * 1.15)
 		var bx := w * 0.5 - bw2 * 0.5
@@ -1170,7 +1581,25 @@ func _draw_texts() -> void:
 	var w := size.x
 	if focus >= 0:
 		return
-	if phase == "ready":
+	if phase == "pack" and pack.get("t", 0.0) > 0.4:
+		var y := _stack_rect().end.y + 46.0
+		var a := 0.6 + 0.4 * sin(age * 5.0)
+		draw_string_outline(_ft, Vector2(0, y), "SWIPE ACROSS TO TEAR", HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), "SWIPE ACROSS TO TEAR", HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
+		draw_string(_fa, Vector2(0, _stack_rect().position.y - 24.0), "TEN-CARD PACK", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(BONE, 0.85))
+	elif phase == "stack":
+		var y := _stack_rect().end.y + 40.0
+		var n := mini(stack_i + 1, cards.size())
+		var t := "FLICK OR TAP  ·  %d / %d" % [n, cards.size()]
+		if mode == "fan":
+			y = _fan_slot(0).end.y + 90.0
+			t = "TAP A CARD TO TURN IT"
+		elif mode == "setlist":
+			y = size.y * 0.94
+			t = "TAP FOR THE NEXT SONG"
+		draw_string_outline(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, 6, Color(INK, 0.9))
+		draw_string(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color(BONE, 0.85))
+	elif phase == "ready":
 		var y := (_slot(9).end.y if multi else _slot(0).end.y) + 40.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
 		var t := "SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP"

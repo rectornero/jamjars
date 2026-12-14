@@ -92,7 +92,7 @@ const SPELLS := {
 const ARCHETYPES := {
 	"doom": {"name": "Overgrowth", "type": "doom", "how": "Merge and tank your way to a Plant God and its Overgod.",
 		"deck": ["sow_fern", "sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_pitcher", "sow_amp_lily", "sow_requiem_orchid",
-			"overgrow", "overgrow", "overgrow", "sow_sunflower", "sow_sunflower", "baptise", "ripen", "ripen"]},
+			"overgrow", "overgrow", "overgrow", "overgrow", "sow_sunflower", "sow_sunflower", "ripen", "ripen"]},
 	"pit": {"name": "Mosh", "type": "pit", "how": "Fuse plants into hybrids and hit hard.",
 		"deck": ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_riot_poppy",
 			"sow_riot_poppy", "sow_rose", "sow_cactus", "fuse", "mosh", "mosh", "sow_cactus", "overgrow"]},
@@ -277,6 +277,12 @@ func _draw(s: int, n: int) -> void:
 			_shuffle(sd.pile)
 		sd.hand.append(sd.pile.pop_back())
 
+func sort_hand(s: int) -> void:
+	side[s].hand.sort_custom(func(a, b):
+		var ca := int(card(a).cost)
+		var cb := int(card(b).cost)
+		return ca < cb if ca != cb else str(a) < str(b))
+
 func water_for(r: int) -> int:
 	return mini(4 + r, 8)
 
@@ -297,6 +303,9 @@ func _start_round() -> void:
 			side[s].discard.erase(hid)
 			if not hl.played and not (hid in side[s].hand):
 				side[s].hand.push_front(hid)
+		# Nero 11:42: the player's hand sorts itself by water cost (cheapest on the left)
+		if s == 0:
+			sort_hand(0)
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
