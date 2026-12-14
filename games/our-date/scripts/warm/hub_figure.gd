@@ -9,6 +9,7 @@ const MOODS := ["neutral", "bright", "flustered", "dozing"]
 
 var room                          # hub_room.gd
 var reduced := false
+var depth := "flat"               # hub.gd depth_mode: "A" casts her paper shadow on the wall behind
 var feet := Vector2(640, 700)
 var h := 600.0
 var face := Rect2()
@@ -154,3 +155,15 @@ func _draw() -> void:
 	var tx: Texture2D = _tex.get(_mood, _tex.neutral)
 	draw_texture_rect(tx, Rect2(origin, tx.get_size() * sc), false, Color(1, 1, 1, _fade if _tex.has(_prev) else 1.0))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Depth A: her cut-paper shadow on the room behind her (drawn by a layer under her, see hub.gd).
+func paint_shadow(ci: CanvasItem) -> void:
+	if _tex.is_empty():
+		return
+	var sc := h / _used.size.y
+	var tx: Texture2D = _tex.get(_mood, _tex.neutral)
+	var origin := Vector2(-(_used.position.x + _used.size.x * 0.5) * sc, -_used.end.y * sc)
+	ci.draw_set_transform(feet + Vector2(22, -10), _lean * 0.028, Vector2.ONE)
+	ci.draw_texture_rect(tx, Rect2(origin, tx.get_size() * sc), false, Color(0.05, 0.02, 0.08, 0.34))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

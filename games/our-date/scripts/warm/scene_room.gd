@@ -18,6 +18,8 @@ const ROOMS := {
 var _old: Control = null          # their earlier room: lines, palette, font, toy lines, stand-in
 var _look: Dictionary = {}
 var _paint: Texture2D = null
+var _near: Texture2D = null        # the painting's cut front layer (tools/art/cut_front.py): she stands behind it
+var _near_sh: Texture2D = null     # its soft paper shadow
 var _poke := 9.0
 
 
@@ -58,6 +60,12 @@ func _ready() -> void:
 	var p := Scenes.painting(_id(), scene())
 	if ResourceLoader.exists(p):
 		_paint = load(p)
+		var fp := p.replace(".png", "_front.png")
+		if ResourceLoader.exists(fp):
+			_near = load(fp)
+		var sp := p.replace(".png", "_front_shadow.png")
+		if ResourceLoader.exists(sp):
+			_near_sh = load(sp)
 
 
 func _exit_tree() -> void:
@@ -174,6 +182,19 @@ func paint_back(ci: CanvasItem) -> void:
 	if scene() == "rest" and glow > 0.02:
 		var r: Rect2 = lay.options.night
 		light(ci, r.get_center(), 320.0 * glow, pal("light"), 0.45 * glow)
+
+
+func has_near() -> bool:     # asked while the hub is still building, before _ready
+	return _near != null or ResourceLoader.exists(Scenes.painting(_id(), scene()).replace(".png", "_front.png"))
+
+
+## The depth prototype (Nero 14 Dec): the cut front layer over her, its paper shadow first.
+func paint_near(ci: CanvasItem, shadow: bool) -> void:
+	if _near == null:
+		return
+	if shadow and _near_sh != null:
+		ci.draw_texture_rect(_near_sh, Rect2(7, -9, 1280, 720), false, Color(1, 1, 1, 0.42))
+	ci.draw_texture_rect(_near, Rect2(0, 0, 1280, 720), false)
 
 
 func paint_front(ci: CanvasItem) -> void:

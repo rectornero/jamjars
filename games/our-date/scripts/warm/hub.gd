@@ -57,6 +57,12 @@ const WORDS := ["running low", "all right", "well looked after"]
 ## "B" one card at a time that you swipe through, "C" a note in her hand with the places written on it.
 ## B and C are previews for the Q5 card's screenshots (tests/q5_shots.gd); the game stays on A until Nero picks.
 static var q5_mode := "A"
+## Depth prototype (Nero 14 Dec: "the game is a traditional VN with no field depth"), for the pick card:
+##   "flat" as before; "A" paper theatre: she stands inside the room behind its cut front layer, paper shadows,
+##   she drifts against the room with your pointer or the phone's tilt; "B" a lens: the room softens and she
+##   comes forward while she speaks. Previews only until Nero picks.
+static var depth_mode := "flat"
+static var depth_pointer := Vector2.ZERO   # tests: a fixed pointer for the parallax (-1..1), ZERO = live
 
 var ctx: Dictionary = {}
 var _swipe: Array = []          # Q5 B: the place cards, one shown at a time
@@ -71,6 +77,10 @@ var contrast := false
 var room: Control
 var figure: Control
 var front: Control
+var near: Control                 # the cut front layer (depth A)
+var lens: ColorRect               # the soft focus behind her (depth B)
+var _focus := 0.0
+var _drift := Vector2.ZERO
 var heart: Control
 var card: Control
 var options: Array = []          # in keyboard order
@@ -144,12 +154,34 @@ func _build() -> void:
 	room.contrast = contrast
 	add_child(room)
 	_th = room.look()
+	if depth_mode == "B":
+		lens = ColorRect.new()
+		lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var mat := ShaderMaterial.new()
+		mat.shader = LENS
+		lens.material = mat
+		add_child(lens)
 	figure = Figure.new()
+	figure.depth = depth_mode
 	figure.setup(room, ctx.get("figures", {}), reduced)
 	figure.noticed.connect(_on_noticed)
+	if depth_mode == "A" and room.has_method("has_near") and room.has_near():
+		var drop := Control.new()
+		drop.name = "DepthShadow"
+		drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		drop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		drop.draw.connect(func(): figure.paint_shadow(drop))
+		add_child(drop)
 	add_child(figure)
 	if "painted" in room:
 		room.painted = figure.painted()
+	if depth_mode == "A" and room.has_method("has_near") and room.has_near():
+		near = Control.new()
+		near.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		near.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		near.draw.connect(func(): room.paint_near(near, true))
+		add_child(near)
 	front = Control.new()
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -825,6 +857,8 @@ func _gui_input(e: InputEvent) -> void:
 				_hello_i = (_hello_i + 1) % hellos.size()
 				heart.thump(1)
 				_say(String(hellos[_hello_i]), "", 5.0)
+		else:
+			_paper_tap(at)
 		accept_event()
 
 
@@ -888,6 +922,73 @@ func _process(delta: float) -> void:
 	if _hot == null and _t > _idle_until and card.shown():
 		card.fade()
 	front.queue_redraw()
+	_depth(delta, mp)
+
+
+## Depth A, the paper theatre: three planes (the room far, her in the middle, the cut front layer near) slide
+## against each other with the pointer or the phone's tilt, so she stands inside the room, not on it. When you
+## point at a thing, the view leans in toward it a little (Danganronpa's camera, in paper); a tap anywhere in
+## the room flexes the paper and she glances there. Depth B: the room softens behind her while she speaks.
+const PLANES := {"room": 3.0, "her": 8.0, "near": 15.0}
+var _lean_in := 0.0
+var _lean_at := Vector2(640, 360)
+var _flex := 0.0
+var _flex_at := Vector2(640, 360)
+
+func _depth(delta: float, mp: Vector2) -> void:
+	if depth_mode == "A" and not reduced:
+		var aim := depth_pointer
+		if aim == Vector2.ZERO:
+			var acc := Input.get_accelerometer()
+			if acc.length() > 0.5:
+				aim = Vector2(clampf(acc.x / 4.0, -1.0, 1.0), clampf(-acc.y / 9.8 + 0.6, -1.0, 1.0))
+			else:
+				aim = Vector2(clampf((mp.x - 640.0) / 640.0, -1.0, 1.0), clampf((mp.y - 360.0) / 360.0, -1.0, 1.0))
+		_drift = _drift.lerp(aim, clampf(delta * 2.0, 0.0, 1.0)) if depth_pointer == Vector2.ZERO else aim
+		var want := 1.0 if (_hot != null and _hot.style != "postcard" and _hot.kind != "go") else 0.0
+		if _hot != null and want > 0.0:
+			_lean_at = _hot.position + _hot.size * 0.5
+		_lean_in = want if depth_pointer != Vector2.ZERO else lerpf(_lean_in, want, clampf(delta * 2.6, 0.0, 1.0))
+		_flex = maxf(0.0, _flex - delta * 3.0)
+		var lean := (_lean_at - Vector2(640, 360)) * 0.035 * _lean_in
+		for pl in [["room", room], ["her", figure], ["near", near], ["her", get_node_or_null("DepthShadow")]]:
+			var c: Control = pl[1]
+			if c == null:
+				continue
+			var depth_k: float = PLANES[pl[0]]
+			var z := 1.0 + 0.004 * depth_k * _lean_in + (0.012 if pl[0] != "her" else 0.0)
+			var bump := sin(_flex * PI) * 0.0012 * depth_k * (1.0 if pl[0] != "her" else 0.0)
+			c.pivot_offset = (_flex_at if _flex > 0.0 else Vector2(640, 360))
+			c.scale = Vector2(z + bump, z - bump * 0.5)
+			c.position = -_drift * Vector2(depth_k, depth_k * 0.4) - lean * depth_k / 8.0
+		var drop := get_node_or_null("DepthShadow")
+		if drop != null:
+			drop.position += Vector2(_drift.x * 3.0, 0)
+			drop.queue_redraw()
+	elif depth_mode == "B" and lens != null:
+		var want := 1.0 if card.shown() or _hot != null else 0.0
+		_focus = want if reduced else lerpf(_focus, want, clampf(delta * 3.0, 0.0, 1.0))
+		(lens.material as ShaderMaterial).set_shader_parameter("amount", _focus)
+		var k := 1.0 + 0.035 * _focus
+		figure.pivot_offset = figure.feet
+		figure.scale = Vector2(k, k)
+
+
+## Depth A: a tap on the painting that no option took: the paper flexes there and she glances at it.
+func _paper_tap(at: Vector2) -> void:
+	if depth_mode != "A":
+		return
+	_flex = 1.0
+	_flex_at = at
+	sound.emit("rustle", 1.1)
+	if not figure.body().has_point(at):
+		figure.look_toward(at.x)
+		get_tree().create_timer(1.4).timeout.connect(func():
+			if is_instance_valid(figure) and _hot == null:
+				figure.look_home())
+
+
+const LENS := preload("res://scripts/warm/lens.gdshader")
 
 
 # --- a spot over a need object: no action, only what it is and how it stands -------------
