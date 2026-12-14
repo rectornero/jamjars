@@ -2701,7 +2701,15 @@ func _cost_gem_state(gc: Vector2, rr: float, ok: bool) -> void:
 		draw_line(pts[1], pts[1] + Vector2(rr * 0.4, -rr * 0.1), c, w * 0.7)
 
 ## Ultimate cutscene: the plant's painted art full screen, its ultimate's name, the line it belts out.
+## Ultimate look: "poster" (feel pass, 14 Dec) or "full" (the 10 Dec full-screen art).
+static var ULT_STYLE := "poster"
+const POSTER_W := 470.0
+const POSTER_H := 640.0
+
 func _draw_cut() -> void:
+	if ULT_STYLE == "poster":
+		_draw_cut_poster()
+		return
 	var t: float = cut.t
 	var a := clampf(t * 5.0, 0.0, 1.0) * clampf((2.6 - t) * 4.0, 0.0, 1.0)
 	draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.03, 0.88 * a))
@@ -2725,6 +2733,115 @@ func _draw_cut() -> void:
 		_t(Vector2(VW / 2, 1090), line.substr(0, n), m.rocker, _fit(line, m.rocker, 30, VW - 60), Color(GOLD, a), true)
 	var who := "YOUR %s" % D.SPECIES[cut.sp].common.to_upper() if cut.side == 0 else "%s'S %s" % [_rname().to_upper(), D.SPECIES[cut.sp].common.to_upper()]
 	_t(Vector2(VW / 2, 70), who, m.rocker, 24, Color(BONE, a), true)
+
+## Gig poster slam: the painted art lands as a torn gig poster with the plant's name, holds while
+## the line is sung, then rips in two and bursts into its own pop (petals, needles, frost) at the board.
+func _draw_cut_poster() -> void:
+	var t: float = cut.t
+	var a := clampf(t * 6.0, 0.0, 1.0) * clampf((2.6 - t) * 3.0, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.03, 0.62 * a))
+	var col: Color = TYPE_COL[D.SPECIES[cut.sp].type]
+	var art := _tex("battle/ult/%s.jpg" % cut.sp) if _owned(cut.sp) else null
+	if art == null:
+		art = _art(cut.sp, cut.stage)
+	var drop := clampf(t / 0.22, 0.0, 1.0)
+	var sc := lerpf(1.7, 1.0, drop * drop)
+	var rot := deg_to_rad(-7.0 if cut.side == 0 else 7.0) * (0.6 + 0.4 * drop)
+	var cen := Vector2(VW / 2.0, 560.0)
+	if drop >= 1.0 and not cut.get("slam", false):
+		cut.slam = true
+		shake = maxf(shake, 0.6)
+		_sfx("riff", 0.0)
+		_buzz(40)
+	var tear := clampf((t - 1.75) / 0.5, 0.0, 1.0)
+	if tear > 0.0 and not cut.get("torn", false):
+		cut.torn = true
+		var pop: Array = POP.get(cut.sp, ["spark", [BONE, GOLD], 10])
+		_emit(cen, 60, pop[0], pop[1] + [col], 620, 0, 1.4)
+		_emit(cen, 30, "spark", [GOLD, BONE], 520, 0, 1.0)
+		_buzz(30)
+	var breathe := 1.0 + 0.015 * sin(t * 9.0)
+	for half in 2:
+		var dirx := -1.0 if half == 0 else 1.0
+		var off2 := Vector2(dirx * 260.0 * tear * tear, 120.0 * tear * tear)
+		var hr := rot + dirx * 0.5 * tear
+		var ha := a * (1.0 - tear)
+		if ha <= 0.0:
+			continue
+		draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(hr, Vector2(sc, sc) * breathe, 0.0, cen + off2))
+		_draw_poster_half(half, art, col, ha, tear)
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	var line: String = ULT_LINE.get(cut.sp, "")
+	if line != "" and tear < 1.0:
+		var n := int(clampf((t - 0.35) * 28.0, 0, line.length()))
+		var la := a * (1.0 - tear)
+		_t(Vector2(VW / 2 + 2, 963), line.substr(0, n), m.rocker, _fit(line, m.rocker, 30, VW - 60), Color(0, 0, 0, 0.7 * la), true)
+		_t(Vector2(VW / 2, 960), line.substr(0, n), m.rocker, _fit(line, m.rocker, 30, VW - 60), Color(GOLD, la), true)
+	var who := "YOUR %s" % D.SPECIES[cut.sp].common.to_upper() if cut.side == 0 else "%s'S %s" % [_rname().to_upper(), D.SPECIES[cut.sp].common.to_upper()]
+	_t(Vector2(VW / 2, 70), who, m.rocker, 24, Color(BONE, a), true)
+
+## One half (0 left, 1 right) of the poster, drawn around (0,0). A jagged rip runs down the middle.
+func _draw_poster_half(half: int, art: Texture2D, col: Color, a: float, tear: float) -> void:
+	var W := POSTER_W
+	var H := POSTER_H
+	var x0 := -W / 2.0 if half == 0 else 0.0
+	var x1 := 0.0 if half == 0 else W / 2.0
+	# the rip: the same zigzag for both halves so they fit together
+	var rip := PackedVector2Array()
+	for i in 13:
+		var y := -H / 2.0 + H * i / 12.0
+		rip.append(Vector2((9.0 if i % 2 == 0 else -9.0) * (1.0 if i % 3 else 0.6), y))
+	var top := PackedVector2Array()
+	for i in 9:
+		var x := lerpf(x0, x1, i / 8.0)
+		top.append(Vector2(x, -H / 2.0 + (6.0 if (i + half) % 2 == 0 else -4.0)))
+	var poly := PackedVector2Array()
+	if half == 0:
+		poly.append_array(top)
+		for i in rip.size():
+			poly.append(rip[i])
+		poly.append(Vector2(x0, H / 2.0))
+	else:
+		poly.append(rip[0])
+		poly.append_array(top)
+		poly.append(Vector2(x1, H / 2.0))
+		for i in range(rip.size() - 1, -1, -1):
+			poly.append(rip[i])
+	# shadow, paper
+	var shp := PackedVector2Array()
+	for q in poly:
+		shp.append(q + Vector2(10, 14))
+	draw_colored_polygon(shp, Color(0, 0, 0, 0.5 * a))
+	draw_colored_polygon(poly, Color(0.91, 0.86, 0.77, a))
+	# art window, cut at the rip line (x=0) for each half
+	if art != null:
+		var ar := Rect2(-W / 2.0 + 20, -H / 2.0 + 22, W - 40, H * 0.70)
+		var aw := float(art.get_width())
+		var ah := float(art.get_height())
+		var src_h := minf(ah, aw * ar.size.y / ar.size.x)
+		var src := Rect2(0, ah * 0.04, aw, src_h)
+		var gap := 9.0 * minf(1.0, tear * 8.0)
+		var hx0 := maxf(ar.position.x, x0 + (0.0 if half == 0 else gap))
+		var hx1 := minf(ar.end.x, x1 - (gap if half == 0 else 0.0))
+		var u0 := (hx0 - ar.position.x) / ar.size.x
+		var u1 := (hx1 - ar.position.x) / ar.size.x
+		draw_texture_rect_region(art, Rect2(hx0, ar.position.y, hx1 - hx0, ar.size.y), Rect2(src.position.x + src.size.x * u0, src.position.y, src.size.x * (u1 - u0), src.size.y), Color(1, 1, 1, a))
+	# the band with the plant's name
+	var band := Rect2(-W / 2.0 + 20, -H / 2.0 + 22 + H * 0.70 + 6, W - 40, H * 0.30 - 50)
+	var bgap := 9.0 * minf(1.0, tear * 8.0)
+	var bx0 := maxf(band.position.x, x0 + (0.0 if half == 0 else bgap))
+	var bx1 := minf(band.end.x, x1 - (bgap if half == 0 else 0.0))
+	draw_rect(Rect2(bx0, band.position.y, bx1 - bx0, band.size.y), Color(0.11, 0.05, 0.09, a))
+	draw_rect(Rect2(bx0, band.position.y, bx1 - bx0, 5), Color(col, a))
+	if tear <= 0.0:
+		var nm := str(cut.name).to_upper()
+		if half == 0:
+			pass
+		else:
+			# text drawn once, from the right half's pass, across the whole band
+			var sp: String = D.SPECIES[cut.sp].common.to_upper()
+			_t(Vector2(0, band.position.y + 62), sp, m.metal, _fit(sp, m.metal, 64, band.size.x - 20), Color(col.lightened(0.25), a), true)
+			_t(Vector2(0, band.position.y + 104), nm + "  ·  LIVE", m.rocker, _fit(nm + "  ·  LIVE", m.rocker, 26, band.size.x - 20), Color(BONE, a), true)
 
 func _draw_over() -> void:
 	_draw_back()
