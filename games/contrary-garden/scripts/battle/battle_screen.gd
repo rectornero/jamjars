@@ -365,6 +365,25 @@ func _panel(r: Rect2, col: Color, a := 0.92, rad := 12) -> void:
 	sb.shadow_size = 6
 	draw_style_box(sb, r)
 
+## A painted nine-slice (art desk battle-ui, 14 Dec): the corners keep their shape at sc of their
+## painted size, the edges and the middle stretch. m = [left, top, right, bottom] in source pixels.
+func _nine(t: Texture2D, r: Rect2, mg: Array, sc: float, mod := Color.WHITE) -> void:
+	var ts := t.get_size()
+	var sx := [0.0, mg[0], ts.x - mg[2], ts.x]
+	var sy := [0.0, mg[1], ts.y - mg[3], ts.y]
+	var dl := minf(mg[0] * sc, r.size.x * 0.45)
+	var dr := minf(mg[2] * sc, r.size.x * 0.45)
+	var dt := minf(mg[1] * sc, r.size.y * 0.45)
+	var db := minf(mg[3] * sc, r.size.y * 0.45)
+	var dx := [r.position.x, r.position.x + dl, r.end.x - dr, r.end.x]
+	var dy := [r.position.y, r.position.y + dt, r.end.y - db, r.end.y]
+	for j in 3:
+		for i in 3:
+			var src := Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j])
+			var dst := Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j])
+			if dst.size.x > 0.5 and dst.size.y > 0.5:
+				draw_texture_rect_region(t, dst, src, mod)
+
 func _bar(r: Rect2, u: float, col: Color) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.02, 0.01, 0.03, 0.85)
@@ -1249,13 +1268,18 @@ func _draw_bark(anchor: Vector2) -> void:
 	var txt: String = str(bark.text).substr(0, int(bark.shown))
 	var w := 430.0
 	var r := Rect2(anchor, Vector2(w, 86))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.96, 0.92, 0.86, 0.96)
-	sb.set_corner_radius_all(18)
-	sb.border_color = Color("#2a1a2a")
-	sb.set_border_width_all(3)
-	draw_style_box(sb, r)
-	draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
+	var bt := _tex("battle/ui/bubble_9slice.png")
+	if bt != null:
+		# painted parchment; the tail is part of the bottom edge, so the box grows down to hold it
+		_nine(bt, Rect2(r.position, r.size + Vector2(0, 30)), [80, 40, 40, 75], 0.42)
+	else:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.96, 0.92, 0.86, 0.96)
+		sb.set_corner_radius_all(18)
+		sb.border_color = Color("#2a1a2a")
+		sb.set_border_width_all(3)
+		draw_style_box(sb, r)
+		draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
 	draw_multiline_string(m.body, r.position + Vector2(16, 30), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
 
 func _rname() -> String:
@@ -1724,8 +1748,12 @@ func _draw_pick() -> void:
 
 func _draw_board() -> void:
 	# header
-	draw_rect(Rect2(0, 0, VW, 92), Color(0.08, 0.05, 0.1, 0.92))
-	draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
+	var hb := _tex("battle/ui/battle_header_bar.png")
+	if hb != null:
+		_nine(hb, Rect2(0, 0, VW, 96), [150, 30, 150, 30], 0.55)
+	else:
+		draw_rect(Rect2(0, 0, VW, 92), Color(0.08, 0.05, 0.1, 0.92))
+		draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
 	_draw_back()
 	_t(Vector2(96, 46), "ROUND %d" % (shown_round + 1), m.metal, 34, Color("#f1d6ff"))
 	var wx: Dictionary = B.WEATHER[shown_weather]
@@ -1733,14 +1761,23 @@ func _draw_board() -> void:
 	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
 	if wi != null:
 		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
+	var pe := _tex("battle/ui/pip_empty_64.png")
 	for i in B.ROUNDS:
 		var c := Vector2(VW - 230 + i * 44, 46)
-		draw_circle(c, 15, Color(0.1, 0.06, 0.12))
-		draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
+		if pe != null:
+			draw_texture_rect(pe, Rect2(c - Vector2(19, 19), Vector2(38, 38)), false)
+		else:
+			draw_circle(c, 15, Color(0.1, 0.06, 0.12))
+			draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
 	var pip := 0
 	for s in 2:
 		for n in shown_score[s]:
-			draw_circle(Vector2(VW - 230 + pip * 44, 46), 11, MINT if s == 0 else BLOOD)
+			var pc := Vector2(VW - 230 + pip * 44, 46)
+			var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
+			if pt != null:
+				draw_texture_rect(pt, Rect2(pc - Vector2(19, 19), Vector2(38, 38)), false)
+			else:
+				draw_circle(pc, 11, MINT if s == 0 else BLOOD)
 			pip += 1
 	_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [_rname().to_upper(), B.ARCHETYPES[_rarch()].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
 	# grids
@@ -1882,18 +1919,34 @@ func _draw_board() -> void:
 		for i in R.water_for(R.round_i):
 			var c := Vector2(36 + i * 34, 1222)
 			var full: bool = i < R.side[0].water
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -16), c + Vector2(11, 2), c + Vector2(0, 13), c + Vector2(-11, 2)]), WATER if full else Color(0.2, 0.25, 0.3, 0.8))
+			var dtx := _tex("battle/ui/drop_%s_48.png" % ("full" if full else "empty"))
+			if dtx != null:
+				draw_texture_rect(dtx, Rect2(c - Vector2(16, 20), Vector2(32, 38)), false)
+			else:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -16), c + Vector2(11, 2), c + Vector2(0, 13), c + Vector2(-11, 2)]), WATER if full else Color(0.2, 0.25, 0.3, 0.8))
 		_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
 		var on := phase == "plant"
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("#96203a") if on else Color("#3a2a3a")
-		sb.set_corner_radius_all(22)
-		sb.border_color = GOLD
-		sb.set_border_width_all(4)
-		sb.shadow_color = Color(BLOOD, 0.6 * (0.5 + 0.5 * sin(t_phase * 4.0)))
-		sb.shadow_size = 14
-		draw_style_box(sb, FIGHT_R)
-		_t(FIGHT_R.get_center() + Vector2(0, 15), "FIGHT!", m.metal, 44, BONE, true)
+		var fi := _tex("battle/ui/fight_idle.png")
+		if fi != null:
+			# painted button; its glow breathes while you can press it, and it sinks while pressed
+			var held: bool = on and not press.is_empty() and FIGHT_R.has_point(press.v)
+			var fr := FIGHT_R.grow(6)
+			if on and not held:
+				var gl := _tex("battle/ui/fight_glow.png")
+				if gl != null:
+					draw_texture_rect(gl, fr, false, Color(1, 1, 1, 0.45 + 0.55 * (0.5 + 0.5 * sin(t_phase * 4.0))))
+			var ft := _tex("battle/ui/fight_pressed.png") if held else fi
+			draw_texture_rect(ft, fr.grow(-3.0 if held else 0.0), false, Color.WHITE if on else Color(0.45, 0.4, 0.45, 0.9))
+		else:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color("#96203a") if on else Color("#3a2a3a")
+			sb.set_corner_radius_all(22)
+			sb.border_color = GOLD
+			sb.set_border_width_all(4)
+			sb.shadow_color = Color(BLOOD, 0.6 * (0.5 + 0.5 * sin(t_phase * 4.0)))
+			sb.shadow_size = 14
+			draw_style_box(sb, FIGHT_R)
+			_t(FIGHT_R.get_center() + Vector2(0, 15), "FIGHT!", m.metal, 44, BONE, true)
 	elif phase in ["fight", "round"]:
 		_t(Vector2(VW / 2, 1100), "tap to skip ahead", m.rocker, 18, Color(LILAC, 0.8), true)
 	# the crowd (Nero 12:17 idea 14): bounces on big hits and ultimates
@@ -1904,7 +1957,11 @@ func _draw_board() -> void:
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
 	if phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
 		var ir := Rect2(168, 548, VW - 336, 92)
-		_panel(ir, LILAC, 0.9, 14)
+		var pq := _tex("battle/ui/plaque_glass_9slice.png")
+		if pq != null:
+			_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
+		else:
+			_panel(ir, LILAC, 0.9, 14)
 		draw_multiline_string(m.body, ir.position + Vector2(12, 22), info, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
 	# dragging a card: it follows the finger, the square under it lights up with what will happen
 	if not drag.is_empty() and phase == "plant" and drag.card < R.side[0].hand.size():
@@ -1939,8 +1996,12 @@ func _draw_targets(id: String) -> void:
 			var p := Vector2i(x, y)
 			if R.can_play(0, id, p):
 				var rr := _cell(1 if foe else 0, p)
-				draw_rect(rr.grow(2), Color(MINT, 0.18 * pulse))
-				draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
+				draw_rect(rr.grow(2), Color(MINT, 0.14 * pulse))
+				var rune := _tex("battle/ui/play_here_rune_256.png")
+				if rune != null:
+					draw_texture_rect(rune, rr.grow(6), false, Color(1, 1, 1, 0.55 + 0.45 * pulse))
+				else:
+					draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
 				if id == "fuse" and not fb:
 					_draw_fuse_hint(p, rr)
 	_draw_reach_preview(id)
