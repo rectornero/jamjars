@@ -1,0 +1,20 @@
+Lane clash rival personalities vs level targets (14 Dec 2026, thread "Write lane clash rival AI").
+Greedy player (bot_plan(0)) vs each rival, all 4 player bands, 40 matches per band and rival = 640 per level (about +-2 points).
+Targets from the balance thread: Easy 68 / Normal 49 / Hard 35 % player wins. Per rival: player win / rival win (og = rival Overgod %).
+
+== Personalities ON (scripts/battle/rival_ai.gd as committed)
+EASY   player 67.7% rival 32.0% draw 0.3% | grimgor 73/27 (og 0) | vex 55/45 (og 0) | kettlebrand 79/21 (og 1) | mildew 64/35 (og 0)
+NORMAL player 49.8% rival 50.0% draw 0.2% | grimgor 61/39 (og 0) | vex 34/66 (og 0) | kettlebrand 59/41 (og 11) | mildew 45/54 (og 0)
+HARD   player 37.3% rival 62.7% draw 0.0% | grimgor 55/45 (og 0) | vex 17/83 (og 0) | kettlebrand 51/49 (og 19) | mildew 27/73 (og 0)
+
+== Plain greedy bot (RIVAL_AI off), same seeds
+EASY   player 65.2% rival 34.5% draw 0.3% | grimgor 71/29 (og 0) | vex 59/41 (og 0) | kettlebrand 69/31 (og 0) | mildew 63/36 (og 0)
+NORMAL player 46.6% rival 53.3% draw 0.2% | grimgor 58/42 (og 0) | vex 33/67 (og 0) | kettlebrand 47/53 (og 8) | mildew 49/51 (og 0)
+HARD   player 33.6% rival 66.1% draw 0.3% | grimgor 39/61 (og 0) | vex 23/78 (og 0) | kettlebrand 43/57 (og 11) | mildew 30/69 (og 0)
+
+== First personality draft (Grimgor -1.5 off his lane, Kettlebrand saving for Crowning Night): too soft
+EASY   player 71.9% rival 27.5% draw 0.6% | grimgor 86/13 (og 0) | vex 55/45 (og 0) | kettlebrand 83/18 (og 1) | mildew 64/35 (og 0)
+NORMAL player 54.8% rival 45.0% draw 0.2% | grimgor 81/19 (og 0) | vex 34/66 (og 0) | kettlebrand 60/40 (og 13) | mildew 45/54 (og 0)
+HARD   player 44.2% rival 55.6% draw 0.2% | grimgor 76/24 (og 0) | vex 17/83 (og 0) | kettlebrand 58/43 (og 19) | mildew 27/73 (og 0)
+
+Run: godot --headless --path . -s tests/rival_ai_sim.gd -- 40      (add 'off' for the plain bot)
