@@ -1029,6 +1029,8 @@ func _act(a: String, arg) -> void:
 			_toast("Tutorial skipped. Settings can replay it any time.")
 		"tut_ok":
 			tut.advance()
+		"export_logs":
+			_toast(load("res://scripts/battle/match_logs.gd").export_all())
 		"tut_again":
 			tut.restart()
 			panel = ""
@@ -4084,8 +4086,10 @@ func _draw_settings(pr: Rect2) -> void:
 	var mode: String = m.save.get("evo_anim", "first")
 	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
 	yy += 62
-	_wrap(Vector2(x, yy + 14), "Reveals: the full-screen art when a plant evolves, merges or fuses. Plants still shout every time.", 14, Color(BONE, 0.75), w, 2)
-	yy += 58
+	# portrait: the Reveals note gives its room to the Rival row (Nero 14:59)
+	if not PT:
+		_wrap(Vector2(x, yy + 14), "Reveals: the full-screen art when a plant evolves, merges or fuses. Plants still shout every time.", 14, Color(BONE, 0.75), w, 2)
+		yy += 58
 	_t(Vector2(x, yy + 18), "BANNERS AND TIPS", m.rocker, 18, EMBER)
 	yy += 28
 	var un: bool = m.save.get("unchain_time", false)
@@ -4102,7 +4106,7 @@ func _draw_settings(pr: Rect2) -> void:
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += 62
-	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["To the title", "back", null]]
+	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["Export logs", "export_logs", null], ["To the title", "back", null]]
 	if dev_shown():
 		ex.append(["Dev tools", "panel", "dev"])
 	var cols := ex.size() + 1

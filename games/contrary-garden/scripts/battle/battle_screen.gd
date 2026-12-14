@@ -221,6 +221,8 @@ func start(a: String) -> void:
 	arch = a
 	R = B.new()
 	R.level = difficulty()
+	match_name = ""
+	match_text = ""
 	# Nero 13:30: battles always use the banner species at full strength; owning one is cosmetic
 	var owned: Array = B.SWAP.keys()
 	R.player_arch = a
@@ -2041,6 +2043,8 @@ func _round_why(w: int) -> String:
 		return "They had no fighters on the field."
 	var best: String = str(recap.top[mini(w, 1)]).replace("_", " ")
 	if w == 1:
+		if fighters[0] <= 2 and fighters[1] >= 3:
+			return "They had %d fighters to your %d. Keep 3 fighters while you grow a giant." % [fighters[1], fighters[0]]
 		if fell[0] >= fighters[0]:
 			var why := "All your fighters fell. Their %s hit hardest." % best if best != "" else "All your fighters fell."
 			if froze >= 4:
@@ -2092,23 +2096,21 @@ const LOG_R := Rect2(720 / 2 - 170, 1140, 340, 62)
 var match_text := ""
 var log_copied := 0.0
 
+var match_name := ""
+
+## Saved after every round (Nero 15:14: all logs, automatically), so a quit match keeps its log too.
 func _save_match_log() -> void:
 	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
 	match_text = R.match_log(ver)
-	var dir := "user://match_logs"
-	DirAccess.make_dir_recursive_absolute(dir)
-	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	var f := FileAccess.open("%s/%s_%s.txt" % [dir, stamp, rival_id], FileAccess.WRITE)
-	if f != null:
-		f.store_string(match_text)
-		f.close()
-	var files := Array(DirAccess.get_files_at(dir))
-	files.sort()
-	while files.size() > 20:
-		DirAccess.remove_absolute(dir + "/" + str(files.pop_front()))
+	if match_name == "":
+		match_name = "%s_%s" % [Time.get_datetime_string_from_system().replace(":", "-"), rival_id]
+	load("res://scripts/battle/match_logs.gd").save(match_name, match_text)
 
 func _after_round() -> void:
 	banner = {}
+	if R.phase != "over":
+		_save_match_log()
+		match_text = ""
 	if R.phase == "over":
 		phase = "over"
 		t_phase = 0.0

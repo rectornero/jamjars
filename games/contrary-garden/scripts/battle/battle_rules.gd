@@ -48,7 +48,7 @@ const UNIT := {
 	"flytrap": {"hp": 4, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
 		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
 	"snowdrop": {"hp": 3, "atk": 1, "spd": 2, "cost": 1, "ab": "chill", "ult": "Frostbite",
-		"help": "Its hits slow the target by 1 tick.", "ult_help": "Every enemy waits 3 ticks."},
+		"help": "Its hits slow the target by 1 tick.", "ult_help": "The 2 nearest enemies wait 2 ticks."},
 	"cactus": {"hp": 8, "atk": 1, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
 		"help": "Enemies in its column and the two beside it must hit it first; whoever hits it takes 1 back.", "ult_help": "Shields every plant touching it for 4."},
 	"sunflower": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "sun", "ult": "Solar Flare",
@@ -396,6 +396,8 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var m: float = MULT[c.stage]
 	var h := int(round(hp * m))
 	var a := int(round(atk * m)) + 2 * int(c.scars)
+	if level == 0 and s == 0 and int(c.stage) >= 3 and not is_flower(c.sp):
+		h = int(round(h * [1.0, 1.0, 1.0, 1.5, 1.8, 2.0][c.stage]))
 	var charge_k := 1
 	var ward := false
 	if not is_flower(c.sp):
@@ -842,6 +844,11 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 
 # ------------------------------------------------------------------ fight
 
+## Easy only (balance thread 15:14): your Titans, Colossi and Gods shrug off chill and Frostbite, and
+## poison on them stacks to 2 at most, so growing one big plant is a fair plan while you learn.
+func _giant_guard(u: Dictionary) -> bool:
+	return level == 0 and int(u.side) == 0 and int(u.stage) >= 3
+
 func _target(us: Array, me: Dictionary) -> Dictionary:
 	var foes: Array = []
 	for u in us:
@@ -962,9 +969,14 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 			if not tg0.is_empty():
 				_hit(us, me, tg0, me.atk * 3, t, "ult_hit")
 		"chill":
-			for f in foes:
-				f.cd += 3
-				log.append({"t": t, "kind": "chill", "from": me.uid, "to": f.uid, "amt": 3})
+			# balance thread 15:14 (Nero: "Snowdrop looks broken"): the 2 nearest foes wait 2 ticks, not all of them 3
+			var near: Array = foes.duplicate()
+			near.sort_custom(func(a, b): return absi(a.pos.x - me.pos.x) * 10 + a.pos.y < absi(b.pos.x - me.pos.x) * 10 + b.pos.y)
+			for f in near.slice(0, 2):
+				if _giant_guard(f):
+					continue
+				f.cd += 2
+				log.append({"t": t, "kind": "chill", "from": me.uid, "to": f.uid, "amt": 2})
 		"sun":
 			for o in us:
 				if o.side == me.side and o.hp > 0:
@@ -1108,7 +1120,9 @@ func fight() -> void:
 				tg.poison += u.venom
 			if "snap" in u.abs and tg.hp > 0 and tg.hp * 2 <= tg.max_hp:
 				_hit(us, u, tg, dmg, t, "snap")
-			if "chill" in u.abs and tg.hp > 0:
+			if _giant_guard(tg) and int(tg.poison) > 2:
+				tg.poison = 2
+			if "chill" in u.abs and tg.hp > 0 and not _giant_guard(tg):
 				tg.cd += 1
 				log.append({"t": t, "kind": "chill", "from": u.uid, "to": tg.uid, "amt": 1})
 			if "sun" in u.abs:
