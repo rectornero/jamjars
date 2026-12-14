@@ -4,6 +4,7 @@ extends Control
 
 const D := preload("res://scripts/data.gd")
 const B := preload("res://scripts/battle/battle_rules.gd")
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 
 const VW := 720.0
 const VH := 1280.0
@@ -64,12 +65,15 @@ var clock := 0.0
 var cut := {}                # the ultimate cutscene playing: {sp, name, t}
 var cut_seen := {}
 var banner := {}             # {text, col, t}
+var ogc := {}                # the Overgod cinematic (Nero 22:52 "super duper awesome cool")
+const OGC_LEN := 7.2
 # juice
 var fx: Array = []
 var bits: Array = []
 var insp: Array = []          # Nero 13:11: a board plant being inspected [side, pos]
 var acts: Array = []  # painted spell actors on the board (Nero 12:52)
 var floaters: Array = []
+var kick_fx: Array = []   # giants take room: plants flying back to the hand
 var aims: Array = []          # telegraph: who is about to hit whom (0.45 s line before the prop lands)
 var recap := {}               # this round's numbers for the end-of-round card
 const SPEED_R := Rect2(VW - 214, 1202, 92, 70)
@@ -231,6 +235,7 @@ func setup(main) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	LetT.bind(self)
 	visible = false
 
 func open() -> void:
@@ -292,7 +297,8 @@ func start(a: String) -> void:
 	# Nero 19:09: the 0.18.5 long game (garden war, combos, fight feel) is off; dev row "Long game" only
 	B.LONG_GAME = str(m.save.get("long_game_dev", "off")) == "on" and story.is_empty()
 	# Card Run switches (Nero 19:26), Settings > Try; never in story battles
-	B.STICKY = bool(m.save.get("sw_sticky", false)) and story.is_empty()
+	B.STICKY = false   # Nero 22:52: "sticky plants would be imbalanced, remove" (code kept)
+	B.FIRST_TO_5 = bool(m.save.get("sw_five", false)) and story.is_empty()
 	B.KEEP_DRAW = bool(m.save.get("sw_draw2", false)) and story.is_empty()
 	B.PATCHES = bool(m.save.get("sw_patches", false)) and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
@@ -334,6 +340,8 @@ func start(a: String) -> void:
 	peek_card = ""
 	undo_stack.clear()
 	info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!" if FAN_HAND else "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
+	if R.phase == "patches":
+		info = "Before round 1: drag your band's three patches onto any of your squares (free, they stay all match). Then START ROUND."
 	if _sd():
 		info = "Turn 1 of 4. Plant, then NEXT TURN. On turn 4 every lane clashes: win 3 of 5 lanes."
 	bark = {}
@@ -521,10 +529,13 @@ func _has_fighter() -> bool:
 const BACK_R := Rect2(12, 14, 60, 60)
 const UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
-func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
-	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
-	draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 7), Color(0, 0, 0, 0.6 * col.a))
-	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+## All lettering goes through scripts/ui/lettering.gd (type thread): metal faces, outline, shadow.
+func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false, xf = null) -> void:
+	LetT.draw(self, pos, s, font, fs, col, 1 if center else 0, {"xf": _lxf() if xf == null else xf})
+
+## The transform the screen has set: the card's while a card face is drawn, else the board's.
+func _lxf() -> Transform2D:
+	return card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
 
 func _fit(s: String, font: Font, fs: int, w: float) -> int:
 	while fs > 12 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
@@ -653,11 +664,32 @@ func _process(dt: float) -> void:
 	for f in floaters:
 		f.t += dt
 	floaters = floaters.filter(func(f): return f.t < 1.7)
+	if R != null and not _sd() and R.side.size() == 2:
+		for s4 in 2:
+			var kl: Array = R.side[s4].get("kicked", [])
+			for kk in kl:
+				var c0 := _cell(s4, kk.from).get_center()
+				if kk.get("swallow", false):
+					var gc := _foot_rect(s4, kk.by).get_center()
+					kick_fx.append({"s": s4, "from": c0, "sp": str(kk.sp), "t": -0.15 * kick_fx.size(), "to": gc})
+					_float(gc + Vector2(0, -60), "SWALLOWED  +%d HP" % int(kk.hp), MINT)
+					shake = maxf(shake, 0.35)
+				else:
+					kick_fx.append({"s": s4, "from": c0, "sp": str(kk.sp), "t": -0.15 * kick_fx.size()})
+					_float(c0 + Vector2(0, -40), "TO HAND  +%d" % int(kk.water), Color("#8fd0ff"))
+			if not kl.is_empty():
+				kl.clear()
+				_sfx("q_tap", 0.6)
+	for f in kick_fx:
+		f.t += dt
+	kick_fx = kick_fx.filter(func(f): return f.t < 0.8)
 	for a2 in aims:
 		a2.t += dt
 	aims = aims.filter(func(a2): return a2.t < 0.45)
 	if not banner.is_empty():
 		banner.t += dt
+	if not ogc.is_empty():
+		_tick_overgod(dt)
 	for sh in shots:
 		var u_prev := clampf(sh.t / sh.dur, 0.0, 1.0)
 		sh.t += dt
@@ -723,7 +755,7 @@ func _process(dt: float) -> void:
 					banner.t = 0.0
 					banner_wait = {}
 					_sfx("crowd" if int(R.winner) == 0 else "growl", 0.03)
-			if t_phase > 2.2 + (LANE_T0 + LANE_STEP * B.COLS if lane_rev_on else 0.0):
+			if t_phase > 2.2 + (LANE_T0 + LANE_STEP * B.COLS if lane_rev_on else 0.0) and ogc.is_empty():
 				lane_rev_on = false
 				_after_round()
 	queue_redraw()
@@ -793,8 +825,17 @@ func _cell_under(v: Vector2) -> Array:
 		for y in B.ROWS:
 			for x in B.COLS:
 				if _cell(s2, Vector2i(x, y)).grow(4).has_point(v):
-					return [s2, Vector2i(x, y)]
+					return [s2, R.anchor(s2, Vector2i(x, y))]
 	return []
+
+## Giants take room (Nero 22:52): the rect a plant stands on (all the squares a Colossus or God covers).
+func _foot_rect(s: int, p: Vector2i) -> Rect2:
+	var r := _cell(s, p)
+	if R == null or _sd():
+		return r
+	for q in R.foot(s, p):
+		r = r.merge(_cell(s, q))
+	return r
 
 func _drop_card(i: int, v: Vector2) -> void:
 	var hit := _cell_under(v)
@@ -827,6 +868,9 @@ func undo() -> void:
 	_sfx("q_tap", 0.1)
 
 func _tap(v: Vector2) -> void:
+	if not ogc.is_empty():
+		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
+		return
 	if sel < 0 and drag.is_empty() and _tap_lane(v):
 		return
 	if wardrobe:
@@ -985,6 +1029,14 @@ func _tap_plant(v: Vector2) -> void:
 	if UNDO_R.has_point(v) and not undo_stack.is_empty():
 		undo()
 		return
+	if FIGHT_R.has_point(v) and R.phase == "patches":
+		# Nero 22:52: patches have a phase of their own; START ROUND brings the hand back
+		R.end_patches()
+		sel = -1
+		undo_stack.clear()
+		info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!"
+		_sfx("slam", 0.02)
+		return
 	if FIGHT_R.has_point(v):
 		# logs thread 15:49: four round-1 losses with an empty board; warn once per round
 		if not _has_fighter() and not fight_warned and not (_sd() and not _last_turn()):
@@ -1031,8 +1083,8 @@ func _tap_plant(v: Vector2) -> void:
 		for s3 in 2:
 			for y3 in B.ROWS:
 				for x3 in B.COLS:
-					var p3 := Vector2i(x3, y3)
-					if _cell(s3, p3).grow(4).has_point(v) and not R.at(s3, p3).is_empty():
+					var p3: Vector2i = R.anchor(s3, Vector2i(x3, y3))
+					if _cell(s3, Vector2i(x3, y3)).grow(4).has_point(v) and not R.at(s3, p3).is_empty():
 						insp = [] if insp == [s3, p3] else [s3, p3]
 						_sfx("q_tap")
 						return
@@ -1045,6 +1097,7 @@ func _tap_plant(v: Vector2) -> void:
 				var p := Vector2i(x, y)
 				if not _cell(s, p).has_point(v):
 					continue
+				p = R.anchor(s, p)
 				if sel >= 0:
 					var id: String = hand[sel]
 					var fb: bool = R.fallback(0, id)
@@ -1664,8 +1717,7 @@ func _draw_stage_front() -> void:
 		var txt: String = board_live.call
 		var fs := int(_fit(txt, m.metal, 58, VW - 120) * pop)
 		var at := Vector2(VW / 2.0, r.end.y + 50)
-		draw_string_outline(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, 10, Color(0.05, 0.0, 0.04, 0.9 * a))
-		draw_string(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(board_live.call_col, a))
+		LetT.draw(self, at, txt, m.metal, fs, Color(board_live.call_col, a), 1, {"xf": _lxf(), "shine": true})
 
 ## Which activation a play gets.
 func _cast_kind(what: String, id: String) -> String:
@@ -2127,7 +2179,7 @@ func _draw_reach_preview(id: String) -> void:
 		var lbl: String = B.ROW_NAME[y] + ("  %+d" % bonus if bonus != 0 else "")
 		var col := MINT if bonus > 0 else (Color("#ff8a7a") if bonus < 0 else Color(BONE, 0.7))
 		draw_set_transform(boff + Vector2(rr.position.x - 18, rr.get_center().y) * k, -PI / 2.0, Vector2(k, k))
-		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true)
+		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true, Transform2D(-PI / 2.0, Vector2(k, k), 0.0, boff + Vector2(rr.position.x - 18, rr.get_center().y) * k))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	if pend.x < 0:
 		return
@@ -2480,11 +2532,13 @@ func _end_round() -> void:
 	w = clampi(w, 0, 2)
 	lane_rev_on = false
 	if R.overgod >= 0:
-		banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
 		_bark("overgod")
-		_sfx("legend_moment", 0.0)
 		if _sd():
+			banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
+			_sfx("legend_moment", 0.0)
 			_sfx("lane/overgod_roar", 0.0)
+		else:
+			_start_overgod()
 	else:
 		banner = {"text": ["ROUND WON!", "ROUND LOST", "DRAW"][w], "col": [MINT, BLOOD, LILAC][w], "t": 0.0}
 		if w < 2:
@@ -2659,7 +2713,7 @@ func _draw_forecast() -> void:
 		_nine(pq, r.grow(4), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.9 * a))
 	else:
 		_panel(r, col, 0.9 * a, 14)
-	_t(Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), false)
+	LetT.draw(self, Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), 0, {"xf": _lxf(), "fit": 140.0})
 	var head: String = ["YOU WIN THE ROUND", "YOU LOSE THE ROUND", "A DRAW"][w]
 	if not _has_fighter():
 		head = "NO FIGHTERS: YOU LOSE"
@@ -2667,7 +2721,7 @@ func _draw_forecast() -> void:
 		head = "YOUR OVERGOD RISES"
 	elif int(fc.get("overgod", -1)) == 1:
 		head = "THEIR OVERGOD RISES"
-	_t(Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), true)
+	LetT.draw(self, Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), 1, {"xf": _lxf(), "fit": 2.0 * minf(300.0 - 166.0, r.size.x - 314.0)})
 	var left: Array = fc.left
 	var hp: Array = fc.hp
 	var line := "fighters standing %d vs %d   health left %d vs %d" % [left[0], left[1], hp[0], hp[1]]
@@ -2813,7 +2867,7 @@ func _draw_bark(anchor: Vector2) -> void:
 		sb.set_border_width_all(3)
 		draw_style_box(sb, r)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
-	draw_multiline_string(m.body, r.position + Vector2(16, 30), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
+	LetT.para(self, r.position + Vector2(16, 30), txt, m.body, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
 
 func _rname() -> String:
 	return "Your friend" if not friend.is_empty() else str(B.RIVALS[rival_id].name)
@@ -2861,17 +2915,17 @@ static func read_code(code: String) -> Dictionary:
 func _draw_friends() -> void:
 	_overlay_bg()
 	_t(Vector2(VW / 2, 92), "FRIEND BATTLES", m.metal, 48, Color("#f1d6ff"), true)
-	draw_multiline_string(m.body, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
+	LetT.para(self, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
 	_draw_you(Rect2(VW / 2 - 130, 240, 260, 260))
 	var code := my_code()
 	_panel(Rect2(40, 520, VW - 80, 120), LILAC, 0.9, 14)
-	draw_multiline_string(m.body, Vector2(60, 552), code, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
+	LetT.para(self, Vector2(60, 552), code, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
 	_panel(Rect2(VW / 2 - 200, 660, 400, 80), GOLD, 0.95, 20)
 	_t(Vector2(VW / 2, 712), "COPY MY CODE", m.metal, 32, BONE, true)
 	_panel(Rect2(VW / 2 - 240, 790, 480, 80), MINT, 0.95, 20)
 	_t(Vector2(VW / 2, 842), "PASTE A FRIEND'S CODE", m.metal, 30, BONE, true)
 	if friend_msg != "":
-		draw_multiline_string(m.body, Vector2(50, 910), friend_msg, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
+		LetT.para(self, Vector2(50, 910), friend_msg, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
 	if not friend.is_empty():
 		_panel(Rect2(VW / 2 - 200, 1000, 400, 70), BLOOD, 0.9, 20)
 		_t(Vector2(VW / 2, 1046), "BACK TO THE BOT", m.rocker, 24, BONE, true)
@@ -3002,7 +3056,7 @@ func _draw_row(r: Rect2, id: String, on: bool) -> void:
 	if not ok:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	var lines := int((r.size.y - 70) / 21.0)
-	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
+	LetT.para(self, Vector2(x, r.position.y + 80), txt, m.body, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
 
 func _draw_focus() -> void:
 	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.97))
@@ -3102,7 +3156,7 @@ func _draw_focus() -> void:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	if _payoff_locked(id):
 		txt = "LOCKED: NEEDS %s played first. " % _payoff_needs(id) + txt
-	draw_multiline_string(m.body, Vector2(40, 850), txt, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
+	LetT.para(self, Vector2(40, 850), txt, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
 	# outfit (skins): the card art wears it; tap to swap
 	if cd.has("species"):
 		var outs := _outfits(cd.species)
@@ -3264,6 +3318,8 @@ func _draw() -> void:
 		_draw_cut()
 	if _sd():
 		_draw_payoff_beat()
+	if not ogc.is_empty():
+		_draw_overgod()
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 0.95, 0.85, flash * 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -3299,7 +3355,7 @@ func _draw_pick() -> void:
 			draw_texture_rect(badge, Rect2(r.position + Vector2(10, 10), Vector2(76, 76)), false)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 46), a.name.to_upper(), m.metal, 40, col, true)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), a.type.capitalize() + " band", m.rocker, 20, BONE, true)
-		draw_multiline_string(m.body, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
+		LetT.para(self, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, m.body, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
 	_panel(FRIEND_R, MINT, 0.92, 18)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 38), "FRIENDS", m.metal, 28, BONE, true)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 66), "loaded!" if not friend.is_empty() else "codes", m.rocker, 16, GOLD if not friend.is_empty() else MINT, true)
@@ -3442,7 +3498,7 @@ func _draw_board() -> void:
 				var tr := Rect2(rc2.get_center().x - fw / 2, rc2.position.y - 18, fw, 22)
 				_panel(tr, MINT if u.side == 0 else Color("#ff6b6b"), 0.9 * act, 8)
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
-			var r := _cell(u.side, u.pos)
+			var r := _foot_rect(u.side, u.pos)
 			if not B.is_flower(u.sp):
 				var iced: bool = clock < float(u.get("ice_end", 0.0))
 				if iced:
@@ -3463,7 +3519,7 @@ func _draw_board() -> void:
 				if phase == "rival" and s == 1 and p in rival_new:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
-				var r := _cell(s, p)
+				var r := _foot_rect(s, p)
 				if not _sd() and R.one_root(s, p):
 					# One Root (balance thread 16:44): the tallest Overgrowth plant glows with roots under it
 					var gl := 0.55 + 0.25 * sin(clock * 3.0 + p.x)
@@ -3471,7 +3527,7 @@ func _draw_board() -> void:
 					for i in 3:
 						draw_arc(ctr, r.size.x * (0.36 + i * 0.07), PI * 0.05, PI * 0.95, 20, Color(Color("#9be36a"), gl * (0.7 - i * 0.2)), 3.0 - i)
 					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % (10 * int(c.stage)), m.rocker, 12, Color("#c8f59a"), true)
-				_draw_merge_pips(r, c, p)
+				_draw_merge_pips(r, c, p, s)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
 					var star := _tex("battle/cards_ui/headliner_star.png")
@@ -3511,7 +3567,7 @@ func _draw_board() -> void:
 			pass   # the info line is drawn over the crowd, below
 		elif not (phase == "plant" and pmode == "cards"):
 			_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
-			draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
+			LetT.para(self, Vector2(26, 1024), info, m.body, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
 		if phase == "plant" and pmode == "place" and sel >= 0 and sel < hand.size():
 			# glowing squares where the chosen card can go
@@ -3551,7 +3607,7 @@ func _draw_board() -> void:
 			_t(Vector2(36, 1256), "WATER %d" % R.side[0].water, m.rocker, 16, WATER)
 		var on := phase == "plant"
 		var fi := _tex("battle/ui/fight_idle.png")
-		if fi != null and not _sd():
+		if fi != null and not _sd() and R.phase != "patches":
 			# painted button; its glow breathes while you can press it, and it sinks while pressed
 			var held: bool = on and not press.is_empty() and FIGHT_R.has_point(press.v)
 			var fr := FIGHT_R.grow(6)
@@ -3570,7 +3626,7 @@ func _draw_board() -> void:
 			sb.shadow_color = Color(BLOOD, 0.6 * (0.5 + 0.5 * sin(t_phase * 4.0)))
 			sb.shadow_size = 14
 			draw_style_box(sb, FIGHT_R)
-			var fl := "FIGHT!"
+			var fl := "START ROUND" if R.phase == "patches" else "FIGHT!"
 			if _sd():
 				fl = "SHOWDOWN!" if _last_turn() else "NEXT TURN"
 				if _last_turn():
@@ -3624,7 +3680,7 @@ func _draw_board() -> void:
 			_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
 		else:
 			_panel(ir, LILAC, 0.9, 14)
-		draw_multiline_string(m.body, ir.position + Vector2(12, 22), info, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
+		LetT.para(self, ir.position + Vector2(12, 22), info, m.body, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
 	# dragging a card: it follows the finger, the square under it lights up with what will happen
 	if not drag.is_empty() and phase == "plant" and drag.card < R.side[0].hand.size():
 		var id: String = R.side[0].hand[drag.card]
@@ -3883,7 +3939,7 @@ func _draw_inspect(nm: String, sub: String, stats: Array, lines: Array) -> void:
 			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, hcol - 8), GOLD)
 		var bw := tw - hcol
 		var h: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs).y
-		draw_multiline_string(m.body, Vector2(tx + hcol, y + 15), body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
+		LetT.para(self, Vector2(tx + hcol, y + 15), body, m.body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
 		y += maxf(22.0, h) + 5.0
 		if y > ir.end.y - 20.0:
 			break
@@ -3912,7 +3968,7 @@ func _draw_peek(id: String) -> void:
 	var cd := B.card(id)
 	_panel(Rect2(40, 730, VW - 80, 190), GOLD, 0.95)
 	_t(Vector2(VW / 2, 772), str(cd.name).to_upper(), m.metal, 34, GOLD, true)
-	draw_multiline_string(m.body, Vector2(62, 808), str(cd.text), HORIZONTAL_ALIGNMENT_CENTER, VW - 124, 18, 5, BONE)
+	LetT.para(self, Vector2(62, 808), str(cd.text), m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 124, 18, 5, BONE)
 
 func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 	var t: String = R.tile(p)
@@ -4081,11 +4137,11 @@ func _draw_spot_beams() -> void:
 					draw_circle(dp, 1.6, Color(1, 1, 0.9, 0.55 * sin(u * PI)))
 
 ## Merge points toward the next giant stage, as pips at the top of the square (Final, Titan, Colossus).
-func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
+func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -> void:
 	var st := int(c.get("stage", 0))
 	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
 	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
-		if R.tile(p) == "altar":
+		if R.on_altar(sd, p):
 			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), B.GOD_HOLD], m.rocker, 13, GOLD, true)
 		else:
 			_t(Vector2(r.get_center().x, r.position.y + 14), "NO ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
@@ -4104,7 +4160,8 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
 		_t(Vector2(r.get_center().x, r.position.y + 28), "GOD NEXT", m.rocker, 13, GOLD, true)
 
 func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0, big := 1.0) -> void:
-	var r := _cell(s, p)
+	var r := _foot_rect(s, p)
+	var wide := r.size.x > _cell(s, p).size.x * 1.4
 	var t := _model(sp, sp2, stage)
 	if pop <= 0.0:
 		return
@@ -4112,15 +4169,19 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var bob := sin(t_phase * 2.2 + p.x * 1.3 + s) * 2.5
 	# the 192 px models stand in the lower middle of their canvas; giants fill theirs
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
-	var bk: float = (r.size.x / (CELL - 6.0)) if FIELD_25D else 1.0
+	var bk: float = (_cell(s, p).size.x / (CELL - 6.0)) if FIELD_25D else 1.0
 	# Nero 15:07 (first God): giants stay inside their own bed, a God only a little wider than it
 	var w: float = CELL * 1.95 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
 	if giant:
 		w = CELL * [1.0, 1.0, 1.0, 1.02, 1.08, 1.14][stage] * (0.4 + 0.6 * pop) * big * bk
+		if B.GIANT_FOOT and not _sd():
+			# Nero 22:52 "should scale in dimension": a Titan 1.3 squares, Colossus and God fill their squares
+			w = (CELL * 1.3 * bk) if not wide else r.size.x * (1.0 if stage == 4 else 1.08)
+			w *= (0.4 + 0.6 * pop) * big
 	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))
-	draw_circle(Vector2.ZERO, CELL * 0.32 * grow, Color(0, 0, 0, 0.35))
+	draw_circle(Vector2.ZERO, (r.size.x * 0.42) if wide else CELL * 0.32 * grow, Color(0, 0, 0, 0.35))
 	draw_set_transform(boff, 0.0, Vector2(k, k))
 	if t != null:
 		# rival plants face you: mirror around the foot
@@ -4392,10 +4453,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		csb.set_border_width_all(1)
 		csb.set_corner_radius_all(4)
 		draw_style_box(csb, ch)
-		draw_string_outline(m.rocker, Vector2(0.8, 1.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.03, 0.01, 0.02, 0.9))
-		draw_string(m.rocker, Vector2(0, 1.0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#7a4f1a") if ok else Color("#4e4030"))
-		draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"))
-		draw_string(m.rocker, Vector2(0, -0.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#fff1c4", 0.35))
+		LetT.draw(self, Vector2.ZERO, snm, m.rocker, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"), 0, {"xf": base * Transform2D(-PI / 2.0, Vector2(sx, sy)), "ink": Color("#1a0c06")})
 		draw_set_transform_matrix(base)
 	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
 	# Nero 12:50: the name lives on the spine only; the bottom plaque says what the card DOES
@@ -4546,9 +4604,7 @@ func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 	var p := c + Vector2(0, fs * 0.36)
 	if tex != null and kind.begins_with("cost"):
 		p.y += rr * 0.2     # the painted drop's glass sits low
-	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, int(fs * 0.22)), Color(0.05, 0.02, 0.04, 0.95))
-	draw_string(m.metal, p - Vector2(4000, 0) + Vector2(0, 1.5), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#7a4a12") if ok else Color(0.35, 0.32, 0.35))
-	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#ffe3a0") if ok else Color(0.75, 0.72, 0.75))
+	LetT.draw(self, p, val, m.metal, fs, Color("#ffd97a") if ok else Color(0.75, 0.72, 0.75), 1, {"xf": _lxf()})
 
 ## The played card, big in the middle for a beat; then it burns from the bottom up: a charred edge with
 ## an ember line eats the card, ash and sparks lift off, and it is gone.
@@ -4636,21 +4692,11 @@ func _draw_card_burning(r: Rect2, id: String, clip: float) -> void:
 ## bright top edge. Dimmed to old brass when the card can't be paid for.
 func _gild(p: Vector2, s2: String, f: Font, fs: int, ok: bool) -> void:
 	fs = maxi(10, fs)
-	var o := p - Vector2(4000, 0)
-	var face := Color("#f1cd72") if ok else Color("#9c8a6a")
-	var body := Color("#7a4f1a") if ok else Color("#4e4030")
-	var hi := Color("#fff1c4") if ok else Color("#c0b298")
-	draw_string_outline(f, o + Vector2(1, 2.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, fs / 6), Color(0.05, 0.02, 0.02, 0.85))
-	draw_string_outline(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(2, fs / 9), Color("#2a1608"))
-	draw_string(f, o + Vector2(0, 1.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, body)
-	draw_string(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, face)
-	draw_string(f, o + Vector2(0, -0.6), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(hi, 0.35))
+	LetT.draw(self, p, s2, f, fs, Color("#f1cd72") if ok else Color("#9c8a6a"), 1, {"xf": _lxf(), "ink": Color("#2a1608")})
 
 func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 	fs = maxi(9, fs)
-	var w := maxf(2.0, fs * 0.16)
-	draw_string_outline(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, int(w * 2.0), Color(0.04, 0.01, 0.05, 0.95))
-	draw_string(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, col)
+	LetT.draw(self, p, s2, f, fs, col, 1, {"xf": _lxf(), "out": 0.2})
 
 func _draw_fx() -> void:
 	_draw_casts()
@@ -4689,6 +4735,33 @@ func _draw_fx() -> void:
 		var fp: Vector2 = f.p + Vector2(0, -22.0 * minf(f.t, 0.3) / 0.3 - 30.0 * maxf(0.0, f.t - 0.9))
 		_t(fp + Vector2(2, 3), f.s, m.metal if f.big else m.rocker, fsz, Color(0, 0, 0, 0.7 * a), true)
 		_t(fp, f.s, m.metal if f.big else m.rocker, fsz, Color(f.col, a), true)
+	for f in kick_fx:
+		if f.t < 0.0:
+			continue
+		var u := clampf(f.t / 0.8, 0.0, 1.0)
+		if f.has("to"):
+			# swallowed: the plant is pulled into the giant, shrinking and spinning
+			var sp2: Vector2 = f.from.lerp(f.to, u * u)
+			var sc2 := 1.0 - u
+			var mt := _model(str(f.sp), "", 0)
+			if mt != null and sc2 > 0.02:
+				var sz2 := CELL * 0.9 * sc2
+				draw_set_transform(boff + sp2 * k, u * 6.0, Vector2(k, k))
+				draw_texture_rect(mt, Rect2(-sz2 / 2, -sz2 / 2, sz2, sz2), false, Color(1, 1, 1, 1.0 - u * 0.4))
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			draw_circle(f.to, 20.0 + 40.0 * u, Color(MINT, 0.25 * (1.0 - u)))
+			continue
+		var to := Vector2(VW * 0.5, VH - 150) if f.s == 0 else Vector2(VW - 90, 250)
+		var fp: Vector2 = f.from.lerp(to, u * u) + Vector2(0, -120.0 * sin(u * PI))
+		var ct := _tex("merch/cards/%s.jpg" % f.sp)
+		var cw := 58.0 * (1.0 + 0.3 * sin(u * PI))
+		var cr := Rect2(fp - Vector2(cw, cw * 1.5) * 0.5, Vector2(cw, cw * 1.5))
+		draw_set_transform(boff + fp * k, (u - 0.5) * 0.6 * (1.0 if f.s == 0 else -1.0), Vector2(k, k))
+		cr.position -= fp
+		draw_rect(cr.grow(3), Color(GOLD, 1.0 - u * 0.5))
+		if ct != null:
+			draw_texture_rect(ct, cr, false, Color(1, 1, 1, 1.0 - u * 0.5))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
 	for a2 in aims:
 		var u2: float = a2.t / 0.45
 		var col: Color = Color("#ff5050") if a2.side == 1 else GOLD
@@ -5619,3 +5692,180 @@ func _draw_patches() -> void:
 			draw_rect(box, Color(0.1, 0.06, 0.04, 0.85))
 			draw_rect(box, GOLD if s == 0 else Color("#c87a7a"), false, 2.0)
 			_t(box.position + Vector2(w / 2.0, 17), nm, m.rocker, 13, GOLD if s == 0 else Color("#ffb0a0"), true)
+
+# ------------------------------------------------------------------ the Overgod rising (Nero 22:52)
+
+## Nero 22:52: "Overgod super duper awesome cool animation". 7 seconds, tap skips:
+## 0-1.3 the world stops: dark, a gold pillar bursts up from the Altar, the God glows, rings, the board shakes;
+## 1.3 white flash and a roar; 1.3-4.2 a night sky in the band's colour, rotating god rays and a crown halo,
+## the God rises from below and towers; 2.6+ THE OVERGOD RISES slams in letter by letter with shockwaves,
+## lightning on both sides, pyro and confetti; then its name on a ribbon; 6.4+ fade to the result screen.
+func _start_overgod() -> void:
+	var s: int = R.overgod
+	var sp := "daisy"
+	var at := Vector2(VW / 2.0, 700.0)
+	for p in R.plants(s):
+		var c: Dictionary = R.at(s, p)
+		if int(c.stage) == 5:
+			sp = str(c.sp)
+			at = _foot_rect(s, p).get_center()
+			if R.on_altar(s, p):
+				break
+	ogc = {"t": 0.0, "side": s, "sp": sp, "at": at, "beats": []}
+	_sfx("slam", 0.0)
+
+func _ogc_beat(n: String, t: float) -> bool:
+	if float(ogc.t) >= t and not (n in ogc.beats):
+		ogc.beats.append(n)
+		return true
+	return false
+
+func _tick_overgod(dt: float) -> void:
+	ogc.t = float(ogc.t) + dt
+	var t: float = ogc.t
+	if t < 1.3:
+		shake = maxf(shake, 0.25 + t * 0.5)
+	if _ogc_beat("thud2", 0.65):
+		_sfx("slam", 0.0)
+	if _ogc_beat("flash", 1.3):
+		flash = 1.0
+		shake = 1.2
+		_sfx("lane/overgod_roar", 0.0)
+		_sfx("lane/god_rise", 0.0)
+		_buzz(60)
+	if _ogc_beat("title", 2.6):
+		_sfx("legend_moment", 0.0)
+		_stage_fx("pyro", GOLD)
+	if _ogc_beat("crowd", 3.4):
+		_sfx("crowd", 0.0)
+		_stage_fx("confetti", GOLD)
+	if _ogc_beat("name", 4.6):
+		_sfx("riff", 0.0)
+	if t >= OGC_LEN:
+		ogc = {}
+
+func _draw_overgod() -> void:
+	var t: float = ogc.t
+	var sp: String = ogc.sp
+	var at: Vector2 = ogc.at
+	var tint: Color = TYPE_COL.get(str(D.SPECIES[sp].type), GOLD)
+	var calm: bool = m.reduce_motion
+	var out := clampf((OGC_LEN - t) / 0.8, 0.0, 1.0)   # the last 0.8 s fade into the result screen
+	# 1) the world stops
+	if t < 1.6:
+		var u := clampf(t / 1.3, 0.0, 1.0)
+		draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.04, 0.78 * u))
+		var pw := 30.0 + 90.0 * u * u
+		var top := at.y - (at.y + 60.0) * clampf(t / 0.5, 0.0, 1.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(at.x - pw, at.y + 30), Vector2(at.x + pw, at.y + 30), Vector2(at.x + pw * 0.45, top), Vector2(at.x - pw * 0.45, top)]), Color(1.0, 0.85, 0.45, 0.35 * u))
+		draw_colored_polygon(PackedVector2Array([Vector2(at.x - pw * 0.3, at.y + 30), Vector2(at.x + pw * 0.3, at.y + 30), Vector2(at.x + pw * 0.12, top), Vector2(at.x - pw * 0.12, top)]), Color(1, 0.97, 0.85, 0.7 * u))
+		for i in 4:
+			var ru := fmod(t * 1.4 + i * 0.25, 1.0)
+			draw_set_transform(boff + at * k, 0.0, Vector2(k, k * 0.42))
+			draw_arc(Vector2.ZERO, 30.0 + ru * 260.0, 0, TAU, 48, Color(GOLD, (1.0 - ru) * 0.8 * u), 5.0)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		for p in R.plants(int(ogc.side)):
+			var c: Dictionary = R.at(int(ogc.side), p)
+			if int(c.stage) == 5:
+				_draw_plant(int(ogc.side), p, c.sp, c.sp2, c.stage, Vector2(0, -sin(t * 30.0) * 2.0 * u), u * 0.0, 1.0, 1.0 + 0.12 * u)
+		# sparks pulled up the pillar
+		for i in 26:
+			var su := fmod(t * (0.8 + fmod(i * 0.37, 0.6)) + i * 0.071, 1.0)
+			var sx := at.x + sin(i * 2.3 + t * 3.0) * (20.0 + 40.0 * (1.0 - su))
+			draw_circle(Vector2(sx, at.y - su * (at.y + 40.0)), 2.0 + (i % 3), Color(1, 0.9, 0.6, (1.0 - su) * u))
+	if t < 1.3:
+		return
+	# 2) the night sky
+	var v := clampf((t - 1.3) / 0.25, 0.0, 1.0) * out
+	for i in 24:
+		var k0 := float(i) / 24.0
+		var k1 := float(i + 1) / 24.0
+		var c0 := Color(0.02, 0.01, 0.08).lerp(tint.darkened(0.55), pow(k0, 1.6))
+		var c1 := Color(0.02, 0.01, 0.08).lerp(tint.darkened(0.55), pow(k1, 1.6))
+		draw_polygon(PackedVector2Array([Vector2(0, VH * k0), Vector2(VW, VH * k0), Vector2(VW, VH * k1), Vector2(0, VH * k1)]),
+			PackedColorArray([Color(c0, v), Color(c0, v), Color(c1, v), Color(c1, v)]))
+	for i in 90:
+		var stp := Vector2(fmod(i * 97.3, VW), fmod(i * 53.7, VH * 0.75))
+		draw_circle(stp, 0.8 + (i % 3) * 0.7, Color(1, 1, 1, v * (0.35 + 0.45 * sin(t * 2.5 + i))))
+	var cen := Vector2(VW / 2.0, VH * 0.42)
+	# rotating god rays
+	var rot := 0.0 if calm else t * 0.25
+	for i in 16:
+		var a0 := rot + i * TAU / 16.0
+		draw_colored_polygon(PackedVector2Array([cen, cen + Vector2.from_angle(a0 - 0.07) * 1400.0, cen + Vector2.from_angle(a0 + 0.07) * 1400.0]), Color(tint.lightened(0.5), 0.07 * v))
+	# the crown halo: gilded rings and spikes behind the God
+	var hu := clampf((t - 1.6) / 0.9, 0.0, 1.0)
+	var hr := 250.0 * (0.6 + 0.4 * (1.0 - pow(1.0 - hu, 3.0)))
+	draw_arc(cen, hr, 0, TAU, 96, Color(GOLD, 0.85 * v * hu), 6.0)
+	draw_arc(cen, hr * 0.9, 0, TAU, 96, Color(GOLD, 0.45 * v * hu), 2.0)
+	draw_arc(cen, hr * 1.12, 0, TAU, 96, Color(tint.lightened(0.3), 0.4 * v * hu), 3.0)
+	for i in 24:
+		var a1 := -rot * 0.6 + i * TAU / 24.0
+		var l1 := (34.0 if i % 2 == 0 else 18.0) * hu
+		draw_colored_polygon(PackedVector2Array([cen + Vector2.from_angle(a1 - 0.05) * hr, cen + Vector2.from_angle(a1 + 0.05) * hr, cen + Vector2.from_angle(a1) * (hr + l1)]), Color(GOLD, 0.9 * v))
+	# the God rises from below and towers
+	var gt: Texture2D = _tex("quiet/tiers/%s_t5.png" % sp)
+	if gt == null:
+		gt = _art(sp, 5)
+	if gt != null:
+		var ru2 := clampf((t - 1.4) / 1.6, 0.0, 1.0)
+		ru2 = 1.0 - pow(1.0 - ru2, 3.0)
+		var gw := VW * (1.0 + 0.08 * clampf((t - 3.0) / 4.0, 0.0, 1.0))
+		var gh := gw * gt.get_height() / maxf(1.0, gt.get_width())
+		var gy := VH + 40.0 - (VH * 0.5 + gh * 0.55) * ru2
+		var gr := Rect2(VW / 2.0 - gw / 2.0, gy, gw, gh)
+		# rim glow: the same painting, gold, a little bigger, behind
+		for g2 in 3:
+			draw_texture_rect(gt, gr.grow(10.0 + g2 * 8.0), false, Color(1.0, 0.82, 0.4, 0.12 * v))
+		draw_texture_rect(gt, gr, false, Color(1, 1, 1, v))
+	# lightning on both sides
+	if not calm and t > 2.4 and t < 6.2:
+		for side_i in 2:
+			var flick := fmod(t * 3.1 + side_i * 0.47, 1.0)
+			if flick < 0.18:
+				var x0 := 40.0 if side_i == 0 else VW - 40.0
+				var pts := PackedVector2Array()
+				var yy := 0.0
+				var xx := x0
+				var rs := int(t * 7.0) + side_i * 13
+				while yy < VH * 0.55:
+					pts.append(Vector2(xx, yy))
+					yy += 40.0 + fmod(rs * 37.0, 30.0)
+					xx = x0 + sin(rs * 1.7 + yy) * 45.0
+					rs += 1
+				draw_polyline(pts, Color(0.85, 0.8, 1.0, 0.9 * v), 4.0)
+				draw_polyline(pts, Color(1, 1, 1, v), 1.5)
+	# 3) the title, letter by letter
+	var title := "THE OVERGOD RISES"
+	var fs := 62
+	var tw: float = m.metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if tw > VW - 30.0:
+		fs = int(fs * (VW - 30.0) / tw)
+		tw = m.metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x: float = VW / 2.0 - tw / 2.0
+	var ty := 170.0
+	for i in title.length():
+		var ch := title[i]
+		var cw: float = m.metal.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var lt := t - 2.6 - i * 0.055
+		if lt > 0.0 and ch != " ":
+			var sc := 1.0 + (0.0 if calm else 1.6 * exp(-lt * 14.0))
+			var la := clampf(lt * 8.0, 0.0, 1.0) * out
+			var cp := Vector2(x + cw / 2.0, ty)
+			_t(cp + Vector2(3, 4), ch, m.metal, int(fs * sc), Color(0, 0, 0, 0.7 * la), true)
+			_t(cp, ch, m.metal, int(fs * sc), Color(GOLD.lerp(Color.WHITE, clampf(1.0 - lt * 3.0, 0.0, 1.0)), la), true)
+			if lt < 0.35 and not calm:
+				draw_arc(cp + Vector2(0, -fs * 0.3), 10.0 + lt * 160.0, 0, TAU, 24, Color(1, 0.95, 0.8, (0.35 - lt) * 2.0 * out), 3.0)
+		x += cw
+	# 4) the name ribbon
+	var nu := clampf((t - 4.6) / 0.35, 0.0, 1.0) * out
+	if nu > 0.0:
+		var nm := ("%s, Plant God of Destruction" % str(D.SPECIES[sp].common).capitalize()).to_upper()
+		var rb := Rect2(VW / 2.0 - (VW / 2.0 - 30.0) * nu, 214.0, (VW - 60.0) * nu, 46.0)
+		draw_rect(rb, Color(0.1, 0.02, 0.1, 0.85 * nu))
+		draw_rect(rb, Color(GOLD, nu), false, 2.0)
+		_t(Vector2(VW / 2.0, 246.0), nm, m.rocker, _fit(nm, m.rocker, 24, VW - 90.0), Color(BONE, nu), true)
+		var who := "Your God lived. The sky is yours." if int(ogc.side) == 0 else "%s's God lived. The sky is theirs." % _rname()
+		_t(Vector2(VW / 2.0, 292.0), who, m.rocker, 20, Color(tint.lightened(0.5), nu), true)
+	if t > OGC_LEN - 1.0:
+		_t(Vector2(VW / 2.0, VH - 40.0), "tap to go on", m.rocker, 16, Color(BONE, 0.6 * out), true)

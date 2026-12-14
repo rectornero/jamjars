@@ -29,10 +29,12 @@ const LONG_ROUNDS := 7
 const LONG_TO_WIN := 4
 const LONG_WATER := [3, 4, 5, 6, 7, 8, 10]
 const LONG_HAND_MAX := 10
+## FIRST TO 5 (Nero 22:53 "a 5 wins needed mode"): a Settings > Try switch; best of nine.
+static var FIRST_TO_5 := false
 static func rounds() -> int:
-	return LONG_ROUNDS if LONG_GAME else ROUNDS
+	return LONG_ROUNDS if LONG_GAME else (9 if FIRST_TO_5 else ROUNDS)
 static func to_win() -> int:
-	return LONG_TO_WIN if LONG_GAME else TO_WIN
+	return LONG_TO_WIN if LONG_GAME else (5 if FIRST_TO_5 else TO_WIN)
 static func hand_max() -> int:
 	return LONG_HAND_MAX if LONG_GAME else HAND_MAX
 
@@ -658,6 +660,8 @@ static func _deck_band(dk: Array) -> String:
 			best = str(k)
 	return best
 
+static var TILE_MODE := "altar"
+
 func _roll_tiles() -> void:
 	tiles.clear()
 	var free: Array = []
@@ -675,6 +679,13 @@ func _roll_tiles() -> void:
 				tiles[free[i]] = "altar"
 				break
 		return
+	# Nero 22:52 "not sure i like random altar, spotlight and roots" (card A recommended, built while he picks):
+	# "altar" = one Altar on the back-middle square, nothing random; "none" = no tiles; "random" = as before.
+	if TILE_MODE == "none":
+		return
+	if TILE_MODE == "altar":
+		tiles[Vector2i(COLS / 2, ROWS - 1)] = "altar"
+		return
 	# the altar sits in the back two rows; two other tiles anywhere
 	for i in free.size():
 		if free[i].y >= 1:
@@ -691,7 +702,166 @@ func tile(p: Vector2i) -> String:
 
 func plantable(s: int, p: Vector2i) -> bool:
 	var t := tile(p)
-	return t == "" or bool(TILES[t].plant)
+	return (t == "" or bool(TILES[t].plant)) and cover_of(s, p).x < 0
+
+## GIANTS TAKE ROOM (Nero 22:52 "Titan, Colossus and God plants should scale in dimension. If there are
+## plants around, they get kicked in the hand, and mana gets refunded"): a Colossus covers 2 squares side
+## by side, a God 2x2 (the Titan stays on one square, drawn bigger). The giant fights from its own square
+## (c.foot = offsets it covers, (0,0) first); plants on the other squares go back to the hand with their
+## water refunded (to the bank when it happens after a fight). Covered squares can't be planted.
+static var GIANT_FOOT := true
+## Nero 23:13 picked C: plants under a growing giant are swallowed, their health added to the giant (c.fed).
+## false = the old A (back to hand, water refunded).
+static var GIANT_SWALLOW := true
+
+func cover_of(s: int, q: Vector2i) -> Vector2i:
+	if not GIANT_FOOT or SHOWDOWN or side.size() <= s:
+		return Vector2i(-1, -1)
+	for y in ROWS:
+		for x in COLS:
+			var p := Vector2i(x, y)
+			if p == q:
+				continue
+			var c: Dictionary = at(s, p)
+			if c.is_empty() or not c.has("foot"):
+				continue
+			for o in c.foot:
+				if p + o == q:
+					return p
+	return Vector2i(-1, -1)
+
+## A giant counts as on the Altar when any square it covers is the Altar.
+func on_altar(s: int, p: Vector2i) -> bool:
+	for q in foot(s, p):
+		if tile(q) == "altar":
+			return true
+	return false
+
+## The square a tap on q means: the giant's own square when q is under a giant.
+func anchor(s: int, q: Vector2i) -> Vector2i:
+	var a := cover_of(s, q)
+	return a if a.x >= 0 else q
+
+## Every square the plant at p covers (just p for normal plants).
+func foot(s: int, p: Vector2i) -> Array:
+	var c: Dictionary = at(s, p)
+	if c.is_empty() or not c.has("foot"):
+		return [p]
+	var out: Array = []
+	for o in c.foot:
+		out.append(p + o)
+	return out
+
+func _foot_options(stage: int, p: Vector2i, prev: Array) -> Array:
+	var opts: Array = []
+	if stage == 4:
+		opts = [[Vector2i(0, 0), Vector2i(1, 0)], [Vector2i(0, 0), Vector2i(-1, 0)]]
+	else:
+		for dy in [0, -1]:
+			for dx in [0, -1]:
+				var o := [Vector2i(0, 0)]
+				for q in [Vector2i(dx, dy), Vector2i(dx + 1, dy), Vector2i(dx, dy + 1), Vector2i(dx + 1, dy + 1)]:
+					if q != Vector2i(0, 0):
+						o.append(q)
+				opts.append(o)
+	var out: Array = []
+	for o in opts:
+		var ok := true
+		for q in o:
+			if not inside(p + q):
+				ok = false
+		for q in prev:
+			if not (q in o):
+				ok = false
+		if ok:
+			out.append(o)
+	return out
+
+## Make room for every giant on side s that has grown past its squares (call after anything that grows).
+func _giant_room(s: int) -> void:
+	if not GIANT_FOOT or SHOWDOWN:
+		return
+	for p in plants(s):
+		var c: Dictionary = at(s, p)
+		if c.is_empty():
+			continue
+		var st := int(c.stage)
+		var prev: Array = c.get("foot", [])
+		if st < 4:
+			if not prev.is_empty():
+				c.erase("foot")
+			continue
+		var want := 2 if st == 4 else 4
+		if prev.size() >= want:
+			continue
+		var best: Array = []
+		var best_v := 99999.0
+		for o in _foot_options(st, p, prev):
+			var v := 0.0
+			var ok := true
+			for q in o:
+				var t: Vector2i = p + q
+				if t == p:
+					continue
+				if cover_of(s, t).x >= 0 and cover_of(s, t) != p:
+					ok = false
+					break
+				var k: Dictionary = at(s, t)
+				if not k.is_empty():
+					if k.has("foot"):
+						ok = false
+						break
+					v += 10.0 + int(k.stage) * 3.0
+				if (t.y < p.y) != (s == 1):
+					v += 0.5   # your giant grows toward your back, the rival's toward the fence (stays on screen)
+				if t.x < p.x:
+					v += 0.2
+			if ok and v < best_v:
+				best_v = v
+				best = o
+		if best.is_empty():
+			continue
+		c["foot"] = best
+		for q in best:
+			if p + q != p:
+				_kick(s, p + q, p)
+
+## A plant under a growing giant goes back to the hand; its water comes back.
+func _kick(s: int, q: Vector2i, by: Vector2i) -> void:
+	var k: Dictionary = at(s, q)
+	if k.is_empty():
+		return
+	var sd: Dictionary = side[s]
+	var id := "sow_" + str(k.sp)
+	if k.get("hl", false) and sd.has("headliner"):
+		id = "hl_" + str(k.sp)
+		sd.headliner.played = false
+	var w := cost(id) if not card(id).is_empty() else 0
+	if GIANT_SWALLOW:
+		# Nero 23:13 card C: the giant swallows them and keeps their health for the match
+		var hp := int(stats(s, q).get("hp", 0))
+		var g: Dictionary = at(s, by)
+		g["fed"] = int(g.get("fed", 0)) + hp
+		put(s, q, {})
+		sd.fertile.erase(q)
+		sd.discard.append(id)
+		if not sd.has("kicked"):
+			sd["kicked"] = []
+		sd.kicked.append({"sp": str(k.sp), "from": q, "by": by, "water": 0, "hp": hp, "swallow": true, "id": id})
+		rec.append("  SWALLOW %s %s @%d,%d -> +%d hp" % [["you", "rival"][s], k.sp, q.x, q.y, hp])
+		return
+	put(s, q, {})
+	sd.fertile.erase(q)
+	if phase == "plant" and sd.hand.size() < hand_max() + 3:
+		sd.hand.append(id)
+		sd.water = int(sd.water) + w
+	else:
+		sd.discard.append(id)
+		sd.bank = int(sd.bank) + w
+	if not sd.has("kicked"):
+		sd["kicked"] = []
+	sd.kicked.append({"sp": str(k.sp), "from": q, "by": by, "water": w, "id": id})
+	rec.append("  KICK %s %s @%d,%d -> hand (+%d water)" % [["you", "rival"][s], k.sp, q.x, q.y, w])
 
 func _new_side(deck: Array) -> Dictionary:
 	var g: Array = []
@@ -902,12 +1072,6 @@ func _start_round() -> void:
 			if not (lid in side[s].hand):
 				side[s].hand.push_front(lid)
 		if PATCHES and not SHOWDOWN:
-			var placed: Array = side[s].get("patches", {}).values()
-			for pid in PATCH_SETS.get(arch_of(s), []):
-				side[s].discard.erase(pid)
-				side[s].pile.erase(pid)
-				if not (pid in placed) and not (pid in side[s].hand):
-					side[s].hand.push_front(pid)
 			for q in side[s].get("patches", {}).keys():
 				if side[s].patches[q] == "pt_sprout_bed" and at(s, q).is_empty() and not side[s].weeds.has(q):
 					put(s, q, _new_plant("daisy"))
@@ -949,7 +1113,19 @@ func _start_round() -> void:
 	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
 		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
 	# Easy (Nero 15:02, "the CPU cheats"): the rival plants first, so you see its garden and can answer it
-	if level == 0:
+	# PATCHES (Nero 22:52 "placing tiles needs a phase of its own"): before the first round each side
+	# places its band's three patches (free); the hand waits aside until end_patches().
+	if PATCHES and not SHOWDOWN and round_i == 0:
+		for s in 2:
+			side[s]["stash"] = side[s].hand.duplicate()
+			side[s].hand = PATCH_SETS.get(arch_of(s), []).duplicate()
+		phase = "patches"
+		rec.append("PATCHES | you: %s | rival: %s" % [", ".join(side[0].hand), ", ".join(side[1].hand)])
+		bot_plan(1)
+		return
+	# Normal (Nero 19:54 card): the sides take turns planting first (rival first on odd rounds), so a band
+	# that answers the board (Blight) has no seat edge. Hard keeps the rival planting last.
+	if level == 0 or (level == 1 and round_i % 2 == 0):
 		bot_plan(1)
 
 ## SHOWDOWN turn 1: water 3 (no comeback, no weather, no headliner), the opening hand stays.
@@ -990,8 +1166,21 @@ func next_turn() -> void:
 
 ## True when the rival plants AFTER you this turn: Normal and Hard on the classic rounds and on the
 ## lane clash's last turn. Easy always plants first; on lane clash turns 1-3 every rival plants first.
+## Ends the patch phase: unplaced patches are dropped, the hands come back, round 1 planting starts.
+func end_patches() -> void:
+	if phase != "patches":
+		return
+	for s in 2:
+		side[s].hand = side[s].get("stash", []).duplicate()
+		side[s].erase("stash")
+	phase = "plant"
+	sort_hand(0)
+	rec.append("  PLACED you: %s | rival: %s" % [str(side[0].get("patches", {}).values()), str(side[1].get("patches", {}).values())])
+	if level == 0 or (level == 1 and round_i % 2 == 0):
+		bot_plan(1)
+
 func rival_last() -> bool:
-	return level != 0 and (not SHOWDOWN or is_last_turn())
+	return level != 0 and not (level == 1 and round_i % 2 == 0 and not SHOWDOWN) and (not SHOWDOWN or is_last_turn())
 
 func is_last_turn() -> bool:
 	return turn >= SETUP_TURNS
@@ -1191,7 +1380,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	if weather == "heat" and not is_flower(c.sp):
 		a += 1
 		h -= 2
-	h += int(c.boost_hp)
+	h += int(c.boost_hp) + int(c.get("fed", 0))
 	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0))
 	if c.sp == "clover":
 		for q in around(p):
@@ -1276,7 +1465,7 @@ func _alone(s: int, p: Vector2i) -> bool:
 ## Nero 12:21: every card is always playable. With no target it is BURIED in one of your empty
 ## squares (the next seedling sown there starts a stage up); on a full garden it banks +1 water.
 func can_play(s: int, id: String, p: Vector2i) -> bool:
-	if phase != "plant" or not inside(p):
+	if not inside(p) or not (phase == "plant" or (phase == "patches" and id.begins_with("pt_"))):
 		return false
 	var cd := card(id)
 	if cd.is_empty() or cost(id) > int(side[s].water):
@@ -1500,6 +1689,9 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	if what != "" and not (what in ["bury", "bank"]) and not LONG_GAME and not SHOWDOWN:
 		_check_combo(s, id0, p)
 	if what != "":
+		_giant_room(0)
+		_giant_room(1)
+	if what != "":
 		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
 	return what
 
@@ -1684,7 +1876,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"deep_graft":
 				what = _climb(c, true)
 			"crowning_night":
-				if int(c.stage) >= 4 and tile(p) == "altar":
+				if int(c.stage) >= 4 and on_altar(s, p):
 					c.stage = 5
 					c.pts = 0
 					what = "god"
@@ -2841,7 +3033,7 @@ func _settle(us: Array, ticks: int) -> void:
 				var wc := _climb(c, true)
 				if wc != "":
 					grew.append(c.uid)
-			if c.stage == 5 and tile(u.pos) == "altar" and u.hp * 4 >= u.max_hp * 3:
+			if c.stage == 5 and on_altar(u.side, u.pos) and u.hp * 4 >= u.max_hp * 3:
 				c.god_fights = int(c.god_fights) + 1
 				gods[u.side] = maxi(gods[u.side], c.god_fights)
 			continue
@@ -2855,7 +3047,7 @@ func _settle(us: Array, ticks: int) -> void:
 				if c.stage < cap2:
 					c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap2)
 					grew.append(c.uid)
-			if c.stage == 5 and tile(u.pos) == "altar" and u.hp > 0:
+			if c.stage == 5 and on_altar(u.side, u.pos) and u.hp > 0:
 				c.god_fights = int(c.god_fights) + 1
 				gods[u.side] = maxi(gods[u.side], c.god_fights)
 			continue
@@ -2883,7 +3075,7 @@ func _settle(us: Array, ticks: int) -> void:
 				grew.append(c.uid)
 		# Nero 15:25 "flowers can Overgod easy": flowers never die, so only a fighting God counts
 		# balance thread 16:44: a fight only counts if the God ends it at 75% health or more
-		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp) and u.hp * 4 >= u.max_hp * 3:
+		if c.stage == 5 and on_altar(u.side, u.pos) and not is_flower(c.sp) and u.hp * 4 >= u.max_hp * 3:
 			c.god_fights = int(c.god_fights) + 1
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
@@ -2892,6 +3084,8 @@ func _settle(us: Array, ticks: int) -> void:
 			side[w]["gcred"] = int(side[w].get("gcred", 0)) + 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
 	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate(), "gone": gone.duplicate(true)}
+	_giant_room(0)
+	_giant_room(1)
 	var dead := [0, 0]
 	for u in us:
 		if u.hp <= 0 and not is_flower(u.sp):
@@ -2944,7 +3138,7 @@ func _fight_lanes() -> void:
 				"atk": st.atk, "spd": st.spd, "cd": st.spd, "venom": 0, "abs": st.abs, "charge": 0, "charge_k": 1, "ward": st.ward,
 				"warded": false, "shield": 0, "poison": int(c.get("spore", 0)), "dead": false, "ult": "", "bonus": 0,
 				"twice": str(st.fx) == "twice", "th": int(st.th), "fx": str(st.fx), "scar": int(c.scars) > 0,
-				"god": int(c.stage) == 5 and tile(p) == "altar" and not is_flower(c.sp)})
+				"god": int(c.stage) == 5 and on_altar(s, p) and not is_flower(c.sp)})
 	start_units = us.duplicate(true)
 	for s in 2:
 		var bl: Array = []

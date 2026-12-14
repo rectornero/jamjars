@@ -4,6 +4,7 @@ extends Control
 ## Every tool is free and every action can be undone by hand. Nothing here can be lost.
 
 const D := preload("res://scripts/data.gd")
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 const QR := preload("res://scripts/quiet/quiet_rules.gd")
 const FT := preload("res://scripts/featured.gd")
 const PL := preload("res://scripts/plant_lines.gd")
@@ -132,6 +133,7 @@ const CER_SLIDE := 1.4
 const CER_FLASH := 2.0
 
 func setup(main) -> void:
+	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -579,7 +581,7 @@ func _plot_area() -> Rect2:
 
 static var BACKDROP := true
 ## The painted soil of plot_backdrop_landscape.png, as fractions of the picture (art desk 3, 19:39).
-const WIDE_SOIL := Rect2(0.40, 0.247, 0.565, 0.62)
+const WIDE_SOIL := Rect2(0.4375, 0.137, 0.456, 0.651)
 ## PC wide layout (Nero 14 Dec 19:36): the art desk's wide night garden, when it lands.
 func _bd_wide() -> Texture2D:
 	return _qtex("ui/plot_backdrop_landscape.png") if not PT and BACKDROP else null
@@ -1072,14 +1074,18 @@ func _act(a: String, arg) -> void:
 		"long_game_dev":
 			m.save["long_game_dev"] = str(arg)
 			m._write_save()
+		"dev_mode":
+			# Settings "Dev modes" row: lane_clash_dev / long_game_dev flip between "off" and "on"
+			m.save[str(arg)] = "off" if str(m.save.get(str(arg), "off")) == "on" else "on"
+			m._write_save()
 		"sw_toggle":
 			# Nero 19:26 "make switches for everything": try each Card Run idea on its own
 			var on := not bool(m.save.get(str(arg), false))
 			m.save[str(arg)] = on
 			m._write_save()
-			_toast({"sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
+			_toast({"sw_five": "First to 5: a match is best of nine rounds.", "sw_sticky": "Sticky plants: knocked-out plants stay, only the winner grows, God needs 2 merges in a round and 2 wins.",
 				"sw_draw2": "Keep and draw 2: you keep your hand and draw 2 each round (Choir draws 3).",
-				"sw_patches": "Patches: band traits are off; place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
+				"sw_patches": "Patches: band traits are off; before round 1 you place your band's three patches on your squares."}.get(str(arg), "") if on else "Switch off.")
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -1494,21 +1500,13 @@ func _fs(fs: int) -> int:
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	fs = _fs(fs)
-	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)   # fs is already scaled (was scaled twice: centred text sat left)
-	var sh := Color(0, 0, 0, 0.55 * col.a)
-	if fs >= 24:
-		draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 8), sh)
-		draw_string_outline(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, Color(0, 0, 0, 0.8 * col.a))
-	else:
-		draw_string(font, Vector2(x + 1, pos.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
-	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	LetT.draw(self, pos, s, font, fs, col, 1 if center else 0)   # lettering.gd (type thread)
 
 ## Draws wrapped text; returns the height it took (so stacked paragraphs never overlap).
 func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> float:
 	fs = _fs(fs)
 	var fo: Font = font if font != null else m.body
-	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
-	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
+	LetT.para(self, pos, s, fo, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
 	return fo.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines).y
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
@@ -1517,7 +1515,7 @@ func _button(r: Rect2, label: String, action: String, arg = null, on := false, e
 	var s := fs
 	while s > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(s)).x > r.size.x - 12:
 		s -= 1
-	_t(r.get_center() + Vector2(0, s * 0.36), label, f, s, INK if on else (BONE if enabled else Color(BONE, 0.4)), true)
+	LetT.draw(self, r.get_center() + Vector2(0, s * 0.36), label, f, _fs(s), INK if on else (BONE if enabled else Color(BONE, 0.4)), 1, {"fit": r.size.x - 14.0})
 	if enabled:
 		btns.append([r, action, arg])
 
@@ -1629,9 +1627,10 @@ func _draw_header(W: float) -> void:
 	var cy := hh / 2.0
 	_round(Vector2(14 + rad, cy), rad, "back", "", "back")
 	var tx := 30 + rad * 2
-	_t(Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, 34 if PT else 34, SPECTRE)
+	var room := (W - 14 - rad * 8 - 46) - tx if PT else 420.0 - 14.0 - tx   # up to the round buttons (phone) or the weather note (PC)
+	LetT.draw(self, Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, _fs(34), SPECTRE, 0, {"fit": room})
 	var wn: String = QR.WEATHER_NAME[R.weather]
-	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, 16, MINT)
+	LetT.draw(self, Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, _fs(16), MINT, 0, {"fit": room})
 	var ready := 0
 	for r in R.requests:
 		if r.done:
@@ -2288,10 +2287,10 @@ func _round(c: Vector2, rad: float, icon: String, label: String, action: String,
 	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
 	if label != "":
 		var fs := 16 if PT else 14
-		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16
+		var lw: float = minf(m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16, rad * 2.5)   # never wider than its slot
 		var lr := Rect2(c.x - lw / 2, c.y + rad + 4, lw, fs + 10)
 		_plaque(lr, LILAC, 1.0 if hot else 0.5)
-		_t(lr.position + Vector2(8, fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.45))
+		LetT.draw(self, Vector2(c.x, lr.position.y + fs + 2), label, m.rocker, _fs(fs), BONE if hot else Color(BONE, 0.45), 1, {"fit": lw - 10})
 		hit = hit.merge(lr)
 	if hot:
 		btns.append([hit, action, arg])
@@ -2441,7 +2440,7 @@ func _draw_panel() -> void:
 	if panel == "tree":
 		pr = Rect2(10, 108, 700, 1160) if PT else Rect2(60, 20, 1160, 680)
 	elif panel == "settings":
-		pr = Rect2(14, 96, 692, 1120) if PT else Rect2(90, 20, 1100, 680)
+		pr = Rect2(14, 96, 692, 1120) if PT else Rect2(90, 10, 1100, 700)
 	_iron_panel(pr)
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
@@ -3498,6 +3497,53 @@ func _draw_critters() -> void:
 
 # ------------------------------------------------------------------ the full-art reveal (Nero 17:16)
 
+const REVEAL_MAX_UP := 1.7
+var _opaque_cache := {}
+
+## A painting too small to cover the screen sharply: shown whole, at most REVEAL_MAX_UP real
+## pixels per painted pixel, over a dark stage lit in the plant's colour.
+func _reveal_framed(art: Texture2D, t: float, a: float, tint: Color, scr: float, name_y: float) -> void:
+	var W := size.x
+	var Hh := size.y
+	var ts := art.get_size()
+	draw_rect(Rect2(0, 0, W, Hh), Color(0.03, 0.01, 0.05, a))
+	var top := 96.0
+	var bot := name_y - 40.0
+	var kf := minf(minf((W - 40.0) / ts.x, (bot - top) / ts.y), REVEAL_MAX_UP / scr)
+	var zoom := 1.0 + (0.0 if m.reduce_motion else 0.05 * exp(-t * 0.8) + 0.01 * sin(t * 0.7))
+	var sz := ts * kf * zoom
+	var cen := Vector2(W * 0.5, (top + bot) * 0.5)
+	# the stage light: soft rings of the plant's colour behind the painting
+	for i in 10:
+		var rr := maxf(sz.x, sz.y) * (0.95 - i * 0.07)
+		draw_circle(cen, rr, Color(tint.darkened(0.2), 0.035 * a))
+	# rays from above
+	if not m.reduce_motion:
+		for i in 5:
+			var rx := W * (0.18 + i * 0.16) + sin(t * 0.5 + i) * 18.0
+			draw_colored_polygon(PackedVector2Array([Vector2(rx - 10, 0), Vector2(rx + 10, 0), Vector2(rx + 90, Hh * 0.8), Vector2(rx - 90, Hh * 0.8)]), Color(tint.lightened(0.4), 0.025 * a))
+	var al := clampf((t - 0.05) / 0.35, 0.0, 1.0) * a
+	var breathe := 0.0 if m.reduce_motion else sin(t * 1.6) * 0.006
+	var piv := Vector2(cen.x, cen.y + sz.y * 0.5)
+	draw_set_transform_matrix(Transform2D(Vector2(1.0 - breathe * 0.5, 0), Vector2(0, 1.0 + breathe), piv) * Transform2D(0.0, -piv))
+	var r := Rect2(cen - sz * 0.5, sz)
+	if not _opaque_cache.has(art.resource_path):
+		var im := art.get_image()
+		_opaque_cache[art.resource_path] = im == null or im.detect_alpha() == Image.ALPHA_NONE
+	var opaque: bool = _opaque_cache[art.resource_path]
+	if opaque:
+		# a painted card: shadow, then a thin gilded edge
+		draw_rect(r.grow(10).grow_individual(0, 0, 0, 6), Color(0, 0, 0, 0.45 * al))
+		draw_rect(r.grow(4), Color("#c9a24a", al))
+		draw_rect(r.grow(2), Color("#2a1630", al))
+	else:
+		# a plant cut-out stands on a shadow
+		var fy := r.end.y - sz.y * 0.03
+		for i in 6:
+			draw_circle(Vector2(cen.x, fy), sz.x * (0.36 - i * 0.05), Color(0, 0, 0, 0.08 * al))
+	draw_texture_rect(art, r, false, Color(1, 1, 1, al))
+	draw_set_transform_matrix(Transform2D())
+
 ## A plant's full painting, big: the first time a form or a merge level appears (and any time from
 ## Look). The painting is the per-level art from assets/quiet/tiers/ when the art desk has made it,
 ## else the species' painted sheet; the plant itself stands in front, breathing.
@@ -3548,6 +3594,14 @@ func _draw_reveal() -> void:
 	if art == null:
 		art = m._paint("res://assets/concept/sheet_%s.webp" % sp)
 	draw_rect(Rect2(0, 0, W, Hh), Color(0.03, 0.01, 0.05, a))
+	# Nero 22:59 "blurry are the full arts": a phone draws the 720 canvas at 1.5-2x, so a painting
+	# cropped to cover the screen gets stretched 2-3.5x (512 cards, 448 tier models, landscape God
+	# CGs). When cover would stretch it past REVEAL_MAX_UP real pixels, show it whole and sharp
+	# instead, framed on a dark stage in the plant's colours.
+	var scr := maxf(1.0, float(get_window().size.x) / maxf(1.0, get_viewport_rect().size.x))
+	if art != null and maxf(W / art.get_size().x, Hh / art.get_size().y) * scr > REVEAL_MAX_UP:
+		_reveal_framed(art, t, a, tint, scr, Hh * (0.74 if PT else 0.7))
+		art = null
 	if art != null:
 		var ts := art.get_size()
 		var zoom := 1.0 + (0.0 if m.reduce_motion else 0.08 * exp(-t * 0.6) + 0.015 * sin(t * 0.7))
@@ -3615,8 +3669,8 @@ func _draw_reveal() -> void:
 		var line := "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()]
 		var shown := line.substr(0, int((t - 0.6) * 40.0))
 		var qf := _fs(22)
-		draw_multiline_string(m.rocker, Vector2(40, ny + 74) + Vector2(1, 2), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
-		draw_multiline_string(m.rocker, Vector2(40, ny + 74), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
+		LetT.para(self, Vector2(40, ny + 74) + Vector2(1, 2), shown, m.rocker, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
+		LetT.para(self, Vector2(40, ny + 74), shown, m.rocker, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
 	if t > 0.9:
 		var pulse := 1.0 if m.reduce_motion else 0.6 + 0.4 * sin(m.t_total * 4.0)
 		_t(Vector2(cx, Hh - 28), "tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)
@@ -4121,13 +4175,13 @@ func _set_row(x: float, y: float, w: float, label: String, opts: Array, cur, act
 	var lw := 150.0 if PT else 170.0
 	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
 	for i in opts.size():
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0 if PT else 54.0), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
 
 func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
 	var lw := 150.0 if PT else 170.0
 	var v: int = m.vol(bus)
-	var bh := 50.0 if PT else 54.0
+	var bh := 50.0
 	_button(Rect2(x + lw, y, 54, bh), "-", "vol", [bus, v - 1], false, v > 0, 24)
 	_button(Rect2(x + w - 54, y, 54, bh), "+", "vol", [bus, v + 1], false, v < 10, 24)
 	var bx := x + lw + 64
@@ -4141,6 +4195,9 @@ func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	_t(Vector2(bx + bwid / 2.0, y + 35), "OFF" if v == 0 else "%d" % (v * 10) + "%", m.rocker, 16, BONE, true)
 
 func _draw_settings(pr: Rect2) -> void:
+	# 14 Dec 19:55 (Nero "Settings is broken: the interface cuts it"): rows ran under the bottom bar.
+	# PC: two columns (sound, text, motion | tips, Card Run, logs) on a taller panel; phone: one column,
+	# the dropped Ten-packs row hidden and the dev modes share one row, so all rows clear the bar.
 	var x := pr.position.x + 24
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
@@ -4148,7 +4205,8 @@ func _draw_settings(pr: Rect2) -> void:
 	btns.append([Rect2(x, y - 34, 220, 44), "dev_tap", null])
 	if not PT:
 		w = (pr.size.x - 72) / 2.0
-	var rs := 54.0 if PT else 62.0   # row step (portrait is tighter so the log and Match rows fit)
+	var rs := 54.0
+	var bh := 50.0
 	var yy := y + 26
 	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
 	yy += 28
@@ -4161,10 +4219,7 @@ func _draw_settings(pr: Rect2) -> void:
 	_set_row(x, yy, w, "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
 	yy += rs
 	_set_row(x, yy, w, "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
-	yy += 62 if PT else 70
-	if not PT:
-		x += w + 24
-		yy = y + 26
+	yy += rs + 6
 	_t(Vector2(x, yy + 18), "MOTION", m.rocker, 18, EMBER)
 	yy += 28
 	var rm: bool = m.reduce_motion
@@ -4175,20 +4230,22 @@ func _draw_settings(pr: Rect2) -> void:
 	var mode: String = m.save.get("evo_anim", "first")
 	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
 	yy += rs
-	# portrait: the Reveals note gives its room to the Rival row (Nero 14:59)
 	if not PT:
-		_wrap(Vector2(x, yy + 14), "Reveals: the full-screen art when a plant evolves, merges or fuses. Plants still shout every time.", 14, Color(BONE, 0.75), w, 2)
-		yy += 58
+		x += w + 24
+		yy = y + 26
 	_t(Vector2(x, yy + 18), "BANNERS AND TIPS", m.rocker, 18, EMBER)
 	yy += 28
 	var un: bool = m.save.get("unchain_time", false)
-	_button(Rect2(x, yy, w, 56), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
-	yy += 60 if PT else 64
+	_button(Rect2(x, yy, w, bh), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
+	yy += rs
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
 	yy += rs
-	_set_row(x, yy, w, "Ten-packs", [["stack", "Stack"], ["fan", "Fan"], ["setlist", "Setlist"]], str(m.save.get("pack_mode", "stack")), "pack_mode")
-	yy += rs
+	# Ten-packs row hidden: packs are dropped (Nero 15:52 "don't use packs!"); pack_mode code kept
+	if not PT:
+		yy += 6
+		_t(Vector2(x, yy + 18), "CARD RUN", m.rocker, 18, EMBER)
+		yy += 28
 	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
 	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
@@ -4196,19 +4253,11 @@ func _draw_settings(pr: Rect2) -> void:
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
 	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
-	_t(Vector2(x, yy + 36), "Try", m.rocker, 18, BONE)
-	var swl := 150.0 if PT else 170.0
-	var swb := (w - swl - 16.0) / 3.0
-	var sws := [["sw_sticky", "Sticky plants"], ["sw_draw2", "Keep + draw 2"], ["sw_patches", "Patches"]]
-	for i in sws.size():
-		_button(Rect2(x + swl + i * (swb + 8), yy, swb, 50.0 if PT else 54.0), sws[i][1], "sw_toggle", sws[i][0], bool(m.save.get(sws[i][0], false)), true, 17)
+	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_five", "First to 5"], ["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
 	yy += rs
-	# Nero 18:09 14 Dec: the lane clash is off; the row only shows with Dev tools on
+	# Nero 18:09 / 19:09 14 Dec: lane clash and the 0.18.5 long game are dev only, on one row
 	if dev_shown():
-		_set_row(x, yy, w, "Lane clash", [["off", "Off (Card Run)"], ["on", "On (dev)"]], str(m.save.get("lane_clash_dev", "off")), "lane_clash_dev")
-		yy += rs
-		# Nero 19:09 14 Dec ("much worse... added steps for no benefit"): the 0.18.5 long game is dev only
-		_set_row(x, yy, w, "Long game", [["off", "Off (0.18.3)"], ["on", "On (dev)"]], str(m.save.get("long_game_dev", "off")), "long_game_dev")
+		_toggle_row(x, yy, w, "Dev modes", [["dev_mode", "lane_clash_dev", "Lane clash"], ["dev_mode", "long_game_dev", "Long game"]])
 		yy += rs
 	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs
@@ -4221,6 +4270,17 @@ func _draw_settings(pr: Rect2) -> void:
 	for i in ex.size():
 		_button(Rect2(pr.position.x + 24 + i * (bw + 8), pr.end.y - 76, bw, 56), ex[i][0], ex[i][1], ex[i][2], false, true, 16)
 	_button(Rect2(pr.position.x + 24 + ex.size() * (bw + 8), pr.end.y - 76, bw, 56), "Close", "close_panel", null, false, true, 18)
+
+## A row of on/off toggles that each flip their own save key: [action, key, label]. "dev_mode" keys
+## hold "on"/"off", the rest bools.
+func _toggle_row(x: float, y: float, w: float, label: String, opts: Array) -> void:
+	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
+	var lw := 150.0 if PT else 170.0
+	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
+	for i in opts.size():
+		var o: Array = opts[i]
+		var on: bool = str(m.save.get(o[1], "off")) == "on" if o[0] == "dev_mode" else bool(m.save.get(o[1], false))
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0), o[2], o[0], o[1], on, true, 17)
 
 func _draw_shouts() -> void:
 	for sh in shouts:

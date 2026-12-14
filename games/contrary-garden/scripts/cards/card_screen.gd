@@ -1,4 +1,5 @@
 extends Control
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Card Run screen (Nero, 8 Dec 2026: "it's easier to choose among three cards, than not
 ## knowing what to do"). Rules live in card_rules.gd; this file only draws and takes input.
 ## Plants are drawn with main.gd's own painter (m.cv = self, like the Wardrobe).
@@ -57,6 +58,7 @@ var evo_seen := {}
 const EVO_LEN := 2.4
 
 func setup(main) -> void:
+	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1523,24 +1525,12 @@ func _draw_deck() -> void:
 	_text(Vector2(W / 2.0, pr.end.y - 14), "Tap or press any key to close", m.body, 13, Color(LILAC, 0.9), true)
 
 func _text(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false, outline := Color(0, 0, 0, 0), right := false) -> void:
-	var x := pos.x
-	var align := HORIZONTAL_ALIGNMENT_LEFT
-	var w := -1.0
-	if center:
-		x = pos.x - 2000
-		align = HORIZONTAL_ALIGNMENT_CENTER
-		w = 4000
-	elif right:
-		x = pos.x - 400
-		align = HORIZONTAL_ALIGNMENT_RIGHT
-		w = 400
-	if outline.a > 0.0:
-		draw_string_outline(font, Vector2(x, pos.y), s, align, w, fs, 4, outline)
-	draw_string(font, Vector2(x, pos.y), s, align, w, fs, col)
+	var o := {"ink": outline} if outline.a > 0.0 else {}
+	LetT.draw(self, pos, s, font, fs, col, 1 if center else (2 if right else 0), o)
 
 ## Centred wrapped text: pos is the centre of the first line's baseline.
 func _wrap_c(pos: Vector2, s: String, font: Font, fs: int, col: Color, width: float) -> void:
-	draw_multiline_string(font, Vector2(pos.x - width / 2.0, pos.y), s, HORIZONTAL_ALIGNMENT_CENTER, width, fs, -1, col)
+	LetT.para(self, Vector2(pos.x - width / 2.0, pos.y), s, font, HORIZONTAL_ALIGNMENT_CENTER, width, fs, -1, col)
 
 func _wrap(pos: Vector2, s: String, font: Font, fs: int, col: Color, width: float) -> void:
-	draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, width, fs, -1, col)
+	LetT.para(self, pos, s, font, HORIZONTAL_ALIGNMENT_LEFT, width, fs, -1, col)

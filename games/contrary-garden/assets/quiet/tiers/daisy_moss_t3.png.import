@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/daisy_moss_t3.png-db1f7355e5b0b0da4013e19cf57
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.75
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

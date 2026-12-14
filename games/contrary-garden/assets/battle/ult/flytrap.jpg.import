@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/flytrap.jpg-30ac83cbe50c9155e4fb2274264095ce.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.75
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

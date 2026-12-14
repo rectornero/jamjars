@@ -37,6 +37,18 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = ("assets/icon", "assets/fonts", "assets/ui", "assets/tiles_painted")
 EXTS = (".png", ".jpg", ".jpeg", ".webp")
+# Full-screen paintings (Quiet Plot reveals, card art, ultimates): Nero 14 Dec 22:59 "blurry are
+# the full arts in the Quiet Plot". A phone draws these at 1.5-2x the 720 canvas, so they keep
+# their full size (cap 2048) and a higher lossy quality.
+import fnmatch
+FULL_ART = ("assets/quiet/tiers/*_cg.*", "assets/quiet/tiers/*_t[345].png", "assets/merch/cards/*.jpg",
+            "assets/quiet/fusions/*.png", "assets/battle/ult/*.jpg", "assets/quiet/tiers/*_hd.*")
+FULL_LIMIT = 2048
+FULL_Q = 0.9
+
+
+def is_full_art(rel):
+    return any(fnmatch.fnmatch(rel, g) for g in FULL_ART)
 
 
 def read_params(imp_path):
@@ -101,11 +113,16 @@ def plan(limit, quality, min_kb):
             with Image.open(path) as im:
                 w, h = im.size
             params = read_params(path + ".import")
+            limit_in, quality_in = limit, quality
+            if is_full_art(rel):
+                limit, quality = FULL_LIMIT, FULL_Q
             mode = None if params is None else params.get("compress/mode", "0")
             new = {}
             if mode == "1":
                 if max(w, h) > limit:
                     new["process/size_limit"] = str(limit)
+                elif is_full_art(rel) and params.get("process/size_limit", "0") not in ("0", str(FULL_LIMIT)):
+                    new["process/size_limit"] = "0"
                 if params.get("compress/lossy_quality") != str(quality):
                     new["compress/lossy_quality"] = str(quality)
             elif mode is None and size >= min_kb * 1024 and max(w, h) >= 256:
@@ -113,6 +130,7 @@ def plan(limit, quality, min_kb):
                        "mipmaps/generate": "false"}
                 if max(w, h) > limit:
                     new["process/size_limit"] = str(limit)
+            limit, quality = limit_in, quality_in
             if new:
                 out.append({"rel": rel, "path": path, "bytes": size, "w": w, "h": h,
                             "old_mode": mode, "old_q": (params or {}).get("compress/lossy_quality"),
