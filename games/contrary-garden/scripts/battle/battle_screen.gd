@@ -3404,10 +3404,9 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
 	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
 	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
 		if R.tile(p) == "altar":
-			var left: int = maxi(1, B.GOD_HOLD - int(c.get("god_fights", 0)))
-			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD IN %d FIGHT%s" % [left, "" if left == 1 else "S"], m.rocker, 13, GOLD, true)
+			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), B.GOD_HOLD], m.rocker, 13, GOLD, true)
 		else:
-			_t(Vector2(r.get_center().x, r.position.y + 14), "NOT ON THE ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
+			_t(Vector2(r.get_center().x, r.position.y + 14), "NO ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
 		return
 	if st < 2 or st >= 5 or c.get("sp2", "") != "" or c.get("hl", false) or B.is_flower(str(c.get("sp", ""))):
 		return
@@ -3432,7 +3431,10 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	# the 192 px models stand in the lower middle of their canvas; giants fill theirs
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
 	var bk: float = (r.size.x / (CELL - 6.0)) if FIELD_25D else 1.0
-	var w: float = CELL * (1.25 if giant else 1.95) * grow * big * bk
+	# Nero 15:07 (first God): giants stay inside their own bed, a God only a little wider than it
+	var w: float = CELL * 1.95 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
+	if giant:
+		w = CELL * [1.0, 1.0, 1.0, 1.02, 1.08, 1.14][stage] * (0.4 + 0.6 * pop) * big * bk
 	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))
