@@ -19,7 +19,7 @@ const ROWS := 128
 const RAMP_W := 64
 
 ## The look (the option Nero picks). "candy" | "gilded" | "forged".
-static var look := "gilded"   # Nero 21:43 "Look A is bad": B while he picks
+static var look := "forged"   # Nero 22:46 picked C, Forged Album (A rejected 21:43)
 static var _mat: ShaderMaterial
 static var _img: Image
 static var _tex: ImageTexture
