@@ -9,7 +9,7 @@ const NEW_SPELLS := {
 		"text": "Graft deep roots into one of your plants: it climbs one stage toward a God."},
 	"crowning_night": {"name": "Crowning Night", "cost": 3, "target": "plant", "combo": "doom",
 		"text": "Your Colossus on the Altar is crowned a God at once, under a black moon."},
-	"wall_of_death": {"name": "Wall of Death", "cost": 2, "target": "plant", "combo": "pit",
+	"wall_of_death": {"name": "Wall of Death", "cost": 1, "target": "plant", "combo": "pit",
 		"text": "The crowd splits and slams together: swap two of your lanes, plants and all."},
 	"circle_pit": {"name": "Circle Pit", "cost": 3, "target": "none", "combo": "pit",
 		"text": "Your scarred plants hit twice as hard in the showdown; your other plants get +1 attack."},

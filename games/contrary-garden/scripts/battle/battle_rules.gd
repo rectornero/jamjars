@@ -31,7 +31,7 @@ const GIANT_PTS_SLOW := [0, 0, 1, 2, 4]
 
 static func giant_need(c: Dictionary) -> int:
 	var st := clampi(int(c.get("stage", 0)), 0, 4)
-	return GIANT_PTS[st] if type_of(c) == "doom" else GIANT_PTS_SLOW[st]
+	return GIANT_PTS[st] if SHOWDOWN or type_of(c) == "doom" else GIANT_PTS_SLOW[st]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
@@ -366,7 +366,7 @@ func _shuffle(a: Array) -> void:
 func _draw(s: int, n: int) -> void:
 	var sd: Dictionary = side[s]
 	for k in n:
-		if sd.hand.size() >= HAND_MAX:
+		if not SHOWDOWN and sd.hand.size() >= HAND_MAX:
 			return
 		if sd.pile.is_empty():
 			if sd.discard.is_empty():
@@ -751,8 +751,10 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 		"fuse":
 			return _fuse_partner(s, p).x >= 0 or _fuse_pull(s, p) != ""
 		"deep_graft":
-			return not is_flower(c.sp) and c.stage < 4
+			return not is_flower(c.sp) and c.stage < 4 and (not SHOWDOWN or tile(p) == "altar")
 		"crowning_night":
+			if SHOWDOWN:
+				return not is_flower(c.sp) and int(c.stage) == 4 and tile(p) == "altar"
 			return not is_flower(c.sp) and c.stage < 5
 		"wall_of_death":
 			return not is_flower(c.sp)
@@ -990,7 +992,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 					c.stage = 5
 					c.pts = 0
 					what = "god"
-				else:
+				elif not SHOWDOWN:
 					what = _climb(c, true)
 			"wall_of_death":
 				var x2 := p.x + 1 if p.x + 1 < COLS else p.x - 1
