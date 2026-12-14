@@ -34,6 +34,10 @@ const ULT_LINE := {
 	"nightshade": "NIGHT FALLS ON YOUR HOUSE!",
 	"pitcher": "INTO THE PIT! INTO ME!",
 	"dandelion": "A THOUSAND SEEDS! A THOUSAND WARS!",
+	"flytrap": "TAKE OFF THE MASK! SEE THE TEETH!",
+	"snowdrop": "THE LAST DANCE IS ON THIN ICE!",
+	"cactus": "COME AT ME! ALL OF YOU! NOW!",
+	"sunflower": "THE SUN BURNS FOR MY KIN!",
 }
 
 var m
@@ -114,7 +118,8 @@ var shots: Array = []        # attack props in flight
 var hits: Array = []         # impact bursts
 ## How each plant attacks: its prop and its motion.
 const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
-	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts"}
+	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts",
+	"flytrap": "jaws", "snowdrop": "darts", "cactus": "throw", "sunflower": "flare"}
 const STYLE_DUR := {"throw": 0.42, "whip": 0.26, "scythe": 0.3, "flare": 0.22, "fist": 0.34, "spit": 0.4, "jaws": 0.3, "darts": 0.24}
 ## Each plant's hit pop: particle kind, colours, count.
 const POP := {
@@ -126,9 +131,14 @@ const POP := {
 	"nightshade": ["drop", [Color("#9c5cd6"), Color("#5a2a8a"), Color("#c89cff")], 14],
 	"pitcher": ["drop", [Color("#a8c84a"), Color("#6a8a2a"), Color("#d8e88a")], 14],
 	"dandelion": ["spark", [Color("#ffffff"), Color("#f6f1e7"), Color("#f2c14e")], 20],
+	"flytrap": ["chunk", [Color("#c2243b"), Color("#b6e35a"), Color("#f2e14e")], 14],
+	"snowdrop": ["spark", [Color("#ffffff"), Color("#cfe6ff"), Color("#9ec9ff")], 18],
+	"cactus": ["chunk", [Color("#6f9a4a"), Color("#e0447a"), Color("#d8e0a0")], 14],
+	"sunflower": ["spark", [Color("#f2a93b"), Color("#ffe08a"), Color("#5a3a1a")], 18],
 }
 const PROP := {"thistle": "thistle_burr", "rose": "rose_whip", "fern": "fern_scythe", "daisy": "daisy_flare", "moss": "moss_fist",
-	"nightshade": "nightshade_berry", "pitcher": "pitcher_jaws", "dandelion": "dandelion_seeds"}
+	"nightshade": "nightshade_berry", "pitcher": "pitcher_jaws", "dandelion": "dandelion_seeds",
+	"flytrap": "pitcher_jaws", "snowdrop": "dandelion_seeds", "cactus": "thistle_burr", "sunflower": "daisy_flare"}
 var shown_score := [0, 0]     # the canvas offset this frame (with shake)
 
 func setup(main) -> void:

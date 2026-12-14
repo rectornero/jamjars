@@ -86,6 +86,38 @@
    "AF": "dandelion_AF.png",
    "BF": "dandelion_BF.png",
    "W": "dandelion_W.png"
+  },
+  "flytrap": {
+   "S": "flytrap_S.png",
+   "A": "flytrap_A.png",
+   "B": "flytrap_B.png",
+   "AF": "flytrap_AF.png",
+   "BF": "flytrap_BF.png",
+   "W": "flytrap_W.png"
+  },
+  "snowdrop": {
+   "S": "snowdrop_S.png",
+   "A": "snowdrop_A.png",
+   "B": "snowdrop_B.png",
+   "AF": "snowdrop_AF.png",
+   "BF": "snowdrop_BF.png",
+   "W": "snowdrop_W.png"
+  },
+  "cactus": {
+   "S": "cactus_S.png",
+   "A": "cactus_A.png",
+   "B": "cactus_B.png",
+   "AF": "cactus_AF.png",
+   "BF": "cactus_BF.png",
+   "W": "cactus_W.png"
+  },
+  "sunflower": {
+   "S": "sunflower_S.png",
+   "A": "sunflower_A.png",
+   "B": "sunflower_B.png",
+   "AF": "sunflower_AF.png",
+   "BF": "sunflower_BF.png",
+   "W": "sunflower_W.png"
   }
  }
 }

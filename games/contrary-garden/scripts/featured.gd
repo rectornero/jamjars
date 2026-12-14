@@ -10,8 +10,8 @@ extends RefCounted
 ## key "unlock", once its art and rules exist); reruns of base plants give 6 seeds instead.
 ## Item keys the game reads: "skin" (a Wardrobe outfit, for "species"), "seeds" (+ "n").
 ## New species so far: Pitcher Plant (week 0), Dandelion (week 1).
-## Weeks 2-5 (13 Dec): art desk DRAFT themes, outfits wired; their new species (flytrap, snowdrop,
-## cactus, sunflower) wait for Nero's pick and the balance thread.
+## Weeks 2-5: Masquerade Ball, Frostbite Ballet, Thrash Rodeo, Total Eclipse (Nero card 14 Dec 08:49),
+## new species Venus Flytrap, Snowdrop, Cactus, Sunflower (battle rows from the balance thread).
 
 const WEEK := 604800
 const START_UNIX := 1796601600   # Monday 7 Dec 2026, 00:00 UTC = week 0
@@ -56,6 +56,7 @@ const BANNERS := [
 			{"id": "masq_rose", "name": "Rose rerun: 6 seeds", "rarity": "rare", "seeds": "rose", "n": 6, "art": "res://assets/models/rose_B.png", "blurb": "A base plant back for the ball, waltzing badly on purpose. Six rose seeds."},
 			{"id": "masq_tulip", "name": "Masquerade (Tulip outfit)", "rarity": "rare", "skin": true, "species": "hush_tulip", "art": "res://assets/merch/banners/masquerade_ball/tulip_masquerade_full.jpg", "model": "res://assets/merch/banners/masquerade_ball/tulip_masquerade_model_192.png", "shout": "SMILE BEHIND THE MASK. BLEED BEHIND IT TOO.", "blurb": "A rose-pink ball gown, a pearl veil and a lace fan. Looks only. Tulip only. Wear it in the Wardrobe."},
 			{"id": "masq_iris", "name": "Masquerade Duelist (Iris outfit)", "rarity": "legend", "skin": true, "species": "ballad_iris", "art": "res://assets/merch/banners/masquerade_ball/iris_masquerade_full.jpg", "model": "res://assets/merch/banners/masquerade_ball/iris_masquerade_model_192.png", "shout": "MAY I HAVE THIS DANCE? YOU MAY NOT HAVE THE NEXT.", "blurb": "A feathered mask, a petal gown and a rapier under the skirts. Looks only. Iris only. Wear it in the Wardrobe."},
+			{"id": "masq_flytrap", "name": "Venus Flytrap (new species)", "rarity": "rare", "unlock": "flytrap", "seeds": "flytrap", "n": 6, "art": "res://assets/merch/banners/masquerade_ball/flytrap_full.jpg", "shout": "HOLD STILL. I ONLY BITE TWICE.", "blurb": "A brand-new species, only from banners: symphonic metal with a mouthful of teeth behind a masquerade mask. Unlocks it in the Quiet Plot, with six seeds."},
 		]},
 	{"id": "frostbite_ballet", "week": 3, "title": "Frostbite Ballet",
 		"tagline": "The lake froze over. The Nightshade took that as a stage.",
@@ -68,6 +69,7 @@ const BANNERS := [
 			{"id": "frost_seed_moss", "name": "Frost packet: Moss", "rarity": "common", "seeds": "moss", "n": 3, "art": "res://assets/models/moss_S.png", "blurb": "Three moss seeds. It came out of a snowdrift."},
 			{"id": "frost_nightshade", "name": "Nightshade rerun: 6 seeds", "rarity": "rare", "seeds": "nightshade", "n": 6, "art": "res://assets/models/nightshade_B.png", "blurb": "A base plant back for the ballet, en pointe on a thin crust of ice. Six nightshade seeds."},
 			{"id": "frost_prima", "name": "Frostbite Prima (Nightshade outfit)", "rarity": "legend", "skin": true, "species": "nightshade", "art": "res://assets/merch/banners/frostbite_ballet/nightshade_prima_full.jpg", "model": "res://assets/merch/banners/frostbite_ballet/nightshade_prima_model_192.png", "shout": "ONE MORE PIROUETTE. THEN THE ICE BREAKS UNDER YOU.", "blurb": "A tutu of frozen petals, a crown of icicles and frost on every bell. Looks only. Nightshade only. Wear it in the Wardrobe."},
+			{"id": "frost_snowdrop", "name": "Snowdrop (new species)", "rarity": "rare", "unlock": "snowdrop", "seeds": "snowdrop", "n": 6, "art": "res://assets/merch/banners/frostbite_ballet/snowdrop_full.jpg", "shout": "THE COLD IS THE LAST THING YOU FEEL.", "blurb": "A brand-new species, only from banners: black metal on point shoes. Its hits slow whatever they touch. Unlocks it in the Quiet Plot, with six seeds."},
 		]},
 	{"id": "thrash_rodeo", "week": 4, "title": "Thrash Rodeo",
 		"tagline": "Eight seconds on a chainsaw bull. The Thistle wants eight hours.",
@@ -80,6 +82,7 @@ const BANNERS := [
 			{"id": "rodeo_seed_rose", "name": "Rodeo packet: Rose", "rarity": "common", "seeds": "rose", "n": 3, "art": "res://assets/models/rose_S.png", "blurb": "Three rose seeds. It smells of hot sand."},
 			{"id": "rodeo_thistle", "name": "Thistle rerun: 6 seeds", "rarity": "rare", "seeds": "thistle", "n": 6, "art": "res://assets/models/thistle_B.png", "blurb": "A base plant back for the rodeo, riding anything that moves. Six thistle seeds."},
 			{"id": "rodeo_wrecker", "name": "Rodeo Wrecker (Thistle outfit)", "rarity": "legend", "skin": true, "species": "thistle", "art": "res://assets/merch/banners/thrash_rodeo/thistle_rodeo_full.jpg", "model": "res://assets/merch/banners/thrash_rodeo/thistle_rodeo_model_192.png", "shout": "YEEHAW. NOW RUN.", "blurb": "Spurred boots, a chain lasso and a steel bull to ride. Looks only. Thistle only. Wear it in the Wardrobe."},
+			{"id": "rodeo_cactus", "name": "Cactus (new species)", "rarity": "rare", "unlock": "cactus", "seeds": "cactus", "n": 6, "art": "res://assets/merch/banners/thrash_rodeo/cactus_full.jpg", "shout": "HIT ME. I DARE YOU. HIT ME AGAIN.", "blurb": "A brand-new species, only from banners: thrash metal in chains, standing in the way on purpose. Unlocks it in the Quiet Plot, with six seeds."},
 		]},
 	{"id": "total_eclipse", "week": 5, "title": "Total Eclipse",
 		"tagline": "The sun went out. The Moss says it ate it.",
@@ -92,6 +95,7 @@ const BANNERS := [
 			{"id": "eclipse_seed_thistle", "name": "Eclipse packet: Thistle", "rarity": "common", "seeds": "thistle", "n": 3, "art": "res://assets/models/thistle_S.png", "blurb": "Three thistle seeds. It came with smoked glass."},
 			{"id": "eclipse_moss", "name": "Moss rerun: 6 seeds", "rarity": "rare", "seeds": "moss", "n": 6, "art": "res://assets/models/moss_B.png", "blurb": "A base plant back for the eclipse, soaking up the dark. Six moss seeds."},
 			{"id": "eclipse_warden", "name": "Eclipse Warden (Moss outfit)", "rarity": "legend", "skin": true, "species": "moss", "art": "res://assets/merch/banners/total_eclipse/moss_eclipse_full.jpg", "model": "res://assets/merch/banners/total_eclipse/moss_eclipse_model_192.png", "shout": "THE LIGHT IS GONE. I AM WHAT IS LEFT.", "blurb": "A crown of dark sun, iron gauntlets and a cloak of night moss. Looks only. Moss only. Wear it in the Wardrobe."},
+			{"id": "eclipse_sunflower", "name": "Sunflower (new species)", "rarity": "rare", "unlock": "sunflower", "seeds": "sunflower", "n": 6, "art": "res://assets/merch/banners/total_eclipse/sunflower_full.jpg", "shout": "THE SUN IS DEAD. I KEEP ITS LIGHT.", "blurb": "A brand-new species, only from banners: stoner doom the size of a barn, keeping its friends standing. Unlocks it in the Quiet Plot, with six seeds."},
 		]},
 ]
 

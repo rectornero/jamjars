@@ -45,6 +45,14 @@ const UNIT := {
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
 	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
+	"flytrap": {"hp": 4, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
+		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
+	"snowdrop": {"hp": 3, "atk": 1, "spd": 2, "cost": 1, "ab": "chill", "ult": "Frostbite",
+		"help": "Its hits slow the target by 1 tick.", "ult_help": "Every enemy waits 3 ticks."},
+	"cactus": {"hp": 8, "atk": 1, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
+		"help": "Enemies in its column and the two beside it must hit it first; whoever hits it takes 1 back.", "ult_help": "Shields every plant touching it for 4."},
+	"sunflower": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "sun", "ult": "Solar Flare",
+		"help": "Each time it attacks, the most hurt ally heals 1.", "ult_help": "Heals every ally 3."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
 	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
@@ -84,16 +92,16 @@ const SPELLS := {
 const ARCHETYPES := {
 	"doom": {"name": "Overgrowth", "type": "doom", "how": "Merge and tank your way to a Plant God and its Overgod.",
 		"deck": ["sow_fern", "sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_pitcher", "sow_amp_lily", "sow_requiem_orchid",
-			"overgrow", "overgrow", "overgrow", "overgrow", "baptise", "baptise", "ripen", "ripen"]},
+			"overgrow", "overgrow", "overgrow", "sow_sunflower", "sow_sunflower", "baptise", "ripen", "ripen"]},
 	"pit": {"name": "Mosh", "type": "pit", "how": "Fuse plants into hybrids and hit hard.",
 		"deck": ["sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_riot_poppy",
-			"sow_riot_poppy", "sow_rose", "sow_daisy", "fuse", "mosh", "mosh", "reaper", "overgrow"]},
+			"sow_riot_poppy", "sow_rose", "sow_cactus", "fuse", "mosh", "mosh", "sow_cactus", "overgrow"]},
 	"epic": {"name": "Choir", "type": "epic", "how": "Swarm the plot with cheap small plants that lift each other.",
 		"deck": ["sow_daisy", "sow_daisy", "sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_hush_tulip", "sow_ballad_iris",
-			"seed_burst", "seed_burst", "seed_burst", "anthem", "anthem", "baptise", "baptise", "overgrow"]},
+			"seed_burst", "seed_burst", "seed_burst", "anthem", "sow_flytrap", "sow_flytrap", "baptise", "overgrow"]},
 	"grim": {"name": "Blight", "type": "grim", "how": "Wreck the rival's garden before it can grow.",
 		"deck": ["sow_moss", "sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_nightshade", "weeds", "weeds", "weeds",
-			"frost", "reaper", "uproot", "uproot", "black_hail", "sow_nightshade", "sow_moss"]},
+			"frost", "reaper", "uproot", "sow_snowdrop", "black_hail", "sow_snowdrop", "sow_moss"]},
 }
 
 ## Band traits (Nero 12:21: merge and swarm decks should rarely face an empty garden).
@@ -105,7 +113,7 @@ const TRAITS := {
 }
 
 ## Banner-only species a player has not unlocked are swapped for a base plant of the same type.
-const SWAP := {"pitcher": "fern", "dandelion": "thistle"}
+const SWAP := {"pitcher": "fern", "dandelion": "thistle", "flytrap": "rose", "snowdrop": "nightshade", "cactus": "thistle", "sunflower": "fern"}
 
 static func archetype_deck(id: String, owned: Array = []) -> Array:
 	var out: Array = []
@@ -354,6 +362,8 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var atk := float(u.atk)
 	var spd: int = u.spd
 	var abs_: Array = [u.ab]
+	if c.sp == "cactus":
+		abs_.append("thorns")
 	if c.sp2 != "":
 		var u2: Dictionary = UNIT[c.sp2]
 		hp = (hp + u2.hp) * 0.8
@@ -521,7 +531,7 @@ func free_soil(s: int) -> Array:
 ## Taunt (moss) still pulls everyone within one column.
 static var POSITIONS := true
 const REACH := {"thistle": "melee", "moss": "melee", "pitcher": "melee", "rose": "melee", "fern": "pierce",
-	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob"}
+	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob", "flytrap": "melee", "snowdrop": "ranged", "cactus": "melee", "sunflower": "lob"}
 const REACH_NAME := {"melee": "MELEE", "pierce": "PIERCE", "ranged": "RANGED", "lob": "LOB"}
 const REACH_HELP := {"melee": "Hits the nearest enemy, front row first.", "pierce": "Hits the nearest enemy, and the one behind it for half.",
 	"ranged": "Hits the weakest enemy, nearest columns first.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
@@ -912,6 +922,17 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 		if u.side != me.side and u.hp > 0 and not is_flower(u.sp):
 			foes.append(u)
 	match UNIT[me.sp].ab:
+		"snap":
+			var tg0 := _target(us, me)
+			if not tg0.is_empty():
+				_hit(us, me, tg0, me.atk * 3, t, "ult_hit")
+		"chill":
+			for f in foes:
+				f.cd += 3
+		"sun":
+			for o in us:
+				if o.side == me.side and o.hp > 0:
+					o.hp = mini(o.hp + 3, o.max_hp)
 		"martyr":
 			for o in us:
 				if o.side == me.side and o.hp > 0:
@@ -1038,6 +1059,17 @@ func fight() -> void:
 				tg.poison += 3 + u.venom
 			elif u.venom > 0 and tg.hp > 0:
 				tg.poison += u.venom
+			if "snap" in u.abs and tg.hp > 0 and tg.hp * 2 <= tg.max_hp:
+				_hit(us, u, tg, dmg, t, "snap")
+			if "chill" in u.abs and tg.hp > 0:
+				tg.cd += 1
+			if "sun" in u.abs:
+				var low: Dictionary = {}
+				for o in us:
+					if o.side == u.side and o.hp > 0 and not is_flower(o.sp) and o.hp < o.max_hp and (low.is_empty() or o.max_hp - o.hp > low.max_hp - low.hp):
+						low = o
+				if not low.is_empty():
+					low.hp += 1
 			if "digest" in u.abs and u.hp < u.max_hp:
 				u.hp += 1
 				log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": 1, "hp": u.hp})
