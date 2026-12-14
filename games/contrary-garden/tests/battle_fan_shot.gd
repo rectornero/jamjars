@@ -32,7 +32,7 @@ func _process(_d: float) -> bool:
 	if f == 12:
 		_shot("hand")
 		b.sel = 2
-		b.info = "x"
+		b.info = ""
 	if f == 15:
 		_shot("chosen")
 		b.sel = -1
