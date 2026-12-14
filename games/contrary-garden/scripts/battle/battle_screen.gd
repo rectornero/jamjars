@@ -79,6 +79,9 @@ var drips: Array = []            # drops flying from the vial to a played card's
 ## Card activations (Nero 10:45 "various card activation effects"): the card flies to its square,
 ## then a per-kind effect plays before the old particles.
 var casts: Array = []
+var shows: Array = []         # Nero 11:39: a played card stays full screen a moment, then burns {id, t}
+const SHOW_HOLD := 0.55
+const SHOW_BURN := 0.6
 var shake := 0.0
 var flash := 0.0
 var rival_new: Array = []    # squares the rival just planted (pop in)
@@ -476,6 +479,14 @@ func _process(dt: float) -> void:
 		if c.t >= 0.0 and not c.fired:
 			c.fired = true
 			_played_fx(c.what, c.s, c.p, c.id)
+			if c.s == 0 and not m.reduce_motion:
+				shows = [{"id": c.id, "t": 0.0, "ash": false}]
+	for sh2 in shows:
+		sh2.t += dt
+		if sh2.t >= SHOW_HOLD and not sh2.ash:
+			sh2.ash = true
+			_sfx("q_lift", 0.1)
+	shows = shows.filter(func(x): return x.t < SHOW_HOLD + SHOW_BURN)
 	casts = casts.filter(func(c): return c.t < 0.9)
 	shake = maxf(0.0, shake - dt * 2.5)
 	hype = maxf(0.0, hype - dt * 0.5)
@@ -1829,6 +1840,8 @@ func _draw() -> void:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
 		_draw_bark(Vector2(150, 540) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(140, 388)))
+	if phase not in ["pick", "over"]:
+		_draw_shows()
 	if wardrobe:
 		_draw_wardrobe()
 	if friends_open:
@@ -2646,9 +2659,92 @@ func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 	# gilded number: dark outline, warm gold fill, a light top edge
 	var fs := int(rr * (1.3 if val.length() < 2 else 1.05))
 	var p := c + Vector2(0, fs * 0.36)
+	if tex != null and kind.begins_with("cost"):
+		p.y += rr * 0.2     # the painted drop's glass sits low
 	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, int(fs * 0.22)), Color(0.05, 0.02, 0.04, 0.95))
 	draw_string(m.metal, p - Vector2(4000, 0) + Vector2(0, 1.5), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#7a4a12") if ok else Color(0.35, 0.32, 0.35))
 	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#ffe3a0") if ok else Color(0.75, 0.72, 0.75))
+
+## The played card, big in the middle for a beat; then it burns from the bottom up: a charred edge with
+## an ember line eats the card, ash and sparks lift off, and it is gone.
+func _draw_shows() -> void:
+	for sh in shows:
+		var t: float = sh.t
+		var pop := clampf(t / 0.14, 0.0, 1.0)
+		var w := VW * 0.62 * (0.85 + 0.15 * (1.0 - pow(1.0 - pop, 3.0)))
+		var h := w * FAN_H / FAN_W
+		var cen := Vector2(VW / 2.0, VH * 0.45)
+		var r := Rect2(cen - Vector2(w, h) / 2.0, Vector2(w, h))
+		var dim := 0.45 * pop * clampf((SHOW_HOLD + SHOW_BURN - t) / 0.3, 0.0, 1.0)
+		draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.03, dim))
+		var b := clampf((t - SHOW_HOLD) / SHOW_BURN, 0.0, 1.0)
+		if b >= 1.0:
+			continue
+		if b <= 0.0:
+			_draw_card(r, sh.id, false)
+			continue
+		# the char line: a ragged edge rising from the bottom
+		var top := r.end.y - (r.size.y + 40.0) * b
+		var edge := PackedVector2Array()
+		var n := 14
+		for i in n + 1:
+			var x := r.position.x + r.size.x * i / n
+			var j := sin(i * 2.3 + t * 9.0) * 10.0 + sin(i * 5.1) * 8.0
+			edge.append(Vector2(x, clampf(top + j, r.position.y - 2, r.end.y + 2)))
+		_draw_card_burning(r, sh.id, top + 18.0)
+		var glow := edge.duplicate()
+		draw_polyline(glow, Color(1.0, 0.45, 0.1, 0.9), 9.0)
+		draw_polyline(glow, Color(1.0, 0.85, 0.45, 1.0), 3.0)
+		var char := PackedVector2Array()
+		for q in edge:
+			char.append(q + Vector2(0, -14))
+		draw_polyline(char, Color(0.05, 0.02, 0.02, 0.85), 8.0)
+		for i in 16:
+			var px := r.position.x + fmod(i * 47.0 + t * 30.0, r.size.x)
+			var py := top - fmod(t * 260.0 + i * 37.0, 160.0)
+			draw_circle(Vector2(px, py), 2.0 + (i % 3), Color(1.0, 0.6 + 0.1 * (i % 3), 0.2, 0.8 * (1.0 - b * 0.6)))
+			draw_circle(Vector2(px + 9, py - 20), 3.0, Color(0.2, 0.18, 0.2, 0.6 * (1.0 - b)))
+
+## The part of a card above the burn line (art, frame, the badges still above it).
+func _draw_card_burning(r: Rect2, id: String, clip: float) -> void:
+	if clip <= r.position.y + 4.0:
+		return
+	var cd := B.card(id)
+	var u := r.size.x / 226.0
+	var bc := _card_col(id)
+	var rc := Rect2(r.position, Vector2(r.size.x, minf(r.size.y, clip - r.position.y)))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bc.darkened(0.55)
+	sb.set_corner_radius_all(int(20 * u))
+	sb.corner_radius_bottom_left = 0
+	sb.corner_radius_bottom_right = 0
+	draw_style_box(sb, rc)
+	var art: Texture2D = _tex("merch/cards/%s.jpg" % cd.species) if cd.has("species") else _tex("battle/cards/%s.jpg" % id)
+	var ar := r.grow(-5.0 * u)
+	if art != null:
+		var ts := art.get_size()
+		var want := ar.size.x / ar.size.y
+		var src := Rect2(0, 0, ts.x, ts.x / want) if ts.x / ts.y <= want else Rect2((ts.x - ts.y * want) / 2.0, 0, ts.y * want, ts.y)
+		var f := clampf((clip - ar.position.y) / ar.size.y, 0.0, 1.0)
+		if f > 0.0:
+			draw_texture_rect_region(art, Rect2(ar.position, Vector2(ar.size.x, ar.size.y * f)), Rect2(src.position, Vector2(src.size.x, src.size.y * f)))
+	var fl := StyleBoxFlat.new()
+	fl.bg_color = Color(0, 0, 0, 0)
+	fl.set_corner_radius_all(int(20 * u))
+	fl.corner_radius_bottom_left = 0
+	fl.corner_radius_bottom_right = 0
+	fl.border_color = bc
+	fl.set_border_width_all(maxi(2, int(5 * u)))
+	fl.border_width_bottom = 0
+	draw_style_box(fl, rc)
+	var gx := r.position.x + 36.0 * u
+	if r.position.y + 76.0 * u < clip:
+		_stat_badge("cost", Vector2(gx, r.position.y + 40.0 * u), 34.0 * u, str(cd.cost), true)
+	if cd.has("species") and not B.is_flower(cd.species):
+		var un: Dictionary = B.UNIT[cd.species]
+		var ay := r.end.y - 132.0 * u
+		if ay + 36.0 * u < clip:
+			_stat_badge("atk", Vector2(gx, ay), 34.0 * u, str(int(un.atk)), true)
 
 ## Text with a dark outline, for numbers and names over painted art.
 func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
