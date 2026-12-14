@@ -71,6 +71,7 @@ var bits: Array = []
 var insp: Array = []          # Nero 13:11: a board plant being inspected [side, pos]
 var acts: Array = []  # painted spell actors on the board (Nero 12:52)
 var floaters: Array = []
+var kick_fx: Array = []   # giants take room: plants flying back to the hand
 var aims: Array = []          # telegraph: who is about to hit whom (0.45 s line before the prop lands)
 var recap := {}               # this round's numbers for the end-of-round card
 const SPEED_R := Rect2(VW - 214, 1202, 92, 70)
@@ -661,6 +662,19 @@ func _process(dt: float) -> void:
 	for f in floaters:
 		f.t += dt
 	floaters = floaters.filter(func(f): return f.t < 1.7)
+	if R != null and not _sd() and R.side.size() == 2:
+		for s4 in 2:
+			var kl: Array = R.side[s4].get("kicked", [])
+			for kk in kl:
+				var c0 := _cell(s4, kk.from).get_center()
+				kick_fx.append({"s": s4, "from": c0, "sp": str(kk.sp), "t": -0.15 * kick_fx.size()})
+				_float(c0 + Vector2(0, -40), "TO HAND  +%d" % int(kk.water), Color("#8fd0ff"))
+			if not kl.is_empty():
+				kl.clear()
+				_sfx("q_tap", 0.6)
+	for f in kick_fx:
+		f.t += dt
+	kick_fx = kick_fx.filter(func(f): return f.t < 0.8)
 	for a2 in aims:
 		a2.t += dt
 	aims = aims.filter(func(a2): return a2.t < 0.45)
@@ -801,8 +815,17 @@ func _cell_under(v: Vector2) -> Array:
 		for y in B.ROWS:
 			for x in B.COLS:
 				if _cell(s2, Vector2i(x, y)).grow(4).has_point(v):
-					return [s2, Vector2i(x, y)]
+					return [s2, R.anchor(s2, Vector2i(x, y))]
 	return []
+
+## Giants take room (Nero 22:52): the rect a plant stands on (all the squares a Colossus or God covers).
+func _foot_rect(s: int, p: Vector2i) -> Rect2:
+	var r := _cell(s, p)
+	if R == null or _sd():
+		return r
+	for q in R.foot(s, p):
+		r = r.merge(_cell(s, q))
+	return r
 
 func _drop_card(i: int, v: Vector2) -> void:
 	var hit := _cell_under(v)
@@ -1047,8 +1070,8 @@ func _tap_plant(v: Vector2) -> void:
 		for s3 in 2:
 			for y3 in B.ROWS:
 				for x3 in B.COLS:
-					var p3 := Vector2i(x3, y3)
-					if _cell(s3, p3).grow(4).has_point(v) and not R.at(s3, p3).is_empty():
+					var p3: Vector2i = R.anchor(s3, Vector2i(x3, y3))
+					if _cell(s3, Vector2i(x3, y3)).grow(4).has_point(v) and not R.at(s3, p3).is_empty():
 						insp = [] if insp == [s3, p3] else [s3, p3]
 						_sfx("q_tap")
 						return
@@ -1061,6 +1084,7 @@ func _tap_plant(v: Vector2) -> void:
 				var p := Vector2i(x, y)
 				if not _cell(s, p).has_point(v):
 					continue
+				p = R.anchor(s, p)
 				if sel >= 0:
 					var id: String = hand[sel]
 					var fb: bool = R.fallback(0, id)
@@ -3457,7 +3481,7 @@ func _draw_board() -> void:
 				var tr := Rect2(rc2.get_center().x - fw / 2, rc2.position.y - 18, fw, 22)
 				_panel(tr, MINT if u.side == 0 else Color("#ff6b6b"), 0.9 * act, 8)
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
-			var r := _cell(u.side, u.pos)
+			var r := _foot_rect(u.side, u.pos)
 			if not B.is_flower(u.sp):
 				var iced: bool = clock < float(u.get("ice_end", 0.0))
 				if iced:
@@ -3478,7 +3502,7 @@ func _draw_board() -> void:
 				if phase == "rival" and s == 1 and p in rival_new:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
-				var r := _cell(s, p)
+				var r := _foot_rect(s, p)
 				if not _sd() and R.one_root(s, p):
 					# One Root (balance thread 16:44): the tallest Overgrowth plant glows with roots under it
 					var gl := 0.55 + 0.25 * sin(clock * 3.0 + p.x)
@@ -4119,7 +4143,8 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
 		_t(Vector2(r.get_center().x, r.position.y + 28), "GOD NEXT", m.rocker, 13, GOLD, true)
 
 func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0, big := 1.0) -> void:
-	var r := _cell(s, p)
+	var r := _foot_rect(s, p)
+	var wide := r.size.x > _cell(s, p).size.x * 1.4
 	var t := _model(sp, sp2, stage)
 	if pop <= 0.0:
 		return
@@ -4127,15 +4152,19 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var bob := sin(t_phase * 2.2 + p.x * 1.3 + s) * 2.5
 	# the 192 px models stand in the lower middle of their canvas; giants fill theirs
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
-	var bk: float = (r.size.x / (CELL - 6.0)) if FIELD_25D else 1.0
+	var bk: float = (_cell(s, p).size.x / (CELL - 6.0)) if FIELD_25D else 1.0
 	# Nero 15:07 (first God): giants stay inside their own bed, a God only a little wider than it
 	var w: float = CELL * 1.95 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
 	if giant:
 		w = CELL * [1.0, 1.0, 1.0, 1.02, 1.08, 1.14][stage] * (0.4 + 0.6 * pop) * big * bk
+		if B.GIANT_FOOT and not _sd():
+			# Nero 22:52 "should scale in dimension": a Titan 1.3 squares, Colossus and God fill their squares
+			w = (CELL * 1.3 * bk) if not wide else r.size.x * (1.0 if stage == 4 else 1.08)
+			w *= (0.4 + 0.6 * pop) * big
 	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))
-	draw_circle(Vector2.ZERO, CELL * 0.32 * grow, Color(0, 0, 0, 0.35))
+	draw_circle(Vector2.ZERO, (r.size.x * 0.42) if wide else CELL * 0.32 * grow, Color(0, 0, 0, 0.35))
 	draw_set_transform(boff, 0.0, Vector2(k, k))
 	if t != null:
 		# rival plants face you: mirror around the foot
@@ -4689,6 +4718,21 @@ func _draw_fx() -> void:
 		var fp: Vector2 = f.p + Vector2(0, -22.0 * minf(f.t, 0.3) / 0.3 - 30.0 * maxf(0.0, f.t - 0.9))
 		_t(fp + Vector2(2, 3), f.s, m.metal if f.big else m.rocker, fsz, Color(0, 0, 0, 0.7 * a), true)
 		_t(fp, f.s, m.metal if f.big else m.rocker, fsz, Color(f.col, a), true)
+	for f in kick_fx:
+		if f.t < 0.0:
+			continue
+		var u := clampf(f.t / 0.8, 0.0, 1.0)
+		var to := Vector2(VW * 0.5, VH - 150) if f.s == 0 else Vector2(VW - 90, 250)
+		var fp: Vector2 = f.from.lerp(to, u * u) + Vector2(0, -120.0 * sin(u * PI))
+		var ct := _tex("merch/cards/%s.jpg" % f.sp)
+		var cw := 58.0 * (1.0 + 0.3 * sin(u * PI))
+		var cr := Rect2(fp - Vector2(cw, cw * 1.5) * 0.5, Vector2(cw, cw * 1.5))
+		draw_set_transform(boff + fp * k, (u - 0.5) * 0.6 * (1.0 if f.s == 0 else -1.0), Vector2(k, k))
+		cr.position -= fp
+		draw_rect(cr.grow(3), Color(GOLD, 1.0 - u * 0.5))
+		if ct != null:
+			draw_texture_rect(ct, cr, false, Color(1, 1, 1, 1.0 - u * 0.5))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
 	for a2 in aims:
 		var u2: float = a2.t / 0.45
 		var col: Color = Color("#ff5050") if a2.side == 1 else GOLD

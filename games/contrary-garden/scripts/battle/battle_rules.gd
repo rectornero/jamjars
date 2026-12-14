@@ -693,7 +693,143 @@ func tile(p: Vector2i) -> String:
 
 func plantable(s: int, p: Vector2i) -> bool:
 	var t := tile(p)
-	return t == "" or bool(TILES[t].plant)
+	return (t == "" or bool(TILES[t].plant)) and cover_of(s, p).x < 0
+
+## GIANTS TAKE ROOM (Nero 22:52 "Titan, Colossus and God plants should scale in dimension. If there are
+## plants around, they get kicked in the hand, and mana gets refunded"): a Colossus covers 2 squares side
+## by side, a God 2x2 (the Titan stays on one square, drawn bigger). The giant fights from its own square
+## (c.foot = offsets it covers, (0,0) first); plants on the other squares go back to the hand with their
+## water refunded (to the bank when it happens after a fight). Covered squares can't be planted.
+static var GIANT_FOOT := true
+
+func cover_of(s: int, q: Vector2i) -> Vector2i:
+	if not GIANT_FOOT or SHOWDOWN or side.size() <= s:
+		return Vector2i(-1, -1)
+	for y in ROWS:
+		for x in COLS:
+			var p := Vector2i(x, y)
+			if p == q:
+				continue
+			var c: Dictionary = at(s, p)
+			if c.is_empty() or not c.has("foot"):
+				continue
+			for o in c.foot:
+				if p + o == q:
+					return p
+	return Vector2i(-1, -1)
+
+## The square a tap on q means: the giant's own square when q is under a giant.
+func anchor(s: int, q: Vector2i) -> Vector2i:
+	var a := cover_of(s, q)
+	return a if a.x >= 0 else q
+
+## Every square the plant at p covers (just p for normal plants).
+func foot(s: int, p: Vector2i) -> Array:
+	var c: Dictionary = at(s, p)
+	if c.is_empty() or not c.has("foot"):
+		return [p]
+	var out: Array = []
+	for o in c.foot:
+		out.append(p + o)
+	return out
+
+func _foot_options(stage: int, p: Vector2i, prev: Array) -> Array:
+	var opts: Array = []
+	if stage == 4:
+		opts = [[Vector2i(0, 0), Vector2i(1, 0)], [Vector2i(0, 0), Vector2i(-1, 0)]]
+	else:
+		for dy in [0, -1]:
+			for dx in [0, -1]:
+				var o := [Vector2i(0, 0)]
+				for q in [Vector2i(dx, dy), Vector2i(dx + 1, dy), Vector2i(dx, dy + 1), Vector2i(dx + 1, dy + 1)]:
+					if q != Vector2i(0, 0):
+						o.append(q)
+				opts.append(o)
+	var out: Array = []
+	for o in opts:
+		var ok := true
+		for q in o:
+			if not inside(p + q):
+				ok = false
+		for q in prev:
+			if not (q in o):
+				ok = false
+		if ok:
+			out.append(o)
+	return out
+
+## Make room for every giant on side s that has grown past its squares (call after anything that grows).
+func _giant_room(s: int) -> void:
+	if not GIANT_FOOT or SHOWDOWN:
+		return
+	for p in plants(s):
+		var c: Dictionary = at(s, p)
+		if c.is_empty():
+			continue
+		var st := int(c.stage)
+		var prev: Array = c.get("foot", [])
+		if st < 4:
+			if not prev.is_empty():
+				c.erase("foot")
+			continue
+		var want := 2 if st == 4 else 4
+		if prev.size() >= want:
+			continue
+		var best: Array = []
+		var best_v := 99999.0
+		for o in _foot_options(st, p, prev):
+			var v := 0.0
+			var ok := true
+			for q in o:
+				var t: Vector2i = p + q
+				if t == p:
+					continue
+				if cover_of(s, t).x >= 0 and cover_of(s, t) != p:
+					ok = false
+					break
+				var k: Dictionary = at(s, t)
+				if not k.is_empty():
+					if k.has("foot"):
+						ok = false
+						break
+					v += 10.0 + int(k.stage) * 3.0
+				if (t.y < p.y) != (s == 1):
+					v += 0.5   # your giant grows toward your back, the rival's toward the fence (stays on screen)
+				if t.x < p.x:
+					v += 0.2
+			if ok and v < best_v:
+				best_v = v
+				best = o
+		if best.is_empty():
+			continue
+		c["foot"] = best
+		for q in best:
+			if p + q != p:
+				_kick(s, p + q, p)
+
+## A plant under a growing giant goes back to the hand; its water comes back.
+func _kick(s: int, q: Vector2i, by: Vector2i) -> void:
+	var k: Dictionary = at(s, q)
+	if k.is_empty():
+		return
+	var sd: Dictionary = side[s]
+	var id := "sow_" + str(k.sp)
+	if k.get("hl", false) and sd.has("headliner"):
+		id = "hl_" + str(k.sp)
+		sd.headliner.played = false
+	var w := cost(id) if not card(id).is_empty() else 0
+	put(s, q, {})
+	sd.fertile.erase(q)
+	if phase == "plant" and sd.hand.size() < hand_max() + 3:
+		sd.hand.append(id)
+		sd.water = int(sd.water) + w
+	else:
+		sd.discard.append(id)
+		sd.bank = int(sd.bank) + w
+	if not sd.has("kicked"):
+		sd["kicked"] = []
+	sd.kicked.append({"sp": str(k.sp), "from": q, "by": by, "water": w, "id": id})
+	rec.append("  KICK %s %s @%d,%d -> hand (+%d water)" % [["you", "rival"][s], k.sp, q.x, q.y, w])
 
 func _new_side(deck: Array) -> Dictionary:
 	var g: Array = []
@@ -1520,6 +1656,9 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	var what := _play(s, i, p)
 	if what != "" and not (what in ["bury", "bank"]) and not LONG_GAME and not SHOWDOWN:
 		_check_combo(s, id0, p)
+	if what != "":
+		_giant_room(0)
+		_giant_room(1)
 	if what != "":
 		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
 	return what
@@ -2913,6 +3052,8 @@ func _settle(us: Array, ticks: int) -> void:
 			side[w]["gcred"] = int(side[w].get("gcred", 0)) + 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
 	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate(), "gone": gone.duplicate(true)}
+	_giant_room(0)
+	_giant_room(1)
 	var dead := [0, 0]
 	for u in us:
 		if u.hp <= 0 and not is_flower(u.sp):
