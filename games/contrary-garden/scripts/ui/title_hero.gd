@@ -205,7 +205,7 @@ func _doors() -> void:
 	var x := (W - bw) / 2 if pt else 64.0
 	var y := H * 0.64 if pt else H * 0.5
 	_door(Rect2(x, y, bw, 108 if pt else 86), "THE QUIET PLOT", "Your garden. No hurry, nothing dies.", "quiet", true)
-	_door(Rect2(x, y + (128 if pt else 102), bw, 84 if pt else 68), "PLAY THE CARD RUN", "Plant cards on a grid and fight a rival garden, first to four rounds.", "cards", false)
+	_door(Rect2(x, y + (128 if pt else 102), bw, 84 if pt else 68), "PLAY THE CARD RUN", "Plant cards on a grid and fight a rival garden, best of five.", "cards", false)
 
 func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void:
 	var down := press == act

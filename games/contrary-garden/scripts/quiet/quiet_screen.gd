@@ -1031,6 +1031,9 @@ func _act(a: String, arg) -> void:
 		"lane_clash_dev":
 			m.save["lane_clash_dev"] = str(arg)
 			m._write_save()
+		"long_game_dev":
+			m.save["long_game_dev"] = str(arg)
+			m._write_save()
 		"tut_skip":
 			tut.skip()
 			_toast("Tutorial skipped. Settings can replay it any time.")
@@ -4014,7 +4017,7 @@ const MANUAL := [
 		"Every plant you reach unlocks its song in the Songbook. Tap Sing on a plant to watch it perform.",
 		"Skin on a plant's ring (or Plant Skins in More) changes its look. Looks never change strength."]],
 	["CARD BATTLES", [
-		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; hits that get through land on the rival Skulled One. First to four rounds wins. Survivors stay and grow.",
+		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; best of five rounds wins. Survivors stay and grow.",
 		"Each round gives water to spend on cards (4 + the round, up to 8) and a fresh hand. Sow onto a twin to merge it, right there on the grid.",
 		"The FRONT row is for brawlers (melee +1). The BACK row is for shooters (ranged and lob +1 attack; melee and pierce get +25% health there). Tap a plant card once to see who it will hit, tap again to plant.",
 		"Raise a God and keep it on the Altar through a fight: its Overgod rises and you win outright."]],
@@ -4131,6 +4134,9 @@ func _draw_settings(pr: Rect2) -> void:
 	# Nero 18:09 14 Dec: the lane clash is off; the row only shows with Dev tools on
 	if dev_shown():
 		_set_row(x, yy, w, "Lane clash", [["off", "Off (Card Run)"], ["on", "On (dev)"]], str(m.save.get("lane_clash_dev", "off")), "lane_clash_dev")
+		yy += rs
+		# Nero 19:09 14 Dec ("much worse... added steps for no benefit"): the 0.18.5 long game is dev only
+		_set_row(x, yy, w, "Long game", [["off", "Off (0.18.3)"], ["on", "On (dev)"]], str(m.save.get("long_game_dev", "off")), "long_game_dev")
 		yy += rs
 	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs

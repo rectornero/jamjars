@@ -24,7 +24,7 @@ const HAND_MAX := 7
 ## has a leader): best of 7 (first to 4), water 3 -> 10, 25-card decks with at most 2 copies of a card, you keep
 ## your hand and draw 3 each round, and your band's LEADER card is in your hand every round (once per round).
 ## Off = the 0.17 best of 5 exactly (tests/classic_digest.gd sets it false).
-static var LONG_GAME := true
+static var LONG_GAME := false   # Nero 19:09 14 Dec: off, dev row "Long game" only
 const LONG_ROUNDS := 7
 const LONG_TO_WIN := 4
 const LONG_WATER := [3, 4, 5, 6, 7, 8, 10]
@@ -128,7 +128,7 @@ const UNIT := {
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
 	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
-	"thistle": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
+	"thistle": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
 	"rose": {"hp": 5, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
@@ -239,7 +239,7 @@ static func _count_base_left(base: Array, out: Array, id: String) -> int:
 
 ## Bot rivals: name, archetype, smarts (0 random .. 2 greedy).
 const RIVALS := {
-	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 2},
+	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 1},
 	"vex": {"name": "Sister Vex", "arch": "epic", "smarts": 2},
 	"kettlebrand": {"name": "Kettlebrand", "arch": "doom", "smarts": 2},
 	"mildew": {"name": "Mother Mildew", "arch": "grim", "smarts": 2},
@@ -865,7 +865,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		return _sd_stats(s, p)
 	var c: Dictionary = at(s, p)
 	var u: Dictionary = UNIT[c.sp]
-	var hp := float(u.hp)
+	var hp := float(u.hp) + (2.0 if war() and c.sp == "thistle" else 0.0)   # balance thread 18:42 (long game only)
 	var atk := float(u.atk)
 	var spd: int = u.spd
 	var abs_: Array = [u.ab]
@@ -1635,7 +1635,7 @@ static func rival_ai():
 	return _ra
 
 func bot_plan(s: int) -> void:
-	var smarts: int = RIVALS[rival].smarts if s == 1 else 2
+	var smarts: int = (maxi(int(RIVALS[rival].smarts), 2 if war() else 0)) if s == 1 else 2   # balance thread 18:42: Grimgor 2 in the long game
 	if s == 1 and level == 0:
 		smarts = mini(smarts, 1)
 	if SHOWDOWN and RIVAL_AI and s == 1 and rival_ai() != null:

@@ -271,6 +271,8 @@ func start(a: String) -> void:
 	# is back as the game. The lane clash stays in the code, off: only Dev tools > Settings "Lane clash" turns it
 	# on (save key lane_clash_dev, so a 0.18 save's old match_mode never switches it on by itself).
 	B.SHOWDOWN = str(m.save.get("lane_clash_dev", "off")) == "on" and story.is_empty()
+	# Nero 19:09: the 0.18.5 long game (garden war, combos, fight feel) is off; dev row "Long game" only
+	B.LONG_GAME = str(m.save.get("long_game_dev", "off")) == "on" and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
 	if B.SHOWDOWN and not ln.is_empty():
 		if ln.has("you_band"):
@@ -2230,10 +2232,11 @@ func _play_event(e: Dictionary) -> void:
 				_sfx("crack", 0.1)
 		"heal":
 			if not to.is_empty():
-				war_beams.append({"p": _upos(to), "t": 0.0})
-				_war_sprite("heal/dew_bloom", _upos(to), 0.9, 60.0, 170.0)
-				_war_sprite("heal/leaf_whirl", _upos(to), 0.9, 120.0, 150.0, 5.0)
-				if not fr.is_empty() and fr != to:
+				if B.war():
+					war_beams.append({"p": _upos(to), "t": 0.0})
+					_war_sprite("heal/dew_bloom", _upos(to), 0.9, 60.0, 170.0)
+					_war_sprite("heal/leaf_whirl", _upos(to), 0.9, 120.0, 150.0, 5.0)
+				if B.war() and not fr.is_empty() and fr != to:
 					fr.act = 1.0
 					_shout(fr, "supporter", 0.2)
 				_emit(_upos(to), 12, "spark", [MINT, Color("#e8ffe8")], 160, 80)
