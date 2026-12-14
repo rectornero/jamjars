@@ -89,7 +89,12 @@ var tally := {}
 var friend := {}             # {arch, g:{outfit,skull,hat,tool}, hl:{sp,big}} while a friend's code is loaded
 var friends_open := false
 ## Nero 13:24: pick a card on a big readable list, THEN place it on the board.
-var pmode := "cards"          # cards (the list), board (look at the gardens), place (a card is chosen)
+var pmode := "cards"          # cards (the list), board (look at the gardens), place (a card is chosen), strip (fan hand on the board)
+## UX feel pass (14 Dec, Q1 option B, recommended while Nero decides): the board and a fanned hand share one
+## screen; drag a card onto a glowing square (or tap card, tap square); press and hold a card to see it big.
+static var FAN_HAND := true
+func _home() -> String:
+	return "strip" if FAN_HAND else "cards"
 ## Nero 13:48: the hand is ONE focused card, fully dressed, swipe for the others.
 var focus_i := 0
 var slide := 0.0              # swipe slide offset, eases back to 0
@@ -199,7 +204,7 @@ func start(a: String) -> void:
 		R.side[0].hand = (story.hand as Array).duplicate()
 	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
 	phase = "plant"
-	pmode = "cards"
+	pmode = _home()
 	sel = -1
 	shown_round = 0
 	shown_score = [0, 0]
@@ -209,7 +214,7 @@ func start(a: String) -> void:
 	drag = {}
 	peek_card = ""
 	undo_stack.clear()
-	info = "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
+	info = "Round 1. Drag a card onto a glowing square (hold a card to read it). Then FIGHT!" if FAN_HAND else "Round 1. Swipe through your cards, PLAY one, then tap a glowing square. Then FIGHT!"
 	bark = {}
 	_bark("start")
 	_sfx("q_open")
@@ -314,11 +319,27 @@ func _cell(side: int, p: Vector2i) -> Rect2:
 	return Rect2(GX + p.x * CELL, YOU_Y + p.y * CELL, CELL - 8, CELL - 8)
 
 func _card_rect(i: int, n: int) -> Rect2:
+	if FAN_HAND and pmode == "strip":
+		return _fan_rect(i, n)
 	var w := 94.0
 	var gap := minf(8.0, (VW - 16 - n * w) / maxf(n - 1, 1))
 	var tot := n * w + (n - 1) * gap
 	var x := (VW - tot) / 2.0 + i * (w + gap)
 	return Rect2(x, HAND_Y - 6 + (-18.0 if i == sel else 0.0), w, 141)
+
+## The fanned hand: cards overlap a little, tilt out from the centre and the chosen one rises.
+const FAN_W := 116.0
+const FAN_H := 170.0
+const FAN_Y := 1012.0
+func _fan_rect(i: int, n: int) -> Rect2:
+	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
+	var tot := (n - 1) * step + FAN_W
+	var c := float(i) - (n - 1) / 2.0
+	var x := (VW - tot) / 2.0 + i * step
+	var y := FAN_Y + c * c * 2.5 - (34.0 if i == sel else 0.0)
+	return Rect2(x, y, FAN_W, FAN_H)
+func _fan_angle(i: int, n: int) -> float:
+	return 0.0 if i == sel else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
 
 const FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
 const BACK_R := Rect2(12, 14, 60, 60)
@@ -444,11 +465,11 @@ func _gui_input(e: InputEvent) -> void:
 	var v2: Vector2 = (e.position - off) / k
 	if e.pressed:
 		var ci := -1
-		if phase == "plant" and pmode == "strip":
+		if phase == "plant" and pmode == "strip" and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
 			var hand: Array = R.side[0].hand
 			for i in hand.size():
 				if _card_rect(i, hand.size()).has_point(v2):
-					ci = i
+					ci = i   # the last (top-most) card under the finger wins
 		press = {"v": v2, "card": ci, "t": 0.0}
 		return
 	# released
@@ -562,7 +583,7 @@ func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
 	if UNDO_R.has_point(v) and not undo_stack.is_empty():
 		undo()
-		pmode = "cards"
+		pmode = _home()
 		return
 	if pmode == "cards" and not FIGHT_R.has_point(v):
 		if SEE_R.has_point(v):
@@ -616,8 +637,13 @@ func _tap_plant(v: Vector2) -> void:
 		sel = -1
 		_sfx("q_tap")
 		return
+	var top := -1
+	if pmode == "strip" and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
+		for i in hand.size():
+			if _card_rect(i, hand.size()).has_point(v):
+				top = i
 	for i in hand.size():
-		if pmode == "strip" and _card_rect(i, hand.size()).has_point(v):
+		if pmode == "strip" and i == top:
 			sel = -1 if sel == i else i
 			if sel >= 0:
 				var cd := B.card(hand[i])
@@ -677,9 +703,9 @@ func _tap_plant(v: Vector2) -> void:
 						undo_stack.append(snap)
 						_played(what, 1 if foe else 0, p, id)
 						sel = -1
-						pmode = "cards" if _any_playable() else "board"
+						pmode = "strip" if FAN_HAND else ("cards" if _any_playable() else "board")
 						focus_i = 0
-						info = "Pick another card, or FIGHT!" if pmode == "cards" else "Out of water. Press FIGHT!"
+						info = "Play another card, or FIGHT!" if _any_playable() else "Out of water. Press FIGHT!"
 					else:
 						_sfx("q_tap", 0.3)
 					return
@@ -1151,7 +1177,7 @@ func _after_round() -> void:
 		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
 	phase = "plant"
-	pmode = "cards"
+	pmode = _home()
 	shown_round = R.round_i
 	shown_weather = R.weather
 	t_phase = 0.0
@@ -1822,29 +1848,27 @@ func _draw_board() -> void:
 	_draw_you(Rect2(VW - 164, 466 - hop, 160, 160), true)
 	# info strip, water, hand, fight button
 	if phase in ["plant", "rival"]:
-		if not (phase == "plant" and pmode == "cards"):
+		if phase == "plant" and pmode == "strip":
+			pass   # the info line is drawn over the crowd, below
+		elif not (phase == "plant" and pmode == "cards"):
 			_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
 			draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
 		if phase == "plant" and pmode == "place" and sel >= 0 and sel < hand.size():
 			# glowing squares where the chosen card can go
 			var id: String = hand[sel]
-			var fb: bool = R.fallback(0, id)
-			var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not fb
-			var pulse := 0.55 + 0.45 * sin(t_phase * 6.0)
-			for y in B.ROWS:
-				for x in B.COLS:
-					var p := Vector2i(x, y)
-					if R.can_play(0, id, p):
-						var rr := _cell(1 if foe else 0, p)
-						draw_rect(rr.grow(2), Color(MINT, 0.18 * pulse))
-						draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
-						if id == "fuse" and not fb:
-							_draw_fuse_hint(p, rr)
-			_draw_reach_preview(id)
+			_draw_targets(id)
 			_draw_row(CARDS_R, id, true)
 			_panel(CHANGE_R, LILAC, 0.95, 16)
 			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
+		elif phase == "plant" and pmode == "strip":
+			if sel >= 0 and sel < hand.size() and drag.is_empty():
+				_draw_targets(hand[sel])
+			for i in hand.size():
+				if i != sel and not (not drag.is_empty() and drag.card == i):
+					_draw_fan_card(i, hand)
+			if sel >= 0 and sel < hand.size() and (drag.is_empty() or drag.card != sel):
+				_draw_fan_card(sel, hand)
 		elif phase == "plant" and pmode == "board":
 			_panel(CARDS_R, GOLD, 0.92, 20)
 			_t(CARDS_R.get_center() + Vector2(0, 14), "MY CARDS (%d)" % hand.size(), m.metal, 40, GOLD, true)
@@ -1877,6 +1901,11 @@ func _draw_board() -> void:
 	if crowd != null:
 		var cy := 930.0 - hype * 14.0 * absf(sin(t_phase * 12.0))
 		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
+	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
+	if phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
+		var ir := Rect2(168, 548, VW - 336, 92)
+		_panel(ir, LILAC, 0.9, 14)
+		draw_multiline_string(m.body, ir.position + Vector2(12, 22), info, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
 	# dragging a card: it follows the finger, the square under it lights up with what will happen
 	if not drag.is_empty() and phase == "plant" and drag.card < R.side[0].hand.size():
 		var id: String = R.side[0].hand[drag.card]
@@ -1899,6 +1928,41 @@ func _draw_board() -> void:
 		draw_rect(Rect2(0, 530, VW, 120), Color(0, 0, 0, 0.6 * a))
 		var fs := _fit(banner.text, m.metal, int(70 * sc), VW - 40)
 		_t(Vector2(VW / 2, 616), banner.text, m.metal, fs, Color(banner.col, a), true)
+
+## Glowing squares where a card can go, plus a plant's reach preview.
+func _draw_targets(id: String) -> void:
+	var fb: bool = R.fallback(0, id)
+	var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not fb
+	var pulse := 0.55 + 0.45 * sin(t_phase * 6.0)
+	for y in B.ROWS:
+		for x in B.COLS:
+			var p := Vector2i(x, y)
+			if R.can_play(0, id, p):
+				var rr := _cell(1 if foe else 0, p)
+				draw_rect(rr.grow(2), Color(MINT, 0.18 * pulse))
+				draw_rect(rr.grow(3), Color(MINT, 0.9 * pulse), false, 4.0)
+				if id == "fuse" and not fb:
+					_draw_fuse_hint(p, rr)
+	_draw_reach_preview(id)
+
+## One card of the fanned hand, tilted about its centre; unaffordable cards sit dimmed.
+func _draw_fan_card(i: int, hand: Array) -> void:
+	var r := _fan_rect(i, hand.size())
+	var a := _fan_angle(i, hand.size())
+	var c := r.get_center()
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(a, c))
+	var lr := Rect2(-r.size / 2.0, r.size)
+	if i == sel:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0)
+		sb.shadow_color = Color(GOLD, 0.55 + 0.25 * sin(t_phase * 5.0))
+		sb.shadow_size = 18
+		sb.set_corner_radius_all(10)
+		draw_style_box(sb, lr.grow(-4))
+	else:
+		draw_rect(Rect2(lr.position + Vector2(4, 6), lr.size), Color(0, 0, 0, 0.35))
+	_draw_card(lr, hand[i], i == sel)
+	draw_set_transform(boff, 0.0, Vector2(k, k))
 
 ## What a drop here will do, in one or two words.
 func _preview(id: String, s: int, p: Vector2i) -> String:
