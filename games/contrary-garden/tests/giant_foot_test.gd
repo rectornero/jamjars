@@ -5,6 +5,7 @@ func _init() -> void:
 	var fails := 0
 	B.SHOWDOWN = false
 	B.LONG_GAME = false
+	B.GIANT_SWALLOW = false
 	var R = B.new()
 	R.level = 1
 	R.player_arch = "doom"
@@ -52,6 +53,30 @@ func _init() -> void:
 			fails += 1; print("FAIL god square not cleared ", q)
 	if R.free_soil(0).size() != 15 - 4 - R.plants(0).size() + 1:
 		fails += 1; print("FAIL free soil ", R.free_soil(0).size(), " plants ", R.plants(0).size())
+	# C (Nero 23:13): swallow for health
+	B.GIANT_SWALLOW = true
+	var S = B.new()
+	S.setup(9, "mildew", B.archetype_deck("doom", B.SWAP.keys()))
+	for q in S.plants(0): S.put(0, q, {})
+	S.tiles = {}
+	var g2 = S._new_plant("fern"); g2.stage = 3; g2.pts = B.giant_need(g2) - 1
+	S.put(0, Vector2i(0, 1), g2)
+	S.put(0, Vector2i(1, 1), S._new_plant("thistle"))
+	S.side[0].hand = ["overgrow"]
+	S.side[0].water = 5
+	S.play(0, 0, Vector2i(0, 1))
+	var hp_before: int = 0
+	var sk: Array = S.side[0].get("kicked", [])
+	if sk.size() != 1 or not sk[0].get("swallow", false) or int(g2.get("fed", 0)) <= 0:
+		fails += 1; print("FAIL swallow ", sk, " fed ", g2.get("fed", 0))
+	elif S.side[0].hand.has("sow_thistle") or S.side[0].water != 5 - B.card("overgrow").cost:
+		fails += 1; print("FAIL swallow went to hand ", S.side[0].hand, S.side[0].water)
+	var with_fed: int = int(S.stats(0, Vector2i(0, 1)).hp)
+	var fed: int = int(g2.get("fed", 0))
+	g2.fed = 0
+	if with_fed != int(S.stats(0, Vector2i(0, 1)).hp) + fed:
+		fails += 1; print("FAIL fed hp not counted ", with_fed, " fed ", fed)
+	g2.fed = fed
 	# whole matches still finish
 	for sd in 8:
 		var M = B.new()

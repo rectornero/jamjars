@@ -11,6 +11,7 @@ func _init() -> void:
 	B.STICKY = OS.get_environment("STICKY") != ""
 	B.KEEP_DRAW = OS.get_environment("DRAW2") != ""
 	B.PATCHES = OS.get_environment("PATCHES") != ""
+	B.FIRST_TO_5 = OS.get_environment("FIVE") != ""
 	if OS.get_environment("SKULL") != "":
 		B.SKULL_HP = int(OS.get_environment("SKULL"))
 	if OS.get_environment("NOCLIMB") != "":
@@ -61,6 +62,9 @@ func _init() -> void:
 				while R.phase != "over" and g < 60:
 					g += 1
 					R.bot_plan(0)
+					if R.phase == "patches":
+						R.end_patches()
+						continue
 					hand_peak = maxi(hand_peak, R.side[0].hand.size())
 					var lg0: int = R.log.size()
 					for p in R.plants(0):

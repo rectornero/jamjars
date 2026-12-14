@@ -65,6 +65,8 @@ var clock := 0.0
 var cut := {}                # the ultimate cutscene playing: {sp, name, t}
 var cut_seen := {}
 var banner := {}             # {text, col, t}
+var ogc := {}                # the Overgod cinematic (Nero 22:52 "super duper awesome cool")
+const OGC_LEN := 7.2
 # juice
 var fx: Array = []
 var bits: Array = []
@@ -667,8 +669,14 @@ func _process(dt: float) -> void:
 			var kl: Array = R.side[s4].get("kicked", [])
 			for kk in kl:
 				var c0 := _cell(s4, kk.from).get_center()
-				kick_fx.append({"s": s4, "from": c0, "sp": str(kk.sp), "t": -0.15 * kick_fx.size()})
-				_float(c0 + Vector2(0, -40), "TO HAND  +%d" % int(kk.water), Color("#8fd0ff"))
+				if kk.get("swallow", false):
+					var gc := _foot_rect(s4, kk.by).get_center()
+					kick_fx.append({"s": s4, "from": c0, "sp": str(kk.sp), "t": -0.15 * kick_fx.size(), "to": gc})
+					_float(gc + Vector2(0, -60), "SWALLOWED  +%d HP" % int(kk.hp), MINT)
+					shake = maxf(shake, 0.35)
+				else:
+					kick_fx.append({"s": s4, "from": c0, "sp": str(kk.sp), "t": -0.15 * kick_fx.size()})
+					_float(c0 + Vector2(0, -40), "TO HAND  +%d" % int(kk.water), Color("#8fd0ff"))
 			if not kl.is_empty():
 				kl.clear()
 				_sfx("q_tap", 0.6)
@@ -680,6 +688,8 @@ func _process(dt: float) -> void:
 	aims = aims.filter(func(a2): return a2.t < 0.45)
 	if not banner.is_empty():
 		banner.t += dt
+	if not ogc.is_empty():
+		_tick_overgod(dt)
 	for sh in shots:
 		var u_prev := clampf(sh.t / sh.dur, 0.0, 1.0)
 		sh.t += dt
@@ -745,7 +755,7 @@ func _process(dt: float) -> void:
 					banner.t = 0.0
 					banner_wait = {}
 					_sfx("crowd" if int(R.winner) == 0 else "growl", 0.03)
-			if t_phase > 2.2 + (LANE_T0 + LANE_STEP * B.COLS if lane_rev_on else 0.0):
+			if t_phase > 2.2 + (LANE_T0 + LANE_STEP * B.COLS if lane_rev_on else 0.0) and ogc.is_empty():
 				lane_rev_on = false
 				_after_round()
 	queue_redraw()
@@ -858,6 +868,9 @@ func undo() -> void:
 	_sfx("q_tap", 0.1)
 
 func _tap(v: Vector2) -> void:
+	if not ogc.is_empty():
+		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
+		return
 	if sel < 0 and drag.is_empty() and _tap_lane(v):
 		return
 	if wardrobe:
@@ -2519,11 +2532,13 @@ func _end_round() -> void:
 	w = clampi(w, 0, 2)
 	lane_rev_on = false
 	if R.overgod >= 0:
-		banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
 		_bark("overgod")
-		_sfx("legend_moment", 0.0)
 		if _sd():
+			banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
+			_sfx("legend_moment", 0.0)
 			_sfx("lane/overgod_roar", 0.0)
+		else:
+			_start_overgod()
 	else:
 		banner = {"text": ["ROUND WON!", "ROUND LOST", "DRAW"][w], "col": [MINT, BLOOD, LILAC][w], "t": 0.0}
 		if w < 2:
@@ -3303,6 +3318,8 @@ func _draw() -> void:
 		_draw_cut()
 	if _sd():
 		_draw_payoff_beat()
+	if not ogc.is_empty():
+		_draw_overgod()
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 0.95, 0.85, flash * 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -4722,6 +4739,18 @@ func _draw_fx() -> void:
 		if f.t < 0.0:
 			continue
 		var u := clampf(f.t / 0.8, 0.0, 1.0)
+		if f.has("to"):
+			# swallowed: the plant is pulled into the giant, shrinking and spinning
+			var sp2: Vector2 = f.from.lerp(f.to, u * u)
+			var sc2 := 1.0 - u
+			var mt := _model(str(f.sp), "", 0)
+			if mt != null and sc2 > 0.02:
+				var sz2 := CELL * 0.9 * sc2
+				draw_set_transform(boff + sp2 * k, u * 6.0, Vector2(k, k))
+				draw_texture_rect(mt, Rect2(-sz2 / 2, -sz2 / 2, sz2, sz2), false, Color(1, 1, 1, 1.0 - u * 0.4))
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+			draw_circle(f.to, 20.0 + 40.0 * u, Color(MINT, 0.25 * (1.0 - u)))
+			continue
 		var to := Vector2(VW * 0.5, VH - 150) if f.s == 0 else Vector2(VW - 90, 250)
 		var fp: Vector2 = f.from.lerp(to, u * u) + Vector2(0, -120.0 * sin(u * PI))
 		var ct := _tex("merch/cards/%s.jpg" % f.sp)
@@ -5663,3 +5692,180 @@ func _draw_patches() -> void:
 			draw_rect(box, Color(0.1, 0.06, 0.04, 0.85))
 			draw_rect(box, GOLD if s == 0 else Color("#c87a7a"), false, 2.0)
 			_t(box.position + Vector2(w / 2.0, 17), nm, m.rocker, 13, GOLD if s == 0 else Color("#ffb0a0"), true)
+
+# ------------------------------------------------------------------ the Overgod rising (Nero 22:52)
+
+## Nero 22:52: "Overgod super duper awesome cool animation". 7 seconds, tap skips:
+## 0-1.3 the world stops: dark, a gold pillar bursts up from the Altar, the God glows, rings, the board shakes;
+## 1.3 white flash and a roar; 1.3-4.2 a night sky in the band's colour, rotating god rays and a crown halo,
+## the God rises from below and towers; 2.6+ THE OVERGOD RISES slams in letter by letter with shockwaves,
+## lightning on both sides, pyro and confetti; then its name on a ribbon; 6.4+ fade to the result screen.
+func _start_overgod() -> void:
+	var s: int = R.overgod
+	var sp := "daisy"
+	var at := Vector2(VW / 2.0, 700.0)
+	for p in R.plants(s):
+		var c: Dictionary = R.at(s, p)
+		if int(c.stage) == 5:
+			sp = str(c.sp)
+			at = _foot_rect(s, p).get_center()
+			if R.on_altar(s, p):
+				break
+	ogc = {"t": 0.0, "side": s, "sp": sp, "at": at, "beats": []}
+	_sfx("slam", 0.0)
+
+func _ogc_beat(n: String, t: float) -> bool:
+	if float(ogc.t) >= t and not (n in ogc.beats):
+		ogc.beats.append(n)
+		return true
+	return false
+
+func _tick_overgod(dt: float) -> void:
+	ogc.t = float(ogc.t) + dt
+	var t: float = ogc.t
+	if t < 1.3:
+		shake = maxf(shake, 0.25 + t * 0.5)
+	if _ogc_beat("thud2", 0.65):
+		_sfx("slam", 0.0)
+	if _ogc_beat("flash", 1.3):
+		flash = 1.0
+		shake = 1.2
+		_sfx("lane/overgod_roar", 0.0)
+		_sfx("lane/god_rise", 0.0)
+		_buzz(60)
+	if _ogc_beat("title", 2.6):
+		_sfx("legend_moment", 0.0)
+		_stage_fx("pyro", GOLD)
+	if _ogc_beat("crowd", 3.4):
+		_sfx("crowd", 0.0)
+		_stage_fx("confetti", GOLD)
+	if _ogc_beat("name", 4.6):
+		_sfx("riff", 0.0)
+	if t >= OGC_LEN:
+		ogc = {}
+
+func _draw_overgod() -> void:
+	var t: float = ogc.t
+	var sp: String = ogc.sp
+	var at: Vector2 = ogc.at
+	var tint: Color = TYPE_COL.get(str(D.SPECIES[sp].type), GOLD)
+	var calm: bool = m.reduce_motion
+	var out := clampf((OGC_LEN - t) / 0.8, 0.0, 1.0)   # the last 0.8 s fade into the result screen
+	# 1) the world stops
+	if t < 1.6:
+		var u := clampf(t / 1.3, 0.0, 1.0)
+		draw_rect(Rect2(0, 0, VW, VH), Color(0.02, 0.0, 0.04, 0.78 * u))
+		var pw := 30.0 + 90.0 * u * u
+		var top := at.y - (at.y + 60.0) * clampf(t / 0.5, 0.0, 1.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(at.x - pw, at.y + 30), Vector2(at.x + pw, at.y + 30), Vector2(at.x + pw * 0.45, top), Vector2(at.x - pw * 0.45, top)]), Color(1.0, 0.85, 0.45, 0.35 * u))
+		draw_colored_polygon(PackedVector2Array([Vector2(at.x - pw * 0.3, at.y + 30), Vector2(at.x + pw * 0.3, at.y + 30), Vector2(at.x + pw * 0.12, top), Vector2(at.x - pw * 0.12, top)]), Color(1, 0.97, 0.85, 0.7 * u))
+		for i in 4:
+			var ru := fmod(t * 1.4 + i * 0.25, 1.0)
+			draw_set_transform(boff + at * k, 0.0, Vector2(k, k * 0.42))
+			draw_arc(Vector2.ZERO, 30.0 + ru * 260.0, 0, TAU, 48, Color(GOLD, (1.0 - ru) * 0.8 * u), 5.0)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		for p in R.plants(int(ogc.side)):
+			var c: Dictionary = R.at(int(ogc.side), p)
+			if int(c.stage) == 5:
+				_draw_plant(int(ogc.side), p, c.sp, c.sp2, c.stage, Vector2(0, -sin(t * 30.0) * 2.0 * u), u * 0.0, 1.0, 1.0 + 0.12 * u)
+		# sparks pulled up the pillar
+		for i in 26:
+			var su := fmod(t * (0.8 + fmod(i * 0.37, 0.6)) + i * 0.071, 1.0)
+			var sx := at.x + sin(i * 2.3 + t * 3.0) * (20.0 + 40.0 * (1.0 - su))
+			draw_circle(Vector2(sx, at.y - su * (at.y + 40.0)), 2.0 + (i % 3), Color(1, 0.9, 0.6, (1.0 - su) * u))
+	if t < 1.3:
+		return
+	# 2) the night sky
+	var v := clampf((t - 1.3) / 0.25, 0.0, 1.0) * out
+	for i in 24:
+		var k0 := float(i) / 24.0
+		var k1 := float(i + 1) / 24.0
+		var c0 := Color(0.02, 0.01, 0.08).lerp(tint.darkened(0.55), pow(k0, 1.6))
+		var c1 := Color(0.02, 0.01, 0.08).lerp(tint.darkened(0.55), pow(k1, 1.6))
+		draw_polygon(PackedVector2Array([Vector2(0, VH * k0), Vector2(VW, VH * k0), Vector2(VW, VH * k1), Vector2(0, VH * k1)]),
+			PackedColorArray([Color(c0, v), Color(c0, v), Color(c1, v), Color(c1, v)]))
+	for i in 90:
+		var stp := Vector2(fmod(i * 97.3, VW), fmod(i * 53.7, VH * 0.75))
+		draw_circle(stp, 0.8 + (i % 3) * 0.7, Color(1, 1, 1, v * (0.35 + 0.45 * sin(t * 2.5 + i))))
+	var cen := Vector2(VW / 2.0, VH * 0.42)
+	# rotating god rays
+	var rot := 0.0 if calm else t * 0.25
+	for i in 16:
+		var a0 := rot + i * TAU / 16.0
+		draw_colored_polygon(PackedVector2Array([cen, cen + Vector2.from_angle(a0 - 0.07) * 1400.0, cen + Vector2.from_angle(a0 + 0.07) * 1400.0]), Color(tint.lightened(0.5), 0.07 * v))
+	# the crown halo: gilded rings and spikes behind the God
+	var hu := clampf((t - 1.6) / 0.9, 0.0, 1.0)
+	var hr := 250.0 * (0.6 + 0.4 * (1.0 - pow(1.0 - hu, 3.0)))
+	draw_arc(cen, hr, 0, TAU, 96, Color(GOLD, 0.85 * v * hu), 6.0)
+	draw_arc(cen, hr * 0.9, 0, TAU, 96, Color(GOLD, 0.45 * v * hu), 2.0)
+	draw_arc(cen, hr * 1.12, 0, TAU, 96, Color(tint.lightened(0.3), 0.4 * v * hu), 3.0)
+	for i in 24:
+		var a1 := -rot * 0.6 + i * TAU / 24.0
+		var l1 := (34.0 if i % 2 == 0 else 18.0) * hu
+		draw_colored_polygon(PackedVector2Array([cen + Vector2.from_angle(a1 - 0.05) * hr, cen + Vector2.from_angle(a1 + 0.05) * hr, cen + Vector2.from_angle(a1) * (hr + l1)]), Color(GOLD, 0.9 * v))
+	# the God rises from below and towers
+	var gt: Texture2D = _tex("quiet/tiers/%s_t5.png" % sp)
+	if gt == null:
+		gt = _art(sp, 5)
+	if gt != null:
+		var ru2 := clampf((t - 1.4) / 1.6, 0.0, 1.0)
+		ru2 = 1.0 - pow(1.0 - ru2, 3.0)
+		var gw := VW * (1.0 + 0.08 * clampf((t - 3.0) / 4.0, 0.0, 1.0))
+		var gh := gw * gt.get_height() / maxf(1.0, gt.get_width())
+		var gy := VH + 40.0 - (VH * 0.5 + gh * 0.55) * ru2
+		var gr := Rect2(VW / 2.0 - gw / 2.0, gy, gw, gh)
+		# rim glow: the same painting, gold, a little bigger, behind
+		for g2 in 3:
+			draw_texture_rect(gt, gr.grow(10.0 + g2 * 8.0), false, Color(1.0, 0.82, 0.4, 0.12 * v))
+		draw_texture_rect(gt, gr, false, Color(1, 1, 1, v))
+	# lightning on both sides
+	if not calm and t > 2.4 and t < 6.2:
+		for side_i in 2:
+			var flick := fmod(t * 3.1 + side_i * 0.47, 1.0)
+			if flick < 0.18:
+				var x0 := 40.0 if side_i == 0 else VW - 40.0
+				var pts := PackedVector2Array()
+				var yy := 0.0
+				var xx := x0
+				var rs := int(t * 7.0) + side_i * 13
+				while yy < VH * 0.55:
+					pts.append(Vector2(xx, yy))
+					yy += 40.0 + fmod(rs * 37.0, 30.0)
+					xx = x0 + sin(rs * 1.7 + yy) * 45.0
+					rs += 1
+				draw_polyline(pts, Color(0.85, 0.8, 1.0, 0.9 * v), 4.0)
+				draw_polyline(pts, Color(1, 1, 1, v), 1.5)
+	# 3) the title, letter by letter
+	var title := "THE OVERGOD RISES"
+	var fs := 62
+	var tw: float = m.metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if tw > VW - 30.0:
+		fs = int(fs * (VW - 30.0) / tw)
+		tw = m.metal.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x: float = VW / 2.0 - tw / 2.0
+	var ty := 170.0
+	for i in title.length():
+		var ch := title[i]
+		var cw: float = m.metal.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var lt := t - 2.6 - i * 0.055
+		if lt > 0.0 and ch != " ":
+			var sc := 1.0 + (0.0 if calm else 1.6 * exp(-lt * 14.0))
+			var la := clampf(lt * 8.0, 0.0, 1.0) * out
+			var cp := Vector2(x + cw / 2.0, ty)
+			_t(cp + Vector2(3, 4), ch, m.metal, int(fs * sc), Color(0, 0, 0, 0.7 * la), true)
+			_t(cp, ch, m.metal, int(fs * sc), Color(GOLD.lerp(Color.WHITE, clampf(1.0 - lt * 3.0, 0.0, 1.0)), la), true)
+			if lt < 0.35 and not calm:
+				draw_arc(cp + Vector2(0, -fs * 0.3), 10.0 + lt * 160.0, 0, TAU, 24, Color(1, 0.95, 0.8, (0.35 - lt) * 2.0 * out), 3.0)
+		x += cw
+	# 4) the name ribbon
+	var nu := clampf((t - 4.6) / 0.35, 0.0, 1.0) * out
+	if nu > 0.0:
+		var nm := ("%s, Plant God of Destruction" % str(D.SPECIES[sp].common).capitalize()).to_upper()
+		var rb := Rect2(VW / 2.0 - (VW / 2.0 - 30.0) * nu, 214.0, (VW - 60.0) * nu, 46.0)
+		draw_rect(rb, Color(0.1, 0.02, 0.1, 0.85 * nu))
+		draw_rect(rb, Color(GOLD, nu), false, 2.0)
+		_t(Vector2(VW / 2.0, 246.0), nm, m.rocker, _fit(nm, m.rocker, 24, VW - 90.0), Color(BONE, nu), true)
+		var who := "Your God lived. The sky is yours." if int(ogc.side) == 0 else "%s's God lived. The sky is theirs." % _rname()
+		_t(Vector2(VW / 2.0, 292.0), who, m.rocker, 20, Color(tint.lightened(0.5), nu), true)
+	if t > OGC_LEN - 1.0:
+		_t(Vector2(VW / 2.0, VH - 40.0), "tap to go on", m.rocker, 16, Color(BONE, 0.6 * out), true)

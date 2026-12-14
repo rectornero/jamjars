@@ -710,6 +710,9 @@ func plantable(s: int, p: Vector2i) -> bool:
 ## (c.foot = offsets it covers, (0,0) first); plants on the other squares go back to the hand with their
 ## water refunded (to the bank when it happens after a fight). Covered squares can't be planted.
 static var GIANT_FOOT := true
+## Nero 23:13 picked C: plants under a growing giant are swallowed, their health added to the giant (c.fed).
+## false = the old A (back to hand, water refunded).
+static var GIANT_SWALLOW := true
 
 func cover_of(s: int, q: Vector2i) -> Vector2i:
 	if not GIANT_FOOT or SHOWDOWN or side.size() <= s:
@@ -834,6 +837,19 @@ func _kick(s: int, q: Vector2i, by: Vector2i) -> void:
 		id = "hl_" + str(k.sp)
 		sd.headliner.played = false
 	var w := cost(id) if not card(id).is_empty() else 0
+	if GIANT_SWALLOW:
+		# Nero 23:13 card C: the giant swallows them and keeps their health for the match
+		var hp := int(stats(s, q).get("hp", 0))
+		var g: Dictionary = at(s, by)
+		g["fed"] = int(g.get("fed", 0)) + hp
+		put(s, q, {})
+		sd.fertile.erase(q)
+		sd.discard.append(id)
+		if not sd.has("kicked"):
+			sd["kicked"] = []
+		sd.kicked.append({"sp": str(k.sp), "from": q, "by": by, "water": 0, "hp": hp, "swallow": true, "id": id})
+		rec.append("  SWALLOW %s %s @%d,%d -> +%d hp" % [["you", "rival"][s], k.sp, q.x, q.y, hp])
+		return
 	put(s, q, {})
 	sd.fertile.erase(q)
 	if phase == "plant" and sd.hand.size() < hand_max() + 3:
@@ -1364,7 +1380,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	if weather == "heat" and not is_flower(c.sp):
 		a += 1
 		h -= 2
-	h += int(c.boost_hp)
+	h += int(c.boost_hp) + int(c.get("fed", 0))
 	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0))
 	if c.sp == "clover":
 		for q in around(p):
