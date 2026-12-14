@@ -19,6 +19,95 @@ const TO_WIN := 3
 const HAND_START := 5
 const HAND_DRAW := 3
 const HAND_MAX := 7
+
+## LONG GAME (Nero 18:10-18:11 14 Dec: "a longer game... more cards, more mana ramp"; 25-card decks; every band
+## has a leader): best of 7 (first to 4), water 3 -> 10, 25-card decks with at most 2 copies of a card, you keep
+## your hand and draw 3 each round, and your band's LEADER card is in your hand every round (once per round).
+## Off = the 0.17 best of 5 exactly (tests/classic_digest.gd sets it false).
+static var LONG_GAME := true
+const LONG_ROUNDS := 7
+const LONG_TO_WIN := 4
+const LONG_WATER := [3, 4, 5, 6, 7, 8, 10]
+const LONG_HAND_MAX := 10
+static func rounds() -> int:
+	return LONG_ROUNDS if LONG_GAME else ROUNDS
+static func to_win() -> int:
+	return LONG_TO_WIN if LONG_GAME else TO_WIN
+static func hand_max() -> int:
+	return LONG_HAND_MAX if LONG_GAME else HAND_MAX
+
+## GARDEN WAR (Nero 18:17-18:19 14 Dec: "each turn is kind of a progress reset"; survivors stay, a first defeat
+## scars, a second one removes; wrestlers on the fence, shooters as light help, back-lane supporters; damage
+## that gets through hits the rival Skulled One, never the back row). Needs LONG_GAME.
+## Roles: wrestlers only fight from the front of their own column and hit the rival front of the same column;
+## a wrestler behind another waits and steps up when it falls. Shooters hit the weakest rival column front
+## from anywhere. Supporters (flowers, Sunflower) never attack and are never targeted; their auras cover
+## their whole column. Nobody hits a plant that stands behind another one. When a column has no rival front,
+## the wrestler there BREACHES: it hits the rival Skulled One instead. When one side has no wrestlers or
+## shooters left standing, every attacker of the other side hits the rival Skulled One once (OVERRUN).
+## A column with a wrestler in front, a shooter in the middle and a supporter at the back is a TRIO.
+## The match ends when a Skulled One reaches 0, or after round 7 (more Skulled One health wins).
+static var WAR := true
+static func war() -> bool:
+	return WAR and LONG_GAME and not SHOWDOWN
+static var SKULL_HP := 70
+static var TRIO_ATK := 2   # THE LINE (Nero 18:27): wrestler + shooter + supporter in one column
+static var TRIO_HP := 4
+## COMBOS (Nero 18:27), war only. Overgrowth: a doom plant with a twin (merged on a twin, or the same kind
+## elsewhere in your garden) fights x PAIR_K; a doom plant with no twin fights x LONE_K.
+static var PAIR_K := 1.4
+static var LONE_K := 0.9
+## Choir: an Epic plant gets +1 health (and +1 attack per 2) for every kind of plant in your garden past the first.
+static var CHOIR_CAP := 2
+static var CHOIR_HP := 1
+static var CHOIR_ATK_EVERY := 0   # +1 attack per this many kinds (0 = none)
+## Blight: a Grim plant with nothing touching it gets +BLIGHT_ATK attack and +BLIGHT_HP health.
+static var BLIGHT_ATK := 2
+static var BLIGHT_HP := 3
+## Rot Patch: rots an empty rival square for ROT_ROUNDS rounds; rival plants in that column start fights poisoned.
+static var ROT_ROUNDS := 3
+static var ROT_POISON := 2
+static var SURVIVOR_CLIMB := true
+const ROLE := {"thistle": "wrestler", "moss": "wrestler", "cactus": "wrestler", "pitcher": "wrestler", "rose": "wrestler",
+	"flytrap": "wrestler", "fern": "wrestler", "nightshade": "shooter", "dandelion": "shooter", "snowdrop": "shooter",
+	"daisy": "shooter", "sunflower": "supporter"}
+const ROLE_NAME := {"wrestler": "WRESTLER", "shooter": "SHOOTER", "supporter": "SUPPORTER"}
+const ROLE_HELP := {"wrestler": "Fights on the fence: from the front of its column it hits the rival front of the same column. Behind another plant it waits its turn. An open column lets it hit the rival Skulled One.",
+	"shooter": "Light help from anywhere: hits the weakest rival plant on the fence.",
+	"supporter": "Never attacks and is never hit. Lifts every plant in its column."}
+static func role(sp: String) -> String:
+	if is_flower(sp):
+		return "supporter"
+	return str(ROLE.get(sp, "wrestler"))
+
+## Band leaders: one per band, always in hand, back every round. Art: assets/battle/cards/ld_<band>.jpg.
+const LEADERS := {
+	"ld_doom": {"name": "Old Root", "cost": 3, "target": "plant", "leader": "doom",
+		"text": "Leader. A plant of yours climbs one stage; on a Final or bigger plant it counts as a merge. Back in your hand every round."},
+	"ld_pit": {"name": "Pit Boss", "cost": 2, "target": "plant", "leader": "pit",
+		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +3 health this round. Back in your hand every round."},
+	"ld_epic": {"name": "Choirmaster", "cost": 2, "target": "none", "leader": "epic",
+		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
+	"ld_grim": {"name": "Black Lantern", "cost": 2, "target": "foe_plant", "leader": "grim",
+		"text": "Leader. A rival plant and every rival plant touching it start the next fight poisoned (1 a tick for 3 ticks). Back in your hand every round."},
+}
+
+## 25-card band decks for the long game: at most 2 copies of any card (Nero 18:11 "make it 25").
+const LONG_DECKS := {
+	# roles (GARDEN WAR): every deck has wrestlers (W), shooters (S) and supporters (flowers, Sunflower)
+	"doom": ["sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_sunflower", "sow_sunflower", "sow_daisy", "sow_daisy",
+		"sow_dandelion", "sow_amp_lily", "sow_amp_lily", "sow_requiem_orchid", "sow_requiem_orchid", "sow_hush_tulip", "overgrow",
+		"overgrow", "ripen", "ripen", "baptise", "baptise", "anthem", "anthem", "uproot", "frost", "reaper"],
+	"pit": ["sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_cactus", "sow_cactus", "sow_rose", "sow_rose",
+		"sow_daisy", "sow_nightshade", "sow_riot_poppy", "sow_riot_poppy", "sow_amp_lily", "fuse", "fuse", "mosh", "mosh", "overgrow",
+		"overgrow", "anthem", "anthem", "frost", "uproot", "baptise", "weeds"],
+	"epic": ["sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_flytrap", "sow_flytrap", "sow_dandelion", "sow_dandelion",
+		"sow_hush_tulip", "sow_hush_tulip", "sow_ballad_iris", "sow_ballad_iris", "seed_burst", "seed_burst", "anthem", "anthem",
+		"baptise", "baptise", "overgrow", "mosh", "frost", "reaper", "sow_amp_lily", "sow_sunflower", "sow_requiem_orchid"],
+	"grim": ["sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_snowdrop", "sow_snowdrop", "sow_cactus", "sow_cactus",
+		"sow_pitcher", "rot_patch", "rot_patch", "frost", "frost", "uproot", "uproot", "reaper", "reaper", "black_hail", "black_hail",
+		"sow_requiem_orchid", "sow_requiem_orchid", "sow_riot_poppy", "sow_amp_lily", "overgrow", "baptise"],
+}
 const MAX_TICKS := 90
 const CHARGE_MAX := 100
 const GOD_HOLD := 2
@@ -81,6 +170,8 @@ const SPELLS := {
 		"text": "A plant starts the fight with its ultimate half charged."},
 	"seed_burst": {"name": "Seed Burst", "cost": 3, "target": "none",
 		"text": "Two daisy seedlings pop up on empty squares of your garden."},
+	"rot_patch": {"name": "Rot Patch", "cost": 1, "target": "foe_soil",
+		"text": "Rot an empty square in the rival's garden for 3 rounds: nothing grows there, and rival plants in that column start every fight poisoned."},
 	"weeds": {"name": "Weeds", "cost": 1, "target": "foe_soil",
 		"text": "Weeds choke an empty square in the rival's garden: nothing can be sown there for a round."},
 	"frost": {"name": "Frost", "cost": 1, "target": "foe_plant",
@@ -123,7 +214,8 @@ const SWAP := {"pitcher": "fern", "dandelion": "thistle", "flytrap": "rose", "sn
 
 static func archetype_deck(id: String, owned: Array = []) -> Array:
 	var out: Array = []
-	for c in ARCHETYPES[id].deck:
+	var base: Array = LONG_DECKS[id] if LONG_GAME and LONG_DECKS.has(id) else ARCHETYPES[id].deck
+	for c in base:
 		var sp: String = c.substr(4) if c.begins_with("sow_") else ""
 		out.append("sow_" + SWAP[sp] if SWAP.has(sp) and not (sp in owned) else c)
 	return out
@@ -143,13 +235,28 @@ const RIVALS := {
 ## Off = classic best of 5, exactly as before.
 static var SHOWDOWN := false
 const SETUP_TURNS := 4
-## SHOWDOWN base stats (grey-box tuning, 14 Dec); applied in stats() only when SHOWDOWN.
-const SHOWDOWN_UNIT := {"thistle": {"atk": 2, "hp": 4}, "dandelion": {"atk": 2, "hp": 2}, "moss": {"atk": 2, "hp": 8},
-	"nightshade": {"atk": 3, "hp": 3}, "snowdrop": {"atk": 1, "hp": 3}, "daisy": {"atk": 1, "hp": 5}}
+## SHOWDOWN base stats and lane-clash abilities, from the grey-box (lane-clash-greybox.html, with the
+## 14 Dec tuning: Daisy 5 health). Applied in _sd_stats() and _fight_lanes() only when SHOWDOWN.
+## th = thorns (whoever hits it takes th per hit); fx: grow (+1 attack after every exchange), heal
+## (heals 1 after every exchange), first (strikes first), twice (hits twice), rose (+1 attack per other
+## plant of yours in its lane), sun / nsh / snow (when-sown effects, in _play).
+const SHOWDOWN_UNIT := {
+	"fern": {"atk": 2, "hp": 4, "fx": "grow"}, "pitcher": {"atk": 1, "hp": 7, "fx": "heal"},
+	"sunflower": {"atk": 1, "hp": 5, "fx": "sun"}, "moss": {"atk": 2, "hp": 8},
+	"cactus": {"atk": 1, "hp": 5, "th": 2}, "thistle": {"atk": 2, "hp": 4, "th": 1},
+	"dandelion": {"atk": 2, "hp": 2, "fx": "twice"}, "rose": {"atk": 2, "hp": 3, "fx": "rose"},
+	"flytrap": {"atk": 3, "hp": 2, "fx": "first"}, "daisy": {"atk": 1, "hp": 5},
+	"nightshade": {"atk": 3, "hp": 3, "fx": "nsh"}, "snowdrop": {"atk": 1, "hp": 3, "fx": "snow"}}
+## Lane flowers in the showdown: every flower lifts every fighter of yours in its lane (grey-box).
+const SD_FLOWER := {"amp": [1, 0], "riot": [2, -1], "hush": [0, 2], "ballad": [1, 1]}
+## Grey-box: at most 8 cards in hand (a draw past that is skipped).
+const SD_HAND_MAX := 8
+## Grey-box: a lane fight stops after this many exchanges (survivors then compare health).
+const SD_EXCHANGES := 14
 const SD_PATH := "res://scripts/battle/showdown_cards.gd"
 ## Targets of the showdown spells, as battle_rules understands them.
 const SD_TARGET := {"crowning_night": "plant", "wall_of_death": "plant", "circle_pit": "none", "grand_chorus": "none",
-	"harmony": "none", "deep_graft": "plant", "spore_cloud": "foe_plant", "rot_bloom": "none"}
+	"harmony": "plant", "deep_graft": "plant", "spore_cloud": "foe_plant", "rot_bloom": "none"}
 static var _sd_consts: Dictionary = {}
 
 ## Constants of showdown_cards.gd ({} while that file is missing or broken).
@@ -178,6 +285,8 @@ static func combo_card(id: String) -> bool:
 ## can't merge, fuse or be overgrown. It lifts the plants touching it: +1 health, and +1 attack too
 ## when its garden twin is Final or a giant (big).
 static func card(id: String) -> Dictionary:
+	if LEADERS.has(id):
+		return LEADERS[id]
 	if id.begins_with("hl_"):
 		var hsp := id.substr(3)
 		if not UNIT.has(hsp):
@@ -191,10 +300,21 @@ static func card(id: String) -> Dictionary:
 			return {}
 		var u: Dictionary = UNIT[sp]
 		var nm: String = str(D.SPECIES[sp].common).capitalize()
+		if SHOWDOWN:
+			var sd_t: String = str(sd_table("SD_TEXT").get(id, u.help))
+			if not is_flower(sp):
+				var bs := base_stats(sp)
+				sd_t = "%d health, %d attack. %s Sow it on a plant of its band to merge it up a stage." % [int(bs.hp), int(bs.atk), sd_t]
+			return {"name": "Sow " + nm, "cost": u.cost, "target": "soil_or_twin", "species": sp, "text": sd_t}
 		var txt := ("Support: %s" % u.help) if is_flower(sp) else ("%d health, %d attack. %s Ultimate %s: %s" % [u.hp, u.atk, u.help, u.ult, u.ult_help])
 		return {"name": "Sow " + nm, "cost": u.cost, "target": "soil_or_twin", "species": sp,
 			"text": txt + " Sow it on its twin to merge it up a stage."}
 	if SPELLS.has(id):
+		if SHOWDOWN:
+			var sd_s: Dictionary = SPELLS[id].duplicate()
+			sd_s["name"] = str(sd_table("SD_NAME").get(id, sd_s.name))
+			sd_s["text"] = str(sd_table("SD_TEXT").get(id, sd_s.text))
+			return sd_s
 		return SPELLS[id]
 	var ns := sd_table("NEW_SPELLS")
 	if ns.has(id) and ns[id] is Dictionary:
@@ -202,6 +322,14 @@ static func card(id: String) -> Dictionary:
 		d["target"] = SD_TARGET.get(id, str(d.get("target", "none")))
 		return d
 	return {}
+
+## A seedling's base {"hp", "atk"} for species sp: the grey-box numbers in the showdown, UNIT otherwise.
+## (Card faces and badges should read this, not UNIT, so they match the showdown.)
+static func base_stats(sp: String) -> Dictionary:
+	if SHOWDOWN and SHOWDOWN_UNIT.has(sp):
+		return {"hp": int(SHOWDOWN_UNIT[sp].hp), "atk": int(SHOWDOWN_UNIT[sp].atk)}
+	var u: Dictionary = UNIT.get(sp, {})
+	return {"hp": int(u.get("hp", 0)), "atk": int(u.get("atk", 0))}
 
 static func is_flower(sp: String) -> bool:
 	return D.SPECIES.has(sp) and D.SPECIES[sp].kind == "flower"
@@ -259,25 +387,45 @@ var level := 1
 ## SHOWDOWN: setup turn 1..SETUP_TURNS (0 outside the showdown).
 var turn := 0
 
+## Story duels (story/campaign.json "lane" keys, design/story-lane-clash.md): set these before setup().
+## fixed_decks[s]: keep the deck given to setup (the story's rival_deck) instead of the band's 24-card deck.
+var fixed_decks := [false, false]
+var deck_extra := [[], []]      # you_extra / rival_extra: cards shuffled into that side's deck
+var no_combo := false           # no_combo_cards (e1): no combo pieces or payoffs in either deck
+var stack_combo := [0, 0]       # stack_combo_by: that side holds its whole combo by this setup turn
+var altar_lane := -1            # altar_lane: the Altar is the back square of this lane
+
+var skull := [70, 70]          # GARDEN WAR: each Skulled One's health
+var skull_hit := [0, 0]        # damage each Skulled One took in the last fight
+
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
+	skull = [SKULL_HP, SKULL_HP]
+	skull_hit = [0, 0]
 	var starter := archetype_deck("epic")
 	seed_code = seed_value
 	rng.seed = seed_value
 	rival = rival_id
 	var d0: Array = deck if not deck.is_empty() else starter
-	var d1: Array = rival_deck if not rival_deck.is_empty() else ARCHETYPES[RIVALS[rival_id].arch].deck
+	var d1: Array = rival_deck if not rival_deck.is_empty() else archetype_deck(str(RIVALS[rival_id].arch), SWAP.keys())
 	var bands := ["", ""]
 	turn = 0
 	if SHOWDOWN:
 		var dk := sd_table("DECKS")
 		bands = [player_arch if player_arch != "" else _deck_band(d0), rival_arch if rival_arch != "" else (_deck_band(rival_deck) if not rival_deck.is_empty() else str(RIVALS[rival_id].arch))]
-		if dk.has(bands[0]) and dk[bands[0]] is Array:
+		if dk.has(bands[0]) and dk[bands[0]] is Array and not bool(fixed_decks[0]):
 			d0 = dk[bands[0]]
-		if dk.has(bands[1]) and dk[bands[1]] is Array:
+		if dk.has(bands[1]) and dk[bands[1]] is Array and not bool(fixed_decks[1]):
 			d1 = dk[bands[1]]
+		d0 = d0 + (deck_extra[0] as Array)
+		d1 = d1 + (deck_extra[1] as Array)
+		if no_combo:
+			d0 = _no_combo(d0)
+			d1 = _no_combo(d1)
 	side = [_new_side(d0), _new_side(d1)]
 	for s2 in 2:
 		side[s2].band = bands[s2]
+		if SHOWDOWN and int(stack_combo[s2]) > 0:
+			_stack_combo(s2, int(stack_combo[s2]))
 	round_i = 0
 	underdog = -1
 	score = [0, 0]
@@ -295,6 +443,32 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	for s in 2:
 		_draw(s, _opening_hand(s))
 	_start_round()
+
+## A deck with every combo piece and payoff taken out (story e1 teaches the basics first).
+func _no_combo(d: Array) -> Array:
+	var bad: Array = []
+	var co := sd_table("COMBO")
+	for b in co:
+		if co[b] is Dictionary:
+			bad.append_array(co[b].get("pieces", []))
+			bad.append(str(co[b].get("payoff", "")))
+	return d.filter(func(id): return not (id in bad))
+
+## Story: side s draws its combo pieces in its opening hand and the payoff on setup turn n exactly
+## (the pile is drawn from the back).
+func _stack_combo(s: int, n: int) -> void:
+	var e = sd_table("COMBO").get(str(side[s].band), {})
+	if not (e is Dictionary) or e.is_empty():
+		return
+	var pile: Array = side[s].pile
+	var pieces: Array = (e.get("pieces", []) as Array).duplicate()
+	var pay := str(e.get("payoff", ""))
+	for id in pieces + [pay]:
+		pile.erase(id)
+	for id in pieces:
+		pile.append(id)
+	var k := _opening_hand(s) + 2 * (maxi(n, 1) - 1)
+	pile.insert(clampi(pile.size() - (k - 1), 0, pile.size()), pay)
 
 ## SHOWDOWN rival difficulty (balance thread, 14 Dec): Easy rival opens with 4 cards, Hard with 7.
 func _opening_hand(s: int) -> int:
@@ -329,6 +503,16 @@ func _roll_tiles() -> void:
 		for x in COLS:
 			free.append(Vector2i(x, y))
 	_shuffle(free)
+	if SHOWDOWN:
+		# grey-box: the Altar is the back square of one lane, and there are no other tiles
+		if altar_lane >= 0 and altar_lane < COLS:
+			tiles[Vector2i(altar_lane, ROWS - 1)] = "altar"
+			return
+		for i in free.size():
+			if free[i].y == ROWS - 1:
+				tiles[free[i]] = "altar"
+				break
+		return
 	# the altar sits in the back two rows; two other tiles anywhere
 	for i in free.size():
 		if free[i].y >= 1:
@@ -366,7 +550,7 @@ func _shuffle(a: Array) -> void:
 func _draw(s: int, n: int) -> void:
 	var sd: Dictionary = side[s]
 	for k in n:
-		if not SHOWDOWN and sd.hand.size() >= HAND_MAX:
+		if sd.hand.size() >= (SD_HAND_MAX if SHOWDOWN else hand_max()):
 			return
 		if sd.pile.is_empty():
 			if sd.discard.is_empty():
@@ -383,7 +567,92 @@ func sort_hand(s: int) -> void:
 		return ca < cb if ca != cb else str(a) < str(b))
 
 func water_for(r: int) -> int:
+	if LONG_GAME:
+		return int(LONG_WATER[clampi(r, 0, LONG_WATER.size() - 1)])
 	return mini(4 + r, 8)
+
+## GARDEN WAR: column x of side s is a TRIO (wrestler front, shooter middle, supporter back).
+func trio(s: int, x: int) -> bool:
+	var f: Dictionary = at(s, Vector2i(x, 0))
+	var m: Dictionary = at(s, Vector2i(x, 1))
+	var b: Dictionary = at(s, Vector2i(x, 2))
+	return not f.is_empty() and not m.is_empty() and not b.is_empty() and role(f.sp) == "wrestler" \
+		and role(m.sp) == "shooter" and role(b.sp) == "supporter"
+
+## COMBOS (Nero 18:27). What lights up on a plant of side s at p, for the rules and the screen:
+## {"line": bool, "pair": bool, "lone_doom": bool, "choir": n, "blight": bool, "atk": n, "hp": n}
+## (atk/hp are the flat combo bonuses; the Overgrowth pair is a multiplier, see PAIR_K).
+func combo_bonus(s: int, p: Vector2i) -> Dictionary:
+	var r := {"line": false, "pair": false, "lone_doom": false, "choir": 0, "blight": false, "atk": 0, "hp": 0}
+	var c: Dictionary = at(s, p)
+	if c.is_empty() or is_flower(c.sp) or not war():
+		return r
+	if trio(s, p.x) and p.y <= 1:
+		r.line = true
+		r.atk += TRIO_ATK
+		r.hp += TRIO_HP
+	match type_of(c):
+		"doom":
+			r.pair = paired(s, p)
+			r.lone_doom = not r.pair
+		"epic":
+			var n := mini(kinds(s) - 1, CHOIR_CAP)
+			if n > 0:
+				r.choir = n
+				r.hp += n * CHOIR_HP
+				r.atk += n / CHOIR_ATK_EVERY if CHOIR_ATK_EVERY > 0 else 0
+		"grim":
+			if _alone(s, p):
+				r.blight = true
+				r.atk += BLIGHT_ATK
+				r.hp += BLIGHT_HP
+	return r
+
+## Overgrowth pair: merged on a twin, or the same kind elsewhere in your garden.
+func paired(s: int, p: Vector2i) -> bool:
+	var c: Dictionary = at(s, p)
+	if c.is_empty():
+		return false
+	if c.get("tw", false):
+		return true
+	for q in plants(s):
+		if q != p and str(at(s, q).sp) == str(c.sp):
+			return true
+	return false
+
+## Kinds of plant in side s's garden (fusions count both halves).
+func kinds(s: int) -> int:
+	var k := {}
+	for q in plants(s):
+		var o: Dictionary = at(s, q)
+		k[o.sp] = true
+		if str(o.sp2) != "":
+			k[o.sp2] = true
+	return k.size()
+
+## MOSH combo: a plant card in your hand that Fuse could fuse with the plant at p ("" = none).
+func fuse_from_hand(s: int, p: Vector2i) -> String:
+	var c: Dictionary = at(s, p)
+	if not war() or c.is_empty() or c.sp2 != "" or c.stage < FUSE_MIN or not fusible(c.sp) or c.get("hl", false):
+		return ""
+	for id in side[s].hand:
+		if str(id).begins_with("sow_") and str(id).substr(4) != c.sp and fusible(str(id).substr(4)):
+			return str(id).substr(4)
+	return ""
+
+## MOSH combo ready: Fuse and a plant card it can take are both in hand (the screen lights both).
+func mosh_ready(s: int) -> bool:
+	if not war() or not ("fuse" in side[s].hand):
+		return false
+	for p in plants(s):
+		if fuse_from_hand(s, p) != "":
+			return true
+	return false
+
+## The leader card of side s's band ("" when its band has none).
+func leader_of(s: int) -> String:
+	var lid := "ld_" + arch_of(s)
+	return lid if LONG_GAME and LEADERS.has(lid) else ""
 
 func _start_round() -> void:
 	if SHOWDOWN:
@@ -394,11 +663,20 @@ func _start_round() -> void:
 	for s in 2:
 		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0) + ((level - 1) if s == 1 else 0)
 		side[s].bank = 0
-		# Nero 12:21: each round you redraw a full hand
+		# Nero 12:21: each round you redraw a full hand (long game, Nero 18:10: keep your hand, draw 3)
 		if round_i > 0:
-			side[s].discard.append_array(side[s].hand)
-			side[s].hand.clear()
-			_draw(s, HAND_START)
+			if LONG_GAME:
+				_draw(s, HAND_DRAW)
+			else:
+				side[s].discard.append_array(side[s].hand)
+				side[s].hand.clear()
+				_draw(s, HAND_START)
+		var lid := leader_of(s)
+		if lid != "":
+			while lid in side[s].discard:
+				side[s].discard.erase(lid)
+			if not (lid in side[s].hand):
+				side[s].hand.push_front(lid)
 		var hl: Dictionary = side[s].get("headliner", {})
 		if not hl.is_empty():
 			var hid: String = "hl_" + str(hl.sp)
@@ -413,6 +691,7 @@ func _start_round() -> void:
 			c.boost_hp = 0
 			c.charge0 = 0
 			c.frost = 0
+			c.erase("blight")
 		if arch_of(s) == "epic" and round_i > 0:
 			var n := plants(s).size()
 			var free := free_soil(s)
@@ -423,6 +702,7 @@ func _start_round() -> void:
 		for k in wd.keys():
 			if wd[k] <= 0:
 				wd.erase(k)
+				side[s].get("rot", {}).erase(k)
 			else:
 				wd[k] -= 1
 	phase = "plant"
@@ -448,7 +728,8 @@ func _start_showdown() -> void:
 	sort_hand(0)
 	phase = "plant"
 	rec.append("SHOWDOWN turn 1 | water you %d rival %d | hand you: %s | rival: %s" % [side[0].water, side[1].water, ", ".join(side[0].hand), ", ".join(side[1].hand)])
-	if level == 0:
+	# grey-box: the rival plants first on turns 1-3 and last on turn 4 (Easy: always first)
+	if not rival_last():
 		bot_plan(1)
 
 ## SHOWDOWN: the next setup turn (the screen calls it once the rival has planted on turns 1-3).
@@ -461,16 +742,16 @@ func next_turn() -> void:
 		side[s].water = maxi(0, int(side[s].water) + 2 + turn + int(side[s].bank) + _sd_water_adj(s))
 		side[s].bank = 0
 		_draw(s, 2)
-		var wd: Dictionary = side[s].weeds
-		for k in wd.keys():
-			if wd[k] <= 0:
-				wd.erase(k)
-			else:
-				wd[k] -= 1
+		# grey-box: Weeds last for the rest of the match
 	sort_hand(0)
 	rec.append("SHOWDOWN turn %d | water you %d rival %d | hand you: %s | rival: %s" % [turn, side[0].water, side[1].water, ", ".join(side[0].hand), ", ".join(side[1].hand)])
-	if level == 0:
+	if not rival_last():
 		bot_plan(1)
+
+## True when the rival plants AFTER you this turn: Normal and Hard on the classic rounds and on the
+## lane clash's last turn. Easy always plants first; on lane clash turns 1-3 every rival plants first.
+func rival_last() -> bool:
+	return level != 0 and (not SHOWDOWN or is_last_turn())
 
 func is_last_turn() -> bool:
 	return turn >= SETUP_TURNS
@@ -563,21 +844,21 @@ static func display_name(c: Dictionary) -> String:
 
 ## Stats a plant fights with, with everything around it counted.
 func stats(s: int, p: Vector2i) -> Dictionary:
+	if SHOWDOWN:
+		return _sd_stats(s, p)
 	var c: Dictionary = at(s, p)
 	var u: Dictionary = UNIT[c.sp]
 	var hp := float(u.hp)
 	var atk := float(u.atk)
-	if SHOWDOWN and SHOWDOWN_UNIT.has(c.sp):
-		hp = float(SHOWDOWN_UNIT[c.sp].hp)
-		atk = float(SHOWDOWN_UNIT[c.sp].atk)
 	var spd: int = u.spd
 	var abs_: Array = [u.ab]
 	if c.sp == "cactus":
 		abs_.append("thorns")
 	if c.sp2 != "":
 		var u2: Dictionary = UNIT[c.sp2]
-		hp = (hp + u2.hp) * 0.8
-		atk = (atk + u2.atk) * 0.8
+		var hk := 1.0 if c.get("fh", false) else 0.8   # MOSH combo: fused from the hand, full strength
+		hp = (hp + u2.hp) * hk
+		atk = (atk + u2.atk) * hk
 		spd = mini(spd, u2.spd)
 		abs_.append(u2.ab)
 	var m: float = MULT[c.stage]
@@ -588,7 +869,17 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	var charge_k := 1
 	var ward := false
 	if not is_flower(c.sp):
-		for q in around(p):
+		var near: Array = around(p)
+		if war():
+			# supporters lift their whole column
+			for y in ROWS:
+				var qy := Vector2i(p.x, y)
+				if y != p.y and not (qy in near):
+					near.append(qy)
+			if trio(s, p.x) and int(p.y) <= 1:
+				a += TRIO_ATK
+				h += TRIO_HP
+		for q in near:
 			var o: Dictionary = at(s, q)
 			if o.is_empty():
 				continue
@@ -604,16 +895,22 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 				h += 1
 				if side[s].get("headliner", {}).get("big", false):
 					a += 1
-		if "poison" in abs_ and _alone(s, p):
+		if war():
+			var cb := combo_bonus(s, p)
+			a += int(cb.atk)
+			h += int(cb.hp)
+		elif "poison" in abs_ and _alone(s, p):
 			a += 2
 		var mates := bandmates(s, p)
 		match type_of(c):
 			"pit": a += mini(mates, 2)
 			"doom": pass   # balance thread 16:44: the +2 health per doom mate paid for going wide; One Root instead
-			"epic": h += mini(epic_count(s) - 1, 2)
+			"epic":
+				if not war():
+					h += mini(epic_count(s) - 1, 2)
 	a = maxi(0, a + row_bonus(c.sp, p.y))
 	# balance thread 16:00: back-row melee/pierce keep their attack and get health x1.25 instead
-	if POSITIONS and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
+	if POSITIONS and not war() and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
 		h = int(round(h * 1.25))
 	# ONE ROOT (balance thread 16:44, Nero 16:22 "spreading the front row is still the meta"): an
 	# Overgrowth plant that is strictly the tallest of yours, with 3 fighters or fewer, gets +10% per stage
@@ -621,6 +918,10 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		var k := 1.0 + 0.10 * int(c.stage)
 		h = int(round(h * k))
 		a = int(round(a * k))
+	if war() and not is_flower(c.sp) and type_of(c) == "doom":
+		var pk := PAIR_K if paired(s, p) else LONE_K
+		h = int(round(h * pk))
+		a = int(round(a * pk))
 	var venom := 0
 	if not is_flower(c.sp) and type_of(c) == "grim":
 		venom = bandmates(s, p)
@@ -634,17 +935,48 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		h -= 2
 	h += int(c.boost_hp)
 	a += int(c.get("boost_atk", 0))
-	# SHOWDOWN Rose: +1 attack per other plant of yours in its lane (flowers included)
-	if SHOWDOWN and c.sp == "rose":
-		for y in ROWS:
-			if y != p.y and not at(s, Vector2i(p.x, y)).is_empty():
-				a += 1
 	# every-tick plants (dandelion) keep at most +3 flat attack on top of their base (balance thread, 14 Dec)
 	if spd <= 1:
 		var base_a := int(round(atk * m))
 		a = base_a + mini(a - base_a, 3)
 	return {"hp": maxi(h, 1), "atk": maxi(a, 0), "spd": spd, "abs": abs_, "charge_k": charge_k, "ward": ward,
 		"ult": UNIT[c.sp].get("ult", ""), "venom": venom}
+
+## SHOWDOWN stats, as the grey-box counts them: the seedling's numbers times the stage multiplier,
+## plus what cards added (boost_atk / boost_hp), plus every flower of yours in the same lane, plus the
+## Rose's lane bonus. No rows, neighbours, tiles, weather or band traits.
+func _sd_stats(s: int, p: Vector2i) -> Dictionary:
+	var c: Dictionary = at(s, p)
+	var sp: String = c.sp
+	if is_flower(sp):
+		return {"hp": int(UNIT[sp].hp), "atk": 0, "spd": 0, "abs": [UNIT[sp].ab], "charge_k": 1, "ward": false, "ult": "", "venom": 0, "th": 0, "fx": ""}
+	var bu: Dictionary = SHOWDOWN_UNIT.get(sp, UNIT[sp])
+	var m: float = MULT[clampi(int(c.stage), 0, 5)]
+	var a := int(round(float(bu.atk) * m)) + int(c.get("boost_atk", 0))
+	var h := int(round(float(bu.hp) * m)) + int(c.get("boost_hp", 0))
+	var ward := false
+	for y in ROWS:
+		var o: Dictionary = at(s, Vector2i(p.x, y))
+		if o.is_empty() or not is_flower(o.sp):
+			continue
+		var ab: String = UNIT[o.sp].ab
+		if SD_FLOWER.has(ab):
+			a += int(SD_FLOWER[ab][0])
+			h += int(SD_FLOWER[ab][1])
+		elif ab == "ward":
+			ward = true
+	var fx: String = str(bu.get("fx", ""))
+	if fx == "rose":
+		for y in ROWS:
+			if y != p.y and not at(s, Vector2i(p.x, y)).is_empty():
+				a += 1
+	var th := int(bu.get("th", 0))
+	var tags: Array = []
+	if th > 0:
+		tags.append("thorns")
+	if fx in ["grow", "heal", "first", "twice"]:
+		tags.append(fx)
+	return {"hp": maxi(h, 1), "atk": maxi(a, 0), "spd": 2, "abs": tags, "charge_k": 1, "ward": ward, "ult": "", "venom": 0, "th": th, "fx": fx}
 
 static func type_of(c: Dictionary) -> String:
 	return str(D.SPECIES[c.sp].type)
@@ -691,7 +1023,8 @@ func can_play(s: int, id: String, p: Vector2i) -> bool:
 		return false
 	if direct(s, id, p):
 		return true
-	if has_target(s, id):
+	# grey-box: a card with no target can't be played (no burying or banking in the showdown); a leader is never buried
+	if SHOWDOWN or LEADERS.has(id) or has_target(s, id):
 		return false
 	return _bury_ok(s, p)
 
@@ -709,7 +1042,7 @@ func _bury_ok(s: int, p: Vector2i) -> bool:
 
 ## True when the card has no target at all and will be buried (the screen highlights your own squares).
 func fallback(s: int, id: String) -> bool:
-	return not has_target(s, id)
+	return not SHOWDOWN and not LEADERS.has(id) and not has_target(s, id)
 
 func direct(s: int, id: String, p: Vector2i) -> bool:
 	if not inside(p):
@@ -728,6 +1061,8 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 			return not f.is_empty() and is_flower(f.sp)
 		if id == "uproot":
 			return not f.is_empty() and not is_flower(f.sp) and f.stage <= (2 if SHOWDOWN else 1)
+		if SHOWDOWN and id == "spore_cloud":
+			return not f.is_empty() and not is_flower(f.sp)
 		return not f.is_empty() and not is_flower(f.sp)
 	var c: Dictionary = at(s, p)
 	if id.begins_with("hl_"):
@@ -735,13 +1070,21 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			return not side[s].weeds.has(p) and plantable(s, p)
-		if SHOWDOWN and not is_flower(c.sp) and not is_flower(str(cd.species)) and c.stage < 4 and not c.get("hl", false) \
-				and type_of(c) == str(D.SPECIES[cd.species].type):
-			return true
+		if SHOWDOWN:
+			# grey-box: a plant card merges onto any plant of its band (flowers never merge)
+			return not is_flower(c.sp) and not is_flower(str(cd.species)) and c.stage < 4 and not c.get("hl", false) \
+				and type_of(c) == str(D.SPECIES[cd.species].type)
 		return c.sp == cd.species and c.sp2 == "" and c.stage < (4 if SHOWDOWN else 5) and not c.get("hl", false)
 	if c.is_empty():
 		return false
-	if c.get("hl", false) and id in ["overgrow", "ripen", "fuse"]:
+	if c.get("hl", false) and id in ["overgrow", "ripen", "fuse", "ld_doom"]:
+		return false
+	if id == "ld_doom":
+		return not is_flower(c.sp) and c.stage < 5
+	if id == "ld_pit":
+		return not is_flower(c.sp)
+	# grey-box: own-plant spells only target fighters, never flowers
+	if SHOWDOWN and is_flower(c.sp):
 		return false
 	match id:
 		"overgrow":
@@ -807,6 +1150,10 @@ func one_root(s: int, p: Vector2i) -> bool:
 static func row_bonus(sp: String, y: int) -> int:
 	if not POSITIONS or is_flower(sp):
 		return 0
+	if WAR and LONG_GAME and not SHOWDOWN:
+		# GARDEN WAR: wrestlers +1 on the fence (front), shooters +1 from the middle row
+		var ro := role(sp)
+		return 1 if (y == 0 and ro == "wrestler") or (y == 1 and ro == "shooter") else 0
 	var r := reach(sp)
 	if y == 0 and r in ["melee", "pierce"]:
 		return 1
@@ -824,6 +1171,15 @@ static func fusible(sp: String) -> bool:
 
 func _fuse_partner(s: int, p: Vector2i) -> Vector2i:
 	var c: Dictionary = at(s, p)
+	if SHOWDOWN:
+		# grey-box: the first fighter behind it in its own lane
+		if c.is_empty() or is_flower(c.sp):
+			return Vector2i(-1, -1)
+		for y in range(p.y + 1, ROWS):
+			var o: Dictionary = at(s, Vector2i(p.x, y))
+			if not o.is_empty() and not is_flower(o.sp):
+				return Vector2i(p.x, y)
+		return Vector2i(-1, -1)
 	if c.is_empty() or c.sp2 != "" or c.stage < FUSE_MIN or not fusible(c.sp) or c.get("hl", false):
 		return Vector2i(-1, -1)
 	for q in around(p):
@@ -836,6 +1192,9 @@ func _fuse_partner(s: int, p: Vector2i) -> Vector2i:
 ## the next plant card of another kind out of your draw pile (or discard) and fuses with that.
 func _fuse_pull(s: int, p: Vector2i) -> String:
 	var c: Dictionary = at(s, p)
+	if SHOWDOWN:
+		# grey-box: nothing behind it? A Thistle from nowhere (+2/+4); the deck is not touched
+		return "thistle" if not c.is_empty() and not is_flower(c.sp) and _fuse_partner(s, p).x < 0 else ""
 	if c.is_empty() or c.sp2 != "" or c.stage < FUSE_MIN or not fusible(c.sp) or c.get("hl", false):
 		return ""
 	for src in ["pile", "discard"]:
@@ -884,6 +1243,8 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			return "bury"
 		sd.bank = int(sd.bank) + 1
 		return "bank"
+	if SHOWDOWN:
+		return _sd_play(s, id, p)
 	if id.begins_with("hl_"):
 		var hp_ := _new_plant(card(id).species)
 		hp_.stage = 1
@@ -913,6 +1274,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 						f["spore"] = int(f.get("spore", 0)) + 3
 		else:
 			what = _climb(c)
+			c["tw"] = true   # Overgrowth pair (war combo)
 	else:
 		match id:
 			"overgrow": what = _climb(c, true)
@@ -931,6 +1293,30 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"mosh":
 				c.scars = int(c.scars) + 1
 				what = "mosh"
+			"ld_doom":
+				what = _climb(c, true)
+			"ld_pit":
+				c.scars = int(c.scars) + 1
+				c.boost_hp = int(c.boost_hp) + 3
+				what = "mosh"
+			"ld_epic":
+				var free2 := free_soil(s)
+				var q2 := p if p in free2 else Vector2i(-1, -1)
+				if q2.x < 0 and not free2.is_empty():
+					free2.sort_custom(func(a, b): return a.y > b.y if a.y != b.y else absi(a.x - 2) < absi(b.x - 2))
+					q2 = free2[0]
+				if q2.x >= 0:
+					put(s, q2, _new_plant("daisy"))
+				for q in plants(s):
+					var o: Dictionary = at(s, q)
+					o.charge0 = maxi(int(o.charge0), CHARGE_MAX / 4)
+				what = "burst"
+			"ld_grim":
+				for q in [p] + around(p):
+					var f: Dictionary = at(1 - s, q)
+					if not f.is_empty() and not is_flower(f.sp):
+						f["blight"] = 3
+				what = "blight"
 			"anthem":
 				c.charge0 = CHARGE_MAX / 2
 				what = "anthem"
@@ -943,6 +1329,12 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"weeds":
 				side[1 - s].weeds[p] = 1
 				what = "weeds"
+			"rot_patch":
+				side[1 - s].weeds[p] = ROT_ROUNDS - 1
+				if not side[1 - s].has("rot"):
+					side[1 - s]["rot"] = {}
+				side[1 - s].rot[p] = true
+				what = "rot_patch"
 			"frost":
 				var f: Dictionary = at(1 - s, p)
 				f.frost = 4
@@ -967,7 +1359,16 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = "uproot"
 			"fuse":
 				var q := _fuse_partner(s, p)
-				if q.x >= 0:
+				var hsp := fuse_from_hand(s, p)
+				if hsp != "":
+					# MOSH combo (Nero 18:27): the second card was in your hand. Full strength, and it is scarred.
+					c.sp2 = hsp
+					c["fh"] = true
+					side[s].hand.erase("sow_" + hsp)
+					side[s].discard.append("sow_" + hsp)
+					c.scars = int(c.scars) + 1
+					what = "mosh_fuse"
+				elif q.x >= 0:
 					var o: Dictionary = at(s, q)
 					c.sp2 = o.sp
 					c.stage = maxi(int(c.stage), int(o.stage))
@@ -984,7 +1385,8 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 							break
 				if SHOWDOWN:
 					c.scars = maxi(int(c.scars), 1)  # grey-box: a fused plant is scarred (Circle Pit doubles it)
-				what = "fuse"
+				if what != "mosh_fuse":
+					what = "fuse"
 			"deep_graft":
 				what = _climb(c, true)
 			"crowning_night":
@@ -1036,6 +1438,147 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = "rot"
 	return what
 
+## SHOWDOWN card effects, as the grey-box plays them. Returns the same words as _play.
+func _sd_play(s: int, id: String, p: Vector2i) -> String:
+	var c: Dictionary = at(s, p)
+	if id.begins_with("sow_"):
+		if not c.is_empty():
+			return _climb(c)
+		var np := _new_plant(card(id).species)
+		put(s, p, np)
+		match str(SHOWDOWN_UNIT.get(np.sp, {}).get("fx", "")):
+			"sun":
+				# your plants in this lane +2 health (the Sunflower too)
+				for y in ROWS:
+					var o: Dictionary = at(s, Vector2i(p.x, y))
+					if not o.is_empty() and not is_flower(o.sp):
+						o.boost_hp = int(o.boost_hp) + 2
+			"nsh":
+				_sd_poison_lane(1 - s, p.x)
+			"snow":
+				var fp := _sd_front(1 - s, p.x)
+				if fp.x >= 0:
+					var f: Dictionary = at(1 - s, fp)
+					f["boost_atk"] = int(f.get("boost_atk", 0)) - 1
+		return "sow"
+	match id:
+		"overgrow", "deep_graft":
+			return _climb(c, true)
+		"ripen":
+			var what := _climb(c, true)
+			var w2 := _climb(c, true)
+			return w2 if w2 != "" else what
+		"baptise":
+			c.boost_hp = int(c.boost_hp) + 4
+			return "water"
+		"anthem":
+			c["boost_atk"] = int(c.get("boost_atk", 0)) + 2
+			return "anthem"
+		"mosh":
+			c["boost_atk"] = int(c.get("boost_atk", 0)) + 2
+			c.scars = maxi(int(c.scars), 1)
+			return "mosh"
+		"fuse":
+			var q := _fuse_partner(s, p)
+			if q.x >= 0:
+				var st := stats(s, q)
+				c["boost_atk"] = int(c.get("boost_atk", 0)) + int(st.atk)
+				c.boost_hp = int(c.boost_hp) + int(st.hp)
+				put(s, q, {})
+			else:
+				c["boost_atk"] = int(c.get("boost_atk", 0)) + 2
+				c.boost_hp = int(c.boost_hp) + 4
+			c.scars = maxi(int(c.scars), 1)
+			return "fuse"
+		"seed_burst":
+			# two Daisy seedlings in your emptiest lanes, front-most free square (ties: leftmost lane)
+			var order: Array = range(COLS)
+			var cnt := func(x: int) -> int:
+				var n := 0
+				for y in ROWS:
+					if not at(s, Vector2i(x, y)).is_empty():
+						n += 1
+				return n
+			order.sort_custom(func(a, b): return cnt.call(a) * 10 + a < cnt.call(b) * 10 + b)
+			var n2 := 0
+			for x in order:
+				if n2 >= 2:
+					break
+				for y in ROWS:
+					var q2 := Vector2i(x, y)
+					if at(s, q2).is_empty() and not side[s].weeds.has(q2):
+						put(s, q2, _new_plant("daisy"))
+						n2 += 1
+						break
+			return "burst"
+		"weeds":
+			side[1 - s].weeds[p] = 1
+			return "weeds"
+		"frost":
+			var f: Dictionary = at(1 - s, p)
+			f["boost_atk"] = int(f.get("boost_atk", 0)) - 2
+			return "frost"
+		"reaper", "uproot":
+			put(1 - s, p, {})
+			return id
+		"black_hail":
+			for y in ROWS:
+				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+				if not f.is_empty() and is_flower(f.sp):
+					put(1 - s, Vector2i(p.x, y), {})
+			return "hail"
+		"crowning_night":
+			c.stage = 5
+			c.pts = 0
+			return "god"
+		"wall_of_death":
+			var x2 := p.x + 1 if p.x + 1 < COLS else p.x - 1
+			for y in ROWS:
+				var a1: Dictionary = at(s, Vector2i(p.x, y))
+				put(s, Vector2i(p.x, y), at(s, Vector2i(x2, y)))
+				put(s, Vector2i(x2, y), a1)
+			return "swap"
+		"circle_pit":
+			side[s]["circle"] = true
+			return "circle"
+		"rot_bloom":
+			side[s]["rot"] = true
+			return "rot"
+		"harmony":
+			for y in ROWS:
+				var o: Dictionary = at(s, Vector2i(p.x, y))
+				if not o.is_empty() and not is_flower(o.sp):
+					o.boost_hp = int(o.boost_hp) + 1
+					o["boost_atk"] = int(o.get("boost_atk", 0)) + 1
+			return "chorus"
+		"grand_chorus":
+			var k := plants(s).size() / 2
+			for q in plants(s):
+				var o: Dictionary = at(s, q)
+				if not is_flower(o.sp):
+					o.boost_hp = int(o.boost_hp) + k
+					o["boost_atk"] = int(o.get("boost_atk", 0)) + k
+			return "chorus"
+		"spore_cloud":
+			_sd_poison_lane(1 - s, p.x)
+			return "spores"
+	return ""
+
+## SHOWDOWN: every plant of side s in lane x is poisoned (it only matters for Rot Bloom).
+func _sd_poison_lane(s: int, x: int) -> void:
+	for y in ROWS:
+		var f: Dictionary = at(s, Vector2i(x, y))
+		if not f.is_empty() and not is_flower(f.sp):
+			f["spore"] = 1
+
+## SHOWDOWN: the front-most fighter (not a flower) of side s in lane x, or (-1, -1).
+func _sd_front(s: int, x: int) -> Vector2i:
+	for y in ROWS:
+		var f: Dictionary = at(s, Vector2i(x, y))
+		if not f.is_empty() and not is_flower(f.sp):
+			return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
 ## A merge (or Overgrow): below Final a stage at a time; Final and past need merge points.
 func _climb(c: Dictionary, spell := false) -> String:
 	if c.stage < 2:
@@ -1053,7 +1596,7 @@ func _climb(c: Dictionary, spell := false) -> String:
 func end_planting() -> void:
 	if phase != "plant":
 		return
-	if level != 0:
+	if rival_last():
 		bot_plan(1)
 	if SHOWDOWN and not is_last_turn():
 		next_turn()
@@ -1062,10 +1605,25 @@ func end_planting() -> void:
 
 # ------------------------------------------------------------------ bot
 
+## SHOWDOWN rival personalities (scripts/battle/rival_ai.gd, 14 Dec): Grimgor stacks one lane,
+## Vex goes wide, Kettlebrand builds a God on the Altar, Mildew poisons lanes at her last move.
+## Off (or the file missing) = the plain greedy bot below.
+static var RIVAL_AI := true
+const RA_PATH := "res://scripts/battle/rival_ai.gd"
+static var _ra = null
+
+static func rival_ai():
+	if _ra == null and ResourceLoader.exists(RA_PATH):
+		_ra = load(RA_PATH)
+	return _ra
+
 func bot_plan(s: int) -> void:
 	var smarts: int = RIVALS[rival].smarts if s == 1 else 2
 	if s == 1 and level == 0:
 		smarts = mini(smarts, 1)
+	if SHOWDOWN and RIVAL_AI and s == 1 and rival_ai() != null:
+		rival_ai().plan(self, s, smarts)
+		return
 	var guard := 0
 	while guard < 30:
 		guard += 1
@@ -1076,6 +1634,9 @@ func bot_plan(s: int) -> void:
 			var id: String = sd.hand[i]
 			for p in targets(s, id):
 				var v := _value(s, id, p) if smarts > 0 else rng.randf() * 10.0
+				# grey-box bot: a card it scores 0 or less is never played (the noise can't lift it)
+				if SHOWDOWN and smarts > 0 and v <= 0.0:
+					continue
 				if smarts == 1:
 					v += rng.randf() * 3.0
 				if v > best_v:
@@ -1093,6 +1654,8 @@ func _lane_empty(s: int, x: int) -> bool:
 	return true
 
 func _value(s: int, id: String, p: Vector2i) -> float:
+	if SHOWDOWN:
+		return _sd_value(s, id, p)
 	if not direct(s, id, p):
 		return 0.6
 	var c: Dictionary = at(s, p)
@@ -1109,6 +1672,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return 3.5 + c.stage * 3.0
 		var u: Dictionary = UNIT[sp]
 		var v := 5.0
+		if war():
+			return _war_sow_value(s, sp, p)
 		if is_flower(sp):
 			var n := 0
 			for q in around(p):
@@ -1132,6 +1697,16 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		v -= absf(p.x - 2) * 0.3
 		return v
 	match id:
+		"ld_doom": return 5.5 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
+		"ld_pit": return 4.5 + (2.0 if p.y == 0 else 0.0) + c.stage * 0.5
+		"ld_epic": return 5.0
+		"ld_grim":
+			var n := 0
+			for q in [p] + around(p):
+				var f: Dictionary = at(1 - s, q)
+				if not f.is_empty() and not is_flower(f.sp):
+					n += 1 + int(f.stage)
+			return 2.0 + n * 1.5
 		"overgrow": return 6.0 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
 		"ripen": return 7.0 + c.stage * 2.0 + (4.0 if tile(p) == "altar" else 0.0)
 		"fuse": return 8.0
@@ -1141,6 +1716,13 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		"seed_burst": return 5.5
 		"weeds":
 			return 3.5 + (1.5 if p.y == 0 else 0.0) - absf(p.x - 2) * 0.3
+		"rot_patch":
+			var nf := 0
+			for y in ROWS:
+				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
+				if not f.is_empty() and not is_flower(f.sp):
+					nf += 1
+			return 3.0 + nf * 2.0 + (1.0 if p.y == 0 else 0.0)
 		"frost":
 			var f: Dictionary = at(1 - s, p)
 			return 3.0 + f.stage * 1.5
@@ -1180,6 +1762,142 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return 1.0 + n * 3.0 if not side[s].get("rot", false) else 0.0
 	return 1.0
 
+## GARDEN WAR bot: wrestlers to the fence (cover the columns the rival attacks, or open ones to breach),
+## shooters to the middle, supporters to the back of a column that has fighters, and finish trios.
+func _war_sow_value(s: int, sp: String, p: Vector2i) -> float:
+	var ro := role(sp)
+	var v := 4.0
+	var mine := 0
+	for y in ROWS:
+		var o: Dictionary = at(s, Vector2i(p.x, y))
+		if not o.is_empty() and role(o.sp) != "supporter":
+			mine += 1
+	var theirs := 0
+	for y in ROWS:
+		var o: Dictionary = at(1 - s, Vector2i(p.x, y))
+		if not o.is_empty() and role(o.sp) != "supporter":
+			theirs += 1
+	match ro:
+		"wrestler":
+			if p.y == 0:
+				v += 4.0 + (1.5 if theirs > 0 else 1.0)
+			elif p.y == 1:
+				v += 1.0 if not at(s, Vector2i(p.x, 0)).is_empty() else -1.0
+			else:
+				v -= 1.5
+		"shooter":
+			v += 3.0 if p.y == 1 else (0.5 if p.y == 2 else -0.5)
+			if mine == 0:
+				v -= 1.0
+		"supporter":
+			v = 1.0 + mine * 2.5 + (2.0 if p.y == 2 else -1.0)
+	# finishing a trio in this column
+	var cells: Array = []
+	for y in ROWS:
+		cells.append(at(s, Vector2i(p.x, y)))
+	var want := ["wrestler", "shooter", "supporter"]
+	if want[p.y] == ro:
+		var ok := true
+		for y in ROWS:
+			if y != p.y and (cells[y].is_empty() or role(cells[y].sp) != want[y]):
+				ok = false
+		if ok:
+			v += 3.0
+	if tile(p) == "altar" and arch_of(s) == "doom" and ro != "supporter":
+		v += 2.0
+	# combos (Nero 18:27)
+	if not is_flower(sp):
+		match str(D.SPECIES[sp].type):
+			"doom":
+				for q in plants(s):
+					if str(at(s, q).sp) == sp:
+						v += 2.5
+						break
+			"grim":
+				var lone := true
+				for q in around(p):
+					if not at(s, q).is_empty():
+						lone = false
+				if lone:
+					v += 2.0
+	var seen := false
+	for q in plants(s):
+		if str(at(s, q).sp) == sp:
+			seen = true
+	if not seen and arch_of(s) == "epic":
+		v += 1.5
+	return v - absf(p.x - 2) * 0.1
+
+## SHOWDOWN bot: the grey-box's greedy scoring (value / value0 in lane-clash-greybox.html). A combo
+## piece is worth 3 more while its payoff is in hand.
+func _sd_value(s: int, id: String, p: Vector2i) -> float:
+	if not direct(s, id, p):
+		return 0.0
+	var v := _sd_value0(s, id, p)
+	var e = sd_table("COMBO").get(band_of(s), {})
+	if v > 0.0 and e is Dictionary and id in e.get("pieces", []) and str(e.get("payoff", "")) in side[s].hand:
+		v += 3.0
+	return v
+
+func _sd_fighters(s: int, x: int) -> int:
+	var n := 0
+	for y in ROWS:
+		var o: Dictionary = at(s, Vector2i(x, y))
+		if not o.is_empty() and not is_flower(o.sp):
+			n += 1
+	return n
+
+func _sd_value0(s: int, id: String, p: Vector2i) -> float:
+	var c: Dictionary = at(s, p)
+	var is_alt := tile(p) == "altar"
+	var doom := band_of(s) == "doom"
+	match id:
+		"crowning_night": return 20.0
+		"circle_pit":
+			if side[s].get("circle", false):
+				return 0.0
+			for q in plants(s):
+				if int(at(s, q).scars) > 0:
+					return 18.0
+			return 0.0
+		"grand_chorus": return 18.0 if plants(s).size() >= 5 else 0.0
+		"rot_bloom":
+			if side[s].get("rot", false):
+				return 0.0
+			for q in plants(1 - s):
+				if int(at(1 - s, q).get("spore", 0)) > 0:
+					return 16.0
+			return 0.0
+	if id.begins_with("sow_"):
+		var sp: String = card(id).species
+		if doom and is_alt:
+			if not c.is_empty():
+				return 9.0 if int(c.stage) < 2 else 3.5
+			return 8.0
+		if not c.is_empty():
+			return 3.0 + (1.0 if p.y == 0 else 0.0)
+		if is_flower(sp):
+			return 3.5 if _sd_fighters(s, p.x) > 0 else 1.0
+		return 4.0 + (1.5 if p.y == 0 else 0.0) - _sd_fighters(s, p.x) * 1.2 + _sd_fighters(1 - s, p.x) * 0.6 + rng.randf() * 0.4
+	match id:
+		"overgrow", "ripen", "deep_graft":
+			if is_alt:
+				return 10.0 if doom else 4.0
+			return 2.5 if id == "overgrow" else 0.0
+		"baptise", "anthem", "mosh":
+			return (3.0 + (2.0 if is_alt else 0.0)) if (p.y == 0 or is_alt) else 1.5
+		"frost", "uproot":
+			var f: Dictionary = at(1 - s, p)
+			return 2.0 + int(f.stage) + (3.0 if tile(p) == "altar" else 0.0)
+		"weeds": return 1.0
+		"spore_cloud": return 1.5 * _sd_fighters(1 - s, p.x)
+		"reaper", "black_hail": return 2.5
+		"fuse": return 3.5 if p.y == 0 else 2.0
+		"harmony": return 2.0 + _sd_fighters(s, p.x) * 0.5
+		"seed_burst": return 3.5
+		"wall_of_death": return -1.0
+	return 1.0
+
 # ------------------------------------------------------------------ fight
 
 ## Easy only (balance thread 15:14): your Titans, Colossi and Gods shrug off chill and Frostbite, and
@@ -1188,6 +1906,15 @@ func _giant_guard(u: Dictionary) -> bool:
 	return level == 0 and int(u.side) == 0 and int(u.stage) >= 3
 
 func _target(us: Array, me: Dictionary) -> Dictionary:
+	if war():
+		# GARDEN WAR (Nero 18:19, no back-row hits): ultimates hit a column front; a wrestler with an open
+		# column takes the weakest front instead
+		var wt := _war_target(us, me)
+		if wt.is_empty():
+			var fr := _war_fronts(us, 1 - int(me.side))
+			fr.sort_custom(func(a, b): return int(a.hp) < int(b.hp))
+			wt = fr[0] if not fr.is_empty() else {}
+		return wt
 	var foes: Array = []
 	for u in us:
 		if u.side != me.side and u.hp > 0 and not is_flower(u.sp):
@@ -1215,17 +1942,24 @@ func _target(us: Array, me: Dictionary) -> Dictionary:
 ## plant of species sp standing at p on side s would hit first, and how hard. {"main": pos,
 ## "splash": pos or (-1,-1), "atk": int, "row": int bonus}. Uses the rival garden as it stands.
 func preview(s: int, p: Vector2i, sp: String, stage := 0) -> Dictionary:
+	if SHOWDOWN:
+		# lane clash: it fights the rival's front fighter in its own lane; no rows, no reach
+		var a0 := int(round(float(base_stats(sp).atk) * MULT[clampi(stage, 0, 5)]))
+		return {"main": _sd_front(1 - s, p.x), "splash": Vector2i(-1, -1), "atk": a0, "row": 0}
 	var us: Array = []
 	for q in plants(1 - s):
 		var c: Dictionary = at(1 - s, q)
 		var st := stats(1 - s, q)
 		us.append({"side": 1 - s, "pos": q, "sp": c.sp, "hp": st.hp, "abs": st.abs})
 	var me := {"side": s, "pos": p, "sp": sp}
-	var tg := _target(us, me)
+	var tg := _war_target(us, me) if war() else _target(us, me)
 	var u: Dictionary = UNIT[sp]
 	var a := int(round(float(u.atk) * MULT[stage])) + row_bonus(sp, p.y)
-	var out := {"main": Vector2i(-1, -1), "splash": Vector2i(-1, -1), "atk": maxi(0, a), "row": row_bonus(sp, p.y)}
+	var out := {"main": Vector2i(-1, -1), "splash": Vector2i(-1, -1), "atk": maxi(0, a), "row": row_bonus(sp, p.y), "skull": false}
+	if war() and role(sp) == "supporter":
+		return out
 	if tg.is_empty():
+		out.skull = war()   # GARDEN WAR: an open column, so it hits the rival Skulled One
 		return out
 	out.main = tg.pos
 	if POSITIONS and reach(sp) == "pierce":
@@ -1301,6 +2035,8 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 	for u in us:
 		if u.side != me.side and u.hp > 0 and not is_flower(u.sp):
 			foes.append(u)
+	if war():
+		foes = _war_fronts(us, 1 - int(me.side))
 	match UNIT[me.sp].ab:
 		"snap":
 			var tg0 := _target(us, me)
@@ -1369,6 +2105,16 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 			for f in foes:
 				_hit(us, me, f, maxi(1, me.atk / 2), t, "ult_hit")
 
+## Rot Patch: poison for a plant of side s standing in a rotted column.
+func _rot_poison(s: int, p: Vector2i) -> int:
+	var rot: Dictionary = side[s].get("rot", {})
+	if rot.is_empty() or is_flower(str(at(s, p).sp)):
+		return 0
+	for q in rot.keys():
+		if int(q.x) == p.x and side[s].weeds.has(q):
+			return ROT_POISON
+	return 0
+
 ## Run the fight to the end and settle the round. Fills `log`.
 func fight() -> void:
 	if SHOWDOWN:
@@ -1383,7 +2129,7 @@ func fight() -> void:
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
 				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if arch_of(s) == "grim" else 0), "abs": st.abs, "charge": int(c.charge0),
-				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": 0, "dead": false,
+				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)) + _rot_poison(s, p), "dead": false,
 				"ult": st.ult, "bonus": 0})
 	start_units = us.duplicate(true)
 	for s in 2:
@@ -1398,11 +2144,13 @@ func fight() -> void:
 		if fz > 0:
 			log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": fz})
 	var t := 0
+	var wr := war()
+	skull_hit = [0, 0]
 	while t < MAX_TICKS:
 		t += 1
 		var alive := [0, 0]
 		for u in us:
-			if u.hp > 0 and not is_flower(u.sp):
+			if u.hp > 0 and not is_flower(u.sp) and (not wr or role(str(u.sp)) != "supporter"):
 				alive[u.side] += 1
 		if alive[0] == 0 or alive[1] == 0:
 			break
@@ -1438,12 +2186,29 @@ func fight() -> void:
 			if u.cd > 0:
 				continue
 			u.cd = u.spd
+			if wr:
+				var ro := role(str(u.sp))
+				if ro == "supporter":
+					# Sunflower: heals the most hurt plant of its column by 2
+					var low: Dictionary = {}
+					for o in us:
+						if o.side == u.side and o.hp > 0 and not is_flower(o.sp) and o.pos.x == u.pos.x and o.hp < o.max_hp \
+								and (low.is_empty() or o.max_hp - o.hp > low.max_hp - low.hp):
+							low = o
+					if not low.is_empty():
+						low.hp = mini(int(low.hp) + 2, int(low.max_hp))
+						log.append({"t": t, "kind": "heal", "from": u.uid, "to": low.uid, "amt": 2, "hp": low.hp})
+					continue
+				if ro == "wrestler" and _war_front(us, u.side, int(u.pos.x)) != u:
+					continue   # a reserve waits behind the plant in front of it
 			if u.charge >= CHARGE_MAX:
 				u.charge = 0
 				_ult(us, u, t)
 				continue
-			var tg := _target(us, u)
+			var tg := _war_target(us, u) if wr else _target(us, u)
 			if tg.is_empty():
+				if wr:
+					_breach(u, t)
 				continue
 			var dmg: int = u.atk + u.bonus
 			_hit(us, u, tg, dmg, t)
@@ -1476,7 +2241,77 @@ func fight() -> void:
 			if "digest" in u.abs and u.hp < u.max_hp:
 				u.hp += 1
 				log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": 1, "hp": u.hp})
+	if wr:
+		# OVERRUN: the side still standing hits the rival Skulled One once with every attacker
+		var alive2 := [0, 0]
+		for u in us:
+			if u.hp > 0 and not is_flower(u.sp) and role(str(u.sp)) != "supporter":
+				alive2[u.side] += 1
+		for s in 2:
+			if alive2[s] > 0 and alive2[1 - s] == 0:
+				t += 1
+				for u in us:
+					if u.side == s and u.hp > 0 and not is_flower(u.sp) and role(str(u.sp)) != "supporter":
+						_breach(u, t, "overrun")
 	_settle(us, t)
+
+## GARDEN WAR: the front-most standing wrestler or shooter of side s in column x ({} when none).
+func _war_front(us: Array, s: int, x: int) -> Dictionary:
+	var best: Dictionary = {}
+	for f in us:
+		if f.side == s and f.hp > 0 and not is_flower(f.sp) and int(f.pos.x) == x and role(str(f.sp)) != "supporter":
+			if best.is_empty() or int(f.pos.y) < int(best.pos.y):
+				best = f
+	return best
+
+## GARDEN WAR: the live column fronts of side s.
+func _war_fronts(us: Array, s: int) -> Array:
+	var fr: Array = []
+	for x in COLS:
+		var f := _war_front(us, s, x)
+		if not f.is_empty():
+			fr.append(f)
+	return fr
+
+## GARDEN WAR target: a wrestler hits the rival front of its own column (a taunt next door pulls it);
+## a shooter hits the weakest rival column front, nearest columns first. {} = nothing there: breach.
+func _war_target(us: Array, me: Dictionary) -> Dictionary:
+	var fronts: Array = []
+	for x in COLS:
+		var f := _war_front(us, 1 - int(me.side), x)
+		if not f.is_empty():
+			fronts.append(f)
+	if fronts.is_empty():
+		return {}
+	if role(str(me.sp)) == "wrestler":
+		for f in fronts:
+			if "taunt" in f.abs and absi(int(f.pos.x) - int(me.pos.x)) == 1:
+				return f
+		for f in fronts:
+			if int(f.pos.x) == int(me.pos.x):
+				return f
+		return {}
+	var best: Dictionary = {}
+	var bk := 1 << 30
+	for f in fronts:
+		var k: int = int(f.hp) * 10 + absi(int(f.pos.x) - int(me.pos.x)) * 40
+		if k < bk:
+			bk = k
+			best = f
+	return best
+
+## GARDEN WAR: u's attack lands on the rival Skulled One.
+func _breach(u: Dictionary, t: int, kind := "breach") -> void:
+	# one breach per plant per fight: it climbs the fence, lands one blow, and is thrown back
+	if bool(u.get("breached", false)):
+		return
+	u["breached"] = true
+	var dmg: int = maxi(0, int(u.atk) + int(u.get("bonus", 0)))
+	if dmg <= 0:
+		return
+	var o: int = 1 - int(u.side)
+	skull_hit[o] += dmg
+	log.append({"t": t, "kind": kind, "from": u.uid, "side": o, "amt": dmg})
 
 func _settle(us: Array, ticks: int) -> void:
 	var hp := [0, 0]
@@ -1493,11 +2328,38 @@ func _settle(us: Array, ticks: int) -> void:
 		w = 1
 	elif fighters[0] > 0 and fighters[1] > 0:
 		w = 0 if hp[0] > hp[1] else (1 if hp[1] > hp[0] else 2)
+	var wr := war()
+	if wr:
+		for s in 2:
+			skull[s] = maxi(0, int(skull[s]) - int(skull_hit[s]))
+		# the round goes to whoever hurt the other Skulled One more (ties: as before)
+		if skull_hit[1] > skull_hit[0]:
+			w = 0
+		elif skull_hit[0] > skull_hit[1]:
+			w = 1
 	# The dead leave the plot; survivors grow, Gods count their fights.
 	var grew: Array = []
 	var gods := [0, 0]
 	for u in us:
 		var c: Dictionary = at(u.side, u.pos)
+		if wr and not is_flower(c.sp):
+			if u.hp <= 0:
+				# GARDEN WAR: a first defeat leaves a scar; the second one sends it away
+				# Overgrowth's Deep Roots: its plants take two scars before they leave
+				if int(c.get("downs", 0)) < (2 if arch_of(u.side) == "doom" else 1):
+					c["downs"] = int(c.get("downs", 0)) + 1
+					continue
+				put(u.side, u.pos, {})
+				side[u.side].graves[u.pos] = true
+				continue
+			if SURVIVOR_CLIMB and not c.get("hl", false) and int(c.stage) < 5:
+				var wc := _climb(c, true)
+				if wc != "":
+					grew.append(c.uid)
+			if c.stage == 5 and tile(u.pos) == "altar" and u.hp * 4 >= u.max_hp * 3:
+				c.god_fights = int(c.god_fights) + 1
+				gods[u.side] = maxi(gods[u.side], c.god_fights)
+			continue
 		if u.hp <= 0:
 			if c.stage >= 1 and arch_of(u.side) == "doom" and not is_flower(c.sp):
 				c.stage = 0
@@ -1519,7 +2381,7 @@ func _settle(us: Array, ticks: int) -> void:
 	if w < 2:
 		score[w] += 1
 	underdog = (1 - w) if (w < 2 and COMEBACK) else -1
-	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp}
+	last_round = {"winner": w, "ticks": ticks, "grew": grew, "hp": hp, "skull_hit": skull_hit.duplicate(), "skull": skull.duplicate()}
 	var dead := [0, 0]
 	for u in us:
 		if u.hp <= 0 and not is_flower(u.sp):
@@ -1534,16 +2396,30 @@ func _settle(us: Array, ticks: int) -> void:
 		phase = "over"
 		return
 	round_i += 1
-	if score[0] >= TO_WIN or score[1] >= TO_WIN or round_i >= ROUNDS:
+	if war():
+		if int(skull[0]) <= 0 or int(skull[1]) <= 0 or round_i >= rounds():
+			winner = 0 if skull[0] > skull[1] else (1 if skull[1] > skull[0] else (0 if score[0] > score[1] else (1 if score[1] > score[0] else 2)))
+			phase = "over"
+			return
+		_start_round()
+		return
+	if score[0] >= to_win() or score[1] >= to_win() or round_i >= rounds():
 		winner = 0 if score[0] > score[1] else (1 if score[1] > score[0] else 2)
 		phase = "over"
 		return
 	_start_round()
 
-## SHOWDOWN lane clash: each column is a lane; a plant only swings at the front-most rival fighter
-## in its own column. Same log events as the classic fight; last_round.lanes = 5 ints (0 you, 1 rival,
-## 2 draw or empty). 3+ lanes win the match; a God on the Altar wins its lane, and if it survives
-## its Overgod wins the match outright.
+## SHOWDOWN lane clash, as the grey-box fights it: each column is a lane. Each side's fighters line
+## up front row first; the two front fighters trade blows in exchanges (both at once, or the one that
+## strikes first, then the other if it still stands), thorns hurt whoever hits, a fighter at 0 health
+## falls and the next steps up. After every exchange a surviving Fern gets +1 attack and a Pitcher heals 1.
+## A Requiem Orchid keeps the first of its lane's fighters to fall up with 1 health. At most
+## SD_EXCHANGES exchanges; a lane is won by the side with fighters left, or by more health left when
+## both have. Circle Pit and Rot Bloom change attack and health as the fight starts.
+## Same log events as the classic fight (hit, thorns, die, ward, heal, poisoned, plus "grow" for the
+## Fern), every lane at once: exchange k at tick 2k (a first strike at 2k-1).
+## last_round.lanes = 5 ints (0 you, 1 rival, 2 draw or empty). More lanes win the match; a God on
+## the Altar that survives its lane raises its Overgod and wins outright.
 func _fight_lanes() -> void:
 	phase = "fight"
 	log.clear()
@@ -1552,13 +2428,12 @@ func _fight_lanes() -> void:
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			var st := stats(s, p)
-			var twice := false
 			if bool(side[s].get("circle", false)) and not is_flower(c.sp):
 				st.atk = int(st.atk) * 2 if int(c.scars) > 0 else int(st.atk) + 1
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
-				"atk": st.atk, "spd": st.spd, "cd": st.spd + int(c.get("frost", 0)), "venom": st.venom + (1 if arch_of(s) == "grim" else 0),
-				"abs": st.abs, "charge": int(c.charge0), "charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0,
-				"poison": int(c.get("spore", 0)), "dead": false, "ult": st.ult, "bonus": 0, "twice": twice,
+				"atk": st.atk, "spd": st.spd, "cd": st.spd, "venom": 0, "abs": st.abs, "charge": 0, "charge_k": 1, "ward": st.ward,
+				"warded": false, "shield": 0, "poison": int(c.get("spore", 0)), "dead": false, "ult": "", "bonus": 0,
+				"twice": str(st.fx) == "twice", "th": int(st.th), "fx": str(st.fx), "scar": int(c.scars) > 0,
 				"god": int(c.stage) == 5 and tile(p) == "altar" and not is_flower(c.sp)})
 	start_units = us.duplicate(true)
 	for s in 2:
@@ -1567,82 +2442,97 @@ func _fight_lanes() -> void:
 			if u.side == s:
 				bl.append("%s%s s%d @%d,%d hp%d atk%d" % [u.sp, ("+" + str(u.sp2)) if str(u.sp2) != "" else "", u.stage, u.pos.x, u.pos.y, u.hp, u.atk])
 		rec.append("  board %s: %s" % [["you", "rival"][s], ", ".join(bl) if not bl.is_empty() else "(empty)"])
-	for u in us:
-		var fz: int = int(at(u.side, u.pos).get("frost", 0))
-		if fz > 0:
-			log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": fz})
-	# Rot Bloom: poisoned rival plants lose half their health as the fight starts
+	# Rot Bloom: poisoned rival fighters lose half their health and half their attack; the others -1 attack
 	for u in us:
 		if not bool(side[1 - u.side].get("rot", false)) or is_flower(u.sp):
 			continue
 		if int(u.poison) > 0:
 			var cut: int = int(u.hp) / 2
-			u.atk = int(u.atk) - int(u.atk) / 2
+			u.atk = int(u.atk) / 2
 			if cut > 0:
 				u.hp -= cut
 				log.append({"t": 0, "kind": "poisoned", "to": u.uid, "amt": cut, "hp": u.hp})
 		else:
 			u.atk = maxi(int(u.atk) - 1, 0)
-	var t := 0
-	while t < MAX_TICKS:
-		t += 1
-		var live := false
+	var ticks := 0
+	var ex := 0
+	var lines: Array = []
+	var req: Array = []
+	for x in COLS:
+		var two: Array = []
+		var rq: Array = []
+		for s in 2:
+			var l: Array = []
+			var r := false
+			for y in ROWS:
+				for u in us:
+					if u.side == s and u.pos == Vector2i(x, y):
+						if not is_flower(u.sp):
+							l.append(u)
+						elif UNIT[u.sp].ab == "ward":
+							r = true
+			two.append(l)
+			rq.append(r)
+		lines.append(two)
+		req.append(rq)
+	while ex < SD_EXCHANGES:
+		var any := false
 		for x in COLS:
-			var al := [0, 0]
-			for u in us:
-				if u.hp > 0 and not is_flower(u.sp) and u.pos.x == x:
-					al[u.side] += 1
-			if al[0] > 0 and al[1] > 0:
-				live = true
-				break
-		if not live:
+			if not lines[x][0].is_empty() and not lines[x][1].is_empty():
+				any = true
+		if not any:
 			break
-		var order: Array = us.duplicate()
-		if t % 2 == 0:
-			order.reverse()
-		for u in order:
-			if u.hp <= 0 or is_flower(u.sp):
+		ex += 1
+		var t := 2 * ex
+		ticks = t
+		for x in COLS:
+			var A: Array = lines[x][0]
+			var Bq: Array = lines[x][1]
+			if A.is_empty() or Bq.is_empty():
 				continue
-			if u.poison > 0:
-				u.poison -= 1
-				u.hp -= 1
-				log.append({"t": t, "kind": "poisoned", "to": u.uid, "amt": 1, "hp": maxi(u.hp, 0)})
-				if u.hp <= 0:
-					_die(us, u, t)
-					continue
-			if u.spd <= 0:
-				continue
-			u.cd -= 1
-			if u.cd > 0:
-				continue
-			u.cd = u.spd
-			for swing in (2 if u.twice else 1):
-				var tg := _lane_target(us, u)
-				if tg.is_empty() or u.hp <= 0:
-					break
-				var dmg: int = u.atk + u.bonus
-				_hit(us, u, tg, dmg, t)
-				if "slow" in u.abs:
-					u.bonus = mini(u.bonus + 1, 5)
-				if "poison" in u.abs and tg.hp > 0:
-					tg.poison += 3 + u.venom
-				elif u.venom > 0 and tg.hp > 0:
-					tg.poison += u.venom
-				if "snap" in u.abs and tg.hp > 0 and tg.hp * 2 <= tg.max_hp:
-					_hit(us, u, tg, dmg, t, "snap")
-				if "digest" in u.abs and u.hp > 0 and u.hp < u.max_hp:
-					u.hp += 1
-					log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": 1, "hp": u.hp})
-	_settle_lanes(us, t)
+			var a: Dictionary = A[0]
+			var b: Dictionary = Bq[0]
+			if a.fx == "first" and b.fx != "first":
+				_sd_strike(a, b, t - 1)
+				if b.hp > 0:
+					_sd_strike(b, a, t)
+			elif b.fx == "first" and a.fx != "first":
+				_sd_strike(b, a, t - 1)
+				if a.hp > 0:
+					_sd_strike(a, b, t)
+			else:
+				_sd_strike(a, b, t)
+				_sd_strike(b, a, t)
+			for k in 2:
+				var X: Array = lines[x][k]
+				var f: Dictionary = X[0]
+				if f.hp <= 0:
+					if req[x][k]:
+						req[x][k] = false
+						f.hp = 1
+						f.warded = true
+						log.append({"t": t, "kind": "ward", "to": f.uid, "hp": 1})
+					else:
+						f.dead = true
+						X.pop_front()
+						log.append({"t": t, "kind": "die", "to": f.uid})
+				elif f.fx == "grow":
+					f.atk += 1
+					log.append({"t": t, "kind": "grow", "to": f.uid, "amt": 1})
+				elif f.fx == "heal":
+					f.hp += 1
+					log.append({"t": t, "kind": "heal", "from": f.uid, "to": f.uid, "amt": 1, "hp": f.hp})
+	_settle_lanes(us, ticks)
 
-## The front-most living rival fighter in u's own column.
-func _lane_target(us: Array, me: Dictionary) -> Dictionary:
-	var best: Dictionary = {}
-	for f in us:
-		if f.side != me.side and f.hp > 0 and not is_flower(f.sp) and f.pos.x == me.pos.x:
-			if best.is_empty() or int(f.pos.y) < int(best.pos.y):
-				best = f
-	return best
+## SHOWDOWN: x strikes y once (twice for a Dandelion); y's thorns hurt x for every hit.
+func _sd_strike(x: Dictionary, y: Dictionary, t: int) -> void:
+	for k in (2 if x.twice else 1):
+		y.hp -= int(x.atk)
+		if int(x.atk) > 0:
+			log.append({"t": t, "kind": "hit", "from": x.uid, "to": y.uid, "amt": int(x.atk), "hp": maxi(int(y.hp), 0)})
+		if int(y.th) > 0:
+			x.hp -= int(y.th)
+			log.append({"t": t, "kind": "thorns", "from": y.uid, "to": x.uid, "amt": int(y.th), "hp": maxi(int(x.hp), 0)})
 
 func _settle_lanes(us: Array, ticks: int) -> void:
 	var lanes: Array = []
@@ -1651,12 +2541,9 @@ func _settle_lanes(us: Array, ticks: int) -> void:
 	for x in COLS:
 		var n := [0, 0]
 		var h := [0, 0]
-		var god := [false, false]
 		for u in us:
 			if u.pos.x != x or is_flower(u.sp):
 				continue
-			if u.god:
-				god[u.side] = true
 			if u.hp > 0:
 				n[u.side] += 1
 				h[u.side] += int(u.hp)
@@ -1664,9 +2551,7 @@ func _settle_lanes(us: Array, ticks: int) -> void:
 				if u.god:
 					gods[u.side] = true
 		var w := 2
-		if god[0] != god[1]:
-			w = 0 if god[0] else 1
-		elif n[0] > 0 and n[1] == 0:
+		if n[0] > 0 and n[1] == 0:
 			w = 0
 		elif n[1] > 0 and n[0] == 0:
 			w = 1
@@ -1683,9 +2568,9 @@ func _settle_lanes(us: Array, ticks: int) -> void:
 	if gods[0] != gods[1]:
 		overgod = 0 if gods[0] else 1
 		mw = overgod
-	elif won[0] >= TO_WIN or won[0] > won[1]:
+	elif won[0] >= to_win() or won[0] > won[1]:
 		mw = 0
-	elif won[1] >= TO_WIN or won[1] > won[0]:
+	elif won[1] >= to_win() or won[1] > won[0]:
 		mw = 1
 	else:
 		mw = 0 if hp[0] > hp[1] else (1 if hp[1] > hp[0] else 2)
@@ -1714,6 +2599,7 @@ func forecast() -> Dictionary:
 	c.side = side.duplicate(true)
 	c.round_i = round_i
 	c.score = score.duplicate()
+	c.skull = skull.duplicate()
 	c.phase = "plant"
 	c.winner = -1
 	c.overgod = overgod
@@ -1724,7 +2610,7 @@ func forecast() -> Dictionary:
 	c.tiles = tiles.duplicate()
 	c.weather = weather
 	c.level = level
-	if level != 0:
+	if rival_last():
 		c.bot_plan(1)
 	c.fight()
 	var lr: Dictionary = c.last_round

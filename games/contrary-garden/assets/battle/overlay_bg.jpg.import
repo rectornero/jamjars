@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/overlay_bg.jpg-7ee6a677b199a1a453dbfd00f3ab4f
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

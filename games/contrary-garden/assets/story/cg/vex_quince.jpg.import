@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/vex_quince.jpg-e9271e202f7ab9c395899296f44f39
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -1028,8 +1028,8 @@ func _act(a: String, arg) -> void:
 		"suggest_card":
 			m.save["suggest_card"] = bool(arg)
 			m._write_save()
-		"match_mode":
-			m.save["match_mode"] = str(arg)
+		"lane_clash_dev":
+			m.save["lane_clash_dev"] = str(arg)
 			m._write_save()
 		"tut_skip":
 			tut.skip()
@@ -4128,9 +4128,10 @@ func _draw_settings(pr: Rect2) -> void:
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
-	# 14 Dec: Showdown (4 setup turns, one lane clash) or the classic best of 5
-	_set_row(x, yy, w, "Match", [["classic", "Best of 5"], ["showdown", "Showdown"]], str(m.save.get("match_mode", "showdown")), "match_mode")
-	yy += rs
+	# Nero 18:09 14 Dec: the lane clash is off; the row only shows with Dev tools on
+	if dev_shown():
+		_set_row(x, yy, w, "Lane clash", [["off", "Off (Card Run)"], ["on", "On (dev)"]], str(m.save.get("lane_clash_dev", "off")), "lane_clash_dev")
+		yy += rs
 	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs
 	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["Export logs", "export_logs", null], ["To the title", "back", null]]

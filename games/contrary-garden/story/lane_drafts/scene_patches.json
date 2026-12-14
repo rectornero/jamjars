@@ -1,0 +1,86 @@
+{
+ "note": "DRAFT scene patches for the lane clash (design/story-lane-clash.md). Apply with tools/apply_lane_drafts.py once battle_screen sends lane facts. Each old line must match exactly once.",
+ "patches": [
+  {
+   "file": "east.txt",
+   "old": "Grimgor: Listen close, sprout. Down here we don't \"garden\". We DRILL. Your plants against mine, square by square, until someone's patch is all hurt and no hope.",
+   "new": "Grimgor: Listen close, sprout. Down here we don't \"garden\". We DRILL. Five lanes, yours against mine. Front plant fights front plant. When one drops, the next one steps up."
+  },
+  {
+   "file": "east.txt",
+   "old": "Grimgor: Drag a seed card from your hand onto an empty square. That's sowing. Each card costs water, and you get more water every round.",
+   "new": "Grimgor: Four turns to plant. Three water, then four, five, six, and what you don't spend you keep. Drag a seed onto an empty square. That's sowing.\nGrimgor (smug): I go first. I'll even tell you where. MIDDLE LANE. I'm always stacking the middle lane."
+  },
+  {
+   "file": "east.txt",
+   "old": "Grimgor: When you've planted what you can afford, hit FIGHT and keep your hands OFF. That's the hard part. Holding still while they fight.",
+   "new": "Grimgor: After the fourth turn you hit FIGHT and keep your hands OFF. My last card stays face down till then. That's the hard part. Holding still while they fight."
+  },
+  {
+   "file": "east.txt",
+   "old": "Grimgor: First to win three rounds wins the drill. I'll go easy. I'll only use my small thistles.",
+   "new": "Grimgor: Win three lanes, you win the drill. One fight. No second go. I'll go easy. I'll only use my small thistles."
+  },
+  {
+   "file": "east.txt",
+   "old": "Grimgor: My band is MOSH. When my plants kill, they get angrier. When they're angry enough, they fuse into things that should not exist.",
+   "new": "Grimgor: My band is MOSH. Mosh gives a plant a scar and makes it angry. Fuse glues two angry plants into one thing that should not exist. And Circle Pit...\nGrimgor (shout): CIRCLE PIT MAKES EVERY SCAR HIT TWICE.\nGrimgor (smug): When my hand glows, I've got all three. I'll tell you. I can't NOT tell you. Stop me if you can: freeze the scarred one, pull it up, anything."
+  },
+  {
+   "file": "east.txt",
+   "old": "Grimgor (hurt): Twenty-six years married. Five rounds of seven I lose the vows. I know how to lose, Thirteen. I'm the best loser in the Marrow Country.",
+   "new": "Grimgor (hurt): Twenty-six years married. Five lanes of seven I lose the arguments. I know how to lose, Thirteen. I'm the best loser in the Marrow Country."
+  },
+  {
+   "file": "north.txt",
+   "old": "Vex: In the Order, we do not say \"pruning\". We say \"the culling\". We cut what we love back to the bone so it comes back angrier.",
+   "new": "Vex: In the Order, we do not say \"pruning\". We say \"the culling\". We cut what we love back to the bone so it comes back angrier.\nVex (dark): And we never leave a lane empty. An empty lane is a lane that has stopped singing. I will sing in it for you, and you will lose it."
+  },
+  {
+   "file": "kettle.txt",
+   "old": "Kettlebrand: Forty years.",
+   "new": "Kettlebrand: Forty years.\n-- He points at the middle lane. A beam of moonlight lands on it. It's the Altar lane.\nKettlebrand: Altar. Mine.\n-- Overgrow climbs a plant a stage. Ripen climbs it two. Crowning Night makes a Colossus on the Altar a God. If that God survives its lane, its Overgod rises and the drill is over, whatever the other lanes say."
+  },
+  {
+   "file": "kettle.txt",
+   "old": "-- Choose your band. If your own God stands on the altar for a whole fight, it rises into an Overgod and the drill is won outright. Kettlebrand knows this. Kettlebrand has been waiting forty years for someone to try.",
+   "new": "-- Choose your band. If your God survives its lane on the Altar, it rises into an Overgod and the drill is won outright. Kill his God in the Altar lane and his forty years are over. Kettlebrand knows this. Kettlebrand has been waiting forty years for someone to try."
+  },
+  {
+   "file": "damp.txt",
+   "old": "Mildew: My plants poison what they hit. Weeds choke an empty square. Frost freezes a rival plant for a fight. Uproot pulls a young one right back down to a seed.",
+   "new": "Mildew: My plants poison. Spore Cloud poisons a whole lane. Weeds choke an empty square for good. Frost takes the bite out of your front plant. Uproot pulls a young one out by the roots.\nMildew (dark): And Rot Bloom, dear. When the fight starts, everything poisoned loses half. Your garden will look lovely right up until you press FIGHT."
+  },
+  {
+   "file": "damp.txt",
+   "old": "Mildew: Weather, dear. Every round the sky changes its mind. Rain, heat, eclipse, fog.",
+   "new": "Mildew: Fog, dear. In the fog you can't see my last card until the fight starts. Read what I've left in my hand, not what's on the board."
+  },
+  {
+   "file": "damp.txt",
+   "old": "Mildew: Full blight. Everything I've got. Choose your band.",
+   "new": "Mildew: Full blight. Nightshade, spores and the Bloom, all in my hand by the third turn. Stop the Bloom or lose half of everything. Choose your band."
+  },
+  {
+   "file": "altar.txt",
+   "old": "Vorga: Four drills. One after another. Grimgor, Vex, Kettlebrand, Mildew. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal.",
+   "new": "Vorga: Four drills. One deck for all four. Grimgor, Vex, Kettlebrand, Mildew. Each of them WILL try their combo on you. No rest. Lose one and come back another night. Nobody's in a hurry. We're immortal."
+  },
+  {
+   "file": "east.txt",
+   "old": "-- Everyone knows what is under the tarp. Nobody has ever said it out loud.\n",
+   "new": "-- Everyone knows what is under the tarp. Nobody has ever said it out loud.\n-- Gran tells one story every winter, the one about the Bone Altar. She tells it badly on purpose, so nobody tries it.\nGran (dark): Seedling. Grown. Final. Titan. Colossus. God. Six steps, Thirteen. A plant that climbs all six and stands on the Altar through a whole drill...\nGran: ...wakes the thing in the sky that's been waiting for it. The Overgod. Nobody's done it since your grandad. And look what happened to HIM.\nYou: What happened to him?\nGran (smug): He got a NAME. Disgusting. Eat your gravel.\n-- In your boot, the daisy shifts. Two leaves. Step one of six.\n"
+  },
+  {
+   "file": "altar.txt",
+   "old": "-- High above the Bone Altar, the night sky shifts. Something too big to fit in the world settles among the stars to watch your patch. Then another.\n[cg overgods_sky]\n-- The Overgods. The Gods of Destruction were always fans. Now they're YOUR fans.\n",
+   "new": "-- On the Bone Altar, where the boot-daisy first cracked the step, a God stands. Your God. Six steps, every one of them earned in a lane.\n[shake]\n-- High above the Bone Altar, the night sky shifts. Something too big to fit in the world unfolds among the stars: a daisy the size of the moon, with the moon for its middle. It looks down at your patch, and it is very, very pleased.\n[cg overgods_sky]\n[slam OVERGOD]\n-- The Overgods. The Gods of Destruction were always fans. Tonight one of them is YOURS.\nGran (hurt): Your grandad's was a thistle. A comet that never landed. ...Yours is prettier. Don't tell him.\n"
+  }
+ ],
+ "combo_beats": {
+  "e4_combo": "[show Grimgor shout]\nGrimgor (shout): MY HAND'S GLOWING! MOSH! FUSE! CIRCLE PIT! I'M NOT SUPPOSED TO TELL YOU!\n[cg circle_pit]\n[slam CIRCLE PIT]\n[cg off]",
+  "n3_your_combo": "[show Vex smug]\n[cg grand_chorus]\nVex (shout): That is OUR hymn. Who taught you- oh. I did. SING IT LOUDER.\n[slam GRAND CHORUS]\n[cg off]",
+  "k4_combo": "[show Kettlebrand]\nKettlebrand: ...Crowning.\n[cg crowning_night]\n[slam CROWNING NIGHT]\nKettlebrand (dark): God.\n[cg off]",
+  "d4_combo": "[show Mildew smug]\nMildew: The lantern's warm, dear. Half of everything. Halves are cosy.\n[cg rot_bloom]\n[slam ROT BLOOM]\n[cg off]"
+ }
+}

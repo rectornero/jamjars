@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/hand_b.png-3a7ed8566575e058d83a6b2f92bf7622.c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

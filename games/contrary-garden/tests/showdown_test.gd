@@ -28,13 +28,11 @@ func _init() -> void:
 			var w0: int = R.side[0].water
 			R.bot_plan(0)
 			if not R.is_last_turn():
-				R.bot_plan(1)
 				var left: int = R.side[0].water
-				R.next_turn()
+				R.end_planting()   # the rival planted first on turns 1-3 (grey-box order)
 				ok(R.turn == t0 + 1 and R.side[0].water == left + 2 + R.turn, "seed %d: turn %d water carries over" % [sd, R.turn])
 			else:
-				R.bot_plan(1)
-				R.fight()
+				R.end_planting()
 		ok(R.phase == "over", "seed %d: reaches over" % sd)
 		var lanes: Array = R.last_round.get("lanes", [])
 		ok(lanes.size() == 5, "seed %d: 5 lanes" % sd)
@@ -87,19 +85,13 @@ func _init() -> void:
 			D.level = lv
 			D.player_arch = bands[sd % 4]
 			D.setup(5000 + sd, rivals[(sd + 1) % 4])
-			ok(D.side[1].hand.size() == [4, 5, 7][lv] or D.level == 0, "level %d seed %d: rival opening hand" % [lv, sd])
+			# the rival plants first on turn 1 (grey-box order), so count what it already played
+			ok(D.side[1].hand.size() + D.side[1].get("played", []).size() == [4, 5, 7][lv] or D.level == 0, "level %d seed %d: rival opening hand" % [lv, sd])
 			var g := 0
 			while D.phase == "plant" and g < 10:
 				g += 1
 				D.bot_plan(0)
-				if not D.is_last_turn():
-					if lv != 0:
-						D.bot_plan(1)
-					D.next_turn()
-				else:
-					if lv != 0:
-						D.bot_plan(1)
-					D.fight()
+				D.end_planting()
 			if D.winner == 0:
 				won += 1
 		rates.append(won)

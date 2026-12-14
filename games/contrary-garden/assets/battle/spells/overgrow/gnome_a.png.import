@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/gnome_a.png-36523dc564b9e3263aa13e40df1bf765.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/amp_a.png-4372947d50f4ab00911c149069d8b888.ct
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.82
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
