@@ -2912,7 +2912,7 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 ## Nero 13:11 "a way to focus on the card and read the values and effect": the inspect panel fills the
 ## middle of the board (between the two gardens): big painted stat badges on the left, the name in metal,
 ## the band and reach, then the full effect, ultimate and reach rules in readable text.
-const INSP_R := Rect2(12, 388, 696, 262)
+const INSP_R := Rect2(56, 400, 592, 244)   # stops short of your water vial and its number (Nero 14:10)
 func _draw_tap_focus(id: String) -> void:
 	var cd := B.card(id)
 	var stats: Array = [["cost" if int(cd.cost) <= R.side[0].water else "cost_dry", str(int(cd.cost)), "WATER"]]
@@ -4003,9 +4003,10 @@ func _draw_one_vial(who: int) -> void:
 	# glass shine
 	draw_rect(Rect2(vr.position.x + 6, vr.position.y + 14, 4, vr.size.y - 40), Color(1, 1, 1, 0.18))
 	# the count on a little cap
-	var cap := Rect2(vr.position.x - 8, vr.position.y - 40, vr.size.x + 16, 36)
+	# Nero 14:10: the count sits under the vial, where the eye lands after reading the level
+	var cap := Rect2(vr.position.x - 10, vr.end.y + 4, vr.size.x + 20, 40)
 	_panel(cap, WATER, 0.95, 12)
-	_t(cap.get_center() + Vector2(0, 11), "%d" % R.side[who].water, m.metal, 30, WATER, true)
+	_t(cap.get_center() + Vector2(0, 12), "%d" % R.side[who].water, m.metal, 34, WATER, true)
 	# the round's refill: rain falls into the open top
 	if rain_fill > 0.0:
 		for i in 7:
