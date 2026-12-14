@@ -33,6 +33,7 @@ signal diary_open                # their diary, in their rest place
 signal log_open                  # the Ship's Log (clues, what they like, album, notes); Back comes here again
 
 const Talk := preload("res://scripts/warm/talk_card.gd")
+const Overflow := preload("res://scripts/warm/overflow.gd")
 
 const Option := preload("res://scripts/warm/hub_option.gd")
 const Figure := preload("res://scripts/warm/hub_figure.gd")
@@ -57,11 +58,10 @@ const WORDS := ["running low", "all right", "well looked after"]
 ## "B" one card at a time that you swipe through, "C" a note in her hand with the places written on it.
 ## B and C are previews for the Q5 card's screenshots (tests/q5_shots.gd); the game stays on A until Nero picks.
 static var q5_mode := "A"
-## Depth prototype (Nero 14 Dec: "the game is a traditional VN with no field depth"), for the pick card:
-##   "flat" as before; "A" paper theatre: she stands inside the room behind its cut front layer, paper shadows,
-##   she drifts against the room with your pointer or the phone's tilt; "B" a lens: the room softens and she
-##   comes forward while she speaks. Previews only until Nero picks.
-static var depth_mode := "flat"
+## Depth (Nero 14 Dec 12:49 UTC picked the paper theatre, "I don't like lens"): "A" = she stands inside the room
+## behind its cut front layer, paper shadows, three planes drift with your pointer or the phone's tilt, the view
+## leans in toward what you point at. "flat" = the old page (tests, and Reduce motion keeps planes still).
+static var depth_mode := "A"
 static var depth_pointer := Vector2.ZERO   # tests: a fixed pointer for the parallax (-1..1), ZERO = live
 
 var ctx: Dictionary = {}
@@ -78,8 +78,7 @@ var room: Control
 var figure: Control
 var front: Control
 var near: Control                 # the cut front layer (depth A)
-var lens: ColorRect               # the soft focus behind her (depth B)
-var _focus := 0.0
+var overflow: ColorRect           # the soft world when her feelings overflow (scripts/warm/overflow.gd)
 var _drift := Vector2.ZERO
 var heart: Control
 var card: Control
@@ -154,14 +153,9 @@ func _build() -> void:
 	room.contrast = contrast
 	add_child(room)
 	_th = room.look()
-	if depth_mode == "B":
-		lens = ColorRect.new()
-		lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var mat := ShaderMaterial.new()
-		mat.shader = LENS
-		lens.material = mat
-		add_child(lens)
+	overflow = Overflow.new()
+	overflow.reduced = reduced
+	add_child(overflow)
 	figure = Figure.new()
 	figure.depth = depth_mode
 	figure.setup(room, ctx.get("figures", {}), reduced)
@@ -738,6 +732,7 @@ func _on_hover(on: bool, o: Control) -> void:
 		if o.kind == "night" and _open():
 			sound.emit("hum", 1.0)
 			heart.thump(1)
+			overflow.hold_on()
 		_card_for(o)
 	elif _hot == o:
 		_hot = null
@@ -747,6 +742,7 @@ func _on_hover(on: bool, o: Control) -> void:
 		figure.look_home()
 		figure.set_mood("neutral")
 		card.fade()
+		overflow.let_go()
 	_refresh_heart()
 
 
@@ -823,6 +819,7 @@ func _on_noticed() -> void:
 	sound.emit("pop", 1.15)
 	heart.thump(2)
 	figure.set_mood("flustered")
+	overflow.pulse(2.4)
 	_say(String(quips[randi() % quips.size()]), "", 3.2)
 
 
@@ -928,8 +925,8 @@ func _process(delta: float) -> void:
 ## Depth A, the paper theatre: three planes (the room far, her in the middle, the cut front layer near) slide
 ## against each other with the pointer or the phone's tilt, so she stands inside the room, not on it. When you
 ## point at a thing, the view leans in toward it a little (Danganronpa's camera, in paper); a tap anywhere in
-## the room flexes the paper and she glances there. Depth B: the room softens behind her while she speaks.
-const PLANES := {"room": 3.0, "her": 8.0, "near": 15.0}
+## the room flexes the paper and she glances there.
+const PLANES := {"room": 2.0, "her": 7.0, "near": 12.0}
 var _lean_in := 0.0
 var _lean_at := Vector2(640, 360)
 var _flex := 0.0
@@ -965,13 +962,6 @@ func _depth(delta: float, mp: Vector2) -> void:
 		if drop != null:
 			drop.position += Vector2(_drift.x * 3.0, 0)
 			drop.queue_redraw()
-	elif depth_mode == "B" and lens != null:
-		var want := 1.0 if card.shown() or _hot != null else 0.0
-		_focus = want if reduced else lerpf(_focus, want, clampf(delta * 3.0, 0.0, 1.0))
-		(lens.material as ShaderMaterial).set_shader_parameter("amount", _focus)
-		var k := 1.0 + 0.035 * _focus
-		figure.pivot_offset = figure.feet
-		figure.scale = Vector2(k, k)
 
 
 ## Depth A: a tap on the painting that no option took: the paper flexes there and she glances at it.
@@ -987,8 +977,6 @@ func _paper_tap(at: Vector2) -> void:
 			if is_instance_valid(figure) and _hot == null:
 				figure.look_home())
 
-
-const LENS := preload("res://scripts/warm/lens.gdshader")
 
 
 # --- a spot over a need object: no action, only what it is and how it stands -------------

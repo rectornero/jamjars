@@ -1,5 +1,5 @@
 extends SceneTree
-## Depth pick card (Nero 14 Dec, "no field depth"): the same evening flat, A (paper theatre) and B (lens),
+## Depth pick card (Nero 14 Dec, "no field depth"): the same evening flat and A (paper theatre),
 ## plus A with the pointer far left and far right to show the drift.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --resolution 1280x720 -s tests/depth_shots.gd -- [id] [scene]
 ##   -> /tmp/shots/depth_<id>_<shot>.png
@@ -11,7 +11,7 @@ var k := -1
 var id := "aria"
 var scene := "life"
 const SHOTS := [["flat", "flat", Vector2.ZERO], ["A", "A", Vector2(0.001, 0)], ["A_left", "A", Vector2(-1, -0.3)],
-	["A_right", "A", Vector2(1, 0.3)], ["A_lean", "A", Vector2(0.3, 0.1)], ["B", "B", Vector2.ZERO]]
+	["A_right", "A", Vector2(1, 0.3)], ["A_lean", "A", Vector2(0.3, 0.1)]]
 
 func _initialize() -> void:
 	var args: Array = []

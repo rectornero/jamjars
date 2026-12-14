@@ -1569,6 +1569,10 @@ func _advance() -> void:
 			_name_lbl.text = D.CAST[_date_id].name
 			_mark_remembered(st)
 			_set_mood(st[1])
+			var spill := _overflow_next or (st.size() > 3 and st[3] is Dictionary and bool(st[3].get("overflow", false)))
+			_overflow_next = false
+			if spill and is_instance_valid(warm.overflow):
+				warm.overflow.pulse(3.2)     # her feelings overflow: the world goes soft behind her
 			_text_lbl.text = _txt(st[2])
 			_type(_date_id, st[1])
 		"y":
@@ -1674,8 +1678,13 @@ func _choose(o: Array) -> void:
 	_advance()
 
 
+var _overflow_next := false
+
+
 func _show_finale_choice(yes: String, no: String) -> void:
 	_waiting_choice = true
+	if is_instance_valid(warm.overflow):
+		warm.overflow.hold_on()          # the last-night question: only her, until you answer
 	_name_lbl.text = _pname()
 	_text_lbl.text = "[i]Your answer.[/i]"
 	for c in _choices.get_children():
@@ -1691,12 +1700,15 @@ func _finale(which: String) -> void:
 		c.queue_free()
 	_waiting_choice = false
 	_finale_choice = which
+	if is_instance_valid(warm.overflow):
+		warm.overflow.let_go()
 	_add_hearts(2)
 	if which == "stay":
 		_queue = []
 		_closer()
 	else:
 		_queue = _scene.door.duplicate()
+		_overflow_next = true            # her first words after the kiss at the door
 		_advance()
 
 

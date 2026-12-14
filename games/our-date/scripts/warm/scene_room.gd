@@ -8,6 +8,7 @@ extends "res://scripts/warm/hub_room.gd"
 
 const Scenes := preload("res://scripts/warm/scenes.gd")
 const Keep := preload("res://scripts/warm/keepsakes.gd")
+const Hub := preload("res://scripts/warm/hub.gd")
 const ROOMS := {
 	"clem": "res://scripts/warm/rooms/room_clem.gd", "delia": "res://scripts/warm/rooms/room_delia.gd",
 	"charlotte": "res://scripts/warm/rooms/room_charlotte.gd", "mara": "res://scripts/warm/rooms/room_mara.gd",
@@ -61,8 +62,11 @@ func _ready() -> void:
 	if ResourceLoader.exists(p):
 		_paint = load(p)
 		var fp := p.replace(".png", "_front.png")
-		if ResourceLoader.exists(fp):
+		if ResourceLoader.exists(fp) and Hub.depth_mode == "A":
 			_near = load(fp)
+			var bp := p.replace(".png", "_back.png")     # the room with the front things painted out
+			if ResourceLoader.exists(bp):
+				_paint = load(bp)
 		var sp := p.replace(".png", "_front_shadow.png")
 		if ResourceLoader.exists(sp):
 			_near_sh = load(sp)
@@ -185,7 +189,7 @@ func paint_back(ci: CanvasItem) -> void:
 
 
 func has_near() -> bool:     # asked while the hub is still building, before _ready
-	return _near != null or ResourceLoader.exists(Scenes.painting(_id(), scene()).replace(".png", "_front.png"))
+	return _near != null or (Hub.depth_mode == "A" and ResourceLoader.exists(Scenes.painting(_id(), scene()).replace(".png", "_front.png")))
 
 
 ## The depth prototype (Nero 14 Dec): the cut front layer over her, its paper shadow first.

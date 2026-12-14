@@ -400,3 +400,12 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | Her question stays | When the choices are answers to a question about you (asks or card), her question stays on the letter instead of "What do you do?". |
 | She remembered | While a line uses your answers (a guest-card line from `Profile.lines`, or `Asks.remember_steps` bringing back an answer you gave her), the letter shows "♥ Clem remembered" in pink pen in its top corner; the next line clears it. Steps carry `{"remembered": true}` as a 4th element. *provisional* |
 | minigames_qa | Its 32 failures at 3c2197c were the test looking only for the old list-view buttons; the game blocked and reopened the game together correctly. The test now checks her life place in the warm hub and the list view (0 fails). |
+
+## 14 Dec: depth on the evening page
+
+| When (UTC) | Call | Who |
+|---|---|---|
+| 14 Dec 10:37 | "The game is now a traditional VN with no field depth ... Danganronpa was creative: can we be creative too?" | Nero |
+| 14 Dec 10:41 | "Not only field depth, but also interaction depth: the small things" | Nero |
+| 14 Dec 10:47 | Licence check against Danganronpa: clear, general techniques only; never-list in WARM-UI.md, row OD-055 | Nero asked, Claude checked |
+| 14 Dec 12:49 | **Paper theatre, no lens**: "I don't like lens. The rest is fine." The room, her and the painting's cut front layer are three paper planes that slide with the pointer or the phone's tilt; paper shadows; the view leans in toward what you point at; a tap on the room flexes the paper and she glances there. The lens (blur while she talks) is removed. | Nero |

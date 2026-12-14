@@ -16,6 +16,7 @@ extends Node
 const Resort := preload("res://scripts/features/resort.gd")
 const Plans := preload("res://scripts/features/plans.gd")
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
+const Overflow := preload("res://scripts/warm/overflow.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
 const Choices := preload("res://scripts/warm/tactile_choices.gd")
 const Light := preload("res://scripts/warm/warm_light.gd")
@@ -37,6 +38,7 @@ const CAUGHT := ["caught you looking", "…hm?", "you're staring", "(a small smi
 var main: Node
 var sfx: Node
 var portrait: Control
+var overflow: ColorRect          # the soft world when her feelings overflow (overflow.gd)
 var heart: Control
 var light: Control
 var choices: VBoxContainer
@@ -82,6 +84,9 @@ func build_date(root: Control, id: String, bond: float) -> Control:
 	_close = 0.0
 	_mood = "neutral"
 	# Closer than the old full-length figure: near enough to see a blush.
+	overflow = Overflow.new()
+	overflow.reduced = reduced()
+	root.add_child(overflow)
 	portrait = Portrait.new()
 	portrait.position = Vector2(640, 14)
 	portrait.size = Vector2(546, 940)
