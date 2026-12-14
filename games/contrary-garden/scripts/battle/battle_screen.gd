@@ -501,7 +501,44 @@ func _card_rect(i: int, n: int) -> Rect2:
 static var FAN_W := 226.0
 static var FAN_H := 334.0
 static var FAN_Y := 880.0
+## Hand readability (Nero 23:19 "cards in hand are still pretty hard to read"): "fan" = the overlapped
+## fan, "rows" = every card whole in two rows, "tiles" = big plant/effect tiles with the name across.
+## Tall phones have empty bands above and below the 720x1280 frame; the hand drops into the bottom one.
+static var HAND_LAYOUT := "fan"
+var band := 0.0
+func _hand_drop() -> float:
+	return clampf(band - 8.0, 0.0, 220.0) if (HAND_LAYOUT != "fan" or HAND_DROP) else 0.0
+static var HAND_DROP := true   # Nero 23:42 picked A: the fan moved down
+func _grid_rect(i: int, n: int) -> Rect2:
+	var y0 := 904.0
+	var y1 := 1280.0 + _hand_drop() - 84.0
+	# the water vial stands on the right edge down to about y 1000: rows clear it
+	var xr := VW - 74.0
+	var tiles := HAND_LAYOUT == "tiles"
+	var cols := maxi(3, ceili(n / 2.0)) if not tiles else maxi(4, ceili(n / 2.0))
+	if n <= cols - 1 and not tiles:
+		cols = maxi(n, 1)
+	var rows := ceili(float(n) / cols)
+	var gap := 10.0
+	var w := (xr - 14.0 - (cols - 1) * gap) / cols
+	var asp := (334.0 / 226.0) if not tiles else 1.18
+	var h := w * asp
+	if h * rows + gap * (rows - 1) > y1 - y0:
+		h = (y1 - y0 - gap * (rows - 1)) / rows
+		w = h / asp
+	var row := i / cols
+	var in_row := mini(cols, n - row * cols)
+	var tot := in_row * w + (in_row - 1) * gap
+	var x := (14.0 + xr - tot) / 2.0 + (i % cols) * (w + gap)
+	var y := y0 + row * (h + gap)
+	var rr := Rect2(x, y, w, h)
+	if i == sel:
+		rr = rr.grow(6).grow_individual(0, 6, 0, -6)
+	return rr
+
 func _fan_rect(i: int, n: int) -> Rect2:
+	if HAND_LAYOUT != "fan":
+		return _grid_rect(i, n)
 	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
 	var c := float(i) - (n - 1) / 2.0
@@ -509,17 +546,17 @@ func _fan_rect(i: int, n: int) -> Rect2:
 	# Nero 10:45 "cards are still small": hand cards are 22% of the screen wide (like the big portrait
 	# card games); the fan ducks 44 px while a card is chosen or dragged so the near row stays clear
 	var duck := 44.0 if (sel >= 0 or not drag.is_empty()) else 0.0
-	var y := FAN_Y + c * c * 2.5 + duck
+	var y := FAN_Y + c * c * 2.5 + duck + _hand_drop()
 	if i == sel:
 		# the chosen card pops up at 1.5x so its name and numbers read easily (Nero 10:42 "big enough?")
 		var big := Vector2(FAN_W, FAN_H) * 1.12
 		var cx := clampf(x + FAN_W / 2.0, big.x / 2.0 + 8.0, VW - big.x / 2.0 - 8.0)
-		return Rect2(cx - big.x / 2.0, 1198.0 - big.y, big.x, big.y)
+		return Rect2(cx - big.x / 2.0, 1198.0 + _hand_drop() - big.y, big.x, big.y)
 	return Rect2(x, y, FAN_W, FAN_H)
 func _fan_angle(i: int, n: int) -> float:
-	return 0.0 if i == sel else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
+	return 0.0 if (i == sel or HAND_LAYOUT != "fan") else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
 
-const FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
+var FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
 var bury_ok := Vector2i(-1, -1)   # a 3+ water card with no target: second tap buries it
 var fight_warned := false          # FIGHT with no fighter: second press goes anyway
 
@@ -529,7 +566,7 @@ func _has_fighter() -> bool:
 			return true
 	return false
 const BACK_R := Rect2(12, 14, 60, 60)
-const UNDO_R := Rect2(VW - 330, 1206, 104, 62)
+var UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
@@ -623,6 +660,11 @@ func _process(dt: float) -> void:
 	k = minf(sz.x / VW, sz.y / VH)
 	off = (sz - Vector2(VW, VH) * k) / 2.0
 	wing = off.x / k if k > 0.0 else 0.0
+	band = off.y / k if k > 0.0 else 0.0
+	if m.save.has("hand_layout"):
+		HAND_LAYOUT = str(m.save.hand_layout)
+	FIGHT_R = Rect2(VW - 214, 1202 + _hand_drop(), 196, 70)
+	UNDO_R = Rect2(VW - 330, 1206 + _hand_drop(), 104, 62)
 	t_phase += dt
 	if not press.is_empty() and drag.is_empty() and press.card >= 0:
 		press.t += dt
@@ -3278,6 +3320,13 @@ func _draw() -> void:
 		_draw_wings_back()
 	var board := _tex("battle/board_portrait.png")
 	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
+	if band > 4.0 and not _wide() and bg != null:
+		# tall phones: the backdrop runs on into the bands above and below the frame (no black bars)
+		var fb: Texture2D = _tex("battle/field/field_back.jpg") if (bg == board and _beds()) else bg
+		if fb != null:
+			draw_texture_rect_region(fb, Rect2(0, -band, VW, band + 2), Rect2(0, 0, fb.get_size().x, 2), Color(0.55, 0.5, 0.58))
+			draw_texture_rect_region(fb, Rect2(0, VH - 2, VW, band + 2), Rect2(0, fb.get_size().y - 2, fb.get_size().x, 2), Color(0.55, 0.5, 0.58))
+			draw_texture_rect(fb, Rect2(-VW * 0.25, -band, VW * 1.5, VH + band * 2.0), false, Color(0.4, 0.36, 0.44))
 	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
 		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
 		draw_texture_rect(_tex("battle/field/field_back.jpg"), Rect2(0, 15, VW, VH), false)
@@ -3474,9 +3523,11 @@ func _draw_board() -> void:
 					draw_rect(_cell(1 if foe else 0, p).grow(-2), Color(GOLD, 0.35 + 0.4 * pulse), false, 4.0)
 	# plants
 	if phase == "fight":
-		for u in units.values():
-			if u.dead:
-				continue
+		# Nero 23:41 "plants overlap in views": draw far squares first (painter's order), then every
+		# bar and name tag on top, so a plant in front never hides behind the one behind it
+		var live: Array = units.values().filter(func(u2): return not u2.dead)
+		live.sort_custom(func(a2, b2): return _foot_rect(a2.side, a2.pos).end.y < _foot_rect(b2.side, b2.pos).end.y)
+		for u in live:
 			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0
 			var gp := sin(clampf(float(u.get("grip", 0.0)), 0.0, 1.0) * PI)
 			if gp > 0.0:
@@ -3491,6 +3542,8 @@ func _draw_board() -> void:
 				draw_circle(Vector2.ZERO, 46, Color(colA, 0.18 * act))
 				draw_set_transform(boff, 0.0, Vector2(k, k))
 			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash, 1.0 + 0.12 * act)
+		for u in live:
+			var act: float = u.get("act", 0.0)
 			if act > 0.3:
 				var rc2 := _cell(u.side, u.pos)
 				var nm: String = D.SPECIES[u.sp].common.to_upper()
@@ -3512,13 +3565,22 @@ func _draw_board() -> void:
 					draw_rect(wr, Color(0.02, 0.01, 0.03, 0.7))
 					draw_rect(Rect2(wr.position, Vector2(wr.size.x * wind, wr.size.y)), Color("#8fd0ff") if iced else Color(GOLD, 0.9))
 	else:
+		var order: Array = []
+		for s in 2:
+			for p in R.plants(s):
+				order.append([s, p])
+		order.sort_custom(func(a2, b2): return _foot_rect(a2[0], a2[1]).end.y < _foot_rect(b2[0], b2[1]).end.y)
+		for sp_ in order:
+			var s: int = sp_[0]
+			var p: Vector2i = sp_[1]
+			var c: Dictionary = R.at(s, p)
+			var pop := 1.0
+			if phase == "rival" and s == 1 and p in rival_new:
+				pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
+			_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 		for s in 2:
 			for p in R.plants(s):
 				var c: Dictionary = R.at(s, p)
-				var pop := 1.0
-				if phase == "rival" and s == 1 and p in rival_new:
-					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
-				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _foot_rect(s, p)
 				if not _sd() and R.one_root(s, p):
 					# One Root (balance thread 16:44): the tallest Overgrowth plant glows with roots under it
@@ -3802,7 +3864,10 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 		draw_style_box(sb, lr.grow(-4))
 	else:
 		draw_rect(Rect2(lr.position + Vector2(4, 6), lr.size), Color(0, 0, 0, 0.35))
-	_draw_card(lr, hand[i], i == sel)
+	if HAND_LAYOUT == "tiles":
+		_draw_hand_tile(lr, str(hand[i]), i == sel)
+	else:
+		_draw_card(lr, hand[i], i == sel)
 	if _sd() and _combo_card(str(hand[i])):
 		if _combo_ready():
 			var cg := StyleBoxFlat.new()
@@ -3935,7 +4000,12 @@ func _draw_inspect(nm: String, sub: String, stats: Array, lines: Array) -> void:
 		var body: String = ln[1]
 		var fs := 17
 		var hcol := 118.0 if head != "" else 0.0
-		if head != "":
+		if head != "" and m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > hcol - 8:
+			# a long head (a combo name) gets its own line instead of running into the text
+			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, tw), GOLD)
+			y += 20.0
+			hcol = 0.0
+		elif head != "":
 			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, hcol - 8), GOLD)
 		var bw := tw - hcol
 		var h: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs).y
@@ -4171,7 +4241,8 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
 	var bk: float = (_cell(s, p).size.x / (CELL - 6.0)) if FIELD_25D else 1.0
 	# Nero 15:07 (first God): giants stay inside their own bed, a God only a little wider than it
-	var w: float = CELL * 1.95 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
+	# Nero 23:41 "plants overlap": models 1.6 squares at most (was 1.95), drawn back to front
+	var w: float = CELL * 1.6 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
 	if giant:
 		w = CELL * [1.0, 1.0, 1.0, 1.02, 1.08, 1.14][stage] * (0.4 + 0.6 * pop) * big * bk
 		if B.GIANT_FOOT and not _sd():
@@ -4299,6 +4370,62 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 		draw_circle(gc, 30 * sx, Color("#2a5a9a"))
 	_cost_gem_state(gc, 30 * sx, ok)
 	_t(gc + Vector2(0, 30 * sx * 0.45), str(cd.cost), m.metal, int(maxf(16, 46 * sx)), BONE if ok else Color(BONE, 0.5), true)
+
+## A hand tile (HAND_LAYOUT "tiles"): one colour field per kind, the plant's own model (or the
+## effect icon) big in the middle, cost top-left, the name straight across the bottom, numbers beside it.
+func _draw_hand_tile(r: Rect2, id: String, on: bool) -> void:
+	var cd := B.card(id)
+	var ok: bool = int(cd.cost) <= R.side[0].water and not _payoff_locked(id)
+	var kind := _frame_kind(id)
+	var bc := _card_col(id)
+	var field: Color = {"plant": bc.darkened(0.25), "spell": Color("#5b3f8f"), "blight": Color("#8f2f3a"), "god": Color("#9a7420")}.get(kind, bc)
+	if not ok:
+		field = field.lerp(Color(0.2, 0.18, 0.22), 0.65)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = field
+	sb.set_corner_radius_all(int(r.size.x * 0.1))
+	sb.border_color = GOLD if on else Color("#1a0d16")
+	sb.set_border_width_all(4 if on else 3)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 5
+	draw_style_box(sb, r)
+	# a soft light behind the subject, so every silhouette pops off its field
+	var ctr := r.position + Vector2(r.size.x * 0.5, r.size.y * 0.44)
+	for j in 6:
+		draw_circle(ctr, r.size.x * (0.46 - j * 0.06), Color(1, 1, 1, 0.05 if ok else 0.02))
+	var dim := Color(1, 1, 1) if ok else Color(0.55, 0.52, 0.58)
+	var sub := Rect2(r.position + Vector2(r.size.x * 0.06, r.size.y * 0.08), Vector2(r.size.x * 0.88, r.size.y * 0.66))
+	if cd.has("species"):
+		var t := _model(str(cd.species), "", 2)
+		if t != null:
+			var ts := t.get_size()
+			var sc := minf(sub.size.x / ts.x, sub.size.y / ts.y) * 1.25
+			var ds := ts * sc
+			draw_texture_rect(t, Rect2(Vector2(sub.get_center().x - ds.x / 2.0, sub.end.y - ds.y * 0.92), ds), false, dim)
+	else:
+		var ic := _tex("battle/cards_ui/%s.png" % EFFECT_ICON.get(id, "icon_bury" if kind == "blight" else "icon_charge"))
+		if ic != null:
+			var s2 := minf(sub.size.x, sub.size.y) * 0.86
+			draw_texture_rect(ic, Rect2(sub.get_center() - Vector2(s2, s2) / 2.0, Vector2(s2, s2)), false, dim)
+	# name band across the bottom, always horizontal
+	var nb := Rect2(r.position.x + 4, r.end.y - r.size.y * 0.24, r.size.x - 8, r.size.y * 0.24 - 4)
+	var nsb := StyleBoxFlat.new()
+	nsb.bg_color = Color(0.06, 0.03, 0.06, 0.92)
+	nsb.set_corner_radius_all(int(r.size.x * 0.07))
+	draw_style_box(nsb, nb)
+	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
+	var fs := maxi(12, _fit(nm, m.rocker, int(nb.size.y * 0.42), nb.size.x - 8))
+	_t(Vector2(nb.get_center().x, nb.position.y + fs + 2), nm, m.rocker, fs, (Color("#f1cd72") if ok else Color("#9c8a6a")), true)
+	var sub_t := ""
+	if cd.has("species"):
+		var un: Dictionary = B.UNIT[cd.species]
+		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
+		sub_t = "BUFFS" if B.is_flower(cd.species) else "%d ATK  %d HP" % [int(round(un.atk * mk)), int(round(un.hp * mk))]
+	else:
+		sub_t = str(SHORT.get(id, "")).to_upper()
+	var fs2 := maxi(10, _fit(sub_t, m.rocker, int(nb.size.y * 0.30), nb.size.x - 8))
+	_t(Vector2(nb.get_center().x, nb.end.y - 6), sub_t, m.rocker, fs2, BONE if ok else Color(BONE, 0.5), true)
+	_stat_badge("cost" if ok else "cost_dry", r.position + Vector2(r.size.x * 0.17, r.size.x * 0.17), r.size.x * 0.13, str(cd.cost), ok)
 
 func _card_col(id: String) -> Color:
 	var cd := B.card(id)

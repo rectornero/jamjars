@@ -130,23 +130,23 @@ const UNIT := {
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
 	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
-	"thistle": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
+	"thistle": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
-	"rose": {"hp": 5, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
+	"rose": {"hp": 6, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
-	"moss": {"hp": 10, "atk": 2, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
+	"moss": {"hp": 12, "atk": 2, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
-	"nightshade": {"hp": 6, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
+	"nightshade": {"hp": 7, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
 	"pitcher": {"hp": 10, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
 	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
-	"flytrap": {"hp": 4, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
+	"flytrap": {"hp": 5, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
 		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
-	"snowdrop": {"hp": 3, "atk": 1, "spd": 2, "cost": 1, "ab": "chill", "ult": "Frostbite",
+	"snowdrop": {"hp": 4, "atk": 1, "spd": 2, "cost": 1, "ab": "chill", "ult": "Frostbite",
 		"help": "Its hits slow the target by 1 tick.", "ult_help": "The 2 nearest enemies wait 2 ticks."},
-	"cactus": {"hp": 8, "atk": 1, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
+	"cactus": {"hp": 10, "atk": 1, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
 		"help": "Enemies in its column and the two beside it must hit it first; whoever hits it takes 1 back.", "ult_help": "Shields every plant touching it for 4."},
 	"sunflower": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "sun", "ult": "Solar Flare",
 		"help": "Each time it attacks, the most hurt ally heals 1.", "ult_help": "Heals every ally 3."},
@@ -157,7 +157,7 @@ const UNIT := {
 		"help": "+1 attack every time it takes a hit (up to +4).", "ult_help": "Hits every enemy in its target's column."},
 	"clover": {"hp": 3, "atk": 1, "spd": 3, "cost": 1, "ab": "huddle", "ult": "Lucky Leaf",
 		"help": "+1 attack for every plant of yours touching it.", "ult_help": "Heals itself and every plant touching it 3."},
-	"bindweed": {"hp": 10, "atk": 3, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
+	"bindweed": {"hp": 10, "atk": 4, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
 		"help": "The plant it hits can't charge its ultimate for the rest of the fight.", "ult_help": "Every enemy in its column loses its charge and is bound."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
@@ -669,7 +669,7 @@ static func _deck_band(dk: Array) -> String:
 			best = str(k)
 	return best
 
-static var TILE_MODE := "altar"
+static var TILE_MODE := "altar_spot"
 
 func _roll_tiles() -> void:
 	tiles.clear()
@@ -692,8 +692,15 @@ func _roll_tiles() -> void:
 	# "altar" = one Altar on the back-middle square, nothing random; "none" = no tiles; "random" = as before.
 	if TILE_MODE == "none":
 		return
-	if TILE_MODE == "altar":
+	if TILE_MODE in ["altar", "altar_spot"]:
 		tiles[Vector2i(COLS / 2, ROWS - 1)] = "altar"
+		# Nero 23:40 "I like Spotlight as a tile", 23:42 "the spotlight can be random": one Spotlight
+		# on a random square each match (never the Altar's)
+		if TILE_MODE == "altar_spot":
+			for q in free:
+				if q != Vector2i(COLS / 2, ROWS - 1):
+					tiles[q] = "spotlight"
+					break
 		return
 	# the altar sits in the back two rows; two other tiles anywhere
 	for i in free.size():
