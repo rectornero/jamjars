@@ -10,6 +10,12 @@ extends Control
 signal finished(flags: Dictionary)
 
 const TW := preload("res://scripts/story/typewriter.gd")
+## Story text boxes only (Nero 14 Dec 23:14: "what I wanted changed was the one in the text boxes in the story").
+## Forged Album look: iron box with rivets, chrome name plaque (Pirata One), Barlow Semi Condensed lines.
+const LetT := preload("res://scripts/ui/lettering.gd")
+const IRON := Color("#2c2633")
+const IRON_HI := Color("#9b8fa8")
+const IRON_LO := Color("#07040a")
 const VW := 720.0
 const VH := 1280.0
 const BONE := Color("#efe3d3")
@@ -77,6 +83,11 @@ var tex_cache := {}
 var talk_bob := 0.0
 
 var box: Control
+var plate_art: Control   # draws the iron name plaque + chrome name over the box
+var f_line: Font
+var f_ital: Font
+var f_bold: Font
+var f_tag: Font
 var plate: Label
 var text: RichTextLabel
 var nar_text: RichTextLabel
@@ -102,22 +113,44 @@ func setup(main, voice_node, f: Dictionary) -> void:
 	add_child(sfx)
 	_build_ui()
 
+func _load_box_fonts() -> void:
+	LetT.setup("forged")
+	f_line = LetT.F.body
+	var it := FontVariation.new()
+	it.base_font = f_line
+	it.variation_transform = Transform2D(Vector2(1.0, 0.2), Vector2(0.0, 1.0), Vector2.ZERO)   # slant (Godot docs form)   # slanted for narration
+	f_ital = it
+	var bo := FontVariation.new()
+	bo.base_font = f_line
+	bo.variation_embolden = 0.7
+	f_bold = bo
+	f_tag = LetT.F.plaque
+
 func _build_ui() -> void:
+	_load_box_fonts()
 	box = Panel.new()
 	box.position = Vector2(20, 930)
 	box.size = Vector2(680, 300)
-	box.add_theme_stylebox_override("panel", _style(Color(0.07, 0.04, 0.09, 0.93), LILAC, 3, 18))
+	box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.draw.connect(_draw_box)
 	add_child(box)
+	plate_art = Control.new()
+	plate_art.size = Vector2(VW, VH)
+	plate_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate_art.draw.connect(_draw_plate)
+	LetT.bind(plate_art)
+	add_child(plate_art)
 	plate = Label.new()
 	plate.position = Vector2(30, 900)
 	plate.add_theme_font_override("font", fonts.metal)
 	plate.add_theme_font_size_override("font_size", 40)
 	plate.add_theme_color_override("font_outline_color", INK)
 	plate.add_theme_constant_override("outline_size", 12)
+	plate.self_modulate = Color(1, 1, 1, 0)   # keeps the name for the log and tests; plate_art draws it
 	add_child(plate)
-	text = _rich(Vector2(48, 966), Vector2(624, 230), 30)
-	nar_text = _rich(Vector2(48, 960), Vector2(624, 236), 29)
+	text = _rich(Vector2(50, 970), Vector2(620, 226), 33)
+	nar_text = _rich(Vector2(50, 962), Vector2(620, 234), 32)
 	nar_text.add_theme_color_override("default_color", Color("#d9c8e6"))
 	more = Label.new()
 	more.text = "▼"
@@ -139,15 +172,17 @@ func _build_ui() -> void:
 		bt.text = b[0]
 		bt.flat = true
 		bt.focus_mode = Control.FOCUS_NONE
-		bt.add_theme_font_override("font", fonts.rocker)
+		bt.add_theme_font_override("font", f_tag)
 		bt.add_theme_font_size_override("font_size", 22)
 		bt.add_theme_color_override("font_color", LILAC)
+		bt.add_theme_color_override("font_outline_color", INK)
+		bt.add_theme_constant_override("outline_size", 6)
 		bt.pressed.connect(b[1])
 		btns.add_child(bt)
 	log_panel = Panel.new()
 	log_panel.position = Vector2(30, 110)
 	log_panel.size = Vector2(660, 1080)
-	log_panel.add_theme_stylebox_override("panel", _style(Color(0.05, 0.03, 0.07, 0.97), LILAC, 3, 18))
+	log_panel.add_theme_stylebox_override("panel", _iron_style(Color(0.06, 0.035, 0.08, 0.97), IRON_HI, 3, 12))
 	log_panel.visible = false
 	add_child(log_panel)
 	log_text = RichTextLabel.new()
@@ -155,8 +190,12 @@ func _build_ui() -> void:
 	log_text.position = Vector2(24, 24)
 	log_text.size = Vector2(612, 1030)
 	log_text.scroll_following = true
-	log_text.add_theme_font_override("normal_font", fonts.body)
-	log_text.add_theme_font_size_override("normal_font_size", 24)
+	log_text.add_theme_font_override("normal_font", f_line)
+	log_text.add_theme_font_override("italics_font", f_ital)
+	log_text.add_theme_font_override("bold_font", f_bold)
+	log_text.add_theme_font_size_override("normal_font_size", 26)
+	log_text.add_theme_font_size_override("italics_font_size", 26)
+	log_text.add_theme_font_size_override("bold_font_size", 26)
 	log_panel.add_child(log_text)
 
 func _rich(p: Vector2, s: Vector2, fs: int) -> RichTextLabel:
@@ -167,15 +206,105 @@ func _rich(p: Vector2, s: Vector2, fs: int) -> RichTextLabel:
 	r.position = p
 	r.size = s
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_theme_font_override("normal_font", fonts.body)
-	r.add_theme_font_override("bold_font", fonts.rocker)
+	r.add_theme_font_override("normal_font", f_line)
+	r.add_theme_font_override("bold_font", f_bold)
 	r.add_theme_font_size_override("normal_font_size", fs)
-	r.add_theme_font_size_override("bold_font_size", fs + 2)
-	r.add_theme_font_override("italics_font", fonts.body)
+	r.add_theme_font_size_override("bold_font_size", fs)
+	r.add_theme_font_override("italics_font", f_ital)
 	r.add_theme_font_size_override("italics_font_size", fs)
 	r.add_theme_color_override("default_color", BONE)
+	r.add_theme_color_override("font_outline_color", Color(INK, 0.9))
+	r.add_theme_constant_override("outline_size", 7)
+	r.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	r.add_theme_constant_override("shadow_offset_x", 0)
+	r.add_theme_constant_override("shadow_offset_y", 3)
+	r.add_theme_constant_override("shadow_outline_size", 8)
 	add_child(r)
 	return r
+
+## Iron plate box for choices and the log: dark plum body, steel rim, hard drop shadow.
+func _iron_style(bg: Color, rim: Color, bw: int, r: int) -> StyleBoxFlat:
+	var s := _style(bg, rim, bw, r)
+	s.shadow_color = Color(0, 0, 0, 0.7)
+	s.shadow_size = 6
+	s.shadow_offset = Vector2(0, 6)
+	s.set_content_margin_all(14)
+	return s
+
+## The dialogue box (box's own draw, local coords): iron frame with a bevel, rivets and corner
+## spikes around a plum panel that darkens downwards, a steel hairline inside.
+func _draw_box() -> void:
+	var w := box.size.x
+	var h := box.size.y
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(0, 0, 0, 0)
+	sh.shadow_color = Color(0, 0, 0, 0.6)
+	sh.shadow_size = 18
+	sh.shadow_offset = Vector2(0, 8)
+	sh.set_corner_radius_all(14)
+	box.draw_style_box(sh, Rect2(0, 0, w, h))
+	# corner spikes (cute metal, small)
+	for c: Vector2 in [Vector2(0, 0), Vector2(w, 0), Vector2(0, h), Vector2(w, h)]:
+		var d := Vector2(-1.0 if c.x == 0 else 1.0, -1.0 if c.y == 0 else 1.0)
+		var tip: Vector2 = c + d * 16.0
+		box.draw_colored_polygon(PackedVector2Array([c + Vector2(-d.x * 22, 0), tip, c + Vector2(0, -d.y * 22)]), IRON_LO)
+		box.draw_colored_polygon(PackedVector2Array([c + Vector2(-d.x * 17, -d.y * 2), tip - d * 3.0, c + Vector2(-d.x * 2, -d.y * 17)]), IRON.lerp(IRON_HI, 0.35))
+	var rim := StyleBoxFlat.new()
+	rim.bg_color = IRON
+	rim.border_color = IRON_LO
+	rim.set_border_width_all(2)
+	rim.set_corner_radius_all(12)
+	box.draw_style_box(rim, Rect2(0, 0, w, h))
+	# bevel: light top edge, dark bottom edge on the iron rim
+	box.draw_line(Vector2(12, 3), Vector2(w - 12, 3), Color(IRON_HI, 0.85), 2.0)
+	box.draw_line(Vector2(3, 12), Vector2(3, h - 12), Color(IRON_HI, 0.4), 2.0)
+	box.draw_line(Vector2(12, h - 3), Vector2(w - 12, h - 3), Color(IRON_LO, 0.9), 2.0)
+	# the panel: plum, darker at the bottom
+	var ip := Rect2(10, 10, w - 20, h - 20)
+	var top := Color("#2a1838")
+	var bot := Color("#0f0816")
+	box.draw_polygon(PackedVector2Array([ip.position, Vector2(ip.end.x, ip.position.y), ip.end, Vector2(ip.position.x, ip.end.y)]),
+		PackedColorArray([top, top, bot, bot]))
+	# inner shadow under the top rim, steel hairline, lit lower lip
+	box.draw_rect(Rect2(ip.position, Vector2(ip.size.x, 6)), Color(0, 0, 0, 0.35))
+	box.draw_rect(ip.grow(-6), Color(IRON_HI, 0.22), false, 1.0)
+	box.draw_line(Vector2(ip.position.x, ip.end.y - 1), Vector2(ip.end.x, ip.end.y - 1), Color(LILAC, 0.18), 1.0)
+	# rivets in the rim
+	for p in [Vector2(14, 14), Vector2(w - 14, 14), Vector2(14, h - 14), Vector2(w - 14, h - 14), Vector2(w / 2, h - 5), Vector2(w / 2 - 170, h - 5), Vector2(w / 2 + 170, h - 5)]:
+		_rivet(box, p, 5.0)
+
+func _rivet(ci: CanvasItem, p: Vector2, r: float) -> void:
+	ci.draw_circle(p + Vector2(0, 1.5), r, Color(0, 0, 0, 0.6))
+	ci.draw_circle(p, r, IRON.lerp(IRON_HI, 0.25))
+	ci.draw_circle(p + Vector2(-r * 0.3, -r * 0.3), r * 0.45, Color(IRON_HI.lerp(Color.WHITE, 0.4), 0.9))
+
+## The speaker's name plaque: an iron tab over the box's top rim, the name in chrome Pirata One
+## tinted by the speaker's colour.
+func _draw_plate() -> void:
+	if not plate.visible or plate.text == "":
+		return
+	var nm := plate.text
+	var col: Color = plate.get_theme_color("font_color") if plate.has_theme_color_override("font_color") else LILAC
+	var fs := 44
+	var tw := LetT.width(LetT.F.display, nm, fs)
+	var maxw := 520.0
+	var x := 40.0
+	var r := Rect2(x, 892, minf(tw, maxw) + 60, 62)
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color("#1a1320")
+	sh.border_color = col.darkened(0.2)
+	sh.set_border_width_all(3)
+	sh.set_corner_radius_all(8)
+	sh.shadow_color = Color(0, 0, 0, 0.65)
+	sh.shadow_size = 8
+	sh.shadow_offset = Vector2(0, 5)
+	plate_art.draw_style_box(sh, r)
+	plate_art.draw_line(r.position + Vector2(8, 4), Vector2(r.end.x - 8, r.position.y + 4), Color(IRON_HI, 0.7), 2.0)
+	plate_art.draw_rect(Rect2(r.position.x + 26, r.end.y - 11, r.size.x - 52, 3), Color(col, 0.85))   # speaker colour bar
+	plate_art.draw_line(Vector2(r.position.x + 8, r.end.y - 4), r.end - Vector2(8, 4), Color(col, 0.35), 2.0)
+	_rivet(plate_art, Vector2(r.position.x + 13, r.get_center().y), 4.0)
+	_rivet(plate_art, Vector2(r.end.x - 13, r.get_center().y), 4.0)
+	LetT.draw(plate_art, Vector2(r.position.x + 30, r.position.y + 44), nm, LetT.F.display, fs, col.lerp(Color.WHITE, 0.15), 0, {"fit": maxw, "shine": not reduce_motion})
 
 func _style(bg: Color, border: Color, bw: int, r: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -340,11 +469,12 @@ func _say(k: String, md: String, line: String, raw_who := "") -> void:
 		plate.add_theme_color_override("font_color", CAST[k].col if CAST.has(k) else LILAC)
 	if md == "shout":
 		_shake(0.5)
-		lab.add_theme_font_size_override("normal_font_size", 34)
+		lab.add_theme_font_size_override("normal_font_size", 38)
 	else:
 		var tk: int = [0, 3, 6][m.text_size()] if m != null and m.has_method("text_size") else 0   # Settings > Text size
-		lab.add_theme_font_size_override("normal_font_size", (29 if nar else 30) + tk)
-		lab.add_theme_font_size_override("italics_font_size", 29 + tk)
+		lab.add_theme_font_size_override("normal_font_size", (32 if nar else 33) + tk)
+		lab.add_theme_font_size_override("italics_font_size", 32 + tk)
+		lab.add_theme_font_size_override("bold_font_size", (32 if nar else 33) + tk)
 	log_lines.append(("[color=#a08cb0][i]%s[/i][/color]" % line) if nar else ("[b]%s[/b]  %s" % [plate.text, line]))
 	lab.visible_ratio = 0.0
 	if tween != null:
@@ -386,12 +516,15 @@ func _show_choice(opts: Array) -> void:
 		b.text = o.text
 		b.custom_minimum_size = Vector2(600, 84)
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_override("font", fonts.rocker)
-		b.add_theme_font_size_override("font_size", 28)
+		b.add_theme_font_override("font", f_line)
+		b.add_theme_font_size_override("font_size", 32)
 		b.add_theme_color_override("font_color", BONE)
-		b.add_theme_stylebox_override("normal", _style(Color("#2a1834ee"), LILAC, 3, 16))
-		b.add_theme_stylebox_override("hover", _style(Color("#3c2448ee"), GOLD, 3, 16))
-		b.add_theme_stylebox_override("pressed", _style(Color("#4a2c58ee"), GOLD, 4, 16))
+		b.add_theme_color_override("font_hover_color", Color("#fff4d8"))
+		b.add_theme_color_override("font_outline_color", INK)
+		b.add_theme_constant_override("outline_size", 7)
+		b.add_theme_stylebox_override("normal", _iron_style(Color("#231a2bf0"), IRON_HI, 3, 10))
+		b.add_theme_stylebox_override("hover", _iron_style(Color("#33233ef2"), GOLD, 3, 10))
+		b.add_theme_stylebox_override("pressed", _iron_style(Color("#412c4ef2"), GOLD, 4, 10))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(_pick.bind(o))
 		choices.add_child(b)
@@ -562,6 +695,8 @@ func _process(dt: float) -> void:
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 14.0
 	position = sh
 	queue_redraw()
+	if plate_art != null:
+		plate_art.queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), INK)
