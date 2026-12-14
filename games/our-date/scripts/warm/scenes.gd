@@ -90,7 +90,8 @@ const LAYOUT := {
 	},
 }
 ## A painting can place things a little differently from LAYOUT: its own boxes (1280 x 720 frame), used only while
-## that painting exists. Keys: a prop/option/need key ("lamp", "keep", "bed", "night", "door", ...), "diary", "item".
+## that painting exists. Keys: a prop/option/need key ("lamp", "keep", "bed", "night", "door", ...), "diary", "item",
+## and "person_x" (a float: where her feet stand when the painting's clear floor is not LAYOUT's).
 const FIT := {
 	"aria_rest": {"lamp": Rect2(60, 78, 150, 262), "keep": Rect2(476, 152, 132, 66), "night": Rect2(1084, 22, 182, 540),
 		"diary": Rect2(446, 388, 104, 40), "item": Rect2(980, 180, 88, 154)},
@@ -123,6 +124,22 @@ const FIT := {
 	"charlotte_rest": {"lamp": Rect2(0, 60, 190, 170), "keep": Rect2(160, 55, 200, 95), "bed": Rect2(70, 310, 590, 190),
 		"night": Rect2(1080, 70, 200, 510),
 		"diary": Rect2(60, 545, 195, 125), "item": Rect2(860, 150, 150, 120)},
+	# Aria and Mara (image-queue thread, 14 Dec, GPT Images, licence OD-054; waiting for Nero's OK)
+	"aria_life": {"own0": Rect2(130, 5, 185, 245), "own1": Rect2(820, 40, 245, 340), "desk": Rect2(0, 520, 1280, 200),
+		"help": Rect2(160, 520, 290, 110), "mini": Rect2(995, 410, 175, 165), "night": Rect2(1125, 20, 155, 370),
+		"item": Rect2(1140, 550, 70, 45)},
+	"aria_together": {"door": Rect2(980, 20, 300, 520), "board": Rect2(615, 85, 315, 275), "table": Rect2(0, 520, 590, 200),
+		"cups": Rect2(45, 470, 195, 105), "toy": Rect2(255, 480, 115, 95), "night": Rect2(980, 20, 300, 440),
+		"item": Rect2(620, 380, 190, 110)},
+	"mara_life": {"own0": Rect2(50, 25, 120, 195), "own1": Rect2(1130, 90, 150, 130), "desk": Rect2(0, 630, 1280, 90),
+		"help": Rect2(50, 540, 220, 120), "mini": Rect2(1010, 20, 120, 440), "night": Rect2(190, 250, 110, 140),
+		"item": Rect2(235, 345, 60, 50)},
+	"mara_rest": {"person_x": 1060.0, "lamp": Rect2(55, 0, 180, 240), "keep": Rect2(270, 80, 125, 270), "bed": Rect2(135, 360, 665, 180),
+		"night": Rect2(755, 60, 160, 520),
+		"diary": Rect2(230, 420, 220, 80), "item": Rect2(590, 330, 160, 130)},
+	"mara_together": {"door": Rect2(1020, 20, 255, 640), "board": Rect2(655, 25, 305, 420), "table": Rect2(60, 420, 500, 260),
+		"cups": Rect2(240, 480, 290, 160), "toy": Rect2(95, 445, 110, 235), "night": Rect2(1020, 20, 255, 520),
+		"item": Rect2(1030, 380, 60, 40)},
 }
 const EXIT_LEFT := Rect2(6, 240, 70, 300)
 const EXIT_RIGHT := Rect2(1204, 240, 70, 300)
@@ -159,6 +176,9 @@ static func layout_of(id: String, scene: String, painted: bool) -> Dictionary:
 		return lay
 	lay = lay.duplicate(true)
 	for k in fit:
+		if k == "person_x":    # the painting leaves its clear floor somewhere else: she stands there
+			lay.person = [Vector2(float(fit[k]), (lay.person[0] as Vector2).y), lay.person[1]]
+			continue
 		var r: Rect2 = fit[k]
 		if k == "diary" or k == "item" or k == "toy":
 			lay[k] = r
