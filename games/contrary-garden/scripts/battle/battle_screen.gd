@@ -993,7 +993,7 @@ func _spell_act(id: String, s: int, p: Vector2i) -> void:
 			at = Vector2(c.x, r.end.y + 4.0)
 		"above":
 			at = Vector2(c.x, r.position.y - 20.0)
-	acts.append({"id": id, "t": 0.0, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s})
+	acts.append({"id": id, "t": 0.0, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s, "z": 1.3 if s == 1 else 1.0})
 
 func _tick_acts(dt: float) -> void:
 	for a in acts:
@@ -1073,7 +1073,7 @@ func _draw_acts() -> void:
 			var tx := _tex("battle/spells/%s/%s.png" % [a.id, frames[fi % frames.size()]])
 			if tx == null:
 				continue
-			var hh: float = d.h
+			var hh: float = d.h * float(a.get("z", 1.0))
 			var ww := hh * tx.get_width() / float(tx.get_height())
 			var o2 := off2
 			if d.move == "jump" and hi == 1:
