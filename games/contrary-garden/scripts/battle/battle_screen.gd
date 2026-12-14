@@ -1593,8 +1593,15 @@ func _begin_fight() -> void:
 	units.clear()
 	for u in R.start_units:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
-			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO}
+			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd)}
 	events = R.log.duplicate()
+	# Nero 14:33 ("it was targetless for a while"): every fighter shows a wind-up bar to its next swing,
+	# so a slow or chilled plant reads as waiting, not lost
+	for e in events:
+		if e.kind in ["hit", "ult", "ult_hit"] and units.has(e.get("from", -1)):
+			var sw: Array = units[e.from].sw
+			if sw.is_empty() or int(sw.back()) != int(e.t):
+				sw.append(int(e.t))
 	recap = {"dmg": [0, 0], "kills": [0, 0], "ults": [0, 0], "top": ["", ""], "top_dmg": [0, 0]}
 	board_live = {"dmg": [0, 0], "ko": [0, 0], "chain_side": -1, "chain_n": 0, "chain_t": 0.0, "call": "", "call_t": 9.0, "call_col": GOLD, "pop": [0.0, 0.0]}
 	pyro.clear()
@@ -1637,6 +1644,16 @@ func _begin_fight() -> void:
 	t_phase = 0.0
 	info = ""
 	_sfx("riff", 0.0)
+
+## How far a fighter is into its wind-up to the next swing (0..1), or -1 when it never swings again.
+func _windup(u: Dictionary) -> float:
+	var now := clock / TICK
+	var prev := 0.0
+	for tt in u.get("sw", []):
+		if float(tt) > now:
+			return clampf((now - prev) / maxf(float(tt) - prev, 0.01), 0.0, 1.0)
+		prev = float(tt)
+	return -1.0
 
 func _upos(u: Dictionary) -> Vector2:
 	return _cell(u.side, u.pos).get_center()
@@ -1802,6 +1819,16 @@ func _play_event(e: Dictionary) -> void:
 		"ward":
 			if not to.is_empty():
 				_float(_upos(to) + Vector2(0, -40), "SPARED!", LILAC)
+		"chill":
+			# snowdrop chill / Frostbite / Frost card: the plant waits; show the ice and say how long
+			if not to.is_empty():
+				to.ice_end = maxf(float(to.get("ice_end", 0.0)), clock) + float(e.amt) * TICK
+				_emit(_upos(to), 10 + 4 * int(e.amt), "spark", [Color("#d8f4ff"), Color("#8fd0ff")], 160, 40, 0.8)
+				if clock - float(to.get("chill_said", -9.0)) > 0.5 or int(e.amt) >= 3:
+					to.chill_said = clock
+					_float(_upos(to) + Vector2(0, -58), ("FROZEN %d" if int(e.amt) >= 3 else "CHILLED +%d") % int(e.amt), Color("#bfe8ff"), int(e.amt) >= 3)
+				if int(e.amt) >= 3:
+					_sfx("frost", 0.02)
 
 func _impact(sh: Dictionary) -> void:
 	var to: Dictionary = units.get(sh.to, {})
@@ -2686,7 +2713,17 @@ func _draw_board() -> void:
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
 			var r := _cell(u.side, u.pos)
 			if not B.is_flower(u.sp):
+				var iced: bool = clock < float(u.get("ice_end", 0.0))
+				if iced:
+					var ia := clampf((float(u.ice_end) - clock) / TICK, 0.35, 1.0)
+					draw_circle(r.get_center() + Vector2(0, -6), r.size.x * 0.42, Color(0.75, 0.9, 1.0, 0.26 * ia))
+					draw_arc(r.get_center() + Vector2(0, -6), r.size.x * 0.42, 0, TAU, 36, Color(0.86, 0.96, 1.0, 0.75 * ia), 3.0)
 				_bar(Rect2(r.position.x + 12, r.end.y - 16, r.size.x - 24, 9), float(u.hp) / maxf(u.max, 1), MINT if u.side == 0 else Color("#ff6b6b"))
+				var wind := _windup(u)
+				if wind >= 0.0:
+					var wr := Rect2(r.position.x + 18, r.end.y - 5, r.size.x - 36, 4)
+					draw_rect(wr, Color(0.02, 0.01, 0.03, 0.7))
+					draw_rect(Rect2(wr.position, Vector2(wr.size.x * wind, wr.size.y)), Color("#8fd0ff") if iced else Color(GOLD, 0.9))
 	else:
 		for s in 2:
 			for p in R.plants(s):
