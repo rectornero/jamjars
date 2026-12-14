@@ -1809,7 +1809,7 @@ func _sd_face(ar: Rect2, id: String, dim: Color) -> bool:
 
 ## Showdown: tapping a lane plaque explains it in the info line.
 func _tap_lane(v: Vector2) -> bool:
-	if not _sd() or phase != "plant":
+	if not _sd() or phase != "plant" or wardrobe or friends_open or pmode == "cards":
 		return false
 	var mine := _lane_tot(0)
 	var theirs := _lane_tot(1)

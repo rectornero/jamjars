@@ -47,11 +47,11 @@ func _process(_d: float) -> bool:
 				h.append(id)
 		print("combo ready ", b._combo_ready())
 	if f == 112:
+		print("lane tap ", b._tap_lane(Vector2(b._cell(0, Vector2i(2, 0)).get_center().x, b.MID_Y - 6)), " ", b.info)
 		# the code-drawn face of a new combo spell, big in the card view (/tmp/sd3.png)
 		b.pmode = "cards"
 		b.focus_i = b.R.side[0].hand.find("crowning_night")
 		print("payoff locked ", b._payoff_locked("crowning_night"), " needs ", b._payoff_needs("crowning_night"))
-		print("lane tap ", b._tap_lane(Vector2(b._cell(0, Vector2i(2, 0)).get_center().x, b.MID_Y - 6)), " ", b.info)
 	if f == 114:
 		root.get_texture().get_image().save_png("/tmp/sd3.png")
 		b.pmode = b._home()
