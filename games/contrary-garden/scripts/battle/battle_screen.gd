@@ -83,6 +83,8 @@ var shows: Array = []         # Nero 11:39: a played card stays full screen a mo
 const SHOW_HOLD := 0.55
 const SHOW_BURN := 0.6
 var shake := 0.0
+var freeze := 0.0      # hit-stop seconds left
+var cflash := {}       # {col, t, dark, at}: the screen flash of a card's impact
 var flash := 0.0
 var rival_new: Array = []    # squares the rival just planted (pop in)
 var sfx := {}
@@ -463,6 +465,17 @@ func _process(dt: float) -> void:
 		pend = Vector2i(-1, -1)
 	if not visible:
 		return
+	# hit-stop: the world holds for a few frames on a card's impact (only the flash keeps going)
+	if freeze > 0.0:
+		freeze -= dt
+		if not cflash.is_empty():
+			cflash.t += dt
+		queue_redraw()
+		return
+	if not cflash.is_empty():
+		cflash.t += dt
+		if cflash.t > 0.55:
+			cflash = {}
 	var want_f := 1.0 if (phase == "plant" and pmode == "strip" and sel >= 0 and drag.is_empty() and not m.reduce_motion) else 0.0
 	if phase == "plant" and pmode == "strip" and sel >= 0 and drag.is_empty() and m.reduce_motion:
 		want_f = 1.0
@@ -487,6 +500,7 @@ func _process(dt: float) -> void:
 		if c.t >= 0.0 and not c.fired:
 			c.fired = true
 			_played_fx(c.what, c.s, c.p, c.id)
+			_card_impact(c.kind, c.s, c.p)
 			if c.s == 0 and not m.reduce_motion:
 				shows = [{"id": c.id, "t": 0.0, "ash": false}]
 	for sh2 in shows:
@@ -859,6 +873,67 @@ func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 		return
 	casts.append({"what": what, "s": s, "p": p, "id": id, "t": -0.24, "fired": false, "from": from, "to": to, "kind": _cast_kind(what, id)})
 	_sfx("q_tap", 0.12)
+
+## Nero 12:55-12:56: a card landing must feel like a high-quality card game: hit-stop, an impact
+## frame, a screen flash (light for growth/water/frost, dark for slash/vines/dirt), shake, bloom, and a
+## punchy sound of its own (assets/audio/cast_<kind>.wav, tools/cast_sfx.py).
+const DARK_KINDS := ["slash", "vines", "dirt"]
+func _card_impact(kind: String, s: int, p: Vector2i) -> void:
+	var big := kind == "column_big"
+	cflash = {"col": CAST_TINT.get(kind, BONE), "t": 0.0, "dark": kind in DARK_KINDS, "at": _cell(s, p).get_center(), "big": big}
+	_sfx("cast_" + kind, 0.04)
+	if m.reduce_motion:
+		return
+	freeze = 0.11 if big else 0.07
+	shake = maxf(shake, 0.75 if big else (0.5 if kind in DARK_KINDS else 0.32))
+	_buzz(45 if big else 25)
+
+func _draw_flash() -> void:
+	if cflash.is_empty():
+		return
+	var u: float = clampf(float(cflash.t) / 0.55, 0.0, 1.0)
+	var col: Color = cflash.col
+	var at: Vector2 = cflash.at
+	var calm := 0.5 if m.reduce_motion else 1.0
+	var vr := Rect2(-boff / k, get_viewport_rect().size / k + Vector2(4, 4))
+	if freeze > 0.0 and not m.reduce_motion:
+		# the impact frame: a held beat of light or dark with soft tapered streaks at the square
+		var hot := col.lerp(Color.WHITE, 0.55)
+		if cflash.dark:
+			draw_rect(vr, Color(0.01, 0.0, 0.02, 0.62))
+		else:
+			draw_rect(vr, Color(hot, 0.22))
+		var n := 10 if cflash.big else 8
+		for i in n:
+			var a := TAU * (i + 0.5 * (i % 2)) / float(n) + float(cflash.t) * 2.0
+			var ln := (300.0 if i % 2 == 0 else 190.0) * (1.4 if cflash.big else 1.0)
+			var w := 0.11 if i % 2 == 0 else 0.07
+			var tip := at + Vector2.from_angle(a) * ln
+			var base_c := Color(Color.WHITE if not cflash.dark else col.lightened(0.2), 0.75)
+			draw_polygon(PackedVector2Array([at + Vector2.from_angle(a - w) * 30.0, tip, at + Vector2.from_angle(a + w) * 30.0]),
+				PackedColorArray([base_c, Color(col, 0.0), base_c]))
+		for i in 6:
+			var rr := 26.0 + i * 16.0
+			draw_circle(at, rr, Color(hot if i < 2 else col, 0.5 - i * 0.07))
+		draw_circle(at, 18.0, Color.WHITE)
+		return
+	var e := pow(1.0 - u, 2.0) * calm
+	if cflash.dark:
+		draw_rect(vr, Color(0.02, 0.0, 0.03, 0.42 * e))
+		# tinted vignette closing in from the edges
+		for i in 6:
+			var g := 70.0 * (6 - i)
+			draw_rect(Rect2(vr.position, Vector2(vr.size.x, g)), Color(col.darkened(0.3), 0.05 * e))
+			draw_rect(Rect2(vr.position.x, vr.end.y - g, vr.size.x, g), Color(col.darkened(0.3), 0.05 * e))
+		draw_circle(at, 60.0 + 90.0 * u, Color(col, 0.35 * e))
+	else:
+		draw_rect(vr, Color(col.lerp(Color.WHITE, 0.4), 0.16 * e))
+		for i in 5:
+			draw_circle(at, (80.0 + 200.0 * u) * (1.0 - i * 0.17), Color(col.lerp(Color.WHITE, 0.3), 0.09 * e))
+	# a shockwave ring
+	draw_arc(at, 40.0 + 360.0 * u, 0, TAU, 64, Color(col.lerp(Color.WHITE, 0.5), 0.8 * (1.0 - u) * calm), 6.0 * (1.0 - u) + 1.0)
+	if cflash.big:
+		draw_arc(at, 20.0 + 520.0 * u, 0, TAU, 64, Color(GOLD, 0.6 * (1.0 - u) * calm), 4.0)
 
 ## Which activation a play gets.
 func _cast_kind(what: String, id: String) -> String:
@@ -2205,6 +2280,7 @@ func _draw_board() -> void:
 				_t(Vector2(rr.get_center().x, rr.position.y - 8), _preview(id, hit[0], hit[1]), m.metal, 26, GOLD, true)
 		var cr := Rect2(drag.v - Vector2(FAN_W * 0.4, FAN_H * 0.95), Vector2(FAN_W, FAN_H) * 0.8)
 		_draw_card(cr, id, true)
+	_draw_flash()
 	if peek_card != "":
 		_draw_peek(peek_card)
 	if not banner.is_empty():
