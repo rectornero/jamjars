@@ -1627,9 +1627,10 @@ func _draw_header(W: float) -> void:
 	var cy := hh / 2.0
 	_round(Vector2(14 + rad, cy), rad, "back", "", "back")
 	var tx := 30 + rad * 2
-	_t(Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, 34 if PT else 34, SPECTRE)
+	var room := (W - 14 - rad * 8 - 46) - tx if PT else 420.0 - 14.0 - tx   # up to the round buttons (phone) or the weather note (PC)
+	LetT.draw(self, Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, _fs(34), SPECTRE, 0, {"fit": room})
 	var wn: String = QR.WEATHER_NAME[R.weather]
-	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, 16, MINT)
+	LetT.draw(self, Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, _fs(16), MINT, 0, {"fit": room})
 	var ready := 0
 	for r in R.requests:
 		if r.done:

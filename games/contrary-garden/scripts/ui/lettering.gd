@@ -19,7 +19,7 @@ const ROWS := 128
 const RAMP_W := 64
 
 ## The look (the option Nero picks). "candy" | "gilded" | "forged".
-static var look := "candy"
+static var look := "gilded"   # Nero 21:43 "Look A is bad": B while he picks
 static var _mat: ShaderMaterial
 static var _img: Image
 static var _tex: ImageTexture
@@ -38,6 +38,7 @@ const LOOKS := {
 	"gilded": {
 		"display": ["CinzelDecorative-Black.ttf", 0], "plaque": ["Cinzel-Variable.ttf", 800],
 		"number": ["Cinzel-Variable.ttf", 900], "body": ["AlegreyaSans-Medium.ttf", 0],
+		"squeeze": 0.84, "dsqueeze": 0.86, "nsqueeze": 0.92, "bscale": 1.12,
 		"ink": Color("#2a1608"), "shadow": Color("#0a0402"), "drop": 0.07, "out": 0.13,
 	},
 	# Metal album: blackletter-ish display, condensed steel plaques, 80s chrome
@@ -49,17 +50,17 @@ const LOOKS := {
 }
 
 ## squeeze < 1 narrows a wide face so it fits where the old narrow fonts were laid out.
-static func _font(spec: Array, squeeze := 1.0) -> Font:
+static func _font(spec: Array, squeeze := 1.0, grow := 1.0) -> Font:
 	var f: Font = load("res://assets/fonts/" + spec[0])
 	if f == null:
 		return ThemeDB.fallback_font
-	if int(spec[1]) > 0 or squeeze < 1.0:
+	if int(spec[1]) > 0 or squeeze < 1.0 or grow != 1.0:
 		var v := FontVariation.new()
 		v.base_font = f
 		if int(spec[1]) > 0:
 			v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): int(spec[1])}
-		if squeeze < 1.0:
-			v.variation_transform = Transform2D(Vector2(squeeze, 0), Vector2(0, 1), Vector2.ZERO)
+		if squeeze < 1.0 or grow != 1.0:
+			v.variation_transform = Transform2D(Vector2(squeeze * grow, 0), Vector2(0, grow), Vector2.ZERO)
 		return v
 	return f
 
@@ -71,7 +72,8 @@ static func setup(lk := "") -> Array:
 	F.clear()
 	_cap_k.clear()
 	for r in ["display", "plaque", "number", "body"]:
-		F[r] = _font(L[r], float(L.get("squeeze", 1.0)) if r == "plaque" else 1.0)
+		var sq: float = float(L.get({"plaque": "squeeze", "display": "dsqueeze", "number": "nsqueeze"}.get(r, "-"), 1.0))
+		F[r] = _font(L[r], sq, float(L.get("bscale", 1.0)) if r == "body" else 1.0)
 	_rows.clear()
 	_img = null
 	material()

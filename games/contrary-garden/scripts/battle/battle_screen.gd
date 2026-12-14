@@ -2663,7 +2663,7 @@ func _draw_forecast() -> void:
 		_nine(pq, r.grow(4), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.9 * a))
 	else:
 		_panel(r, col, 0.9 * a, 14)
-	_t(Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), false)
+	LetT.draw(self, Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), 0, {"xf": _lxf(), "fit": 140.0})
 	var head: String = ["YOU WIN THE ROUND", "YOU LOSE THE ROUND", "A DRAW"][w]
 	if not _has_fighter():
 		head = "NO FIGHTERS: YOU LOSE"
@@ -2671,7 +2671,7 @@ func _draw_forecast() -> void:
 		head = "YOUR OVERGOD RISES"
 	elif int(fc.get("overgod", -1)) == 1:
 		head = "THEIR OVERGOD RISES"
-	_t(Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), true)
+	LetT.draw(self, Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), 1, {"xf": _lxf(), "fit": 2.0 * minf(300.0 - 166.0, r.size.x - 314.0)})
 	var left: Array = fc.left
 	var hp: Array = fc.hp
 	var line := "fighters standing %d vs %d   health left %d vs %d" % [left[0], left[1], hp[0], hp[1]]

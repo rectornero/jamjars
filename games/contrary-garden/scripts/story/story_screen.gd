@@ -136,7 +136,13 @@ func _build_header() -> void:
 	header.add_child(sub)
 
 func _refresh_header() -> void:
-	header.get_node("Title").text = P.campaign.get("title", "The Greenhorn Trials")
+	var tl: Label = header.get_node("Title")
+	tl.text = P.campaign.get("title", "The Greenhorn Trials")
+	# lettering: never run into the star count (wide display fonts)
+	var tfs := 40
+	while tfs > 20 and fonts.metal.get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x > 560 - 100 - 16:
+		tfs -= 1
+	tl.add_theme_font_size_override("font_size", tfs)
 	header.get_node("Stars").text = "★ %d / %d" % [P.total_stars(), P.max_stars()]
 	var nm: String = P.data.get("name", "")
 	header.get_node("Sub").text = ("Named: " + nm) if nm != "" else "Little Thirteen, unnamed"
