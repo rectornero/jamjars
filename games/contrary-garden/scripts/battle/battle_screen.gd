@@ -153,6 +153,11 @@ var war_beams: Array = []
 var shouts: Array = []       # {uid, p, text, t, life, side, small, shown, wk}
 var shout_cd := 0.0
 var walkers: Array = []      # buds leaving after the fight
+var war_sprites: Array = []  # painted one-shot sprites (art desk 3, battle/fight/): seed bursts, dew blooms, huffs
+## Painted parts a wrestler pinches off each kind of plant (battle/fight/wrestle/wr_<part>.png)
+const WR_PART := {"thistle": ["thistle", "leaf"], "cactus": ["cactus", "bark"], "moss": ["moss", "root"], "rose": ["petals", "vine"],
+	"flytrap": ["leaf", "vine"], "fern": ["leaf", "root"], "pitcher": ["leaf", "vine"], "daisy": ["petals", "leaf"],
+	"sunflower": ["petals", "leaf"], "nightshade": ["petals", "leaf"], "dandelion": ["leaf", "root"], "snowdrop": ["petals", "leaf"]}
 var skull_live := [70, 70]
 var skull_shake := [0.0, 0.0]
 var pvoice: Array = []
@@ -2226,6 +2231,8 @@ func _play_event(e: Dictionary) -> void:
 		"heal":
 			if not to.is_empty():
 				war_beams.append({"p": _upos(to), "t": 0.0})
+				_war_sprite("heal/dew_bloom", _upos(to), 0.9, 60.0, 170.0)
+				_war_sprite("heal/leaf_whirl", _upos(to), 0.9, 120.0, 150.0, 5.0)
 				if not fr.is_empty() and fr != to:
 					fr.act = 1.0
 					_shout(fr, "supporter", 0.2)
@@ -2274,9 +2281,11 @@ func _impact(sh: Dictionary) -> void:
 	match str(sh.get("war", "")):
 		"snipe":
 			_emit(sh.b, 24, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 320, 280, 1.0)
+			_war_sprite("shoot/seed_burst", sh.b, 0.55, 40.0, 190.0)
 		"grapple":
 			# pinched off and thrown across the screen
-			_emit(sh.b, 3, "chunk", _sap(to.sp), 860, 640, 2.6)
+			_throw_parts(sh.b, str(to.sp), 2)
+			_emit(sh.b, 2, "chunk", _sap(to.sp), 860, 640, 2.2)
 			_emit(sh.a.lerp(sh.b, 0.5), 6, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 220, 0.9)
 	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
 	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
@@ -5126,6 +5135,12 @@ func _draw_war_shot(sh: Dictionary) -> void:
 				var k3 := (u - aim) / (1.0 - aim)
 				var p := a.lerp(b, k3)
 				var dv := (b - a).normalized()
+				var bt := _tex("battle/fight/shoot/seed_bullet.png")
+				if bt != null:
+					draw_set_transform(boff + p * k, dv.angle(), Vector2(k, k))
+					draw_texture_rect(bt, Rect2(-46, -22, 68, 32), false)
+					draw_set_transform(boff, 0.0, Vector2(k, k))
+					return
 				draw_line(p, p - dv * 54.0, Color(1, 0.95, 0.75, 0.55), 5.0)
 				draw_circle(p, 9.0, Color("#6a4a2a"))
 				draw_circle(p, 6.0, col.lerp(Color("#c89a5a"), 0.5))
@@ -5229,6 +5244,13 @@ func _tick_war(dt: float) -> void:
 		skull_shake[i] = maxf(0.0, skull_shake[i] - dt * 2.5)
 	if B.war() and phase != "fight" and R != null:
 		skull_live = [int(R.skull[0]), int(R.skull[1])]
+	for ws in war_sprites:
+		ws.t += dt
+		ws.rot += float(ws.vr) * dt
+	war_sprites = war_sprites.filter(func(ws): return ws.t < ws.life)
+	for wk in walkers:
+		if wk.t >= 0.45 and fmod(wk.t, 0.9) < dt:
+			_war_sprite("walkoff/huff_puff", _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * maxf(0.0, wk.t - 0.45) * 140.0 - wk.dx * 40.0, -10), 0.6, 50.0, 90.0, 0.0, wk.dx < 0.0)
 	for bm in war_beams:
 		bm.t += dt
 	war_beams = war_beams.filter(func(bm): return bm.t < 1.0)
@@ -5274,10 +5296,21 @@ func _pblip(small: bool, ch: String, seed: int) -> void:
 
 ## Light from the sky on healed plants, and the buds walking off (drawn under the numbers).
 func _draw_war_back() -> void:
+	for ws in war_sprites:
+		var u: float = ws.t / ws.life
+		var sz: float = lerpf(ws.s0, ws.s1, 1.0 - pow(1.0 - u, 3.0))
+		var a := clampf((1.0 - u) * 2.5, 0.0, 1.0)
+		draw_set_transform(boff + ws.p * k, ws.rot, Vector2(k * (-1.0 if ws.flip else 1.0), k))
+		draw_texture_rect(ws.tex, Rect2(-sz / 2.0, -sz / 2.0, sz, sz), false, Color(1, 1, 1, a))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
 	for bm in war_beams:
 		var a: float = clampf(1.0 - bm.t / 1.0, 0.0, 1.0) * clampf(bm.t / 0.12, 0.0, 1.0)
 		var p: Vector2 = bm.p
 		var top := Vector2(p.x, -20)
+		var sbt := _tex("battle/fight/heal/sunbeam.png")
+		if sbt != null:
+			draw_texture_rect(sbt, Rect2(p.x - 70, -20, 140, p.y + 60), false, Color(1, 1, 1, a))
+			continue
 		draw_colored_polygon(PackedVector2Array([top + Vector2(-22, 0), top + Vector2(22, 0), p + Vector2(58, 26), p + Vector2(-58, 26)]), Color(1.0, 0.95, 0.7, 0.22 * a))
 		draw_colored_polygon(PackedVector2Array([top + Vector2(-8, 0), top + Vector2(8, 0), p + Vector2(24, 20), p + Vector2(-24, 20)]), Color(1.0, 1.0, 0.92, 0.35 * a))
 		draw_set_transform(boff + (p + Vector2(0, 30)) * k, 0.0, Vector2(k, k * 0.35))
@@ -5297,9 +5330,20 @@ func _draw_war_back() -> void:
 		if wk.t < 0.5:
 			if wk.t < 0.05:
 				_emit(c, 14, "spark", [Color("#e8ffe8"), MINT], 160, 60, 0.8)
-		_draw_plant(int(wk.side), wk.pos, str(wk.sp), "", 0, off + Vector2(0, 10), 0.0, pop, 0.8)
+		var wf := _tex("battle/fight/walk/%s_walk_%s.png" % [wk.sp, "a" if int(walk * 6.0) % 2 == 0 else "b"])
+		if wf != null and walk > 0.0:
+			var ws2 := 110.0
+			draw_set_transform(boff + (c + Vector2(0, 14)) * k, 0.0, Vector2(k * (1.0 if wk.dx > 0.0 else -1.0), k))
+			draw_texture_rect(wf, Rect2(-ws2 / 2.0, -ws2 + 30, ws2, ws2), false)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		else:
+			_draw_plant(int(wk.side), wk.pos, str(wk.sp), "", 0, off + Vector2(0, 10), 0.0, pop, 0.8)
 		# a little rain cloud over the sulking bud
 		var cc := c + Vector2(0, -78)
+		var cl := _tex("battle/fight/walkoff/sulky_cloud.png")
+		if cl != null:
+			draw_texture_rect(cl, Rect2(cc - Vector2(40, 40), Vector2(80, 80)), false, Color(1, 1, 1, pop))
+			continue
 		for j in 3:
 			draw_circle(cc + Vector2(-16 + j * 16, -4 * (j % 2)), 13.0, Color("#4a4250", 0.9 * pop))
 		for j in 3:
@@ -5409,3 +5453,21 @@ func _mosh_card(id: String) -> bool:
 		if R.fuse_from_hand(0, p) == id.substr(4):
 			return true
 	return false
+
+func _war_sprite(name: String, p: Vector2, life: float, s0: float, s1: float, vr := 0.0, flip := false) -> void:
+	if m.reduce_motion and s1 > 120.0:
+		return
+	var t := _tex("battle/fight/%s.png" % name)
+	if t != null:
+		war_sprites.append({"tex": t, "p": p, "t": 0.0, "life": life, "s0": s0, "s1": s1, "rot": randf() * TAU if vr != 0.0 else 0.0, "vr": vr, "flip": flip})
+
+## Painted plant parts (art desk 3) pinched off in a grapple, thrown across the screen.
+func _throw_parts(p: Vector2, sp: String, n: int) -> void:
+	var opts: Array = WR_PART.get(sp, ["leaf", "bark"])
+	for i in n:
+		var t := _tex("battle/fight/wrestle/wr_%s.png" % opts[i % opts.size()])
+		if t == null:
+			continue
+		var v := Vector2(randf_range(-1.0, 1.0) * 760.0, -randf_range(520.0, 820.0))
+		fx.append({"p": p, "v": v, "t": 0.0, "life": randf_range(1.1, 1.5), "col": Color.WHITE, "sz": randf_range(2.0, 2.6),
+			"kind": "part", "rot": randf() * TAU, "vr": randf_range(-11, 11), "tex": t, "g": 1300.0})
