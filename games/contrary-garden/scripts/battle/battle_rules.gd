@@ -151,11 +151,11 @@ const UNIT := {
 	# Duel band plants (Nero 19:31 card): art desk paints them; stand-in art until then.
 	"strangler_fig": {"hp": 12, "atk": 2, "spd": 4, "cost": 3, "ab": "roots", "ult": "Strangle",
 		"help": "When it's hit, the plants touching it heal 1.", "ult_help": "Hits its target for double damage and holds it for 2 ticks."},
-	"burdock": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "grudge", "ult": "Burr Barrage",
+	"burdock": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "grudge", "ult": "Burr Barrage",
 		"help": "+1 attack every time it takes a hit (up to +4).", "ult_help": "Hits every enemy in its target's column."},
 	"clover": {"hp": 3, "atk": 1, "spd": 3, "cost": 1, "ab": "huddle", "ult": "Lucky Leaf",
 		"help": "+1 attack for every plant of yours touching it.", "ult_help": "Heals itself and every plant touching it 3."},
-	"bindweed": {"hp": 8, "atk": 3, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
+	"bindweed": {"hp": 10, "atk": 3, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
 		"help": "The plant it hits can't charge its ultimate for the rest of the fight.", "ult_help": "Every enemy in its column loses its charge and is bound."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
@@ -189,7 +189,7 @@ const SPELLS := {
 	"death_wall": {"name": "Wall of Death", "cost": 2, "target": "plant",
 		"text": "Your whole front row gets +2 attack in the next fight."},
 	"choir_harmony": {"name": "Harmony", "cost": 2, "target": "plant",
-		"text": "This round, every plant of yours gets +1 health for each different kind you have (up to +3)."},
+		"text": "This round, every plant of yours gets +1 health for each different kind you have (up to +2)."},
 	"chorus_line": {"name": "Chorus Line", "cost": 2, "target": "plant",
 		"text": "A seedling copy of one of your plants pops up on an empty square touching it."},
 	"blight_spores": {"name": "Spore Cloud", "cost": 1, "target": "foe_plant",
@@ -1754,7 +1754,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				var kd := {}
 				for q in plants(s):
 					kd[str(at(s, q).sp)] = true
-				var add := mini(kd.size(), 3)
+				var add := mini(kd.size(), 2)
 				for q in plants(s):
 					var o: Dictionary = at(s, q)
 					if not is_flower(o.sp):
@@ -2104,7 +2104,7 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			var kd2 := {}
 			for q in plants(s):
 				kd2[str(at(s, q).sp)] = true
-			return 1.0 + mini(kd2.size(), 4) * plants(s).size() * 0.5
+			return 1.0 + mini(kd2.size(), 2) * plants(s).size() * 0.5
 		"chorus_line": return 3.5 + c.stage * 0.5
 		"blight_spores":
 			var nb := 0
