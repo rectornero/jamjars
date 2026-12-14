@@ -256,12 +256,13 @@ func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void
 
 func _dock() -> void:
 	var pt := _pt()
-	var items := [["quiet", "Quiet Plot", "res://assets/quiet/ui/icon_sow.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"],
+	# Nero 23:52: the Quiet Plot is cut to the Showcase (plot code kept; dev "Classic year" brings it back)
+	var items := [["showcase", "Showcase", "res://assets/quiet/ui/icon_sow.png"], ["quiet", "Quiet Plot", "res://assets/quiet/ui/icon_sow.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"],
 		["perfect", "Perfect Plant", "res://assets/quiet/ui/icon_sow.png"], ["settings", "Settings", "res://assets/quiet/ui/icon_settings.png"]]
 	# Nero 18:55 (QA 1.0): the Shed minigames and Perfect Plant are hidden, not deleted. The dev
 	# "Classic year: shown" switch brings their doors back for testing.
 	if not m.save.get("dev_classic", false):
-		items = items.filter(func(it): return not it[0] in ["shed", "perfect"])
+		items = items.filter(func(it): return not it[0] in ["shed", "perfect", "quiet"])
 	var rad := 42.0 if pt else 34.0
 	var y := size.y - (110.0 if pt else 70.0)
 	var span := (size.x - 120.0) if pt else size.x * 0.36
@@ -314,6 +315,8 @@ func _gui_input(e: InputEvent) -> void:
 	match go:
 		"quiet":
 			m.show_quiet()
+		"showcase":
+			m.show_showcase()
 		"cards":
 			m.show_cards()
 		"story":

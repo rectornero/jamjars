@@ -1537,6 +1537,8 @@ func _show_title() -> void:
 	ui_root.visible = false
 	if story_root != null:
 		story_root.visible = false
+	if showcase_root != null:
+		showcase_root.visible = false
 	queue_redraw()
 
 func _start(gentle: bool) -> void:
@@ -2098,6 +2100,26 @@ func show_wardrobe() -> void:
 		ward_root.setup(self)
 	move_child(ward_root, get_child_count() - 1)
 	ward_root.open()
+
+func show_wardrobe_for(sp: String) -> void:
+	show_wardrobe()
+	ward_root.species = sp
+	ward_root.queue_redraw()
+
+## Nero 14 Dec 23:52 (card A): the Quiet Plot is cut to a Showcase of your plants, dressed by duel wins.
+var showcase_root: Control
+func show_showcase() -> void:
+	if showcase_root == null:
+		showcase_root = load("res://scripts/ui/showcase.gd").new()
+		add_child(showcase_root)
+		showcase_root.setup(self)
+	move_child(showcase_root, get_child_count() - 1)
+	screen = "showcase"
+	play_music("plot")
+	title_root.visible = false
+	ui_root.visible = false
+	showcase_root.open()
+	queue_redraw()
 
 ## v0.10: the Card Run (scripts/cards/), the main mode since Nero's patch plan of 8 Dec 2026.
 var cards_root: Control

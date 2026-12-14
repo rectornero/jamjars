@@ -1709,6 +1709,11 @@ func play(s: int, i: int, p: Vector2i) -> String:
 	if what != "":
 		_giant_room(0)
 		_giant_room(1)
+	if what != "" and not (what in ["bury", "bank"]) and card(id0).has("species"):
+		# Nero 23:52 (showcase): a win dresses up the cards of every plant you sowed in it
+		if not side[s].has("sown"):
+			side[s]["sown"] = {}
+		side[s].sown[str(card(id0).species)] = true
 	if what != "":
 		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
 	return what

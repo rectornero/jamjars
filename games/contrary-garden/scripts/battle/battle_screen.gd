@@ -281,9 +281,19 @@ func _grown_tiers() -> void:
 			gtier[bits[0]] = maxi(int(gtier.get(bits[0], 0)), int(bits[1].substr(1)))
 	for sp in q.get("stats", {}).get("finals", {}):
 		gtier[sp] = maxi(int(gtier.get(sp, 0)), 2)
+	for sp in m.save.get("card_wins", {}) if m != null else {}:
+		gtier[sp] = maxi(int(gtier.get(sp, 0)), look_tier(int(m.save.card_wins[sp])))
 	for sp in DEV_GTIER:
 		gtier[sp] = DEV_GTIER[sp]
 static var DEV_GTIER := {}   # tests: species -> tier
+## Wins with a plant sown that dress its card: Final 2, Titan 5, Colossus 10, God 20 (Nero 23:52 showcase).
+const LOOK_WINS := [0, 0, 2, 5, 10, 20]
+static func look_tier(wins: int) -> int:
+	var t := 0
+	for i in LOOK_WINS.size():
+		if i >= 2 and wins >= LOOK_WINS[i]:
+			t = i
+	return t
 
 func start(a: String) -> void:
 	_grown_tiers()
@@ -2824,6 +2834,12 @@ func _after_round() -> void:
 			m.gacha.add_resource("mulch", reward)
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
 		m.save["battles_played"] = int(m.save.get("battles_played", 0)) + 1   # the Quiet Plot tutorial watches this
+		if R.winner == 0:
+			var cw: Dictionary = m.save.get("card_wins", {})
+			for sp in R.side[0].get("sown", {}):
+				cw[sp] = int(cw.get(sp, 0)) + 1
+			m.save["card_wins"] = cw
+			_grown_tiers()
 		_save_match_log()
 		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
 		info.merge(tally)
