@@ -1,0 +1,25 @@
+extends SceneTree
+## Export only new logs, mark them, clear exported ones (Nero 15:51).
+func _initialize() -> void:
+	var L = load("res://scripts/battle/match_logs.gd")
+	var bad := 0
+	L.save("a_one", "MATCH 1")
+	L.save("b_two", "MATCH 2")
+	var r1: String = L.export_all()
+	if not r1.begins_with("2 matches"): bad += 1; print("FAIL first export: ", r1)
+	var r2: String = L.export_all()
+	if not r2.begins_with("No new"): bad += 1; print("FAIL second export: ", r2)
+	OS.delay_msec(1100)
+	L.save("c_three", "MATCH 3")
+	var r3: String = L.export_all()
+	if not r3.begins_with("1 matches"): bad += 1; print("FAIL third export: ", r3)
+	if L.pending().size() != 0: bad += 1; print("FAIL pending after export")
+	var r4: String = L.export_all(true)
+	if not r4.begins_with("3 matches"): bad += 1; print("FAIL all export: ", r4)
+	OS.delay_msec(1100)
+	L.save("c_three", "MATCH 3 round 2")
+	var gone: int = L.clear_exported()
+	if gone != 2: bad += 1; print("FAIL cleared ", gone)
+	if L.count() != 1: bad += 1; print("FAIL left ", L.count())
+	print("log_export_test: %d failures" % bad)
+	quit()

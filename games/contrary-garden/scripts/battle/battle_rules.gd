@@ -26,6 +26,12 @@ const STAGES := ["Seedling", "Grown", "Final", "Titan", "Colossus", "God"]
 const MULT := [1.0, 1.6, 2.3, 3.2, 4.4, 5.2]
 ## Merge points a Final+ plant needs to climb to the next giant tier.
 const GIANT_PTS := [0, 0, 1, 1, 1]
+## Balance thread 16:00: cheap Gods only for Overgrowth (doom) plants; the other bands climb slower.
+const GIANT_PTS_SLOW := [0, 0, 1, 2, 4]
+
+static func giant_need(c: Dictionary) -> int:
+	var st := clampi(int(c.get("stage", 0)), 0, 4)
+	return GIANT_PTS[st] if type_of(c) == "doom" else GIANT_PTS_SLOW[st]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
@@ -41,7 +47,7 @@ const UNIT := {
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
 	"nightshade": {"hp": 6, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
-	"pitcher": {"hp": 11, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
+	"pitcher": {"hp": 10, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
 	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
@@ -425,6 +431,9 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			"doom": h += 2 * mates
 			"epic": h += mini(epic_count(s) - 1, 2)
 	a = maxi(0, a + row_bonus(c.sp, p.y))
+	# balance thread 16:00: back-row melee/pierce keep their attack and get health x1.25 instead
+	if POSITIONS and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
+		h = int(round(h * 1.25))
 	var venom := 0
 	if not is_flower(c.sp) and type_of(c) == "grim":
 		venom = bandmates(s, p)
@@ -577,7 +586,7 @@ static func row_bonus(sp: String, y: int) -> int:
 	if y == 0 and r in ["melee", "pierce"]:
 		return 1
 	if y == ROWS - 1:
-		return 1 if r in ["ranged", "lob"] else (-1 if r == "melee" else 0)
+		return 1 if r in ["ranged", "lob"] else 0
 	return 0
 
 ## Lowest stage a plant needs to fuse (1 = Grown). A static so sims can try other rules.
@@ -750,7 +759,7 @@ func _climb(c: Dictionary, spell := false) -> String:
 	if c.stage >= 5:
 		return ""
 	c.pts = int(c.pts) + 1
-	if c.pts >= GIANT_PTS[c.stage]:
+	if c.pts >= giant_need(c):
 		c.pts = 0
 		c.stage += 1
 		return ["", "", "", "titan", "colossus", "god"][c.stage]

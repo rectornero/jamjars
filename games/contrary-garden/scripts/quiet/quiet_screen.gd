@@ -333,6 +333,10 @@ func _seeds() -> Array:
 # ------------------------------------------------------------------ time
 
 func _process(dt: float) -> void:
+	if clear_armed > 0.0:
+		clear_armed = maxf(0.0, clear_armed - dt)
+		if clear_armed == 0.0:
+			queue_redraw()
 	if not visible or R == null:
 		return
 	PT = m.portrait
@@ -1030,7 +1034,19 @@ func _act(a: String, arg) -> void:
 		"tut_ok":
 			tut.advance()
 		"export_logs":
-			_toast(load("res://scripts/battle/match_logs.gd").export_all())
+			_toast(load("res://scripts/battle/match_logs.gd").export_all(str(m.save.get("log_export", "new")) == "all"))
+		"log_export":
+			if str(arg) == "clear":
+				if clear_armed > 0.0:
+					clear_armed = 0.0
+					var gone: int = load("res://scripts/battle/match_logs.gd").clear_exported()
+					_toast("Cleared %d exported matches. New ones keep recording." % gone if gone > 0 else "Nothing to clear: export first, then clear.")
+				else:
+					clear_armed = 3.0
+					_toast("Tap Clear again to delete the matches you already exported.")
+			else:
+				m.save["log_export"] = str(arg)
+				m._write_save()
 		"tut_again":
 			tut.restart()
 			panel = ""
@@ -3997,7 +4013,7 @@ const MANUAL := [
 	["CARD BATTLES", [
 		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; best of five rounds wins. Survivors stay and grow.",
 		"Each round gives water to spend on cards (4 + the round, up to 8) and a fresh hand. Sow onto a twin to merge it, right there on the grid.",
-		"The FRONT row is for brawlers (melee +1). The BACK row is for shooters (ranged and lob +1, melee -1). Tap a plant card once to see who it will hit, tap again to plant.",
+		"The FRONT row is for brawlers (melee +1). The BACK row is for shooters (ranged and lob +1 attack; melee and pierce get +25% health there). Tap a plant card once to see who it will hit, tap again to plant.",
 		"Raise a God and keep it on the Altar through a fight: its Overgod rises and you win outright."]],
 	["STORY AND THE STAND", [
 		"Story: the Skulled One's garden and the rivals next door. Each chapter ends in a card battle.",
@@ -4026,6 +4042,7 @@ func _draw_manual(pr: Rect2) -> void:
 ## Unchain time, tips, How it works. Dev tools hide until the word SETTINGS is tapped 7 times
 ## (or a debug build); F9 still opens them on a keyboard.
 var dev_taps := 0
+var clear_armed := 0.0   # "Clear exported" needs a second tap within 3 s
 func dev_shown() -> bool:
 	return OS.is_debug_build() or bool(m.save.get("dev_unlocked", false))
 
@@ -4034,14 +4051,15 @@ func _set_row(x: float, y: float, w: float, label: String, opts: Array, cur, act
 	var lw := 150.0 if PT else 170.0
 	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
 	for i in opts.size():
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, 54), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0 if PT else 54.0), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
 
 func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
 	var lw := 150.0 if PT else 170.0
 	var v: int = m.vol(bus)
-	_button(Rect2(x + lw, y, 54, 54), "-", "vol", [bus, v - 1], false, v > 0, 24)
-	_button(Rect2(x + w - 54, y, 54, 54), "+", "vol", [bus, v + 1], false, v < 10, 24)
+	var bh := 50.0 if PT else 54.0
+	_button(Rect2(x + lw, y, 54, bh), "-", "vol", [bus, v - 1], false, v > 0, 24)
+	_button(Rect2(x + w - 54, y, 54, bh), "+", "vol", [bus, v + 1], false, v < 10, 24)
 	var bx := x + lw + 64
 	var bwid := w - lw - 128
 	var sw := bwid / 10.0
@@ -4060,17 +4078,18 @@ func _draw_settings(pr: Rect2) -> void:
 	btns.append([Rect2(x, y - 34, 220, 44), "dev_tap", null])
 	if not PT:
 		w = (pr.size.x - 72) / 2.0
+	var rs := 57.0 if PT else 62.0   # row step (portrait is tighter so the log row fits)
 	var yy := y + 26
 	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
 	yy += 28
 	for r in [["Music", "Music"], ["Sounds", "SFX"], ["Voices", "Voice"]]:
 		_vol_row(x, yy, w, r[0], r[1])
-		yy += 62
+		yy += rs
 	yy += 6
 	_t(Vector2(x, yy + 18), "TEXT", m.rocker, 18, EMBER)
 	yy += 28
 	_set_row(x, yy, w, "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
-	yy += 62
+	yy += rs
 	_set_row(x, yy, w, "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
 	yy += 70
 	if not PT:
@@ -4080,12 +4099,12 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += 28
 	var rm: bool = m.reduce_motion
 	_set_row(x, yy, w, "Reduce", [[false, "Full motion"], [true, "Reduce motion"]], rm, "reduce_motion")
-	yy += 62
+	yy += rs
 	_set_row(x, yy, w, "Buzz", [[false, "Phone buzz on"], [true, "No buzz"]], bool(m.save.get("haptics_off", false)), "haptics_off")
-	yy += 62
+	yy += rs
 	var mode: String = m.save.get("evo_anim", "first")
 	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
-	yy += 62
+	yy += rs
 	# portrait: the Reveals note gives its room to the Rival row (Nero 14:59)
 	if not PT:
 		_wrap(Vector2(x, yy + 14), "Reveals: the full-screen art when a plant evolves, merges or fuses. Plants still shout every time.", 14, Color(BONE, 0.75), w, 2)
@@ -4097,15 +4116,17 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += 64
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
-	yy += 62
+	yy += rs
 	_set_row(x, yy, w, "Ten-packs", [["stack", "Stack"], ["fan", "Fan"], ["setlist", "Setlist"]], str(m.save.get("pack_mode", "stack")), "pack_mode")
-	yy += 62
+	yy += rs
 	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
-	yy += 62
+	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
-	yy += 62
+	yy += rs
+	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
+	yy += rs
 	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["Export logs", "export_logs", null], ["To the title", "back", null]]
 	if dev_shown():
 		ex.append(["Dev tools", "panel", "dev"])

@@ -30,6 +30,9 @@ static var FRAME := "ornate"
 ## Pull look (14 Dec feel pass): "plain" (dark stall, tiny haul row), "spot" (a beam in the top card's
 ## own colour, haul in two big rows) or "crowd" (spot + the painted skeleton fans cheering by rarity).
 static var PULL_LOOK := "crowd"
+## How a packet opens (CG-055 patent check): "burst" = it swells and bursts into seeds and petals,
+## no tear; "tear" = the old strip torn off the top.
+static var OPEN_STYLE := "dig"   # Nero 15:52 "Then, don't use packs!": "dig" = cards buried in soil, swipe to dig them up
 static var PACK_TEN := true   # "ornate" (riveted thorn-iron), "thin" (slim metal) or "full" (full-bleed)
 
 const SEED_SHOUTS := [
@@ -570,7 +573,8 @@ func _tear_pack() -> void:
 	var r := _stack_rect()
 	var ph := r.size.y * _pk_h(r)
 	var top := r.position.y + (r.size.y - ph) * 0.5
-	strips.append({"p": Vector2(r.position.x, top), "w": r.size.x, "h": ph * _tear_f, "v": Vector2(420.0, -760.0), "rot": 0.0, "rs": 6.0})
+	if OPEN_STYLE == "tear":
+		strips.append({"p": Vector2(r.position.x, top), "w": r.size.x, "h": ph * _tear_f, "v": Vector2(420.0, -760.0), "rot": 0.0, "rs": 6.0})
 	shake = 0.3
 	flash = 0.8
 	flash_col = col
@@ -582,9 +586,12 @@ func _tear_pack() -> void:
 		a.finished.connect(a.queue_free)
 	panel._play(best)
 	var m := Vector2(r.get_center().x, top + ph * _tear_f)
+	if OPEN_STYLE != "tear":
+		m = r.get_center() + (Vector2(0, r.size.y * 0.2) if OPEN_STYLE == "dig" else Vector2.ZERO)
 	for j in 60:
 		var ang := randf_range(-PI * 0.95, -PI * 0.05)
-		_add("spark" if j % 3 == 0 else "petal", m, Vector2(cos(ang), sin(ang)) * randf_range(220, 700), col.lerp(GOLD, randf() * 0.5), 1.2, randf_range(4, 11))
+		var dirt2 := OPEN_STYLE == "dig" and j % 3 != 0
+		_add("spark" if j % 3 == 0 else "petal", m, Vector2(cos(ang), sin(ang)) * randf_range(220, 700), Color(0.3, 0.2, 0.13).lerp(col, randf() * 0.15) if dirt2 else col.lerp(GOLD, randf() * 0.5), 1.2, randf_range(4, 11))
 	if RANK[best] >= 2:
 		for j in 4:
 			_bolt(m, m + Vector2(randf_range(-size.x * 0.4, size.x * 0.4), randf_range(-size.y * 0.4, -size.y * 0.15)), col)
@@ -631,7 +638,13 @@ func _rip(i: int) -> void:
 	var r := _slot(i)
 	var ty := r.position.y + r.size.y * _pk_h(r) * _tear_f
 	var dir := 1.0 if randf() < 0.5 else -1.0
-	strips.append({"p": r.position, "w": r.size.x, "h": r.size.y * _pk_h(r) * _tear_f, "v": Vector2(dir * 380.0, -700.0), "rot": 0.0, "rs": dir * 7.0})
+	if OPEN_STYLE == "tear":
+		strips.append({"p": r.position, "w": r.size.x, "h": r.size.y * _pk_h(r) * _tear_f, "v": Vector2(dir * 380.0, -700.0), "rot": 0.0, "rs": dir * 7.0})
+	else:
+		for j in 26:
+			var ang := randf() * TAU
+			var dirt := OPEN_STYLE == "dig" and j % 3 != 0
+			_add("spark" if j % 3 == 0 else "petal", r.get_center() + Vector2(0, r.size.y * 0.2), Vector2(cos(ang) * 0.8, -absf(sin(ang))) * randf_range(200, 560), Color(0.3, 0.2, 0.13).lerp(c.col, randf() * 0.15) if dirt else c.col.lerp(GOLD, randf() * 0.4), 1.0, randf_range(3, 9))
 	shake = maxf(shake, (0.1 if multi else 0.25) + 0.06 * c.rank)
 	flash = maxf(flash, 0.35 + 0.2 * c.rank if multi else 1.0)
 	flash_col = c.col
@@ -1082,7 +1095,13 @@ func _draw_slot(i: int) -> void:
 		"ripped":
 			var k := clampf(c.t / 0.28, 0.0, 1.0)
 			_draw_card(r, c, 0.0, 0.0, 1.0, false)
-			_draw_packet(Rect2(r.position + Vector2(0, k * k * r.size.y * 0.9), r.size), c, 1.0 - k, true)
+			if OPEN_STYLE == "tear":
+				_draw_packet(Rect2(r.position + Vector2(0, k * k * r.size.y * 0.9), r.size), c, 1.0 - k, true)
+			else:
+				if OPEN_STYLE == "dig":
+					_draw_mound(Rect2(r.position + Vector2(0, k * r.size.y * 0.5), r.size), c, 1.0 - k)
+				else:
+					_draw_packet(r.grow(r.size.x * (0.05 + 0.3 * k)), c, pow(1.0 - k, 2.0))
 		"flip", "open":
 			var lift := 0.0
 			if c.state == "open" and c.t < 0.3:
@@ -1153,9 +1172,18 @@ func _draw_pack_phase() -> void:
 		_draw_packet(pr, {"col": col, "rank": RANK[best]}, 1.0)
 	elif pack.state == "torn" and pack.t < 0.6 and stack_i == 0:
 		var k := clampf(pack.t / 0.5, 0.0, 1.0)
-		_draw_packet(Rect2(sr.position + Vector2(0, k * k * sr.size.y * 1.1), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, true)
+		if OPEN_STYLE == "tear":
+			_draw_packet(Rect2(sr.position + Vector2(0, k * k * sr.size.y * 1.1), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k, true)
+		else:
+			if OPEN_STYLE == "dig":
+				_draw_mound(Rect2(sr.position + Vector2(0, k * sr.size.y * 0.5), sr.size), {"col": col, "rank": RANK[best]}, 1.0 - k)
+			else:
+				_draw_packet(sr.grow(sr.size.x * (0.05 + 0.3 * k)), {"col": col, "rank": RANK[best]}, pow(1.0 - k, 2.0))
 
 func _draw_packet(r: Rect2, c: Dictionary, a: float, torn := false) -> void:
+	if OPEN_STYLE == "dig":
+		_draw_mound(r, c, a)
+		return
 	var h := r.size.y * _pk_h(r)
 	var pr := Rect2(Vector2(r.position.x, r.position.y + (r.size.y - h) * 0.5), Vector2(r.size.x, h))
 	var ty := pr.position.y + pr.size.y * _tear_f
@@ -1176,6 +1204,66 @@ func _draw_packet(r: Rect2, c: Dictionary, a: float, torn := false) -> void:
 		var lw: float = 2.0 + 2.0 * pulse + 1.5 * c.rank
 		draw_line(Vector2(pr.position.x + 6, ty), Vector2(pr.end.x - 6, ty), Color(c.col, 0.4 * a), lw * 2.4)
 		draw_line(Vector2(pr.position.x + 6, ty), Vector2(pr.end.x - 6, ty), Color(c.col.lerp(Color.WHITE, 0.55), 0.95 * a), lw * 0.7)
+
+
+var _soil_tex: Texture2D
+## A mound of soil with the card buried inside: its TRUE rarity light glows through cracks (honest,
+## from the first frame). No package: you dig the card up (CG-055).
+func _draw_mound(r: Rect2, c: Dictionary, a: float) -> void:
+	if _soil_tex == null:
+		_soil_tex = _tex("res://assets/tiles_painted/soil_cracked.png")
+	var pulse := 0.5 + 0.5 * sin(age * 5.0 + r.position.x * 0.02)
+	var base := r.position.y + r.size.y * 0.86
+	var top := r.position.y + r.size.y * 0.34
+	var cx := r.get_center().x
+	var hw := r.size.x * 0.62
+	# the card's back corner pokes out of the soil, tilted
+	var cw := r.size.x * 0.62
+	var cr := Rect2(Vector2(cx - cw * 0.5, top - r.size.y * 0.14), Vector2(cw, cw * CARD_ASP))
+	draw_set_transform_matrix(Transform2D(-0.12, cr.get_center()))
+	draw_texture_rect(_back_tex(), Rect2(-cr.size * 0.5, cr.size), false, Color(1, 1, 1, a))
+	draw_set_transform_matrix(Transform2D())
+	# glow under and around
+	for i in 4:
+		draw_circle(Vector2(cx, base - r.size.y * 0.18), hw * (1.0 - i * 0.18) * (0.85 + 0.15 * pulse), Color(c.col, (0.05 + 0.03 * c.rank) * a))
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var n := 28
+	for i in n + 1:
+		var t := float(i) / n
+		var x := lerpf(cx - hw, cx + hw, t)
+		var bump := sin(t * PI)
+		var y := base - (base - top) * 0.8 * pow(bump, 0.55) + sin(t * 23.0 + r.position.x) * 5.0 * bump
+		pts.append(Vector2(x, y))
+	pts.append(Vector2(cx + hw, base + 8))
+	pts.append(Vector2(cx - hw, base + 8))
+	for q in pts:
+		uvs.append(Vector2((q.x - (cx - hw)) / (hw * 2.0), (q.y - top) / (base - top + 8)))
+	draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(4, 10), pts[n] + Vector2(10, 10), Vector2(cx + hw + 10, base + 18), Vector2(cx - hw + 4, base + 18)]), Color(0, 0, 0, 0.35 * a))
+	if _soil_tex != null:
+		draw_colored_polygon(pts, Color(0.75, 0.62, 0.58, a), uvs, _soil_tex)
+	else:
+		draw_colored_polygon(pts, Color(0.3, 0.2, 0.14, a))
+	# cracks with the rarity light
+	var lw: float = 1.6 + 1.2 * pulse + 1.0 * c.rank
+	var seed_ := int(r.position.x * 7.0 + r.position.y)
+	for k in 3 + int(c.rank):
+		var x0 := cx + (float((seed_ + k * 37) % 100) / 100.0 - 0.5) * hw * 1.1
+		var p0 := Vector2(x0, base - (base - top) * 0.15)
+		var line := PackedVector2Array([p0])
+		for j in 4:
+			var d := sin(float(seed_ + k * 13 + j * 29) * 1.7) * 26.0
+			line.append(line[j] + Vector2(d, -(base - top) * 0.16 * (1.0 - absf(x0 - cx) / hw)))
+		draw_polyline(line, Color(c.col, 0.35 * a), lw * 2.6)
+		draw_polyline(line, Color(c.col.lerp(Color.WHITE, 0.5), 0.9 * a), lw * 0.8)
+	# loose clods on the rim
+	for k in 9:
+		var t2 := float((seed_ + k * 17) % 100) / 100.0
+		var q2 := Vector2(lerpf(cx - hw, cx + hw, t2), base - sin(t2 * PI) * (base - top) * 0.2 + 6.0)
+		draw_circle(q2, 3.0 + float(k % 3) * 1.5, Color(0.22, 0.14, 0.1, a))
+
+func _back_tex() -> Texture2D:
+	return _tex_cached("res://assets/merch/cards/card_back.png")
 
 
 func _draw_strip(s: Dictionary) -> void:
@@ -1644,6 +1732,10 @@ func _draw_god(c: Dictionary) -> void:
 		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
 
+func _open_word() -> String:
+	return {"tear": "SWIPE ACROSS TO TEAR", "burst": "SWIPE TO BURST IT OPEN"}.get(OPEN_STYLE, "SWIPE TO DIG THEM UP")
+
+
 func _draw_texts() -> void:
 	var w := size.x
 	if focus >= 0:
@@ -1651,9 +1743,9 @@ func _draw_texts() -> void:
 	if phase == "pack" and pack.get("t", 0.0) > 0.4:
 		var y := _stack_rect().end.y + 46.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		draw_string_outline(_ft, Vector2(0, y), "SWIPE ACROSS TO TEAR", HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
-		draw_string(_ft, Vector2(0, y), "SWIPE ACROSS TO TEAR", HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
-		draw_string(_fa, Vector2(0, _stack_rect().position.y - 24.0), "TEN-CARD PACK", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(BONE, 0.85))
+		draw_string_outline(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
+		draw_string(_fa, Vector2(0, _stack_rect().position.y - 24.0), "TEN BURIED CARDS" if OPEN_STYLE == "dig" else "TEN-CARD PACK", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(BONE, 0.85))
 	elif phase == "stack":
 		var y := _stack_rect().end.y + 40.0
 		var n := mini(stack_i + 1, cards.size())
@@ -1669,7 +1761,7 @@ func _draw_texts() -> void:
 	elif phase == "ready":
 		var y := (_slot(9).end.y if multi else _slot(0).end.y) + 40.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		var t := "SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP"
+		var t := ("SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP") if OPEN_STYLE == "tear" else (("SWIPE ACROSS TO DIG" if multi else "SWIPE TO DIG") if OPEN_STYLE == "dig" else ("SWIPE ACROSS TO BURST" if multi else "SWIPE TO BURST"))
 		draw_string_outline(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
 		draw_string(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
 		if not multi:
