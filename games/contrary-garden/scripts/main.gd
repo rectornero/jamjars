@@ -211,7 +211,8 @@ func _show_merch() -> void:
 			"\"That one never fit me. Probably fits a rose.\"",
 			"Grimgor holds something up to the light. \"Back-room stock. Don't ask which back room.\""],
 			"legend": "I didn't hoard it. It hoarded me."},
-		"sounds": {"common": snd.call("hit_pit"), "rare": snd.call("chord"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("slam")},
+		# Nero 15:34 "noisy": quiet paper sounds for card handling, commons silent, the big sounds kept for 4★/5★
+		"sounds": {"rare": snd.call("card_rare"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("card_flick"), "flip": snd.call("card_flip")},
 	})
 	th["ceremony"] = load("res://scripts/merch_rip.gd")
 	th["screen"] = load("res://scripts/merch_poster.gd")   # v0.14.6: the stand as a gig poster (Nero 10:34)   # v0.14.3: the Seed Packet Rip (Nero 9 Dec 09:53)

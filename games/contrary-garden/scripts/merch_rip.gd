@@ -27,6 +27,9 @@ static var FRAME := "ornate"
 ## cards off a face-down stack one by one, best last (4★/5★ keep their focus and full-screen moment);
 ## each flicked card flies to a row at the top, and the haul spreads into the grid at the end.
 ## false = the 10 Dec ten-packets grid.
+## Pull look (14 Dec feel pass): "plain" (dark stall, tiny haul row), "spot" (a beam in the top card's
+## own colour, haul in two big rows) or "crowd" (spot + the painted skeleton fans cheering by rarity).
+static var PULL_LOOK := "crowd"
 static var PACK_TEN := true   # "ornate" (riveted thorn-iron), "thin" (slim metal) or "full" (full-bleed)
 
 const SEED_SHOUTS := [
@@ -302,6 +305,14 @@ func _stack_rect() -> Rect2:
 	return Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y * 0.56 - h * 0.5), Vector2(w, h))
 
 func _row_slot(i: int) -> Rect2:
+	if PULL_LOOK != "plain":
+		# two rows of five, big enough to read while the stack is still going
+		var w2 := minf(size.x * 0.14, 104.0)
+		var h2 := w2 * CARD_ASP
+		var gx := 8.0
+		var x0 := size.x * 0.5 - (5 * w2 + 4 * gx) * 0.5
+		var top := _stack_rect().position.y - 2 * h2 - 34.0
+		return Rect2(Vector2(x0 + (i % 5) * (w2 + gx), top + (i / 5) * (h2 + 8.0)), Vector2(w2, h2))
 	var w := (size.x - 40.0 - 9 * 6.0) / 10.0
 	return Rect2(Vector2(20.0 + i * (w + 6.0), size.y * 0.1), Vector2(w, w * CARD_ASP))
 
@@ -410,7 +421,7 @@ func _process(dt: float) -> void:
 					c.state = "flip"
 					c.t = 0.0
 			"flip":
-				c.flip = minf(1.0, c.t / 0.38)
+				c.flip = minf(1.0, c.t / (0.26 if c.rank == 0 else 0.38))
 				if c.flip >= 1.0:
 					c.state = "open"
 					c.t = 0.0
@@ -521,12 +532,12 @@ func _pack_tick(dt: float) -> void:
 				_ripall_t = 0.22
 		return
 	var c: Dictionary = cards[stack_i]
-	if c.state == "stack" and pack.t > 0.35:
+	if c.state == "stack" and pack.t > (0.3 if stack_i == 0 else 0.14):
 		c.state = "flip"
 		c.t = 0.0
 		c.flip = 0.0
 		c.top = true
-		panel._play("toss")
+		panel._play("flip")
 	elif _ripall and c.state == "open" and focus < 0 and queue.is_empty() and moment < 0.0:
 		_ripall_t -= dt
 		if _ripall_t <= 0.0:
@@ -547,7 +558,7 @@ func _flip(i: int) -> void:
 	c.state = "flip"
 	c.t = 0.0
 	c.flip = 0.0
-	panel._play("toss")
+	panel._play("flip")
 
 ## Tear the ten-card pack open.
 func _tear_pack() -> void:
@@ -846,6 +857,8 @@ func _draw() -> void:
 	for i in 6:
 		draw_circle(Vector2(size.x * 0.5, size.y * 0.42), size.x * (0.9 - i * 0.12), Color(col.darkened(0.5), 0.035 * dim))
 	_draw_rays(Vector2(size.x * 0.5, size.y * 0.45), 0.5 if phase != "deal" else 0.2, col)
+	if multi and PACK_TEN and phase in ["pack", "stack"] and PULL_LOOK != "plain" and mode == "stack":
+		_draw_pull_stage()
 	if multi and PACK_TEN and phase in ["pack", "stack"]:
 		_draw_pack_phase()
 	else:
@@ -865,6 +878,60 @@ func _draw() -> void:
 		_draw_parts()
 	if flash > 0.0:
 		draw_rect(full, Color(flash_col.lerp(Color.WHITE, 0.5), 0.5 * flash))
+
+
+## The top card stands in its own light: a beam from the rig in its rarity colour, a pool on the
+## floor, dust in the beam; with "crowd" the painted skeleton fans below cheer harder the rarer it is.
+func _draw_pull_stage() -> void:
+	var sr := _stack_rect()
+	var cc := col
+	var rk := 0
+	var fresh := 9.0
+	if phase == "stack" and stack_i < cards.size():
+		var tc: Dictionary = cards[stack_i]
+		if tc.state in ["flip", "open"]:
+			cc = tc.col
+			rk = int(tc.rank)
+			fresh = float(tc.t) if tc.state == "open" else 0.0
+	var k := 0.55 + 0.25 * float(rk) + (0.35 * maxf(0.0, 1.0 - fresh / 0.6) if rk > 0 else 0.0)
+	var top := Vector2(size.x * 0.5, -20.0)
+	var fl := sr.end.y + 6.0
+	for j in 5:
+		var spread := sr.size.x * (0.42 + j * 0.13)
+		draw_colored_polygon(PackedVector2Array([top + Vector2(-30 - j * 8, 0), top + Vector2(30 + j * 8, 0), Vector2(size.x * 0.5 + spread, fl), Vector2(size.x * 0.5 - spread, fl)]), Color(cc.lerp(BONE, 0.3), 0.06 * k))
+	for j in 6:
+		var rx := sr.size.x * (0.75 - j * 0.1)
+		var ell := PackedVector2Array()
+		for q in 24:
+			var a := TAU * q / 24.0
+			ell.append(Vector2(size.x * 0.5 + cos(a) * rx, fl + sin(a) * rx * 0.16))
+		draw_colored_polygon(ell, Color(cc.lerp(BONE, 0.2), 0.09 * k))
+	for j in 18:
+		var ph := float(j) * 1.37
+		var yy := fmod(age * (14.0 + j) + ph * 90.0, fl - 40.0) + 20.0
+		var half := lerpf(30.0, sr.size.x * 0.6, yy / fl)
+		var xx := size.x * 0.5 + sin(ph * 3.1 + age * 0.4) * half
+		draw_circle(Vector2(xx, yy), 1.6 + fmod(ph, 1.5), Color(cc.lerp(BONE, 0.6), 0.18 + 0.1 * k))
+	if PULL_LOOK != "crowd":
+		return
+	var pose := "idle"
+	if rk >= 2:
+		pose = "fly"
+	elif rk >= 1:
+		pose = "cheer"
+	var base := size.y + 50.0
+	for j in 7:
+		var n := 1 + (j * 3) % 4
+		var tx := _tex_cached("res://assets/battle/stage/fan%d_%s.png" % [n, pose])
+		if tx == null:
+			continue
+		var sc := 0.78 + 0.08 * float((j * 5) % 3)
+		var ts := tx.get_size() * sc
+		var x := size.x * (j + 0.5) / 7.0 - ts.x * 0.5
+		var bob := sin(age * (3.0 if pose == "idle" else 9.0) + j * 1.7) * (3.0 if pose == "idle" else 10.0)
+		if pose == "fly":
+			bob -= absf(sin(age * 6.0 + j)) * 26.0
+		draw_texture_rect(tx, Rect2(Vector2(x, base - ts.y + bob + (j % 2) * 26.0), ts), false, Color(0.55 + 0.45 * k * 0.6, 0.5 + 0.4 * k * 0.6, 0.55 + 0.4 * k * 0.6, 0.95))
 
 
 func _draw_trail() -> void:
