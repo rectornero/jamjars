@@ -63,6 +63,7 @@ var banner := {}             # {text, col, t}
 # juice
 var fx: Array = []
 var bits: Array = []
+var acts: Array = []  # painted spell actors on the board (Nero 12:52)
 var floaters: Array = []
 var aims: Array = []          # telegraph: who is about to hit whom (0.45 s line before the prop lands)
 var recap := {}               # this round's numbers for the end-of-round card
@@ -501,6 +502,7 @@ func _process(dt: float) -> void:
 			c.fired = true
 			_played_fx(c.what, c.s, c.p, c.id)
 			_card_impact(c.kind, c.s, c.p)
+			_spell_act(c.id, c.s, c.p)
 			if c.s == 0 and not m.reduce_motion:
 				shows = [{"id": c.id, "t": 0.0, "ash": false}]
 	for sh2 in shows:
@@ -519,6 +521,7 @@ func _process(dt: float) -> void:
 		f.p += f.v * dt
 		f.rot += f.vr * dt
 	fx = fx.filter(func(f): return f.t < f.life)
+	_tick_acts(dt)
 	for b in bits:
 		b.t += dt
 		if b.t > 0.7:
@@ -934,6 +937,136 @@ func _draw_flash() -> void:
 	draw_arc(at, 40.0 + 360.0 * u, 0, TAU, 64, Color(col.lerp(Color.WHITE, 0.5), 0.8 * (1.0 - u) * calm), 6.0 * (1.0 - u) + 1.0)
 	if cflash.big:
 		draw_arc(at, 20.0 + 520.0 * u, 0, TAU, 64, Color(GOLD, 0.6 * (1.0 - u) * calm), 4.0)
+
+## Nero 12:52: spells get real painted 2D props and characters that act on the board for a moment.
+## Art by GPT Images through art desk 3 (assets/battle/spells/<id>/). Each entry: the frames it cycles,
+## where it stands (beside or on the square, or mid-board), how it moves, its effect sprite and how long.
+const SPELL_ART := {
+	"overgrow": {"frames": ["gnome_a", "gnome_b"], "fps": 3.0, "at": "beside", "h": 230.0, "move": "bob", "fx": "growth_burst", "fx_mode": "rise", "fx_at": 0.55, "life": 1.9},
+	"ripen": {"frames": ["cauldron_a", "cauldron_b"], "fps": 5.0, "at": "beside", "h": 200.0, "move": "bubble", "fx": "ripe_orb", "fx_mode": "lob", "fx_at": 0.7, "life": 2.0},
+	"baptise": {"frames": ["choirboy_a", "choirboy_b", "choirboy_c"], "seq": true, "fps": 2.4, "at": "beside", "h": 220.0, "move": "bob", "fx": "water_drops", "fx_mode": "rain", "fx_at": 0.85, "life": 1.9},
+	"mosh": {"frames": ["mosher1_a", "mosher1_b"], "frames2": ["mosher2_a", "mosher2_b"], "fps": 6.0, "at": "pair", "h": 200.0, "move": "jump", "fx": "dust_cloud", "fx_mode": "puff", "fx_at": 0.3, "life": 2.0},
+	"fuse": {"frames": ["vines_a", "vines_b", "vines_c"], "seq": true, "fps": 3.2, "at": "on", "h": 240.0, "move": "sway", "fx": "weld_spark", "fx_mode": "flash", "fx_at": 0.95, "life": 1.8},
+	"anthem": {"frames": ["amp_a", "amp_b"], "fps": 4.0, "at": "beside", "h": 190.0, "move": "thump", "fx": "note_puffs", "fx_mode": "float", "fx_at": 0.35, "life": 2.0},
+	"seed_burst": {"frames": ["sack_a", "sack_b"], "seq": true, "fps": 2.0, "at": "mid", "h": 220.0, "move": "shake", "fx": "seeds", "fx_mode": "spray", "fx_at": 0.5, "life": 1.9},
+	"weeds": {"frames": ["weeds_a", "weeds_b"], "seq": true, "fps": 2.2, "at": "on", "h": 200.0, "move": "rise", "fx": "", "fx_mode": "", "fx_at": 9.0, "life": 1.8},
+}
+
+func _spell_act(id: String, s: int, p: Vector2i) -> void:
+	if not SPELL_ART.has(id) or m.reduce_motion:
+		return
+	var a: Dictionary = SPELL_ART[id]
+	if _tex("battle/spells/%s/%s.png" % [id, a.frames[0]]) == null:
+		return
+	var r := _cell(s, p)
+	var c := r.get_center()
+	var at := Vector2(c.x, r.end.y)
+	var flip := false
+	match a.at:
+		"beside":
+			# stand on the side with more room, facing the square
+			flip = c.x > VW / 2.0
+			at = Vector2(c.x + (-r.size.x * 1.05 if not flip else r.size.x * 1.05), r.end.y + 6.0)
+			flip = not flip
+		"mid":
+			var row_mid := _cell(s, Vector2i(B.COLS / 2, 1))
+			at = Vector2(VW / 2.0, row_mid.end.y)
+		"pair":
+			at = Vector2(c.x, r.end.y + 4.0)
+	var wait := -(SHOW_HOLD + SHOW_BURN * 0.5) if s == 0 else 0.0
+	acts.append({"id": id, "t": wait, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s})
+
+func _tick_acts(dt: float) -> void:
+	for a in acts:
+		a.t += dt
+		var d: Dictionary = SPELL_ART[a.id]
+		if not a.fxd and a.t >= d.fx_at:
+			a.fxd = true
+			_act_fx(a, d)
+	acts = acts.filter(func(a): return a.t < float(SPELL_ART[a.id].life))
+
+func _act_fx(a: Dictionary, d: Dictionary) -> void:
+	if d.fx == "":
+		return
+	var tx := _tex("battle/spells/%s/%s.png" % [a.id, d.fx])
+	if tx == null:
+		return
+	var sq: Vector2 = a.sq
+	var n := 1
+	match d.fx_mode:
+		"rain", "puff", "float": n = 3
+		"spray": n = 7
+	for i in n:
+		var f := {"p": sq, "v": Vector2.ZERO, "t": 0.0, "life": 0.9, "col": Color.WHITE, "sz": 2.6, "tex": tx, "rot": 0.0, "vr": 0.0, "g": 0.0, "kind": "tex"}
+		match d.fx_mode:
+			"rise":
+				f.p = sq + Vector2(0, 10); f.v = Vector2(0, -60); f.sz = 3.4; f.life = 1.0
+			"lob":
+				f.p = a.at + Vector2(0, -110); f.v = (sq - f.p) / 0.5 + Vector2(0, -260); f.g = 1040.0; f.sz = 1.8; f.life = 0.55; f.vr = 4.0
+			"rain":
+				f.p = sq + Vector2(randf_range(-30, 30), -90 - i * 26); f.v = Vector2(0, 220); f.sz = 1.6; f.life = 0.6
+			"puff":
+				f.p = a.at + Vector2(randf_range(-70, 70), -10); f.v = Vector2(randf_range(-40, 40), -30); f.sz = 2.2; f.life = 1.1
+			"flash":
+				f.sz = 3.6; f.life = 0.5; f.vr = 2.0
+			"float":
+				f.p = a.at + Vector2(randf_range(-20, 20), -90); f.v = Vector2(randf_range(-30, 30) + (40 if a.flip else -40), -90); f.sz = 1.8; f.life = 1.3; f.vr = randf_range(-1, 1)
+			"spray":
+				f.p = a.at + Vector2(0, -90); f.v = Vector2.from_angle(randf_range(-PI * 0.9, -PI * 0.1)) * randf_range(260, 420); f.g = 620.0; f.sz = 1.3; f.life = 1.0; f.vr = randf_range(-6, 6)
+		f.sz *= 1.5
+		fx.append(f)
+
+func _draw_acts() -> void:
+	for a in acts:
+		var d: Dictionary = SPELL_ART[a.id]
+		var t: float = a.t
+		if t < 0.0:
+			continue
+		var life: float = d.life
+		# pop in with overshoot, pop out shrinking
+		var sc := 1.0
+		if t < 0.22:
+			var q := t / 0.22
+			sc = 1.0 + 0.18 * sin(q * PI) - (1.0 - q) * (1.0 - q)
+		elif t > life - 0.28:
+			sc = clampf((life - t) / 0.28, 0.0, 1.0)
+		var alpha := clampf((life - t) / 0.2, 0.0, 1.0)
+		var fr: Array = d.frames
+		var fi := int(t * d.fps)
+		fi = mini(fi, fr.size() - 1) if d.get("seq", false) else fi % fr.size()
+		var off2 := Vector2.ZERO
+		var rot := 0.0
+		var sq := Vector2(1, 1)
+		match d.move:
+			"bob": off2.y = -absf(sin(t * 6.0)) * 6.0
+			"bubble": sq = Vector2(1.0 + sin(t * 18.0) * 0.03, 1.0 - sin(t * 18.0) * 0.03)
+			"jump": off2.y = -absf(sin(t * 9.0)) * 26.0
+			"sway": rot = sin(t * 5.0) * 0.06
+			"thump": sq = Vector2.ONE * (1.0 + maxf(0.0, sin(t * 25.0)) * 0.06)
+			"shake": off2.x = sin(t * 40.0) * (3.0 if t > 0.35 else 0.0)
+			"rise": off2.y = (1.0 - clampf(t / 0.35, 0.0, 1.0)) * 40.0
+		var heads := [[fr, Vector2.ZERO, a.flip]]
+		if d.at == "pair":
+			heads = [[fr, Vector2(-80, 0), false], [d.frames2, Vector2(80, 0), true]]
+		for hi in heads.size():
+			var h: Array = heads[hi]
+			var frames: Array = h[0]
+			var tx := _tex("battle/spells/%s/%s.png" % [a.id, frames[fi % frames.size()]])
+			if tx == null:
+				continue
+			var hh: float = d.h
+			var ww := hh * tx.get_width() / float(tx.get_height())
+			var o2 := off2
+			if d.move == "jump" and hi == 1:
+				o2.y = -absf(sin(t * 9.0 + 1.4)) * 26.0
+			var base: Vector2 = a.at + h[1] + o2
+			# ground shadow
+			draw_set_transform(boff + base * k, 0.0, Vector2(k * sc, k * sc * 0.28))
+			draw_circle(Vector2.ZERO, ww * 0.34, Color(0, 0, 0, 0.35 * alpha))
+			var xs := -1.0 if h[2] else 1.0
+			draw_set_transform(boff + base * k, rot, Vector2(k * sc * sq.x * xs, k * sc * sq.y))
+			draw_texture_rect(tx, Rect2(-ww / 2.0, -hh, ww, hh), false, Color(1, 1, 1, alpha))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
 
 ## Which activation a play gets.
 func _cast_kind(what: String, id: String) -> String:
@@ -3149,12 +3282,14 @@ func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 
 func _draw_fx() -> void:
 	_draw_casts()
+	_draw_acts()
 	for f in fx:
 		var a: float = 1.0 - f.t / f.life
 		if f.tex != null:
 			var s: float = 34.0 * f.sz
+			var sh: float = s * f.tex.get_height() / maxf(1.0, f.tex.get_width())
 			draw_set_transform(boff + f.p * k, f.rot, Vector2(k, k))
-			draw_texture_rect(f.tex, Rect2(-s / 2, -s / 2, s, s), false, Color(f.col, a))
+			draw_texture_rect(f.tex, Rect2(-s / 2, -sh / 2, s, sh), false, Color(f.col, a))
 			draw_set_transform(boff, 0.0, Vector2(k, k))
 		elif f.kind == "spark":
 			draw_circle(f.p, 4.0 * f.sz * a + 1, Color(f.col, a))
