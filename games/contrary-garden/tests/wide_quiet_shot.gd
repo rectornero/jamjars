@@ -5,6 +5,7 @@ var main
 var q
 var f := 0
 var tag := "wide"
+const QR := preload("res://scripts/quiet/quiet_rules.gd")
 func _initialize() -> void:
 	if "--portrait" in OS.get_cmdline_user_args():
 		tag = "phone"
@@ -26,11 +27,17 @@ func _process(_d: float) -> bool:
 		R.extend(99)
 		for p in [[Vector2i(1, 0), "daisy"], [Vector2i(2, 0), "rose"], [Vector2i(1, 1), "fern"], [Vector2i(2, 1), "moss"], [Vector2i(3, 3), "thistle"], [Vector2i(4, 3), "thistle"], [Vector2i(0, 3), "amp_lily"], [Vector2i(4, 4), "nightshade"]]:
 			R.sow(p[0], p[1])
+		# some plants close to their next stage, so the growth motes show
+		for p in [Vector2i(1, 0), Vector2i(2, 1), Vector2i(3, 3)]:
+			var c = R.plant(p)
+			if not c.is_empty():
+				c.g = QR.ADULT_G * 0.9
 	if f == 20:
 		q.panel = ""
 		q.queue_redraw()
 	if f == 24:
 		_save("plot")
+		q.toast_t = 0.0
 		q.sel = Vector2i(3, 3) if "sel" in q else null
 		q.queue_redraw()
 	if f == 30:
