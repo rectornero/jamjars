@@ -378,9 +378,9 @@ func _card_rect(i: int, n: int) -> Rect2:
 	return Rect2(x, HAND_Y - 6 + (-18.0 if i == sel else 0.0), w, 141)
 
 ## The fanned hand: cards overlap a little, tilt out from the centre and the chosen one rises.
-static var FAN_W := 184.0
-static var FAN_H := 272.0
-static var FAN_Y := 936.0
+static var FAN_W := 226.0
+static var FAN_H := 334.0
+static var FAN_Y := 880.0
 func _fan_rect(i: int, n: int) -> Rect2:
 	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
@@ -2110,7 +2110,7 @@ func _draw_board() -> void:
 		_draw_recap()
 	# the crowd (Nero 12:17 idea 14): bounces on big hits and ultimates
 	var crowd := _tex("battle/crowd/crowd_%s.png" % ("b" if hype > 0.3 and fmod(t_phase * 6.0, 1.0) < 0.5 else "a"))
-	if crowd != null:
+	if crowd != null and not (FAN_HAND and phase in ["plant", "rival"]):
 		var cy := 930.0 - hype * 14.0 * absf(sin(t_phase * 12.0))
 		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
 	_draw_vial()
@@ -2402,7 +2402,15 @@ func _frame_kind(id: String) -> String:
 		return "blight"
 	return "spell"
 
+## Card look (Nero 11:13 "image is not clear, nor are stats"): "spine" = full-bleed painted art with
+## cost, attack and health stacked down the left edge (they stay readable when the fan overlaps the
+## cards), a band-coloured frame and the band crest or effect icon; "frame" = the 10 Dec framed card.
+static var CARD_STYLE := "spine"
+
 func _draw_card(r: Rect2, id: String, on: bool) -> void:
+	if CARD_STYLE == "spine":
+		_draw_card_spine(r, id, on)
+		return
 	var cd := B.card(id)
 	var ok: bool = int(cd.cost) <= R.side[0].water
 	var fz := r.size.x / 512.0
@@ -2467,6 +2475,131 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 		draw_circle(gc, 30 * sx, Color("#2a5a9a"))
 	_cost_gem_state(gc, 30 * sx, ok)
 	_t(gc + Vector2(0, 30 * sx * 0.45), str(cd.cost), m.metal, int(maxf(16, 46 * sx)), BONE if ok else Color(BONE, 0.5), true)
+
+func _card_col(id: String) -> Color:
+	var cd := B.card(id)
+	if cd.has("species"):
+		return TYPE_COL[D.SPECIES[cd.species].type]
+	return Color("#ff6a6a") if _frame_kind(id) == "blight" else Color("#c9a6ff")
+
+func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
+	var cd := B.card(id)
+	var ok: bool = int(cd.cost) <= R.side[0].water
+	var u := r.size.x / 226.0
+	var bc := _card_col(id)
+	var dim := Color(1, 1, 1) if ok else Color(0.5, 0.48, 0.55)
+	if on:
+		var gsb := StyleBoxFlat.new()
+		gsb.bg_color = Color(0, 0, 0, 0)
+		gsb.set_corner_radius_all(int(22 * u))
+		gsb.shadow_color = Color(GOLD, 0.55)
+		gsb.shadow_size = int(16 * u)
+		draw_style_box(gsb, r)
+	# the frame: band colour, dark inner line
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bc.darkened(0.55) if ok else Color(0.18, 0.15, 0.2)
+	sb.set_corner_radius_all(int(20 * u))
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = int(6 * u)
+	draw_style_box(sb, r)
+	# the painted art, full bleed (the painterly card art, not the small plot model)
+	var art: Texture2D = null
+	if cd.has("species"):
+		art = _tex("merch/cards/%s.jpg" % cd.species)
+		if art == null:
+			art = _art(cd.species, 0)
+	else:
+		art = _tex("battle/cards/%s.jpg" % id)
+	var ar := r.grow(-5.0 * u)
+	if art != null:
+		var ts := art.get_size()
+		var want := ar.size.x / ar.size.y
+		var src := Rect2(Vector2.ZERO, ts)
+		if ts.x / ts.y > want:
+			src = Rect2((ts.x - ts.y * want) / 2.0, 0, ts.y * want, ts.y)
+		else:
+			src = Rect2(0, 0, ts.x, ts.x / want)
+		draw_texture_rect_region(art, ar, src, dim)
+	else:
+		draw_rect(ar, Color("#3c2a4a"))
+	# shade the bottom and the left spine so the numbers and the name always read
+	var bh := ar.size.y * 0.30
+	draw_polygon(PackedVector2Array([Vector2(ar.position.x, ar.end.y - bh), Vector2(ar.end.x, ar.end.y - bh), ar.end, Vector2(ar.position.x, ar.end.y)]),
+		PackedColorArray([Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.9), Color(0.03, 0.01, 0.04, 0.9)]))
+	var sw := 66.0 * u
+	draw_polygon(PackedVector2Array([ar.position, Vector2(ar.position.x + sw, ar.position.y), Vector2(ar.position.x + sw, ar.end.y), Vector2(ar.position.x, ar.end.y)]),
+		PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
+	# frame line on top of the art, rivets in the band colour
+	var fl := StyleBoxFlat.new()
+	fl.bg_color = Color(0, 0, 0, 0)
+	fl.set_corner_radius_all(int(20 * u))
+	fl.border_color = bc if ok else Color(bc.darkened(0.4), 0.8)
+	fl.set_border_width_all(maxi(2, int(5 * u)))
+	draw_style_box(fl, r)
+	for cpos in [r.position + Vector2(12, 12) * u, Vector2(r.end.x, r.position.y) + Vector2(-12, 12) * u, Vector2(r.position.x, r.end.y) + Vector2(12, -12) * u, r.end - Vector2(12, 12) * u]:
+		draw_circle(cpos, 5.0 * u, Color(0.16, 0.12, 0.14))
+		draw_arc(cpos, 5.0 * u, 0, TAU, 12, bc, maxf(1.0, 1.6 * u))
+	# left spine: cost, attack, health
+	var gx := r.position.x + 36.0 * u
+	var gc := Vector2(gx, r.position.y + 38.0 * u)
+	draw_circle(gc, 30.0 * u, Color("#1d4f8f") if ok else Color(0.25, 0.25, 0.3))
+	draw_arc(gc, 30.0 * u, 0, TAU, 28, Color("#bfe3ff"), maxf(2.0, 4.0 * u))
+	_cost_gem_state(gc, 30.0 * u, ok)
+	_tout(gc + Vector2(0, 16.0 * u), str(cd.cost), m.metal, int(44 * u), Color.WHITE if ok else Color(BONE, 0.6))
+	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
+	if cd.has("species"):
+		var un: Dictionary = B.UNIT[cd.species]
+		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
+		if B.is_flower(cd.species):
+			var fc := Vector2(gx, r.end.y - 56.0 * u)
+			draw_circle(fc, 28.0 * u, Color("#2a6a3a"))
+			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
+			_tout(fc + Vector2(0, 8.0 * u), "BUFF", m.rocker, int(15 * u), MINT)
+		else:
+			var hy := r.end.y - 52.0 * u
+			var ay := hy - 76.0 * u
+			var sh := PackedVector2Array([Vector2(gx - 28, ay - 26) * 1.0, Vector2(gx, ay - 40), Vector2(gx + 28, ay - 26), Vector2(gx + 28, ay + 26), Vector2(gx - 28, ay + 26)])
+			for i in sh.size():
+				sh[i] = Vector2(gx, ay) + (sh[i] - Vector2(gx, ay)) * u
+			draw_colored_polygon(sh, Color("#962a1e"))
+			var shl := sh.duplicate()
+			shl.append(sh[0])
+			draw_polyline(shl, Color("#ffc896"), maxf(1.5, 3.0 * u))
+			_tout(Vector2(gx, ay + 14.0 * u), str(int(round(un.atk * mk))), m.metal, int(42 * u), Color("#fff0dc"))
+			draw_circle(Vector2(gx, hy), 29.0 * u, Color("#a01e3c"))
+			draw_arc(Vector2(gx, hy), 29.0 * u, 0, TAU, 28, Color("#ffb4c8"), maxf(2.0, 3.0 * u))
+			_tout(Vector2(gx, hy + 14.0 * u), str(int(round(un.hp * mk))), m.metal, int(40 * u), Color("#fff0f0"))
+		var abn: String = str(un.get("ab", "")).to_upper()
+		if abn != "":
+			_tout(Vector2(name_x, r.end.y - 44.0 * u), abn, m.rocker, int(15 * u), bc)
+		var crest := _tex("battle/cards_ui/badge_%s.png" % D.SPECIES[cd.species].type)
+		if cd.get("headliner", false):
+			crest = _tex("battle/cards_ui/headliner_star.png")
+		if crest != null:
+			var cc := Vector2(r.end.x - 34.0 * u, r.position.y + 34.0 * u)
+			draw_circle(cc, 26.0 * u, Color(0.08, 0.04, 0.08, 0.9))
+			draw_texture_rect(crest, Rect2(cc - Vector2(22, 22) * u, Vector2(44, 44) * u), false)
+			draw_arc(cc, 26.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
+	else:
+		var line: String = SHORT.get(id, "")
+		_tout(Vector2(name_x, r.end.y - 44.0 * u), line, m.rocker, _fit(line, m.rocker, int(17 * u), r.size.x - sw - 10), bc)
+		if true:
+			var ic := _tex("battle/cards_ui/%s.png" % EFFECT_ICON.get(id, "icon_bury" if _frame_kind(id) == "blight" else "icon_charge"))
+			if ic != null:
+				# on the spine, so a covered spell still says what it does
+				var cc2 := Vector2(gx, r.end.y - 92.0 * u)
+				draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
+				draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
+				draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
+	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
+	_tout(Vector2(name_x, r.end.y - 18.0 * u), nm, m.rocker, _fit(nm, m.rocker, int(21 * u), r.size.x - sw - 8), BONE if ok else Color(BONE, 0.6))
+
+## Text with a dark outline, for numbers and names over painted art.
+func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
+	fs = maxi(9, fs)
+	var w := maxf(2.0, fs * 0.16)
+	draw_string_outline(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, int(w * 2.0), Color(0.04, 0.01, 0.05, 0.95))
+	draw_string(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, col)
 
 func _draw_fx() -> void:
 	_draw_casts()
