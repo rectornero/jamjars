@@ -2059,6 +2059,7 @@ func _draw_board() -> void:
 				elif c.stage >= 1:
 					var lbl: String = B.STAGES[c.stage]
 					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
+	_draw_spot_beams()
 	# the gardeners watch from beside the fence (rival left, you right), with won/lost faces after a round
 	var mood := ""
 	if phase == "round" and not R.last_round.is_empty():
@@ -2342,6 +2343,18 @@ func _draw_peek(id: String) -> void:
 
 func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 	var t: String = R.tile(p)
+	var painted_bed := _beds() and _bed_art(s, p) != null
+	if R.tile(p) == "spotlight":
+		# a pool of stage light on the soil (the beam itself is drawn over the plants)
+		var pc := r.get_center() + Vector2(0, 6)
+		draw_set_transform(boff + pc * k, 0.0, Vector2(k, k * 0.45))
+		for i in 4:
+			draw_circle(Vector2.ZERO, r.size.x * (0.55 - i * 0.1), Color(1.0, 0.93, 0.7, 0.08 + 0.03 * i))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	if painted_bed:
+		if R.side[s].fertile.has(p) and R.at(s, p).is_empty():
+			_t(Vector2(r.get_center().x, r.end.y - 10), "FERTILE", m.rocker, 11, MINT, true)
+		return
 	if R.side[s].graves.has(p) and R.at(s, p).is_empty():
 		var g := _tex("battle/tiles/tile_grave.png")
 		if g != null:
@@ -2350,8 +2363,7 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 			var c := r.get_center() + Vector2(0, 8)
 			draw_rect(Rect2(c + Vector2(-16, -20), Vector2(32, 34)), Color("#8a8294"))
 			draw_circle(c + Vector2(0, -20), 16, Color("#8a8294"))
-			draw_line(c + Vector2(0, -26), c + Vector2(0, 0), Color("#3a3240"), 3.0)
-			draw_line(c + Vector2(-8, -16), c + Vector2(8, -16), Color("#3a3240"), 3.0)
+			draw_line(c + Vector2(-9, -12), c + Vector2(9, -12), Color("#3a3240"), 3.0)
 	if R.side[s].fertile.has(p) and R.at(s, p).is_empty():
 		var c2 := r.get_center()
 		for i in 5:
@@ -2379,8 +2391,7 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 				draw_arc(Vector2.ZERO, 14 + 24 * pulse, 0, TAU, 24, Color(1, 1, 1, 0.4 * (1.0 - pulse)), 2.0)
 				draw_set_transform(boff, 0.0, Vector2(k, k))
 			"spotlight":
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -60), c + Vector2(10, -60), c + Vector2(48, 44), c + Vector2(-48, 44)]), Color(1, 0.95, 0.7, 0.14 + 0.08 * pulse))
-				draw_circle(c + Vector2(0, 30), 40, Color(1, 0.95, 0.7, 0.12))
+				pass   # real light: the pool above and the beam in _draw_spot_beams
 			"amp":
 				draw_rect(Rect2(c + Vector2(-30, -36), Vector2(60, 72)), Color("#1c1420"))
 				draw_rect(Rect2(c + Vector2(-30, -36), Vector2(60, 72)), Color("#6a5a72"), false, 3.0)
@@ -2399,6 +2410,19 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 	_t(Vector2(r.get_center().x, r.position.y + 16), B.TILES[t].name.to_upper(), m.rocker, 11, Color(GOLD, 0.85), true)
 
 ## One raised soil bed: drop shadow, a darker front face with a lit rim, then the soil top.
+## Nero 12:41: special squares are painted solid beds of their own (pond overflowing into the void,
+## a raised grave block, thorns bursting up, a lit stage bed, an altar plinth), not flat stickers.
+const BED_ART := {"pond": "pond", "hedge": "thorns", "spotlight": "spotlight", "altar": "altar"}
+var bed_rise := {}   # when a thorn bed first showed up (they burst up out of the soil)
+func _bed_key(s: int, p: Vector2i) -> String:
+	if R.side[s].graves.has(p) and R.at(s, p).is_empty():
+		return "grave"
+	return BED_ART.get(R.tile(p), "")
+
+func _bed_art(s: int, p: Vector2i) -> Texture2D:
+	var key := _bed_key(s, p)
+	return _tex("battle/field/bed_%s.png" % key) if key != "" else null
+
 func _draw_bed(s: int, p: Vector2i, r: Rect2) -> void:
 	if _beds():
 		var bt := _tex("battle/field/bed_%s.png" % ("rival" if s == 1 else "empty"))
@@ -2406,7 +2430,24 @@ func _draw_bed(s: int, p: Vector2i, r: Rect2) -> void:
 		var sy := r.size.y / BED_SOIL.size.y
 		var dst := Rect2(r.position - BED_SOIL.position * Vector2(sx, sy), Vector2(512.0 * sx, 420.0 * sy))
 		draw_texture_rect(bt, Rect2(dst.position + Vector2(5, 9), dst.size), false, Color(0, 0, 0, 0.35))
-		draw_texture_rect(bt, dst, false)
+		var sp := _bed_art(s, p)
+		if sp == null:
+			draw_texture_rect(bt, dst, false)
+			return
+		if _bed_key(s, p) == "thorns":
+			draw_texture_rect(bt, dst, false)
+			var key := "%d,%d,%d" % [s, p.x, p.y]
+			var now := Time.get_ticks_msec() / 1000.0
+			if not bed_rise.has(key):
+				bed_rise[key] = now
+			var rise := clampf((now - float(bed_rise[key])) / 0.7, 0.0, 1.0)
+			rise = 1.0 - pow(1.0 - rise, 3.0)
+			if m.reduce_motion:
+				rise = 1.0
+			var h := sp.get_height() * rise
+			draw_texture_rect_region(sp, Rect2(dst.position.x, dst.end.y - dst.size.y * rise, dst.size.x, dst.size.y * rise), Rect2(0, 0, sp.get_width(), h))
+			return
+		draw_texture_rect(sp, dst, false)
 		return
 	var kk := r.size.x / (CELL - 6.0)
 	var lip := LIP * kk
@@ -2434,6 +2475,31 @@ func _merge_label(c: Dictionary) -> String:
 	if st < 2 or st >= 5:
 		return B.STAGES[st].to_upper() + "!"
 	return "%s %d/%d" % [B.STAGES[st + 1].to_upper(), int(c.get("pts", 0)), B.GIANT_PTS[st]]
+
+## Nero 12:41 "spotlight should be actual light": a stage beam slanting down from above onto the
+## square, in soft layers, with dust drifting through it and a slow flicker.
+func _draw_spot_beams() -> void:
+	for s in 2:
+		for y in B.ROWS:
+			for x in B.COLS:
+				var p := Vector2i(x, y)
+				if R.tile(p) != "spotlight":
+					continue
+				var r := _cell(s, p)
+				var c := r.get_center() + Vector2(0, 4)
+				var src := Vector2(c.x + 46.0 * (1 if x < B.COLS / 2 else -1), r.position.y - 150.0)
+				var fl := 0.9 + 0.1 * sin(t_phase * 7.0 + x) * sin(t_phase * 3.1)
+				for i in 5:
+					var wb := r.size.x * (0.62 - i * 0.1)
+					var wt := 6.0 + (4 - i) * 2.0
+					var a := (0.05 + 0.03 * i) * fl
+					draw_colored_polygon(PackedVector2Array([src + Vector2(-wt, 0), src + Vector2(wt, 0), c + Vector2(wb, 0), c + Vector2(-wb, 0)]), Color(1.0, 0.94, 0.72, a))
+				draw_circle(src, 9.0, Color(1.0, 0.97, 0.85, 0.85 * fl))
+				draw_circle(src, 16.0, Color(1.0, 0.94, 0.72, 0.25 * fl))
+				for j in 7:
+					var u := fmod(t_phase * 0.12 + j * 0.143, 1.0)
+					var dp := src.lerp(c, u) + Vector2(sin(t_phase * 0.9 + j * 2.1) * r.size.x * 0.25 * u, 0)
+					draw_circle(dp, 1.6, Color(1, 1, 0.9, 0.55 * sin(u * PI)))
 
 ## Merge points toward the next giant stage, as pips at the top of the square (Final, Titan, Colossus).
 func _draw_merge_pips(r: Rect2, c: Dictionary) -> void:
