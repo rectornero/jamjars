@@ -21,11 +21,11 @@ const HAND_DRAW := 3
 const HAND_MAX := 7
 const MAX_TICKS := 90
 const CHARGE_MAX := 100
-const GOD_HOLD := 1
+const GOD_HOLD := 2
 const STAGES := ["Seedling", "Grown", "Final", "Titan", "Colossus", "God"]
-const MULT := [1.0, 1.6, 2.3, 3.4, 5.0, 8.0]
+const MULT := [1.0, 1.6, 2.3, 3.2, 4.4, 5.2]
 ## Merge points a Final+ plant needs to climb to the next giant tier.
-const GIANT_PTS := [0, 0, 1, 2, 4]
+const GIANT_PTS := [0, 0, 1, 1, 1]
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
@@ -720,6 +720,8 @@ func _climb(c: Dictionary, spell := false) -> String:
 	if c.stage < 2:
 		c.stage += 1
 		return "grow" if spell else "merge"
+	if c.stage >= 5:
+		return ""
 	c.pts = int(c.pts) + 1
 	if c.pts >= GIANT_PTS[c.stage]:
 		c.pts = 0

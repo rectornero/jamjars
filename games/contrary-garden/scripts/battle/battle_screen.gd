@@ -2771,7 +2771,7 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
-				_draw_merge_pips(r, c)
+				_draw_merge_pips(r, c, p)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
 					var star := _tex("battle/cards_ui/headliner_star.png")
@@ -3320,8 +3320,16 @@ func _draw_spot_beams() -> void:
 					draw_circle(dp, 1.6, Color(1, 1, 0.9, 0.55 * sin(u * PI)))
 
 ## Merge points toward the next giant stage, as pips at the top of the square (Final, Titan, Colossus).
-func _draw_merge_pips(r: Rect2, c: Dictionary) -> void:
+func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
 	var st := int(c.get("stage", 0))
+	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
+	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
+		if R.tile(p) == "altar":
+			var left: int = maxi(1, B.GOD_HOLD - int(c.get("god_fights", 0)))
+			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD IN %d FIGHT%s" % [left, "" if left == 1 else "S"], m.rocker, 13, GOLD, true)
+		else:
+			_t(Vector2(r.get_center().x, r.position.y + 14), "NOT ON THE ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
+		return
 	if st < 2 or st >= 5 or c.get("sp2", "") != "" or c.get("hl", false) or B.is_flower(str(c.get("sp", ""))):
 		return
 	var need: int = B.GIANT_PTS[st]
