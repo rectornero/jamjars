@@ -622,8 +622,9 @@ func _gui_input(e: InputEvent) -> void:
 		var ci := -1
 		if phase == "plant" and pmode == "strip" and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
 			var hand: Array = R.side[0].hand
+			var sq_first := sel >= 0 and not _cell_under(v2).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v2)
 			for i in hand.size():
-				if _card_rect(i, hand.size()).has_point(v2):
+				if not sq_first and _card_rect(i, hand.size()).has_point(v2):
 					ci = i   # the last (top-most) card under the finger wins
 		press = {"v": v2, "card": ci, "t": 0.0}
 		return
@@ -803,7 +804,10 @@ func _tap_plant(v: Vector2) -> void:
 		_sfx("q_tap")
 		return
 	var top := -1
-	if pmode == "strip" and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
+	# Nero 14:29 "why can't I plant Pitcher Plant on the back row?": the chosen card pops up over the
+	# lower half of your back row, so a tap there toggled the card off. With a card chosen, a square wins.
+	var on_sq := sel >= 0 and not _cell_under(v).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v)
+	if pmode == "strip" and not on_sq and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
 		for i in hand.size():
 			if _card_rect(i, hand.size()).has_point(v):
 				top = i
@@ -867,6 +871,7 @@ func _tap_plant(v: Vector2) -> void:
 					var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not fb
 					var none: bool = str(B.card(id).get("target", "")) == "none" and not fb
 					if (s == 1) != foe and not none:
+						_refuse(s, p, "PLAY IT ON THE RIVAL'S SIDE" if foe else "PLAY IT ON YOUR SIDE")
 						return
 					# Nero 13:48 + 14:30: a plant shows its reach and damage first; tap again to confirm
 					if B.POSITIONS and s == 0 and (id.begins_with("sow_") or id.begins_with("hl_")) and R.direct(0, id, p) and R.at(0, p).is_empty() and not B.is_flower(B.card(id).species) and pend != p:
@@ -887,7 +892,7 @@ func _tap_plant(v: Vector2) -> void:
 						focus_i = 0
 						info = "Play another card, or FIGHT!" if _any_playable() else "Out of water. Press FIGHT!"
 					else:
-						_sfx("q_tap", 0.3)
+						_refuse(s, p, _why_not(id, s, p))
 					return
 				var c: Dictionary = R.at(s, p)
 				if c.is_empty():
@@ -903,6 +908,44 @@ func _tap_plant(v: Vector2) -> void:
 					if u.has("ult"):
 						info += " Ultimate %s: %s" % [u.ult, u.ult_help]
 				return
+
+## Nero 14:29 ("why can't I plant Pitcher Plant on the back row? on the Heap Stack?"): a refused play
+## always says why, on the square itself and in the info line.
+func _why_not(id: String, s: int, p: Vector2i) -> String:
+	var cd := B.card(id)
+	if B.cost(id) > int(R.side[0].water):
+		return "NEED %d WATER (YOU HAVE %d)" % [B.cost(id), int(R.side[0].water)]
+	var ss := s
+	var t: String = R.tile(p)
+	var c: Dictionary = R.at(ss, p)
+	if id.begins_with("sow_") or id.begins_with("hl_"):
+		if c.is_empty():
+			if t != "" and not bool(B.TILES[t].plant):
+				return "%s: NOTHING CAN BE SOWN HERE" % str(B.TILES[t].name).to_upper()
+			if R.side[ss].weeds.has(p):
+				return "WEEDS: BLOCKED THIS ROUND"
+		else:
+			if c.sp != str(cd.get("species", "")):
+				return "TAKEN: ONLY ITS TWIN MERGES HERE"
+			if int(c.stage) >= 5:
+				return "ALREADY A GOD"
+			if str(c.get("sp2", "")) != "":
+				return "A HYBRID CAN'T MERGE"
+			return "THE HEADLINER CAN'T MERGE"
+	if R.has_target(0, id):
+		return "NOT A TARGET FOR %s" % str(cd.name).to_upper()
+	return "BURY IT IN AN EMPTY SQUARE OF YOURS"
+
+func _refuse(s: int, p: Vector2i, why: String) -> void:
+	var w2: float = m.rocker.get_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x / 2.0 + 16.0
+	var at := _cell(s, p).get_center() + Vector2(0, -30)
+	at.x = clampf(at.x, w2, VW - w2)
+	_float(at, why, Color("#ff9a8a"), false)
+	info = why.capitalize() + "."
+	_sfx("q_tap", 0.3)
+	_buzz(20)
+	if why.begins_with("NEED"):
+		vial_shake = 1.0
 
 func _played(what: String, s: int, p: Vector2i, id: String) -> void:
 	var to := _cell(s, p).get_center()
