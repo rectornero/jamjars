@@ -104,6 +104,9 @@ var wardrobe := false
 ## story = {rival, arch?, rival_deck?, hand?, no_mulch?}. With arch set the band pick is skipped.
 ## match_over fires when a match ends; in story mode close() and PLAY AGAIN go back to m.show_story().
 signal match_over(info: Dictionary)
+## Lane clash beats for the story (design/story-lane-clash.md): "turn_1".."turn_4", "rival_combo_ready",
+## "combo" (the rival lands its payoff), "your_combo", "fight" (SHOWDOWN! pressed).
+signal battle_event(name: String)
 var story := {}
 var tally := {}
 ## Friend battles by code (Nero 12:17 idea 13): your code carries your band, gardener and Headliner.
@@ -236,8 +239,22 @@ func start(a: String) -> void:
 	if not friend.is_empty():
 		R.rival_arch = friend.arch
 		rdeck = B.archetype_deck(friend.arch, B.SWAP.keys())
-	# 14 Dec: Showdown (4 setup turns, then one lane clash) unless Settings says Best of 5; scripted tutorial hands stay classic
-	B.SHOWDOWN = str(m.save.get("match_mode", "showdown")) == "showdown" and not story.has("hand")
+	# 14 Dec: Showdown (4 setup turns, then one lane clash) unless Settings says Best of 5. Story duels are always
+	# lane clashes (their stars count lanes); their "lane" keys set bands, decks, the Altar lane and stacked combos.
+	B.SHOWDOWN = str(m.save.get("match_mode", "showdown")) == "showdown" or not story.is_empty()
+	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
+	if B.SHOWDOWN and not ln.is_empty():
+		if ln.has("you_band"):
+			R.player_arch = str(ln.you_band)
+			m.save["battle_arch"] = R.player_arch
+		if ln.has("band") and friend.is_empty():
+			R.rival_arch = str(ln.band)
+		R.fixed_decks = [false, story.has("rival_deck")]
+		R.deck_extra = [ln.get("you_extra", []), ln.get("rival_extra", [])]
+		R.no_combo = bool(ln.get("no_combo_cards", false))
+		R.stack_combo = [0, int(ln.get("stack_combo_by", 0))]
+		R.altar_lane = int(ln.get("altar_lane", -1))
+		arch = R.player_arch
 	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
@@ -245,6 +262,13 @@ func start(a: String) -> void:
 	if story.has("hand"):
 		R.side[0].hand = (story.hand as Array).duplicate()
 	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
+	rival_combo_said = false
+	combo_was = false
+	sd_adv = false
+	lane_rev_on = false
+	banner_wait = {}
+	if B.SHOWDOWN:
+		battle_event.emit.call_deferred("turn_1")
 	phase = "plant"
 	pmode = _home()
 	sel = -1
@@ -600,6 +624,11 @@ func _process(dt: float) -> void:
 		u.lunge = maxf(0.0, u.lunge - dt * 4.0)
 		u.flash = maxf(0.0, u.flash - dt * 4.0)
 	log_copied = maxf(0.0, log_copied - dt)
+	if phase == "plant" and _sd():
+		var cr := _combo_ready()
+		if cr and not combo_was:
+			_sfx("lane/combo_ready", 0.0)
+		combo_was = cr
 	if phase == "plant":
 		var key := hash([R.side[0].grid, R.side[1].grid, R.side[0].water, R.side[1].water, R.side[0].hand.size()])
 		if key != fc_key:
@@ -610,14 +639,28 @@ func _process(dt: float) -> void:
 	match phase:
 		"rival":
 			if t_phase > 1.1:
-				if _sd() and not _last_turn():
+				if sd_adv:
+					sd_adv = false
+					_sd_turn_ui()
+				elif _sd() and not _last_turn():
 					_sd_next_turn()
 				else:
 					_begin_fight()
 		"fight":
 			_fight_tick(dt)
 		"round":
-			if t_phase > 2.2:
+			if lane_rev_on:
+				var k := int(floor((t_phase - LANE_T0) / LANE_STEP))
+				while lane_rev < mini(k, B.COLS - 1):
+					lane_rev += 1
+					_lane_reveal(lane_rev)
+				if not banner_wait.is_empty() and t_phase > LANE_T0 + LANE_STEP * B.COLS:
+					banner = banner_wait
+					banner.t = 0.0
+					banner_wait = {}
+					_sfx("crowd" if int(R.winner) == 0 else "growl", 0.03)
+			if t_phase > 2.2 + (LANE_T0 + LANE_STEP * B.COLS if lane_rev_on else 0.0):
+				lane_rev_on = false
 				_after_round()
 	queue_redraw()
 
@@ -891,12 +934,21 @@ func _tap_plant(v: Vector2) -> void:
 		sel = -1
 		undo_stack.clear()
 		_sfx("slam", 0.02)
+		if _sd() and _last_turn():
+			battle_event.emit("fight")
+			_bark("fight")
 		var before: Array = []
 		for p in R.plants(1):
 			before.append(p)
 		var rh_before: Array = R.side[1].hand.duplicate()
-		if R.level != 0:
+		if R.rival_last():
 			R.bot_plan(1)
+		sd_adv = false
+		if _sd() and not _last_turn():
+			# grey-box order: on turns 1-3 the rival plants FIRST, so the next turn starts now and the
+			# rival's moves for it are what the "rival" beat shows
+			R.next_turn()
+			sd_adv = true
 		if _sd():
 			for hid in rh_before:
 				if _payoff_id(str(hid)) and R.side[1].hand.count(hid) < rh_before.count(hid):
@@ -908,7 +960,7 @@ func _tap_plant(v: Vector2) -> void:
 				rival_new.append(p)
 		phase = "rival"
 		t_phase = 0.0
-		info = "%s plants..." % _rname()
+		info = ("%s plants..." % _rname()) if not rival_new.is_empty() else ("%s holds back." % _rname())
 		return
 	# Nero 13:11: with no card chosen, tapping a plant shows it in the inspect panel
 	if sel < 0:
@@ -1585,6 +1637,17 @@ func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 	var sp: String = c.get("sp", "moss")
 	var cols := _sap(sp)
 	var big := what in ["titan", "colossus", "god", "fuse"]
+	if _sd():
+		# lane clash merge sounds, one per stage reached (sound thread, assets/audio/lane)
+		match what:
+			"merge", "grow":
+				_sfx("lane/merge_final" if int(c.get("stage", 0)) >= 2 else "lane/merge_grown", 0.04)
+			"titan":
+				_sfx("lane/merge_titan", 0.0)
+			"colossus":
+				_sfx("lane/merge_colossus", 0.0)
+			"god":
+				_sfx("lane/god_rise", 0.0)
 	match what:
 		"sow", "burst":
 			_emit(r.get_center(), 16, "chunk", cols, 260, 260)
@@ -1686,6 +1749,10 @@ func _last_turn() -> bool:
 func _sd_next_turn() -> void:
 	if R.has_method("next_turn"):
 		R.next_turn()
+	_sd_turn_ui()
+
+## The new setup turn on screen (the rules already moved to it).
+func _sd_turn_ui() -> void:
 	phase = "plant"
 	t_phase = 0.0
 	pmode = _home()
@@ -1694,6 +1761,13 @@ func _sd_next_turn() -> void:
 	bury_ok = Vector2i(-1, -1)
 	undo_stack.clear()
 	var tn := _turn()
+	battle_event.emit("turn_%d" % tn)
+	if bark.is_empty():
+		_bark("turn")
+	if not rival_combo_said and R.has_method("combo_ready") and bool(R.combo_ready(1)):
+		rival_combo_said = true
+		_bark("rival_combo_ready")
+		battle_event.emit("rival_combo_ready")
 	info = "Turn %d of 4. More water and 2 new cards. %s" % [tn, "Last turn: press SHOWDOWN! to clash every lane." if _last_turn() else "Plant, then NEXT TURN."]
 	_float(Vector2(VW / 2, 640), "TURN %d / 4" % tn, GOLD, true)
 	_sfx("q_grow")
@@ -1710,6 +1784,9 @@ func _combo_ready() -> bool:
 	return R != null and R.has_method("combo_ready") and bool(R.combo_ready(0))
 
 const SDC := preload("res://scripts/battle/showdown_cards.gd")
+var rival_combo_said := false   # the rival's "my hand is glowing" bark fires once a match
+var combo_was := false  # the COMBO! glow was already on (combo_ready plays once when it lights)
+var sd_adv := false     # the rules already moved to the next setup turn (the rival planted first)
 var payoff_beat := {}   # {"name": String, "t": float, "s": int}: the full-screen payoff moment
 var lane_flash := 0.0
 
@@ -1734,8 +1811,11 @@ func _payoff_needs(id: String) -> String:
 
 func _payoff_moment(id: String, s: int) -> void:
 	payoff_beat = {"name": str(B.card(id).get("name", id)).to_upper(), "t": 0.0, "s": s}
+	_bark("combo" if s == 1 else "your_combo")
+	battle_event.emit("combo" if s == 1 else "your_combo")
 	lane_flash = 1.0
 	hype = 1.0
+	_sfx("lane/combo_payoff", 0.0)
 	_sfx("crowd")
 	_buzz(40)
 
@@ -2260,23 +2340,119 @@ func _end_round() -> void:
 	t_phase = 0.0
 	var w: int = int(R.last_round.get("winner", R.winner)) if R.last_round is Dictionary else int(R.winner)
 	w = clampi(w, 0, 2)
+	lane_rev_on = false
 	if R.overgod >= 0:
 		banner = {"text": "THE OVERGOD RISES", "col": GOLD, "t": 0.0}
 		_bark("overgod")
 		_sfx("legend_moment", 0.0)
+		if _sd():
+			_sfx("lane/overgod_roar", 0.0)
 	else:
 		banner = {"text": ["ROUND WON!", "ROUND LOST", "DRAW"][w], "col": [MINT, BLOOD, LILAC][w], "t": 0.0}
-		if _sd():
-			banner.text = ["LANES WON!", "LANES LOST", "LANES TIED"][w]
 		if w < 2:
 			_bark("round_lost" if w == 0 else "round_won")
-		_sfx("crowd" if w == 0 else "growl", 0.03)
+		var lanes: Array = R.last_round.get("lanes", []) if R.last_round is Dictionary else []
+		if _sd() and lanes.size() == B.COLS:
+			# lane-by-lane showdown: each lane lights up in turn, the tally counts, then the banner
+			banner.text = ["LANES WON!", "LANES LOST", "LANES TIED"][w]
+			banner_wait = banner
+			banner = {}
+			lane_rev_on = true
+			lane_rev = -1
+		else:
+			_sfx("crowd" if w == 0 else "growl", 0.03)
 	if w == 0 or R.overgod == 0:
 		_stage_fx("confetti", GOLD)
 		_stage_fx("pyro", GOLD)
 	if not recap.is_empty():
 		recap.why = _round_why(w)
 	units.clear()
+
+## Lane clash facts for the story stars (story thread): lanes, combos, God, poison, empty lanes.
+func _sd_facts() -> Dictionary:
+	var f := {}
+	var ln: Array = R.last_round.get("lanes", []) if R.last_round is Dictionary else []
+	f["lanes"] = [ln.count(0), ln.count(1)]
+	f["lanes_won"] = ln.count(0)
+	f["lanes_lost"] = ln.count(1)
+	for s in 2:
+		var e = SDC.COMBO.get(R.band_of(s), {})
+		var got: bool = e is Dictionary and str(e.get("payoff", "")) in R.side[s].get("played", [])
+		if s == 0:
+			f["combo"] = got
+		else:
+			f["rival_combo"] = 1 if got else 0
+	f["god"] = int(tally.get("giants", 0)) >= 5
+	var poisoned := 0
+	var lanes_with := {}
+	for u in R.start_units:
+		if int(u.side) != 0 or B.is_flower(str(u.sp)):
+			continue
+		lanes_with[int(u.pos.x)] = true
+		if int(u.get("poison", 0)) > 0:
+			poisoned += 1
+	f["poisoned"] = poisoned
+	f["empty_lanes"] = B.COLS - lanes_with.size()
+	return f
+
+## Lane-by-lane showdown reveal (lane-clash thread: one lane at a time, the others dimmed, a tally).
+const LANE_T0 := 0.35
+const LANE_STEP := 0.6
+var lane_rev_on := false
+var lane_rev := -1
+var banner_wait := {}
+
+func _lane_reveal(x: int) -> void:
+	var lanes: Array = R.last_round.get("lanes", [])
+	var l: int = int(lanes[x])
+	if x == 0 or lanes.slice(0, x).count(l) == 0:
+		if l < 2:
+			_bark("lane_won" if l == 1 else "lane_lost")
+	_sfx("lane/lane_tick", 0.05)
+	if l == 0:
+		_sfx("lane/lane_won", 0.0)
+		_buzz(18)
+	elif l == 1:
+		_sfx("lane/lane_lost", 0.0)
+
+func _lane_x(x: int) -> float:
+	return (_cell(0, Vector2i(x, 0)).get_center().x + _cell(1, Vector2i(x, 0)).get_center().x) / 2.0
+
+func _draw_lane_reveal() -> void:
+	if not lane_rev_on:
+		return
+	var lanes: Array = R.last_round.get("lanes", [])
+	if lanes.size() < B.COLS:
+		return
+	var cur := lane_rev
+	var done := t_phase > LANE_T0 + LANE_STEP * B.COLS
+	# dim every lane but the one being called
+	if not done:
+		for s in 2:
+			for y in B.ROWS:
+				for x in B.COLS:
+					if x != cur:
+						draw_rect(_cell(s, Vector2i(x, y)).grow(3), Color(0.02, 0.0, 0.04, 0.55))
+	var n := [0, 0]
+	for x in mini(cur + 1, B.COLS):
+		var l: int = int(lanes[x])
+		if l < 2:
+			n[l] += 1
+		var col: Color = [MINT, Color("#ff6b6b"), LILAC][clampi(l, 0, 2)]
+		var age := t_phase - (LANE_T0 + LANE_STEP * x)
+		var pop := 1.0 + 0.45 * clampf(1.0 - age * 4.0, 0.0, 1.0)
+		var c := Vector2(_lane_x(x), MID_Y)
+		draw_circle(c, 36 * pop, Color(0.06, 0.03, 0.08, 0.92))
+		draw_arc(c, 36 * pop, 0, TAU, 32, col, 5.0)
+		_t(c + Vector2(0, 7), ["YOU", "THEM", "DRAW"][clampi(l, 0, 2)], m.rocker, int(18 * pop), col, true)
+	var tr := Rect2(VW / 2 - 130, 92, 260, 56)
+	var tb := StyleBoxFlat.new()
+	tb.bg_color = Color(0.08, 0.04, 0.06, 0.92)
+	tb.border_color = GOLD
+	tb.set_border_width_all(3)
+	tb.set_corner_radius_all(12)
+	draw_style_box(tb, tr)
+	_t(tr.get_center() + Vector2(0, 12), "LANES %d - %d" % [n[0], n[1]], m.metal, 34, BONE, true)
 
 ## One plain line on why the round went the way it did (Nero 14:41: "I often lose, but idk why").
 func _round_why(w: int) -> String:
@@ -2387,6 +2563,8 @@ func _after_round() -> void:
 		_save_match_log()
 		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
 		info.merge(tally)
+		if _sd():
+			info.merge(_sd_facts(), true)
 		match_over.emit(info)
 		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
@@ -2661,7 +2839,7 @@ func _draw_row(r: Rect2, id: String, on: bool) -> void:
 	var kind := _frame_kind(id)
 	var tag: String = {"plant": "PLANT", "spell": "SPELL", "blight": "HITS THE RIVAL", "god": "DEATH GOD" if not cd.get("headliner", false) else "HEADLINER"}[kind]
 	if cd.has("species") and not cd.get("headliner", false):
-		var u: Dictionary = B.UNIT[cd.species]
+		var u: Dictionary = B.base_stats(cd.species)   # lane clash: grey-box numbers
 		tag = "FLOWER, NEVER DIES" if B.is_flower(cd.species) else "PLANT  %d HP  %d ATK  %s" % [u.hp, u.atk, str(D.SPECIES[cd.species].type).to_upper()]
 	_t(Vector2(x, r.position.y + 56), tag, m.rocker, 15, MINT if ok else Color(MINT, 0.5))
 	var ic: String = EFFECT_ICON.get(id, "headliner_star" if cd.get("headliner", false) else "")
@@ -2724,7 +2902,7 @@ func _draw_focus() -> void:
 		draw_texture_rect(crest, Rect2(cr.end.x - 96, cr.position.y + 8, 88, 88), false)
 	# stat chips for fighters: heart + sword with big numbers
 	if cd.has("species") and not B.is_flower(cd.species):
-		var u: Dictionary = B.UNIT[cd.species]
+		var u: Dictionary = B.base_stats(cd.species)   # lane clash: grey-box numbers
 		var hpv: int = int(round(u.hp * (B.MULT[1] if cd.get("headliner", false) else 1.0)))
 		var atv: int = int(round(u.atk * (B.MULT[1] if cd.get("headliner", false) else 1.0)))
 		_stat_chip(Vector2(cr.position.x - 14, cr.end.y - 70), "icon_heal", str(hpv), Color("#e0566b"))
@@ -3120,7 +3298,7 @@ func _draw_board() -> void:
 					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
 				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _cell(s, p)
-				if R.one_root(s, p):
+				if not _sd() and R.one_root(s, p):
 					# One Root (balance thread 16:44): the tallest Overgrowth plant glows with roots under it
 					var gl := 0.55 + 0.25 * sin(clock * 3.0 + p.x)
 					var ctr := Vector2(r.get_center().x, r.end.y - 14)
@@ -3289,6 +3467,7 @@ func _draw_board() -> void:
 		var cr := Rect2(drag.v - Vector2(FAN_W * 0.4, FAN_H * 0.95), Vector2(FAN_W, FAN_H) * 0.8)
 		_draw_card(cr, id, true)
 	_draw_flash()
+	_draw_lane_reveal()
 	if peek_card != "":
 		_draw_peek(peek_card)
 	if not banner.is_empty():
@@ -3838,7 +4017,7 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	var tp: Rect2 = R2.call(80, 530, 435, 665)
 	var line := ""
 	if cd.has("species"):
-		var u: Dictionary = B.UNIT[cd.species]
+		var u: Dictionary = B.base_stats(cd.species)   # lane clash: grey-box numbers
 		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
 		line = ("BUFFS" if B.is_flower(cd.species) else "%d HP  %d ATK" % [int(round(u.hp * mk)), int(round(u.atk * mk))])
 	else:

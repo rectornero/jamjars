@@ -102,6 +102,8 @@ static func plan(R, s: int, smarts: int) -> void:
 				var v: float
 				if smarts > 0:
 					v = R._value(s, id, p) + bias(R, s, sty, id, p) * w
+					if v <= 0.0:
+						continue   # grey-box bot: a card it scores 0 or less is never played
 				else:
 					v = R.rng.randf() * 10.0
 				if smarts == 1:

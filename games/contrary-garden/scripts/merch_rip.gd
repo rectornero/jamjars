@@ -540,7 +540,7 @@ func _pack_tick(dt: float) -> void:
 		c.t = 0.0
 		c.flip = 0.0
 		c.top = true
-		panel._play("flip")
+		_flip_sfx(c)
 	elif _ripall and c.state == "open" and focus < 0 and queue.is_empty() and moment < 0.0:
 		_ripall_t -= dt
 		if _ripall_t <= 0.0:
@@ -561,6 +561,30 @@ func _flip(i: int) -> void:
 	c.state = "flip"
 	c.t = 0.0
 	c.flip = 0.0
+	_flip_sfx(c)
+
+## Dig sounds (sound thread, assets/audio/lane/dig_*): the mound cracks open; a 4★/5★ card comes up
+## out of the soil with its own sound. Commons keep the soft paper flip (Nero 15:34 "noisy").
+var _dig_snd := {}
+func _dig_sfx(n: String, db := -3.0) -> bool:
+	if OPEN_STYLE != "dig":
+		return false
+	if not _dig_snd.has(n):
+		var p := "res://assets/audio/lane/%s.wav" % n
+		_dig_snd[n] = load(p) if ResourceLoader.exists(p) else null
+	if _dig_snd[n] == null:
+		return false
+	var a := AudioStreamPlayer.new()
+	a.stream = _dig_snd[n]
+	a.volume_db = db
+	add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+	return true
+
+func _flip_sfx(c: Dictionary) -> void:
+	if int(c.rank) >= 1 and _dig_sfx("dig_reveal_rare" if int(c.rank) >= 2 else "dig_reveal", -6.0):
+		return
 	panel._play("flip")
 
 ## Tear the ten-card pack open.
@@ -578,7 +602,7 @@ func _tear_pack() -> void:
 	shake = 0.3
 	flash = 0.8
 	flash_col = col
-	if _crack != null:
+	if not _dig_sfx("dig_crack") and _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
 		add_child(a)
@@ -648,7 +672,7 @@ func _rip(i: int) -> void:
 	shake = maxf(shake, (0.1 if multi else 0.25) + 0.06 * c.rank)
 	flash = maxf(flash, 0.35 + 0.2 * c.rank if multi else 1.0)
 	flash_col = c.col
-	if _crack != null:
+	if not _dig_sfx("dig_crack") and _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
 		a.volume_db = -4.0 if multi else 0.0

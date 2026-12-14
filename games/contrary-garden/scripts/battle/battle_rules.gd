@@ -131,7 +131,7 @@ static func archetype_deck(id: String, owned: Array = []) -> Array:
 
 ## Bot rivals: name, archetype, smarts (0 random .. 2 greedy).
 const RIVALS := {
-	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 1},
+	"grimgor": {"name": "Grimgor", "arch": "pit", "smarts": 2},   # balance thread 17:50: smarts 1 made him the softest rival
 	"vex": {"name": "Sister Vex", "arch": "epic", "smarts": 2},
 	"kettlebrand": {"name": "Kettlebrand", "arch": "doom", "smarts": 2},
 	"mildew": {"name": "Mother Mildew", "arch": "grim", "smarts": 2},
@@ -293,6 +293,14 @@ var level := 1
 ## SHOWDOWN: setup turn 1..SETUP_TURNS (0 outside the showdown).
 var turn := 0
 
+## Story duels (story/campaign.json "lane" keys, design/story-lane-clash.md): set these before setup().
+## fixed_decks[s]: keep the deck given to setup (the story's rival_deck) instead of the band's 24-card deck.
+var fixed_decks := [false, false]
+var deck_extra := [[], []]      # you_extra / rival_extra: cards shuffled into that side's deck
+var no_combo := false           # no_combo_cards (e1): no combo pieces or payoffs in either deck
+var stack_combo := [0, 0]       # stack_combo_by: that side holds its whole combo by this setup turn
+var altar_lane := -1            # altar_lane: the Altar is the back square of this lane
+
 func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck: Array = [], headliner: Dictionary = {}) -> void:
 	var starter := archetype_deck("epic")
 	seed_code = seed_value
@@ -305,13 +313,20 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	if SHOWDOWN:
 		var dk := sd_table("DECKS")
 		bands = [player_arch if player_arch != "" else _deck_band(d0), rival_arch if rival_arch != "" else (_deck_band(rival_deck) if not rival_deck.is_empty() else str(RIVALS[rival_id].arch))]
-		if dk.has(bands[0]) and dk[bands[0]] is Array:
+		if dk.has(bands[0]) and dk[bands[0]] is Array and not bool(fixed_decks[0]):
 			d0 = dk[bands[0]]
-		if dk.has(bands[1]) and dk[bands[1]] is Array:
+		if dk.has(bands[1]) and dk[bands[1]] is Array and not bool(fixed_decks[1]):
 			d1 = dk[bands[1]]
+		d0 = d0 + (deck_extra[0] as Array)
+		d1 = d1 + (deck_extra[1] as Array)
+		if no_combo:
+			d0 = _no_combo(d0)
+			d1 = _no_combo(d1)
 	side = [_new_side(d0), _new_side(d1)]
 	for s2 in 2:
 		side[s2].band = bands[s2]
+		if SHOWDOWN and int(stack_combo[s2]) > 0:
+			_stack_combo(s2, int(stack_combo[s2]))
 	round_i = 0
 	underdog = -1
 	score = [0, 0]
@@ -329,6 +344,32 @@ func setup(seed_value: int, rival_id := "grimgor", deck: Array = [], rival_deck:
 	for s in 2:
 		_draw(s, _opening_hand(s))
 	_start_round()
+
+## A deck with every combo piece and payoff taken out (story e1 teaches the basics first).
+func _no_combo(d: Array) -> Array:
+	var bad: Array = []
+	var co := sd_table("COMBO")
+	for b in co:
+		if co[b] is Dictionary:
+			bad.append_array(co[b].get("pieces", []))
+			bad.append(str(co[b].get("payoff", "")))
+	return d.filter(func(id): return not (id in bad))
+
+## Story: side s draws its combo pieces in its opening hand and the payoff on setup turn n exactly
+## (the pile is drawn from the back).
+func _stack_combo(s: int, n: int) -> void:
+	var e = sd_table("COMBO").get(str(side[s].band), {})
+	if not (e is Dictionary) or e.is_empty():
+		return
+	var pile: Array = side[s].pile
+	var pieces: Array = (e.get("pieces", []) as Array).duplicate()
+	var pay := str(e.get("payoff", ""))
+	for id in pieces + [pay]:
+		pile.erase(id)
+	for id in pieces:
+		pile.append(id)
+	var k := _opening_hand(s) + 2 * (maxi(n, 1) - 1)
+	pile.insert(clampi(pile.size() - (k - 1), 0, pile.size()), pay)
 
 ## SHOWDOWN rival difficulty (balance thread, 14 Dec): Easy rival opens with 4 cards, Hard with 7.
 func _opening_hand(s: int) -> int:
@@ -365,6 +406,9 @@ func _roll_tiles() -> void:
 	_shuffle(free)
 	if SHOWDOWN:
 		# grey-box: the Altar is the back square of one lane, and there are no other tiles
+		if altar_lane >= 0 and altar_lane < COLS:
+			tiles[Vector2i(altar_lane, ROWS - 1)] = "altar"
+			return
 		for i in free.size():
 			if free[i].y == ROWS - 1:
 				tiles[free[i]] = "altar"
@@ -489,7 +533,8 @@ func _start_showdown() -> void:
 	sort_hand(0)
 	phase = "plant"
 	rec.append("SHOWDOWN turn 1 | water you %d rival %d | hand you: %s | rival: %s" % [side[0].water, side[1].water, ", ".join(side[0].hand), ", ".join(side[1].hand)])
-	if level == 0:
+	# grey-box: the rival plants first on turns 1-3 and last on turn 4 (Easy: always first)
+	if not rival_last():
 		bot_plan(1)
 
 ## SHOWDOWN: the next setup turn (the screen calls it once the rival has planted on turns 1-3).
@@ -505,8 +550,13 @@ func next_turn() -> void:
 		# grey-box: Weeds last for the rest of the match
 	sort_hand(0)
 	rec.append("SHOWDOWN turn %d | water you %d rival %d | hand you: %s | rival: %s" % [turn, side[0].water, side[1].water, ", ".join(side[0].hand), ", ".join(side[1].hand)])
-	if level == 0:
+	if not rival_last():
 		bot_plan(1)
+
+## True when the rival plants AFTER you this turn: Normal and Hard on the classic rounds and on the
+## lane clash's last turn. Easy always plants first; on lane clash turns 1-3 every rival plants first.
+func rival_last() -> bool:
+	return level != 0 and (not SHOWDOWN or is_last_turn())
 
 func is_last_turn() -> bool:
 	return turn >= SETUP_TURNS
@@ -1281,7 +1331,7 @@ func _climb(c: Dictionary, spell := false) -> String:
 func end_planting() -> void:
 	if phase != "plant":
 		return
-	if level != 0:
+	if rival_last():
 		bot_plan(1)
 	if SHOWDOWN and not is_last_turn():
 		next_turn()
@@ -2062,7 +2112,7 @@ func forecast() -> Dictionary:
 	c.tiles = tiles.duplicate()
 	c.weather = weather
 	c.level = level
-	if level != 0:
+	if rival_last():
 		c.bot_plan(1)
 	c.fight()
 	var lr: Dictionary = c.last_round
