@@ -556,14 +556,16 @@ func _plot_area() -> Rect2:
 	if PT and _backdrop() != null:
 		# the painted night garden's raised bed (art desk: soil at x 6-94%, y 14-68%)
 		return Rect2(size.x * 0.06, maxf(112.0, H() * 0.14), size.x * 0.88, H() * 0.68 - maxf(112.0, H() * 0.14))
-	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, 824, 632)
+	# PC wide (14 Dec): the plot takes the width left of the card and leaves a strip under it for the
+	# whole-plot buttons (Sow all, Merge all...), which used to sit below the window's edge
+	return Rect2(8, 112, 704, H() - 112 - 244) if PT else Rect2(16, 80, size.x - 456, H() - 80 - 104)
 
 static var BACKDROP := true
 func _backdrop() -> Texture2D:
 	return _qtex("ui/plot_backdrop_portrait.png") if PT and BACKDROP else null
 
 func _card_rect() -> Rect2:
-	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(856, 80, 408, 632)
+	return Rect2(8, H() - 236, 704, 228) if PT else Rect2(size.x - 424, 80, 408, H() - 88)
 
 func _grid() -> Vector2i:
 	return QR.SIZES[mini(R.tier + 1, QR.SIZES.size() - 1)]
@@ -1514,7 +1516,7 @@ func _draw() -> void:
 	_draw_splats()
 	if toast_t > 0.0:
 		var ta := clampf(toast_t, 0.0, 1.0)
-		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, 800, 58)
+		var tr := Rect2(16, a.end.y - 66, 688, 58) if PT else Rect2(24, a.end.y - 66, a.size.x - 90, 58)
 		if _backdrop() != null:
 			tr.position.y = a.end.y + (_card_rect().position.y - a.end.y - 58) * 0.5
 		if ACT_STYLE == "bar" and not _ring_actions().is_empty():
@@ -2135,6 +2137,8 @@ func _draw_zoom() -> void:
 	var rad := 30.0 if PT else 24.0
 	var cx := a.end.x - rad - 10
 	var cy := a.end.y - rad - 10
+	if not PT:
+		cy = a.end.y + 46.0   # the strip under the plot
 	_round(Vector2(cx, cy), rad, "minus", "", "zoom", 0.8, zoom > 1.01)
 	_round(Vector2(cx, cy - rad * 2 - 10), rad, "plus", "", "zoom", 1.25, zoom < _zmax() - 0.01)
 	if zoom > 1.01 or R.size() != _grid():
@@ -2145,9 +2149,9 @@ func _draw_zoom() -> void:
 	if AUTO_SOW in ["one", "both"]:
 		_round(Vector2(lx, cy), rad * 1.15, "sow", "Sow", "autosow", null, any)
 	if AUTO_SOW in ["all", "both"]:
-		_round(Vector2(lx + (rad * 3.0 if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
+		_round(Vector2(lx + ((rad * 3.0 if PT else 98.0) if AUTO_SOW == "both" else 0.0), cy), rad * 1.15, "seeds", "Sow all", "autosow_all", null, any)
 	# Nero 14:29: Merge all, Baptise all (holy water), and the seed bag right on the bar
-	var step := rad * 3.0
+	var step := rad * 3.0 if PT else 98.0   # PC: room for the labels
 	var bx := lx + step * (2.0 if AUTO_SOW == "both" else 1.0)
 	_round(Vector2(bx, cy), rad * 1.15, "merge_all", "Merge all", "merge_all", null, true)
 	_round(Vector2(bx + step, cy), rad * 1.15, "auto_fuse", "Auto fuse", "fuse_all", null, true)
