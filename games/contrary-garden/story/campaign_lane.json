@@ -1,0 +1,889 @@
+{
+ "title": "The Greenhorn Trials",
+ "acts": [
+  {
+   "id": "east",
+   "name": "East Fence",
+   "rival": "grimgor",
+   "color": "#ff9a5a",
+   "teaches": "Sowing, fighting, merging, your own plot"
+  },
+  {
+   "id": "north",
+   "name": "North Fence",
+   "rival": "vex",
+   "color": "#f2c14e",
+   "teaches": "Flowers, ultimates, the Merch Stand"
+  },
+  {
+   "id": "kettle",
+   "name": "Kettle Yard",
+   "rival": "kettlebrand",
+   "color": "#b48cff",
+   "teaches": "Giants, Long Ripening, the altar, the merge ladder"
+  },
+  {
+   "id": "damp",
+   "name": "The Damp",
+   "rival": "mildew",
+   "color": "#a8e66a",
+   "teaches": "Poison, frost, weather, the Gods' own cards"
+  },
+  {
+   "id": "altar",
+   "name": "Bone Altar",
+   "rival": "",
+   "color": "#fff2c8",
+   "teaches": "Everything, at once, in front of the Gods"
+  }
+ ],
+ "stages": [
+  {
+   "id": "prologue",
+   "act": "east",
+   "kind": "scene",
+   "title": "Little Thirteen",
+   "scene": "prologue",
+   "stars": [],
+   "rewards": {
+    "clear": {
+     "mulch": 5
+    }
+   }
+  },
+  {
+   "id": "e1",
+   "act": "east",
+   "kind": "duel",
+   "title": "Under the Tarp",
+   "scene": "e1_intro",
+   "after": "e1_after",
+   "rival": "grimgor",
+   "arch": "epic",
+   "rival_deck": [
+    "sow_thistle",
+    "sow_thistle",
+    "sow_thistle",
+    "sow_daisy",
+    "sow_daisy",
+    "sow_thistle",
+    "sow_daisy",
+    "sow_thistle"
+   ],
+   "hand": [
+    "sow_daisy",
+    "sow_daisy",
+    "sow_rose",
+    "sow_daisy",
+    "baptise"
+   ],
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win the drill"
+    },
+    {
+     "check": "lanes_won>=3",
+     "text": "Win 3 lanes or more"
+    },
+    {
+     "check": "lanes_lost<=1",
+     "text": "Lose one lane at most"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 5
+    },
+    "2": {
+     "seeds": {
+      "daisy": 3
+     }
+    },
+    "3": {
+     "mulch": 10
+    }
+   },
+   "lane": {
+    "band": "pit",
+    "you_band": "pit",
+    "no_combo_cards": true
+   }
+  },
+  {
+   "id": "e2",
+   "act": "east",
+   "kind": "duel",
+   "title": "Twins",
+   "scene": "e2_intro",
+   "after": "e2_after",
+   "rival": "grimgor",
+   "arch": "epic",
+   "rival_deck": [
+    "sow_thistle",
+    "sow_thistle",
+    "sow_thistle",
+    "sow_daisy",
+    "sow_dandelion",
+    "sow_thistle",
+    "mosh",
+    "sow_daisy",
+    "sow_thistle",
+    "sow_daisy"
+   ],
+   "hand": [
+    "sow_daisy",
+    "sow_daisy",
+    "sow_daisy",
+    "sow_rose",
+    "sow_rose"
+   ],
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "merges>=2",
+     "text": "Merge twice"
+    },
+    {
+     "check": "lanes_won>=3",
+     "text": "Win 3 lanes or more"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 5
+    },
+    "2": {
+     "seeds": {
+      "thistle": 3
+     }
+    },
+    "3": {
+     "seeds": {
+      "fern": 4
+     }
+    }
+   },
+   "lane": {
+    "band": "pit",
+    "you_band": "pit"
+   }
+  },
+  {
+   "id": "e3",
+   "act": "east",
+   "kind": "lesson",
+   "title": "Your Own Tarp",
+   "scene": "e3_intro",
+   "after": "e3_after",
+   "open": "garden",
+   "stars": [
+    {
+     "check": "garden_opened",
+     "text": "Lift the tarp on your plot"
+    },
+    {
+     "check": "garden_plants>=3",
+     "text": "Have 3 plants in your plot"
+    },
+    {
+     "check": "garden_grown>=1",
+     "text": "Grow or merge one to Grown"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 6
+    },
+    "1": {
+     "seeds": {
+      "daisy": 3
+     }
+    },
+    "2": {
+     "seeds": {
+      "thistle": 3
+     }
+    },
+    "3": {
+     "mulch": 10
+    }
+   }
+  },
+  {
+   "id": "e4",
+   "act": "east",
+   "kind": "duel",
+   "boss": true,
+   "title": "Grimgor's Beard",
+   "scene": "e4_intro",
+   "after": "e4_after",
+   "rival": "grimgor",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Beat Grimgor"
+    },
+    {
+     "check": "lanes_won>=3",
+     "text": "Win 3 lanes or more"
+    },
+    {
+     "check": "rival_combo==0",
+     "text": "Stop Grimgor's Circle Pit"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "rose",
+     "mulch": 10
+    },
+    "1": {
+     "mulch": 8
+    },
+    "2": {
+     "seeds": {
+      "rose": 4
+     }
+    },
+    "3": {
+     "skin": "story_thistle_beard"
+    }
+   },
+   "lane": {
+    "band": "pit",
+    "you_band": "pit",
+    "stack_combo_by": 3
+   }
+  },
+  {
+   "id": "n1",
+   "act": "north",
+   "kind": "duel",
+   "title": "The Culling",
+   "scene": "n1_intro",
+   "after": "n1_after",
+   "rival": "vex",
+   "arch": "doom",
+   "rival_deck": [
+    "sow_daisy",
+    "sow_daisy",
+    "sow_daisy",
+    "sow_hush_tulip",
+    "seed_burst",
+    "sow_daisy",
+    "baptise",
+    "sow_daisy",
+    "sow_rose",
+    "seed_burst"
+   ],
+   "hand": [
+    "sow_fern",
+    "sow_amp_lily",
+    "sow_fern",
+    "sow_requiem_orchid",
+    "baptise"
+   ],
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "empty_lanes==0",
+     "text": "Leave no lane empty"
+    },
+    {
+     "check": "lanes_lost<=1",
+     "text": "Lose one lane at most"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "hush_tulip",
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "amp_lily": 3
+     }
+    },
+    "3": {
+     "seeds": {
+      "hush_tulip": 3
+     }
+    }
+   },
+   "lane": {
+    "band": "epic",
+    "you_band": "pit",
+    "you_extra": [
+     "seed_burst",
+     "harmony",
+     "sow_daisy",
+     "sow_ballad_iris"
+    ]
+   }
+  },
+  {
+   "id": "n2",
+   "act": "north",
+   "kind": "lesson",
+   "title": "The Merch Stand",
+   "scene": "n2_intro",
+   "after": "n2_after",
+   "open": "merch",
+   "stars": [
+    {
+     "check": "merch_opened",
+     "text": "Visit the Merch Stand"
+    },
+    {
+     "check": "pulls>=1",
+     "text": "Rip one packet"
+    },
+    {
+     "check": "pulls>=10",
+     "text": "Rip ten (any time, Mulch only)"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 25
+    },
+    "1": {
+     "mulch": 5
+    },
+    "2": {
+     "mulch": 10
+    },
+    "3": {
+     "seeds": {
+      "rose": 4
+     }
+    }
+   }
+  },
+  {
+   "id": "n3",
+   "act": "north",
+   "kind": "duel",
+   "title": "Hymn of Teeth",
+   "scene": "n3_intro",
+   "after": "n3_after",
+   "rival": "vex",
+   "arch": "epic",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "combo",
+     "text": "Land the Choir combo"
+    },
+    {
+     "check": "lanes_won>=4",
+     "text": "Win 4 lanes or more"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "ballad_iris",
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "ballad_iris": 3
+     }
+    },
+    "3": {
+     "mulch": 12
+    }
+   },
+   "lane": {
+    "band": "epic",
+    "you_band": "epic",
+    "unlock_band": "epic"
+   }
+  },
+  {
+   "id": "n4",
+   "act": "north",
+   "kind": "duel",
+   "boss": true,
+   "title": "The Quince",
+   "scene": "n4_intro",
+   "after": "n4_after",
+   "rival": "vex",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Beat Sister Vex"
+    },
+    {
+     "check": "lanes_lost<=1",
+     "text": "Lose one lane at most"
+    },
+    {
+     "check": "combo",
+     "text": "Land your combo"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "moss",
+     "mulch": 10
+    },
+    "1": {
+     "mulch": 8
+    },
+    "2": {
+     "seeds": {
+      "moss": 4
+     }
+    },
+    "3": {
+     "skin": "story_daisy_halo"
+    }
+   },
+   "lane": {
+    "band": "epic",
+    "stack_combo_by": 4
+   }
+  },
+  {
+   "id": "k1",
+   "act": "kettle",
+   "kind": "duel",
+   "title": "Slow Iron",
+   "scene": "k1_intro",
+   "after": "k1_after",
+   "rival": "kettlebrand",
+   "arch": "doom",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "god",
+     "text": "Raise a God"
+    },
+    {
+     "check": "lanes_won>=3",
+     "text": "Win 3 lanes or more"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "fern": 4
+     }
+    },
+    "3": {
+     "mulch": 12
+    }
+   },
+   "lane": {
+    "band": "doom",
+    "altar_lane": 2
+   }
+  },
+  {
+   "id": "k2",
+   "act": "kettle",
+   "kind": "lesson",
+   "title": "The Ladder",
+   "scene": "k2_intro",
+   "after": "k2_after",
+   "open": "garden",
+   "stars": [
+    {
+     "check": "garden_opened",
+     "text": "Visit your plot"
+    },
+    {
+     "check": "garden_final>=1",
+     "text": "Have a Final plant"
+    },
+    {
+     "check": "garden_giant>=1",
+     "text": "Merge one past Final (a Titan)"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "requiem_orchid",
+     "mulch": 6
+    },
+    "1": {
+     "seeds": {
+      "requiem_orchid": 3
+     }
+    },
+    "2": {
+     "mulch": 10
+    },
+    "3": {
+     "seeds": {
+      "fern": 6
+     }
+    }
+   }
+  },
+  {
+   "id": "k3",
+   "act": "kettle",
+   "kind": "duel",
+   "title": "The Altar Square",
+   "scene": "k3_intro",
+   "after": "k3_after",
+   "rival": "kettlebrand",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "combo",
+     "text": "Land Crowning Night"
+    },
+    {
+     "check": "merges>=4",
+     "text": "Merge 4 times"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "daisy": 4
+     }
+    },
+    "3": {
+     "mulch": 12
+    }
+   },
+   "lane": {
+    "band": "doom",
+    "you_band": "doom",
+    "unlock_band": "doom",
+    "altar_lane": 2
+   }
+  },
+  {
+   "id": "k4",
+   "act": "kettle",
+   "kind": "duel",
+   "boss": true,
+   "title": "The Kettle Boils",
+   "scene": "k4_intro",
+   "after": "k4_after",
+   "rival": "kettlebrand",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Beat Kettlebrand"
+    },
+    {
+     "check": "god",
+     "text": "Raise a God"
+    },
+    {
+     "check": "overgod",
+     "text": "Win by Overgod"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "nightshade",
+     "mulch": 12
+    },
+    "1": {
+     "mulch": 8
+    },
+    "2": {
+     "seeds": {
+      "nightshade": 4
+     }
+    },
+    "3": {
+     "skin": "story_fern_kettle"
+    }
+   },
+   "lane": {
+    "band": "doom",
+    "altar_lane": 2,
+    "stack_combo_by": 4
+   }
+  },
+  {
+   "id": "d1",
+   "act": "damp",
+   "kind": "duel",
+   "title": "Wet Rot",
+   "scene": "d1_intro",
+   "after": "d1_after",
+   "rival": "mildew",
+   "arch": "grim",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "lanes_lost<=1",
+     "text": "Lose one lane at most"
+    },
+    {
+     "check": "poisoned==0",
+     "text": "No poisoned plant at the showdown"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "nightshade": 3
+     }
+    },
+    "3": {
+     "mulch": 12
+    }
+   },
+   "lane": {
+    "band": "grim"
+   }
+  },
+  {
+   "id": "d2",
+   "act": "damp",
+   "kind": "duel",
+   "title": "Fog Is Cancelled",
+   "scene": "d2_intro",
+   "after": "d2_after",
+   "rival": "mildew",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "lanes_won>=3",
+     "text": "Win 3 lanes or more"
+    },
+    {
+     "check": "combo",
+     "text": "Land your combo"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "plant": "riot_poppy",
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "riot_poppy": 3
+     }
+    },
+    "3": {
+     "mulch": 12
+    }
+   },
+   "lane": {
+    "band": "grim"
+   }
+  },
+  {
+   "id": "d3",
+   "act": "damp",
+   "kind": "duel",
+   "title": "Black Hail",
+   "scene": "d3_intro",
+   "after": "d3_after",
+   "rival": "mildew",
+   "arch": "grim",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win"
+    },
+    {
+     "check": "lanes_won>=3",
+     "text": "Win 3 lanes or more"
+    },
+    {
+     "check": "god",
+     "text": "Raise a God"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 8
+    },
+    "1": {
+     "mulch": 6
+    },
+    "2": {
+     "seeds": {
+      "moss": 4
+     }
+    },
+    "3": {
+     "mulch": 12
+    }
+   },
+   "lane": {
+    "band": "grim",
+    "rival_extra": [
+     "black_hail"
+    ]
+   }
+  },
+  {
+   "id": "d4",
+   "act": "damp",
+   "kind": "duel",
+   "boss": true,
+   "title": "Mother's Lantern",
+   "scene": "d4_intro",
+   "after": "d4_after",
+   "rival": "mildew",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Beat Mother Mildew"
+    },
+    {
+     "check": "rival_combo==0",
+     "text": "Stop Rot Bloom"
+    },
+    {
+     "check": "lanes_lost<=1",
+     "text": "Lose one lane at most"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "mulch": 12
+    },
+    "1": {
+     "mulch": 8
+    },
+    "2": {
+     "seeds": {
+      "nightshade": 4
+     }
+    },
+    "3": {
+     "skin": "story_moss_shawl"
+    }
+   },
+   "lane": {
+    "band": "grim",
+    "stack_combo_by": 3,
+    "unlock_band": "grim"
+   }
+  },
+  {
+   "id": "finale",
+   "act": "altar",
+   "kind": "gauntlet",
+   "boss": true,
+   "title": "The Inquiry",
+   "scene": "finale_intro",
+   "after": "finale_after",
+   "gauntlet": [
+    "grimgor",
+    "vex",
+    "kettlebrand",
+    "mildew"
+   ],
+   "between": "finale_between",
+   "stars": [
+    {
+     "check": "win",
+     "text": "Win all four duels"
+    },
+    {
+     "check": "gauntlet_lanes_lost<=6",
+     "text": "Lose 6 lanes or fewer in all"
+    },
+    {
+     "check": "gauntlet_overgod",
+     "text": "Win one duel by Overgod"
+    }
+   ],
+   "rewards": {
+    "clear": {
+     "skin": "story_rose_inquiry",
+     "mulch": 20
+    },
+    "1": {
+     "mulch": 10
+    },
+    "2": {
+     "seeds": {
+      "rose": 6
+     }
+    },
+    "3": {
+     "skin": "story_nightshade_vigil"
+    }
+   },
+   "lane": {
+    "you_pick_band": true
+   }
+  },
+  {
+   "id": "epilogue",
+   "act": "altar",
+   "kind": "scene",
+   "title": "Your Won Name",
+   "scene": "epilogue",
+   "stars": [],
+   "rewards": {
+    "clear": {
+     "mulch": 10
+    }
+   }
+  }
+ ],
+ "_note": "DRAFT for the lane clash (design/story-lane-clash.md). Not loaded yet: swap in for campaign.json once battle_screen sends lane facts."
+}

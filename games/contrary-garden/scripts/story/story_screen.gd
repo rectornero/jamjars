@@ -32,7 +32,7 @@ var card: Panel
 var header: Control
 var results: Panel
 var pending := {}               # a duel or lesson waiting for its result: {id, kind, ...}
-var gauntlet := {}              # {id, i, rounds_lost, overgod}
+var gauntlet := {}              # {id, i, rounds_lost, lanes_lost, overgod}
 var hooked := false
 
 func setup(main) -> void:
@@ -233,7 +233,7 @@ func _start_stage(id: String) -> void:
 	card.visible = false
 	var s: Dictionary = P.by_id[id]
 	if s.kind == "gauntlet":
-		gauntlet = {"id": id, "i": 0, "rounds_lost": 0, "overgod": false}
+		gauntlet = {"id": id, "i": 0, "rounds_lost": 0, "lanes_lost": 0, "overgod": false}
 	_play_scene(s.get("scene", ""), {"then": id})
 
 func _play_scene(key: String, ctx: Dictionary) -> void:
@@ -303,6 +303,14 @@ func _hook_battle() -> void:
 func _on_match_over(info: Dictionary) -> void:
 	if pending.is_empty():
 		return
+	info = info.duplicate()
+	# Lane clash: lane results come from the showdown (battle_rules.last_round.lanes = winner per lane) until
+	# battle_screen sends lanes_won/lanes_lost itself.
+	if not info.has("lanes") and m.battle_root != null and m.battle_root.get("R") != null:
+		var lr = m.battle_root.R.get("last_round")
+		if lr is Dictionary and lr.has("lanes"):
+			var ln: Array = lr.lanes
+			info["lanes"] = [ln.count(0), ln.count(1)]
 	pending.info = info
 
 func _lesson(s: Dictionary) -> void:
@@ -371,6 +379,7 @@ func _resolve_pending() -> void:
 				return
 			var f := Prog.duel_facts(pd.info)
 			gauntlet.rounds_lost += int(f.rounds_lost)
+			gauntlet.lanes_lost += int(f.get("lanes_lost", 0))
 			gauntlet.overgod = gauntlet.overgod or int(f.get("overgod", -1)) == 0
 			if int(f.winner) != 0:
 				_show_results(pd.id, {"new_stars": [], "cleared_now": false, "pay": []}, false, "The Inquiry won this one. Come back whenever you like.")
@@ -380,7 +389,7 @@ func _resolve_pending() -> void:
 			if gauntlet.i < (s.gauntlet as Array).size():
 				_play_scene(s.get("between", ""), {"next_duel": s.gauntlet[gauntlet.i]})
 				return
-			_finish(pd.id, {"winner": 0, "gauntlet_rounds_lost": gauntlet.rounds_lost, "gauntlet_overgod": gauntlet.overgod})
+			_finish(pd.id, {"winner": 0, "gauntlet_rounds_lost": gauntlet.rounds_lost, "gauntlet_lanes_lost": gauntlet.lanes_lost, "gauntlet_overgod": gauntlet.overgod})
 			gauntlet = {}
 
 func _finish(id: String, facts: Dictionary) -> void:
