@@ -980,6 +980,8 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 						if at_i >= 0:
 							side[s][src].remove_at(at_i)
 							break
+				if SHOWDOWN:
+					c.scars = maxi(int(c.scars), 1)  # grey-box: a fused plant is scarred (Circle Pit doubles it)
 				what = "fuse"
 			"deep_graft":
 				what = _climb(c, true)
@@ -1003,6 +1005,17 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"harmony", "grand_chorus":
 				var mine: Array = plants(s)
 				var k := 1 if id == "harmony" else mine.size() / 2
+				if id == "harmony":
+					# Grey-box: Harmony lifts the fighters of one lane only (the fullest one).
+					var cnt := {}
+					for q in mine:
+						if not is_flower(at(s, q).sp):
+							cnt[q.x] = int(cnt.get(q.x, 0)) + 1
+					var bx := -1
+					for x in cnt:
+						if bx < 0 or int(cnt[x]) > int(cnt[bx]):
+							bx = x
+					mine = mine.filter(func(q): return q.x == bx)
 				for q in mine:
 					var o: Dictionary = at(s, q)
 					if is_flower(o.sp):
@@ -1148,7 +1161,7 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 				if int(at(s, q).scars) > 0:
 					n += 1
 			return 1.0 + n * 3.0 if not side[s].get("circle", false) else 0.0
-		"harmony": return 1.0 + plants(s).size() * 1.2
+		"harmony": return 1.0 + min(plants(s).size(), ROWS) * 1.2
 		"grand_chorus": return 1.0 + plants(s).size() * plants(s).size() * 0.6
 		"spore_cloud":
 			var n := 0
