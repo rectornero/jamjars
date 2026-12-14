@@ -3188,7 +3188,7 @@ func _insp_plant_lines(sp: String, lines: Array) -> void:
 		lines.append(["ULT " + str(u.ult).to_upper(), str(u.get("ult_help", ""))])
 	if B.POSITIONS:
 		var rs := B.reach(sp)
-		lines.append([B.REACH_NAME[rs], str(B.REACH_HELP[rs]) + (" +1 attack in the front row." if rs in ["melee", "pierce"] else " +1 attack in the back row.")])
+		lines.append([B.REACH_NAME[rs], str(B.REACH_HELP[rs]) + (" +1 attack in the front row, +25% health in the back row." if rs in ["melee", "pierce"] else " +1 attack in the back row.")])
 
 func _draw_inspect_plant(s: int, p: Vector2i) -> void:
 	var c: Dictionary = R.at(s, p)
@@ -3407,7 +3407,7 @@ func _merge_label(c: Dictionary) -> String:
 	var st := int(c.get("stage", 0))
 	if st < 2 or st >= 5:
 		return B.STAGES[st].to_upper() + "!"
-	return "%s %d/%d" % [B.STAGES[st + 1].to_upper(), int(c.get("pts", 0)), B.GIANT_PTS[st]]
+	return "%s %d/%d" % [B.STAGES[st + 1].to_upper(), int(c.get("pts", 0)), B.giant_need(c)]
 
 ## Nero 12:41 "spotlight should be actual light": a stage beam slanting down from above onto the
 ## square, in soft layers, with dust drifting through it and a slow flicker.
@@ -3446,7 +3446,7 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1)) -> void:
 		return
 	if st < 2 or st >= 5 or c.get("sp2", "") != "" or c.get("hl", false) or B.is_flower(str(c.get("sp", ""))):
 		return
-	var need: int = B.GIANT_PTS[st]
+	var need: int = B.giant_need(c)
 	var have := int(c.get("pts", 0))
 	var w := 14.0
 	var x0 := r.get_center().x - (need * w + (need - 1) * 4.0) / 2.0
