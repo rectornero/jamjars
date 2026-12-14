@@ -6,7 +6,8 @@ var b
 var f := 0
 var plays := [["grow", 0, Vector2i(1, 1), "overgrow"], ["merge", 0, Vector2i(2, 1), "ripen"], ["water", 0, Vector2i(3, 1), "baptise"],
 	["mosh", 0, Vector2i(2, 0), "mosh"], ["fuse", 0, Vector2i(1, 0), "fuse"], ["anthem", 0, Vector2i(3, 0), "anthem"],
-	["burst", 0, Vector2i(2, 1), "seed_burst"], ["weeds", 1, Vector2i(2, 1), "weeds"]]
+	["burst", 0, Vector2i(2, 1), "seed_burst"], ["weeds", 1, Vector2i(2, 1), "weeds"], ["frost", 1, Vector2i(2, 0), "frost"], ["uproot", 1, Vector2i(2, 0), "uproot"],
+	["reaper", 1, Vector2i(2, 0), "reaper"], ["hail", 1, Vector2i(2, 0), "black_hail"], ["grow", 0, Vector2i(3, 1), "overgrow"]]
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)

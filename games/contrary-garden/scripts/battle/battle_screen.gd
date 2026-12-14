@@ -63,6 +63,7 @@ var banner := {}             # {text, col, t}
 # juice
 var fx: Array = []
 var bits: Array = []
+var insp: Array = []          # Nero 13:11: a board plant being inspected [side, pos]
 var acts: Array = []  # painted spell actors on the board (Nero 12:52)
 var floaters: Array = []
 var aims: Array = []          # telegraph: who is about to hit whom (0.45 s line before the prop lands)
@@ -503,15 +504,14 @@ func _process(dt: float) -> void:
 			_played_fx(c.what, c.s, c.p, c.id)
 			_card_impact(c.kind, c.s, c.p)
 			_spell_act(c.id, c.s, c.p)
-			if c.s == 0 and not m.reduce_motion:
-				shows = [{"id": c.id, "t": 0.0, "ash": false}]
+			# Nero 13:10: no full-screen card; the card flies to its square and the show happens there
 	for sh2 in shows:
 		sh2.t += dt
 		if sh2.t >= SHOW_HOLD and not sh2.ash:
 			sh2.ash = true
 			_sfx("q_lift", 0.1)
 	shows = shows.filter(func(x): return x.t < SHOW_HOLD + SHOW_BURN)
-	casts = casts.filter(func(c): return c.t < 0.9)
+	casts = casts.filter(func(c): return c.t < 1.5)
 	shake = maxf(0.0, shake - dt * 2.5)
 	hype = maxf(0.0, hype - dt * 0.5)
 	flash = maxf(0.0, flash - dt * 3.0)
@@ -781,6 +781,7 @@ func _tap_plant(v: Vector2) -> void:
 	for i in hand.size():
 		if pmode == "strip" and i == top:
 			sel = -1 if sel == i else i
+			insp = []
 			if sel >= 0:
 				var cd := B.card(hand[i])
 				info = "%s (%d water): %s" % [cd.name, cd.cost, cd.text]
@@ -812,6 +813,19 @@ func _tap_plant(v: Vector2) -> void:
 		t_phase = 0.0
 		info = "%s plants..." % _rname()
 		return
+	# Nero 13:11: with no card chosen, tapping a plant shows it in the inspect panel
+	if sel < 0:
+		for s3 in 2:
+			for y3 in B.ROWS:
+				for x3 in B.COLS:
+					var p3 := Vector2i(x3, y3)
+					if _cell(s3, p3).grow(4).has_point(v) and not R.at(s3, p3).is_empty():
+						insp = [] if insp == [s3, p3] else [s3, p3]
+						_sfx("q_tap")
+						return
+		if not insp.is_empty():
+			insp = []
+			return
 	for s in 2:
 		for y in B.ROWS:
 			for x in B.COLS:
@@ -949,6 +963,10 @@ const SPELL_ART := {
 	"fuse": {"frames": ["vines_a", "vines_b", "vines_c"], "seq": true, "fps": 3.2, "at": "on", "h": 240.0, "move": "sway", "fx": "weld_spark", "fx_mode": "flash", "fx_at": 0.95, "life": 1.8},
 	"anthem": {"frames": ["amp_a", "amp_b"], "fps": 4.0, "at": "beside", "h": 190.0, "move": "thump", "fx": "note_puffs", "fx_mode": "float", "fx_at": 0.35, "life": 2.0},
 	"seed_burst": {"frames": ["sack_a", "sack_b"], "seq": true, "fps": 2.0, "at": "mid", "h": 220.0, "move": "shake", "fx": "seeds", "fx_mode": "spray", "fx_at": 0.5, "life": 1.9},
+	"frost": {"frames": ["wolf_a", "wolf_b"], "seq": true, "fps": 1.6, "at": "beside", "h": 130.0, "move": "bob", "fx": "ice_block", "fx_mode": "flash", "fx_at": 0.75, "life": 1.9},
+	"uproot": {"frames": ["hand_a", "hand_b", "hand_c"], "seq": true, "fps": 2.6, "at": "on", "h": 220.0, "move": "rise", "fx": "dirt_clods", "fx_mode": "spray", "fx_at": 0.8, "life": 1.8},
+	"reaper": {"frames": ["reaper_a", "reaper_b", "reaper_c"], "seq": true, "fps": 2.6, "at": "beside", "h": 220.0, "move": "bob", "fx": "petal_swirl", "fx_mode": "float", "fx_at": 0.8, "life": 1.9},
+	"black_hail": {"frames": ["cloud_a", "cloud_b"], "seq": true, "fps": 1.8, "at": "above", "h": 210.0, "move": "sway", "fx": "hailstone", "fx_mode": "rain", "fx_at": 0.6, "life": 2.0},
 	"weeds": {"frames": ["weeds_a", "weeds_b"], "seq": true, "fps": 2.2, "at": "on", "h": 200.0, "move": "rise", "fx": "", "fx_mode": "", "fx_at": 9.0, "life": 1.8},
 }
 
@@ -965,16 +983,17 @@ func _spell_act(id: String, s: int, p: Vector2i) -> void:
 	match a.at:
 		"beside":
 			# stand on the side with more room, facing the square
+			# the painted actors face right: one standing right of the square is mirrored to face it
 			flip = c.x > VW / 2.0
-			at = Vector2(c.x + (-r.size.x * 1.05 if not flip else r.size.x * 1.05), r.end.y + 6.0)
-			flip = not flip
+			at = Vector2(c.x + (r.size.x * 1.05 if flip else -r.size.x * 1.05), r.end.y + 6.0)
 		"mid":
 			var row_mid := _cell(s, Vector2i(B.COLS / 2, 1))
 			at = Vector2(VW / 2.0, row_mid.end.y)
 		"pair":
 			at = Vector2(c.x, r.end.y + 4.0)
-	var wait := -(SHOW_HOLD + SHOW_BURN * 0.5) if s == 0 else 0.0
-	acts.append({"id": id, "t": wait, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s})
+		"above":
+			at = Vector2(c.x, r.position.y - 20.0)
+	acts.append({"id": id, "t": 0.0, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s})
 
 func _tick_acts(dt: float) -> void:
 	for a in acts:
@@ -2391,6 +2410,8 @@ func _draw_board() -> void:
 	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
 	if foc:
 		_draw_tap_focus(R.side[0].hand[sel])
+	elif phase == "plant" and not insp.is_empty() and sel < 0 and not R.at(insp[0], insp[1]).is_empty():
+		_draw_inspect_plant(insp[0], insp[1])
 	elif phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
 		var ir := Rect2(168, 548, VW - 336, 92)
 		var pq := _tex("battle/ui/plaque_glass_9slice.png")
@@ -2531,27 +2552,102 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 
 ## The card the bot itself would play for you now (same scoring as bot_plan, no dice), or -1.
 ## Nero 11:41 "focus on card on tap": the chosen card's name and what it does, big, on the fence.
+## Nero 13:11 "a way to focus on the card and read the values and effect": the inspect panel fills the
+## middle of the board (between the two gardens): big painted stat badges on the left, the name in metal,
+## the band and reach, then the full effect, ultimate and reach rules in readable text.
+const INSP_R := Rect2(12, 388, 696, 262)
 func _draw_tap_focus(id: String) -> void:
 	var cd := B.card(id)
-	var ir := Rect2(150, 512, VW - 300, 150)
+	var stats: Array = [["cost" if int(cd.cost) <= R.side[0].water else "cost_dry", str(int(cd.cost)), "WATER"]]
+	var nm: String = str(cd.name).replace("Sow ", "")
+	var sub := ""
+	var lines: Array = []
+	if cd.has("species"):
+		var sp: String = cd.species
+		var u: Dictionary = B.UNIT[sp]
+		var st := 1 if id.begins_with("hl_") else 0
+		stats.append(["atk", str(int(round(u.atk * B.MULT[st]))), "ATTACK"])
+		stats.append(["hp", str(int(round(u.hp * B.MULT[st]))), "HEALTH"])
+		sub = str(D.SPECIES[sp].type).to_upper() + " BAND"
+		_insp_plant_lines(sp, lines)
+		if cd.get("headliner", false):
+			lines.push_front(["HEADLINER", str(cd.text)])
+	else:
+		var tg: String = str(cd.get("target", ""))
+		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT"}.get(tg, "SPELL · ON YOUR PLANT")
+		lines.append(["EFFECT", str(cd.text)])
+		if int(cd.cost) > R.side[0].water:
+			lines.append(["", "Not enough water this round."])
+		elif R.fallback(0, id):
+			lines.append(["NO TARGET", "Bury it in an empty square: the next seedling there starts a stage up."])
+	_draw_inspect(nm, sub, stats, lines)
+
+func _insp_plant_lines(sp: String, lines: Array) -> void:
+	var u: Dictionary = B.UNIT[sp]
+	if B.is_flower(sp):
+		lines.append(["FLOWER", "Never dies in a fight. " + str(u.get("help", ""))])
+		return
+	lines.append([str(u.ab).to_upper(), str(u.get("help", ""))])
+	if str(u.get("ult", "")) != "":
+		lines.append(["ULT " + str(u.ult).to_upper(), str(u.get("ult_help", ""))])
+	if B.POSITIONS:
+		var rs := B.reach(sp)
+		lines.append([B.REACH_NAME[rs], str(B.REACH_HELP[rs]) + (" +1 attack in the front row." if rs in ["melee", "pierce"] else " +1 attack in the back row.")])
+
+func _draw_inspect_plant(s: int, p: Vector2i) -> void:
+	var c: Dictionary = R.at(s, p)
+	var st: Dictionary = R.stats(s, p)
+	var nm: String = str(D.SPECIES[c.sp].common) if D.SPECIES[c.sp].has("common") else str(c.sp).capitalize()
+	if str(c.get("sp2", "")) != "":
+		nm += " + " + str(D.SPECIES[c.sp2].get("common", c.sp2))
+	var sub := "%s · %s · %s" % ["YOURS" if s == 0 else "RIVAL", str(B.STAGES[int(c.stage)]).to_upper(), str(D.SPECIES[c.sp].type).to_upper() + " BAND"]
+	var stats: Array = [["atk", str(int(st.atk)), "ATTACK"], ["hp", str(int(st.hp)), "HEALTH"]]
+	var lines: Array = []
+	_insp_plant_lines(c.sp, lines)
+	if int(c.get("frost", 0)) > 0:
+		lines.push_front(["FROZEN", "Skips its next attack."])
+	# mark the plant being read
+	var r := _cell(s, p).grow(5)
+	draw_rect(r, Color(GOLD, 0.9), false, 3.0 + sin(t_phase * 8.0))
+	_draw_inspect(nm, sub, stats, lines)
+
+func _draw_inspect(nm: String, sub: String, stats: Array, lines: Array) -> void:
+	var ir := INSP_R
 	var pq := _tex("battle/ui/plaque_glass_9slice.png")
 	if pq != null:
-		_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.97))
+		_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.98))
 	else:
-		_panel(ir, LILAC, 0.95, 14)
-	var bc := _card_col(id)
-	var nm: String = str(cd.name).to_upper()
-	_t(Vector2(VW / 2, ir.position.y + 40), nm, m.metal, _fit(nm, m.metal, 32, ir.size.x - 30), GOLD, true)
-	var sub := "%d WATER" % int(cd.cost)
-	if cd.has("species"):
-		var un: Dictionary = B.UNIT[cd.species]
-		if str(un.get("ab", "")) != "":
-			sub += "  ·  " + str(un.ab).to_upper()
-	_t(Vector2(VW / 2, ir.position.y + 64), sub, m.rocker, 16, bc, true)
-	var body: String = str(cd.text)
-	if info != "" and not info.begins_with(str(cd.name)):
-		body = info
-	draw_multiline_string(m.body, ir.position + Vector2(14, 90), body, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 28, 17, 3, BONE)
+		_panel(ir, LILAC, 0.96, 14)
+	draw_rect(ir.grow(-10), Color(0.05, 0.02, 0.07, 0.55))
+	# stat column
+	var by := ir.position.y + 56.0
+	var step := (ir.size.y - 50.0) / maxf(1.0, stats.size())
+	for st2 in stats:
+		var bc := Vector2(ir.position.x + 62.0, by)
+		_stat_badge(st2[0], bc, 30.0, "", true)
+		_gild(bc + Vector2(0, 12), str(st2[1]), m.metal, 36, true)
+		_t(bc + Vector2(0, 50), st2[2], m.rocker, 12, Color(BONE, 0.85), true)
+		by += step
+	# name, sub line, body
+	var tx := ir.position.x + 130.0
+	var tw := ir.end.x - tx - 18.0
+	var NM := nm.to_upper()
+	_gild(Vector2(tx + tw / 2.0, ir.position.y + 46), NM, m.metal, _fit(NM, m.metal, 36, tw), true)
+	_t(Vector2(tx + tw / 2.0, ir.position.y + 74), sub, m.rocker, 15, LILAC.lerp(Color.WHITE, 0.4), true)
+	var y := ir.position.y + 100.0
+	for ln in lines:
+		var head: String = ln[0]
+		var body: String = ln[1]
+		var fs := 17
+		var hcol := 118.0 if head != "" else 0.0
+		if head != "":
+			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, hcol - 8), GOLD)
+		var bw := tw - hcol
+		var h: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs).y
+		draw_multiline_string(m.body, Vector2(tx + hcol, y + 15), body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
+		y += maxf(22.0, h) + 5.0
+		if y > ir.end.y - 20.0:
+			break
 
 func _suggest() -> int:
 	if phase != "plant" or R == null or not m.save.get("suggest_card", true):
@@ -3322,10 +3418,42 @@ func _draw_fx() -> void:
 		draw_arc(bp, 26.0 + 10.0 * (1.0 - u2), 0, TAU, 24, Color(col, 0.8 * (1.0 - u2)), 3.0)
 
 ## The card flies to its square (0.24 s), then each kind of card has its own look for 0.9 s.
+## Nero 13:11: "I sometimes fail to see which plot is affected": the target square gets a bright
+## pulsing outline with corner brackets from the moment the card leaves the hand until well after it lands,
+## a trail follows the card, and a ground ring lingers.
+func _draw_target_mark(c: Dictionary) -> void:
+	var r := _cell(c.s, c.p).grow(5)
+	var t: float = c.t
+	var col: Color = CAST_TINT.get(c.kind, GOLD).lerp(Color.WHITE, 0.35)
+	var a := 1.0 if t < 1.0 else clampf((1.5 - t) / 0.5, 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(t_phase * 14.0)
+	draw_rect(r, Color(col, (0.16 + 0.12 * pulse) * a))
+	draw_rect(r, Color(col, 0.95 * a), false, 3.0 + 2.0 * pulse)
+	var g := 6.0 + 4.0 * pulse
+	var L := minf(r.size.x, r.size.y) * 0.32
+	for cx in [0, 1]:
+		for cy in [0, 1]:
+			var q := Vector2(r.position.x - g if cx == 0 else r.end.x + g, r.position.y - g if cy == 0 else r.end.y + g)
+			var sx := 1.0 if cx == 0 else -1.0
+			var sy := 1.0 if cy == 0 else -1.0
+			draw_polyline(PackedVector2Array([q + Vector2(0, L * sy), q, q + Vector2(L * sx, 0)]), Color(Color.WHITE, a), 4.0)
+	if t >= 0.0:
+		var u := clampf(t / 1.2, 0.0, 1.0)
+		draw_arc(r.get_center(), r.size.x * (0.4 + u * 0.5), 0, TAU, 48, Color(col, (1.0 - u) * 0.8), 3.0)
+
 func _draw_casts() -> void:
+	for c in casts:
+		_draw_target_mark(c)
 	for c in casts:
 		var to: Vector2 = c.to
 		if c.t < 0.0:
+			# a glowing trail from the hand to the square
+			var u0: float = 1.0 + c.t / 0.24
+			for j in 8:
+				var uj := clampf(u0 - j * 0.05, 0.0, 1.0)
+				var ej := uj * uj * (3.0 - 2.0 * uj)
+				var pj: Vector2 = c.from.lerp(to, ej) + Vector2(0, -90.0 * sin(PI * ej))
+				draw_circle(pj, 16.0 - j * 1.6, Color(CAST_TINT.get(c.kind, GOLD).lerp(Color.WHITE, 0.4), 0.5 - j * 0.055))
 			var u: float = 1.0 + c.t / 0.24
 			var e: float = u * u * (3.0 - 2.0 * u)
 			var pos: Vector2 = c.from.lerp(to, e) + Vector2(0, -90.0 * sin(PI * e))
