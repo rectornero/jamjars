@@ -1857,7 +1857,11 @@ func _note(at: Vector2, sz: float, col: Color, double := false) -> void:
 ## The card under the plot (portrait) or beside it (landscape): what you touched, in words.
 func _draw_card() -> void:
 	var r := _card_rect()
-	_iron_panel(r)
+	var bp := _qtex_abs("res://assets/battle/ui/plot_bottom_panel_9slice.png")
+	if bp != null:
+		_nine(bp, r.grow(4), [170, 95, 170, 95], 0.42)
+	else:
+		_iron_panel(r)
 	var x := r.position.x + 18
 	var y := r.position.y + 34
 	var w := r.size.x - 36
@@ -2042,6 +2046,25 @@ func _round(c: Vector2, rad: float, icon: String, label: String, action: String,
 
 var _qtex_cache := {}
 ## A painted Quiet Plot asset from res://assets/quiet/ (null until the art desk delivers it).
+## A painted nine-slice (art desk battle-ui set, 14 Dec): corners at sc of their painted size,
+## edges and middle stretch. mg = [left, top, right, bottom] in source pixels.
+func _nine(t: Texture2D, r: Rect2, mg: Array, sc: float, mod := Color.WHITE) -> void:
+	var ts := t.get_size()
+	var sx := [0.0, mg[0], ts.x - mg[2], ts.x]
+	var sy := [0.0, mg[1], ts.y - mg[3], ts.y]
+	var dl := minf(mg[0] * sc, r.size.x * 0.45)
+	var dr := minf(mg[2] * sc, r.size.x * 0.45)
+	var dt := minf(mg[1] * sc, r.size.y * 0.45)
+	var db := minf(mg[3] * sc, r.size.y * 0.45)
+	var dx := [r.position.x, r.position.x + dl, r.end.x - dr, r.end.x]
+	var dy := [r.position.y, r.position.y + dt, r.end.y - db, r.end.y]
+	for j in 3:
+		for i in 3:
+			var src := Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j])
+			var dst := Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j])
+			if dst.size.x > 0.5 and dst.size.y > 0.5:
+				draw_texture_rect_region(t, dst, src, mod)
+
 func _qtex(rel: String) -> Texture2D:
 	if not _qtex_cache.has(rel):
 		var p := "res://assets/quiet/" + rel
@@ -2491,8 +2514,12 @@ func _draw_seeds(pr: Rect2) -> void:
 		if cr.end.y > pr.end.y - 96:
 			break
 		var on := k == seed
-		draw_rect(cr, Color(EMBER, 0.25) if on else Color(INK, 0.92))
-		draw_rect(cr, EMBER if on else Color(LILAC, 0.5), false, 2.0)
+		var st := _qtex_abs("res://assets/battle/ui/seed_tile%s.png" % ("_selected" if on else ""))
+		if st != null:
+			_nine(st, cr.grow(3), [40, 40, 40, 40], 0.5)
+		else:
+			draw_rect(cr, Color(EMBER, 0.25) if on else Color(INK, 0.92))
+			draw_rect(cr, EMBER if on else Color(LILAC, 0.5), false, 2.0)
 		m.cv = self
 		m.rage = 0.0
 		m.sprite_anim = ""
