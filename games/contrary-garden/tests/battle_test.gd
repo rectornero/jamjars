@@ -59,6 +59,23 @@ func _init() -> void:
 		g.phase = "plant"
 		g.fight()
 	ok(g.overgod == 0 and g.phase == "over" and g.winner == 0, "a God that holds the Altar for GOD_HOLD fights raises its Overgod")
+	# a flower God never raises an Overgod (Nero 15:25)
+	var fl = B.new()
+	fl.setup(6, "kettlebrand")
+	var lily := fl._new_plant("amp_lily")
+	lily.stage = 5
+	fl.tiles = {Vector2i(2, 1): "altar"}
+	fl.put(0, Vector2i(2, 1), lily)
+	fl.put(0, Vector2i(1, 0), fl._new_plant("moss"))
+	for fi in 3:
+		if fl.phase == "over":
+			break
+		fl.side[1].grid[0] = fl._new_plant("daisy")
+		fl.side[0].hand.clear()
+		fl.side[1].hand.clear()
+		fl.phase = "plant"
+		fl.fight()
+	ok(fl.overgod != 0, "a flower God on the Altar never raises an Overgod")
 	# archetype swap of banner species
 	var d: Array = B.archetype_deck("doom")
 	ok(not ("sow_pitcher" in d), "pitcher swapped when not owned")

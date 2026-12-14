@@ -1170,7 +1170,8 @@ func _settle(us: Array, ticks: int) -> void:
 		if c.stage < cap:
 			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap)
 			grew.append(c.uid)
-		if c.stage == 5 and tile(u.pos) == "altar":
+		# Nero 15:25 "flowers can Overgod easy": flowers never die, so only a fighting God counts
+		if c.stage == 5 and tile(u.pos) == "altar" and not is_flower(c.sp):
 			c.god_fights = int(c.god_fights) + 1
 			gods[u.side] = maxi(gods[u.side], c.god_fights)
 	if w < 2:
