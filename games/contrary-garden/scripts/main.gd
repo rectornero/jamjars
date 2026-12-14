@@ -14,6 +14,7 @@ const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
 const ArmT := preload("res://scripts/armoury.gd")
+const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 const FxJ := preload("res://scripts/fx/juice.gd")   # v0.9.3 field juice (looks only)
 
 # Pastel metal palette (Nero, 2026-12-07: keep it, it sharpens the oxymoron)
@@ -129,14 +130,12 @@ var audio := {}
 
 func _ready() -> void:
 	_fit_desktop_window()
-	metal = load("res://assets/fonts/MetalMania-Regular.ttf")
-	rocker = load("res://assets/fonts/NewRocker-Regular.ttf")
-	body = load("res://assets/fonts/Inter.ttf")
 	if ResourceLoader.exists("res://scripts/fx/backdrop.gd"):
 		BackdropT = load("res://scripts/fx/backdrop.gd")
 	if ResourceLoader.exists("res://scripts/fx/gallery_look.gd"):
 		GalleryT = load("res://scripts/fx/gallery_look.gd")
 	_load_save()
+	_load_fonts()
 	_setup_buses()
 	_load_audio()
 	_load_sprites()
@@ -144,6 +143,19 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_build_ui()
 	_show_title()
+
+## Fonts and text treatments come from scripts/ui/lettering.gd (type thread, 14 Dec). The look can be
+## forced with -- --letters=candy|gilded|forged (option screenshots).
+func _load_fonts() -> void:
+	var lk := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--letters="):
+			lk = a.trim_prefix("--letters=")
+	var fs: Array = LetT.setup(lk)
+	metal = fs[0]
+	rocker = fs[1]
+	body = fs[2]
+	LetT.set_motion(not reduce_motion)
 
 # ================================================================= save
 
@@ -1172,7 +1184,7 @@ func _build_settings() -> void:
 	var toggles := [
 		["Swear the Oath of Hurt (2 Abstains a season, crueller summer and winter)", oath, func(on): oath = on],
 		["Open the greenhouse (unlock every seed and form now)", save.greenhouse, func(on): save.greenhouse = on; gacha.unlock_all(on); _write_save()],
-		["Reduce motion (no shaking or flashing)", reduce_motion, func(on): reduce_motion = on; save["reduce_motion"] = on; _write_save()],
+		["Reduce motion (no shaking or flashing)", reduce_motion, func(on): reduce_motion = on; LetT.set_motion(not on); save["reduce_motion"] = on; _write_save()],
 		["Painted plants (off: the hand-drawn vector plants)", save.get("pixel", true), func(on): save["pixel"] = on; _write_save()],
 		["Large text", big_text, func(on): big_text = on; save["big_text"] = on; _write_save(); _apply_text_size()],
 		["First-time tips from Sister Vex", save.get("tips", true), func(on): save["tips"] = on; _write_save()],
