@@ -2281,7 +2281,7 @@ func _speed() -> float:
 func _fight_tick(dt: float) -> void:
 	if not cut.is_empty():
 		cut.t += dt
-		if cut.t < 2.6:
+		if cut.t < _cut_len():
 			return
 		cut = {}
 	# long fights speed up after 10 s, so a stalemate never drags (up to 4x)
@@ -5878,11 +5878,17 @@ func _cost_gem_state(gc: Vector2, rr: float, ok: bool) -> void:
 
 ## Ultimate cutscene: the plant's painted art full screen, its ultimate's name, the line it belts out.
 ## Ultimate look: "poster" (feel pass, 14 Dec) or "full" (the 10 Dec full-screen art).
-static var ULT_STYLE := "poster"
+static var ULT_STYLE := "slash"
 const POSTER_W := 470.0
 const POSTER_H := 640.0
 
+func _cut_len() -> float:
+	return CUT_LEN if ULT_STYLE == "slash" else 2.6
+
 func _draw_cut() -> void:
+	if ULT_STYLE == "slash":
+		_draw_cut_slash()
+		return
 	if ULT_STYLE == "poster":
 		_draw_cut_poster()
 		return
@@ -6992,3 +6998,136 @@ func _bw_lock(sh: Dictionary) -> void:
 		var d := Vector2.from_angle(i * PI / 2.0 + u * 1.2)
 		draw_line(b + d * (rr - 9.0), b + d * (rr + 12.0), rc, 3.0)
 	draw_line(sh.a, b, Color(rc, 0.18), 2.0)
+
+# ------------------------------------------------------------------ ULTIMATE CUT-IN "slash" (Nero 15 Dec 00:55)
+## Nero: "make better ultimate cut-ins", "they feel ehh". The poster was one slow beat: a small framed
+## painting drops, sits still for two seconds, tears. The slash is a fighting-game cut-in in three beats:
+## a colour wipe from the plant's side, the face slammed full width in a tilted band with speed lines and
+## the ultimate's name punched in, then a zip out with a flash back to the board. 1.7 s, tap skips.
+## Old looks stay: ULT_STYLE "poster" or "full".
+const CUT_LEN := 1.7
+## Where the face sits in each 768x1152 ult painting (0 top .. 1 bottom), so the band crops on the eyes.
+const FACE_Y := {"thistle": 0.2, "moss": 0.2, "rose": 0.17, "pitcher": 0.24, "cactus": 0.22, "flytrap": 0.2,
+	"daisy": 0.2, "dandelion": 0.2, "fern": 0.2, "nightshade": 0.2, "snowdrop": 0.2, "sunflower": 0.18,
+	"strangler_fig": 0.2, "burdock": 0.2, "clover": 0.2, "bindweed": 0.2}
+const CUT_TILT := -0.17
+
+func _draw_cut_slash() -> void:
+	var t: float = cut.t
+	var sp: String = cut.sp
+	var col: Color = TYPE_COL[D.SPECIES[sp].type]
+	var dark := col.darkened(0.7)
+	var dirx := 1.0 if int(cut.side) == 0 else -1.0     # yours come in from the left, the rival's from the right
+	var art := _tex("battle/ult/%s.jpg" % sp)
+	if art == null:
+		art = _art(sp, cut.stage)
+	var e_in := clampf(t / 0.16, 0.0, 1.0)
+	var e_out := clampf((t - (CUT_LEN - 0.22)) / 0.22, 0.0, 1.0)
+	var a := clampf(t / 0.06, 0.0, 1.0) * (1.0 - e_out * e_out)
+	# beat sounds
+	if not cut.get("b0", false):
+		cut.b0 = true
+		_sfx("cast_slash", 0.04)
+	if t >= 0.16 and not cut.get("slam", false):
+		cut.slam = true
+		shake = maxf(shake, 0.55)
+		_sfx("slam", 0.0)
+		_sfx("call_" + str(D.SPECIES[sp].type), 0.02)
+		_buzz(45)
+	if t >= CUT_LEN - 0.22 and not cut.get("zip", false):
+		cut.zip = true
+		_sfx("cast_ring", 0.05)
+	# 1. the board drops into the plant's colour, with rays spinning from the band
+	draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(dark.r * 0.4, dark.g * 0.4, dark.b * 0.4, 0.86 * a))
+	var cen := Vector2(VW / 2.0, 560.0)
+	for i in 18:
+		var ang := float(i) / 18.0 * TAU + t * 0.6 * dirx
+		var w2 := 0.07
+		draw_colored_polygon(PackedVector2Array([cen, cen + Vector2.from_angle(ang - w2) * 1400.0, cen + Vector2.from_angle(ang + w2) * 1400.0]),
+			Color(col, (0.16 if i % 2 == 0 else 0.07) * a))
+	# 2. the band: wipes in from the plant's side, overshoots, drifts, zips out the other way
+	var slide := (1.0 - pow(1.0 - e_in, 3.0)) - 0.05 * sin(clampf((t - 0.16) / 0.2, 0.0, 1.0) * PI)
+	var bx := -dirx * VW * 1.3 * (1.0 - slide) + dirx * VW * 1.4 * e_out * e_out
+	var BH := 330.0
+	var BW := VW * 1.6
+	var bc := cen + Vector2(bx, 0)
+	# the scream: the band shudders for half a second after the slam
+	var scr := clampf(1.0 - (t - 0.16) / 0.5, 0.0, 1.0) if t >= 0.16 else 0.0
+	if not m.reduce_motion:
+		bc += Vector2(sin(t * 63.0), cos(t * 51.0)) * 5.0 * scr
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(CUT_TILT * dirx, bc))
+	# bold cel outline + colour rims
+	draw_rect(Rect2(-BW / 2.0, -BH / 2.0 - 34, BW, BH + 68), Color(0.03, 0.01, 0.03, a))
+	draw_rect(Rect2(-BW / 2.0, -BH / 2.0 - 26, BW, 18), Color(col, a))
+	draw_rect(Rect2(-BW / 2.0, BH / 2.0 + 8, BW, 18), Color(col, a))
+	if art != null:
+		var aw := float(art.get_width())
+		var ah := float(art.get_height())
+		# a slow push into the face while it holds
+		var push := 1.0 + 0.08 * clampf((t - 0.16) / (CUT_LEN - 0.4), 0.0, 1.0)
+		var src_w := aw / push
+		var src_h := src_w * BH / VW
+		var fy: float = float(FACE_Y.get(sp, 0.2)) * ah
+		var sx := (aw - src_w) / 2.0 + dirx * 10.0 * t
+		var sy := clampf(fy - src_h * 0.42, 0.0, ah - src_h)
+		draw_texture_rect_region(art, Rect2(-VW / 2.0, -BH / 2.0, VW, BH), Rect2(sx, sy, src_w, src_h), Color(1, 1, 1, a))
+		# the art's own purple stage gets washed in the plant's colour at the edges
+		for j in 2:
+			var ex := -VW / 2.0 if j == 0 else VW / 2.0 - 120.0
+			var c0 := Color(col, 0.0) if j == 1 else Color(col, 0.55 * a)
+			var c1 := Color(col, 0.55 * a) if j == 1 else Color(col, 0.0)
+			draw_polygon(PackedVector2Array([Vector2(ex, -BH / 2.0), Vector2(ex + 120, -BH / 2.0), Vector2(ex + 120, BH / 2.0), Vector2(ex, BH / 2.0)]),
+				PackedColorArray([c0, c1, c1, c0]))
+		# outside the art window the band stays black
+		draw_rect(Rect2(-BW / 2.0, -BH / 2.0, BW / 2.0 - VW / 2.0, BH), Color(0.03, 0.01, 0.03, a))
+		draw_rect(Rect2(VW / 2.0, -BH / 2.0, BW / 2.0 - VW / 2.0, BH), Color(0.03, 0.01, 0.03, a))
+	# speed lines streaming across the band
+	for i in 22:
+		var ly := -BH / 2.0 + fmod(i * 37.7, BH)
+		var speed := 1400.0 + fmod(i * 211.0, 900.0)
+		var lx := fmod(i * 173.0 + t * speed, BW) - BW / 2.0
+		lx *= dirx
+		var ll := 90.0 + fmod(i * 61.0, 160.0)
+		draw_line(Vector2(lx, ly), Vector2(lx - dirx * ll, ly), Color(1, 1, 1, (0.35 if i % 3 else 0.6) * a), 2.0 if i % 3 else 4.0)
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	# the plant's own pop streams through
+	if t > 0.16 and t < CUT_LEN - 0.3 and randf() < 0.55:
+		var pop: Array = POP.get(sp, ["spark", [BONE, GOLD], 10])
+		_emit(bc + Vector2(-dirx * 380.0, randf_range(-120, 120)), 2, pop[0], pop[1], 300, 0, 1.0)
+	# cinema bars close in from top and bottom
+	var bar := 120.0 * (1.0 - pow(1.0 - e_in, 2.0)) * (1.0 - e_out)
+	draw_rect(Rect2(-wing, 0, VW + wing * 2.0, bar), Color(0.02, 0.0, 0.03, a))
+	draw_rect(Rect2(-wing, VH - bar, VW + wing * 2.0, bar), Color(0.02, 0.0, 0.03, a))
+	# 3. the slam flash
+	var fl := clampf(1.0 - (t - 0.16) / 0.12, 0.0, 1.0) if t >= 0.16 else 0.0
+	if fl > 0.0:
+		draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(1, 1, 1, 0.75 * fl))
+	if e_out > 0.0:
+		draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(col.lightened(0.5), 0.5 * sin(e_out * PI)))
+	# 4. the ultimate's name punched in under the band, letter by letter with an overshoot
+	var nm := str(cut.name).to_upper()
+	var fs := _fit(nm, m.metal, 78, VW - 50)
+	var nt := clampf((t - 0.18) / 0.22, 0.0, 1.0)
+	var ns := 1.0 + 0.6 * pow(1.0 - nt, 3.0) - 0.08 * sin(nt * PI)
+	var ny := 820.0
+	if nt > 0.0:
+		var na := a * nt
+		draw_set_transform(boff + Vector2(VW / 2.0 + bx * 0.25, ny) * k, CUT_TILT * dirx * 0.6, Vector2(k * ns, k * ns))
+		for o in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 6), Vector2(4, 6)]:
+			_t(o, nm, m.metal, fs, Color(0.03, 0.01, 0.03, na), true)
+		_t(Vector2.ZERO, nm, m.metal, fs, Color(col.lightened(0.45), na), true)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	# who it is, on a tag at the band's top corner
+	var who := "YOUR %s" % D.SPECIES[sp].common.to_upper() if int(cut.side) == 0 else "%s'S %s" % [_rname().to_upper(), D.SPECIES[sp].common.to_upper()]
+	var tagw: float = m.rocker.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 30.0
+	var tag := Rect2((40.0 if dirx > 0.0 else VW - 40.0 - tagw) + bx * 0.6, 330.0, tagw, 40.0)
+	draw_rect(tag.grow(4), Color(0.03, 0.01, 0.03, a))
+	draw_rect(tag, Color(col, a))
+	_t(Vector2(tag.get_center().x, tag.end.y - 11), who, m.rocker, 24, Color(0.03, 0.01, 0.03, a), true)
+	# the line it belts, typed fast under the name
+	var line: String = ULT_LINE.get(sp, "")
+	if line != "":
+		var n := int(clampf((t - 0.3) * 48.0, 0, line.length()))
+		var lf := _fit(line, m.rocker, 30, VW - 60)
+		_t(Vector2(VW / 2 + 2, 893), line.substr(0, n), m.rocker, lf, Color(0, 0, 0, 0.8 * a), true)
+		_t(Vector2(VW / 2, 890), line.substr(0, n), m.rocker, lf, Color(BONE, a), true)
