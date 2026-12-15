@@ -23,6 +23,13 @@ const EMBER := Color("#ff9a3c")
 const GOLD := Color("#ffd36a")
 const CARD_ASP := 1.5
 static var FRAME := "ornate"
+## 15 Dec: reveal cards wear the battle card's frame v2 (painted gold / shiny / alt variants),
+## the band crest in the top socket and the plant's water / attack / health in the spine sockets
+static var V2 := true
+const BR := preload("res://scripts/battle/battle_rules.gd")
+const SP_TYPE := {"daisy": "epic", "pitcher": "doom", "dandelion": "pit", "flytrap": "epic", "snowdrop": "grim",
+	"cactus": "pit", "sunflower": "doom", "thistle": "pit", "rose": "epic", "moss": "grim",
+	"nightshade": "grim", "hush_tulip": "epic", "ballad_iris": "epic", "fern": "pit"}
 ## Ten-card pack (Nero 14 Dec 10:50 + card A 11:12): a ten-pull is ONE pack. Tear it, then flick the
 ## cards off a face-down stack one by one, best last (4★/5★ keep their focus and full-screen moment);
 ## each flicked card flies to a row at the top, and the haul spreads into the grid at the end.
@@ -1363,6 +1370,17 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 	var bleed := FRAME == "full"
 	var m := maxf(3.0, s.x * (0.052 if orn else 0.045))
 	var ptex: Texture2D = _frame_tex(gold) if orn else null
+	var v2 := false
+	if V2 and orn and not bleed:
+		var vn := "frame_v2_gold" if gold else "frame_v2"
+		if face and str(pv.get("var", "")) == "shiny":
+			vn = "frame_v2_shiny"
+		elif face and alt_v:
+			vn = "frame_v2_alt"
+		var vt2 := _tex_cached("res://assets/battle/cards_ui/%s.png" % vn)
+		if vt2 != null:
+			ptex = vt2
+			v2 = true
 	if bleed:
 		m = maxf(1.5, s.x * 0.008)
 		draw_rect(lr, Color(GOLD if gold else rc, a))
@@ -1376,6 +1394,9 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		draw_rect(lr, Color(rc.darkened(0.45), a))
 		draw_rect(lr.grow(-m * 0.35), Color(rc.lerp(Color.WHITE, 0.2), a), false, maxf(1.0, m * 0.25))
 	var ar := lr.grow(-m)
+	if v2:
+		# the frame v2 window (79..421 x 62..634 of 452x668), a hair under its edges
+		ar = Rect2(lr.position + Vector2(s.x * 76.0 / 452.0, s.y * 58.0 / 668.0), Vector2(s.x * 349.0 / 452.0, s.y * 580.0 / 668.0))
 	var btex := _tex_cached("res://assets/merch/cards/card_back.png") if not face else null
 	if not face and btex != null:
 		# the art desk's painted back carries its own border: it fills the whole card
@@ -1461,6 +1482,12 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 					var gs := (tw2 - 0.75) * 4.0 * maxf(3.0, s.x * 0.012)
 					draw_line(gp - Vector2(gs, 0), gp + Vector2(gs, 0), Color(1, 1, 1, 0.8 * a), 1.5)
 					draw_line(gp - Vector2(0, gs), gp + Vector2(0, gs), Color(1, 1, 1, 0.8 * a), 1.5)
+	if v2:
+		draw_texture_rect(ptex, lr, false, Color(1, 1, 1, a))
+		if face:
+			_v2_sockets(lr, c, a)
+		draw_set_transform_matrix(Transform2D())
+		return
 	if ptex != null:
 		var tint: Color = Color.WHITE if (gold and _frame_tex_gold != null) else (GOLD if gold else rc).lerp(Color.WHITE, 0.5)
 		draw_texture_rect(ptex, lr, false, Color(tint, a))
@@ -1493,6 +1520,38 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 			draw_colored_polygon(PackedVector2Array([cp, cp - Vector2(cx * tlen, 0), cp - Vector2(cx * m * 0.9, cy * m * 0.9), cp - Vector2(0, cy * tlen)]), Color(rc.lerp(Color.WHITE, 0.35) if not gold else GOLD, a))
 	_draw_variant(lr, ar, c, a, face)
 	draw_set_transform_matrix(Transform2D())
+
+
+## Frame v2 sockets on a revealed card: band crest on top, water / attack / health down the spine.
+func _v2_sockets(lr: Rect2, c: Dictionary, a: float) -> void:
+	var s := lr.size
+	var it: Dictionary = panel.gacha.item(c.r.id) if panel.gacha != null else {}
+	var sp := str(it.get("seeds", it.get("species", it.get("unlock", ""))))
+	var P := func(px: float, py: float) -> Vector2:
+		return lr.position + Vector2(s.x * px / 452.0, s.y * py / 668.0)
+	var sr := s.x * 23.0 / 452.0
+	var top: Vector2 = P.call(245.0, 36.0)
+	draw_circle(top, sr, Color(0.05, 0.03, 0.05, a))
+	if SP_TYPE.has(sp):
+		var cr := _tex_cached("res://assets/battle/cards_ui/badge_%s.png" % SP_TYPE[sp])
+		if cr != null:
+			draw_texture_rect(cr, Rect2(top - Vector2(sr, sr), Vector2(sr, sr) * 2.0), false, Color(1, 1, 1, a))
+	if sp == "" or not BR.UNIT.has(sp):
+		return
+	var un: Dictionary = BR.UNIT[sp]
+	var cost := int(BR.card("sow_" + sp).get("cost", 0)) if BR.card("sow_" + sp).has("cost") else 0
+	var vals := [[cost, Color("#2f6fd0"), 131.0], [int(un.get("atk", 0)), Color("#d0482a"), 434.0], [int(un.get("hp", 0)), Color("#3f9a4a"), 552.0]]
+	var rr := s.x * 25.0 / 452.0
+	for v in vals:
+		var cc: Vector2 = P.call(41.0, v[2])
+		draw_circle(cc, rr, Color(0.05, 0.03, 0.05, a))
+		draw_circle(cc, rr * 0.86, Color(v[1], a))
+		draw_circle(cc + Vector2(-rr * 0.3, -rr * 0.35), rr * 0.22, Color(1, 1, 1, 0.25 * a))
+		var t := str(v[0])
+		var fs := int(rr * (1.35 if t.length() < 2 else 1.05))
+		var o := cc + Vector2(-400.0, fs * 0.36)
+		draw_string_outline(_ft, o, t, HORIZONTAL_ALIGNMENT_CENTER, 800.0, fs, maxi(3, fs / 4), Color(0.04, 0.01, 0.03, a))
+		draw_string(_ft, o, t, HORIZONTAL_ALIGNMENT_CENTER, 800.0, fs, Color(1.0, 0.95, 0.88, a))
 
 
 ## Riveted thorn-iron: a dark forged frame, bevelled, with a rarity-coloured inner lip.
@@ -1727,18 +1786,30 @@ func _draw_stage() -> void:
 	# the blurb under the card (the name and stars are on the card itself)
 	var w := size.x
 	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	# 15 Dec polish: the trait line, the blurb and Grimgor's bubble overlapped each other and the God:
+	# one dark plate holds the trait + blurb, and the God's bubble waits below it (_text_end)
+	var tb := _text_box(c)
+	if tb.size.y > 0.0:
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color(INK, 0.82)
+		psb.set_corner_radius_all(10)
+		psb.border_color = Color(BONE, 0.18)
+		psb.set_border_width_all(1)
+		draw_style_box(psb, tb)
 	if c.has("press"):
 		var pr: Dictionary = c.press
 		var py := to.end.y + 34.0
 		var vr := str(pr.get("var", "common"))
+		var lw2 := tb.size.x if tb.size.y > 0.0 else w
 		var l1 := "%s  ·  %s" % [str(pr.trait), VAR_NAME.get(vr, "COMMON")]
 		var lc := BONE
 		if vr == "alt":
 			lc = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
 		elif vr == "shiny":
 			lc = Color.from_hsv(fmod(age * 0.25, 1.0), 0.4, 1.0)
-		draw_string_outline(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, 6, INK)
-		draw_string(_ft, Vector2(0, py), l1, HORIZONTAL_ALIGNMENT_CENTER, w, 24, lc)
+		var lx := tb.position.x if tb.size.y > 0.0 else 0.0
+		draw_string_outline(_ft, Vector2(lx, py), l1, HORIZONTAL_ALIGNMENT_CENTER, lw2, 24, 6, INK)
+		draw_string(_ft, Vector2(lx, py), l1, HORIZONTAL_ALIGNMENT_CENTER, lw2, 24, lc)
 		to = Rect2(to.position + Vector2(0, 34), to.size)
 	if sub != "":
 		var bw2 := minf(w - 60.0, to.size.x * 1.15)
@@ -1764,6 +1835,31 @@ func _draw_stage() -> void:
 		draw_string(_fa, Vector2(0, size.y - 34), "drag to tilt · tap to go on", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, a))
 
 
+## Where the trait line + blurb sit under the staged card (shared by the plate and the God's bubble).
+func _text_box(c: Dictionary) -> Rect2:
+	if fk < 0.98 or f_back:
+		return Rect2()
+	var to := _stage_rect()
+	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	var w := size.x
+	var top := to.end.y + 6.0
+	var h := 0.0
+	if c.has("press"):
+		h += 40.0
+	var bw2 := minf(w - 60.0, to.size.x * 1.15)
+	var bx := w * 0.5 - bw2 * 0.5
+	var tw := bw2
+	if c.rank >= 2:
+		bx = maxf(20.0, w * 0.5 - bw2 * 0.5 - w * 0.12)
+		tw = bw2 * 0.7
+	if sub != "":
+		var lines := mini(4, int(ceil(_fa.get_multiline_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, tw, 17).y / 22.0)))
+		h += 22.0 + lines * 22.0
+	if h <= 0.0:
+		return Rect2()
+	return Rect2(Vector2(bx - 12.0, top), Vector2(tw + 24.0, h + 14.0))
+
+
 func _draw_god(c: Dictionary) -> void:
 	var k := god
 	if k <= 0.0 or _god_tex == null:
@@ -1781,6 +1877,9 @@ func _draw_god(c: Dictionary) -> void:
 		var fs := int(maxf(18.0, gs * 0.045))
 		var tw := _fa.get_string_size(god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var bp := Vector2(maxf(24.0, p.x + gs * 0.12 - tw), p.y + gs * 0.18)
+		var tb := _text_box(c)
+		if tb.size.y > 0.0:
+			bp.y = maxf(bp.y, tb.end.y + fs + 22.0)
 		var br := Rect2(bp - Vector2(14, fs + 8), Vector2(tw + 28, fs + 22))
 		draw_rect(br, BONE)
 		draw_rect(br, INK, false, 3.0)
