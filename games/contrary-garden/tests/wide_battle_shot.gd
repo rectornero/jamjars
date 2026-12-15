@@ -22,6 +22,8 @@ func _process(_d: float) -> bool:
 		for p in [Vector2i(1, 0), Vector2i(3, 0)]:
 			R.put(1, p, R._new_plant("moss"))
 		b.bark = {"text": "Your thistles look thirsty. Mine are not.", "t": 9.0, "shown": 99}
+	if f == 12 and OS.get_environment("SEL") != "":
+		b.sel = 1
 	if f == 14:
 		_shot("plant")
 		b._tap(b.FIGHT_R.get_center())
