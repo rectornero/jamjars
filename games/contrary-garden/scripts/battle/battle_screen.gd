@@ -3767,9 +3767,21 @@ func _draw() -> void:
 		if fb != null:
 			draw_texture_rect_region(fb, Rect2(0, -band, VW, band + 2), Rect2(0, 0, fb.get_size().x, 2), Color(0.55, 0.5, 0.58))
 			draw_texture_rect_region(fb, Rect2(0, VH - 2, VW, band + 2), Rect2(0, fb.get_size().y - 2, fb.get_size().x, 2), Color(0.55, 0.5, 0.58))
-			draw_texture_rect(fb, Rect2(-VW * 0.25, -band, VW * 1.5, VH + band * 2.0), false, Color(0.4, 0.36, 0.44))
+			# 15 Dec: the cel night backdrop has a moon near the top, and the 1.5x copy showed a second one
+			# in the tall-phone band: the field backdrop now runs on as its own edge rows only
+			if fb != _tex("battle/field/field_back.jpg"):
+				draw_texture_rect(fb, Rect2(-VW * 0.25, -band, VW * 1.5, VH + band * 2.0), false, Color(0.4, 0.36, 0.44))
+			else:
+				# a night-sky fade: the backdrop's own edge colour darkening into the phone's edge
+				var ec := _edge_cols(fb)
+				var dk := Color("#07040a")
+				draw_polygon(PackedVector2Array([Vector2(0, -band), Vector2(VW, -band), Vector2(VW, 16), Vector2(0, 16)]),
+					PackedColorArray([dk, dk, ec[0], ec[0]]))
+				draw_polygon(PackedVector2Array([Vector2(0, VH - 2), Vector2(VW, VH - 2), Vector2(VW, VH + band), Vector2(0, VH + band)]),
+					PackedColorArray([ec[1], ec[1], dk, dk]))
 	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
-		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
+		draw_rect(Rect2(0, 15, VW, VH - 15), Color("#140c18"))
+		draw_rect(Rect2(0, 0, VW, 16), _edge_cols(_tex("battle/field/field_back.jpg"))[0])
 		draw_texture_rect(_tex("battle/field/field_back.jpg"), Rect2(0, 15, VW, VH), false)
 	elif bg == board and bg != null:
 		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
@@ -7373,6 +7385,28 @@ func _throw_parts(p: Vector2, sp: String, n: int, sc := 1.0) -> void:
 ## ---- PC wide layout helpers (wing art and the big gardeners) ----
 ## The garden behind the board, stretched across the whole window and dimmed, so the sides read as the
 ## same place; a soft shadow sets the board apart.
+var _edge_cache := {}
+## average colour of a texture's top and bottom rows (cached), for seamless tall-phone bands
+func _edge_cols(t: Texture2D) -> Array:
+	var key := t.resource_path
+	if _edge_cache.has(key):
+		return _edge_cache[key]
+	var im := t.get_image()
+	var res := [Color("#140c18"), Color("#140c18")]
+	if im != null:
+		if im.is_compressed():
+			im.decompress()
+		for e in 2:
+			var y := 0 if e == 0 else im.get_height() - 1
+			var acc := Color(0, 0, 0, 0)
+			var n := 0
+			for x in range(0, im.get_width(), 8):
+				acc += im.get_pixel(x, y)
+				n += 1
+			res[e] = Color(acc.r / n, acc.g / n, acc.b / n)
+	_edge_cache[key] = res
+	return res
+
 func _draw_wings_back() -> void:
 	var t := _tex("battle/field/field_back.jpg")
 	if t == null:
