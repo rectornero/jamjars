@@ -195,7 +195,11 @@ var clashes: Array = []      # clash bursts in the middle {p,t,big}
 var fans: Array = []         # the skeleton fan crowd in the middle (painted, battle/stage/fan<n>_<pose>.png)
 var surfers: Array = []      # crowd-surfers riding across on KOs
 const FAN_BASE := 646.0
-const MID_Y := 522.0
+## 15 Dec redesign spec section 2 (option A): the gardens much closer, 1.2x, a thorn rail between.
+static var CLOSE_V2 := true
+var MID_Y: float:
+	get:
+		return _mid_y()
 var hits: Array = []         # impact bursts
 ## Nero 15 Dec ("animate melees"): melee plants leap into the rival garden, stick to their target and brawl
 ## there, then walk home; shots lock onto their target; supporters send a visible light to who they help.
@@ -508,15 +512,46 @@ func _beds() -> bool:
 	if _bed_ok < 0:
 		_bed_ok = 1 if ResourceLoader.exists("res://assets/battle/field/bed_empty.png") else 0
 	return _bed_ok == 1 and FIELD_25D
+func _cellw() -> float:
+	return CELL * (1.2 if CLOSE_V2 and _beds() and not _wide() else 1.0)
+
+## One grid's height in beds mode: three rows of soil and fronts.
+func _grid_h() -> float:
+	var h := 0.0
+	for i in B.ROWS:
+		var cwi: float = _cellw() * ROW_K[i] - 6.0
+		h += cwi * FLAT_BED + cwi * BED_FRONT / BED_SOIL.size.x * 0.82 + 4.0
+	return h
+
+func _close() -> bool:
+	return CLOSE_V2 and FIELD_25D and _beds() and not _wide()
+
+## Top of the rival grid / your grid (the old RIVAL_Y / YOU_Y when the gardens are apart).
+func _ry() -> float:
+	if not _close():
+		return RIVAL_Y
+	var gh := _grid_h()
+	return 124.0 + (996.0 - 124.0 - (gh * 2.0 + 22.0)) / 2.0 - 10.0
+
+func _yy() -> float:
+	if not _close():
+		return YOU_Y
+	return _ry() + 10.0 + _grid_h() + 22.0 - 4.0
+
+func _mid_y() -> float:
+	if not _close():
+		return 522.0
+	return _ry() + 10.0 + _grid_h() + 11.0
+
 func _cell(side: int, p: Vector2i) -> Rect2:
 	if FIELD_25D and _beds():
 		var sr2: int = (B.ROWS - 1 - p.y) if side == 1 else p.y
-		var top2: float = (RIVAL_Y + 10.0) if side == 1 else (YOU_Y + 4.0)
+		var top2: float = (_ry() + 10.0) if side == 1 else (_yy() + 4.0)
 		for i in sr2:
-			var cwi: float = CELL * ROW_K[i] - 6.0
+			var cwi: float = _cellw() * ROW_K[i] - 6.0
 			top2 += cwi * FLAT_BED + cwi * BED_FRONT / BED_SOIL.size.x * 0.82 + 4.0
 		var kk2: float = ROW_K[sr2]
-		var cw2 := CELL * kk2
+		var cw2 := _cellw() * kk2
 		var x02 := VW / 2.0 - cw2 * B.COLS / 2.0
 		return Rect2(x02 + p.x * cw2 + 3.0, top2, cw2 - 6.0, (cw2 - 6.0) * FLAT_BED)
 	if FIELD_25D:
@@ -610,6 +645,10 @@ func _has_fighter() -> bool:
 			return true
 	return false
 const BACK_R := Rect2(12, 14, 60, 60)
+## 15 Dec UI redesign (spec section 1, option A "forged rail"; unpicked by Nero, so behind a flag):
+## back socket, your crest, tug-of-war pips, the round in a socket, rival crest, weather icon.
+static var HDR_V2 := true
+const HDR_BACK_C := Vector2(48, 56)
 var UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
@@ -1010,6 +1049,15 @@ func _tap(v: Vector2) -> void:
 		wardrobe = true
 		_sfx("q_open")
 		return
+	if HDR_V2 and phase in ["plant", "fight", "over"] and v.y < 112.0 and not _sd():
+		var ht := _hdr_hit(v)
+		if ht != "":
+			if ht == "back" and phase in ["plant", "over"]:
+				_sfx("q_tap")
+				close()
+			elif ht != "back":
+				m._toast(ht)
+			return
 	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"]:
 		_sfx("q_tap")
 		close()
@@ -2858,6 +2906,9 @@ var fc_t := 0.0
 const FC_R := Rect2(130, 472, 460, 74)
 
 func _draw_forecast() -> void:
+	if _close():
+		_draw_forecast_tag()
+		return
 	var r := FC_R if not _wide() else Rect2(-wing / 2.0 - FC_R.size.x / 2.0, 330, FC_R.size.x, FC_R.size.y)
 	var a := clampf(fc_t * 4.0, 0.0, 1.0)
 	var w: int = int(fc.winner)
@@ -2885,6 +2936,52 @@ func _draw_forecast() -> void:
 	var br := Rect2(r.position.x + 24, r.end.y - 12, r.size.x - 48, 6)
 	draw_rect(br, Color(Color("#ff6b6b"), 0.85 * a))
 	draw_rect(Rect2(br.position, Vector2(br.size.x * float(hp[0]) / tot, br.size.y)), Color(MINT, 0.95 * a))
+
+## Spec 3 (option A): the forecast as an iron tag in symbols, above the rival's garden (the gap between
+## the gardens is too small for it once they sit close): [crest][fighters][health]  VERDICT  [crest][fighters][health].
+func _draw_forecast_tag() -> void:
+	var a := clampf(fc_t * 4.0, 0.0, 1.0)
+	var top := 130.0
+	var r := Rect2(100, top, 520, minf(88.0, _ry() + 4.0 - top))
+	if r.size.y < 56.0:
+		r.size.y = 56.0
+	_iron_tag(r, a)
+	var w: int = int(fc.winner)
+	var head: String = ["YOU WIN", "YOU LOSE", "DRAW"][w]
+	if not _has_fighter():
+		head = "NO FIGHTERS"
+	if int(fc.get("overgod", -1)) == 0:
+		head = "OVERGOD!"
+	elif int(fc.get("overgod", -1)) == 1:
+		head = "THEIR OVERGOD"
+	var left: Array = fc.left
+	var hp: Array = fc.hp
+	var cy := r.position.y + r.size.y * (0.38 if _tag_art() else 0.42)
+	var ink := Color(0.04, 0.02, 0.03, a)
+	for sd in 2:
+		var x0 := r.position.x + (60.0 if _tag_art() else 40.0) if sd == 0 else r.end.x - (172.0 if _tag_art() else 156.0)
+		var cr := _tex("battle/cards_ui/badge_%s.png" % (arch if sd == 0 else _rarch()))
+		if cr != null:
+			draw_texture_rect(cr, Rect2(Vector2(x0, cy - 20), Vector2(40, 40)), false, Color(1, 1, 1, a))
+		var sp := _tex("battle/cards_ui/icon_grow.png")
+		if sp != null:
+			draw_texture_rect(sp, Rect2(Vector2(x0 + 44, cy - 12), Vector2(24, 24)), false, Color(1, 1, 1, a))
+		_t(Vector2(x0 + 76, cy + 9), str(left[sd]), m.metal, 24, ink, false)
+		var lf := _tex("battle/cards_ui/stat_hp.png")
+		if lf != null:
+			draw_texture_rect(lf, Rect2(Vector2(x0 + 92, cy - 13), Vector2(26, 26)), false, Color(1, 1, 1, a))
+		_t(Vector2(x0 + 120, cy + 9), str(hp[sd]), m.metal, 24, ink, false)
+	# verdict in the gilded channel, in the middle
+	var hs := _fit(head, m.rocker, 22, 120)
+	var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	var ch := Rect2(r.get_center().x - hw / 2.0 - 9.0, cy - 15.0, hw + 18.0, 28.0)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * a)
+	csb.set_corner_radius_all(5)
+	draw_style_box(csb, ch)
+	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.35 * a), 1.0)
+	_gild(Vector2(r.get_center().x, cy + 8.0), head, m.rocker, hs, w != 1)
+	_t(Vector2(r.get_center().x, r.end.y - (19.0 if _tag_art() else 8.0)), "IF YOU FIGHT NOW", m.metal, 13, Color(0.04, 0.02, 0.03, 0.8 * a), true)
 
 ## Nero 14:57: every match is recorded; the end screen copies it so it can be pasted into the chat.
 ## Files: user://match_logs/<time>.txt, the newest 20 kept.
@@ -3493,6 +3590,124 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 0.95, 0.85, flash * 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+## --- the redesign's shared pieces (spec "one UI language") ---
+## A round pewter socket (the ring cropped from frame v2's top socket) with a dark recess.
+func _socket(c: Vector2, d: float) -> void:
+	var r := d / 2.0
+	draw_circle(c + Vector2(0, 3), r * 0.98, Color(0, 0, 0, 0.55))
+	for i in 6:
+		draw_circle(c, r * 0.64 * (1.0 - i * 0.13), Color("#140b12").lerp(Color("#3a2b38"), i / 5.0))
+	var ring := _tex("battle/ui/socket_ring.png")
+	if ring != null:
+		draw_texture_rect(ring, Rect2(c - Vector2(r, r), Vector2(d, d)), false)
+	else:
+		draw_arc(c, r * 0.82, 0, TAU, 32, Color("#9c8a96"), r * 0.3)
+
+## A pewter rail (the bar the header and the divider hang on).
+func _rail(r: Rect2) -> void:
+	draw_rect(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.5))
+	var top := Color("#d2c3cb")
+	var mid := Color("#9c8a96")
+	var bot := Color("#5d5459")
+	var my := r.position.y + r.size.y * 0.4
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, my), Vector2(r.position.x, my)]), PackedColorArray([top, top, mid, mid]))
+	draw_polygon(PackedVector2Array([Vector2(r.position.x, my), Vector2(r.end.x, my), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([mid, mid, bot, bot]))
+	draw_rect(r, Color("#22161d"), false, 2.0)
+	draw_line(r.position + Vector2(2, 2), Vector2(r.end.x - 2, r.position.y + 2), Color(1, 1, 1, 0.5), 1.0)
+
+## The gilded back arrow (mock-tools BACK_SVG) inside a socket.
+func _back_arrow(c: Vector2, s: float) -> void:
+	var k := s / 40.0
+	var o := c - Vector2(20, 20) * k
+	var pts := PackedVector2Array()
+	var raw := [Vector2(6, 20), Vector2(19, 8), Vector2(19, 15)]
+	for i in 9:
+		var t := (i + 1) / 9.0
+		raw.append(_bez(Vector2(19, 15), Vector2(26, 15), Vector2(33, 17), Vector2(35, 26), t))
+	for i in 9:
+		var t := (i + 1) / 9.0
+		raw.append(_bez(Vector2(35, 26), Vector2(31, 22), Vector2(26, 22), Vector2(19, 23), t))
+	raw.append(Vector2(19, 32))
+	var cols := PackedColorArray()
+	for q in raw:
+		pts.append(o + q * k)
+		var yy: float = (q.y - 8.0) / 24.0
+		cols.append(Color("#fff3b8").lerp(Color("#f0c95a"), clampf(yy / 0.45, 0, 1)) if yy < 0.45 else Color("#f0c95a").lerp(Color("#a8721c"), clampf((yy - 0.45) / 0.3, 0, 1)))
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	draw_polyline(ring, Color("#120a0e"), 2.6 * k, true)
+	draw_polygon(pts, cols)
+
+func _bez(a: Vector2, b: Vector2, c: Vector2, d: Vector2, t: float) -> Vector2:
+	var u := 1.0 - t
+	return a * u * u * u + b * 3.0 * u * u * t + c * 3.0 * u * t * t + d * t * t * t
+
+## Where the v2 header's pieces sit (shared by drawing and taps).
+func _hdr_pips(side: int) -> Array:
+	var n := B.to_win()
+	var xs: Array = []
+	if n == 4:
+		for i in n:
+			xs.append(186.0 + i * 36.0 if side == 0 else 534.0 - i * 36.0)
+	else:
+		for i in n:
+			var t := float(i) / maxf(1.0, n - 1.0)
+			xs.append(lerpf(186.0, 302.0, t) if side == 0 else lerpf(534.0, 418.0, t))
+	return xs
+
+func _draw_header_v2() -> void:
+	# a dark band fading into the board (solid while the board still sits high: spec section 2 moves it)
+	var solid := 98.0
+	var fade_to := 132.0
+	draw_rect(Rect2(0, 0, VW, solid), Color("#140c18"))
+	draw_polygon(PackedVector2Array([Vector2(0, solid), Vector2(VW, solid), Vector2(VW, fade_to), Vector2(0, fade_to)]),
+		PackedColorArray([Color("#140c18"), Color("#140c18"), Color("#140c18", 0.0), Color("#140c18", 0.0)]))
+	var y := 56.0
+	_rail(Rect2(40, y - 8, 640, 16))
+	_socket(HDR_BACK_C, 80.0)
+	_back_arrow(HDR_BACK_C, 48.0)
+	var mine := _tex("battle/cards_ui/badge_%s.png" % arch)
+	var theirs := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if mine != null:
+		draw_texture_rect(mine, Rect2(Vector2(131 - 31, y - 31), Vector2(62, 62)), false)
+	if theirs != null:
+		draw_texture_rect(theirs, Rect2(Vector2(589 - 31, y - 31), Vector2(62, 62)), false)
+	for sd in 2:
+		var xs := _hdr_pips(sd)
+		for i in xs.size():
+			var won: bool = i < int(shown_score[sd])
+			var pt := _tex("battle/ui/pip_%s_64.png" % (("won" if sd == 0 else "lost") if won else "empty"))
+			var c := Vector2(xs[i], y)
+			if pt != null:
+				draw_texture_rect(pt, Rect2(c - Vector2(17, 17), Vector2(34, 34)), false)
+			else:
+				draw_circle(c, 15, (MINT if sd == 0 else BLOOD) if won else Color(0.1, 0.06, 0.12))
+	var rc := Vector2(360, y + 4)
+	_socket(rc, 104.0)
+	_gild(rc + Vector2(0, 17), str(shown_round + 1), m.rocker, 50, true)
+	var wc := Vector2(672, y)
+	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+	if wi != null:
+		draw_texture_rect(wi, Rect2(wc - Vector2(38, 38), Vector2(76, 76)), false)
+	else:
+		# clear night: a gold crescent until the art desk paints weather_clear.png
+		draw_circle(wc, 24, Color("#f1cd72"))
+		draw_circle(wc + Vector2(10, -7), 21, Color("#140c18"))
+
+func _hdr_hit(v: Vector2) -> String:
+	if v.distance_to(HDR_BACK_C) < 48.0:
+		return "back"
+	if v.distance_to(Vector2(672, 56)) < 40.0:
+		var wx: Dictionary = B.WEATHER[shown_weather]
+		return "%s: %s" % [wx.name, wx.help]
+	if v.distance_to(Vector2(131, 56)) < 34.0:
+		return "You: %s band" % B.ARCHETYPES[arch].name
+	if v.distance_to(Vector2(589, 56)) < 34.0:
+		return "%s · %s band" % [_rname(), B.ARCHETYPES[_rarch()].name]
+	if v.distance_to(Vector2(360, 60)) < 52.0 or (v.x > 160.0 and v.x < 560.0):
+		return "Round %d · first to %d wins" % [shown_round + 1, B.to_win()]
+	return ""
+
 func _draw_back() -> void:
 	_panel(BACK_R, LILAC, 0.9, 30)
 	_t(BACK_R.get_center() + Vector2(0, 11), "<", m.metal, 34, BONE, true)
@@ -3563,43 +3778,46 @@ func _draw_pick() -> void:
 func _draw_board() -> void:
 	# header
 	var hb := _tex("battle/ui/battle_header_bar.png")
-	if hb != null:
+	if HDR_V2 and not _sd():
+		_draw_header_v2()
+	elif hb != null:
 		_nine(hb, Rect2(0, 0, VW, 96), [150, 30, 150, 30], 0.55)
 	else:
 		draw_rect(Rect2(0, 0, VW, 92), Color(0.08, 0.05, 0.1, 0.92))
 		draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
-	_draw_back()
-	_t(Vector2(96, 46), ("TURN %d/4" % maxi(1, _turn())) if _sd() else ("ROUND %d" % (shown_round + 1)), m.metal, 34, Color("#f1d6ff"))
-	var wx: Dictionary = B.WEATHER[shown_weather]
-	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
-	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
-	if wi != null:
-		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
-	var pe := _tex("battle/ui/pip_empty_64.png")
-	if _sd():
-		_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
-	var npip := B.rounds()
-	var psp := minf(44.0, 176.0 / maxf(1.0, npip - 1.0))   # the long game's 7 pips fit where 5 did
-	var pr := minf(19.0, psp * 0.46)
-	var px0 := VW - 54.0 - psp * (npip - 1)
-	for i in (0 if _sd() else npip):
-		var c := Vector2(px0 + i * psp, 46)
-		if pe != null:
-			draw_texture_rect(pe, Rect2(c - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
-		else:
-			draw_circle(c, 15, Color(0.1, 0.06, 0.12))
-			draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
-	var pip := 0
-	for s in (0 if _sd() else 2):
-		for n in shown_score[s]:
-			var pc := Vector2(px0 + pip * psp, 46)
-			var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
-			if pt != null:
-				draw_texture_rect(pt, Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
+	if not (HDR_V2 and not _sd()):
+		_draw_back()
+		_t(Vector2(96, 46), ("TURN %d/4" % maxi(1, _turn())) if _sd() else ("ROUND %d" % (shown_round + 1)), m.metal, 34, Color("#f1d6ff"))
+		var wx: Dictionary = B.WEATHER[shown_weather]
+		_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
+		var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+		if wi != null:
+			draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
+		var pe := _tex("battle/ui/pip_empty_64.png")
+		if _sd():
+			_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
+		var npip := B.rounds()
+		var psp := minf(44.0, 176.0 / maxf(1.0, npip - 1.0))   # the long game's 7 pips fit where 5 did
+		var pr := minf(19.0, psp * 0.46)
+		var px0 := VW - 54.0 - psp * (npip - 1)
+		for i in (0 if _sd() else npip):
+			var c := Vector2(px0 + i * psp, 46)
+			if pe != null:
+				draw_texture_rect(pe, Rect2(c - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
 			else:
-				draw_circle(pc, 11, MINT if s == 0 else BLOOD)
-			pip += 1
-	_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [_rname().to_upper(), B.ARCHETYPES[_rarch()].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
+				draw_circle(c, 15, Color(0.1, 0.06, 0.12))
+				draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
+		var pip := 0
+		for s in (0 if _sd() else 2):
+			for n in shown_score[s]:
+				var pc := Vector2(px0 + pip * psp, 46)
+				var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
+				if pt != null:
+					draw_texture_rect(pt, Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
+				else:
+					draw_circle(pc, 11, MINT if s == 0 else BLOOD)
+				pip += 1
+		_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [_rname().to_upper(), B.ARCHETYPES[_rarch()].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
 	# grids
 	for s in 2:
 		var tint := Color("#5c3c3c") if s == 1 else Color("#6e4634")
@@ -3639,7 +3857,18 @@ func _draw_board() -> void:
 		# fence
 	var fence := _tex("battle/fence.png")
 	var on_board := _tex("battle/board_portrait.png") != null
-	if on_board:
+	if _close():
+		# spec 2: a dark band hides the painted fence, a pewter rail with thorns on its top edge divides the gardens
+		var my := MID_Y
+		draw_rect(Rect2(0, my - 11.0, VW, 22.0), Color("#140c18", 0.85))
+		var rr := Rect2(30, my - 7.0, 660, 14)
+		var x := rr.position.x + 22.0
+		while x < rr.end.x - 10.0:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 6, rr.position.y + 1), Vector2(x, rr.position.y - 12), Vector2(x + 6, rr.position.y + 1)]), Color("#8d7f88"))
+			draw_line(Vector2(x - 1, rr.position.y - 10), Vector2(x - 4, rr.position.y), Color(1, 1, 1, 0.35), 1.0)
+			x += 44.0
+		_rail(rr)
+	elif on_board:
 		pass
 	elif fence != null:
 		draw_texture_rect(fence, Rect2(0, YOU_Y - 58, VW, 48), false)
@@ -3761,6 +3990,13 @@ func _draw_board() -> void:
 	# by yours on the left, both facing in
 	if _wide():
 		_draw_wing_gardeners(mood, hop)
+	elif _close():
+		# spec 2: round busts in sockets at the rail's ends (rival right, you left)
+		var my := MID_Y
+		_socket(Vector2(40, my), 86.0)
+		_socket(Vector2(680, my), 86.0)
+		_draw_you(Rect2(40 - 40, my - 44 - hop * 0.3, 80, 80))
+		_draw_rival(Rect2(680 - 40, my - 44 - hop * 0.3, 80, 80), mood, Color.WHITE, true)
 	else:
 		_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
 		_draw_you(Rect2(-8, 452 - hop, 172, 172))
@@ -4317,7 +4553,8 @@ func _short_fact(body: String) -> String:
 func _iron_tag(tr: Rect2, ia: float) -> void:
 	var tex := _tex("battle/cards_ui/tag_iron.png")
 	if tex != null:
-		_nine(tex, tr, [70, 24, 24, 24], 0.5, Color(1, 1, 1, ia))
+		# art desk tag (15 Dec): ring + thorn corners in the slices; title recess painted out (we punch our own)
+		_nine(tex, tr, [112, 46, 90, 44], 0.45, Color(1, 1, 1, ia))
 		return
 	# a stamped iron tag: clipped right corners, a punched hole with a ring on the left, bevelled edge
 	var c := 12.0
@@ -4346,6 +4583,9 @@ func _iron_tag(tr: Rect2, ia: float) -> void:
 		draw_circle(q, 3.0, Color("#3a3036", ia))
 		draw_circle(q - Vector2(0.8, 0.8), 1.2, Color(1, 1, 1, 0.5 * ia))
 
+func _tag_art() -> bool:
+	return _tex("battle/cards_ui/tag_iron.png") != null
+
 func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 	var x0 := to.end.x + 30.0
 	var w := VW - x0 - 16.0
@@ -4360,17 +4600,31 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		var head: String = ln[0]
 		var body: String = _short_fact(str(ln[1]))
 		var fs := 16
-		var tw := w - 54.0
+		var tw := w - (96.0 if _tag_art() else 54.0)
 		var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
 		bh = minf(bh, fs * 2.6)
-		var h := bh + (36.0 if head != "" else 16.0)
+		var h := bh + (36.0 if head != "" else 16.0) + (10.0 if _tag_art() else 0.0)
 		if y + h > bot:
 			break
 		var tr := Rect2(x0, y, w, h)
 		# the chain: links from the card edge to the tag's ring
 		var a := Vector2(to.end.x - 6.0, clampf(y + h / 2.0, to.position.y + 30.0, to.end.y - 30.0))
-		var b := Vector2(x0 + 16.0, y + h / 2.0)
+		var b := Vector2(x0 + (12.0 if _tag_art() else 16.0), y + h / 2.0)
 		var n := int(a.distance_to(b) / 8.0)
+		var ctex := _tex("battle/cards_ui/tag_chain.png")
+		if ctex != null:
+			# painted chain (art desk 15 Dec): one tileable link period, laid along the line
+			var ch := 12.0
+			var cw := 266.0 * ch / 184.0
+			var d := a.distance_to(b)
+			draw_set_transform(a, (b - a).angle(), Vector2.ONE)
+			var xx := 0.0
+			while xx < d:
+				var seg := minf(cw, d - xx)
+				draw_texture_rect_region(ctex, Rect2(xx, -ch / 2.0, seg, ch), Rect2(0, 0, 266.0 * seg / cw, 184), Color(1, 1, 1, ia))
+				xx += cw
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			n = -1
 		for i in n + 1:
 			var q := a.lerp(b, float(i) / maxf(n, 1)) + Vector2(0, sin(float(i) / maxf(n, 1) * PI) * 5.0)
 			if i % 2 == 0:
@@ -4378,8 +4632,8 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 			else:
 				draw_line(q - Vector2(3.5, 0), q + Vector2(3.5, 0), Color("#9a8f95", ia), 2.4)
 		_iron_tag(tr, ia)
-		var ty := y + 6.0
-		var tx := x0 + 32.0
+		var ty := y + (9.0 if _tag_art() else 6.0)
+		var tx := x0 + (54.0 if _tag_art() else 32.0)
 		# Nero 00:28 "Black and metal work": every word on a tag is black, in the metal lettering,
 		# stamped into the iron (a light lower edge where the punch pushed the metal)
 		if head != "":
@@ -5745,7 +5999,12 @@ func _cast_glow(kind: String, to: Vector2, t: float, a: float, cw: float) -> voi
 		draw_line(sp, sp - d * sz * 3.0, Color(tint, a * 0.6), sz * 0.8)
 
 # ------------------------------------------------------------------ the water vial
-const VIAL := Rect2(VW - 46, 668, 34, 300)
+var VIAL: Rect2:
+	get:
+		if CLOSE_V2 and _beds() and not _wide():
+			var y0 := _yy() + 4.0
+			return Rect2(VW - 44, y0 + 10.0, 40, _grid_h() - 10.0)
+		return Rect2(VW - 46, 668, 34, 300)
 func _vial_top() -> Vector2:
 	return Vector2(VIAL.get_center().x, VIAL.position.y + 20)
 
@@ -5793,6 +6052,8 @@ func _draw_one_vial(who: int) -> void:
 	var slosh: float = self.slosh if who == 0 else slosh_r
 	if who == 1:
 		vr = Rect2(VW - VIAL.end.x, VIAL.position.y - 520, VIAL.size.x, VIAL.size.y * 0.7)
+		if CLOSE_V2 and _beds() and not _wide():
+			vr = Rect2(4, _ry() + 20.0, 40, (_grid_h() - 10.0) * 0.8)
 	else:
 		vr.position.x += sin(t_phase * 60.0) * 4.0 * vial_shake
 	var inner := vr.grow(-5)
