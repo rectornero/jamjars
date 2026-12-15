@@ -173,7 +173,7 @@ const CH := 222.0
 
 func _content_h() -> float:
 	if V2:
-		return TOP + ceilf(_list().size() / (4.0 if size.x < 900.0 else 7.0)) * (CH + 30.0) + FAN_H + 40.0
+		return TOP + ceilf(_list().size() / (4.0 if size.x < 900.0 else 5.0)) * (CH + 30.0) + FAN_H + 40.0
 	return 330.0 + ceilf(_list().size() / 4.0) * 250.0 + 140.0
 
 func _draw() -> void:
@@ -334,13 +334,14 @@ func _draw_v2() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
 	var cw := minf(W, 720.0)
 	var x0 := (W - cw) / 2.0
-	cw = W if W >= 900.0 else cw
-	x0 = (W - cw) / 2.0
-	var cols := 4 if cw < 900.0 else clampi(int((cw - 40.0) / (CW + 24.0)), 6, 8)
+	var wide := W >= 900.0
+	cw = (W - LIST_W - 24.0) if wide else cw
+	x0 = 0.0 if wide else (W - cw) / 2.0
+	var cols := 4 if not wide else clampi(int((cw - 20.0) / (CW + 20.0)), 5, 8)
 	var gap := (cw - cols * CW) / (cols + 1)
 	var lst := _list()
 	var y0 := TOP + 10.0 - scroll
-	var fan_top := H - FAN_H
+	var fan_top := H - FAN_H if not wide else H - 10.0
 	for i in lst.size():
 		var r := Rect2(x0 + gap + (i % cols) * (CW + gap), y0 + (i / cols) * (CH + 30.0), CW, CH)
 		if r.end.y < TOP - 40.0 or r.position.y > fan_top:
@@ -379,11 +380,12 @@ func _draw_v2() -> void:
 			draw_texture_rect(bt, Rect2(c - Vector2(21, 21), Vector2(42, 42)), false, Color(1, 1, 1) if b == band else Color(0.7, 0.7, 0.7))
 		btns.append([Rect2(c - Vector2(36, 36), Vector2(72, 72)), "band:" + b])
 	var why := valid(m.save, band, deck)
-	var cc := Vector2(x0 + cw - 132, 50)
+	var rx := W if wide else x0 + cw
+	var cc := Vector2(rx - 132, 50)
 	_socket(cc, 84.0)
 	_gild(cc + Vector2(0, 6), str(deck.size()), m.rocker, 30)
 	_t(cc + Vector2(0, 24), "of %d" % MAX_CARDS, m.body, 13, MINT if why == "" else Color("#ff9a8a"))
-	var bwc := Vector2(x0 + cw - 46, 54)
+	var bwc := Vector2(rx - 46, 54)
 	_socket(bwc, 66.0, tab == "borrow")
 	_gild(bwc + Vector2(0, 4), str(borrowed(band, deck)), m.rocker, 24)
 	_t(bwc + Vector2(0, 20), "of %d" % MAX_BORROW, m.body, 11, BONE)
@@ -394,6 +396,15 @@ func _draw_v2() -> void:
 	var line := msg if msg != "" else (why if why != "" else "")
 	if line != "":
 		_t(Vector2(W / 2.0, 146), line, m.body, 15, GOLD if msg != "" else Color("#ff9a8a"))
+	if wide:
+		_draw_deck_list(Rect2(W - LIST_W - 8.0, TOP, LIST_W, H - TOP - 110.0))
+		var dn2 := Rect2(W - LIST_W + 60.0, H - 96.0, 200, 80)
+		_tag(dn2, "DONE", why == "")
+		btns.append([dn2, "done"])
+		var rs2 := Rect2(x0 + 12, 94, 150, 42)
+		_tag(rs2, "RESET", true, 17)
+		btns.append([rs2, "reset"])
+		return
 	# bottom: a pewter rail, then the deck as an overlapped fan (tap a card to take one copy out)
 	draw_rect(Rect2(0, fan_top - 14.0, W, FAN_H + 14.0), Color(INK, 0.96))
 	var rr := Rect2(x0 + 16, fan_top - 10.0, cw - 32, 12)
@@ -418,6 +429,66 @@ func _draw_v2() -> void:
 	var rs := Rect2(x0 + 12, 94, 150, 42)
 	_tag(rs, "RESET", true, 17)
 	btns.append([rs, "reset"])
+
+const LIST_W := 400.0
+## PC deck list (Nero 01:14 "looks bland: use backgrounds from the cards; numbers unpolished"): one row per
+## card, its art as a strip behind, darkened on the left for the words; a real cost drop with a gilded
+## number, the name gilded, and "x2" in a small gilded channel. Tap a row to take one copy out.
+func _draw_deck_list(area: Rect2) -> void:
+	var ids: Array = []
+	for id in deck:
+		if not id in ids:
+			ids.append(id)
+	ids.sort_custom(func(p, q): return int(B.card(p).get("cost", 0)) < int(B.card(q).get("cost", 0)) or (int(B.card(p).get("cost", 0)) == int(B.card(q).get("cost", 0)) and str(p) < str(q)))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.03, 0.06, 0.95)
+	sb.border_color = Color("#5d5459")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	draw_style_box(sb, area.grow(6))
+	var rh := minf(52.0, (area.size.y - 8.0) / maxf(1.0, ids.size()) - 4.0)
+	for i in ids.size():
+		var id := str(ids[i])
+		var r := Rect2(area.position.x + 4.0, area.position.y + 4.0 + i * (rh + 4.0), area.size.x - 8.0, rh)
+		var art := _art(id)
+		if art != null:
+			var ts := art.get_size()
+			var sc := r.size.x / ts.x
+			var sh := r.size.y / sc
+			draw_texture_rect_region(art, r, Rect2(0, ts.y * 0.36 - sh / 2.0, ts.x, sh))
+		else:
+			draw_rect(r, Color(TYPE_COL.get(band_of(id), LILAC).darkened(0.6)))
+		var dk := Color(0.03, 0.01, 0.04, 0.92)
+		var cl := Color(0.03, 0.01, 0.04, 0.15)
+		var mx := r.position.x + r.size.x * 0.72
+		draw_polygon(PackedVector2Array([r.position, Vector2(mx, r.position.y), Vector2(mx, r.end.y), Vector2(r.position.x, r.end.y)]), PackedColorArray([dk, Color(dk, 0.55), Color(dk, 0.55), dk]))
+		draw_polygon(PackedVector2Array([Vector2(mx, r.position.y), Vector2(r.end.x, r.position.y), r.end, Vector2(mx, r.end.y)]), PackedColorArray([Color(dk, 0.55), cl, cl, Color(dk, 0.55)]))
+		draw_rect(r, Color("#22161d"), false, 2.0)
+		draw_line(r.position + Vector2(2, 1), Vector2(r.end.x - 2, r.position.y + 1), Color(1, 1, 1, 0.18), 1.0)
+		var cd: Dictionary = B.card(id)
+		var cc := Vector2(r.position.x + 26, r.get_center().y)
+		var ct := _tex("battle/cards_ui/badge_cost.png")
+		var dr := rh * 0.42
+		if ct != null:
+			draw_texture_rect(ct, Rect2(cc - Vector2(dr, dr) * 1.25, Vector2(dr, dr) * 2.5), false)
+		_gild(cc + Vector2(0, dr * 0.42), str(cd.get("cost", 0)), m.metal, int(dr * 1.15))
+		var nm: String = str(cd.get("name", id)).replace("Sow ", "").to_upper()
+		var fs := _fit(nm, m.rocker, int(minf(24.0, rh * 0.5)), r.size.x - 140.0)
+		draw_string_outline(m.rocker, Vector2(r.position.x + 54, r.get_center().y + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.85))
+		_gild(Vector2(r.position.x + 54 + m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, r.get_center().y + fs * 0.36), nm, m.rocker, fs)
+		var n := deck.count(id)
+		if n > 1:
+			var xr := Rect2(r.end.x - 52, r.get_center().y - 14, 42, 28)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, xr)
+			_gild(xr.get_center() + Vector2(0, 7), "x%d" % n, m.rocker, 20)
+		if band_of(id) != band and band_of(id) != "":
+			var lc := Vector2(r.end.x - 74, r.get_center().y)
+			draw_arc(lc - Vector2(4, 0), 6, 0, TAU, 14, Color("#d2c3cb"), 2.5)
+			draw_arc(lc + Vector2(4, 0), 6, 0, TAU, 14, Color("#d2c3cb"), 2.5)
+		btns.append([r, "out:" + id])
 
 func _tag(r: Rect2, txt: String, ok: bool, fs := 22) -> void:
 	var t := _tex("battle/cards_ui/tag_iron.png")
@@ -571,7 +642,7 @@ func _gui_input(e: InputEvent) -> void:
 		tab = hit.substr(4)
 		scroll = 0.0
 	elif hit.begins_with("card:"):
-		if (V2 and pos.y > TOP and pos.y < size.y - FAN_H - 14.0) or (not V2 and pos.y > 318.0 and pos.y < size.y - 98.0):
+		if (V2 and pos.y > TOP and (pos.y < size.y - FAN_H - 14.0 or size.x >= 900.0)) or (not V2 and pos.y > 318.0 and pos.y < size.y - 98.0):
 			_tap_card(hit.substr(5))
 	elif hit == "reset":
 		var ds: Dictionary = m.save.get("decks", {})
