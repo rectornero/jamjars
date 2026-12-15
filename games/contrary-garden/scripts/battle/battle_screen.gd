@@ -5771,6 +5771,37 @@ static var SOCKET_R := 26.0
 ## are drawn this much bigger than a plain badge's, and the name runs taller (condensed, not shrunk).
 static var CARD_NUM_K := 1.3
 static var CARD_NAME_PX := 27.0
+## Nero 07:52 "They don't stick out enough. Maybe they shouldn't be inside the card?": SPINE_STYLE
+## "in" = 0.18.27 (in the frame's sockets), "out" = big enamel gems and a name banner that stick out past
+## the card's left edge, "plate" = inside, on bone-white plates with black numbers and letters.
+static var SPINE_STYLE := "out"
+func _sp_x() -> float:
+	return 4.0 if SPINE_STYLE == "out" else 20.5
+func _sp_r() -> float:
+	return 31.0 if SPINE_STYLE == "out" else SOCKET_R
+func _sp_y(i: int) -> float:
+	if SPINE_STYLE == "out":
+		return [58.0, 214.0, 282.0][i]
+	return [65.5, 217.0, 276.0][i]
+## one number on the spine, in the chosen style
+func _spine_num(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+	match SPINE_STYLE:
+		"out":
+			# a black enamel disc with a gold rim under the painted badge, so it reads off any art
+			draw_circle(c + Vector2(1.5, 3.0) * rr / 30.0, rr * 1.1, Color(0, 0, 0, 0.5))
+			draw_circle(c, rr * 1.06, Color(0.05, 0.02, 0.04, 0.97))
+			draw_arc(c, rr * 1.06, 0, TAU, 32, Color("#e8c15e") if ok else Color("#6d6066"), maxf(2.0, rr * 0.09))
+			_stat_badge(kind, c, rr * 0.92, val, ok, 1.35)
+		"plate":
+			var en: Color = {"cost": Color("#3d7fd6"), "cost_dry": Color("#6d6066"), "atk": Color("#d9542c"), "hp": Color("#3f9a4a")}.get(kind, Color.WHITE)
+			draw_circle(c + Vector2(1.5, 3.0) * rr / 30.0, rr * 1.02, Color(0, 0, 0, 0.5))
+			draw_circle(c, rr, Color(0.06, 0.03, 0.05))
+			draw_arc(c, rr * 0.9, 0, TAU, 32, en if ok else en.darkened(0.5), maxf(2.5, rr * 0.16))
+			draw_circle(c, rr * 0.8, Color("#f4e8cc") if ok else Color("#b8ae9c"))
+			var fs := int(rr * (1.3 if val.length() < 2 else 1.0))
+			draw_string(m.metal, c + Vector2(-4000, fs * 0.36), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#140a08"))
+		_:
+			_stat_badge(kind, c, rr, val, ok, CARD_NUM_K)
 
 func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if CARD_STYLE == "spine":
@@ -6073,10 +6104,13 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	else:
 		_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
-	var gx := r.position.x + (20.5 if fv2 else 30.0 if pfr != null else 36.0) * u
+	var gx := r.position.x + (_sp_x() if fv2 else 30.0 if pfr != null else 36.0) * u
 	var pb := pfr != null
-	var gc := Vector2(gx, r.position.y + (65.5 if fv2 else 38.0 if pb else 40.0) * u)
-	_stat_badge("cost" if ok else "cost_dry", gc, (SOCKET_R if fv2 else 30.0 if pb else 34.0) * u, str(cd.cost), ok, CARD_NUM_K if fv2 else 1.0)
+	var gc := Vector2(gx, r.position.y + (_sp_y(0) if fv2 else 38.0 if pb else 40.0) * u)
+	if fv2:
+		_spine_num("cost" if ok else "cost_dry", gc, _sp_r() * u, str(cd.cost), ok)
+	else:
+		_stat_badge("cost" if ok else "cost_dry", gc, (30.0 if pb else 34.0) * u, str(cd.cost), ok)
 	var spine_bot := r.end.y - 126.0 * u
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
 	var eff := ""
@@ -6117,11 +6151,11 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				spine_bot = cy - 36.0 * u
 			elif STAT_ICONS_V2 and fv2:
 				# frame v2: attack and health sit in the spine's own sockets
-				ay = r.position.y + 217.0 * u
-				hy = r.position.y + 276.0 * u
-				_stat_badge("atk", Vector2(gx, ay), SOCKET_R * u, sa, ok, CARD_NUM_K)
-				_stat_badge("hp", Vector2(gx, hy), SOCKET_R * u, sh2, ok, CARD_NUM_K)
-				spine_bot = ay - (SOCKET_R + 3.0) * u
+				ay = r.position.y + _sp_y(1) * u
+				hy = r.position.y + _sp_y(2) * u
+				_spine_num("atk", Vector2(gx, ay), _sp_r() * u, sa, ok)
+				_spine_num("hp", Vector2(gx, hy), _sp_r() * u, sh2, ok)
+				spine_bot = ay - (_sp_r() + 3.0) * u
 			elif STAT_ICONS_V2:
 				# the spine, evenly spaced: cost at the top, attack and health at the bottom, same size
 				hy = r.end.y - 46.0 * u
@@ -6179,14 +6213,14 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
 	# Nero 12:38: the name sits ON the left iron frame as raised metal letters, inside the spine,
 	# never overflowing (shrinks, then shortens), so an overlapped hand card still says what it is
-	var top := r.position.y + (65.5 + SOCKET_R + 3.0 if fv2 else 72.0 if pb else 80.0) * u
+	var top := r.position.y + (_sp_y(0) + _sp_r() + 3.0 if fv2 else 72.0 if pb else 80.0) * u
 	var avail := spine_bot - top
 	if avail > 30.0 * u:
 		var sfs := _fit(nm, m.rocker, int(maxf(13.0, 20.0 * u)), avail)
 		var cx := 1.0
 		if fv2:
 			# tall letters, squeezed along the spine rather than shrunk (down to 55% wide)
-			sfs = int(maxf(15.0, CARD_NAME_PX * u))
+			sfs = int(maxf(15.0, CARD_NAME_PX * (1.22 if SPINE_STYLE == "out" else 1.0) * u))
 			var w0: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
 			if w0 * 0.55 > avail:
 				sfs = _fit(nm, m.rocker, sfs, avail / 0.55)
@@ -6196,7 +6230,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx > avail:
 			snm = snm.substr(0, snm.length() - 2) + "."
 		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx
-		var sx := r.position.x + (20.5 * u + sfs * 0.34 if fv2 else (22.0 if pb else 18.0) * u + sfs * 0.36)
+		var sx := r.position.x + (_sp_x() * u + sfs * 0.34 if fv2 else (22.0 if pb else 18.0) * u + sfs * 0.36)
 		var sy := spine_bot - (avail - tw) / 2.0
 		var base := card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
 		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(cx, 1.0), 0.0, Vector2(sx, sy)))
@@ -6207,11 +6241,26 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		csb.border_color = Color("#8d8086", 0.7)
 		csb.set_border_width_all(1)
 		csb.set_corner_radius_all(4)
+		if fv2 and SPINE_STYLE == "out":
+			ch = ch.grow_individual(3.0 / cx, 3.0, 3.0 / cx, 2.0)
+			csb.bg_color = Color(0.04, 0.02, 0.03, 0.97)
+			csb.border_color = Color("#e8c15e") if ok else Color("#6d6066")
+			csb.set_border_width_all(2)
+			csb.shadow_color = Color(0, 0, 0, 0.5)
+			csb.shadow_size = 4
+		elif fv2 and SPINE_STYLE == "plate":
+			ch = ch.grow_individual(2.0 / cx, 2.0, 2.0 / cx, 1.0)
+			csb.bg_color = Color("#f4e8cc") if ok else Color("#b8ae9c")
+			csb.border_color = Color(0.06, 0.03, 0.05)
+			csb.set_border_width_all(2)
 		draw_style_box(csb, ch)
-		draw_string_outline(m.rocker, Vector2(0.8, 1.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.03, 0.01, 0.02, 0.9))
-		draw_string(m.rocker, Vector2(0, 1.0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#7a4f1a") if ok else Color("#4e4030"))
-		draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"))
-		draw_string(m.rocker, Vector2(0, -0.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#fff1c4", 0.35))
+		if fv2 and SPINE_STYLE == "plate":
+			draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#140a08"))
+		else:
+			draw_string_outline(m.rocker, Vector2(0.8, 1.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.03, 0.01, 0.02, 0.9))
+			draw_string(m.rocker, Vector2(0, 1.0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#7a4f1a") if ok else Color("#4e4030"))
+			draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"))
+			draw_string(m.rocker, Vector2(0, -0.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#fff1c4", 0.35))
 		draw_set_transform_matrix(base)
 	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
 	# Nero 12:50: the name lives on the spine only; the bottom plaque says what the card DOES

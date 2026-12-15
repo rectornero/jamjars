@@ -12,6 +12,8 @@ func _shot(n: String) -> void:
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:
+		if OS.get_environment("SPINE") != "":
+			load("res://scripts/battle/battle_screen.gd").SPINE_STYLE = OS.get_environment("SPINE")
 		if big:
 			var BS = load("res://scripts/battle/battle_screen.gd")
 			BS.FAN_W = 184.0; BS.FAN_H = 272.0; BS.FAN_Y = 936.0

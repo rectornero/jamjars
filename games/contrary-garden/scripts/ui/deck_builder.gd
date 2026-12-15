@@ -266,6 +266,10 @@ func _channel(c: Vector2, txt: String, fs: int) -> void:
 	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.3), 1.0)
 	_gild(Vector2(c.x, c.y + fs * 0.36), txt, m.rocker, fs)
 
+func _gem_back(c: Vector2, rr: float, a: float) -> void:
+	draw_circle(c, rr * 1.06, Color(0.05, 0.02, 0.04, 0.97 * a))
+	draw_arc(c, rr * 1.06, 0, TAU, 32, Color("#e8c15e", a), maxf(2.0, rr * 0.09))
+
 ## A frame-v2 mini card: art window, frame, band crest in the top socket, cost/attack/health in the spine.
 func _mini(r: Rect2, id: String, a: float) -> void:
 	var cd: Dictionary = B.card(id)
@@ -289,21 +293,29 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 	if bt != null:
 		var sz := 12.0 * u * 1.95
 		draw_texture_rect(bt, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, mod)
-	var gx := r.position.x + 20.5 * u
-	var sr := 26.0 * u     # Nero 06:47 bigger number slots
+	# Nero 07:52 "they don't stick out enough": the battle cards' SPINE_STYLE "out" = gems and banner
+	# breaking past the left edge, on black enamel with a gold rim
+	var sp_out := str(load("res://scripts/battle/battle_screen.gd").SPINE_STYLE) == "out"
+	var gx := r.position.x + (4.0 if sp_out else 20.5) * u
+	var sr := (31.0 if sp_out else 26.0) * u     # Nero 06:47 bigger number slots
+	var sy3: Array = [58.0, 214.0, 282.0] if sp_out else [65.5, 217.0, 276.0]
 	var ct := _tex("battle/cards_ui/badge_cost.png")
-	var cc := Vector2(gx, r.position.y + 65.5 * u)
+	var cc := Vector2(gx, r.position.y + float(sy3[0]) * u)
+	if sp_out:
+		_gem_back(cc, sr, a)
 	if ct != null:
-		draw_texture_rect(ct, Rect2(cc - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
+		draw_texture_rect(ct, Rect2(cc - Vector2(sr, sr) * (1.15 if sp_out else 1.25), Vector2(sr, sr) * (2.3 if sp_out else 2.5)), false, mod)
 	_gild(cc + Vector2(0, 11.0 * u), str(cd.get("cost", 0)), m.metal, int(36 * u))
 	if cd.has("species") and B.UNIT.has(str(cd.species)) and not B.is_flower(str(cd.species)):
 		var un: Dictionary = B.UNIT[cd.species]
 		for k2 in 2:
 			var kind: String = ["atk", "hp"][k2]
-			var c := Vector2(gx, r.position.y + (217.0 if k2 == 0 else 276.0) * u)
+			var c := Vector2(gx, r.position.y + float(sy3[1 + k2]) * u)
 			var st := _tex("battle/cards_ui/stat_%s.png" % kind)
+			if sp_out:
+				_gem_back(c, sr, a)
 			if st != null:
-				draw_texture_rect(st, Rect2(c - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
+				draw_texture_rect(st, Rect2(c - Vector2(sr, sr) * (1.15 if sp_out else 1.25), Vector2(sr, sr) * (2.3 if sp_out else 2.5)), false, mod)
 			var sv := str(int(un.atk if k2 == 0 else un.hp))
 			_gild(c + Vector2(0, (10.0 if sv.length() < 2 else 8.0) * u), sv, m.metal, int((33.0 if sv.length() < 2 else 27.0) * u))
 	else:
@@ -322,14 +334,21 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 	var spine := r.position + Vector2(20.5, 141.0) * u
 	var room := 98.0 * u
 	var fs := int(maxf(12.0, 27.0 * u))
+	if sp_out:
+		spine = r.position + Vector2(4.0, (float(sy3[0]) + float(sy3[1])) / 2.0) * u
+		room = (float(sy3[1]) - float(sy3[0]) - 2.0 * 31.0 - 8.0) * u
+		fs = int(maxf(12.0, 33.0 * u))
 	if m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.55 > room:
 		fs = _fit(nm, m.rocker, fs, room / 0.55)
 	var cx := minf(1.0, room / maxf(1.0, m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
-	draw_set_transform(spine, -PI / 2.0, Vector2(cx, 1.0))
+	draw_set_transform_matrix(Transform2D(-PI / 2.0, Vector2(cx, 1.0), 0.0, spine))   # scale along the text (draw_set_transform scales screen axes)
 	var hw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.04, 0.06, 0.94 * a)
 	sb.set_corner_radius_all(4)
+	if sp_out:
+		sb.border_color = Color("#e8c15e", a)
+		sb.set_border_width_all(2)
 	draw_style_box(sb, Rect2(-hw / 2.0 - 6.0, -fs * 0.62, hw + 12.0, fs * 1.24))
 	_gild(Vector2(0, fs * 0.36), nm, m.rocker, fs)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
