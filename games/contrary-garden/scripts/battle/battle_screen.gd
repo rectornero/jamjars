@@ -4309,9 +4309,9 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 	for ln in fd.lines:
 		var head: String = ln[0]
 		var body: String = _short_fact(str(ln[1]))
-		var fs := 15
+		var fs := 16
 		var tw := w - 54.0
-		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
+		var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
 		bh = minf(bh, fs * 2.6)
 		var h := bh + (30.0 if head != "" else 16.0)
 		if y + h > bot:
@@ -4330,13 +4330,15 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		_iron_tag(tr, ia)
 		var ty := y + 6.0
 		var tx := x0 + 32.0
+		# Nero 00:28 "Black and metal work": every word on a tag is black, in the metal lettering,
+		# stamped into the iron (a light lower edge where the punch pushed the metal)
 		if head != "":
-			# stamped letters: dark ink with a light lower edge
-			var hs := _fit(head, m.rocker, 15, tw)
-			_t(Vector2(tx, ty + 16), head, m.rocker, hs, Color(1, 1, 1, 0.35 * ia))
-			_t(Vector2(tx, ty + 15), head, m.rocker, hs, Color("#5a1e10", ia))
+			var hs := _fit(head, m.metal, 19, tw)
+			_t(Vector2(tx, ty + 18), head, m.metal, hs, Color(1, 1, 1, 0.3 * ia))
+			_t(Vector2(tx, ty + 17), head, m.metal, hs, Color(0.04, 0.02, 0.03, ia))
 			ty += 22.0
-		draw_multiline_string(m.body, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, ink)
+		draw_multiline_string(m.metal, Vector2(tx, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(1, 1, 1, 0.25 * ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(0.04, 0.02, 0.03, ia))
 		y += h + 10.0
 	# the stats under the tags
 	var n2: int = fd.stats.size()
