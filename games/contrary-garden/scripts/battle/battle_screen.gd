@@ -5028,8 +5028,14 @@ func _show_rect() -> Rect2:
 		"tags":
 			return Rect2(26, 150, 316, 316 * 334.0 / 226.0)
 		"flip", "flip_tags":
-			var h := minf(600.0, bot - 160.0)
-			return Rect2(VW / 2.0 - h * 226.0 / 334.0 / 2.0, 140, h * 226.0 / 334.0, h)
+			if SHOWCASE_STYLE == "flip":
+				var h0 := minf(600.0, bot - 160.0)
+				return Rect2(VW / 2.0 - h0 * 226.0 / 334.0 / 2.0, 140, h0 * 226.0 / 334.0, h0)
+			# Nero 07:53 "Perfect card structure. Make it a little bigger ... It can occupy most of the
+			# screen": nearly the full width, the hints under it
+			var w := minf(VW - 40.0, (VH - 250.0) * 226.0 / 334.0)
+			var h := w * 334.0 / 226.0
+			return Rect2(VW / 2.0 - w / 2.0, maxf(70.0, (VH - h) / 2.0 - 40.0), w, h)
 	return Rect2(VW / 2.0 - 165, 112, 330, 330 * 334.0 / 226.0)
 
 func _ease_back(x: float) -> float:
@@ -5113,7 +5119,10 @@ func _draw_showcase() -> void:
 			_t(Vector2(VW / 2.0, to.end.y + 34), "TAP THE CARD TO TURN IT BACK" if back else "TAP THE CARD TO FLIP IT", m.rocker, 16, Color(GOLD, ia * (0.6 + 0.4 * sin(t * 3.0))), true)
 		_:
 			_show_ribbons(fd, to, ia, bc)
-	_t(Vector2(VW / 2.0, FAN_Y + _hand_drop() - 6), "tap anywhere to put it back", m.body, 15, Color(BONE, 0.55 * ia), true)
+	var tay := FAN_Y + _hand_drop() - 6
+	if SHOWCASE_STYLE == "flip_tags":
+		tay = to.end.y + 64.0
+	_t(Vector2(VW / 2.0, tay), "tap outside the card to put it back", m.body, 15, Color(BONE, 0.55 * ia), true)
 
 ## A: the name in gilded metal under the card, then each fact on a ribbon of the card's colour.
 func _show_ribbons(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
@@ -5376,7 +5385,7 @@ func _back_tags(r: Rect2, id: String) -> void:
 	var tags: Array = []
 	var fs := int(maxf(13.0, 9.4 * u))
 	var art := _tag_art()
-	var tpad := 60.0 if art else 36.0
+	var tpad := 72.0 if art else 40.0
 	for ln in fd.lines:
 		var head: String = ln[0]
 		var body: String = _short_fact(str(ln[1]))
