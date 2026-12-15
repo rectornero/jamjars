@@ -696,6 +696,11 @@ func _process(dt: float) -> void:
 	FIGHT_R = Rect2(VW - 214, 1202 + _hand_drop(), 196, 70)
 	UNDO_R = Rect2(VW - 330, 1206 + _hand_drop(), 104, 62)
 	t_phase += dt
+	if not show.is_empty():
+		show.t = float(show.t) + dt
+		show.ft = float(show.ft) + dt
+		if phase != "plant" or sel < 0 or not drag.is_empty():
+			show = {}
 	if not press.is_empty() and drag.is_empty() and press.card >= 0:
 		press.t += dt
 		if press.t > 0.45 and phase == "plant" and press.card < R.side[0].hand.size():
@@ -838,6 +843,13 @@ func _process(dt: float) -> void:
 var press := {}              # {v, card, t}
 var drag := {}               # {card, v}
 var peek_card := ""          # the card shown big while held
+## Nero 15 Dec 00:15 "When you tap on a card, maybe it could go to center screen in a more clean way,
+## and show its coolness": a tapped hand card flies to the middle of the screen. Tap anywhere to send
+## it back (it stays chosen, so the squares still glow). SHOWCASE_STYLE: "stage" = card + ribbons
+## under it, "tags" = card left + iron tags on chains, "flip" = card turns over to show its back.
+static var SHOWCASE := true
+static var SHOWCASE_STYLE := "stage"
+var show := {}
 ## the transform a hand card is drawn under (fan cards are tilted), so card parts can add their own
 var card_xf := Transform2D()
 var card_xf_on := false
@@ -941,6 +953,15 @@ func undo() -> void:
 func _tap(v: Vector2) -> void:
 	if not ogc.is_empty():
 		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
+		return
+	if not show.is_empty():
+		if SHOWCASE_STYLE == "flip" and _show_rect().has_point(v) and float(show.t) > 0.3:
+			show.back = not bool(show.back)
+			show.ft = 0.0
+			_sfx("q_tap", 0.1)
+			return
+		show = {}   # the card goes back to the hand, still chosen
+		_sfx("q_tap", 0.15)
 		return
 	if sel < 0 and drag.is_empty() and _tap_lane(v):
 		return
@@ -1087,8 +1108,14 @@ func _tap_plant(v: Vector2) -> void:
 				top = i
 	for i in hand.size():
 		if pmode == "strip" and i == top:
+			var from := _fan_rect(i, hand.size())
+			var from_a := _fan_angle(i, hand.size())
 			sel = -1 if sel == i else i
 			insp = []
+			show = {}
+			if sel >= 0 and SHOWCASE and HAND_LAYOUT == "fan":
+				show = {"id": str(hand[i]), "t": 0.0, "from": from, "a": from_a, "back": false, "ft": 0.0}
+				_sfx("q_open", 0.1)
 			if sel >= 0:
 				var cd := B.card(hand[i])
 				info = "%s (%d water): %s" % [cd.name, cd.cost, cd.text]
@@ -2926,7 +2953,7 @@ func _tick_bark(dt: float) -> void:
 
 var bark_right := true
 func _draw_bark(anchor: Vector2) -> void:
-	if bark.is_empty() or peek_card != "":
+	if bark.is_empty() or peek_card != "" or not show.is_empty():
 		return   # a held card is read in peace (the bubble used to sit on top of it)
 	var txt: String = str(bark.text).substr(0, int(bark.shown))
 	var w := 430.0
@@ -3766,7 +3793,7 @@ func _draw_board() -> void:
 		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
 	_draw_vial()
 	# the chosen card sits on top of everything at the bottom (crowd included)
-	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel):
+	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel) and show.is_empty():
 		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
 	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
@@ -3786,7 +3813,9 @@ func _draw_board() -> void:
 		tb.shadow_size = 12
 		draw_style_box(tb, tr)
 		_t(tr.get_center() + Vector2(0, 11), "COMBO!", m.metal, 30, GOLD, true)
-	if foc:
+	if not show.is_empty():
+		pass
+	elif foc:
 		_draw_tap_focus(R.side[0].hand[sel])
 	elif phase == "plant" and not insp.is_empty() and sel < 0 and not R.at(insp[0], insp[1]).is_empty():
 		_draw_inspect_plant(insp[0], insp[1])
@@ -3814,6 +3843,8 @@ func _draw_board() -> void:
 		_draw_card(cr, id, true)
 	_draw_flash()
 	_draw_lane_reveal()
+	if not show.is_empty():
+		_draw_showcase()
 	if peek_card != "":
 		_draw_peek(peek_card)
 	if not banner.is_empty():
@@ -3967,6 +3998,10 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 ## the band and reach, then the full effect, ultimate and reach rules in readable text.
 const INSP_R := Rect2(56, 400, 592, 244)   # stops short of your water vial and its number (Nero 14:10)
 func _draw_tap_focus(id: String) -> void:
+	var fd := _focus_data(id)
+	_draw_inspect(fd.nm, fd.sub, fd.stats, fd.lines)
+
+func _focus_data(id: String) -> Dictionary:
 	var cd := B.card(id)
 	var stats: Array = [["cost" if int(cd.cost) <= R.side[0].water else "cost_dry", str(int(cd.cost)), "WATER"]]
 	var nm: String = str(cd.name).replace("Sow ", "")
@@ -3978,7 +4013,7 @@ func _draw_tap_focus(id: String) -> void:
 		var st := 1 if id.begins_with("hl_") else 0
 		stats.append(["atk", str(int(round(u.atk * B.MULT[st]))), "ATTACK"])
 		stats.append(["hp", str(int(round(u.hp * B.MULT[st]))), "HEALTH"])
-		sub = str(D.SPECIES[sp].type).to_upper() + " BAND"
+		sub = str(B.ARCHETYPES[str(D.SPECIES[sp].type)].name).to_upper() + " BAND"
 		_insp_plant_lines(sp, lines)
 		if cd.get("headliner", false):
 			lines.push_front(["HEADLINER", str(cd.text)])
@@ -3995,7 +4030,7 @@ func _draw_tap_focus(id: String) -> void:
 	for cb in B.combos_of(id):
 		# duel combos (Nero 19:20): say what the pair does, and light it when the partner is here
 		lines.push_front(["COMBO · " + str(cb.name) + (" · READY" if R.combo_lit(0, id) else ""), str(cb.text)])
-	_draw_inspect(nm, sub, stats, lines)
+	return {"nm": nm, "sub": sub, "stats": stats, "lines": lines}
 
 func _insp_plant_lines(sp: String, lines: Array) -> void:
 	var u: Dictionary = B.UNIT[sp]
@@ -4015,7 +4050,7 @@ func _draw_inspect_plant(s: int, p: Vector2i) -> void:
 	var nm: String = str(D.SPECIES[c.sp].common) if D.SPECIES[c.sp].has("common") else str(c.sp).capitalize()
 	if str(c.get("sp2", "")) != "":
 		nm += " + " + str(D.SPECIES[c.sp2].get("common", c.sp2))
-	var sub := "%s · %s · %s" % ["YOURS" if s == 0 else "RIVAL", str(B.STAGES[int(c.stage)]).to_upper(), str(D.SPECIES[c.sp].type).to_upper() + " BAND"]
+	var sub := "%s · %s · %s" % ["YOURS" if s == 0 else "RIVAL", str(B.STAGES[int(c.stage)]).to_upper(), str(B.ARCHETYPES[str(D.SPECIES[c.sp].type)].name).to_upper() + " BAND"]
 	var stats: Array = [["atk", str(int(st.atk)), "ATTACK"], ["hp", str(int(st.hp)), "HEALTH"]]
 	var lines: Array = []
 	_insp_plant_lines(c.sp, lines)
@@ -4085,6 +4120,216 @@ func _suggest() -> int:
 				best_v = v
 				best = i
 	return best
+
+func _show_rect() -> Rect2:
+	var bot := FAN_Y + _hand_drop() - 30.0
+	match SHOWCASE_STYLE:
+		"tags":
+			return Rect2(26, 150, 316, 316 * 334.0 / 226.0)
+		"flip":
+			var h := minf(600.0, bot - 160.0)
+			return Rect2(VW / 2.0 - h * 226.0 / 334.0 / 2.0, 140, h * 226.0 / 334.0, h)
+	return Rect2(VW / 2.0 - 165, 112, 330, 330 * 334.0 / 226.0)
+
+func _ease_back(x: float) -> float:
+	var c1 := 1.4
+	return 1.0 + (c1 + 1.0) * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
+
+func _draw_showcase() -> void:
+	var id: String = show.id
+	var t: float = show.t
+	var e := clampf(t / 0.34, 0.0, 1.0)
+	var ez := _ease_back(e)
+	var to := _show_rect()
+	var fr: Rect2 = show.from
+	var rc := fr.get_center().lerp(to.get_center(), ez)
+	var rs := fr.size.lerp(to.size, clampf(ez, 0.0, 1.2))
+	var ang := lerpf(float(show.a), 0.0, e) + (sin(t * 1.7) * 0.012 if e >= 1.0 else 0.0)
+	var bc := _card_col(id)
+	# the board steps back
+	draw_rect(Rect2(-wing, -band, VW + wing * 2.0, VH + band * 2.0), Color(0.02, 0.0, 0.03, 0.74 * clampf(e * 1.5, 0.0, 1.0)))
+	# stage light behind the card: slow turning beams in the card's colour, and a soft halo
+	var la := clampf((t - 0.15) / 0.4, 0.0, 1.0)
+	if la > 0.0:
+		for i in 14:
+			var a0 := t * 0.25 + TAU * i / 14.0
+			var L := to.size.y * 1.1
+			draw_colored_polygon(PackedVector2Array([rc, rc + Vector2.from_angle(a0 - 0.07) * L, rc + Vector2.from_angle(a0 + 0.07) * L]),
+				Color(bc.lerp(Color(1, 0.95, 0.8), 0.4), 0.07 * la))
+		for i in 6:
+			draw_circle(rc, to.size.x * (0.75 - i * 0.08), Color(bc, 0.035 * la))
+	# the card itself (flip style: it turns over to its back)
+	var flipping := SHOWCASE_STYLE == "flip" and e >= 1.0
+	var fx := 1.0
+	var back := false
+	if flipping:
+		var ft := clampf(float(show.ft) / 0.32, 0.0, 1.0)
+		var want: bool = bool(show.back)
+		var f := ft if want else 1.0 - ft
+		if float(show.t) - float(show.ft) < 0.01 and not want:
+			f = 0.0
+		fx = absf(cos(PI * f))
+		back = f > 0.5
+	card_xf = Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(ang, rc) * Transform2D(0.0, Vector2(maxf(fx, 0.02), 1.0), 0.0, Vector2.ZERO)
+	card_xf_on = true
+	draw_set_transform_matrix(card_xf)
+	var lr := Rect2(-rs / 2.0, rs)
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(0, 0, 0, 0)
+	sh.set_corner_radius_all(22)
+	sh.shadow_color = Color(bc.lerp(GOLD, 0.5), 0.55 * la)
+	sh.shadow_size = 26
+	draw_style_box(sh, lr.grow(-4))
+	if back:
+		_draw_card_back(lr, id)
+	else:
+		_draw_card(lr, id, false)
+		# one bright sweep as it lands
+		var sw := clampf((t - 0.3) / 0.55, 0.0, 1.0)
+		if sw > 0.0 and sw < 1.0:
+			var sx0 := lr.position.x - lr.size.x * 0.4 + lr.size.x * 1.8 * sw
+			var pts := PackedVector2Array([Vector2(sx0, lr.position.y), Vector2(sx0 + lr.size.x * 0.18, lr.position.y), Vector2(sx0 - lr.size.x * 0.22, lr.end.y), Vector2(sx0 - lr.size.x * 0.4, lr.end.y)])
+			var clip := PackedVector2Array()
+			for q in pts:
+				clip.append(Vector2(clampf(q.x, lr.position.x, lr.end.x), q.y))
+			draw_colored_polygon(clip, Color(1, 0.96, 0.82, 0.22 * sin(sw * PI)))
+	card_xf_on = false
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	# the words
+	var ia := clampf((t - 0.25) / 0.3, 0.0, 1.0)
+	if ia <= 0.0:
+		return
+	var fd := _focus_data(id)
+	match SHOWCASE_STYLE:
+		"tags":
+			_show_tags(fd, to, ia, bc)
+		"flip":
+			if not back:
+				_t(Vector2(VW / 2.0, to.end.y + 34), "TAP THE CARD TO TURN IT OVER", m.rocker, 16, Color(GOLD, ia * (0.6 + 0.4 * sin(t * 3.0))), true)
+		_:
+			_show_ribbons(fd, to, ia, bc)
+	_t(Vector2(VW / 2.0, FAN_Y + _hand_drop() - 6), "tap anywhere to put it back", m.body, 15, Color(BONE, 0.55 * ia), true)
+
+## A: the name in gilded metal under the card, then each fact on a ribbon of the card's colour.
+func _show_ribbons(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
+	var y := to.end.y + 22.0
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(VW / 2.0, y + 30), NM, m.metal, _fit(NM, m.metal, 40, VW - 120), true)
+	_t(Vector2(VW / 2.0, y + 56), str(fd.sub), m.rocker, 15, Color(bc.lerp(Color.WHITE, 0.35), ia), true)
+	y += 72.0
+	var bot := FAN_Y + _hand_drop() - 30.0
+	var x0 := 70.0
+	var w := VW - 140.0
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = ln[1]
+		var fs := 17
+		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, fs).y
+		var h := bh + (30.0 if head != "" else 12.0)
+		if y + h > bot:
+			break
+		var rr := Rect2(x0, y, w, h)
+		draw_polygon(PackedVector2Array([rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)]),
+			PackedColorArray([Color(bc.darkened(0.6), 0.85 * ia), Color(bc.darkened(0.7), 0.0), Color(bc.darkened(0.7), 0.0), Color(bc.darkened(0.6), 0.85 * ia)]))
+		draw_rect(Rect2(x0, y, 4, h), Color(GOLD, 0.9 * ia))
+		var ty := y + 6.0
+		if head != "":
+			_t(Vector2(x0 + 18, ty + 14), head, m.rocker, _fit(head, m.rocker, 15, w - 30), Color(GOLD, ia))
+			ty += 22.0
+		draw_multiline_string(m.body, Vector2(x0 + 18, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, fs, 5, Color(BONE, ia))
+		y += h + 8.0
+
+## B: iron tags hanging off the card's right edge on little chains, one fact per tag.
+func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
+	var x0 := to.end.x + 34.0
+	var w := VW - x0 - 18.0
+	var y := to.position.y
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(x0 + w / 2.0, y + 26), NM, m.metal, _fit(NM, m.metal, 32, w), true)
+	_t(Vector2(x0 + w / 2.0, y + 50), str(fd.sub), m.rocker, 13, Color(bc.lerp(Color.WHITE, 0.35), ia), true)
+	y += 64.0
+	var bot := FAN_Y + _hand_drop() - 30.0
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = ln[1]
+		var fs := 15
+		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, fs).y
+		var h := bh + (32.0 if head != "" else 14.0)
+		if y + h > bot:
+			break
+		var tr := Rect2(x0, y, w, h)
+		# the chain: links from the card edge to the tag's hole
+		var a := Vector2(to.end.x - 6.0, clampf(y + 18.0, to.position.y + 30.0, to.end.y - 30.0))
+		var b := Vector2(x0 + 10.0, y + 16.0)
+		var n := int(a.distance_to(b) / 9.0)
+		for i in n + 1:
+			var q := a.lerp(b, float(i) / maxf(n, 1)) + Vector2(0, sin(float(i) / maxf(n, 1) * PI) * 6.0)
+			draw_arc(q, 3.4, 0, TAU, 10, Color("#b9adb3", ia), 1.6)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.11, 0.08, 0.1, 0.96 * ia)
+		sb.border_color = Color(bc.lerp(Color("#8d8086"), 0.5), ia)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.corner_radius_top_left = 2
+		draw_style_box(sb, tr)
+		draw_circle(Vector2(x0 + 10.0, y + 16.0), 5.0, Color(0.02, 0.01, 0.02, ia))
+		var ty := y + 8.0
+		if head != "":
+			_t(Vector2(x0 + 22, ty + 13), head, m.rocker, _fit(head, m.rocker, 14, w - 30), Color(GOLD, ia))
+			ty += 22.0
+		draw_multiline_string(m.body, Vector2(x0 + 12, ty + 12), body, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, fs, 6, Color(BONE, ia))
+		y += h + 10.0
+	# stats under the card
+	var sx := to.position.x + 40.0
+	for st in fd.stats:
+		_stat_badge(st[0], Vector2(sx, to.end.y + 46.0), 26.0, str(st[1]), true)
+		_t(Vector2(sx, to.end.y + 90.0), st[2], m.rocker, 12, Color(BONE, 0.8 * ia), true)
+		sx += 90.0
+
+## C: the back of the card is a forged plate: stats in a row, then every fact engraved.
+func _draw_card_back(r: Rect2, id: String) -> void:
+	var u := r.size.x / 226.0
+	var bc := _card_col(id)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.06, 0.1)
+	sb.set_corner_radius_all(int(20 * u))
+	draw_style_box(sb, r.grow(-3.0 * u))
+	var pfr := _tex("battle/cards_ui/frame_iron.png")
+	var inner := Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 290.0) * u)
+	draw_rect(inner, Color(bc.darkened(0.78), 1.0))
+	for i in 9:
+		draw_line(Vector2(inner.position.x, inner.position.y + inner.size.y * (i + 0.5) / 9.0), Vector2(inner.end.x, inner.position.y + inner.size.y * (i + 0.5) / 9.0), Color(1, 1, 1, 0.025), 1.0)
+	if pfr != null:
+		draw_texture_rect(pfr, r, false)
+	var fd := _focus_data(id)
+	var cx := inner.get_center().x
+	var y := inner.position.y + 26.0 * u
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(cx, y), NM, m.metal, _fit(NM, m.metal, int(26 * u), inner.size.x - 16.0 * u), true)
+	_t(Vector2(cx, y + 18.0 * u), str(fd.sub), m.rocker, int(maxf(10.0, 9.0 * u)), bc.lerp(Color.WHITE, 0.35), true)
+	y += 44.0 * u
+	var n: int = fd.stats.size()
+	for i in n:
+		var st: Array = fd.stats[i]
+		var px := inner.position.x + inner.size.x * (i + 0.5) / n
+		_stat_badge(st[0], Vector2(px, y), 15.0 * u, str(st[1]), true)
+	y += 26.0 * u
+	draw_line(Vector2(inner.position.x + 12.0 * u, y), Vector2(inner.end.x - 12.0 * u, y), Color(GOLD, 0.5), 1.5)
+	y += 8.0 * u
+	var w := inner.size.x - 20.0 * u
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = ln[1]
+		var fs := int(maxf(11.0, 7.6 * u))
+		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y
+		var h := bh + (fs + 6.0 if head != "" else 2.0)
+		if y + h > inner.end.y - 6.0 * u:
+			break
+		if head != "":
+			_t(Vector2(inner.position.x + 10.0 * u, y + fs), head, m.rocker, fs, GOLD)
+			y += fs + 6.0
+		draw_multiline_string(m.body, Vector2(inner.position.x + 10.0 * u, y + fs), body, HORIZONTAL_ALIGNMENT_LEFT, w, fs, 4, BONE)
+		y += bh + 8.0
 
 func _draw_peek(id: String) -> void:
 	draw_rect(Rect2(0, 0, VW, VH), Color(0, 0, 0, 0.6))
@@ -4356,6 +4601,9 @@ func _frame_kind(id: String) -> String:
 ## cost, attack and health stacked down the left edge (they stay readable when the fan overlaps the
 ## cards), a band-coloured frame and the band crest or effect icon; "frame" = the 10 Dec framed card.
 static var CARD_STYLE := "spine"
+## Nero 15 Dec 00:15 "The bottom line is redundant and useless": no effect word on the card's bottom
+## plaque; the art runs on through the plaque's window instead (the effect is read in the showcase).
+static var CARD_PLAQUE := false
 
 func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if CARD_STYLE == "spine":
@@ -4534,6 +4782,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	elif gt >= 3:
 		cut = _tex("quiet/tiers/%s_t%d.png" % [cd.species, gt])
 	var ar := r.grow(-5.0 * u)
+	var art_map: Array = []
 	# Nero 11:42 "frames look bland": the art desk's painted iron frame (452x668 = 2x the card); the
 	# art shows through its window, the spine and the name plaque are solid iron
 	var pfr := _tex("battle/cards_ui/frame_iron.png")
@@ -4548,6 +4797,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		else:
 			src = Rect2(0, 0, ts.x, ts.x / want)
 		draw_texture_rect_region(art, ar, src, dim if cut == null else dim * Color(0.42, 0.36, 0.46))
+		art_map = [art, ar, src, dim if cut == null else dim * Color(0.42, 0.36, 0.46)]
 		if cut != null:
 			# Titan / Colossus: the tier's own cut-out painting stands in front of the dimmed card art
 			var cs2 := cut.get_size()
@@ -4715,13 +4965,27 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var gx2 := r.position.x + 134.0 * u if pb else name_x
 	var gw := 158.0 * u if pb else r.size.x - sw - 14.0 * u
 	var plq := eff if eff != "" else nm
-	_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
+	if CARD_PLAQUE or pfr == null:
+		_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
+	elif not art_map.is_empty():
+		# the plaque becomes a second window on the art: the painting continues below the frame's bar
+		var a_ar: Rect2 = art_map[1]
+		var a_src: Rect2 = art_map[2]
+		var pw := Rect2(r.position + Vector2(45.0, 286.5) * u, Vector2(161.0, 27.0) * u)
+		var sy := a_src.size.y / a_ar.size.y
+		var sxx := a_src.size.x / a_ar.size.x
+		var ps := Rect2(a_src.position + (pw.position - a_ar.position) * Vector2(sxx, sy), pw.size * Vector2(sxx, sy))
+		var tsz: Vector2 = art_map[0].get_size()
+		if ps.end.y > tsz.y:
+			ps.position.y = maxf(0.0, tsz.y - ps.size.y)
+		draw_texture_rect_region(art_map[0], pw, ps, art_map[3])
+		draw_rect(pw, Color(0.05, 0.02, 0.05, 0.85), false, maxf(1.0, 1.6 * u))
 	if locked:
 		_draw_lock(r.position + Vector2(192.0, 250.0) * u, 16.0 * u)
 
 ## Nero 15 Dec 00:08 "Why do we have a shield for attack?": attack is a THORN BURST (ember spikes,
 ## it hurts), health is a LEAF (green, it lives). Different shape AND colour, so the two never mix
-## up at hand size. Drawn in code until the art desk paints battle/cards_ui/stat_{atk,hp}.png.
+## up at hand size. Drawn in code until the painted stat_{atk,hp}.png land (Nero 00:17 "well insert all symbols", like the drop).
 static var STAT_ICONS_V2 := true
 ## Where the numbers sit (options shown to Nero 15 Dec): "spine" = cost, attack, health down the
 ## left edge, evenly spaced; "foot" = attack + health side by side on a plate at the bottom left;
@@ -4729,6 +4993,7 @@ static var STAT_ICONS_V2 := true
 static var STAT_LAYOUT := "spine"
 
 func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+	# Nero 00:17: paint them set into the frame like the water drop (battle/cards_ui/stat_{atk,hp}.png)
 	var ptex := _tex("battle/cards_ui/stat_%s.png" % kind)
 	var dark := Color(0.06, 0.02, 0.05, 0.95)
 	if ptex != null:
