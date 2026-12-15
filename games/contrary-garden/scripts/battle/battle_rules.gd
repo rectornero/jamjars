@@ -126,36 +126,36 @@ static func giant_need(c: Dictionary) -> int:
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
-	"daisy": {"hp": 5, "atk": 1, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
+	"daisy": {"hp": 6, "atk": 2, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
 	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5).", "ult_help": "Hits the whole enemy front row."},
-	"thistle": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
+	"thistle": {"hp": 9, "atk": 3, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
-	"rose": {"hp": 6, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
+	"rose": {"hp": 7, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
 		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
-	"moss": {"hp": 12, "atk": 2, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
+	"moss": {"hp": 12, "atk": 3, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
 		"help": "Enemies in its column and the two beside it must hit the moss first.", "ult_help": "Shields every plant touching it for 4."},
 	"nightshade": {"hp": 7, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
 	"pitcher": {"hp": 10, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
-	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
+	"dandelion": {"hp": 4, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
-	"flytrap": {"hp": 5, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
+	"flytrap": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
 		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
 	"snowdrop": {"hp": 4, "atk": 1, "spd": 2, "cost": 1, "ab": "chill", "ult": "Frostbite",
 		"help": "Its hits slow the target by 1 tick.", "ult_help": "The 2 nearest enemies wait 2 ticks."},
-	"cactus": {"hp": 10, "atk": 1, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
+	"cactus": {"hp": 10, "atk": 2, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Needle Wall",
 		"help": "Enemies in its column and the two beside it must hit it first; whoever hits it takes 1 back.", "ult_help": "Shields every plant touching it for 4."},
 	"sunflower": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "sun", "ult": "Solar Flare",
 		"help": "Each time it attacks, the most hurt ally heals 1.", "ult_help": "Heals every ally 3."},
 	# Duel band plants (Nero 19:31 card): art desk paints them; stand-in art until then.
-	"strangler_fig": {"hp": 12, "atk": 2, "spd": 4, "cost": 3, "ab": "roots", "ult": "Strangle",
-		"help": "When it's hit, the plants touching it heal 1.", "ult_help": "Hits its target for double damage and holds it for 2 ticks."},
+	"strangler_fig": {"hp": 12, "atk": 2, "spd": 4, "cost": 2, "ab": "roots", "ult": "Strangle",
+		"help": "Thorn. First Light: sown in round 1 it bursts out as a Colossus, in round 2 a Titan, in round 3 a Final, later Grown. When it's hit, the plants touching it heal 1.", "ult_help": "Hits its target for double damage and holds it for 2 ticks."},
 	"burdock": {"hp": 9, "atk": 2, "spd": 3, "cost": 2, "ab": "grudge", "ult": "Burr Barrage",
 		"help": "+1 attack every time it takes a hit (up to +4).", "ult_help": "Hits every enemy in its target's column."},
-	"clover": {"hp": 3, "atk": 1, "spd": 3, "cost": 1, "ab": "huddle", "ult": "Lucky Leaf",
+	"clover": {"hp": 4, "atk": 1, "spd": 3, "cost": 1, "ab": "huddle", "ult": "Lucky Leaf",
 		"help": "+1 attack for every plant of yours touching it.", "ult_help": "Heals itself and every plant touching it 3."},
 	"bindweed": {"hp": 10, "atk": 4, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
 		"help": "The plant it hits can't charge its ultimate for the rest of the fight.", "ult_help": "Every enemy in its column loses its charge and is bound."},
@@ -169,7 +169,15 @@ const UNIT := {
 ## Nero 15 Dec 10:41 rarity by strength (10:47 "Let's call it Thorn"): card id -> "silver" | "gold" | "thorn",
 ## commons left out. Gold: at most 2 copies in a deck; Thorn: 1, and every band's starter holds one.
 ## The balance thread fills the table from card-power sims; Nero 10:46 "Make Overgrowth card gold".
-const RARITY := {"overgrow": "gold"}
+## RARITY (Nero 15 Dec 10:41-12:01): rarity follows strength. Common (not listed) = fair for its cost, Silver a little
+## above, Gold clearly above (at most 2 Gold copies per deck), Thorn far above (at most 1 per deck; every starter has one).
+## Thorns are themed on timing: Strangler Fig is best early, Last Call and Hollow Crown late, Standing Ovation any time.
+const RARITY := {
+	"sow_strangler_fig": "thorn", "last_call": "thorn", "standing_ovation": "thorn", "hollow_crown": "thorn",
+	"overgrow": "gold", "sow_thistle": "gold", "sow_daisy": "gold", "sow_moss": "gold",
+	"sow_fern": "silver", "sow_pitcher": "silver", "graft": "silver", "sow_dandelion": "silver", "sow_cactus": "silver",
+	"sow_clover": "silver", "sow_flytrap": "silver", "sow_nightshade": "silver",
+}
 
 const SPELLS := {
 	"overgrow": {"name": "Overgrow", "cost": 2, "target": "plant",
@@ -186,6 +194,13 @@ const SPELLS := {
 		"text": "A plant starts the fight with its ultimate half charged."},
 	"seed_burst": {"name": "Seed Burst", "cost": 3, "target": "none",
 		"text": "Two daisy seedlings pop up on empty squares of your garden."},
+	# Thorns (Nero 15 Dec 11:24-12:01)
+	"last_call": {"name": "Last Call", "cost": 1, "target": "none",
+		"text": "Thorn. The rival loses one plant for every round already played, weakest first. Flowers stay. Round 1 does nothing."},
+	"standing_ovation": {"name": "Standing Ovation", "cost": 3, "target": "none",
+		"text": "Thorn. Daisies fill every empty square of your garden. The crowd leaves after this round's fight."},
+	"hollow_crown": {"name": "Hollow Crown", "cost": 5, "target": "foe_plant",
+		"text": "Thorn. Steal any rival plant: it moves to the same square of your garden (or your nearest free one) and fights for you."},
 	# Duel band cards (Nero 19:31 card): Overgrowth, Mosh, Choir, Blight.
 	"graft": {"name": "Graft", "cost": 2, "target": "plant",
 		"text": "Pull a copy of a plant from your deck and graft it on: the plant climbs one stage. It counts as a merge."},
@@ -241,15 +256,15 @@ const DUEL_DECKS := {
 	# Nero 19:31: "never" borrow cards from other bands. Only each band's own cards, at most 2 copies.
 	"doom": ["sow_fern", "sow_fern", "sow_pitcher", "sow_pitcher", "sow_sunflower", "sow_sunflower", "sow_amp_lily", "sow_amp_lily",
 		"sow_requiem_orchid", "sow_requiem_orchid", "overgrow", "overgrow", "ripen", "ripen", "graft", "graft", "iron_bark", "iron_bark",
-		"sow_strangler_fig", "sow_strangler_fig"],
+		"sow_strangler_fig"],
 	"pit": ["sow_thistle", "sow_thistle", "sow_dandelion", "sow_dandelion", "sow_cactus", "sow_cactus", "sow_rose", "sow_rose",
-		"sow_riot_poppy", "sow_riot_poppy", "fuse", "fuse", "mosh", "mosh", "stage_dive", "stage_dive", "death_wall", "death_wall",
+		"sow_riot_poppy", "sow_riot_poppy", "fuse", "fuse", "mosh", "mosh", "stage_dive", "last_call", "death_wall", "death_wall",
 		"sow_burdock", "sow_burdock"],
 	"epic": ["sow_daisy", "sow_daisy", "sow_rose", "sow_rose", "sow_flytrap", "sow_flytrap", "sow_hush_tulip", "sow_hush_tulip",
-		"sow_ballad_iris", "seed_burst", "seed_burst", "anthem", "anthem", "baptise", "choir_harmony", "choir_harmony",
+		"sow_ballad_iris", "standing_ovation", "anthem", "anthem", "baptise", "choir_harmony", "choir_harmony",
 		"chorus_line", "chorus_line", "sow_clover", "sow_clover"],
 	"grim": ["sow_moss", "sow_moss", "sow_nightshade", "sow_nightshade", "sow_snowdrop", "sow_snowdrop",
-		"frost", "frost", "uproot", "uproot", "reaper", "black_hail", "rot_patch", "rot_patch", "blight_spores", "blight_spores",
+		"frost", "frost", "hollow_crown", "reaper", "black_hail", "rot_patch", "rot_patch", "blight_spores", "blight_spores",
 		"sow_bindweed", "sow_bindweed"],
 }
 const COMBOS := [
@@ -1113,6 +1128,9 @@ func _start_round() -> void:
 		if s == 0:
 			sort_hand(0)
 		for p in plants(s):
+			if at(s, p).get("guest", false):
+				put(s, p, {})   # Standing Ovation: the crowd leaves after the round
+				continue
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
 			c.charge0 = 0
@@ -1346,7 +1364,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 				"amp": a += 1 + mini(int(o.stage), 1)
 				"riot":
 					a += 1 + mini(int(o.stage), 1)
-					h -= 2
+					h -= 1
 				"hush": h += 3 + mini(int(o.stage), 1)
 				"ballad": charge_k = 2
 				"ward": ward = true
@@ -1786,6 +1804,10 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				side[s].graves.erase(p)
 				if np.sp == "moss":
 					np.stage = mini(np.stage + 1, 2)
+			if np.sp == "strangler_fig":
+				np.stage = maxi(int(np.stage), maxi(4 - round_i, 1))   # First Light (Thorn)
+			if np.sp == "fern" and round_i <= 1:
+				np.stage = maxi(int(np.stage), 1)   # Silver: an early Fern arrives Grown
 			if s == underdog and not is_flower(np.sp):
 				np.stage = maxi(int(np.stage), 1)
 			put(s, p, np)
@@ -1800,7 +1822,9 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			c["tw"] = true   # Overgrowth pair (war combo)
 	else:
 		match id:
-			"overgrow": what = _climb(c, true)
+			"overgrow":
+				what = _climb(c, true)
+				c["boost_atk"] = int(c.get("boost_atk", 0)) + 2   # Gold
 			"ripen":
 				what = _climb(c, true)
 				if c.stage < 5:
@@ -1815,6 +1839,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = "water"
 			"mosh":
 				c.scars = int(c.scars) + 1
+				c.boost_hp = int(c.boost_hp) + 2
 				what = "mosh"
 			"ld_doom":
 				what = _climb(c, true)
@@ -1843,6 +1868,32 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"anthem":
 				c.charge0 = CHARGE_MAX / 2
 				what = "anthem"
+			"last_call":
+				var vic: Array = []
+				for q in plants(1 - s):
+					if not is_flower(at(1 - s, q).sp):
+						vic.append(q)
+				vic.sort_custom(func(a, b): return stats(1 - s, a).hp < stats(1 - s, b).hp)
+				for k in mini(round_i, vic.size()):
+					put(1 - s, vic[k], {})
+				what = "uproot"
+			"standing_ovation":
+				for q in free_soil(s):
+					var gd := _new_plant("daisy")
+					gd["guest"] = true
+					put(s, q, gd)
+				what = "burst"
+			"hollow_crown":
+				var hf: Dictionary = at(1 - s, p)
+				put(1 - s, p, {})
+				var dst := p if at(s, p).is_empty() and plantable(s, p) else Vector2i(-1, -1)
+				if dst.x < 0:
+					var fr := free_soil(s)
+					if not fr.is_empty():
+						dst = fr[0]
+				if dst.x >= 0:
+					put(s, dst, hf)
+				what = "uproot"
 			"seed_burst":
 				var free := free_soil(s)
 				free.sort_custom(func(a, b): return a.y > b.y if a.y != b.y else absi(a.x - 2) < absi(b.x - 2))
@@ -1960,6 +2011,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				sd["rot"] = true
 				what = "rot"
 			"graft":
+				c.boost_hp = int(c.boost_hp) + 3   # Silver
 				var gid := "sow_" + str(c.sp)
 				for src in ["pile", "discard"]:
 					var gi: int = side[s][src].rfind(gid)
@@ -1977,7 +2029,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				for x in COLS:
 					var o: Dictionary = at(s, Vector2i(x, 0))
 					if not o.is_empty() and not is_flower(o.sp):
-						o["wall"] = int(o.get("wall", 0)) + 2
+						o["wall"] = int(o.get("wall", 0)) + 3
 				what = "mosh"
 			"choir_harmony":
 				var kd := {}
@@ -2002,7 +2054,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				for y in ROWS:
 					var f: Dictionary = at(1 - s, Vector2i(p.x, y))
 					if not f.is_empty() and not is_flower(f.sp):
-						f["blight"] = int(f.get("blight", 0)) + 4
+						f["blight"] = int(f.get("blight", 0)) + 3
 				what = "blight"
 	return what
 
@@ -2283,6 +2335,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v += 1.0
 		if side[s].graves.has(p) and sp == "moss":
 			v += 2.0
+		if sp == "strangler_fig":
+			v += maxf(4.0 - round_i, 0.0) * 3.0
 		var tank: bool = u.hp >= 8
 		v += (3.0 if p.y == 0 else 0.0) if tank else (2.0 if p.y == 1 else 0.5)
 		v += 1.5 * row_bonus(sp, p.y)
@@ -2310,6 +2364,11 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		"baptise": return 3.0 + (2.0 if p.y == 0 else 0.0)
 		"anthem": return 2.5 + c.stage
 		"seed_burst": return 5.5
+		"standing_ovation": return 2.0 + free_soil(s).size() * 1.0
+		"last_call": return -1.0 if round_i < 1 else 4.0 * mini(round_i, plants(1 - s).size())
+		"hollow_crown":
+			var hf2: Dictionary = at(1 - s, p)
+			return 5.0 + int(hf2.stage) * 3.0
 		"weeds":
 			return 3.5 + (1.5 if p.y == 0 else 0.0) - absf(p.x - 2) * 0.3
 		"rot_patch":
