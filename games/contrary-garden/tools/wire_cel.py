@@ -11,7 +11,15 @@ from PIL import Image
 PF = "/mnt/project-files/jamjars/contrary-garden"
 FLOWERS = {"amp_lily", "requiem_orchid", "hush_tulip", "ballad_iris", "riot_poppy", "sunflower", "daisy"}
 OUT = 384
+# Project storage filled up on 15 Dec: the art desk also delivers to git (art-out/cel on its branch).
+# Set CEL_DIR to an extracted copy; it is searched first.
+EXTRA = os.environ.get("CEL_DIR", "")
 def src(sp, name):
+    if EXTRA:
+        for ext in ("png", "jpg"):
+            p = f"{EXTRA}/{sp}_{name}.{ext}"
+            if os.path.exists(p):
+                return p
     for d in ("quiet-art/cel", "quiet-art/style-pilot"):
         for ext in ("png", "jpg"):
             p = f"{PF}/{d}/{sp}_{name}.{ext}"
