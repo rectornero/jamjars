@@ -863,6 +863,7 @@ func _process(dt: float) -> void:
 		if press.t > 0.45 and phase == "plant" and press.card < R.side[0].hand.size():
 			peek_card = R.side[0].hand[press.card]
 	_tick_water(dt)
+	_tick_auto(dt)
 	for c in casts:
 		c.t += dt
 		if c.t >= 0.0 and not c.fired:
@@ -1049,7 +1050,7 @@ func _gui_input(e: InputEvent) -> void:
 	var v2: Vector2 = (e.position - off) / k
 	if e.pressed:
 		var ci := -1
-		if phase == "plant" and pmode == "strip" and not hand_hidden and v2.distance_to(_hide_c()) >= 34.0 and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
+		if phase == "plant" and pmode == "strip" and not hand_hidden and v2.distance_to(_hide_c()) >= 34.0 and v2.distance_to(_auto_c()) >= 36.0 and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
 			var hand: Array = R.side[0].hand
 			var sq_first := sel >= 0 and not _cell_under(v2).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v2)
 			for i in hand.size():
@@ -1104,10 +1105,58 @@ func _drop_card(i: int, v: Vector2) -> void:
 	_tap(_cell(hit[0], hit[1]).get_center())
 	pend = Vector2i(-1, -1)
 
+## Nero 01:28 "auto best move": AUTO plays your cards the way the strongest CPU would (greedy, smarts 2),
+## one at a time with the usual animations; every move can be undone. You still press FIGHT.
+var auto_run := false
+var auto_t := 0.0
+func _auto_c() -> Vector2:
+	if _pc():
+		return Vector2(VW + _gap_w() / 2.0, vh_full - 270.0)
+	return Vector2(FAN_RIGHT + 64.0, FAN_Y + _hand_drop() - 30.0)
+
+func _tick_auto(dt: float) -> void:
+	if not auto_run:
+		return
+	if phase != "plant" or R == null or R.phase == "patches" or not drag.is_empty():
+		auto_run = false
+		return
+	auto_t -= dt
+	if auto_t > 0.0:
+		return
+	auto_t = 0.65
+	var bm: Dictionary = R.best_move(0, 2)
+	if bm.is_empty():
+		auto_run = false
+		info = "Best moves played. Press FIGHT!" if _has_fighter() else "Nothing worth playing. Press FIGHT!"
+		return
+	var id: String = R.side[0].hand[int(bm.i)]
+	var p: Vector2i = bm.p
+	var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not R.fallback(0, id)
+	var snap := _snapshot()
+	var what: String = R.play(0, int(bm.i), p)
+	if what == "":
+		auto_run = false
+		return
+	undo_stack.append(snap)
+	_played(what, 1 if foe else 0, p, id)
+	sel = -1
+	hover_i = -1
+	info = "AUTO: %s." % str(B.card(id).name)
+
+func _draw_auto() -> void:
+	if phase != "plant" or R.phase == "patches" or _sd():
+		return
+	var c := _auto_c()
+	_socket(c, 66.0)
+	if auto_run:
+		draw_arc(c, 36.0, 0, TAU, 32, Color(GOLD, 0.6 + 0.4 * sin(t_phase * 8.0)), 3.0)
+	_gild(c + Vector2(0, 7), "AUTO", m.rocker, 17, true)
+
 func _snapshot() -> Dictionary:
 	return {"side": R.side.duplicate(true), "uid": R.next_uid, "rec": R.rec.size()}
 
 func undo() -> void:
+	auto_run = false
 	if undo_stack.is_empty() or phase != "plant":
 		return
 	var snap: Dictionary = undo_stack.pop_back()
@@ -1261,6 +1310,13 @@ func _any_playable() -> bool:
 
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
+	if pmode == "strip" and v.distance_to(_auto_c()) < 36.0 and not _sd() and R.phase != "patches":
+		auto_run = not auto_run
+		auto_t = 0.0
+		sel = -1
+		show = {}
+		_sfx("q_tap")
+		return
 	if pmode == "strip" and v.distance_to(_hide_c()) < 34.0:
 		hand_hidden = not hand_hidden
 		sel = -1
@@ -4506,6 +4562,7 @@ func _draw_board() -> void:
 				if i != sel and not (not drag.is_empty() and drag.card == i):
 					_draw_fan_card(i, hand)
 			_draw_hide_socket(hand.size())
+			_draw_auto()
 			# Nero 11:54: while a card is chosen the rest of the screen fades; only its targets stay lit
 			if focus_a > 0.01:
 				draw_rect(Rect2(-boff / k, get_viewport_rect().size / k + Vector2(4, 4)), Color(0.02, 0.0, 0.04, 0.62 * focus_a))

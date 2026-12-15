@@ -2194,6 +2194,15 @@ func bot_plan(s: int) -> void:
 	var guard := 0
 	while guard < 30:
 		guard += 1
+		var bm := best_move(s, smarts)
+		if bm.is_empty():
+			return
+		play(s, bm.i, bm.p)
+
+## The move the bot would make next for side s (smarts 2 = the strongest CPU), or {} when it would stop.
+## Nero 01:28 "auto best move": the player's AUTO button plays these one by one.
+func best_move(s: int, smarts := 2) -> Dictionary:
+	if true:
 		var best := {}
 		var best_v := -1.0
 		var sd: Dictionary = side[s]
@@ -2218,8 +2227,9 @@ func bot_plan(s: int) -> void:
 					best_v = v
 					best = {"i": i, "p": p}
 		if best.is_empty() or best_v <= 0.0:
-			return
-		play(s, best.i, best.p)
+			return {}
+		return best
+	return {}
 
 ## SHOWDOWN: side s has no plant in lane (column) x.
 func _lane_empty(s: int, x: int) -> bool:
