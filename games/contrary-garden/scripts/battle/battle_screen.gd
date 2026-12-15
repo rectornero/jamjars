@@ -796,6 +796,21 @@ func _bar(r: Rect2, u: float, col: Color) -> void:
 func _process(dt: float) -> void:
 	if pmode != "place" or sel < 0:
 		pend = Vector2i(-1, -1)
+	# Nero 15 Dec 10:41 "says tap again but no action available": a "tap again" hint only stands while
+	# its play is still waiting and possible
+	if R != null and info.contains("Tap the square again"):
+		var hand2: Array = R.side[0].hand
+		var live := sel >= 0 and sel < hand2.size() and phase == "plant"
+		if live and pend.x >= 0:
+			live = R.can_play(0, str(hand2[sel]), pend) and R.at(0, pend).is_empty()
+		elif live and bury_ok.x >= 0:
+			live = R.can_play(0, str(hand2[sel]), bury_ok)
+		else:
+			live = false
+		if not live:
+			info = ""
+			pend = Vector2i(-1, -1)
+			bury_ok = Vector2i(-1, -1)
 	if not visible:
 		return
 	if not payoff_beat.is_empty():
@@ -1504,7 +1519,7 @@ func _tap_plant(v: Vector2) -> void:
 						_refuse(s, p, "PLAY IT ON THE RIVAL'S SIDE" if foe else "PLAY IT ON YOUR SIDE")
 						return
 					# Nero 13:48 + 14:30: a plant shows its reach and damage first; tap again to confirm
-					if B.POSITIONS and s == 0 and (id.begins_with("sow_") or id.begins_with("hl_")) and R.direct(0, id, p) and R.at(0, p).is_empty() and not B.is_flower(B.card(id).species) and pend != p:
+					if B.POSITIONS and s == 0 and (id.begins_with("sow_") or id.begins_with("hl_")) and R.direct(0, id, p) and R.can_play(0, id, p) and R.at(0, p).is_empty() and not B.is_flower(B.card(id).species) and pend != p:
 						pend = p
 						var pv: Dictionary = R.preview(0, p, B.card(id).species, 1 if id.begins_with("hl_") else 0)
 						var rs := B.reach(B.card(id).species)
@@ -2597,7 +2612,8 @@ func _draw_reach_preview(id: String) -> void:
 		draw_set_transform(boff + Vector2(rr.position.x - 18, rr.get_center().y) * k, -PI / 2.0, Vector2(k, k))
 		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true)
 		draw_set_transform(boff, 0.0, Vector2(k, k))
-	if pend.x < 0:
+	# Nero 15 Dec 10:41 "says tap again but no action available": only while that play is still possible
+	if pend.x < 0 or not R.can_play(0, id, pend) or not R.at(0, pend).is_empty():
 		return
 	var pv: Dictionary = R.preview(0, pend, sp, 1 if id.begins_with("hl_") else 0)
 	var a := _cell(0, pend).get_center()
@@ -5033,9 +5049,11 @@ func _show_rect() -> Rect2:
 				return Rect2(VW / 2.0 - h0 * 226.0 / 334.0 / 2.0, 140, h0 * 226.0 / 334.0, h0)
 			# Nero 07:53 "Perfect card structure. Make it a little bigger ... It can occupy most of the
 			# screen": nearly the full width, the hints under it
-			var w := minf(VW - 40.0, (VH - 250.0) * 226.0 / 334.0)
+			# the spine's gems and name banner stick out ~27 card units on the left (SPINE_STYLE "out")
+			var w := minf(VW - (130.0 if SPINE_STYLE == "out" else 40.0), (VH - 250.0) * 226.0 / 334.0)
 			var h := w * 334.0 / 226.0
-			return Rect2(VW / 2.0 - w / 2.0, maxf(70.0, (VH - h) / 2.0 - 40.0), w, h)
+			var xo := 34.0 if SPINE_STYLE == "out" else 0.0
+			return Rect2(VW / 2.0 - w / 2.0 + xo, maxf(70.0, (VH - h) / 2.0 - 40.0), w, h)
 	return Rect2(VW / 2.0 - 165, 112, 330, 330 * 334.0 / 226.0)
 
 func _ease_back(x: float) -> float:
@@ -5380,7 +5398,11 @@ func _back_tags(r: Rect2, id: String) -> void:
 	var ns := _fit(NM, m.metal, int(21.0 * u), w)
 	_gild(Vector2(cx, y + ns * 0.8), NM, m.metal, ns, true)
 	y += ns * 0.8 + 6.0 * u
-	_t(Vector2(cx, y + 8.0 * u), str(fd.sub), m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
+	var sub := str(fd.sub)
+	var rk := DeckB.rarity(id)
+	if rk != "":
+		sub = "%s · %s" % [str(DeckB.RARE_NAME[rk]).to_upper(), sub]
+	_t(Vector2(cx, y + 8.0 * u), sub, m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
 	y += 18.0 * u
 	var tags: Array = []
 	var fs := int(maxf(13.0, 9.4 * u))
@@ -5683,6 +5705,24 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -
 	if st == 4 and have >= need - 1:
 		_t(Vector2(r.get_center().x, r.position.y + 28), "GOD NEXT", m.rocker, 13, GOLD, true)
 
+static var BASE_BOOST := true
+var alpha_fracs := {}
+## how much of a model's canvas its painting fills: Vector2(width, height) of the alpha box, 0..1 (cached)
+func _alpha_frac(t: Texture2D) -> Vector2:
+	var key := t.resource_path if t.resource_path != "" else str(t.get_rid())
+	if alpha_fracs.has(key):
+		return alpha_fracs[key]
+	var v := Vector2.ONE
+	var img := t.get_image()
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		var ur := img.get_used_rect()
+		if ur.size.x > 0 and img.get_width() > 0:
+			v = Vector2(float(ur.size.x) / img.get_width(), float(ur.size.y) / img.get_height())
+	alpha_fracs[key] = v
+	return v
+
 func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Vector2, fl: float, pop := 1.0, big := 1.0) -> void:
 	var r := _foot_rect(s, p)
 	var wide := r.size.x > _cell(s, p).size.x * 1.4
@@ -5703,6 +5743,15 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 			# Nero 22:52 "should scale in dimension": a Titan 1.3 squares, Colossus and God fill their squares
 			w = (CELL * 1.3 * bk) if not wide else r.size.x * (1.0 if stage == 4 else 1.08)
 			w *= (0.4 + 0.6 * pop) * big
+	# Nero 15 Dec 10:41 "some base plants are a little small to be properly recognised": seedlings and
+	# buds whose painting fills little of its canvas are drawn up to 1.45x, so every base plant stands
+	# at least ~2/3 (seedling) / ~4/5 (bud) of its box tall, never wider than 1.5 squares
+	if not giant and t != null and stage <= 2 and BASE_BOOST:
+		var fr2 := _alpha_frac(t)
+		var want: float = [0.64, 0.74, 0.88][stage]
+		var boost := clampf(want / maxf(0.2, fr2.y), 1.0, 1.4)
+		boost = minf(boost, maxf(1.0, CELL * 1.5 * bk / maxf(1.0, w * fr2.x)))
+		w *= boost
 	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))
@@ -5989,6 +6038,13 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	sb.shadow_size = int(6 * u)
 	# the painted frame's top edge sits 14 px down (its gem socket stands above it)
 	var rare := _rare_of(str(cd.species)) if cd.has("species") else ""
+	# Nero 15 Dec 10:41 rarity by strength: Silver / Gold / Thorn own the frame's metal. A common card's
+	# garden-tier "gold" look gives way (gold now means Gold rarity); alt and shiny pressings stay.
+	var rk := DeckB.rarity(id)
+	if rk != "":
+		rare = rk
+	elif rare == "gold":
+		rare = ""
 	var has_pf := _frame_tex(rare) != null
 	draw_style_box(sb, Rect2(r.position + Vector2(2, 14) * u, r.size - Vector2(4, 16) * u) if has_pf else r)
 	# the painted art, full bleed (the painterly card art, not the small plot model)

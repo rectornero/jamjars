@@ -20,6 +20,19 @@ const MIN_CARDS := 16
 const MAX_CARDS := 20
 const MAX_COPIES := 2
 const MAX_BORROW := 3
+## Nero 15 Dec 10:41 rarity by strength: Gold at most 2 copies in a deck, Thorn 1. The table
+## (card id -> "silver" | "gold" | "thorn") is battle_rules' RARITY, from the balance thread.
+const RARE_CAP := {"gold": 2, "thorn": 1}
+const RARE_NAME := {"silver": "Silver", "gold": "Gold", "thorn": "Thorn"}
+static var DEV_RARITY := {}   # tests and stills
+static func rarity(id: String) -> String:
+	return str(DEV_RARITY.get(id, B.RARITY.get(id, "")))
+static func count_rare(d: Array, r: String) -> int:
+	var n := 0
+	for id in d:
+		if rarity(str(id)) == r:
+			n += 1
+	return n
 
 var m
 var band := "doom"
@@ -102,6 +115,9 @@ static func valid(save: Dictionary, b: String, d: Array) -> String:
 			return "A card you don't own"
 	if borrowed(b, d) > MAX_BORROW:
 		return "At most %d borrowed cards" % MAX_BORROW
+	for r in RARE_CAP:
+		if count_rare(d, r) > int(RARE_CAP[r]):
+			return "At most %d %s card%s" % [RARE_CAP[r], RARE_NAME[r], "" if int(RARE_CAP[r]) == 1 else "s"]
 	return ""
 
 func _save_deck() -> void:
@@ -283,7 +299,9 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 		var ts := art.get_size()
 		var sc := maxf(ar.size.x / ts.x, ar.size.y / ts.y)
 		draw_texture_rect_region(art, ar, Rect2((ts - ar.size / sc) / 2.0, ar.size / sc), mod if own else Color(0.08, 0.06, 0.1, a))
-	var fr := _tex("battle/cards_ui/frame_v2.png")
+	var fr := _tex("battle/cards_ui/frame_v2_%s.png" % rarity(id)) if rarity(id) != "" else null
+	if fr == null:
+		fr = _tex("battle/cards_ui/frame_v2.png")
 	if fr != null:
 		draw_texture_rect(fr, r, false, mod)
 	var hb := band_of(id)
@@ -586,7 +604,16 @@ func _tap_card(id: String) -> void:
 		return
 	var n := deck.count(id)
 	var home: bool = id in B.DUEL_DECKS.get(band, [])
-	if n >= MAX_COPIES:
+	var rr := rarity(id)
+	var cap_full := RARE_CAP.has(rr) and count_rare(deck, rr) >= int(RARE_CAP[rr])
+	if n >= MAX_COPIES or (n > 0 and cap_full):
+		while deck.has(id):
+			deck.erase(id)
+		msg = ""
+	elif cap_full:
+		msg = "A deck holds %d %s card%s at most." % [RARE_CAP[rr], RARE_NAME[rr], "" if int(RARE_CAP[rr]) == 1 else "s"]
+		return
+	elif false:
 		while deck.has(id):
 			deck.erase(id)
 		msg = ""
