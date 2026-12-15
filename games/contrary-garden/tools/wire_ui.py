@@ -7,7 +7,7 @@ import os, sys, shutil, glob
 from PIL import Image
 PF = "/mnt/project-files/jamjars/contrary-garden"
 SRC = f"{PF}/quiet-art/cel/ui"
-rels = sys.argv[1:] or sorted(os.path.relpath(p, SRC) for p in glob.glob(f"{SRC}/**/*.*", recursive=True) if not p.endswith(".import"))
+rels = sys.argv[1:] or sorted(os.path.relpath(p, SRC) for p in glob.glob(f"{SRC}/**/*.*", recursive=True) if not p.endswith(".import") and not any(seg.startswith("_") for seg in os.path.relpath(p, SRC).split(os.sep)))
 for rel in rels:
     src, dst = f"{SRC}/{rel}", f"assets/{rel}"
     if not os.path.exists(src):
