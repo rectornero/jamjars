@@ -147,6 +147,8 @@ func open() -> void:
 		P = Prog.new(Prog.load_campaign(), m.save.get("story", {}))
 		m.save["story"] = P.data
 		map.setup(P, fonts)
+		# puzzles show on the map only once the battle can load a fixed board (battle_rules.setup_puzzle)
+		map.puzzles_live = (load("res://scripts/battle/battle_rules.gd").new() as Object).has_method("setup_puzzle") or bool(m.save.get("dev_puzzles", false))
 		map.picked.connect(_show_card)
 		Skins.register(m.gacha)
 	map.reduce_motion = m.reduce_motion
@@ -186,11 +188,11 @@ func _show_card(id: String) -> void:
 	card.visible = true
 	var act := _act(s.act)
 	var open: bool = P.is_open(id)
-	_label(card, Vector2(36, 28), str(act.get("name", "")).to_upper() + "  ·  " + {"duel": "DRILL", "lesson": "LESSON", "scene": "STORY", "gauntlet": "THE INQUIRY"}.get(s.kind, ""), fonts.rocker, 22, Color(act.get("color", "#c9a6dc")))
+	_label(card, Vector2(36, 28), str(act.get("name", "")).to_upper() + "  ·  " + {"duel": "DRILL", "lesson": "LESSON", "scene": "STORY", "gauntlet": "THE INQUIRY", "puzzle": "PUZZLE (OPTIONAL)"}.get(s.kind, ""), fonts.rocker, 22, Color(act.get("color", "#c9a6dc")))
 	_label(card, Vector2(36, 62), s.title, fonts.metal, 52, BONE)
 	var y := 150.0
 	if not open:
-		_label(card, Vector2(36, y), "Clear the stage before this one to open it.", fonts.body, 24, LILAC, 568)
+		_label(card, Vector2(36, y), "Clear the stage before this one to open it." if s.kind != "puzzle" else "Clear %s to open this puzzle." % str(P.by_id.get(str(s.get("follows", "")), {}).get("title", "the stage beside it")), fonts.body, 24, LILAC, 568)
 	else:
 		_label(card, Vector2(36, y), _teaser(s), fonts.body, 23, Color("#d9c8e6"), 568)
 		y += 120.0
@@ -229,6 +231,9 @@ func _teaser(s: Dictionary) -> String:
 			return "A drill against %s. %s" % [who, band]
 		"lesson":
 			return "A lesson in your own %s. The goals count whenever you meet them, here or later." % ("plot" if s.get("open", "") == "garden" else "Merch Stand")
+		"puzzle":
+			var host: String = {"gran": "Gran", "grimgor": "Grimgor", "vex": "Sister Vex", "kettlebrand": "Kettlebrand", "mildew": "Mother Mildew", "vorga": "Mother Vorga"}.get(str(s.get("host", "")), "")
+			return "A puzzle from %s. Fixed board, fixed hand, one goal.\nOptional. Retry as often as you like." % host
 		"gauntlet":
 			return "Four drills in a row: Grimgor, Sister Vex, Kettlebrand, Mother Mildew. Lose one and start again whenever you like."
 	return "A story night."
@@ -296,11 +301,13 @@ func _run_stage(id: String) -> void:
 			_duel(s, str(s.gauntlet[gauntlet.i]))
 		"lesson":
 			_lesson(s)
+		"puzzle":
+			_duel(s, str(s.rival))
 
 func _duel(s: Dictionary, rival: String) -> void:
 	_ensure_battle()
 	var st := {"rival": rival, "no_mulch": true, "id": str(s.id)}   # the match log names the stage
-	for k in ["arch", "rival_deck", "hand"]:
+	for k in ["arch", "rival_deck", "hand", "puzzle"]:
 		if s.has(k):
 			st[k] = s[k]
 	pending = {"id": s.id, "kind": s.kind, "info": {}}
@@ -394,7 +401,7 @@ func _resolve_pending() -> void:
 	match pd.kind:
 		"lesson":
 			_finish(pd.id, lesson_facts())
-		"duel":
+		"duel", "puzzle":
 			if pd.info.is_empty():
 				return   # left the duel before it ended: nothing counts, nothing lost
 			_finish(pd.id, Prog.duel_facts(pd.info))
@@ -428,9 +435,15 @@ func _finish(id: String, facts: Dictionary) -> void:
 			_show_results(id, r, true, "")
 		return
 	var won: bool = P.is_cleared(id) and (int(facts.get("winner", 0)) == 0)
+	if s.kind == "puzzle":
+		won = Prog.check(str((s.get("stars", [{}]) as Array)[0].get("check", "win")), facts)
 	var note := ""
 	if s.kind == "lesson" and not P.stars_of(id)[0]:
 		note = "Not yet. The goals count whenever you meet them: come back to the map after."
+	elif not won and s.kind == "puzzle":
+		var fails: int = int(P.data.flags.get("pz_fail_" + id, 0)) + 1
+		P.data.flags["pz_fail_" + id] = fails
+		note = ("Not this time. " + str(s.get("hint", ""))) if fails >= 3 else "Not this time. Same board, same fight: change one thing and try again."
 	elif not won:
 		note = "Lost this drill. Losing is honourable. Nothing is lost: try again whenever you like."
 	results.set_meta("after", s.get("after", "") if won and (first_clear or not P.data.seen.has(s.get("after", ""))) else "")

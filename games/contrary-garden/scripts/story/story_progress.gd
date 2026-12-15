@@ -9,6 +9,7 @@ extends RefCounted
 
 var campaign := {}
 var stages: Array = []
+var puzzles: Array = []         # optional side puzzles (Nero 15 Dec 00:04): {id, kind "puzzle", follows, ...}
 var by_id := {}
 var data := {}
 
@@ -16,6 +17,9 @@ func _init(camp: Dictionary = {}, save_data: Dictionary = {}) -> void:
 	campaign = camp
 	stages = camp.get("stages", [])
 	for s in stages:
+		by_id[s.id] = s
+	puzzles = camp.get("puzzles", [])
+	for s in puzzles:
 		by_id[s.id] = s
 	data = save_data
 	for k in ["stars", "cleared", "flags", "seen", "paid", "pending_seeds"]:
@@ -39,6 +43,9 @@ func index_of(id: String) -> int:
 
 ## A stage is open when every stage before it is cleared (one lane up the hill).
 func is_open(id: String) -> bool:
+	var pz: Dictionary = by_id.get(id, {})
+	if pz.get("kind", "") == "puzzle":
+		return data.cleared.has(str(pz.get("follows", "")))
 	var i := index_of(id)
 	if i <= 0:
 		return i == 0
@@ -76,6 +83,23 @@ func max_stars() -> int:
 	for s in stages:
 		n += (s.get("stars", []) as Array).size()
 	return n
+
+## Optional puzzles: their stars are counted apart from the 51 story stars.
+func puzzle_stars() -> int:
+	var n := 0
+	for s in puzzles:
+		n += star_count(s.id)
+	return n
+
+func puzzle_max() -> int:
+	var n := 0
+	for s in puzzles:
+		n += (s.get("stars", []) as Array).size()
+	return n
+
+## Puzzles hanging off a stage (shown beside its node on the map).
+func puzzles_after(id: String) -> Array:
+	return puzzles.filter(func(s): return str(s.get("follows", "")) == id)
 
 func act_stages(act: String) -> Array:
 	return stages.filter(func(s): return s.act == act)
