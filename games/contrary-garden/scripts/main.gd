@@ -192,7 +192,9 @@ func _setup_gacha() -> void:
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
 	_hide_lumens()
-	gacha.changed.connect(func(): save["gacha"] = gacha.to_dict(); _write_save())
+	gacha.take_table = {"coins": FeatT.TAKE_COINS}
+	_sync_pulls()
+	gacha.changed.connect(func(): _sync_pulls(); save["gacha"] = gacha.to_dict(); _write_save())
 
 ## The Merch Stand (template thread's themed panel with the look thread's art, Nero 14:44 "the
 ## gacha is so plain"). Ceremony: Rummage, Toss, Stake with true rarity, Unfurl, Results. Skip works.
@@ -220,7 +222,7 @@ func _show_merch() -> void:
 	var st = load("res://addons/jj_kit/jj_settings.gd").new()
 	st.set_value("reduce_motion", reduce_motion)
 	var p = load("res://addons/jj_kit/jj_gacha_panel.gd").new()
-	p.setup(gacha, st, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens"}, th)
+	p.setup(gacha, st, {"font": body, "title_font": metal, "ink": C_INK}, {"mulch": "Mulch", "lumens": "Lumens", "coins": "Coins"}, th)
 	p.portrait = portrait_ok   # v0.10.5: the stand turns upright on phones
 	add_child(p)
 	merch_root = p
@@ -234,6 +236,28 @@ func _show_merch() -> void:
 ## v0.14.4: featured banners (scripts/featured.gd). Every banner's items are registered so owned
 ## ones always resolve; the stand lists only banners whose week has started (all when time is
 ## unchained), newest featured first. Ended ones stay open for good (the Pick a Plant shelf).
+## Nero 23:57: coin items pay out Merch coins (once per copy pulled); a new 5★ card unlocks its
+## species for duels at once (the Quiet Plot used to do this when you opened it).
+func _sync_pulls() -> void:
+	if gacha == null:
+		return
+	var seen: Dictionary = save.get("pull_seen", {})
+	var add := 0
+	for it in FeatT.all_items():
+		var cnt: int = int(gacha.owned.get(it.id, {}).get("count", 0))
+		if it.has("coins"):
+			var was: int = int(seen.get(it.id, 0))
+			if cnt > was:
+				add += (cnt - was) * int(it.coins)
+				seen[it.id] = cnt
+		elif it.has("unlock") and cnt > 0:
+			var sp := str(it.unlock)
+			if not sp in save.unlocked and D.SPECIES.has(sp):
+				save.unlocked.append(sp)
+	save["pull_seen"] = seen
+	if add > 0:
+		gacha.resources["coins"] = int(gacha.resources.get("coins", 0)) + add
+
 func sync_featured() -> void:
 	if gacha == null:
 		return
@@ -246,6 +270,9 @@ func sync_featured() -> void:
 		shown.append(b.id)
 	var order: Array = shown.duplicate()
 	for id in gacha.banner_order:
+		# Nero 23:52-23:57: the garden is cut, so Grimgor's pennant-and-seed banner leaves the stand (dev Classic year keeps it)
+		if id == "merch_stand" and not save.get("dev_classic", false):
+			continue
 		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
 			order.append(id)
 	gacha.banner_order = order

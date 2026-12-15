@@ -67,6 +67,10 @@ func add_banner(b: Dictionary) -> void:
 		banner_order.append(b.id)
 
 
+## A game may price direct takes in its own currency: currency -> {rarity: price} (Contrary Garden: coins).
+var take_table := {}
+
+
 func item(id: String) -> Dictionary:
 	return _items.get(id, {})
 
@@ -137,6 +141,8 @@ func pull_price(banner_id: String, currency: String, n: int = 1) -> int:
 ## Direct price of one item: its rarity's take_pulls times one pull, in that currency.
 func take_price(item_id: String, currency: String) -> int:
 	var it := item(item_id)
+	if take_table.has(currency):
+		return int(take_table[currency].get(it.rarity, 0))
 	return int(RARITIES[it.rarity].take_pulls) * pull_price(it.banner, currency)
 
 

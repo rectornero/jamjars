@@ -16,6 +16,7 @@ const BONE := Color("#efe3d3")
 const BLOOD := Color("#c2243b")
 const EMBER := Color("#ff9a3c")
 const VELVET := Color("#1c0d24")
+const GOLD_C := Color("#f1cd72")
 
 var panel
 var hits: Array = []        # [Rect2, Callable]
@@ -76,6 +77,10 @@ func _b() -> Dictionary:
 
 func _lineup() -> Dictionary:
 	var pool: Array = _b().pool.duplicate()
+	# Nero 23:57: the table sells cards and skins for Merch coins (coins themselves are not on it)
+	var coin_table: bool = panel.gacha.take_table.has("coins")
+	if coin_table:
+		pool = pool.filter(func(x): return not x.has("coins"))
 	pool.sort_custom(func(a, b): return ORDER[a.rarity] > ORDER[b.rarity])
 	var head: Dictionary = pool[0]
 	var support: Array = []
@@ -289,14 +294,14 @@ func _draw() -> void:
 	# top bar: back, banner name count, wallet
 	_button(Rect2(14, 14, 110, 56), "Back", func(): panel.closed.emit(), false, true, 20)
 	var wx := W - 14.0
-	for c in ["lumens", "mulch"]:
+	for c in ["lumens", "coins", "mulch"]:
 		if c == "lumens" and panel.gacha.banners.has(panel.current) and not c in panel.gacha.currencies(panel.current):
 			continue   # QA 1.0: Lumens hidden while the wallet is a stub
 		var txt := "%s  %d" % [_cname(c), panel.gacha.balance(c)]
 		var w: float = _fa.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 30.0
 		var r := Rect2(wx - w, 14, w, 56)
 		draw_rect(r, Color(INK, 0.9))
-		draw_rect(r, Color(MINT if c == "mulch" else EMBER, 0.8), false, 2.0)
+		draw_rect(r, Color(MINT if c == "mulch" else (GOLD_C if c == "coins" else EMBER), 0.8), false, 2.0)
 		_t(Vector2(r.position.x, r.get_center().y + 8), txt, _fa, 22, BONE, r.size.x)
 		wx -= w + 10.0
 	var order: Array = panel.gacha.banner_order
@@ -491,10 +496,13 @@ func _table() -> void:
 	draw_rect(r, PAPER)
 	_thorns(r.grow(-8), INK)
 	_t(Vector2(r.position.x, r.position.y + 54), "THE MERCH TABLE", _ft, 40, INK, r.size.x)
-	var sub := "%s · no chance, fixed prices" % str(_b().title)
+	var sub := "%s · no chance, fixed prices%s" % [str(_b().title), "  ·  you have %d coins" % panel.gacha.balance("coins") if panel.gacha.take_table.has("coins") else ""]
 	_t(Vector2(r.position.x, r.position.y + 84), sub, _fa, _fit(sub, _fa, 18, r.size.x - 40), BLOOD, r.size.x)
 	_button(Rect2(r.end.x - 120, r.position.y + 14, 100, 50), "Close", func(): table_open = false, false, true, 18)
+	var coin_table: bool = panel.gacha.take_table.has("coins")
 	var pool: Array = _b().pool.duplicate()
+	if coin_table:
+		pool = pool.filter(func(x): return not x.has("coins"))
 	pool.sort_custom(func(a, b): return ORDER[a.rarity] > ORDER[b.rarity])
 	var row_h := 104.0
 	var top := r.position.y + 104.0
@@ -521,12 +529,12 @@ func _table() -> void:
 		var bw := (rr.size.x * 0.5 - 18.0) * 0.5
 		if g.owns(it.id) and g.owned.has(it.id):
 			_t(Vector2(bx, rr.position.y + 40), g.seal(it.id) + ("  ×%d" % int(g.owned[it.id].count) if int(g.owned[it.id].count) > 1 else ""), _fa, 18, BLOOD, rr.size.x * 0.5 - 10)
-			var cur0: String = g.currencies(panel.current)[0]
+			var cur0: String = "coins" if coin_table else g.currencies(panel.current)[0]
 			var p0: int = g.take_price(it.id, cur0)
 			_button(Rect2(bx + 6, rr.position.y + 50, rr.size.x * 0.5 - 18, 36), "Another for %d %s" % [p0, _cname(cur0)], _take.bind(it.id, cur0), false, g.can_afford(cur0, p0), 15)
 		else:
 			var j := 0
-			for cc in g.currencies(panel.current):
+			for cc in (["coins"] if coin_table else g.currencies(panel.current)):
 				var price: int = g.take_price(it.id, cc)
 				_button(Rect2(bx + j * (bw + 6), rr.position.y + 16, bw, rr.size.y - 32), "%d %s" % [price, _cname(cc)], _take.bind(it.id, cc), j == 0, g.can_afford(cc, price), 18)
 				j += 1

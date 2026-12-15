@@ -10,8 +10,8 @@ func _initialize() -> void:
 				fails += 1; print("FAIL species not 5★ once: ", it.id)
 			if it.get("skin", false) and (it.rarity != "rare" or not it.get("once", false)):
 				fails += 1; print("FAIL skin not 4★ once: ", it.id)
-			if not it.has("unlock") and not it.get("skin", false) and it.rarity != "common":
-				fails += 1; print("FAIL goods not 3★: ", it.id)
+			if not it.has("unlock") and not it.get("skin", false) and (it.rarity != "common" or not it.has("coins")):
+				fails += 1; print("FAIL 3★ not coins: ", it.id)
 	var g = G.new(7)
 	for b in F.BANNERS:
 		g.add_banner(b)
@@ -30,5 +30,11 @@ func _initialize() -> void:
 	if absf(tot - 100.0) > 0.01:
 		fails += 1; print("FAIL odds sum ", tot)
 	print("once seen: ", seen.keys())
+	g.take_table = {"coins": F.TAKE_COINS}
+	g.resources["coins"] = 30
+	if g.take_price("frost_prima", "coins") != 10 or g.take_price("frost_snowdrop", "coins") != 25:
+		fails += 1; print("FAIL coin prices")
+	if not g.take("frost_snowdrop", "coins") or g.balance("coins") != 5:
+		fails += 1; print("FAIL take with coins")
 	print("gacha_once_test: %d failures" % fails)
 	quit()
