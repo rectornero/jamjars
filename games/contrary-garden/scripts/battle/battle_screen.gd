@@ -4333,9 +4333,10 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		# Nero 00:28 "Black and metal work": every word on a tag is black, in the metal lettering,
 		# stamped into the iron (a light lower edge where the punch pushed the metal)
 		if head != "":
-			var hs := _fit(head, m.metal, 19, tw)
-			_t(Vector2(tx, ty + 18), head, m.metal, hs, Color(1, 1, 1, 0.3 * ia))
-			_t(Vector2(tx, ty + 17), head, m.metal, hs, Color(0.04, 0.02, 0.03, ia))
+			# Nero 00:30 "titles don't read well": the heavy rock lettering, plain black, a touch bigger
+			var hs := _fit(head, m.rocker, 18, tw)
+			_t(Vector2(tx, ty + 18), head, m.rocker, hs, Color(1, 1, 1, 0.28 * ia))
+			_t(Vector2(tx, ty + 17), head, m.rocker, hs, Color(0.03, 0.01, 0.02, ia))
 			ty += 22.0
 		draw_multiline_string(m.metal, Vector2(tx, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(1, 1, 1, 0.25 * ia))
 		draw_multiline_string(m.metal, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(0.04, 0.02, 0.03, ia))
@@ -4881,7 +4882,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var pfr := _frame_tex(rare)
 	var painted_rare := rare != "" and _tex("battle/cards_ui/frame_v2_%s.png" % rare) != null
 	if pfr != null:
-		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 266.0) * u)
+		# Nero 00:30 "bottom of the card is still weird": no plaque, the art runs down to the slim edge
+		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 298.0 if not CARD_PLAQUE else 266.0) * u)
 	if art != null:
 		var ts := art.get_size()
 		var want := ar.size.x / ar.size.y
@@ -4938,9 +4940,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		if ok and rare != "":
 			_rare_fx(r, u, rare, id)
 		if rare == "gold" and not painted_rare:
-			draw_rect(Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0) * u), Color(GOLD, 0.9 if ok else 0.4), false, maxf(1.5, 2.6 * u))
+			draw_rect(Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0 if CARD_PLAQUE else 296.0) * u), Color(GOLD, 0.9 if ok else 0.4), false, maxf(1.5, 2.6 * u))
 		# the band colour as an inlaid line round the window, and a band gem in the top socket
-		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
+		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0 if CARD_PLAQUE else 293.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
 		var gsk := r.position + Vector2(128.0, 20.0) * u
 		draw_circle(gsk, 8.0 * u, Color(0.06, 0.03, 0.06))
 		draw_circle(gsk, 6.5 * u, bc if ok else bc.darkened(0.5))
@@ -5068,7 +5070,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var plq := eff if eff != "" else nm
 	if CARD_PLAQUE or pfr == null:
 		_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
-	elif not art_map.is_empty():
+	elif false and not art_map.is_empty():
 		# the plaque becomes a second window on the art: the painting continues below the frame's bar
 		var a_ar: Rect2 = art_map[1]
 		var a_src: Rect2 = art_map[2]
