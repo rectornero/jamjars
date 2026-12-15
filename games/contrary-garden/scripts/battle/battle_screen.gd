@@ -6479,6 +6479,8 @@ func _draw_fx() -> void:
 		var a: float = clampf((1.7 - f.t) / 0.6, 0.0, 1.0)
 		var pop := 1.0 + maxf(0.0, 0.18 - f.t) * 3.0
 		var fsz := int((40 if f.big else 28) * pop)
+		# long lines (COMEBACK: ...) shrink to fit the board instead of running off both edges
+		fsz = mini(fsz, int(_fit(str(f.s), m.metal if f.big else m.rocker, fsz, VW - 40)))
 		var fp: Vector2 = f.p + Vector2(0, -22.0 * minf(f.t, 0.3) / 0.3 - 30.0 * maxf(0.0, f.t - 0.9))
 		_t(fp + Vector2(2, 3), f.s, m.metal if f.big else m.rocker, fsz, Color(0, 0, 0, 0.7 * a), true)
 		_t(fp, f.s, m.metal if f.big else m.rocker, fsz, Color(f.col, a), true)
