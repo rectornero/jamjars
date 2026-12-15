@@ -4249,52 +4249,103 @@ func _show_ribbons(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		draw_multiline_string(m.body, Vector2(x0 + 18, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, fs, 5, Color(BONE, ia))
 		y += h + 8.0
 
-## B: iron tags hanging off the card's right edge on little chains, one fact per tag.
+## B (Nero 00:23 pick, 00:24 notes): short iron tags hanging off the card's right edge on chains, one
+## fact per tag (its first sentence), the stats under the tags. Painted tag: battle/cards_ui/tag_iron.png.
+func _short_fact(body: String) -> String:
+	var b := body.strip_edges()
+	var cut := b.find(". ")
+	if cut > 0:
+		b = b.substr(0, cut + 1)
+	# no asides on a tag: "(+2 attack for the match)" and the like go
+	var rx := RegEx.create_from_string("\\s*\\([^)]*\\)")
+	b = rx.sub(b, "", true)
+	var colon := b.find(": ")
+	if colon > 0 and colon < 30 and "+" in b.substr(0, colon):
+		b = b.substr(colon + 2).capitalize().substr(0, 1) + b.substr(colon + 3)   # "Thistle + Riot Poppy: every..." -> "Every..."
+	return b
+
+func _iron_tag(tr: Rect2, ia: float) -> void:
+	var tex := _tex("battle/cards_ui/tag_iron.png")
+	if tex != null:
+		_nine(tex, tr, [70, 24, 24, 24], 0.5, Color(1, 1, 1, ia))
+		return
+	# a stamped iron tag: clipped right corners, a punched hole with a ring on the left, bevelled edge
+	var c := 12.0
+	var pts := PackedVector2Array([tr.position, Vector2(tr.end.x - c, tr.position.y), Vector2(tr.end.x, tr.position.y + c),
+		Vector2(tr.end.x, tr.end.y - c), Vector2(tr.end.x - c, tr.end.y), Vector2(tr.position.x, tr.end.y)])
+	var sh := PackedVector2Array()
+	for q in pts:
+		sh.append(q + Vector2(3, 4))
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.45 * ia))
+	var top := Color("#a39aa0")
+	var bot := Color("#5d5459")
+	draw_polygon(pts, PackedColorArray([Color(top, ia), Color(top, ia), Color(top.lerp(bot, 0.3), ia), Color(bot, ia), Color(bot, ia), Color(bot, ia)]))
+	# brushed lines
+	var yy := tr.position.y + 5.0
+	while yy < tr.end.y - 3.0:
+		draw_line(Vector2(tr.position.x + 3, yy), Vector2(tr.end.x - 6, yy), Color(1, 1, 1, 0.05 * ia), 1.0)
+		yy += 4.0
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	draw_polyline(ring, Color(0.12, 0.08, 0.1, 0.95 * ia), 2.5)
+	draw_line(tr.position + Vector2(3, 3), Vector2(tr.end.x - c - 2, tr.position.y + 3), Color(1, 1, 1, 0.35 * ia), 1.5)
+	var hc := Vector2(tr.position.x + 16.0, tr.position.y + tr.size.y / 2.0)
+	draw_circle(hc, 7.0, Color(0.05, 0.02, 0.04, ia))
+	draw_arc(hc, 8.5, 0, TAU, 16, Color("#c9bcc2", ia), 2.0)
+	for q in [Vector2(tr.end.x - 10, tr.position.y + 10), Vector2(tr.end.x - 10, tr.end.y - 10)]:
+		draw_circle(q, 3.0, Color("#3a3036", ia))
+		draw_circle(q - Vector2(0.8, 0.8), 1.2, Color(1, 1, 1, 0.5 * ia))
+
 func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
-	var x0 := to.end.x + 34.0
-	var w := VW - x0 - 18.0
+	var x0 := to.end.x + 30.0
+	var w := VW - x0 - 16.0
 	var y := to.position.y
 	var NM := str(fd.nm).to_upper()
 	_gild(Vector2(x0 + w / 2.0, y + 26), NM, m.metal, _fit(NM, m.metal, 32, w), true)
 	_t(Vector2(x0 + w / 2.0, y + 50), str(fd.sub), m.rocker, 13, Color(bc.lerp(Color.WHITE, 0.35), ia), true)
-	y += 64.0
-	var bot := FAN_Y + _hand_drop() - 30.0
+	y += 66.0
+	var bot := to.end.y - 4.0
+	var ink := Color(0.13, 0.08, 0.1, ia)
 	for ln in fd.lines:
 		var head: String = ln[0]
-		var body: String = ln[1]
+		var body: String = _short_fact(str(ln[1]))
 		var fs := 15
-		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, fs).y
-		var h := bh + (32.0 if head != "" else 14.0)
+		var tw := w - 54.0
+		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
+		bh = minf(bh, fs * 2.6)
+		var h := bh + (30.0 if head != "" else 16.0)
 		if y + h > bot:
 			break
 		var tr := Rect2(x0, y, w, h)
-		# the chain: links from the card edge to the tag's hole
-		var a := Vector2(to.end.x - 6.0, clampf(y + 18.0, to.position.y + 30.0, to.end.y - 30.0))
-		var b := Vector2(x0 + 10.0, y + 16.0)
-		var n := int(a.distance_to(b) / 9.0)
+		# the chain: links from the card edge to the tag's ring
+		var a := Vector2(to.end.x - 6.0, clampf(y + h / 2.0, to.position.y + 30.0, to.end.y - 30.0))
+		var b := Vector2(x0 + 16.0, y + h / 2.0)
+		var n := int(a.distance_to(b) / 8.0)
 		for i in n + 1:
-			var q := a.lerp(b, float(i) / maxf(n, 1)) + Vector2(0, sin(float(i) / maxf(n, 1) * PI) * 6.0)
-			draw_arc(q, 3.4, 0, TAU, 10, Color("#b9adb3", ia), 1.6)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.11, 0.08, 0.1, 0.96 * ia)
-		sb.border_color = Color(bc.lerp(Color("#8d8086"), 0.5), ia)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(10)
-		sb.corner_radius_top_left = 2
-		draw_style_box(sb, tr)
-		draw_circle(Vector2(x0 + 10.0, y + 16.0), 5.0, Color(0.02, 0.01, 0.02, ia))
-		var ty := y + 8.0
+			var q := a.lerp(b, float(i) / maxf(n, 1)) + Vector2(0, sin(float(i) / maxf(n, 1) * PI) * 5.0)
+			if i % 2 == 0:
+				draw_arc(q, 3.6, 0, TAU, 10, Color("#c9bcc2", ia), 1.8)
+			else:
+				draw_line(q - Vector2(3.5, 0), q + Vector2(3.5, 0), Color("#9a8f95", ia), 2.4)
+		_iron_tag(tr, ia)
+		var ty := y + 6.0
+		var tx := x0 + 32.0
 		if head != "":
-			_t(Vector2(x0 + 22, ty + 13), head, m.rocker, _fit(head, m.rocker, 14, w - 30), Color(GOLD, ia))
+			# stamped letters: dark ink with a light lower edge
+			var hs := _fit(head, m.rocker, 15, tw)
+			_t(Vector2(tx, ty + 16), head, m.rocker, hs, Color(1, 1, 1, 0.35 * ia))
+			_t(Vector2(tx, ty + 15), head, m.rocker, hs, Color("#5a1e10", ia))
 			ty += 22.0
-		draw_multiline_string(m.body, Vector2(x0 + 12, ty + 12), body, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, fs, 6, Color(BONE, ia))
+		draw_multiline_string(m.body, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, ink)
 		y += h + 10.0
-	# stats under the card
-	var sx := to.position.x + 40.0
-	for st in fd.stats:
-		_stat_badge(st[0], Vector2(sx, to.end.y + 46.0), 26.0, str(st[1]), true)
-		_t(Vector2(sx, to.end.y + 90.0), st[2], m.rocker, 12, Color(BONE, 0.8 * ia), true)
-		sx += 90.0
+	# the stats under the tags
+	var n2: int = fd.stats.size()
+	var sy := y + 36.0
+	for i in n2:
+		var st: Array = fd.stats[i]
+		var sx := x0 + w * (i + 0.5) / n2
+		_stat_badge(st[0], Vector2(sx, sy), 26.0, str(st[1]), true)
+		_t(Vector2(sx, sy + 46.0), st[2], m.rocker, 12, Color(BONE, 0.8 * ia), true)
 
 ## C: the back of the card is a forged plate: stats in a row, then every fact engraved.
 func _draw_card_back(r: Rect2, id: String) -> void:
@@ -4750,6 +4801,35 @@ func _card_col(id: String) -> Color:
 		return TYPE_COL[bd]
 	return Color("#ff6a6a") if _frame_kind(id) == "blight" else Color("#c9a6ff")
 
+## Nero 00:24 "make rare frames, the animated version": a card wears the rarest frame you own for its
+## plant. shiny / alt come from your pulls (save.pressings, Merch Stand variants), gold from the card's
+## looks (Final or more from duel wins). Painted frames battle/cards_ui/frame_v2[_gold|_shiny|_alt].png
+## (Nano Banana retouches of the GPT frame); without them the iron frame is tinted in code.
+static var DEV_RARE := {}     # species -> "gold" | "shiny" | "alt", for stills
+var rare_cache := {}
+func _rare_of(sp: String) -> String:
+	if DEV_RARE.has(sp):
+		return str(DEV_RARE[sp])
+	if rare_cache.is_empty():
+		rare_cache["_"] = true
+		var rank := {"shiny": 3, "alt": 2}
+		for pr in m.save.get("pressings", []):
+			var it: Dictionary = FeatT.item(str(pr.get("id", "")))
+			var psp := str(it.get("species", it.get("unlock", "")))
+			var v := str(pr.get("var", "common"))
+			if psp != "" and rank.has(v) and int(rank[v]) > int(rank.get(str(rare_cache.get(psp, "")), 0)):
+				rare_cache[psp] = v
+	if rare_cache.has(sp):
+		return str(rare_cache[sp])
+	return "gold" if int(gtier.get(sp, 0)) >= 2 else ""
+
+func _frame_tex(rare: String) -> Texture2D:
+	var v2 := _tex("battle/cards_ui/frame_v2%s.png" % (("_" + rare) if rare != "" else ""))
+	if v2 != null:
+		return v2
+	var v2b := _tex("battle/cards_ui/frame_v2.png")
+	return v2b if v2b != null else _tex("battle/cards_ui/frame_iron.png")
+
 func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var locked := _payoff_locked(id)
 	var cd := B.card(id)
@@ -4771,7 +4851,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	sb.shadow_color = Color(0, 0, 0, 0.45)
 	sb.shadow_size = int(6 * u)
 	# the painted frame's top edge sits 14 px down (its gem socket stands above it)
-	var has_pf := _tex("battle/cards_ui/frame_iron.png") != null
+	var rare := _rare_of(str(cd.species)) if cd.has("species") else ""
+	var has_pf := _frame_tex(rare) != null
 	draw_style_box(sb, Rect2(r.position + Vector2(2, 14) * u, r.size - Vector2(4, 16) * u) if has_pf else r)
 	# the painted art, full bleed (the painterly card art, not the small plot model)
 	var art: Texture2D = null
@@ -4795,7 +4876,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var art_map: Array = []
 	# Nero 11:42 "frames look bland": the art desk's painted iron frame (452x668 = 2x the card); the
 	# art shows through its window, the spine and the name plaque are solid iron
-	var pfr := _tex("battle/cards_ui/frame_iron.png")
+	var pfr := _frame_tex(rare)
+	var painted_rare := rare != "" and _tex("battle/cards_ui/frame_v2_%s.png" % rare) != null
 	if pfr != null:
 		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 266.0) * u)
 	if art != null:
@@ -4836,8 +4918,13 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
 	if pfr != null:
 		var fmod_c := Color(1, 1, 1) if ok else Color(0.6, 0.56, 0.62)
-		if gt >= 2:
-			fmod_c = fmod_c * Color("#ffd98a")
+		if not painted_rare:
+			if rare == "gold":
+				fmod_c = fmod_c * Color("#ffd98a")
+			elif rare == "alt":
+				fmod_c = fmod_c * Color("#9a7fc0")
+			elif rare == "shiny":
+				fmod_c = fmod_c * Color("#e8f4ff")
 		if gt >= 5 and ok:
 			var gl2 := StyleBoxFlat.new()
 			gl2.bg_color = Color(0, 0, 0, 0)
@@ -4846,7 +4933,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			gl2.shadow_size = int(14 * u)
 			draw_style_box(gl2, r.grow(-2.0 * u))
 		draw_texture_rect(pfr, r, false, fmod_c)
-		if gt >= 2:
+		if ok and rare != "":
+			_rare_fx(r, u, rare, id)
+		if rare == "gold" and not painted_rare:
 			draw_rect(Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0) * u), Color(GOLD, 0.9 if ok else 0.4), false, maxf(1.5, 2.6 * u))
 		# the band colour as an inlaid line round the window, and a band gem in the top socket
 		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
@@ -5057,6 +5146,50 @@ func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 	var p := c + Vector2(0, fs * 0.36)
 	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(4, int(fs * 0.3)), Color(0.04, 0.01, 0.03, 0.97))
 	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#fff4e2") if ok else Color(0.7, 0.66, 0.68))
+
+## The rare frames move (Nero 00:24 "the animated version"): gold = a glint running round the frame and
+## twinkling sparks; shiny = a rainbow sheen sliding across; alt = the enamel inlay breathing.
+func _rare_fx(r: Rect2, u: float, rare: String, id: String) -> void:
+	var ph := t_phase + float(absi(id.hash()) % 100) / 37.0
+	var win := Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0) * u)
+	match rare:
+		"gold":
+			var per := 2.0 * (r.size.x + r.size.y)
+			var d := fmod(ph * 160.0 * u, per)
+			var q := r.position
+			if d < r.size.x:
+				q += Vector2(d, 0)
+			elif d < r.size.x + r.size.y:
+				q += Vector2(r.size.x, d - r.size.x)
+			elif d < 2.0 * r.size.x + r.size.y:
+				q += Vector2(r.size.x - (d - r.size.x - r.size.y), r.size.y)
+			else:
+				q += Vector2(0, r.size.y - (d - 2.0 * r.size.x - r.size.y))
+			q = q.lerp(r.get_center(), 0.02)
+			for k2 in 4:
+				draw_circle(q, (9.0 - k2 * 2.0) * u, Color(1.0, 0.9, 0.55, 0.12 + 0.12 * k2))
+			for k2 in 3:
+				var sp: Vector2 = [r.position + Vector2(20, 18) * u, Vector2(r.end.x - 16 * u, r.position.y + 60 * u), Vector2(r.end.x - 20 * u, r.end.y - 22 * u)][k2]
+				var tw := maxf(0.0, sin(ph * 2.3 + k2 * 2.1))
+				if tw > 0.2:
+					var L := 9.0 * u * tw
+					draw_line(sp - Vector2(L, 0), sp + Vector2(L, 0), Color(1, 0.95, 0.7, 0.9 * tw), maxf(1.0, 1.6 * u))
+					draw_line(sp - Vector2(0, L), sp + Vector2(0, L), Color(1, 0.95, 0.7, 0.9 * tw), maxf(1.0, 1.6 * u))
+		"shiny":
+			var sw := r.size.x * 0.32
+			var x0 := r.position.x + fmod(ph * 90.0 * u, r.size.x + sw * 2.0) - sw
+			var sk := r.size.y * 0.3
+			for k2 in 3:
+				var xa := x0 + k2 * sw / 3.0
+				var pts := PackedVector2Array([Vector2(xa, r.position.y), Vector2(xa + sw / 3.0, r.position.y), Vector2(xa + sw / 3.0 - sk, r.end.y), Vector2(xa - sk, r.end.y)])
+				for i in pts.size():
+					pts[i].x = clampf(pts[i].x, r.position.x + 4 * u, r.end.x - 4 * u)
+				if pts[1].x - pts[0].x > 0.5 or pts[2].x - pts[3].x > 0.5:
+					draw_colored_polygon(pts, Color(Color.from_hsv(fmod(ph * 0.15 + k2 * 0.18, 1.0), 0.5, 1.0), 0.12))
+		"alt":
+			var a := 0.35 + 0.35 * sin(ph * 2.0)
+			draw_rect(win.grow(-1.5 * u), Color(0.75, 0.4, 1.0, a), false, maxf(1.5, 3.0 * u))
+			draw_rect(win.grow(1.5 * u), Color(0.95, 0.5, 0.3, a * 0.6), false, maxf(1.0, 1.5 * u))
 
 ## A small padlock: a payoff whose combo pieces aren't played yet.
 func _draw_lock(c: Vector2, h: float) -> void:
