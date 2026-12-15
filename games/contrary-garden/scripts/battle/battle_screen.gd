@@ -1898,10 +1898,14 @@ func _tick_stage(dt: float) -> void:
 		for i in 2:
 			board_live.pop[i] = maxf(0.0, float(board_live.pop[i]) - dt * 3.0)
 
+## Nero 06:31 15 Dec "Remove the little skeletons from the center: they reduce readability": the
+## mid-board skeleton fans and crowd surfers are off (code kept; true brings them back)
+static var MID_FANS := false
+
 func _make_fans() -> void:
 	fans.clear()
 	surfers.clear()
-	if _tex("battle/stage/fan1_idle.png") == null:
+	if not MID_FANS or _tex("battle/stage/fan1_idle.png") == null:
 		return
 	var xs := [158.0, 226.0, 292.0, 428.0, 494.0, 562.0]
 	for i in xs.size():
