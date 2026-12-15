@@ -7266,230 +7266,46 @@ func _bw_lock(sh: Dictionary) -> void:
 ## a colour wipe from the plant's side, the face slammed full width in a tilted band with speed lines and
 ## the ultimate's name punched in, then a zip out with a flash back to the board. 1.7 s, tap skips.
 ## Old looks stay: ULT_STYLE "poster" or "full".
-const CUT_LEN := 1.7
+const CUT_LEN := CutIn.DUR
 ## Where the face sits in each 768x1152 ult painting (0 top .. 1 bottom), so the band crops on the eyes.
 const FACE_Y := {"thistle": 0.2, "moss": 0.2, "rose": 0.17, "pitcher": 0.24, "cactus": 0.22, "flytrap": 0.2,
 	"daisy": 0.2, "dandelion": 0.2, "fern": 0.2, "nightshade": 0.2, "snowdrop": 0.2, "sunflower": 0.18,
 	"strangler_fig": 0.2, "burdock": 0.2, "clover": 0.2, "bindweed": 0.2}
-const CUT_TILT := -0.17
 
 func _draw_cut_slash() -> void:
 	var t: float = cut.t
 	var sp: String = cut.sp
 	var col: Color = TYPE_COL[D.SPECIES[sp].type]
-	var dark := col.darkened(0.7)
-	var dirx := 1.0 if int(cut.side) == 0 else -1.0     # yours come in from the left, the rival's from the right
+	var rival := int(cut.side) == 1
 	var art := _tex("battle/ult/%s.jpg" % sp)
 	if art == null:
 		art = _art(sp, cut.stage)
-	var e_in := clampf(t / 0.16, 0.0, 1.0)
-	var e_out := clampf((t - (CUT_LEN - 0.22)) / 0.22, 0.0, 1.0)
-	var a := clampf(t / 0.06, 0.0, 1.0) * (1.0 - e_out * e_out)
-	# beat sounds
-	if not cut.get("b0", false):
-		cut.b0 = true
-		_sfx("cast_slash", 0.04)
-	if t >= 0.16 and not cut.get("slam", false):
-		cut.slam = true
-		shake = maxf(shake, 0.55)
-		_sfx("slam", 0.0)
-		_sfx("call_" + str(D.SPECIES[sp].type), 0.02)
-		_buzz(45)
-	if t >= CUT_LEN - 0.22 and not cut.get("zip", false):
-		cut.zip = true
-		_sfx("cast_ring", 0.05)
-	# 1. the board drops into the plant's colour, with rays spinning from the band
-	draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(dark.r * 0.4, dark.g * 0.4, dark.b * 0.4, 0.86 * a))
-	var cen := Vector2(VW / 2.0, 560.0)
-	for i in 18:
-		var ang := float(i) / 18.0 * TAU + t * 0.6 * dirx
-		var w2 := 0.07
-		draw_colored_polygon(PackedVector2Array([cen, cen + Vector2.from_angle(ang - w2) * 1400.0, cen + Vector2.from_angle(ang + w2) * 1400.0]),
-			Color(_team_col(), (0.2 if i % 2 == 0 else 0.08) * a))
-	# 2. the band: wipes in from the plant's side, overshoots, drifts, zips out the other way
-	var slide := (1.0 - pow(1.0 - e_in, 3.0)) - 0.05 * sin(clampf((t - 0.16) / 0.2, 0.0, 1.0) * PI)
-	var bx := -dirx * VW * 1.3 * (1.0 - slide) + dirx * VW * 1.4 * e_out * e_out
-	var BH := 300.0
-	var BW := VW * 1.6
-	var bc := cen + Vector2(bx, 0)
-	# the scream: the band shudders for half a second after the slam
-	var scr := clampf(1.0 - (t - 0.16) / 0.5, 0.0, 1.0) if t >= 0.16 else 0.0
-	if not m.reduce_motion:
-		bc += Vector2(sin(t * 63.0), cos(t * 51.0)) * 5.0 * scr
-	draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(CUT_TILT * dirx, bc))
-	# speed lines streaming behind the ticket
-	for i in 22:
-		var ly := -BH / 2.0 - 60.0 + fmod(i * 47.7, BH + 120.0)
-		var speed := 1400.0 + fmod(i * 211.0, 900.0)
-		var lx := fmod(i * 173.0 + t * speed, BW) - BW / 2.0
-		lx *= dirx
-		var ll := 90.0 + fmod(i * 61.0, 160.0)
-		draw_line(Vector2(lx, ly), Vector2(lx - dirx * ll, ly), Color(col.lightened(0.5), (0.35 if i % 3 else 0.6) * a), 2.0 if i % 3 else 4.0)
-	# Nero 00:59 "make it look like a ticket": a slim concert ticket, stub on the leading end, torn off on exit
-	var tear := e_out
-	if tear > 0.0 and not cut.get("torn", false):
-		cut.torn = true
-		_sfx("card_flick", 0.05)
-	var stub_t := Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(CUT_TILT * dirx, cen + Vector2(-dirx * VW * 1.3 * (1.0 - slide), 0) + (bc - cen - Vector2(bx, 0)))
-	_draw_ticket(sp, art, col, dirx, a, t, tear, stub_t, Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(CUT_TILT * dirx, bc))
+	var who := ("%s'S %s" % [_rname().to_upper(), D.SPECIES[sp].common.to_upper()]) if rival else ("YOUR %s" % D.SPECIES[sp].common.to_upper())
+	var serial := absi(hash(sp + str(cut.side) + str(cut.name))) % 1000000
+	var opts := {"art": art, "face_y": float(FACE_Y.get(sp, 0.2)), "col": col, "dirx": -1.0 if rival else 1.0,
+		"theme": "rival" if rival else "yours", "stamp": "RIVAL ULTIMATE!" if rival else "YOUR ULTIMATE",
+		"title": str(cut.name), "line": str(ULT_LINE.get(sp, "")), "line_col": BONE,
+		"info": "ADMIT ONE   ·   ROW %d   SEAT %d   ·   No. %06d" % [1 + serial % 9, 1 + (serial / 9) % 40, serial],
+		"stub": [who, "ULTIMATE  ·  LIVE", "No. %06d" % serial], "serial": serial,
+		"fonts": {"metal": m.metal, "rocker": m.rocker}, "base": Transform2D(0.0, Vector2(k, k), 0.0, boff),
+		"view": Rect2(-wing, 0, VW + wing * 2.0, VH), "center": Vector2(VW / 2.0, 560.0), "title_y": 820.0,
+		"reduce_motion": m.reduce_motion}
+	for beat in CutIn.beats(float(cut.get("t_prev", -1.0)), t):
+		match beat:
+			"wipe":
+				_sfx("cast_slash", 0.04)
+			"slam":
+				shake = maxf(shake, 0.55)
+				_sfx("slam", 0.0)
+				_sfx("call_" + str(D.SPECIES[sp].type), 0.02)
+				_buzz(45)
+			"tear":
+				_sfx("card_flick", 0.05)
+				_sfx("cast_ring", 0.05)
+	cut.t_prev = t
+	CutIn.draw(self, t, opts)
 	draw_set_transform(boff, 0.0, Vector2(k, k))
 	# the plant's own pop streams through
-	if t > 0.16 and t < CUT_LEN - 0.3 and randf() < 0.55:
+	if t > CutIn.SLAM and t < CutIn.DUR - 0.3 and randf() < 0.55:
 		var pop: Array = POP.get(sp, ["spark", [BONE, GOLD], 10])
-		_emit(bc + Vector2(-dirx * 380.0, randf_range(-120, 120)), 2, pop[0], pop[1], 300, 0, 1.0)
-	# cinema bars close in from top and bottom
-	var bar := 120.0 * (1.0 - pow(1.0 - e_in, 2.0)) * (1.0 - e_out)
-	draw_rect(Rect2(-wing, 0, VW + wing * 2.0, bar), Color(0.02, 0.0, 0.03, a))
-	draw_rect(Rect2(-wing, VH - bar, VW + wing * 2.0, bar), Color(0.02, 0.0, 0.03, a))
-	# 3. the slam flash
-	var fl := clampf(1.0 - (t - 0.16) / 0.12, 0.0, 1.0) if t >= 0.16 else 0.0
-	if fl > 0.0:
-		draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(1, 1, 1, 0.75 * fl))
-	if e_out > 0.0:
-		draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(col.lightened(0.5), 0.5 * sin(e_out * PI)))
-	# 4. the ultimate's name punched in under the band, letter by letter with an overshoot
-	var nm := str(cut.name).to_upper()
-	var fs := _fit(nm, m.metal, 78, VW - 50)
-	var nt := clampf((t - 0.18) / 0.22, 0.0, 1.0)
-	var ns := 1.0 + 0.6 * pow(1.0 - nt, 3.0) - 0.08 * sin(nt * PI)
-	var ny := 820.0
-	if nt > 0.0:
-		var na := a * nt
-		draw_set_transform(boff + Vector2(VW / 2.0 + bx * 0.25, ny) * k, CUT_TILT * dirx * 0.6, Vector2(k * ns, k * ns))
-		for o in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 6), Vector2(4, 6)]:
-			_t(o, nm, m.metal, fs, Color(0.03, 0.01, 0.03, na), true)
-		_t(Vector2.ZERO, nm, m.metal, fs, Color(col.lightened(0.45), na), true)
-		draw_set_transform(boff, 0.0, Vector2(k, k))
-	# the line it belts, typed fast under the name
-	var line: String = ULT_LINE.get(sp, "")
-	if line != "":
-		var n := int(clampf((t - 0.3) * 48.0, 0, line.length()))
-		var lf := _fit(line, m.rocker, 30, VW - 60)
-		_t(Vector2(VW / 2 + 2, 893), line.substr(0, n), m.rocker, lf, Color(0, 0, 0, 0.8 * a), true)
-		_t(Vector2(VW / 2, 890), line.substr(0, n), m.rocker, lf, Color(BONE, a), true)
-
-const TICKET_W := 690.0
-const TICKET_STUB := 150.0
-const TICKET_INK := Color("#2a1620")
-const TICKET_PAPER := Color("#f1e6cf")
-
-## A ticket outline: a rect with concave corner bites (cr) and, at x = nx, half-round notches top and bottom.
-func _tk_poly(r: Rect2, cr: float, nx := INF) -> PackedVector2Array:
-	var x0 := r.position.x
-	var y0 := r.position.y
-	var x1 := r.end.x
-	var y1 := r.end.y
-	var pts := PackedVector2Array()
-	var arc := func(c: Vector2, a0: float, a1: float) -> void:
-		for i in 7:
-			pts.append(c + Vector2.from_angle(lerpf(a0, a1, i / 6.0)) * cr)
-	arc.call(Vector2(x0, y0), PI / 2.0, 0.0)
-	if nx != INF:
-		arc.call(Vector2(nx, y0), PI, 0.0)
-	arc.call(Vector2(x1, y0), PI, PI / 2.0)
-	arc.call(Vector2(x1, y1), PI * 1.5, PI)
-	if nx != INF:
-		arc.call(Vector2(nx, y1), 0.0, -PI)
-	arc.call(Vector2(x0, y1), 0.0, -PI / 2.0)
-	return pts
-
-## Nero 01:01 "make it clear if it's allied or enemy's ult": yours is a cream ticket in a mint glow under a
-## YOUR ULTIMATE stamp; the rival's is a black ticket with red print in a red glow under RIVAL ULTIMATE,
-## and the rays behind both take the team colour.
-func _team_col() -> Color:
-	return MINT if int(cut.get("side", 0)) == 0 else Color("#ff4a4a")
-
-func _tk_rival() -> bool:
-	return int(cut.get("side", 0)) == 1
-
-func _tk_paper(poly: PackedVector2Array, a: float) -> void:
-	var sh := PackedVector2Array()
-	for q in poly:
-		sh.append(q + Vector2(10, 14))
-	draw_colored_polygon(sh, Color(0, 0, 0, 0.45 * a))
-	var closed := poly.duplicate()
-	closed.append(poly[0])
-	draw_polyline(closed, Color(_team_col(), 0.45 * a), 16.0)
-	draw_colored_polygon(poly, Color(Color("#1c0d14") if _tk_rival() else TICKET_PAPER, a))
-	draw_polyline(closed, Color(0.03, 0.01, 0.03, a) if not _tk_rival() else Color(Color("#ff4a4a"), a), 5.0)
-
-## The ticket, drawn in the band's own space (centre 0,0). The body carries the face; the stub carries who
-## it is, a barcode and the serial. On the way out the stub tears off and falls while the body zips away.
-func _draw_ticket(sp: String, art: Texture2D, col: Color, dirx: float, a: float, t: float, tear: float, stub_t: Transform2D, band_t: Transform2D) -> void:
-	var H := 300.0
-	var W := TICKET_W
-	var x0 := -W / 2.0
-	var x1 := W / 2.0
-	var y0 := -H / 2.0
-	var y1 := H / 2.0
-	var nx := (x1 - TICKET_STUB) if dirx > 0.0 else (x0 + TICKET_STUB)
-	var body := Rect2(x0, y0, nx - x0, H) if dirx > 0.0 else Rect2(nx, y0, x1 - nx, H)
-	var stub := Rect2(nx, y0, x1 - nx, H) if dirx > 0.0 else Rect2(x0, y0, nx - x0, H)
-	var ink := Color(Color("#ff8a8a") if _tk_rival() else TICKET_INK, a)
-	# the team stamp over the ticket's top edge
-	var stamp := "RIVAL ULTIMATE!" if _tk_rival() else "YOUR ULTIMATE"
-	var sw2: float = m.metal.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 36.0
-	var srect := Rect2((x0 + 60.0) if dirx > 0.0 else (x1 - TICKET_STUB - 20.0 - sw2), y0 - 52.0, sw2, 46.0)
-	draw_rect(srect.grow(4), Color(0.03, 0.01, 0.03, a))
-	draw_rect(srect, Color(_team_col(), a))
-	if _tk_rival():
-		# hazard stripes on the rival's stamp
-		for j in int(srect.size.x / 22.0) + 2:
-			var hx := srect.position.x + j * 22.0
-			draw_colored_polygon(PackedVector2Array([Vector2(hx, srect.end.y), Vector2(hx + 8, srect.end.y), Vector2(minf(hx + 14, srect.end.x), srect.end.y - 7), Vector2(minf(hx + 6, srect.end.x), srect.end.y - 7)]), Color(0.03, 0.01, 0.03, a))
-	_t(Vector2(srect.get_center().x, srect.end.y - 12), stamp, m.metal, 30, Color(0.03, 0.01, 0.03, a), true)
-	var serial := absi(hash(sp + str(cut.side) + str(cut.name))) % 1000000
-	if tear <= 0.0:
-		_tk_paper(_tk_poly(Rect2(x0, y0, W, H), 14.0, nx), a)
-	else:
-		_tk_paper(_tk_poly(body, 14.0), a)
-	# the face, framed by a print border in the plant's colour
-	var ar := Rect2(body.position.x + 16, y0 + 16, body.size.x - 32, H - 70)
-	draw_rect(ar.grow(5), Color(col, a))
-	if art != null:
-		var aw := float(art.get_width())
-		var ah := float(art.get_height())
-		var push := 1.0 + 0.08 * clampf((t - 0.16) / (CUT_LEN - 0.4), 0.0, 1.0)
-		var src_w := aw / push
-		var src_h := src_w * ar.size.y / ar.size.x
-		var fy: float = float(FACE_Y.get(sp, 0.2)) * ah
-		var sx := (aw - src_w) / 2.0 + dirx * 10.0 * t
-		var sy := clampf(fy - src_h * 0.42, 0.0, ah - src_h)
-		draw_texture_rect_region(art, ar, Rect2(sx, sy, src_w, src_h), Color(1, 1, 1, a))
-	draw_rect(ar, Color(0.03, 0.01, 0.03, a), false, 3.0)
-	# printed line under the face
-	var row := 1 + serial % 9
-	var seat := 1 + (serial / 9) % 40
-	var info := "ADMIT ONE   ·   ROW %d   SEAT %d   ·   No. %06d" % [row, seat, serial]
-	_t(Vector2(ar.get_center().x, y1 - 20), info, m.rocker, _fit(info, m.rocker, 20, ar.size.x), ink, true)
-	if tear <= 0.0:
-		# perforation
-		var yy := y0 + 22.0
-		while yy < y1 - 20.0:
-			draw_circle(Vector2(nx, yy), 3.2, Color(0.03, 0.01, 0.03, 0.8 * a))
-			yy += 13.0
-	# the stub: in the band's space while attached, then on its own falling transform
-	var space := band_t
-	if tear > 0.0:
-		var c := stub.get_center()
-		space = stub_t * Transform2D(dirx * 0.9 * tear, c + Vector2(-dirx * 30.0 * tear, 380.0 * tear * tear)) * Transform2D(0.0, -c)
-		draw_set_transform_matrix(space)
-		_tk_paper(_tk_poly(stub, 14.0), a)
-	# barcode along the outer edge
-	var bx0 := stub.end.x - 34.0 if dirx > 0.0 else stub.position.x + 10.0
-	var by := y0 + 22.0
-	var i := 0
-	while by < y1 - 22.0:
-		var th := 2.0 + float((serial >> (i % 20)) & 3)
-		draw_rect(Rect2(bx0, by, 24.0, th), ink)
-		by += th + 2.0 + float(i % 3)
-		i += 1
-	# who it is, printed up the stub
-	var who := ("YOUR %s" % D.SPECIES[sp].common.to_upper()) if int(cut.side) == 0 else ("%s'S %s" % [_rname().to_upper(), D.SPECIES[sp].common.to_upper()])
-	var tx := (stub.position.x + stub.end.x - 34.0) / 2.0 if dirx > 0.0 else (stub.position.x + 34.0 + stub.end.x) / 2.0
-	draw_set_transform_matrix(space * Transform2D(-PI / 2.0, Vector2(tx, 0.0)))
-	var L := H - 44.0
-	_t(Vector2(0, -26), who, m.metal, _fit(who, m.metal, 34, L), Color(col.lightened(0.2) if _tk_rival() else col.darkened(0.35), a), true)
-	_t(Vector2(0, 8), "ULTIMATE  ·  LIVE", m.rocker, _fit("ULTIMATE  ·  LIVE", m.rocker, 20, L), ink, true)
-	_t(Vector2(0, 38), "No. %06d" % serial, m.rocker, 18, ink, true)
-	draw_set_transform_matrix(band_t)
+		_emit(CutIn.trail_point(t, opts) + Vector2(0, randf_range(-120, 120)), 2, pop[0], pop[1], 300, 0, 1.0)
