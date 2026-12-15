@@ -9,10 +9,14 @@ import os, sys, shutil
 from PIL import Image
 PF = "/mnt/project-files/jamjars/contrary-garden"
 CAP = 768
+# the art desk names some files by short key
+SHORT = {"amp_lily": "lily", "ballad_iris": "iris", "requiem_orchid": "orchid", "riot_poppy": "poppy", "hush_tulip": "tulip"}
 for sp in sys.argv[1:]:
     done = []
     for k in (3, 4, 5):
         src = f"{PF}/quiet-art/tiers/{sp}_t{k}.png"
+        if not os.path.exists(src):
+            src = f"{PF}/quiet-art/tiers/{SHORT.get(sp, sp)}_t{k}.png"
         dst = f"assets/quiet/tiers/{sp}_t{k}.png"
         if not os.path.exists(src):
             continue
