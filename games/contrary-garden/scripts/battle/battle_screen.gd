@@ -856,7 +856,7 @@ var peek_card := ""          # the card shown big while held
 ## it back (it stays chosen, so the squares still glow). SHOWCASE_STYLE: "stage" = card + ribbons
 ## under it, "tags" = card left + iron tags on chains, "flip" = card turns over to show its back.
 static var SHOWCASE := true
-static var SHOWCASE_STYLE := "stage"
+static var SHOWCASE_STYLE := "tags"   # Nero 00:23 picked B
 var show := {}
 ## the transform a hand card is drawn under (fan cards are tilted), so card parts can add their own
 var card_xf := Transform2D()
