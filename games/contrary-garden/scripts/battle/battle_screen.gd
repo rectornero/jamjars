@@ -4677,6 +4677,8 @@ static var CARD_STYLE := "spine"
 ## Nero 15 Dec 00:15 "The bottom line is redundant and useless": no effect word on the card's bottom
 ## plaque; the art runs on through the plaque's window instead (the effect is read in the showcase).
 static var CARD_PLAQUE := false
+## frame v2 sockets: stat badge radius in card units (the socket ring is ~15 units)
+static var SOCKET_R := 22.0
 
 func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if CARD_STYLE == "spine":
@@ -4890,7 +4892,12 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	# art shows through its window, the spine and the name plaque are solid iron
 	var pfr := _frame_tex(rare)
 	var painted_rare := rare != "" and _tex("battle/cards_ui/frame_v2_%s.png" % rare) != null
-	if pfr != null:
+	# 15 Dec 00:35 the art desk's frame v2 (Nano Banana retouch of frame_iron): no plaque, no inner line,
+	# round sockets on the spine for water / attack / health and a crest socket on top
+	var fv2 := pfr != null and pfr.resource_path.contains("frame_v2")
+	if fv2:
+		ar = Rect2(r.position + Vector2(38.0, 29.0) * u, Vector2(175.0, 291.0) * u)
+	elif pfr != null:
 		# Nero 00:30 "bottom of the card is still weird": no plaque, the art runs down to the slim edge
 		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 298.0 if not CARD_PLAQUE else 266.0) * u)
 	if art != null:
@@ -4960,21 +4967,22 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			sk_tex = _tex("battle/cards_ui/headliner_star.png")
 		elif sk_t != "":
 			sk_tex = _tex("battle/cards_ui/badge_%s.png" % sk_t)
-		var gsk := r.position + Vector2(123.5, 16.0) * u
-		draw_circle(gsk, 10.8 * u, Color(0.05, 0.03, 0.05))
+		var gsk := r.position + (Vector2(122.75, 18.0) if fv2 else Vector2(123.5, 16.0)) * u
+		var gsr := (12.0 if fv2 else 10.8) * u
+		draw_circle(gsk, gsr, Color(0.05, 0.03, 0.05))
 		if sk_tex != null:
-			var sz := 21.0 * u
+			var sz := gsr * 1.95
 			draw_texture_rect(sk_tex, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, Color(1, 1, 1) if ok else Color(0.55, 0.55, 0.55))
 		# set into the iron: a dark lip on top, a light catch on the bottom edge
-		draw_arc(gsk, 10.8 * u, PI * 1.05, PI * 1.95, 14, Color(0, 0, 0, 0.7), maxf(1.0, 1.8 * u))
-		draw_arc(gsk, 10.8 * u, PI * 0.15, PI * 0.85, 14, Color(1, 0.95, 0.9, 0.35), maxf(1.0, 1.2 * u))
+		draw_arc(gsk, gsr, PI * 1.05, PI * 1.95, 14, Color(0, 0, 0, 0.7), maxf(1.0, 1.8 * u))
+		draw_arc(gsk, gsr, PI * 0.15, PI * 0.85, 14, Color(1, 0.95, 0.9, 0.35), maxf(1.0, 1.2 * u))
 	else:
 		_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
-	var gx := r.position.x + (30.0 if pfr != null else 36.0) * u
+	var gx := r.position.x + (20.5 if fv2 else 30.0 if pfr != null else 36.0) * u
 	var pb := pfr != null
-	var gc := Vector2(gx, r.position.y + (38.0 if pb else 40.0) * u)
-	_stat_badge("cost" if ok else "cost_dry", gc, (30.0 if pb else 34.0) * u, str(cd.cost), ok)
+	var gc := Vector2(gx, r.position.y + (65.5 if fv2 else 38.0 if pb else 40.0) * u)
+	_stat_badge("cost" if ok else "cost_dry", gc, (SOCKET_R if fv2 else 30.0 if pb else 34.0) * u, str(cd.cost), ok)
 	var spine_bot := r.end.y - 126.0 * u
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
 	var eff := ""
@@ -4982,7 +4990,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		var un: Dictionary = B.UNIT[cd.species]
 		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
 		if B.is_flower(cd.species):
-			var fc := Vector2(gx, r.end.y - 56.0 * u)
+			var fc := Vector2(gx, r.position.y + 217.0 * u) if fv2 else Vector2(gx, r.end.y - 56.0 * u)
 			spine_bot = fc.y - 32.0 * u
 			draw_circle(fc, 28.0 * u, Color("#2a6a3a"))
 			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
@@ -5011,6 +5019,13 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				_stat_badge("atk", Vector2(gx, cy), 27.0 * u, sa, ok)
 				_stat_badge("hp", Vector2(r.end.x - 30.0 * u, cy), 27.0 * u, sh2, ok)
 				spine_bot = cy - 36.0 * u
+			elif STAT_ICONS_V2 and fv2:
+				# frame v2: attack and health sit in the spine's own sockets
+				ay = r.position.y + 217.0 * u
+				hy = r.position.y + 276.0 * u
+				_stat_badge("atk", Vector2(gx, ay), SOCKET_R * u, sa, ok)
+				_stat_badge("hp", Vector2(gx, hy), SOCKET_R * u, sh2, ok)
+				spine_bot = ay - (SOCKET_R + 8.0) * u
 			elif STAT_ICONS_V2:
 				# the spine, evenly spaced: cost at the top, attack and health at the bottom, same size
 				hy = r.end.y - 46.0 * u
@@ -5041,9 +5056,16 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			if ic != null:
 				# on the spine, so a covered spell still says what it does
 				var cc2 := Vector2(gx, r.end.y - 92.0 * u)
-				draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
-				draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
-				draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
+				if fv2:
+					# in the attack socket, no ring of our own: the frame's socket rims it
+					cc2 = Vector2(gx, r.position.y + 217.0 * u)
+					spine_bot = cc2.y - 26.0 * u
+					draw_circle(cc2, 14.0 * u, Color(0.06, 0.03, 0.06, 0.95))
+					draw_texture_rect(ic, Rect2(cc2 - Vector2(17, 17) * u, Vector2(34, 34) * u), false)
+				else:
+					draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
+					draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
+					draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
 	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
 	# name plate: an iron bar with band enamel under the name
 	var np := Rect2(r.position.x + sw - 2.0 * u, r.end.y - 40.0 * u, r.size.x - sw - 10.0 * u, 30.0 * u)
@@ -5059,7 +5081,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
 	# Nero 12:38: the name sits ON the left iron frame as raised metal letters, inside the spine,
 	# never overflowing (shrinks, then shortens), so an overlapped hand card still says what it is
-	var top := r.position.y + (72.0 if pb else 80.0) * u
+	var top := r.position.y + (65.5 + SOCKET_R + 8.0 if fv2 else 72.0 if pb else 80.0) * u
 	var avail := spine_bot - top
 	if avail > 30.0 * u:
 		var sfs := _fit(nm, m.rocker, int(maxf(13.0, 20.0 * u)), avail)
@@ -5067,7 +5089,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > avail:
 			snm = snm.substr(0, snm.length() - 2) + "."
 		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		var sx := r.position.x + (22.0 if pb else 18.0) * u + sfs * 0.36
+		var sx := r.position.x + (13.0 if fv2 else 22.0 if pb else 18.0) * u + sfs * 0.36
 		var sy := spine_bot - (avail - tw) / 2.0
 		var base := card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
 		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(sx, sy)))
