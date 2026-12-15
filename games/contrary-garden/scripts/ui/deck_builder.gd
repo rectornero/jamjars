@@ -7,6 +7,7 @@ extends Control
 
 const B := preload("res://scripts/battle/battle_rules.gd")
 const D := preload("res://scripts/data.gd")
+const BS := preload("res://scripts/battle/battle_screen.gd")
 
 const INK := Color("#140c18")
 const BONE := Color("#efe3d3")
@@ -253,7 +254,7 @@ func _tile(r: Rect2, id: String) -> void:
 		var u: Dictionary = B.UNIT[cd.species]
 		sub = "BUFFS" if B.is_flower(str(cd.species)) else "%d ATK  %d HP" % [int(u.atk), int(u.hp)]
 	else:
-		sub = str(cd.get("text", "")).split(".")[0]
+		sub = str(BS.SHORT.get(id, "SPELL")).to_upper()
 	_t(Vector2(r.get_center().x, r.end.y - 26), sub, m.body, _fit(sub, m.body, 13, r.size.x - 8), Color(BONE, 0.75))
 	# copies: two pips
 	for k in MAX_COPIES:
