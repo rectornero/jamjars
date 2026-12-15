@@ -403,22 +403,67 @@ func _tex(rel: String) -> Texture2D:
 		tex[rel] = load(p) if ResourceLoader.exists(p) else null
 	return tex[rel]
 
-func _sfx(n: String, pv := 0.06) -> void:
+## Sound pass (15 Dec, Nero 01:05 "We just need it to sound good"). tools/fight_sfx.py writes loudness-
+## matched sounds with variants to assets/audio/fx/<name>_0.wav, _1...; a name found there wins over the
+## old assets/audio/<name>.wav. The mix lives here: MIX is each sound's level in dB (files are all the
+## same loudness). A variant never repeats twice in a row, pitch wobbles by pv, and the same sound
+## started again within 3 frames is dropped (ten seeds landing at once read as one big pop, not a buzz).
+## Everyday sounds play on the Duckable bus; STINGERS play on SFX and dip the rest (main.duck).
+const MIX := {
+	"hit_doom": -5.0, "hit_grim": -5.0, "hit_pit": -5.0, "hit_epic": -6.0, "hit_big": -3.0, "ko": -4.0,
+	"rip": -10.0, "conf_pop": -13.0, "shot_throw": -12.0, "shot_whip": -12.0, "shot_scythe": -13.0,
+	"shot_flare": -13.0, "shot_fist": -12.0, "shot_spit": -12.0, "shot_jaws": -11.0, "shot_darts": -13.0,
+	"mv_leap": -10.0, "mv_burrow": -9.0, "mv_burst": -7.0, "mv_swing": -10.0, "mv_morph": -9.0,
+	"mv_dash": -10.0, "mv_hop": -11.0, "mv_fling": -10.0, "mv_land": -9.0,
+	"sup_heal": -10.0, "sup_shield": -9.0,
+	"ult_in": -4.0, "ult_slam_you": 3.0, "ult_slam_rival": 3.0, "ult_tear": -9.0, "fight_bell": -6.0,
+	# the older sounds, brought into line (they were made at very different loudness)
+	"q_tap": -6.0, "q_open": -3.0, "q_lift": -6.0, "slam": -10.0, "riff": -12.0, "chord": -12.0,
+	"crowd": -10.0, "growl": -6.0, "crack": -6.0, "frost": -11.0, "cast_ring": -12.0, "card_flick": -4.0,
+	"cast_slash": -9.0, "cast_column_big": -9.0, "legend_moment": -8.0,
+}
+const STINGERS := ["ult_slam_you", "ult_slam_rival", "hit_big", "legend_moment", "lane/overgod_roar", "lane/god_rise"]
+var _sfx_last := {}
+func _sfx(n: String, pv := 0.06, db := 0.0, pitch := 1.0) -> void:
 	if not sfx.has(n):
-		var p := "res://assets/audio/%s.wav" % n
-		if not ResourceLoader.exists(p):
+		var streams: Array = []
+		for i in 6:
+			var fp := "res://assets/audio/fx/%s_%d.wav" % [n, i]
+			if not ResourceLoader.exists(fp):
+				break
+			streams.append(load(fp))
+		if streams.is_empty():
+			var p := "res://assets/audio/%s.wav" % n
+			if ResourceLoader.exists(p):
+				streams.append(load(p))
+		if streams.is_empty():
 			sfx[n] = null
 			return
+		# AudioStreamRandomizer: picks a variant per play, never the same twice running, and keeps the
+		# tails of earlier plays ringing (swapping .stream on the player would cut them)
+		var rz := AudioStreamRandomizer.new()
+		rz.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS if streams.size() >= 2 else AudioStreamRandomizer.PLAYBACK_RANDOM
+		for st in streams:
+			rz.add_stream(-1, st)
 		var pl := AudioStreamPlayer.new()
-		pl.stream = load(p)
-		pl.volume_db = -4.0
+		pl.stream = rz
 		pl.max_polyphony = 4
+		pl.bus = &"SFX" if n in STINGERS else (&"Duckable" if AudioServer.get_bus_index(&"Duckable") >= 0 else &"SFX")
 		add_child(pl)
 		sfx[n] = pl
-	var a: AudioStreamPlayer = sfx[n]
-	if a != null:
-		a.pitch_scale = 1.0 + randf_range(-pv, pv)
-		a.play()
+	var a = sfx[n]
+	if a == null:
+		return
+	var now := Engine.get_process_frames()    # frames, not wall time, so recorded clips behave the same
+	if now - int(_sfx_last.get(n, -1000)) < 3:
+		return
+	_sfx_last[n] = now
+	a.volume_db = float(MIX.get(n, -4.0)) + db
+	a.pitch_scale = pitch
+	(a.stream as AudioStreamRandomizer).random_pitch = 1.0 + pv
+	a.play()
+	if n in STINGERS and m != null and m.has_method("duck"):
+		m.duck(-7.0 if n.begins_with("ult_") else -4.0, 0.5, 0.6)
 
 func _ult_song(sp: String) -> void:
 	# Nero 11:30: ultimates are sung (Suno, J-pop that drops heavy). Slot: assets/battle/ult/<sp>.ogg|mp3.
@@ -431,7 +476,8 @@ func _ult_song(sp: String) -> void:
 			pl.play()
 			pl.finished.connect(pl.queue_free)
 			return
-	_sfx("legend_moment", 0.0)
+	# sound pass 15 Dec: no song file = no fallback; the ticket cut-in has its own whoosh, slam and tear
+	# (legend_moment, 4.4 s and very bright, used to play under it on every first ultimate)
 
 ## Outfits (skins) owned for a species: the focused card shows the worn one and lets you swap.
 func _worn(sp: String) -> Dictionary:
@@ -2255,7 +2301,7 @@ func _begin_fight() -> void:
 	phase = "fight"
 	t_phase = 0.0
 	info = ""
-	_sfx("riff", 0.0)
+	_sfx("fight_bell", 0.0)   # sound pass 15 Dec: was the 2.6 s riff every round
 
 ## How far a fighter is into its wind-up to the next swing (0..1), or -1 when it never swings again.
 func _windup(u: Dictionary) -> float:
@@ -2396,7 +2442,7 @@ func _play_event(e: Dictionary) -> void:
 				var big: bool = e.kind in ["ult_hit", "dive"]
 				shots.append({"sp": fr.sp, "a": _upos(fr), "b": _upos(to), "t": 0.0, "dur": STYLE_DUR.get(STYLE.get(fr.sp, "throw"), 0.34) * (1.25 if big else 1.0),
 					"to": e.to, "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
-				_sfx("q_tap", 0.3)
+				_sfx("shot_" + str(STYLE.get(fr.sp, "throw")), 0.08, 2.0 if big else 0.0)
 			elif not to.is_empty():
 				_impact({"b": _upos(to), "to": e.to, "hp": e.hp, "amt": e.amt, "sp": to.sp, "big": false, "kill": false})
 		"pit":
@@ -2456,7 +2502,7 @@ func _play_event(e: Dictionary) -> void:
 				_splat(_sap(to.sp), 3)
 				shake = 0.45
 				flash = 0.25
-				_sfx("crack", 0.1)
+				_sfx("ko", 0.06)
 		"heal":
 			if not to.is_empty():
 				if B.war():
@@ -2535,7 +2581,14 @@ func _impact(sh: Dictionary) -> void:
 			_emit(sh.b, 10, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 260, 220, 0.9)
 	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
 	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
-	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
+	# layered: the band's own hit, a sub boom under big ones, torn fibre in a brawl, a confetti pop on a snipe
+	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.08, 1.5 if big else 0.0)
+	if big:
+		_sfx("hit_big", 0.04)
+	if str(sh.get("war", "")) == "brawl":
+		_sfx("rip", 0.12)
+	elif BRAWL and not sh.has("war") and B.reach(str(sh.sp)) in ["ranged", "lob"]:
+		_sfx("conf_pop", 0.1)
 	if sh.kill:
 		hype = maxf(hype, 0.7)
 		to.dead = true
@@ -2543,7 +2596,7 @@ func _impact(sh: Dictionary) -> void:
 		_splat(_sap(to.sp), 3)
 		shake = 0.5
 		flash = 0.25
-		_sfx("crack", 0.1)
+		_sfx("ko", 0.06)
 
 func _prop(name: String) -> Texture2D:
 	for ext in ["png", "webp"]:
@@ -6771,7 +6824,11 @@ func _hop_to(u: Dictionary, goal_off: Vector2) -> float:
 		h *= 1.7
 	elif mv == "swing":
 		h *= 0.6
-	u.hop = {"a": from, "b": goal_off, "t": 0.0, "dur": dur, "h": h, "mv": mv}
+	u.hop = {"a": from, "b": goal_off, "t": 0.0, "dur": dur, "h": h, "mv": mv, "home": goal_off.length() < 1.0}
+	# each crossing has its own sound (sound pass 15 Dec); walking home is the same move, quieter.
+	# bounce plays one snap per hop from _tick_brawl instead.
+	if mv != "bounce":
+		_sfx("mv_" + mv, 0.06, -5.0 if goal_off.length() < 1.0 else 0.0)
 	if mv == "burrow":
 		_emit(_hpos(u) + from + Vector2(0, 24), 14, "dirt", [Color("#5a3a2a"), Color("#3a2a1a"), Color("#7a5a3a")], 220, 160, 1.0)
 	elif mv == "morph":
@@ -6815,8 +6872,6 @@ func _brawl_hit(e: Dictionary, fr: Dictionary, to: Dictionary) -> void:
 	fr.act = 1.0
 	var spot := _brawl_spot(fr, to)
 	var travel := _hop_to(fr, spot - _hpos(fr))
-	if travel > 0.0:
-		_sfx("q_tap", 0.5)
 	var a := spot
 	var b := _upos(to)
 	fr.dir = (b - a).normalized()
@@ -6832,6 +6887,9 @@ func _tick_brawl(dt: float) -> void:
 			var q := clampf(hp.t / hp.dur, 0.0, 1.0)
 			_hop_pose(u, hp, q)
 			var mv: String = hp.get("mv", "leap")
+			if mv == "bounce" and int(q * 3.0) >= int(hp.get("hops", 0)) and q < 1.0:
+				hp.hops = int(q * 3.0) + 1
+				_sfx("mv_hop", 0.05, -5.0 if hp.get("home", false) else 0.0, 1.0 + 0.06 * float(hp.hops))
 			var g: Vector2 = _hpos(u) + u.off + Vector2(0, 30)
 			if mv == "dash" and randf() < 0.7:
 				_emit(g, 2, "dirt", [Color("#8a6a4a"), Color("#5a3a2a")], 120, 60, 0.7)
@@ -6846,6 +6904,7 @@ func _tick_brawl(dt: float) -> void:
 				u.spin = 0.0
 				var land: Vector2 = _hpos(u) + u.off + Vector2(0, 30)
 				_emit(land, 8, "dirt", [Color("#5a3a2a"), Color("#7a5a3a")], 180, 90, 0.8)
+				_sfx("mv_burst" if mv == "burrow" else "mv_land", 0.07, -5.0 if hp.get("home", false) else 0.0)
 				if mv == "burrow":
 					_emit(land, 22, "dirt", [Color("#5a3a2a"), Color("#3a2a1a"), Color("#7a5a3a")], 320, 300, 1.2)
 					shake = maxf(shake, 0.2)
@@ -6944,8 +7003,10 @@ func _support_fx(fr: Dictionary, to: Dictionary, kind: String, amt: int) -> void
 		_war_sprite("heal/leaf_whirl" if self_help else "heal/dew_bloom", p, 0.8, 60.0, 150.0, 4.0 if self_help else 0.0)
 		_emit(p, 14, "spark", [MINT, Color("#e8ffe8"), Color("#fff6b0")], 170, 120)
 		_float(p + Vector2(0, -44), "+%d" % amt, MINT, true)
+		_sfx("sup_heal", 0.03)
 	else:
 		shields.append({"uid": int(to.get("uid", -1)), "t": 0.0})
+		_sfx("sup_shield", 0.04)
 		_float(p + Vector2(0, -44), "SHIELD +%d" % amt, Color("#bfe8a8"), false)
 
 func _draw_support() -> void:
@@ -7011,6 +7072,8 @@ const FACE_Y := {"thistle": 0.2, "moss": 0.2, "rose": 0.17, "pitcher": 0.24, "ca
 	"daisy": 0.2, "dandelion": 0.2, "fern": 0.2, "nightshade": 0.2, "snowdrop": 0.2, "sunflower": 0.18,
 	"strangler_fig": 0.2, "burdock": 0.2, "clover": 0.2, "bindweed": 0.2}
 const CUT_TILT := -0.17
+## Each band's ultimate slam sits in its own key (pitch ratio): doom lowest, epic highest.
+const ULT_KEY := {"doom": 0.89, "grim": 0.94, "pit": 1.0, "epic": 1.06}
 
 func _draw_cut_slash() -> void:
 	var t: float = cut.t
@@ -7025,18 +7088,20 @@ func _draw_cut_slash() -> void:
 	var e_out := clampf((t - (CUT_LEN - 0.22)) / 0.22, 0.0, 1.0)
 	var a := clampf(t / 0.06, 0.0, 1.0) * (1.0 - e_out * e_out)
 	# beat sounds
+	# sound pass 15 Dec: whoosh in, one slam with a single chord strike (bright for yours, a dark power
+	# chord for the rival's, pitched by band), the stub tears, a soft zip out. The Shout-Off song phrase
+	# (call_<band>, 4-6 s) used to run on long past the 1.7 s ticket.
 	if not cut.get("b0", false):
 		cut.b0 = true
-		_sfx("cast_slash", 0.04)
+		_sfx("ult_in", 0.04)
 	if t >= 0.16 and not cut.get("slam", false):
 		cut.slam = true
 		shake = maxf(shake, 0.55)
-		_sfx("slam", 0.0)
-		_sfx("call_" + str(D.SPECIES[sp].type), 0.02)
+		_sfx("ult_slam_you" if int(cut.side) == 0 else "ult_slam_rival", 0.0, 0.0, ULT_KEY.get(str(D.SPECIES[sp].type), 1.0))
 		_buzz(45)
 	if t >= CUT_LEN - 0.22 and not cut.get("zip", false):
 		cut.zip = true
-		_sfx("cast_ring", 0.05)
+		_sfx("ult_in", 0.04, -8.0, 1.25)
 	# 1. the board drops into the plant's colour, with rays spinning from the band
 	draw_rect(Rect2(-wing, 0, VW + wing * 2.0, VH), Color(dark.r * 0.4, dark.g * 0.4, dark.b * 0.4, 0.86 * a))
 	var cen := Vector2(VW / 2.0, 560.0)
@@ -7068,7 +7133,7 @@ func _draw_cut_slash() -> void:
 	var tear := e_out
 	if tear > 0.0 and not cut.get("torn", false):
 		cut.torn = true
-		_sfx("card_flick", 0.05)
+		_sfx("ult_tear", 0.05)
 	var stub_t := Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(CUT_TILT * dirx, cen + Vector2(-dirx * VW * 1.3 * (1.0 - slide), 0) + (bc - cen - Vector2(bx, 0)))
 	_draw_ticket(sp, art, col, dirx, a, t, tear, stub_t, Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(CUT_TILT * dirx, bc))
 	draw_set_transform(boff, 0.0, Vector2(k, k))

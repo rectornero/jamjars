@@ -215,7 +215,7 @@ func _show_merch() -> void:
 			"Grimgor holds something up to the light. \"Back-room stock. Don't ask which back room.\""],
 			"legend": "I didn't hoard it. It hoarded me."},
 		# Nero 15:34 "noisy": quiet paper sounds for card handling, commons silent, the big sounds kept for 4★/5★
-		"sounds": {"rare": snd.call("card_rare"), "epic": snd.call("riff"), "legend": snd.call("crowd"), "toss": snd.call("card_flick"), "flip": snd.call("card_flip")},
+		"sounds": {"rare": snd.call("fx/gacha_rare_0"), "epic": snd.call("fx/gacha_epic_0"), "legend": snd.call("fx/gacha_legend_0"), "toss": snd.call("card_flick"), "flip": snd.call("card_flip")},
 	})
 	th["ceremony"] = load("res://scripts/merch_rip.gd")
 	th["screen"] = load("res://scripts/merch_poster.gd")   # v0.14.6: the stand as a gig poster (Nero 10:34)   # v0.14.3: the Seed Packet Rip (Nero 9 Dec 09:53)
@@ -313,9 +313,60 @@ func _setup_buses() -> void:
 			AudioServer.add_bus(i)
 			AudioServer.set_bus_name(i, b)
 			AudioServer.set_bus_send(i, &"Master")
+	# Sound pass (15 Dec): a "Duckable" bus under SFX for everyday sounds (hits, moves, flips), so a big
+	# moment (an ultimate, a 5-star) can dip them, the music and the voices for a beat. Not in Settings:
+	# it follows the SFX slider through SFX.
+	if AudioServer.get_bus_index(&"Duckable") < 0:
+		var di := AudioServer.bus_count
+		AudioServer.add_bus(di)
+		AudioServer.set_bus_name(di, &"Duckable")
+		AudioServer.set_bus_send(di, &"SFX")
+	for b in [&"Music", &"Voice"]:
+		var bi := AudioServer.get_bus_index(b)
+		if bi >= 0 and AudioServer.get_bus_effect_count(bi) == 0:
+			AudioServer.add_bus_effect(bi, AudioEffectAmplify.new())
+	# a brick-wall limiter on Master: when a big hit, a KO and a shout land on the same frame the mix
+	# squashes for a moment instead of clipping (the 15 Dec recording clipped at 3 such frames)
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.8
+		lim.release = 0.12
+		AudioServer.add_bus_effect(0, lim)
 	if not get_tree().node_added.is_connected(_route_audio):
 		get_tree().node_added.connect(_route_audio)
 	apply_settings()
+
+## Duck (sound pass 15 Dec): dip everyday sounds, music and voices by `db` for `hold` seconds, then let
+## them back over `rel` seconds. The deepest call wins; stingers play on SFX and are not dipped.
+var _duck := {"db": 0.0, "hold": 0.0, "rel": 0.3, "cur": 0.0}
+func duck(db: float, hold := 0.4, rel := 0.5) -> void:
+	if db < float(_duck.cur) - 0.5 or float(_duck.hold) <= 0.0:
+		_duck.db = db
+		_duck.rel = rel
+	_duck.hold = maxf(float(_duck.hold), hold)
+
+func _tick_duck(dt: float) -> void:
+	var target := 0.0
+	if float(_duck.hold) > 0.0:
+		_duck.hold = float(_duck.hold) - dt
+		target = float(_duck.db)
+	var cur: float = _duck.cur
+	if target < cur:
+		cur = maxf(target, cur - dt * 120.0)                    # fast in (about 60 ms for -8 dB)
+	else:
+		cur = minf(target, cur + dt * absf(float(_duck.db)) / maxf(0.05, float(_duck.rel)))
+	if absf(cur - float(_duck.cur)) < 0.001:
+		return
+	_duck.cur = cur
+	var di := AudioServer.get_bus_index(&"Duckable")
+	if di >= 0:
+		AudioServer.set_bus_volume_db(di, cur)
+	for b in [&"Music", &"Voice"]:
+		var bi := AudioServer.get_bus_index(b)
+		if bi >= 0 and AudioServer.get_bus_effect_count(bi) > 0:
+			var fx = AudioServer.get_bus_effect(bi, 0)
+			if fx is AudioEffectAmplify:
+				fx.volume_db = cur
 
 func _route_audio(n: Node) -> void:
 	if (n is AudioStreamPlayer or n is AudioStreamPlayer2D) and n.bus == &"Master":
@@ -2596,6 +2647,7 @@ func _refresh() -> void:
 # ================================================================= effects
 
 func _process(dt: float) -> void:
+	_tick_duck(dt)
 	if portrait_ok and _want_portrait() != portrait:
 		_apply_portrait(not portrait)
 	if screen == "title" and title_root != null and title_root.visible:
