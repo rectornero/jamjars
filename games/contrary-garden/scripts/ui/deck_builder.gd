@@ -161,11 +161,25 @@ func _list() -> Array:
 					out.append(id)
 	return out
 
+## UI spec 5 (option A): sockets on top (back, band crests, count, borrow), frame-v2 mini cards in
+## 3 columns with gem pips, and the deck as an overlapped fan along the bottom (tap to take one out).
+## V2 false keeps the old panels.
+static var V2 := true
+const TOP := 150.0
+const FAN_H := 190.0
+const CW := 200.0
+const CH := 296.0
+
 func _content_h() -> float:
+	if V2:
+		return TOP + ceilf(_list().size() / 3.0) * (CH + 30.0) + FAN_H + 40.0
 	return 330.0 + ceilf(_list().size() / 4.0) * 250.0 + 140.0
 
 func _draw() -> void:
 	btns.clear()
+	if V2:
+		_draw_v2()
+		return
 	var W := size.x
 	var H := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
@@ -219,6 +233,196 @@ func _draw() -> void:
 	_t(dr.get_center() + Vector2(0, 9), "DONE", m.rocker, 26, GOLD if why == "" else Color(BONE, 0.5))
 	btns.append([rr, "reset"])
 	btns.append([dr, "done"])
+
+func _socket(c: Vector2, d: float, glow := false) -> void:
+	var r := d / 2.0
+	if glow:
+		for i in 4:
+			draw_circle(c, r + 10.0 - i * 2.5, Color(GOLD, 0.08 + i * 0.05))
+	draw_circle(c + Vector2(0, 3), r * 0.98, Color(0, 0, 0, 0.55))
+	for i in 6:
+		draw_circle(c, r * 0.64 * (1.0 - i * 0.13), Color("#140b12").lerp(Color("#3a2b38"), i / 5.0))
+	var ring := _tex("battle/ui/socket_ring.png")
+	if ring != null:
+		draw_texture_rect(ring, Rect2(c - Vector2(r, r), Vector2(d, d)), false)
+	else:
+		draw_arc(c, r * 0.82, 0, TAU, 32, Color("#9c8a96"), r * 0.3)
+
+func _gild(p: Vector2, s2: String, f: Font, fs: int) -> void:
+	var o := p - Vector2(4000, 0)
+	draw_string_outline(f, o + Vector2(1, 2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, fs / 6), Color(0.05, 0.02, 0.02, 0.85))
+	draw_string_outline(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(2, fs / 9), Color("#2a1608"))
+	draw_string(f, o + Vector2(0, 1.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#7a4f1a"))
+	draw_string(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, GOLD)
+
+func _channel(c: Vector2, txt: String, fs: int) -> void:
+	var hw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ch := Rect2(c.x - hw / 2.0 - 12.0, c.y - fs * 0.62, hw + 24.0, fs * 1.24)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.04, 0.06, 0.96)
+	sb.set_corner_radius_all(6)
+	draw_style_box(sb, ch)
+	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.3), 1.0)
+	_gild(Vector2(c.x, c.y + fs * 0.36), txt, m.rocker, fs)
+
+## A frame-v2 mini card: art window, frame, band crest in the top socket, cost/attack/health in the spine.
+func _mini(r: Rect2, id: String, a: float) -> void:
+	var cd: Dictionary = B.card(id)
+	var u := r.size.x / 226.0
+	var own := owns(m.save, id)
+	var mod := Color(1, 1, 1, a)
+	var ar := Rect2(r.position + Vector2(38, 29) * u, Vector2(175, 291) * u)
+	draw_rect(ar, Color(0.05, 0.03, 0.06, a))
+	var art := _art(id)
+	if art != null:
+		var ts := art.get_size()
+		var sc := maxf(ar.size.x / ts.x, ar.size.y / ts.y)
+		draw_texture_rect_region(art, ar, Rect2((ts - ar.size / sc) / 2.0, ar.size / sc), mod if own else Color(0.08, 0.06, 0.1, a))
+	var fr := _tex("battle/cards_ui/frame_v2.png")
+	if fr != null:
+		draw_texture_rect(fr, r, false, mod)
+	var hb := band_of(id)
+	var bt := _tex("battle/cards_ui/badge_%s.png" % hb) if hb != "" else null
+	var gsk := r.position + Vector2(122.75, 18.0) * u
+	draw_circle(gsk, 12.0 * u, Color(0.05, 0.03, 0.05, a))
+	if bt != null:
+		var sz := 12.0 * u * 1.95
+		draw_texture_rect(bt, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, mod)
+	var gx := r.position.x + 20.5 * u
+	var sr := 22.0 * u
+	var ct := _tex("battle/cards_ui/badge_cost.png")
+	var cc := Vector2(gx, r.position.y + 65.5 * u)
+	if ct != null:
+		draw_texture_rect(ct, Rect2(cc - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
+	_gild(cc + Vector2(0, 7.0 * u), str(cd.get("cost", 0)), m.metal, int(24 * u))
+	if cd.has("species") and B.UNIT.has(str(cd.species)) and not B.is_flower(str(cd.species)):
+		var un: Dictionary = B.UNIT[cd.species]
+		for k2 in 2:
+			var kind: String = ["atk", "hp"][k2]
+			var c := Vector2(gx, r.position.y + (217.0 if k2 == 0 else 276.0) * u)
+			var st := _tex("battle/cards_ui/stat_%s.png" % kind)
+			if st != null:
+				draw_texture_rect(st, Rect2(c - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
+			_gild(c + Vector2(0, 7.0 * u), str(int(un.atk if k2 == 0 else un.hp)), m.metal, int(22 * u))
+	# the name up the spine, gilded
+	var nm: String = str(cd.get("name", id)).replace("Sow ", "").to_upper() if own else "???"
+	var spine := r.position + Vector2(20.5, 142.0) * u
+	draw_set_transform(spine, -PI / 2.0, Vector2.ONE)
+	var fs := _fit(nm, m.rocker, int(20 * u), 120.0 * u)
+	var hw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.04, 0.06, 0.94 * a)
+	sb.set_corner_radius_all(4)
+	draw_style_box(sb, Rect2(-hw / 2.0 - 6.0, -fs * 0.62, hw + 12.0, fs * 1.24))
+	_gild(Vector2(0, fs * 0.36), nm, m.rocker, fs)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_v2() -> void:
+	var W := size.x
+	var H := size.y
+	draw_rect(Rect2(Vector2.ZERO, size), INK)
+	var cw := minf(W, 720.0)
+	var x0 := (W - cw) / 2.0
+	var cols := 3 if cw < 900.0 else 6
+	var gap := (cw - cols * CW) / (cols + 1)
+	var lst := _list()
+	var y0 := TOP + 10.0 - scroll
+	var fan_top := H - FAN_H
+	for i in lst.size():
+		var r := Rect2(x0 + gap + (i % cols) * (CW + gap), y0 + (i / cols) * (CH + 30.0), CW, CH)
+		if r.end.y < TOP - 40.0 or r.position.y > fan_top:
+			continue
+		var id := str(lst[i])
+		var n := deck.count(id)
+		_mini(r, id, 1.0 if n > 0 else 0.45)
+		for k2 in MAX_COPIES:
+			var pc := Vector2(r.get_center().x + (k2 - 0.5) * 22.0, r.end.y + 12.0)
+			draw_circle(pc, 8.0, Color(0.05, 0.03, 0.05))
+			draw_circle(pc, 6.0, Color("#3fd06a") if k2 < n else Color("#3a2b38"))
+			if k2 < n:
+				draw_circle(pc - Vector2(2, 2), 2.0, Color(1, 1, 1, 0.6))
+		if band_of(id) != band and band_of(id) != "":
+			# borrowed: a small chain link mark on the top-right corner
+			var lc := r.position + Vector2(CW - 22, 22)
+			draw_circle(lc, 13, Color(0.05, 0.03, 0.05, 0.9))
+			draw_arc(lc - Vector2(4, 0), 6, 0, TAU, 14, Color("#d2c3cb"), 2.5)
+			draw_arc(lc + Vector2(4, 0), 6, 0, TAU, 14, Color("#d2c3cb"), 2.5)
+		btns.append([r, "card:" + id])
+	# top: back, band crests, count, borrow; the deck's name in a gilded channel
+	draw_rect(Rect2(0, 0, W, TOP - 8.0), Color(INK, 0.97))
+	draw_polygon(PackedVector2Array([Vector2(0, TOP - 8.0), Vector2(W, TOP - 8.0), Vector2(W, TOP + 14.0), Vector2(0, TOP + 14.0)]),
+		PackedColorArray([Color(INK, 0.97), Color(INK, 0.97), Color(INK, 0.0), Color(INK, 0.0)]))
+	var bc := Vector2(x0 + 48, 50)
+	_socket(bc, 74.0)
+	var pts := PackedVector2Array([bc + Vector2(-14, 0), bc + Vector2(-1, -12), bc + Vector2(-1, -5), bc + Vector2(14, -5), bc + Vector2(14, 5), bc + Vector2(-1, 5), bc + Vector2(-1, 12)])
+	draw_colored_polygon(pts, Color("#f0c95a"))
+	btns.append([Rect2(bc - Vector2(40, 40), Vector2(80, 80)), "back"])
+	for i in BANDS.size():
+		var b: String = BANDS[i]
+		var c := Vector2(x0 + 172 + i * 84, 52)
+		_socket(c, 66.0, b == band)
+		var bt := _tex("battle/cards_ui/badge_%s.png" % b)
+		if bt != null:
+			draw_texture_rect(bt, Rect2(c - Vector2(21, 21), Vector2(42, 42)), false, Color(1, 1, 1) if b == band else Color(0.7, 0.7, 0.7))
+		btns.append([Rect2(c - Vector2(36, 36), Vector2(72, 72)), "band:" + b])
+	var why := valid(m.save, band, deck)
+	var cc := Vector2(x0 + cw - 132, 50)
+	_socket(cc, 84.0)
+	_gild(cc + Vector2(0, 6), str(deck.size()), m.rocker, 30)
+	_t(cc + Vector2(0, 24), "of %d" % MAX_CARDS, m.body, 13, MINT if why == "" else Color("#ff9a8a"))
+	var bwc := Vector2(x0 + cw - 46, 54)
+	_socket(bwc, 66.0, tab == "borrow")
+	_gild(bwc + Vector2(0, 4), str(borrowed(band, deck)), m.rocker, 24)
+	_t(bwc + Vector2(0, 20), "of %d" % MAX_BORROW, m.body, 11, BONE)
+	_t(bwc + Vector2(0, 50), "borrow", m.body, 13, GOLD if tab == "borrow" else Color(BONE, 0.7))
+	btns.append([Rect2(bwc - Vector2(36, 36), Vector2(72, 84)), "tab:" + ("band" if tab == "borrow" else "borrow")])
+	var title := ("%s DECK" % str(B.ARCHETYPES[band].name).to_upper()) if tab == "band" else "BORROW · UP TO %d" % MAX_BORROW
+	_channel(Vector2(W / 2.0, 114), title, 26)
+	var line := msg if msg != "" else (why if why != "" else "")
+	if line != "":
+		_t(Vector2(W / 2.0, 146), line, m.body, 15, GOLD if msg != "" else Color("#ff9a8a"))
+	# bottom: a pewter rail, then the deck as an overlapped fan (tap a card to take one copy out)
+	draw_rect(Rect2(0, fan_top - 14.0, W, FAN_H + 14.0), Color(INK, 0.96))
+	var rr := Rect2(x0 + 16, fan_top - 10.0, cw - 32, 12)
+	draw_rect(rr, Color("#9c8a96"))
+	draw_rect(Rect2(rr.position, Vector2(rr.size.x, 4)), Color("#d2c3cb"))
+	draw_rect(Rect2(rr.position + Vector2(0, 8), Vector2(rr.size.x, 4)), Color("#5d5459"))
+	draw_rect(rr, Color("#22161d"), false, 2.0)
+	var sorted := deck.duplicate()
+	sorted.sort_custom(func(p, q): return int(B.card(p).get("cost", 0)) < int(B.card(q).get("cost", 0)) or (int(B.card(p).get("cost", 0)) == int(B.card(q).get("cost", 0)) and str(p) < str(q)))
+	var fh := FAN_H - 26.0
+	var fw := fh * 226.0 / 334.0
+	var dn := Rect2(x0 + cw - 150, fan_top + 50, 134, 70)
+	var avail := dn.position.x - 12.0 - (x0 + 16) - fw
+	var step := minf(fw + 4.0, avail / maxf(1.0, sorted.size() - 1))
+	for i in sorted.size():
+		var r := Rect2(x0 + 16 + i * step, fan_top + 8.0, fw, fh)
+		_mini(r, str(sorted[i]), 1.0)
+		btns.append([Rect2(r.position, Vector2(step if i < sorted.size() - 1 else fw, fh)), "out:" + str(sorted[i])])
+	# DONE and RESET as small iron tags
+	_tag(dn, "DONE", why == "")
+	btns.append([dn, "done"])
+	var rs := Rect2(x0 + 12, 94, 150, 42)
+	_tag(rs, "RESET", true, 17)
+	btns.append([rs, "reset"])
+
+func _tag(r: Rect2, txt: String, ok: bool, fs := 22) -> void:
+	var t := _tex("battle/cards_ui/tag_iron.png")
+	if t != null:
+		var sb := StyleBoxTexture.new()
+		sb.texture = t
+		sb.texture_margin_left = 112
+		sb.texture_margin_right = 90
+		sb.texture_margin_top = 46
+		sb.texture_margin_bottom = 44
+		# scale the slices down with a transform: draw at 2.2x size, then shrink
+		var k2 := 0.45
+		draw_set_transform(r.position, 0.0, Vector2(k2, k2))
+		draw_style_box(sb, Rect2(Vector2.ZERO, r.size / k2))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		_panel(r, GOLD, 0.95, 10)
+	_t(r.get_center() + Vector2(8, fs * 0.36), txt, m.rocker, fs, Color(0.04, 0.02, 0.03) if ok else Color(0.3, 0.25, 0.28))
 
 func _tile(r: Rect2, id: String) -> void:
 	var cd: Dictionary = B.card(id)
@@ -339,13 +543,22 @@ func _gui_input(e: InputEvent) -> void:
 		if btns[i][0].has_point(pos):
 			hit = btns[i][1]
 			break
-	if hit.begins_with("band:"):
+	if hit == "back":
+		visible = false
+		if on_close.is_valid():
+			on_close.call()
+	elif hit.begins_with("out:"):
+		deck.erase(hit.substr(4))
+		msg = ""
+		if valid(m.save, band, deck) == "":
+			_save_deck()
+	elif hit.begins_with("band:"):
 		_load(hit.substr(5))
 	elif hit.begins_with("tab:"):
 		tab = hit.substr(4)
 		scroll = 0.0
 	elif hit.begins_with("card:"):
-		if pos.y > 318.0 and pos.y < size.y - 98.0:
+		if (V2 and pos.y > TOP and pos.y < size.y - FAN_H - 14.0) or (not V2 and pos.y > 318.0 and pos.y < size.y - 98.0):
 			_tap_card(hit.substr(5))
 	elif hit == "reset":
 		var ds: Dictionary = m.save.get("decks", {})

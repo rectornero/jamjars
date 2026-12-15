@@ -1042,6 +1042,30 @@ func _tap(v: Vector2) -> void:
 	if friends_open:
 		_tap_friends(v)
 		return
+	if phase == "pick" and _pick_v2():
+		if v.distance_to(Vector2(48, 50)) < 44.0:
+			_sfx("q_tap")
+			close()
+			return
+		if v.distance_to(PICK_FRIEND_C) < 38.0:
+			friends_open = true
+			friend_msg = ""
+			_sfx("q_open")
+			return
+		if v.distance_to(PICK_YOU_C) < 38.0:
+			wardrobe = true
+			_sfx("q_open")
+			return
+		var bids: Array = B.ARCHETYPES.keys()
+		for i in bids.size():
+			if v.distance_to(_pick_pen(i)) < 30.0 or _pick_tag(i).has_point(v):
+				_sfx("q_open")
+				m.show_decks(str(bids[i]))
+				return
+			if _pick_card(i).has_point(v):
+				start(bids[i])
+				return
+		return
 	if phase == "pick" and FRIEND_R.has_point(v):
 		friends_open = true
 		friend_msg = ""
@@ -3811,7 +3835,115 @@ func _draw_back() -> void:
 	_panel(BACK_R, LILAC, 0.9, 30)
 	_t(BACK_R.get_center() + Vector2(0, 11), "<", m.metal, 34, BONE, true)
 
+## UI spec 4 (option A): the band pick is four frame-v2 band cards with an iron deck tag + pen socket under each.
+## PICK_V2 false keeps the old panels.
+static var PICK_V2 := true
+const PICK_FACE := {"doom": "fern", "pit": "thistle", "epic": "daisy", "grim": "nightshade"}
+func _pick_v2() -> bool:
+	return PICK_V2 and not _wide()
+func _pick_card(i: int) -> Rect2:
+	return Rect2(44 + (i % 2) * 330, 236 + (i / 2) * 508, 310, 458)
+func _pick_pen(i: int) -> Vector2:
+	var r := _pick_card(i)
+	return Vector2(r.position.x + 286, r.end.y + 26)
+func _pick_tag(i: int) -> Rect2:
+	var r := _pick_card(i)
+	return Rect2(r.position.x, r.end.y + 6, 250, 40)
+const PICK_FRIEND_C := Vector2(672, 40)
+const PICK_YOU_C := Vector2(130, 50)
+
+func _channel(c: Vector2, txt: String, fs: int, maxw := 9999.0) -> void:
+	var hs := _fit(txt, m.rocker, fs, maxw)
+	var hw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	var ch := Rect2(c.x - hw / 2.0 - 12.0, c.y - hs * 0.62, hw + 24.0, hs * 1.24)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.07, 0.04, 0.06, 0.96)
+	csb.set_corner_radius_all(6)
+	draw_style_box(csb, ch)
+	draw_line(Vector2(ch.position.x + 4, ch.position.y + 1), Vector2(ch.end.x - 4, ch.position.y + 1), Color(0, 0, 0, 0.8), 1.5)
+	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.3), 1.0)
+	_gild(Vector2(c.x, c.y + hs * 0.36), txt, m.rocker, hs, true)
+
+func _draw_pick_v2() -> void:
+	_socket(Vector2(48, 50), 74.0)
+	_back_arrow(Vector2(48, 50), 44.0)
+	# you (tap: wardrobe) and friends' code duels, both in sockets
+	_socket(PICK_YOU_C, 64.0)
+	_draw_you(Rect2(PICK_YOU_C - Vector2(30, 34), Vector2(60, 60)))
+	_socket(PICK_FRIEND_C, 60.0)
+	_gild(PICK_FRIEND_C + Vector2(0, 8), "VS", m.rocker, 22, true)
+	_t(PICK_FRIEND_C + Vector2(-64, 6), "friends" if friend.is_empty() else "loaded!", m.rocker, 14, GOLD if not friend.is_empty() else MINT, true)
+	_channel(Vector2(370, 50), "CHOOSE YOUR BAND", 36, 360)
+	_t(Vector2(360, 112), "Tonight's rival", m.body, 18, BONE, true)
+	_channel(Vector2(360, 146), _rname().to_upper(), 28, 300)
+	_t(Vector2(238, 202), "first to", m.body, 16, Color(BONE, 0.8), true)
+	for i in B.to_win():
+		var pt := _tex("battle/ui/pip_empty_64.png")
+		var c := Vector2(296 + i * 40, 196)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(15, 15), Vector2(30, 30)), false)
+	_draw_rival(Rect2(570, 72, 140, 140))
+	var rc := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if rc != null:
+		_socket(Vector2(560, 120), 50.0)
+		draw_texture_rect(rc, Rect2(Vector2(560, 120) - Vector2(18, 18), Vector2(36, 36)), false)
+	var ids: Array = B.ARCHETYPES.keys()
+	var last := str(m.save.get("battle_arch", ""))
+	var ds: Dictionary = m.save.get("decks", {})
+	for i in ids.size():
+		var a: Dictionary = B.ARCHETYPES[ids[i]]
+		var r := _pick_card(i)
+		var u := r.size.x / 226.0
+		if str(ids[i]) == last:
+			var gl := StyleBoxFlat.new()
+			gl.bg_color = Color(0, 0, 0, 0)
+			gl.set_corner_radius_all(int(18 * u))
+			gl.shadow_color = Color(GOLD, 0.55 + 0.2 * sin(t_phase * 2.5))
+			gl.shadow_size = 16
+			draw_style_box(gl, r.grow(-4))
+		var ar := Rect2(r.position + Vector2(38, 29) * u, Vector2(175, 291) * u)
+		draw_rect(ar, Color(0.05, 0.03, 0.06))
+		var art := _art(PICK_FACE[a.type], 0)
+		if art != null:
+			# cover-fit the art in the window
+			var ts := art.get_size()
+			var sc := maxf(ar.size.x / ts.x, ar.size.y / ts.y)
+			var src := Rect2((ts - ar.size / sc) / 2.0, ar.size / sc)
+			draw_texture_rect_region(art, ar, src)
+		var fr := _tex("battle/cards_ui/frame_v2.png")
+		if fr != null:
+			draw_texture_rect(fr, r, false)
+		var badge := _tex("battle/cards_ui/badge_%s.png" % a.type)
+		var gsk := r.position + Vector2(122.75, 18.0) * u
+		draw_circle(gsk, 12.0 * u, Color(0.05, 0.03, 0.05))
+		if badge != null:
+			var sz := 12.0 * u * 1.95
+			draw_texture_rect(badge, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false)
+		# band name: up the spine, and gilded in a channel at the foot of the art
+		var nm := str(a.name).to_upper()
+		draw_set_transform(boff + (r.position + Vector2(20.5, 190) * u) * k, -PI / 2.0, Vector2(k, k))
+		_t(Vector2(0, 8), nm, m.rocker, _fit(nm, m.rocker, 20, 150 * u), BONE, true)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+		_channel(Vector2(ar.get_center().x, ar.end.y - 26), nm, 26, ar.size.x - 30)
+		# the deck tag + pen
+		var tg := _pick_tag(i)
+		_iron_tag(tg, 1.0)
+		var saved = ds.get(ids[i], null)
+		var mine: bool = saved is Array and DeckB.valid(m.save, str(ids[i]), saved) == ""
+		var n: int = (saved as Array).size() if mine else DeckB.deck_for(m.save, str(ids[i])).size()
+		var tt := ("MY DECK · %d" if mine else "STARTER · %d") % n
+		_t(Vector2(tg.position.x + (56 if _tag_art() else 34), tg.position.y + 27), tt, m.metal, 17, Color(0.04, 0.02, 0.03), false)
+		_socket(_pick_pen(i), 46.0)
+		var pc := _pick_pen(i)
+		draw_line(pc + Vector2(-8, 8), pc + Vector2(7, -7), Color("#120a0e"), 6.0)
+		draw_line(pc + Vector2(-8, 8), pc + Vector2(7, -7), Color("#f0c95a"), 3.5)
+		draw_colored_polygon(PackedVector2Array([pc + Vector2(-8, 8), pc + Vector2(-11, 11), pc + Vector2(-5, 10)]), Color("#fff3b8"))
+	_t(Vector2(360, 1268), "Tap a band to play. The pen edits its deck.", m.body, 17, Color(BONE, 0.75), true)
+
 func _draw_pick() -> void:
+	if _pick_v2():
+		_draw_pick_v2()
+		return
 	if _wide():
 		_draw_wing_gardeners("", 0.0)
 	_draw_back()
