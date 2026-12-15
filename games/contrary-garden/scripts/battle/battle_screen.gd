@@ -1978,6 +1978,9 @@ func _draw_stage_weather() -> void:
 					draw_texture_rect(tx2, Rect2(x + j * ww2, MID_Y - hh2 * 0.5 + i * 60.0, ww2, hh2), false, Color(1, 1, 1, 0.32 - i * 0.08))
 
 const SCORE_R := Rect2(196, 404, 328, 104)
+## Nero 06:01 15 Dec "move the recap away from the center towards the top": the iron scoreboard
+## hangs under the header (where the forecast tag sits while planting); calls stay mid-board
+const SCORE_TOP := Rect2(196, 124, 328, 104)
 func _draw_stage_back() -> void:
 	if phase not in ["fight", "round"] or board_live.is_empty():
 		return
@@ -2069,7 +2072,7 @@ func _draw_stage_front() -> void:
 			draw_rect(Rect2(-6, -3 * absf(cos(f.r * 2.0)) - 1, 12, 6 * absf(cos(f.r * 2.0)) + 2), Color(f.col, clampf((f.life - f.t) / 0.4, 0, 1)))
 			draw_set_transform(boff, 0.0, Vector2(k, k))
 	# the iron scoreboard
-	var r := SCORE_R
+	var r := SCORE_TOP
 	var plq := _tex("battle/stage/scoreboard.png")
 	if plq != null:
 		_nine(plq, r.grow(14), [110, 84, 110, 72], 0.42)
@@ -2100,7 +2103,7 @@ func _draw_stage_front() -> void:
 		var a := clampf((1.1 - ct) / 0.3, 0.0, 1.0)
 		var txt: String = board_live.call
 		var fs := int(_fit(txt, m.metal, 58, VW - 120) * pop)
-		var at := Vector2(VW / 2.0, r.end.y + 50)
+		var at := Vector2(VW / 2.0, SCORE_R.end.y + 50)
 		draw_string_outline(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, 10, Color(0.05, 0.0, 0.04, 0.9 * a))
 		draw_string(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(board_live.call_col, a))
 
