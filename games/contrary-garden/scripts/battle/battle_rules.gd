@@ -525,6 +525,8 @@ const TILES := {
 	"compost": {"name": "Compost Heap", "plant": true, "help": "A survivor standing here grows two stages, not one."},
 	"hedge": {"name": "Thorn Hedge", "plant": false, "help": "Rival plants attacking down this column get scratched for 1."},
 }
+## Nero 06:32-06:34 15 Dec "Tombstones are useless ... Can we reskin them?": rules kept, the look becomes a gig leftover
+static var GRAVES := true
 const GRAVE_HELP := "A plant died here. Moss sown on a grave starts a stage up; a daisy dying beside a grave heals double."
 ## Weather (idea 8), rolled each round, the same for both gardens.
 const WEATHER := {
@@ -3108,7 +3110,8 @@ func _settle(us: Array, ticks: int) -> void:
 				c.god_fights = 0
 				continue
 			put(u.side, u.pos, {})
-			side[u.side].graves[u.pos] = true
+			if GRAVES:
+				side[u.side].graves[u.pos] = true
 			continue
 		var cap := 1 if c.get("hl", false) else 2
 		if c.stage < cap:
@@ -3324,7 +3327,8 @@ func _settle_lanes(us: Array, ticks: int) -> void:
 	for u in us:
 		if u.hp <= 0:
 			put(u.side, u.pos, {})
-			side[u.side].graves[u.pos] = true
+			if GRAVES:
+				side[u.side].graves[u.pos] = true
 	var mw := 2
 	if gods[0] != gods[1]:
 		overgod = 0 if gods[0] else 1
