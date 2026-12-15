@@ -794,6 +794,9 @@ func _f_wallet(right: float, y: float) -> void:
 		_f_socket(cc, d)
 		_f_gold(cc + Vector2(0, 6), n, _fa, 24, d * 0.55)
 		var nm := _cname(c).to_upper()
+		var ic: Texture2D = _tex("res://assets/merch/coins/coin_1.png") if c == "coins" else null
+		if ic != null:
+			draw_texture_rect(ic, Rect2(cc + Vector2(d * 0.18, -d * 0.56), Vector2(26, 26)), false)
 		_t(Vector2(cc.x - 50, y + d * 0.5 + 14), nm, _fa, _fit(nm, _fa, 13, 100), Color(MINT if c == "mulch" else (GOLD_C if c == "coins" else EMBER), 0.95), 100)
 		x -= d + 16.0
 
@@ -994,6 +997,8 @@ func _f_plate(r: Rect2, lacquer: bool, ok: bool, top: String, big: String) -> vo
 	_f_frame(inner, 12.0)
 	if not ok:
 		draw_rect(inner, Color(0, 0, 0, 0.5))
+	if top == "" and big == "":
+		return
 	var cx := r.get_center().x
 	_f_gold(Vector2(cx, r.position.y + r.size.y * 0.44), top, _ft, 34, r.size.x - 50)
 	var col := Color("#fff3df") if ok else Color("#a99a9a")
@@ -1024,9 +1029,10 @@ func _table_forge() -> void:
 	if coin_table:
 		pool = pool.filter(func(x): return not x.has("coins"))
 	pool.sort_custom(func(a, b): return ORDER[a.rarity] > ORDER[b.rarity])
-	var row_h := 150.0
 	var top := r.position.y + 88.0
 	var bottom := r.end.y - 16.0
+	# few items: give each one more room (the item is the focus)
+	var row_h := clampf((bottom - top) / maxf(1.0, pool.size()), 236.0, 420.0) if _pt() else clampf((bottom - top) / maxf(1.0, pool.size()), 210.0, 330.0)
 	table_scroll = clampf(table_scroll, 0.0, maxf(0.0, pool.size() * row_h - (bottom - top)))
 	var g = panel.gacha
 	for i in pool.size():
@@ -1035,24 +1041,74 @@ func _table_forge() -> void:
 		var rr := Rect2(r.position.x + 18, y, r.size.x - 36, row_h - 16)
 		if y < top - 1.0 or rr.end.y > bottom:
 			continue
+		# Nero 01:14: the item is the focus: frameless and big, its painting fills the left of the row
 		_f_tag(rr, false)
+		var aw := rr.size.x * 0.5
+		var ar := Rect2(rr.position + Vector2(4, 4), Vector2(aw, rr.size.y - 8))
+		var bare: Texture2D = _bare_art(it.id)
+		if bare != null:
+			_cover(bare, ar, 0.22)
+		else:
+			_art(it.id, ar, panel._rcol(it.rarity))
+		# the painting melts into the iron on its right edge
+		var fade := Rect2(ar.end.x - 70, ar.position.y, 70, ar.size.y)
+		var tg := Color("#8e858b")
+		draw_polygon(PackedVector2Array([fade.position, Vector2(fade.end.x, fade.position.y), fade.end, Vector2(fade.position.x, fade.end.y)]),
+			PackedColorArray([Color(tg, 0.0), tg, tg, Color(tg, 0.0)]))
 		var c: Color = panel._rcol(it.rarity)
-		var ar := Rect2(rr.position + Vector2(10, 6), Vector2((rr.size.y - 12) * 0.68, rr.size.y - 12))
-		_art(it.id, ar, c)
-		var tx := ar.end.x + 16
-		var nw := rr.size.x * 0.52 - ar.size.x
-		_f_ink(Vector2(tx, rr.position.y + 42), str(it.name).to_upper(), 20, nw)
-		_f_stars(Vector2(tx + 8 + (STARS[it.rarity] - 1) * 7.5, rr.position.y + 70), STARS[it.rarity], 7.5, Color.WHITE if it.rarity == "legend" else c.lerp(GOLD_FACE, 0.3))
-		var bx := rr.position.x + rr.size.x * 0.56
-		var bw := rr.end.x - bx - 14.0
+		var tx := ar.end.x + 6
+		var nw := rr.end.x - tx - 14
+		var nm := str(it.name).replace(" (new species)", "").to_upper()
+		_f_ink(Vector2(tx, rr.position.y + 40), nm, 22, nw)
+		if it.has("unlock"):
+			_t(Vector2(tx, rr.position.y + 62), "NEW SPECIES", _fa, 13, Color("#7a1424"), nw, HORIZONTAL_ALIGNMENT_LEFT)
+		_f_stars(Vector2(tx + 10 + (STARS[it.rarity] - 1) * 8.0, rr.position.y + 84), STARS[it.rarity], 8.5, Color.WHITE if it.rarity == "legend" else c.lerp(GOLD_FACE, 0.3))
 		var curs: Array = ["coins"] if coin_table else g.currencies(panel.current)
 		if g.owns(it.id) and g.owned.has(it.id):
-			_f_owned(Vector2(tx + 40, rr.position.y + 104))
+			_f_owned(Vector2(rr.end.x - 60, rr.position.y + 22))
 			curs = [curs[0]]
 		var n := curs.size()
+		var ph := minf((rr.end.y - 10.0 - (rr.position.y + 104.0)) / n, 96.0)
+		var py := rr.end.y - 14.0 - ph * n
 		for j in n:
 			var cc: String = curs[j]
 			var price: int = g.take_price(it.id, cc)
-			var pr := Rect2(bx, rr.position.y + 14 + j * ((rr.size.y - 28) / n), bw, (rr.size.y - 28) / n - (6 if n > 1 else 0))
-			_f_plate(pr, j == 0, g.can_afford(cc, price), str(price), _cname(cc).to_upper())
+			var pr := Rect2(tx, py + j * ph, nw, ph - (6 if n > 1 else 0))
+			_f_price(pr, cc, price, g.can_afford(cc, price), j == 0)
 			hits.append([pr, _take.bind(it.id, cc)])
+
+
+## The item's own painting with no frame (Nero 01:14 "frameless, bigger"): the species card art or banner art.
+func _bare_art(id: String) -> Texture2D:
+	var it: Dictionary = panel.gacha.item(id)
+	var path := str(it.get("art", ""))
+	if path.contains("/banners/") or path.ends_with("_full.jpg"):
+		return _tex(path)
+	var sp := str(it.get("seeds", it.get("species", "")))
+	if sp == "" and id.begins_with("seed_"):
+		sp = id.substr(5)
+	if sp != "" and ResourceLoader.exists("res://assets/merch/cards/%s.jpg" % sp):
+		return _tex("res://assets/merch/cards/%s.jpg" % sp)
+	var t: Texture2D = panel._item_art(id)
+	return t if t != null and t.get_size().x >= 300.0 else null
+
+
+## A price plate: the currency's coin icon and the number, lacquer when it is the main way to pay.
+func _f_price(r: Rect2, cur: String, price: int, ok: bool, lacquer: bool) -> void:
+	_f_plate(r, lacquer, ok, "", "")
+	var icon: Texture2D = _tex("res://assets/merch/coins/coin_1.png") if cur == "coins" else _tex("res://assets/merch/ui/icon_%s.png" % cur)
+	var num := str(price)
+	var fs := int(clampf(r.size.y * 0.42, 22, 44))
+	var tw: float = _ft.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var isz := fs * 1.25
+	var total := tw + (isz + 10.0 if icon != null else 0.0)
+	var x0 := r.get_center().x - total * 0.5
+	var cy := r.get_center().y
+	if icon != null:
+		draw_texture_rect(icon, Rect2(x0, cy - isz * 0.5, isz, isz), false, Color.WHITE if ok else Color(0.6, 0.6, 0.6))
+		x0 += isz + 10.0
+	else:
+		var nm := _cname(cur).to_upper()
+		_t(Vector2(r.position.x, r.end.y - 16), nm, _fa, 13, Color("#fff3df", 0.8), r.size.x)
+		cy -= 6.0
+	_f_gold(Vector2(x0 + tw * 0.5, cy + fs * 0.36), num, _ft, fs)
