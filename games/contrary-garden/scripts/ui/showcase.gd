@@ -13,7 +13,7 @@ const INK := Color("#140c18")
 const BONE := Color("#efe3d3")
 const GOLD := Color("#f1cd72")
 const LILAC := Color("#c9a6dc")
-const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#9b8cff"), "grim": Color("#7fd08a"), "epic": Color("#ffd36b")}
+const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#7fd08a"), "grim": Color("#9b8cff"), "epic": Color("#ffd36b")}
 const TIER_NAME := ["", "", "FINAL", "TITAN", "COLOSSUS", "GOD"]
 const BANDS := ["doom", "pit", "epic", "grim"]
 

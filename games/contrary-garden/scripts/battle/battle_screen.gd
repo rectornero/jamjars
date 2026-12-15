@@ -23,7 +23,7 @@ const GOLD := Color("#ffd36b")
 const BLOOD := Color("#c2243b")
 const LILAC := Color("#c9a6dc")
 const WATER := Color("#7fc8ff")
-const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#9b8cff"), "grim": Color("#7fd08a"), "epic": Color("#ffd36b")}
+const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#7fd08a"), "grim": Color("#9b8cff"), "epic": Color("#ffd36b")}
 
 ## The line each plant belts out in its ultimate (blunt metal lyrics; the music does the sugar).
 const ULT_LINE := {
@@ -4486,6 +4486,10 @@ func _card_col(id: String) -> Color:
 	var cd := B.card(id)
 	if cd.has("species"):
 		return TYPE_COL[D.SPECIES[cd.species].type]
+	# Nero 15 Dec 00:09: one colour per band on every card, spells too
+	var bd := DeckB.band_of(id)
+	if bd != "":
+		return TYPE_COL[bd]
 	return Color("#ff6a6a") if _frame_kind(id) == "blight" else Color("#c9a6ff")
 
 func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
@@ -4613,9 +4617,37 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			var hy := r.end.y - (42.0 if pb else 54.0) * u
 			var ay := hy - (64.0 if pb else 78.0) * u
 			var br := (28.0 if pb else 34.0) * u
-			_stat_badge("atk", Vector2(gx, ay), br, str(int(round(un.atk * mk))), ok)
-			_stat_badge("hp", Vector2(gx, hy), br, str(int(round(un.hp * mk))), ok)
-			spine_bot = ay - br * 1.15
+			var sa := str(int(round(un.atk * mk)))
+			var sh2 := str(int(round(un.hp * mk)))
+			if STAT_ICONS_V2 and STAT_LAYOUT == "foot":
+				# attack + health side by side on an iron plate over the art's bottom left
+				var py := r.end.y - 66.0 * u
+				var pl := Rect2(r.position.x + 6.0 * u, py - 30.0 * u, 120.0 * u, 60.0 * u)
+				var psb := StyleBoxFlat.new()
+				psb.bg_color = Color(0.09, 0.06, 0.08, 0.93)
+				psb.border_color = Color("#8d8086")
+				psb.set_border_width_all(maxi(1, int(2 * u)))
+				psb.set_corner_radius_all(int(14 * u))
+				draw_style_box(psb, pl)
+				_stat_badge("atk", Vector2(pl.position.x + 32.0 * u, py), 24.0 * u, sa, ok)
+				_stat_badge("hp", Vector2(pl.position.x + 89.0 * u, py), 24.0 * u, sh2, ok)
+				spine_bot = pl.position.y - 6.0 * u
+			elif STAT_ICONS_V2 and STAT_LAYOUT == "corners":
+				var cy := r.end.y - 50.0 * u
+				_stat_badge("atk", Vector2(gx, cy), 27.0 * u, sa, ok)
+				_stat_badge("hp", Vector2(r.end.x - 30.0 * u, cy), 27.0 * u, sh2, ok)
+				spine_bot = cy - 36.0 * u
+			elif STAT_ICONS_V2:
+				# the spine, evenly spaced: cost at the top, attack and health at the bottom, same size
+				hy = r.end.y - 46.0 * u
+				ay = hy - 70.0 * u
+				_stat_badge("atk", Vector2(gx, ay), 27.0 * u, sa, ok)
+				_stat_badge("hp", Vector2(gx, hy), 27.0 * u, sh2, ok)
+				spine_bot = ay - 38.0 * u
+			else:
+				_stat_badge("atk", Vector2(gx, ay), br, sa, ok)
+				_stat_badge("hp", Vector2(gx, hy), br, sh2, ok)
+				spine_bot = ay - br * 1.15
 		var abn: String = str(un.get("ab", "")).to_upper()
 		if abn == "":
 			abn = str(B.REACH_NAME.get(B.reach(cd.species), ""))
@@ -4686,6 +4718,70 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
 	if locked:
 		_draw_lock(r.position + Vector2(192.0, 250.0) * u, 16.0 * u)
+
+## Nero 15 Dec 00:08 "Why do we have a shield for attack?": attack is a THORN BURST (ember spikes,
+## it hurts), health is a LEAF (green, it lives). Different shape AND colour, so the two never mix
+## up at hand size. Drawn in code until the art desk paints battle/cards_ui/stat_{atk,hp}.png.
+static var STAT_ICONS_V2 := true
+## Where the numbers sit (options shown to Nero 15 Dec): "spine" = cost, attack, health down the
+## left edge, evenly spaced; "foot" = attack + health side by side on a plate at the bottom left;
+## "corners" = cost top left, attack bottom left, health bottom right.
+static var STAT_LAYOUT := "spine"
+
+func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+	var ptex := _tex("battle/cards_ui/stat_%s.png" % kind)
+	var dark := Color(0.06, 0.02, 0.05, 0.95)
+	if ptex != null:
+		draw_texture_rect(ptex, Rect2(c - Vector2(rr, rr) * 1.25, Vector2(rr, rr) * 2.5), false, Color(1, 1, 1) if ok else Color(0.6, 0.58, 0.62))
+	elif kind == "atk":
+		# a burst of thorns: 9 long spikes, ember enamel, black iron edge
+		var pts := PackedVector2Array()
+		var n := 9
+		for i in n * 2:
+			var a := -PI / 2.0 + PI * i / n
+			pts.append(c + Vector2.from_angle(a) * rr * (1.22 if i % 2 == 0 else 0.74))
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(1.5, 3) * rr / 30.0)
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.5))
+		draw_colored_polygon(pts, dark)
+		var inner := PackedVector2Array()
+		for q in pts:
+			inner.append(c + (q - c) * 0.84)
+		var ember := Color("#e0542a") if ok else Color("#6a4a44")
+		draw_colored_polygon(inner, ember)
+		draw_circle(c, rr * 0.66, ember.darkened(0.25))
+		draw_circle(c + Vector2(-rr * 0.2, -rr * 0.24), rr * 0.18, Color(1, 0.9, 0.7, 0.25))
+	else:
+		# a leaf: pointed at both ends, tilted, with a midrib and veins
+		var pts := PackedVector2Array()
+		var n := 32
+		var rot := -0.5
+		for i in n:
+			var t := TAU * i / n
+			var x := sin(t) * rr * 0.92 * pow(absf(cos(t)) * 0.0 + 1.0, 1.0)
+			var y := -cos(t) * rr * 1.28
+			x *= pow(absf(sin(t)), 0.35)
+			pts.append(c + Vector2(x, y).rotated(rot))
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(1.5, 3) * rr / 30.0)
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.5))
+		draw_colored_polygon(pts, dark)
+		var inner := PackedVector2Array()
+		for q in pts:
+			inner.append(c + (q - c) * 0.86)
+		var green := Color("#3f9a4a") if ok else Color("#4a5a4c")
+		draw_colored_polygon(inner, green)
+		var a0 := c + Vector2(0, rr * 1.05).rotated(rot)
+		var a1 := c + Vector2(0, -rr * 1.05).rotated(rot)
+		draw_line(a0, a1, Color(green.darkened(0.45), 0.8), maxf(1.0, rr * 0.07))
+		draw_line(a0, a0 + Vector2(0, rr * 0.35).rotated(rot), dark, maxf(1.5, rr * 0.12))
+		draw_circle(c + Vector2(-rr * 0.25, -rr * 0.4).rotated(rot), rr * 0.16, Color(0.9, 1, 0.8, 0.22))
+	var fs := int(rr * (1.25 if val.length() < 2 else 1.0))
+	var p := c + Vector2(0, fs * 0.36)
+	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(4, int(fs * 0.3)), Color(0.04, 0.01, 0.03, 0.97))
+	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#fff4e2") if ok else Color(0.7, 0.66, 0.68))
 
 ## A small padlock: a payoff whose combo pieces aren't played yet.
 func _draw_lock(c: Vector2, h: float) -> void:
@@ -4767,6 +4863,9 @@ func _draw_iron_frame(r: Rect2, bc: Color, ok: bool, u: float) -> void:
 ## health). The number is gilded metal lettering.
 const BADGE_ENAMEL := {"cost": Color("#1f5fae"), "cost_dry": Color("#3a3340"), "atk": Color("#8e1f18"), "hp": Color("#9c1838")}
 func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+	if STAT_ICONS_V2 and kind in ["atk", "hp"]:
+		_stat_icon2(kind, c, rr, val, ok)
+		return
 	var tex := _tex("battle/cards_ui/badge_%s.png" % kind)
 	var iron := Color("#3b3438")
 	var rim := Color("#8d8086")
