@@ -1066,6 +1066,9 @@ func _start_round() -> void:
 	if SHOWDOWN:
 		_start_showdown()
 		return
+	if not puzzle.is_empty():
+		_puzzle_round()
+		return
 	var w: Array = ["clear", "clear", "rain", "heat", "eclipse", "fog"]
 	weather = "clear" if round_i == 0 else w[rng.randi_range(0, w.size() - 1)]
 	for s in 2:
@@ -1196,6 +1199,8 @@ func end_patches() -> void:
 		bot_plan(1)
 
 func rival_last() -> bool:
+	if not puzzle.is_empty():
+		return true   # puzzles: the rival's scripted plays come after yours (the forecast shows them)
 	return level != 0 and not (level == 1 and round_i % 2 == 0 and not SHOWDOWN) and (not SHOWDOWN or is_last_turn())
 
 func is_last_turn() -> bool:
@@ -2153,6 +2158,8 @@ func _climb(c: Dictionary, spell := false) -> String:
 func end_planting() -> void:
 	if phase != "plant":
 		return
+	if not puzzle.is_empty():
+		pz_facts["water_left"] = int(side[0].water)
 	if rival_last():
 		bot_plan(1)
 	if SHOWDOWN and not is_last_turn():
@@ -2175,6 +2182,9 @@ static func rival_ai():
 	return _ra
 
 func bot_plan(s: int) -> void:
+	if not puzzle.is_empty() and s == 1:
+		_puzzle_rival()
+		return
 	var smarts: int = (maxi(int(RIVALS[rival].smarts), 2 if war() else 0)) if s == 1 else 2   # balance thread 18:42: Grimgor 2 in the long game
 	if s == 1 and level == 0:
 		smarts = mini(smarts, 1)
@@ -2802,6 +2812,8 @@ func fight() -> void:
 				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if patch_at(s, p) == "pt_venom_well" else 0), "abs": st.abs, "charge": maxi(int(c.charge0), CHARGE_MAX / 2 if patch_at(s, p) == "pt_encore" else 0),
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)) + _rot_poison(s, p), "dead": false,
 				"ult": st.ult, "bonus": 0, "bark": c.get("bark", false), "dive": c.get("dive", false), "grudge": 0, "bound": false, "pt": patch_at(s, p)})
+	if not puzzle.is_empty():
+		_puzzle_fight_start(us)
 	start_units = us.duplicate(true)
 	for s in 2:
 		var bl: Array = []
@@ -3115,14 +3127,26 @@ func _settle(us: Array, ticks: int) -> void:
 			dead[u.side] += 1
 	rec.append("  FIGHT %s | fighters left you %d rival %d | health left you %d rival %d | lost you %d rival %d | %d ticks" % [
 		["you won", "rival won", "draw"][w], fighters[0], fighters[1], hp[0], hp[1], dead[0], dead[1], ticks])
+	if not puzzle.is_empty():
+		_puzzle_fight_end(us, fighters)
 	for s in 2:
 		if gods[s] >= (3 if FIRST_TO_5 else GOD_HOLD) and overgod < 0:
 			overgod = s
 	if overgod >= 0:
 		winner = overgod
 		phase = "over"
+		if not puzzle.is_empty() and overgod == 0:
+			pz_facts["overgod_round"] = mini(int(pz_facts.get("overgod_round", 99)), round_i + 1)
 		return
 	round_i += 1
+	if not puzzle.is_empty():
+		# puzzles: separate fights over one board, no best-of; it ends after its rounds
+		if round_i >= int(puzzle.get("rounds", 1)):
+			winner = 0 if score[0] > score[1] else (1 if score[1] > score[0] else (0 if w == 0 else (1 if w == 1 else 2)))
+			phase = "over"
+			return
+		_start_round()
+		return
 	if war():
 		if int(skull[0]) <= 0 or int(skull[1]) <= 0 or round_i >= rounds():
 			winner = 0 if skull[0] > skull[1] else (1 if skull[1] > skull[0] else (0 if score[0] > score[1] else (1 if score[1] > score[0] else 2)))
@@ -3318,8 +3342,206 @@ func match_log(version := "") -> String:
 
 ## Forecast (Nero 14:59): what happens if the fight started now. A copy of the match lets the rival
 ## make its plays, then fights; nothing in the real match changes.
+# ------------------------------------------------------------------ story puzzles
+## Story thread 15 Dec (story/puzzle-hooks.md in project files): a fixed board for both sides, a fixed
+## hand per round (plus the band leader), fixed water, a scripted rival, the Altar back-middle and an
+## optional fixed Spotlight (tiles are shared by both gardens), clear weather, a fixed seed.
+## puzzle_facts() gives the star checks their numbers.
+var puzzle := {}
+var pz_facts := {}
+
+func setup_puzzle(pzd: Dictionary, rival_id := "grimgor") -> void:
+	puzzle = pzd.duplicate(true)
+	skull = [SKULL_HP, SKULL_HP]
+	skull_hit = [0, 0]
+	seed_code = int(pzd.get("seed", 1))
+	rng.seed = seed_code
+	rival = rival_id
+	turn = 0
+	side = [_new_side([]), _new_side([])]
+	round_i = 0
+	underdog = -1
+	score = [0, 0]
+	phase = "plant"
+	winner = -1
+	overgod = -1
+	var ld := str(pzd.get("leader", ""))
+	if ld.begins_with("ld_"):
+		player_arch = ld.substr(3)
+	tiles.clear()
+	tiles[Vector2i(COLS / 2, ROWS - 1)] = "altar"
+	var spq = pzd.get("spotlight", null)
+	if spq is Array and spq.size() == 2:
+		tiles[Vector2i(int(spq[0]), int(spq[1]))] = "spotlight"
+	for s in 2:
+		for u in pzd.get(["you", "foe"][s], []):
+			var c := _new_plant(str(u.sp))
+			c.stage = clampi(int(u.get("st", 0)), 0, 5)
+			put(s, Vector2i(int(u.at[0]), int(u.at[1])), c)
+		_giant_room(s)
+	pz_facts = {"water_left": 0, "foe_left": 0, "kills_max": 0, "cleared_round": 99, "foe_giants_killed": 0, "giant_kill_round": 99,
+		"fused_kill": false, "fighters": 0, "ults_first": 0, "spot_alive": false, "stage_max": 0, "god_round": 99, "altar_alive": false,
+		"poison_kills": 0, "foe_overgod": 0, "foe_stage_max": 0, "rounds_won": 0, "overgod_round": 99,
+		"_kills": {}, "_spot": "", "_spot_dead": false, "_altar": "", "_altar_dead": false}
+	rec = PackedStringArray()
+	rec.append("MATCH PUZZLE you %s vs %s seed %d | rounds %d" % [player_arch, rival, seed_code, int(pzd.get("rounds", 1))])
+	_start_round()
+
+func _puzzle_round() -> void:
+	weather = "clear"
+	var wl: Array = puzzle.get("water", [4])
+	side[0].water = int(wl[clampi(round_i, 0, wl.size() - 1)]) if not wl.is_empty() else 4
+	side[1].water = 99
+	side[0].bank = 0
+	side[1].bank = 0
+	var hands: Array = puzzle.get("hand", [])
+	if round_i == 0 or not bool(puzzle.get("keep_hand", false)):
+		side[0].hand = (hands[clampi(round_i, 0, hands.size() - 1)] as Array).duplicate() if not hands.is_empty() else []
+	var ld := str(puzzle.get("leader", ""))
+	if ld != "" and not (ld in side[0].hand):
+		side[0].hand.push_front(ld)
+	sort_hand(0)
+	side[1].hand = []
+	for s in 2:
+		for p in plants(s):
+			var c: Dictionary = at(s, p)
+			c.boost_hp = 0
+			c.charge0 = 0
+			c.frost = 0
+			for k2 in ["blight", "bark", "dive", "rm", "wall"]:
+				c.erase(k2)
+		side[s]["rplayed"] = []
+		side[s]["combos_done"] = []
+	phase = "plant"
+	rec.append("ROUND %d puzzle | water you %d | hand you: %s" % [round_i + 1, side[0].water, ", ".join(side[0].hand)])
+
+## The rival's scripted plays this round: on = [x, y], "tallest" (your tallest plant) or "auto".
+func _puzzle_rival() -> void:
+	var sc: Array = puzzle.get("script", [])
+	if round_i >= sc.size():
+		return
+	for mv in sc[round_i]:
+		var id := str(mv.get("card", ""))
+		if id == "" or card(id).is_empty():
+			continue
+		side[1].water = 99
+		side[1].hand.append(id)
+		var i: int = side[1].hand.size() - 1
+		var tg := targets(1, id)
+		if tg.is_empty():
+			side[1].hand.remove_at(i)
+			continue
+		var on = mv.get("on", "auto")
+		var pick := Vector2i(-1, -1)
+		if on is Array and on.size() == 2 and Vector2i(int(on[0]), int(on[1])) in tg:
+			pick = Vector2i(int(on[0]), int(on[1]))
+		elif str(on) == "tallest":
+			var foe_side := 0 if str(card(id).get("target", "")).begins_with("foe") else 1
+			var best := -1
+			for q in tg:
+				var c: Dictionary = at(foe_side, q)
+				var st := int(c.get("stage", -1)) * 100 + int(c.get("pts", 0))
+				if not c.is_empty() and st > best:
+					best = st
+					pick = q
+		if pick.x < 0:
+			var bv := -99999.0
+			for q in tg:
+				var v := _value(1, id, q)
+				if v > bv:
+					bv = v
+					pick = q
+		play(1, i, pick)
+
+func _puzzle_fight_start(us: Array) -> void:
+	var fc := int(puzzle.get("foe_charge", 0))
+	var mine := 0
+	for u in us:
+		if u.side == 1 and fc > 0:
+			u.charge = maxi(int(u.charge), CHARGE_MAX * fc / 100)
+		if u.side == 0 and not is_flower(u.sp):
+			mine += 1
+			if int(u.stage) >= 5:
+				pz_facts.god_round = mini(int(pz_facts.god_round), round_i + 1)
+			if tile(u.pos) == "spotlight" and str(pz_facts._spot) == "":
+				pz_facts._spot = str(u.uid)
+			if on_altar(0, u.pos) and str(pz_facts._altar) == "":
+				pz_facts._altar = str(u.uid)
+	pz_facts.fighters = maxi(int(pz_facts.fighters), mine)
+
+func _puzzle_fight_end(us: Array, fighters: Array) -> void:
+	var by_uid := {}
+	for u in start_units:
+		by_uid[u.uid] = u
+	var last_from := {}    # victim uid -> the last unit that hurt it (-1 = poison)
+	var my_ults := 0
+	var foe_ult := false
+	for e in log:
+		var k: String = str(e.kind)
+		if k == "ult":
+			var src: Dictionary = by_uid.get(e.get("from", -1), {})
+			if not src.is_empty():
+				if int(src.side) == 1:
+					foe_ult = true
+				elif not foe_ult:
+					my_ults += 1
+		elif k == "poisoned":
+			last_from[e.to] = -1
+		elif k in ["hit", "pierce", "thorns", "snap", "dive", "ult_hit", "splash", "burst"] and e.has("from") and e.has("to"):
+			last_from[e.to] = e.from
+		elif k == "die":
+			var v: Dictionary = by_uid.get(e.to, {})
+			if v.is_empty():
+				continue
+			var kid = last_from.get(e.to, null)
+			if int(v.side) == 0:
+				if str(v.uid) == str(pz_facts._spot):
+					pz_facts._spot_dead = true
+				if str(v.uid) == str(pz_facts._altar):
+					pz_facts._altar_dead = true
+				continue
+			if kid == -1:
+				pz_facts.poison_kills = int(pz_facts.poison_kills) + 1
+			var kil: Dictionary = by_uid.get(kid, {}) if kid != null else {}
+			if not kil.is_empty() and int(kil.side) == 0:
+				pz_facts._kills[kil.uid] = int(pz_facts._kills.get(kil.uid, 0)) + 1
+			if int(v.stage) >= 3:
+				pz_facts.foe_giants_killed = int(pz_facts.foe_giants_killed) + 1
+				pz_facts.giant_kill_round = mini(int(pz_facts.giant_kill_round), round_i + 1)
+				if not kil.is_empty() and int(kil.side) == 0 and str(kil.get("sp2", "")) != "":
+					pz_facts.fused_kill = true
+	pz_facts.ults_first = maxi(int(pz_facts.ults_first), my_ults)
+	if int(fighters[1]) == 0 and int(pz_facts.cleared_round) == 99:
+		pz_facts.cleared_round = round_i + 1
+	pz_facts.foe_left = int(fighters[1])
+
+## The star facts at the end of a puzzle (all ints/bools).
+func puzzle_facts() -> Dictionary:
+	var out := {}
+	for k in pz_facts:
+		if not str(k).begins_with("_"):
+			out[k] = pz_facts[k]
+	var km := 0
+	for uid in pz_facts.get("_kills", {}):
+		km = maxi(km, int(pz_facts._kills[uid]))
+	out.kills_max = km
+	out.spot_alive = str(pz_facts.get("_spot", "")) != "" and not bool(pz_facts.get("_spot_dead", false))
+	out.altar_alive = str(pz_facts.get("_altar", "")) != "" and not bool(pz_facts.get("_altar_dead", false))
+	var sm := [0, 0]
+	for s in 2:
+		for p in plants(s):
+			if not is_flower(str(at(s, p).sp)):
+				sm[s] = maxi(sm[s], int(at(s, p).stage))
+	out.stage_max = sm[0]
+	out.foe_stage_max = sm[1]
+	out.rounds_won = int(score[0])
+	out.foe_overgod = 1 if overgod == 1 else 0
+	return out
+
 func forecast() -> Dictionary:
 	var c = get_script().new()
+	c.puzzle = puzzle
+	c.pz_facts = pz_facts.duplicate(true)
 	c.rng.seed = seed_code + round_i * 7919
 	c.seed_code = seed_code
 	c.rival = rival

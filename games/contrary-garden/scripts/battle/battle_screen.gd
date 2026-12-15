@@ -246,6 +246,11 @@ func open() -> void:
 	rival_id = keys[randi() % keys.size()]
 	if not story.is_empty():
 		rival_id = str(story.get("rival", rival_id))
+		if story.has("puzzle"):
+			# story puzzles: the leader names the band (no pick screen)
+			var ld := str(story.puzzle.get("leader", ""))
+			start(ld.substr(3) if ld.begins_with("ld_") else str(story.get("arch", "doom")))
+			return
 		if story.has("arch"):
 			start(str(story.arch))
 			return
@@ -343,6 +348,9 @@ func start(a: String) -> void:
 	# Nero 00:02-00:03: Duels use the deck you built for the band (up to 3 borrowed cards); story keeps starters
 	var pdeck: Array = DeckB.deck_for(m.save, a) if story.is_empty() and not B.SHOWDOWN and not B.LONG_GAME else B.archetype_deck(a, owned)
 	R.setup(randi() % 1000000, rival_id, pdeck, rdeck, hl)
+	if story.get("puzzle", null) is Dictionary:
+		R.setup_puzzle(story.puzzle, rival_id)
+		R.rec.append("STORY %s (puzzle)" % str(story.get("id", "?")))
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
 		R.side[1].hand.push_front("hl_" + str(friend.hl.sp))
@@ -2879,6 +2887,8 @@ func _after_round() -> void:
 		info.merge(tally)
 		if _sd():
 			info.merge(_sd_facts(), true)
+		if not R.puzzle.is_empty():
+			info.merge(R.puzzle_facts(), true)
 		match_over.emit(info)
 		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
