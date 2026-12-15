@@ -31,8 +31,13 @@ func _init() -> void:
 	ok(DB.deck_for(save, "doom") == bor, "a valid saved deck is played")
 	save["decks"] = {"doom": four}
 	ok(DB.deck_for(save, "doom") == B.archetype_deck("doom", B.SWAP.keys()), "an invalid saved deck falls back to the starter")
+	# 15 Dec rarity caps: Gold at most 2 copies, Thorn 1
+	var dg: Array = B.archetype_deck("pit", B.SWAP.keys()).slice(0, 17) + ["overgrow"]
+	ok(DB.valid({}, "pit", dg).contains("Gold"), "a third Gold copy refused")
+	var dt: Array = B.archetype_deck("pit", B.SWAP.keys()).slice(0, 17) + ["standing_ovation"]
+	ok(DB.valid({}, "pit", dt).contains("Thorn"), "a second Thorn refused")
 	# whole matches with 3 borrowed cards, every band vs every rival
-	var others := {"doom": ["mosh", "frost", "anthem"], "pit": ["overgrow", "reaper", "seed_burst"],
+	var others := {"doom": ["mosh", "frost", "anthem"], "pit": ["ripen", "reaper", "seed_burst"],
 		"epic": ["fuse", "ripen", "uproot"], "grim": ["graft", "stage_dive", "chorus_line"]}
 	for b in DB.BANDS:
 		var dk: Array = B.archetype_deck(b, B.SWAP.keys()).slice(0, 17) + others[b]

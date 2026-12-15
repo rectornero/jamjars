@@ -3551,7 +3551,8 @@ func _overlay_bg() -> void:
 const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise": "icon_heal", "mosh": "icon_attack",
 	"fuse": "icon_fuse", "anthem": "icon_charge", "seed_burst": "icon_grow", "weeds": "icon_bury", "frost": "icon_freeze",
 	"uproot": "icon_uproot", "deep_graft": "icon_grow", "crowning_night": "headliner_star", "wall_of_death": "icon_fuse",
-	"circle_pit": "icon_attack", "harmony": "icon_heal", "grand_chorus": "icon_charge", "spore_cloud": "icon_bury", "rot_bloom": "icon_bury"}
+	"circle_pit": "icon_attack", "harmony": "icon_heal", "grand_chorus": "icon_charge", "spore_cloud": "icon_bury", "rot_bloom": "icon_bury",
+	"last_call": "icon_uproot", "standing_ovation": "icon_grow", "hollow_crown": "icon_uproot"}
 
 ## One hand card as a big readable row: the card face on the left, name, cost and the full text.
 func _draw_row(r: Rect2, id: String, on: bool) -> void:
@@ -5781,14 +5782,16 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"anthem": "ULT HALF FULL", "seed_burst": "2 DAISIES", "weeds": "BLOCK SQUARE", "frost": "FREEZE 4", "uproot": "PULL UP",
 	"reaper": "TAKE FLOWER", "black_hail": "FLOWERS IN COL.",
 	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
-	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED"}
+	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED",
+	"last_call": "CLEAR 1 / ROUND", "standing_ovation": "FILL WITH DAISIES", "hollow_crown": "STEAL A PLANT"}
 
 ## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
 const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",
 	"pt_spike_pit": "fuse", "pt_crowd_surf": "mosh", "pt_encore": "anthem", "pt_choir_loft": "seed_burst", "pt_sprout_bed": "seed_burst",
 	"pt_creeping_rot": "weeds", "pt_lone_shadow": "frost", "pt_venom_well": "black_hail",
 	"graft": "overgrow", "iron_bark": "baptise", "stage_dive": "mosh", "death_wall": "fuse",
-	"choir_harmony": "anthem", "chorus_line": "seed_burst", "blight_spores": "weeds", "rot_patch": "weeds", "ld_doom": "overgrow", "ld_pit": "mosh", "ld_epic": "anthem", "ld_grim": "black_hail"}
+	"choir_harmony": "anthem", "chorus_line": "seed_burst", "blight_spores": "weeds", "rot_patch": "weeds", "ld_doom": "overgrow", "ld_pit": "mosh", "ld_epic": "anthem", "ld_grim": "black_hail",
+	"last_call": "reaper", "standing_ovation": "seed_burst", "hollow_crown": "uproot"}
 func _spell_art(id: String) -> Texture2D:
 	var t := _tex("battle/cards/%s.jpg" % id)
 	if t == null and ART_STAND_IN.has(id):

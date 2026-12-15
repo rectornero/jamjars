@@ -73,9 +73,15 @@ static func deck_for(save: Dictionary, b: String) -> Array:
 	# Nero 13:30: battles use the banner species at full strength, so the starter keeps them for everyone
 	return B.archetype_deck(b, B.SWAP.keys())
 
+## Cards a band's pool keeps after the starter dropped them (15 Dec: Thorns replaced them in the starters);
+## they stay yours and collectible as commons of that band.
+const KEEP_IN_POOL := {"epic": ["seed_burst"], "grim": ["uproot"]}
+static func home_cards(b: String) -> Array:
+	return B.DUEL_DECKS.get(b, []) + KEEP_IN_POOL.get(b, [])
+
 static func band_of(id: String) -> String:
 	for b in BANDS:
-		if id in B.DUEL_DECKS.get(b, []):
+		if id in home_cards(b):
 			return b
 	return ""
 
@@ -90,7 +96,7 @@ static func owns(save: Dictionary, id: String) -> bool:
 
 static func pool(b: String) -> Array:
 	var out: Array = []
-	for id in B.DUEL_DECKS.get(b, []):
+	for id in home_cards(b):
 		if not id in out:
 			out.append(id)
 	return out
@@ -98,7 +104,7 @@ static func pool(b: String) -> Array:
 static func borrowed(b: String, d: Array) -> int:
 	var n := 0
 	for id in d:
-		if not id in B.DUEL_DECKS.get(b, []):
+		if not id in home_cards(b):
 			n += 1
 	return n
 
@@ -603,7 +609,7 @@ func _tap_card(id: String) -> void:
 		msg = "Not owned yet: pull it or take it at the Merch Stand."
 		return
 	var n := deck.count(id)
-	var home: bool = id in B.DUEL_DECKS.get(band, [])
+	var home: bool = id in home_cards(band)
 	var rr := rarity(id)
 	var cap_full := RARE_CAP.has(rr) and count_rare(deck, rr) >= int(RARE_CAP[rr])
 	if n >= MAX_COPIES or (n > 0 and cap_full):
