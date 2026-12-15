@@ -4313,7 +4313,7 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		var tw := w - 54.0
 		var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
 		bh = minf(bh, fs * 2.6)
-		var h := bh + (30.0 if head != "" else 16.0)
+		var h := bh + (36.0 if head != "" else 16.0)
 		if y + h > bot:
 			break
 		var tr := Rect2(x0, y, w, h)
@@ -4334,10 +4334,19 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		# stamped into the iron (a light lower edge where the punch pushed the metal)
 		if head != "":
 			# Nero 00:30 "titles don't read well": the heavy rock lettering, plain black, a touch bigger
-			var hs := _fit(head, m.rocker, 18, tw)
-			_t(Vector2(tx, ty + 18), head, m.rocker, hs, Color(1, 1, 1, 0.28 * ia))
-			_t(Vector2(tx, ty + 17), head, m.rocker, hs, Color(0.03, 0.01, 0.02, ia))
-			ty += 22.0
+			# Nero 00:32 "tag titles still not clear / use a gold": gilded title in a dark punched channel,
+			# the same treatment as the card's name on the spine
+			var hs := _fit(head, m.rocker, 18, tw - 12.0)
+			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+			var ch := Rect2(tx - 8.0, ty - 1.0, hw + 16.0, 25.0)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * ia)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, ch)
+			draw_line(Vector2(ch.position.x + 4, ch.position.y + 1), Vector2(ch.end.x - 4, ch.position.y + 1), Color(0, 0, 0, 0.8 * ia), 1.5)
+			draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.35 * ia), 1.0)
+			_gild(Vector2(tx + hw / 2.0, ty + 18.0), head, m.rocker, hs, true)
+			ty += 28.0
 		draw_multiline_string(m.metal, Vector2(tx, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(1, 1, 1, 0.25 * ia))
 		draw_multiline_string(m.metal, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(0.04, 0.02, 0.03, ia))
 		y += h + 10.0
@@ -4939,14 +4948,26 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_texture_rect(pfr, r, false, fmod_c)
 		if ok and rare != "":
 			_rare_fx(r, u, rare, id)
-		if rare == "gold" and not painted_rare:
-			draw_rect(Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0 if CARD_PLAQUE else 296.0) * u), Color(GOLD, 0.9 if ok else 0.4), false, maxf(1.5, 2.6 * u))
-		# the band colour as an inlaid line round the window, and a band gem in the top socket
-		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0 if CARD_PLAQUE else 293.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
-		var gsk := r.position + Vector2(128.0, 20.0) * u
-		draw_circle(gsk, 8.0 * u, Color(0.06, 0.03, 0.06))
-		draw_circle(gsk, 6.5 * u, bc if ok else bc.darkened(0.5))
-		draw_circle(gsk - Vector2(2.2, 2.2) * u, 2.0 * u, Color(1, 1, 1, 0.75))
+		# Nero 00:32 "the double border effect is weird": no inlaid line inside the frame any more.
+		# Nero 00:31: the band crest sits IN the frame's top socket (centre 123.5,16 units, hole r ~10.5)
+		var sk_t := ""
+		if cd.has("species"):
+			sk_t = str(D.SPECIES[cd.species].type)
+		else:
+			sk_t = DeckB.band_of(id)
+		var sk_tex: Texture2D = null
+		if cd.get("headliner", false):
+			sk_tex = _tex("battle/cards_ui/headliner_star.png")
+		elif sk_t != "":
+			sk_tex = _tex("battle/cards_ui/badge_%s.png" % sk_t)
+		var gsk := r.position + Vector2(123.5, 16.0) * u
+		draw_circle(gsk, 10.8 * u, Color(0.05, 0.03, 0.05))
+		if sk_tex != null:
+			var sz := 21.0 * u
+			draw_texture_rect(sk_tex, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, Color(1, 1, 1) if ok else Color(0.55, 0.55, 0.55))
+		# set into the iron: a dark lip on top, a light catch on the bottom edge
+		draw_arc(gsk, 10.8 * u, PI * 1.05, PI * 1.95, 14, Color(0, 0, 0, 0.7), maxf(1.0, 1.8 * u))
+		draw_arc(gsk, 10.8 * u, PI * 0.15, PI * 0.85, 14, Color(1, 0.95, 0.9, 0.35), maxf(1.0, 1.2 * u))
 	else:
 		_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
@@ -5008,7 +5029,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		var crest := _tex("battle/cards_ui/badge_%s.png" % D.SPECIES[cd.species].type)
 		if cd.get("headliner", false):
 			crest = _tex("battle/cards_ui/headliner_star.png")
-		if crest != null:
+		if crest != null and pfr == null:
 			var cc := Vector2(r.end.x - 34.0 * u, r.position.y + 34.0 * u)
 			draw_circle(cc, 26.0 * u, Color(0.08, 0.04, 0.08, 0.9))
 			draw_texture_rect(crest, Rect2(cc - Vector2(22, 22) * u, Vector2(44, 44) * u), false)
