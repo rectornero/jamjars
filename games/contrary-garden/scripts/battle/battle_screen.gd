@@ -1057,6 +1057,23 @@ func _tap(v: Vector2) -> void:
 			_sfx("q_open")
 			return
 		var bids: Array = B.ARCHETYPES.keys()
+		if PICK_STYLE == "banners":
+			if v.distance_to(BAN_PEN) < 36.0 or BAN_DECK.has_point(v):
+				_sfx("q_open")
+				m.show_decks(_pick_band())
+				return
+			if BAN_FIGHT.grow(8).has_point(v):
+				start(_pick_band())
+				return
+			for i in bids.size():
+				if _ban_rect(i).has_point(v):
+					if str(bids[i]) == _pick_band():
+						start(str(bids[i]))
+					else:
+						pick_sel = str(bids[i])
+						_sfx("q_tap", 0.1)
+					return
+			return
 		for i in bids.size():
 			if v.distance_to(_pick_pen(i)) < 30.0 or _pick_tag(i).has_point(v):
 				_sfx("q_open")
@@ -2990,7 +3007,7 @@ func _draw_forecast_tag() -> void:
 	var r := Rect2(100, top, 520, minf(88.0, _ry() + 4.0 - top))
 	if r.size.y < 56.0:
 		r.size.y = 56.0
-	_iron_tag(r, a)
+	_iron_tag(r, a, true)
 	var w: int = int(fc.winner)
 	var head: String = ["YOU WIN", "YOU LOSE", "DRAW"][w]
 	if not _has_fighter():
@@ -3702,12 +3719,10 @@ func _hdr_pips(side: int) -> Array:
 
 func _draw_header_v2() -> void:
 	# a dark band fading into the board (solid while the board still sits high: spec section 2 moves it)
-	var solid := 98.0
-	var fade_to := 132.0
-	draw_rect(Rect2(0, 0, VW, solid), Color("#140c18"))
-	draw_polygon(PackedVector2Array([Vector2(0, solid), Vector2(VW, solid), Vector2(VW, fade_to), Vector2(0, fade_to)]),
-		PackedColorArray([Color("#140c18"), Color("#140c18"), Color("#140c18", 0.0), Color("#140c18", 0.0)]))
+	# Nero 01:14: no dark band ("useless, takes space"): the rail and sockets float over the scene,
+	# with only a soft shadow under the rail
 	var y := 56.0
+	draw_rect(Rect2(40, y + 6, 640, 10), Color(0, 0, 0, 0.28))
 	_rail(Rect2(40, y - 8, 640, 16))
 	_socket(HDR_BACK_C, 80.0)
 	_back_arrow(HDR_BACK_C, 48.0)
@@ -3736,8 +3751,13 @@ func _draw_header_v2() -> void:
 		draw_texture_rect(wi, Rect2(wc - Vector2(38, 38), Vector2(76, 76)), false)
 	else:
 		# clear night: a gold crescent until the art desk paints weather_clear.png
-		draw_circle(wc, 24, Color("#f1cd72"))
-		draw_circle(wc + Vector2(10, -7), 21, Color("#140c18"))
+		# a gold crescent drawn as a shape (no dark disc now that the header floats over the scene)
+		var cres := PackedVector2Array()
+		for i in 25:
+			cres.append(wc + Vector2.from_angle(lerpf(0.55, TAU - 0.95, i / 24.0)) * 24.0)
+		for i in 25:
+			cres.append(wc + Vector2(10, -7) + Vector2.from_angle(lerpf(TAU - 1.35, 1.05, i / 24.0)) * 21.0)
+		draw_colored_polygon(cres, Color("#f1cd72"))
 
 func _pewter_cap(c: Vector2, rad: float) -> void:
 	var a := Color("#d2c3cb")
@@ -3940,7 +3960,128 @@ func _draw_pick_v2() -> void:
 		draw_colored_polygon(PackedVector2Array([pc + Vector2(-8, 8), pc + Vector2(-11, 11), pc + Vector2(-5, 10)]), Color("#fff3b8"))
 	_t(Vector2(360, 1268), "Tap a band to play. The pen edits its deck.", m.body, 17, Color(BONE, 0.75), true)
 
+## Nero 01:14 picked option B "This!!": four banners hanging from a pewter rail. "cards" keeps option A.
+static var PICK_STYLE := "banners"
+var pick_sel := ""
+const BAN_W := 156.0
+const BAN_TOP := 262.0
+const BAN_H := 520.0
+func _ban_rect(i: int) -> Rect2:
+	var ids: Array = B.ARCHETYPES.keys()
+	var low := 40.0 if str(ids[i]) == _pick_band() else 0.0
+	return Rect2(40 + i * 168, BAN_TOP, BAN_W, BAN_H + low)
+func _pick_band() -> String:
+	if pick_sel == "":
+		pick_sel = str(m.save.get("battle_arch", "doom"))
+		if not B.ARCHETYPES.has(pick_sel):
+			pick_sel = "doom"
+	return pick_sel
+const BAN_LINE := Rect2(50, 906, 620, 54)
+const BAN_DECK := Rect2(50, 974, 450, 54)
+const BAN_PEN := Vector2(552, 1001)
+const BAN_FIGHT := Rect2(250, 1066, 220, 84)
+
+func _draw_pick_banners() -> void:
+	_socket(Vector2(48, 50), 74.0)
+	_back_arrow(Vector2(48, 50), 44.0)
+	_socket(PICK_YOU_C, 64.0)
+	_draw_you(Rect2(PICK_YOU_C - Vector2(30, 34), Vector2(60, 60)))
+	_socket(PICK_FRIEND_C, 60.0)
+	_gild(PICK_FRIEND_C + Vector2(0, 8), "VS", m.rocker, 22, true)
+	_t(PICK_FRIEND_C + Vector2(-64, 6), "friends" if friend.is_empty() else "loaded!", m.rocker, 14, GOLD if not friend.is_empty() else MINT, true)
+	_channel(Vector2(370, 50), "CHOOSE YOUR BAND", 36, 360)
+	_t(Vector2(360, 112), "Tonight's rival", m.body, 18, BONE, true)
+	_channel(Vector2(360, 146), _rname().to_upper(), 28, 300)
+	_t(Vector2(238, 202), "first to", m.body, 16, Color(BONE, 0.8), true)
+	for i in B.to_win():
+		var pt := _tex("battle/ui/pip_empty_64.png")
+		var c := Vector2(296 + i * 40, 196)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(15, 15), Vector2(30, 30)), false)
+	_draw_rival(Rect2(570, 72, 140, 140))
+	var rc := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if rc != null:
+		_socket(Vector2(560, 120), 50.0)
+		draw_texture_rect(rc, Rect2(Vector2(560, 120) - Vector2(18, 18), Vector2(36, 36)), false)
+	# the rail the banners hang from
+	_rail(Rect2(30, BAN_TOP - 12, 660, 14))
+	var ids: Array = B.ARCHETYPES.keys()
+	var selb := _pick_band()
+	for i in ids.size():
+		var a: Dictionary = B.ARCHETYPES[ids[i]]
+		var r := _ban_rect(i)
+		var on := str(ids[i]) == selb
+		var tip := 46.0
+		var body := r.size.y - tip
+		var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.position.y + body),
+			Vector2(r.get_center().x, r.end.y), Vector2(r.position.x, r.position.y + body)])
+		# drop shadow
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(5, 8))
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.45))
+		if on:
+			var gl := PackedVector2Array()
+			for q in pts:
+				gl.append(r.get_center() + (q - r.get_center()) * 1.06)
+			draw_colored_polygon(gl, Color(GOLD, 0.25 + 0.15 * sin(t_phase * 2.5)))
+		# pewter edge, then the art filling the banner (cover-fit through UVs)
+		var edge := PackedVector2Array()
+		for q in pts:
+			edge.append(r.get_center() + (q - r.get_center()) * Vector2(1.0 + 8.0 / r.size.x, 1.0 + 8.0 / r.size.y))
+		draw_colored_polygon(edge, Color("#d2c3cb") if on else Color("#7d6f78"))
+		var art := _art(PICK_FACE[a.type], 0)
+		if art != null:
+			var ts := art.get_size()
+			var sc := maxf(r.size.x / ts.x, r.size.y / ts.y)
+			var srcs := r.size / sc
+			var so := (ts - srcs) / 2.0
+			so.y = minf(so.y, ts.y * 0.04)
+			var uvs := PackedVector2Array()
+			for q in pts:
+				uvs.append((so + (q - r.position) / sc) / ts)
+			var dim := Color(1, 1, 1) if on else Color(0.72, 0.68, 0.74)
+			draw_polygon(pts, PackedColorArray([dim, dim, dim, dim, dim]), uvs, art)
+		else:
+			draw_colored_polygon(pts, TYPE_COL[a.type].darkened(0.6))
+		# chains up to the rail
+		for cx in [r.position.x + 22, r.end.x - 22]:
+			draw_line(Vector2(cx, BAN_TOP - 6), Vector2(cx, r.position.y + 6), Color("#9c8a96"), 3.0)
+		# crest socket on top
+		var cc := Vector2(r.get_center().x, r.position.y + 14)
+		_socket(cc, 62.0)
+		var bt := _tex("battle/cards_ui/badge_%s.png" % a.type)
+		if bt != null:
+			draw_texture_rect(bt, Rect2(cc - Vector2(22, 22), Vector2(44, 44)), false)
+		var nm := str(a.name).to_upper()
+		_channel(Vector2(r.get_center().x, r.position.y + body - 30), nm, 22, r.size.x - 10)
+	var sa: Dictionary = B.ARCHETYPES[selb]
+	_iron_tag(BAN_LINE, 1.0)
+	var how := str(sa.how).to_upper()
+	_t(Vector2(BAN_LINE.position.x + 56, BAN_LINE.position.y + 34), how, m.metal, _fit(how, m.metal, 19, BAN_LINE.size.x - 100), Color(0.04, 0.02, 0.03), false)
+	_iron_tag(BAN_DECK, 1.0)
+	var ds: Dictionary = m.save.get("decks", {})
+	var saved = ds.get(selb, null)
+	var mine: bool = saved is Array and DeckB.valid(m.save, selb, saved) == ""
+	var n: int = (saved as Array).size() if mine else DeckB.deck_for(m.save, selb).size()
+	_t(Vector2(BAN_DECK.position.x + 56, BAN_DECK.position.y + 34), ("MY DECK · %d CARDS" if mine else "STARTER DECK · %d CARDS") % n, m.metal, 19, Color(0.04, 0.02, 0.03), false)
+	_socket(BAN_PEN, 62.0)
+	draw_line(BAN_PEN + Vector2(-10, 10), BAN_PEN + Vector2(9, -9), Color("#120a0e"), 7.0)
+	draw_line(BAN_PEN + Vector2(-10, 10), BAN_PEN + Vector2(9, -9), Color("#f0c95a"), 4.0)
+	var fi := _tex("battle/ui/fight_idle.png")
+	if fi != null:
+		var gl2 := _tex("battle/ui/fight_glow.png")
+		if gl2 != null:
+			draw_texture_rect(gl2, BAN_FIGHT.grow(6), false, Color(1, 1, 1, 0.45 + 0.55 * (0.5 + 0.5 * sin(t_phase * 4.0))))
+		draw_texture_rect(fi, BAN_FIGHT, false)
+	else:
+		_panel(BAN_FIGHT, GOLD, 0.95, 16)
+		_t(BAN_FIGHT.get_center() + Vector2(0, 14), "FIGHT!", m.metal, 40, GOLD, true)
+
 func _draw_pick() -> void:
+	if _pick_v2() and PICK_STYLE == "banners":
+		_draw_pick_banners()
+		return
 	if _pick_v2():
 		_draw_pick_v2()
 		return
@@ -4787,8 +4928,11 @@ func _short_fact(body: String) -> String:
 		b = b.substr(colon + 2).capitalize().substr(0, 1) + b.substr(colon + 3)   # "Thistle + Riot Poppy: every..." -> "Every..."
 	return b
 
-func _iron_tag(tr: Rect2, ia: float) -> void:
+func _iron_tag(tr: Rect2, ia: float, rust := false) -> void:
 	var tex := _tex("battle/cards_ui/tag_iron.png")
+	if rust and _tex("battle/cards_ui/tag_rust.png") != null:
+		# Nero 01:14 "could be rusted, would look cooler" (the forecast tag)
+		tex = _tex("battle/cards_ui/tag_rust.png")
 	if tex != null:
 		# art desk tag (15 Dec): ring + thorn corners in the slices; title recess painted out (we punch our own)
 		_nine(tex, tr, [112, 46, 90, 44], 0.45, Color(1, 1, 1, ia))

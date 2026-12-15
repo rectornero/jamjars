@@ -167,12 +167,13 @@ func _list() -> Array:
 static var V2 := true
 const TOP := 150.0
 const FAN_H := 190.0
-const CW := 200.0
-const CH := 296.0
+## Nero 01:14: cards were too big to build a deck of more than 9: 4 columns on phone, 7-8 on PC
+const CW := 150.0
+const CH := 222.0
 
 func _content_h() -> float:
 	if V2:
-		return TOP + ceilf(_list().size() / 3.0) * (CH + 30.0) + FAN_H + 40.0
+		return TOP + ceilf(_list().size() / (4.0 if size.x < 900.0 else 7.0)) * (CH + 30.0) + FAN_H + 40.0
 	return 330.0 + ceilf(_list().size() / 4.0) * 250.0 + 140.0
 
 func _draw() -> void:
@@ -304,6 +305,16 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 			if st != null:
 				draw_texture_rect(st, Rect2(c - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
 			_gild(c + Vector2(0, 7.0 * u), str(int(un.atk if k2 == 0 else un.hp)), m.metal, int(22 * u))
+	else:
+		# spells and flowers: domed pewter caps fill the empty sockets (as on the battle cards)
+		for yy in ([217.0, 276.0] if not cd.has("species") else [276.0]):
+			var c2 := Vector2(gx, r.position.y + yy * u)
+			var rad := (22.0 - 3.0) * u
+			draw_circle(c2, rad, Color("#22161d", a))
+			for i in 8:
+				var t := i / 8.0
+				draw_circle(c2 - Vector2(rad, rad) * 0.18 * t, rad * (1.0 - t) * 0.92, Color("#5d5459").lerp(Color("#d2c3cb"), t) * Color(1, 1, 1, a))
+			draw_circle(c2 - Vector2(rad, rad) * 0.38, rad * 0.16, Color(1, 1, 1, 0.55 * a))
 	# the name up the spine, gilded
 	var nm: String = str(cd.get("name", id)).replace("Sow ", "").to_upper() if own else "???"
 	var spine := r.position + Vector2(20.5, 142.0) * u
@@ -323,7 +334,9 @@ func _draw_v2() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
 	var cw := minf(W, 720.0)
 	var x0 := (W - cw) / 2.0
-	var cols := 3 if cw < 900.0 else 6
+	cw = W if W >= 900.0 else cw
+	x0 = (W - cw) / 2.0
+	var cols := 4 if cw < 900.0 else clampi(int((cw - 40.0) / (CW + 24.0)), 6, 8)
 	var gap := (cw - cols * CW) / (cols + 1)
 	var lst := _list()
 	var y0 := TOP + 10.0 - scroll
