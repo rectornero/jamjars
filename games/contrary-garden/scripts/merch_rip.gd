@@ -606,7 +606,51 @@ func _dig_sfx(n: String, db := -3.0) -> bool:
 	a.finished.connect(a.queue_free)
 	return true
 
+## Sound pass (15 Dec, Nero 01:05 "We just need it to sound good"): tools/fight_sfx.py makes the Merch
+## Stand set in assets/audio/fx (variants _0, _1...). The dig crunches; the best card in the haul sets
+## how long and bright the rise is when the soil cracks (tease); each 4/5-star card has its own reveal,
+## rising with rarity (one chord strike, never a tune); the full-screen 5-star moment has its own sting
+## and dips the music and everything else for a beat. Commons keep the quiet paper flip (14 Dec "noisy").
+## MIX = each sound's level in dB (the files are all the same loudness).
+const MIX := {"gacha_dig": -6.0, "gacha_land": -11.0, "gacha_tease_rare": -6.0, "gacha_tease_epic": -3.0,
+	"gacha_tease_legend": -1.0, "gacha_rare": -3.0, "gacha_epic": 0.0, "gacha_legend": 2.0,
+	"sting_epic": 1.0, "sting_legend": 3.0}
+const REV := ["", "gacha_rare", "gacha_epic", "gacha_legend"]
+var _fx := {}
+func _snd(n: String, db := 0.0, pv := 0.04) -> bool:
+	if not _fx.has(n):
+		var rz := AudioStreamRandomizer.new()
+		for i in 6:
+			var fp := "res://assets/audio/fx/%s_%d.wav" % [n, i]
+			if not ResourceLoader.exists(fp):
+				break
+			rz.add_stream(-1, load(fp))
+		if rz.streams_count == 0:
+			_fx[n] = null
+		else:
+			rz.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS if rz.streams_count >= 2 else AudioStreamRandomizer.PLAYBACK_RANDOM
+			var pl := AudioStreamPlayer.new()
+			pl.stream = rz
+			pl.max_polyphony = 4
+			var big := n.begins_with("sting") or n == "gacha_legend"
+			pl.bus = &"SFX" if big or AudioServer.get_bus_index(&"Duckable") < 0 else &"Duckable"
+			add_child(pl)
+			_fx[n] = pl
+	var a = _fx[n]
+	if a == null:
+		return false
+	a.volume_db = float(MIX.get(n, -6.0)) + db
+	(a.stream as AudioStreamRandomizer).random_pitch = 1.0 + pv
+	a.play()
+	if n.begins_with("sting") or n == "gacha_legend":
+		for ch in get_tree().root.get_children():
+			if ch.has_method("duck"):
+				ch.duck(-8.0, 1.2 if n == "sting_legend" else 0.8, 0.8)
+	return true
+
 func _flip_sfx(c: Dictionary) -> void:
+	if int(c.rank) >= 1 and _snd(REV[int(c.rank)]):
+		return
 	if int(c.rank) >= 1 and _dig_sfx("dig_reveal_rare" if int(c.rank) >= 2 else "dig_reveal", -6.0):
 		return
 	panel._play("flip")
@@ -626,13 +670,14 @@ func _tear_pack() -> void:
 	shake = 0.3
 	flash = 0.8
 	flash_col = col
-	if not _dig_sfx("dig_crack") and _crack != null:
+	if not _snd("gacha_dig") and not _dig_sfx("dig_crack") and _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
 		add_child(a)
 		a.play()
 		a.finished.connect(a.queue_free)
-	panel._play(best)
+	if RANK[best] < 1 or not _snd("gacha_tease_" + ("rare" if RANK[best] == 1 else ("epic" if RANK[best] == 2 else "legend")), 0.0, 0.0):
+		panel._play(best)
 	var m := Vector2(r.get_center().x, top + ph * _tear_f)
 	if OPEN_STYLE != "tear":
 		m = r.get_center() + (Vector2(0, r.size.y * 0.2) if OPEN_STYLE == "dig" else Vector2.ZERO)
@@ -696,14 +741,15 @@ func _rip(i: int) -> void:
 	shake = maxf(shake, (0.1 if multi else 0.25) + 0.06 * c.rank)
 	flash = maxf(flash, 0.35 + 0.2 * c.rank if multi else 1.0)
 	flash_col = c.col
-	if not _dig_sfx("dig_crack") and _crack != null:
+	if not _snd("gacha_dig", -3.0 if multi else 0.0, 0.08) and not _dig_sfx("dig_crack") and _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
 		a.volume_db = -4.0 if multi else 0.0
 		add_child(a)
 		a.play()
 		a.finished.connect(a.queue_free)
-	panel._play(c.r.rarity)
+	if int(c.rank) < 1 or not _snd(REV[int(c.rank)], -3.0 if multi else 0.0):
+		panel._play(c.r.rarity)
 	var m := Vector2(r.get_center().x, ty)
 	var k := r.size.x / 300.0
 	for j in int((18 + 18 * c.rank) * (0.6 if multi else 1.6)):
@@ -724,6 +770,8 @@ func _landed(i: int) -> void:
 	for k in 8 + 8 * c.rank:
 		var a := randf() * TAU
 		_add("spark", r.get_center(), Vector2(cos(a), sin(a)) * randf_range(120, 360), c.col, 0.5, 2)
+	if c.rank >= 1:
+		_snd("gacha_land", 0.0, 0.1)
 	if not multi or c.rank >= 1:
 		queue.append(i)
 
@@ -746,7 +794,9 @@ func _start_focus(i: int) -> void:
 		moment = 0.0
 		_slammed = false
 		parts.clear()
-		if _sting != null:
+		if _snd("sting_legend" if c.r.rarity == "legend" else "sting_epic", 0.0, 0.0):
+			pass
+		elif _sting != null:
 			var ap := AudioStreamPlayer.new()
 			ap.stream = _sting
 			add_child(ap)
@@ -756,7 +806,10 @@ func _start_focus(i: int) -> void:
 			panel._play("legend")
 		return
 	if c.rank >= 1:
-		panel._play(c.r.rarity)
+		# multi: the card already sang when it turned over, so its close-up stays quiet
+		if multi or not _snd(REV[int(c.rank)]):
+			if not multi:
+				panel._play(c.r.rarity)
 		flash = 0.6
 		flash_col = c.col
 		shake = 0.15 + 0.1 * c.rank
