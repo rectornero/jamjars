@@ -326,6 +326,8 @@ static func look_tier(wins: int) -> int:
 
 func start(a: String) -> void:
 	_grown_tiers()
+	gig_cast.clear()
+	gig = {}
 	arch = a
 	R = B.new()
 	R.level = difficulty()
@@ -955,6 +957,8 @@ func _process(dt: float) -> void:
 	_tick_combos()
 	if phase == "fight":
 		_tick_brawl(dt)
+	elif phase == "gig":
+		_tick_gig(dt)
 	for u in units.values():
 		u.grip = maxf(0.0, float(u.get("grip", 0.0)) - dt * 1.5)
 		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
@@ -1172,6 +1176,9 @@ func undo() -> void:
 	_sfx("q_tap", 0.1)
 
 func _tap(v: Vector2) -> void:
+	if phase == "gig":
+		gig.t = maxf(float(gig.t), GIG_LEN)   # tap skips the after-show
+		return
 	if not ogc.is_empty():
 		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
 		return
@@ -1988,7 +1995,9 @@ const SCORE_R := Rect2(196, 404, 328, 104)
 ## hangs under the header (where the forecast tag sits while planting); calls stay mid-board
 const SCORE_TOP := Rect2(196, 124, 328, 104)
 func _draw_stage_back() -> void:
-	if phase not in ["fight", "round"] or board_live.is_empty():
+	if phase == "gig":
+		_draw_gig_back()
+	if phase not in ["fight", "round", "gig"] or board_live.is_empty():
 		return
 	_draw_stage_weather()
 	_draw_fans()
@@ -2019,7 +2028,7 @@ func _draw_stage_back() -> void:
 		draw_circle(Vector2(f.x + f.vx * f.t + r * 0.4, f.y - 30.0 * f.t + 8.0), r * 0.7, Color(0.85, 0.78, 0.86, 0.16 * (1.0 - u2)))
 
 func _draw_stage_front() -> void:
-	if phase not in ["fight", "round"] or board_live.is_empty():
+	if phase not in ["fight", "round", "gig"] or board_live.is_empty():
 		return
 	# ultimates in flight from both sides at once: a tug of war of two beams meeting in the middle
 	var bigs := [null, null]
@@ -2470,6 +2479,7 @@ func _begin_fight() -> void:
 			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd),
 			"uid": u.uid, "off": Vector2.ZERO, "hop": {}, "foe": -1, "knock": Vector2.ZERO}
 	events = R.log.duplicate()
+	_gig_note(R.start_units)
 	TICK = 0.8 if B.war() else 0.55
 	shouts.clear()
 	war_beams.clear()
@@ -2961,6 +2971,8 @@ func _end_round() -> void:
 			shouts.append({"uid": -1, "wk": wk, "p": Vector2.ZERO, "text": SULKS[randi() % SULKS.size()], "t": wk.t - 0.55,
 				"life": 2.6, "side": wk.side, "small": true, "shown": 0})
 			gi += 1
+	if LEAVE and not B.war():
+		_beaten_leave()
 	phase = "round"
 	t_phase = 0.0
 	var w: int = int(R.last_round.get("winner", R.winner)) if R.last_round is Dictionary else int(R.winner)
@@ -3237,6 +3249,9 @@ func _after_round() -> void:
 	if R.phase != "over":
 		_save_match_log()
 		match_text = ""
+	if R.phase == "over" and GIG and gig.is_empty() and not gig_cast.is_empty():
+		_start_gig()
+		return
 	if R.phase == "over":
 		phase = "over"
 		t_phase = 0.0
@@ -3811,8 +3826,10 @@ func _draw() -> void:
 	_draw_shots()
 	_draw_fx()
 	_draw_stage_front()
+	if phase == "gig":
+		_draw_gig_front()
 	# the centre stage owns the middle during the fight: the rival's lines wait for the round's end
-	if cut.is_empty() and phase not in ["pick", "fight"] and focus_a < 0.5:
+	if cut.is_empty() and phase not in ["pick", "fight", "gig"] and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
 		var ba := Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372))
@@ -3823,6 +3840,10 @@ func _draw() -> void:
 		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
+	# beaten plants walk out over the round recap, through the backstage
+	for wk in walkers:
+		if wk.get("leave", false):
+			_draw_leaver(wk)
 	if wardrobe:
 		_draw_wardrobe()
 	if friends_open:
@@ -4495,6 +4516,8 @@ func _draw_board() -> void:
 					var wr := Rect2(r.position.x + 18, r.end.y - 5, r.size.x - 36, 4)
 					draw_rect(wr, Color(0.02, 0.01, 0.03, 0.7))
 					draw_rect(Rect2(wr.position, Vector2(wr.size.x * wind, wr.size.y)), Color("#8fd0ff") if iced else Color(GOLD, 0.9))
+	elif phase == "gig":
+		_draw_gig_plants()
 	else:
 		var order: Array = []
 		for s in 2:
@@ -7169,6 +7192,8 @@ func _tick_war(dt: float) -> void:
 		ws.rot += float(ws.vr) * dt
 	war_sprites = war_sprites.filter(func(ws): return ws.t < ws.life)
 	for wk in walkers:
+		if wk.get("leave", false):
+			continue
 		if wk.t >= 0.45 and fmod(wk.t, 0.9) < dt:
 			_war_sprite("walkoff/huff_puff", _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * maxf(0.0, wk.t - 0.45) * 140.0 - wk.dx * 40.0, -10), 0.6, 50.0, 90.0, 0.0, wk.dx < 0.0)
 	for bm in war_beams:
@@ -7176,7 +7201,7 @@ func _tick_war(dt: float) -> void:
 	war_beams = war_beams.filter(func(bm): return bm.t < 1.0)
 	for wk in walkers:
 		wk.t += dt
-	walkers = walkers.filter(func(wk): return wk.t < 3.6)
+	walkers = walkers.filter(func(wk): return wk.t < (LEAVE_LIFE if wk.get("leave", false) else 3.6))
 	for s2 in shouts:
 		s2.t += dt
 		if s2.t < 0.0:
@@ -7241,6 +7266,8 @@ func _draw_war_back() -> void:
 			var q := top.lerp(p, f) + Vector2(sin(i * 2.3 + bm.t * 5.0) * 26.0 * f, 0)
 			draw_circle(q, 3.0 + 2.0 * f, Color(1, 1, 0.85, 0.8 * a))
 	for wk in walkers:
+		if wk.get("leave", false):
+			continue
 		if wk.t < 0.0:
 			continue
 		var pop := clampf(wk.t / 0.45, 0.0, 1.0)
@@ -7275,7 +7302,9 @@ func _draw_shouts() -> void:
 		if s2.t < 0.0 or int(s2.shown) <= 0:
 			continue
 		var p: Vector2 = s2.p
-		if s2.get("wk") != null:
+		if s2.get("wk") != null and s2.wk.get("leave", false):
+			p = _cell(int(s2.wk.side), s2.wk.pos).get_center() + _leave_off(s2.wk) + Vector2(0, -40)
+		elif s2.get("wk") != null:
 			var wk: Dictionary = s2.wk
 			var walk := maxf(0.0, float(wk.t) - 0.45)
 			p = _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * walk * 140.0, -60)
@@ -8012,3 +8041,233 @@ func _draw_cut_slash() -> void:
 	if t > CutIn.SLAM and t < CutIn.DUR - 0.3 and randf() < 0.55:
 		var pop: Array = POP.get(sp, ["spark", [BONE, GOLD], 10])
 		_emit(CutIn.trail_point(t, opts) + Vector2(0, randf_range(-120, 120)), 2, pop[0], pop[1], 300, 0, 1.0)
+
+# ------------------------------------------------------------------ THE AFTER-SHOW (Nero 15 Dec 06:36)
+## "All the plants sing together at the end of the fight, a metal concert because they all enjoy fighting":
+## every plant sown in the match, from both sides, comes back on its square at the highest stage it reached
+## (giants stay giant) and they play one big gig: headbanging on the beat, stage lights, pyro, confetti, the
+## crowd going off, shouted lyrics. Then the result screen. Tap skips. Sound is code-made noise and hits,
+## no tunes (Suno songs come with the Showcase work). Looks only; GIG false turns it off.
+static var GIG := true
+const GIG_LEN := 7.0
+const GIG_BPM := 150.0
+const GIG_LINES := ["WE FOUGHT! WE GROW!", "NO GRUDGES IN THE PIT!", "ONE MORE ROUND!", "THORNS UP!", "ROOTS AND RIFFS!",
+	"THAT WAS A GOOD BRAWL!", "SAME TIME NEXT SEASON?", "LOUDER, COMPOST!", "THE GARDEN NEVER SLEEPS!", "HAIL THE SOIL!"]
+var gig_cast := {}    # "side:x,y" -> {side, pos, sp, sp2, stage}: the biggest plant that ever stood on each square
+var gig := {}         # {t, beat}
+
+## Every fight start: remember every plant on the board at its biggest.
+func _gig_note(us: Array) -> void:
+	for u in us:
+		if B.is_flower(str(u.sp)) and false:
+			continue
+		var key := "%d:%d,%d" % [int(u.side), int(u.pos.x), int(u.pos.y)]
+		var old: Dictionary = gig_cast.get(key, {})
+		if old.is_empty() or int(u.stage) >= int(old.stage):
+			gig_cast[key] = {"side": int(u.side), "pos": u.pos, "sp": str(u.sp), "sp2": str(u.get("sp2", "")), "stage": int(u.stage)}
+
+func _start_gig() -> void:
+	phase = "gig"
+	t_phase = 0.0
+	gig = {"t": 0.0, "beat": -1, "said": 0}
+	shots.clear()
+	walkers.clear()
+	units.clear()
+	var i := 0
+	for key in gig_cast:
+		var g: Dictionary = gig_cast[key]
+		units[9000 + i] = {"side": g.side, "pos": g.pos, "sp": g.sp, "sp2": g.sp2, "stage": g.stage, "hp": 1, "max": 1, "dead": false,
+			"lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "uid": 9000 + i, "off": Vector2.ZERO, "knock": Vector2.ZERO,
+			"in": 0.25 + 0.06 * i}
+		i += 1
+	_sfx("riff", 0.0)
+	_sfx("crowd", 0.03)
+
+func _tick_gig(dt: float) -> void:
+	gig.t += dt
+	var t: float = gig.t
+	var beat := int(floor(maxf(0.0, t - 1.0) * GIG_BPM / 60.0))
+	if t >= 1.0 and beat != int(gig.beat):
+		gig.beat = beat
+		# kick on every beat, the big hit and pyro on the one, the crowd every bar and a half
+		if beat % 2 == 0:
+			_sfx("hit_doom", 0.04)
+		if beat % 4 == 0:
+			_sfx("slam", 0.03)
+			if not m.reduce_motion:
+				_stage_fx("pyro", [GOLD, Color("#ff6a3a"), LILAC][(beat / 4) % 3])
+				shake = maxf(shake, 0.18)
+			_emit(Vector2(randf_range(60, VW - 60), 140), 26, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 380, 120, 1.0)
+		if beat % 6 == 3:
+			_sfx("crowd", 0.05)
+		if beat % 8 == 6 and not m.reduce_motion:
+			_stage_fx("lasers", [Color("#ff4a8a"), Color("#7fd08a"), Color("#9b8cff")][(beat / 8) % 3])
+		# shouted lyrics: a plant from either side belts a line now and then
+		if beat % 5 == 2 and int(gig.said) < 5:
+			var us: Array = units.values()
+			if not us.is_empty():
+				var u: Dictionary = us[randi() % us.size()]
+				shout_cd = 0.0
+				_say(u, str(GIG_LINES[randi() % GIG_LINES.size()]), 0.0)
+				gig.said = int(gig.said) + 1
+	for u in units.values():
+		if t >= float(u.get("in", 0.0)) and not u.get("popped", false):
+			u.popped = true
+			_emit(_cell(int(u.side), u.pos).get_center(), 14, "spark", [GOLD, BONE, MINT], 220, 160, 0.9)
+	if t >= GIG_LEN:
+		gig.t = GIG_LEN
+		units.clear()
+		shouts.clear()
+		_after_round()
+
+func _gig_beat() -> float:
+	return maxf(0.0, float(gig.get("t", 0.0)) - 1.0) * GIG_BPM / 60.0
+
+func _draw_gig_plants() -> void:
+	var t: float = gig.get("t", 0.0)
+	var bt := _gig_beat()
+	var live: Array = units.values()
+	live.sort_custom(func(a2, b2): return _cell(a2.side, a2.pos).end.y < _cell(b2.side, b2.pos).end.y)
+	for u in live:
+		var pop := clampf((t - float(u.get("in", 0.0))) / 0.35, 0.0, 1.0)
+		if pop <= 0.0:
+			continue
+		# headbang on the beat: down hard on the beat, rise between; each column slightly off for life
+		var ph := fmod(bt + float(u.pos.x) * 0.12 * (1.0 if int(u.side) == 0 else -1.0), 1.0)
+		var bang := (1.0 - ph) * (1.0 - ph)
+		var amp := 4.0 if m.reduce_motion else 12.0
+		var o := Vector2(sin(bt * PI * 0.5 + u.pos.x) * (2.0 if m.reduce_motion else 6.0), -(1.0 - bang) * amp + bang * 3.0)
+		var big := 1.0 + 0.06 * bang * (0.0 if m.reduce_motion else 1.0)
+		_draw_plant(int(u.side), u.pos, str(u.sp), str(u.sp2), int(u.stage), o, 0.0, pop * (1.0 + 0.04 * bang), big)
+		if int(u.stage) >= 1 and pop >= 1.0:
+			var r := _cell(int(u.side), u.pos)
+			_t(Vector2(r.get_center().x, r.end.y - 6), B.STAGES[int(u.stage)], m.rocker, 13, GOLD if int(u.stage) >= 3 else BONE, true)
+
+## Lights behind the plants: two sweeping spot beams per garden, coloured with the beat.
+func _draw_gig_back() -> void:
+	var t: float = gig.get("t", 0.0)
+	var a := clampf(t / 0.8, 0.0, 1.0) * clampf((GIG_LEN - t) / 0.4, 0.0, 1.0)
+	var bt := _gig_beat()
+	var cols := [Color("#ff4a8a"), Color("#7fd08a"), Color("#9b8cff"), GOLD]
+	for i in 4:
+		var src := Vector2(80.0 + i * (VW - 160.0) / 3.0, 60.0)
+		var sw := sin(t * (0.9 if m.reduce_motion else 1.7) + i * 1.3) * 0.55
+		var ang := PI / 2.0 + sw
+		var tip := src + Vector2.from_angle(ang) * 1200.0
+		var c: Color = cols[(i + int(bt / 4.0)) % cols.size()]
+		var w := 70.0
+		var n := Vector2.from_angle(ang).orthogonal()
+		draw_colored_polygon(PackedVector2Array([src - n * 6.0, src + n * 6.0, tip + n * w, tip - n * w]), Color(c, 0.16 * a))
+		draw_colored_polygon(PackedVector2Array([src - n * 2.0, src + n * 2.0, tip + n * w * 0.35, tip - n * w * 0.35]), Color(c, 0.14 * a))
+
+## In front: the crowd at the bottom edge (heads and raised horns jumping on the beat), the title plate.
+func _draw_gig_front() -> void:
+	var t: float = gig.get("t", 0.0)
+	var a := clampf(t / 0.5, 0.0, 1.0) * clampf((GIG_LEN - t) / 0.4, 0.0, 1.0)
+	var bt := _gig_beat()
+	# crowd silhouettes
+	var base_y := VH - 40.0
+	for i in 26:
+		var x := -wing + (VW + wing * 2.0) * (float(i) + 0.5) / 26.0 + sin(i * 7.3) * 8.0
+		var jump := 0.0 if m.reduce_motion else absf(sin((bt + i * 0.37) * PI)) * 14.0
+		var y := base_y - jump + fmod(i * 13.7, 18.0)
+		var dark := Color(0.06, 0.02, 0.08, 0.95 * a)
+		draw_circle(Vector2(x, y - 46.0), 16.0, dark)
+		draw_rect(Rect2(x - 20.0, y - 32.0, 40.0, 80.0), dark)
+		if i % 3 != 1:
+			# horns up
+			var hx := x + (12.0 if i % 2 == 0 else -12.0)
+			draw_line(Vector2(hx, y - 26.0), Vector2(hx + (8.0 if i % 2 == 0 else -8.0), y - 92.0 - jump * 0.5), dark, 9.0)
+			draw_line(Vector2(hx + (8.0 if i % 2 == 0 else -8.0), y - 92.0 - jump * 0.5), Vector2(hx + (2.0 if i % 2 == 0 else -2.0), y - 112.0 - jump * 0.5), dark, 4.0)
+			draw_line(Vector2(hx + (8.0 if i % 2 == 0 else -8.0), y - 92.0 - jump * 0.5), Vector2(hx + (14.0 if i % 2 == 0 else -14.0), y - 110.0 - jump * 0.5), dark, 4.0)
+		if i % 5 == 2:
+			# a lighter
+			draw_circle(Vector2(x - 14.0, y - 104.0 - jump), 4.0, Color(1.0, 0.8, 0.3, 0.9 * a))
+	# title plate
+	var pa := a * clampf((t - 0.2) / 0.3, 0.0, 1.0)
+	if pa > 0.0:
+		var won := int(R.winner) == 0
+		var title := "THE AFTER-SHOW"
+		var sub := ("YOU WON %d-%d" if won else "%s WON %d-%d" % [_rname().to_upper(), 0, 0]) if R.winner >= 0 else "A DRAW"
+		if won:
+			sub = "YOU WON %d-%d" % [int(R.score[0]), int(R.score[1])]
+		elif R.winner == 1:
+			sub = "%s WON %d-%d" % [_rname().to_upper(), int(R.score[1]), int(R.score[0])]
+		var sc := 1.0 + (0.0 if m.reduce_motion else 0.04 * (1.0 - fmod(bt, 1.0)))
+		var c := SCORE_TOP.get_center()   # the plate hangs over the scoreboard, the gardens stay clear
+		var pl := Rect2(c.x - 250, c.y - 58, 500, 116)
+		draw_set_transform(boff + c * k, 0.0, Vector2(k * sc, k * sc))
+		pl.position -= c
+		draw_rect(pl.grow(5), Color(0.03, 0.01, 0.03, 0.92 * pa))
+		draw_rect(pl, Color(0.12, 0.05, 0.1, 0.92 * pa))
+		draw_rect(pl, Color(GOLD, pa), false, 3.0)
+		_t(Vector2(0, -6), title, m.metal, _fit(title, m.metal, 52, 470), Color(GOLD, pa), true)
+		_t(Vector2(0, 36), sub, m.rocker, 24, Color(BONE, pa), true)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	if t > 1.2:
+		_t(Vector2(VW / 2.0, VH - 160.0), "TAP TO SKIP", m.rocker, 18, Color(BONE, 0.6 * a), true)
+
+# ------------------------------------------------------------------ BEATEN PLANTS LEAVE (Nero 15 Dec 06:38-06:39)
+## "Make them leave when beaten: they walk away at the end of battle, complaining, without reverting to
+## sapling if it's not a mechanic. If they do, they just stay as sapling." A plant the rules remove walks off
+## in the form it fought in (giants stay giant): yours limp down into the backstage strip between the garden
+## and your hand and out the nearest side; the rival's walk out along their own row. Plants the rules turn
+## back into a seedling (Overgrowth, Deep Roots) stay put. Looks only; LEAVE false turns it off.
+static var LEAVE := true
+const LEAVE_LIFE := 4.6
+const LEAVE_SPEED := 190.0
+
+func _beaten_leave() -> void:
+	var gi := 0
+	var spoke := 0
+	var list: Array = units.values().filter(func(u): return u.dead and not B.is_flower(str(u.sp)))
+	list.sort_custom(func(a2, b2): return int(a2.side) < int(b2.side))
+	for u in list:
+		var c: Dictionary = R.at(int(u.side), u.pos)
+		if not c.is_empty() and str(c.get("sp", "")) == str(u.sp):
+			continue   # the rules kept it (back to a seedling): it stays
+		var wk := {"leave": true, "side": int(u.side), "pos": u.pos, "sp": str(u.sp), "sp2": str(u.get("sp2", "")), "stage": int(u.stage),
+			"t": -gi * 0.35, "dx": -1.0 if int(u.pos.x) < 2 else 1.0, "uid": int(u.get("uid", -1))}
+		walkers.append(wk)
+		if spoke < 3 and randf() < 0.75:
+			shouts.append({"uid": -1, "wk": wk, "p": Vector2.ZERO, "text": SULKS[randi() % SULKS.size()], "t": wk.t - 0.2,
+				"life": 2.4, "side": wk.side, "small": int(u.stage) <= 0, "shown": 0})
+			spoke += 1
+		gi += 1
+
+## The backstage: the strip between your garden's near row and the top of your hand.
+func _backstage_y() -> float:
+	var gb := _cell(0, Vector2i(0, B.ROWS - 1)).end.y
+	var ht := FAN_Y + _hand_drop()
+	return clampf((gb + ht) / 2.0 + 24.0, gb + 20.0, ht + 40.0)
+
+## Where a leaving plant is, relative to its square's centre.
+func _leave_off(wk: Dictionary) -> Vector2:
+	var t: float = maxf(0.0, float(wk.t))
+	var home := _cell(int(wk.side), wk.pos).get_center()
+	var drop := 0.0
+	if int(wk.side) == 0:
+		drop = _backstage_y() - (home.y + _cell(0, wk.pos).size.y * 0.4)
+	var down := clampf(t / 0.6, 0.0, 1.0)
+	var walk := maxf(0.0, t - 0.6)
+	var hop := -absf(sin(walk * 7.0)) * 7.0
+	return Vector2(float(wk.dx) * walk * LEAVE_SPEED, drop * (down * down * (3.0 - 2.0 * down)) + hop)
+
+func _draw_leaver(wk: Dictionary) -> void:
+	if float(wk.t) < 0.0:
+		return
+	var off := _leave_off(wk)
+	var t: float = wk.t
+	var a := clampf((LEAVE_LIFE - t) / 0.4, 0.0, 1.0)
+	var on_strip := int(wk.side) == 0 and t > 0.3
+	# smaller in the backstage so it never hides the hand; a limp tilts the step
+	var sc := lerpf(1.0, 0.72, clampf((t - 0.2) / 0.5, 0.0, 1.0)) if on_strip else 1.0
+	_draw_plant(int(wk.side), wk.pos, str(wk.sp), str(wk.sp2), int(wk.stage), off, 0.0, a, sc)
+	# a little rain cloud over the sulker
+	var head := _cell(int(wk.side), wk.pos).get_center() + off + Vector2(0, -72.0 * sc - 10.0 * int(wk.stage))
+	var cl := _tex("battle/fight/walkoff/sulky_cloud.png")
+	if cl != null:
+		draw_texture_rect(cl, Rect2(head - Vector2(34, 34), Vector2(68, 68)), false, Color(1, 1, 1, 0.9 * a))
+	else:
+		for j in 3:
+			draw_circle(head + Vector2(-14 + j * 14, -3 * (j % 2)), 11.0, Color("#4a4250", 0.9 * a))
