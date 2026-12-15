@@ -16,6 +16,12 @@ const LILAC := Color("#c9a6dc")
 const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#7fd08a"), "grim": Color("#9b8cff"), "epic": Color("#ffd36b")}
 const TIER_NAME := ["", "", "FINAL", "TITAN", "COLOSSUS", "GOD"]
 const BANDS := ["doom", "pit", "epic", "grim"]
+## 15 Dec polish: the Showcase is a card binder in the battle card's frame v2 look (gold frame from
+## Final, Titan/Colossus art, God CG), not plinths with the old cartoon models. false = plinths.
+static var CARD_TILES := true
+var ROW_H: float:
+	get:
+		return 292.0 if CARD_TILES else 212.0
 
 var m
 var tex := {}
@@ -121,7 +127,7 @@ func _content_h() -> float:
 	var h := 190.0
 	var bb := bands()
 	for band in BANDS:
-		h += 56.0 + ceilf(bb[band].size() / 4.0) * 212.0
+		h += 56.0 + ceilf(bb[band].size() / 4.0) * ROW_H
 	return h + 120.0
 
 func _draw() -> void:
@@ -144,9 +150,12 @@ func _draw() -> void:
 		y += 56.0
 		var sps: Array = bb[band]
 		for i in sps.size():
-			var r := Rect2(x0 + 16 + (i % 4) * (cw - 32) / 4.0, y + (i / 4) * 212.0, (cw - 32) / 4.0 - 10, 200)
-			_plinth(r, str(sps[i]), col)
-		y += ceilf(sps.size() / 4.0) * 212.0
+			var r := Rect2(x0 + 16 + (i % 4) * (cw - 32) / 4.0, y + (i / 4) * ROW_H, (cw - 32) / 4.0 - 10, ROW_H - 12.0)
+			if CARD_TILES:
+				_card_tile(r, str(sps[i]), col)
+			else:
+				_plinth(r, str(sps[i]), col)
+		y += ceilf(sps.size() / 4.0) * ROW_H
 	# header on top of the scrolled plinths
 	draw_rect(Rect2(0, 0, W, 132), Color(INK, 0.94))
 	_t(Vector2(W / 2.0, 58), "SHOWCASE", m.metal, 46, GOLD)
@@ -173,6 +182,83 @@ func _draw() -> void:
 	btns.append([ms, "merch"])
 	if sel != "":
 		_detail(sel)
+
+## One collected card: its art in the frame v2 window, the band crest in the top socket, name and wins under it.
+func _card_tile(r: Rect2, sp: String, col: Color) -> void:
+	var cw := r.size.x
+	var ch := cw * 668.0 / 452.0
+	var cr := Rect2(r.position.x, r.position.y, cw, ch)
+	var own := _owned(sp)
+	var tt := tier(sp) if own else 0
+	if tt >= 5:
+		var gl := StyleBoxFlat.new()
+		gl.bg_color = Color(0, 0, 0, 0)
+		gl.set_corner_radius_all(10)
+		gl.shadow_color = Color(GOLD, 0.35 + 0.25 * sin(t * 3.0))
+		gl.shadow_size = 12
+		draw_style_box(gl, cr.grow(-4))
+	var win := Rect2(cr.position + Vector2(cw * 76.0 / 452.0, ch * 58.0 / 668.0), Vector2(cw * 349.0 / 452.0, ch * 580.0 / 668.0))
+	draw_rect(win, Color(0.08, 0.05, 0.09))
+	var art: Texture2D = null
+	if tt >= 5:
+		art = _tex("quiet/tiers/%s_t5_cg.png" % sp)
+		if art == null:
+			art = _tex("quiet/tiers/%s_t5_cg.jpg" % sp)
+	if art == null:
+		art = _tex("merch/cards/%s.jpg" % sp)
+	if art != null:
+		var ts := art.get_size()
+		var want := win.size.x / win.size.y
+		var src := Rect2(Vector2.ZERO, ts)
+		if ts.x / ts.y > want:
+			src = Rect2((ts.x - ts.y * want) / 2.0, 0, ts.y * want, ts.y)
+		else:
+			src = Rect2(0, 0, ts.x, ts.x / want)
+		var tint := Color(1, 1, 1)
+		if not own:
+			tint = Color(0.06, 0.04, 0.08)
+		elif tt >= 3 and tt < 5:
+			tint = Color(0.45, 0.4, 0.5)
+		draw_texture_rect_region(art, win, src, tint)
+	if own and tt >= 3 and tt < 5:
+		var cut := _tex("quiet/tiers/%s_t%d.png" % [sp, tt])
+		if cut != null:
+			var cs := cut.get_size()
+			var k := minf(win.size.x / cs.x, win.size.y / cs.y) * 1.05
+			var d := cs * k
+			draw_texture_rect(cut, Rect2(Vector2(win.get_center().x - d.x / 2.0, win.end.y - d.y), d), false)
+	var fr := _tex("battle/cards_ui/%s.png" % ("frame_v2_gold" if tt >= 2 else "frame_v2"))
+	if fr != null:
+		draw_texture_rect(fr, cr, false, Color(1, 1, 1) if own else Color(0.55, 0.5, 0.6))
+	var sc := cr.position + Vector2(cw * 245.0 / 452.0, ch * 36.0 / 668.0)
+	var sr := cw * 23.0 / 452.0
+	draw_circle(sc, sr, Color(0.05, 0.03, 0.05))
+	var ty := str(D.SPECIES[sp].type) if D.SPECIES.has(sp) else ""
+	var crest := _tex("battle/cards_ui/badge_%s.png" % ty) if ty != "" else null
+	if crest != null and own:
+		draw_texture_rect(crest, Rect2(sc - Vector2(sr, sr), Vector2(sr, sr) * 2.0), false)
+	if not own:
+		_t(Vector2(win.get_center().x, win.get_center().y + 12), "?", m.metal, 44, Color(BONE, 0.35))
+	var nm: String = str(D.SPECIES[sp].common).to_upper() if D.SPECIES.has(sp) else sp.to_upper()
+	var on := tt >= 2
+	var ly := cr.end.y + 18.0
+	if not own:
+		_t(Vector2(r.get_center().x, ly), "???", m.rocker, 16, Color(BONE, 0.5))
+		_t(Vector2(r.get_center().x, ly + 20), "MERCH STAND", m.body, 13, Color(GOLD, 0.6))
+		btns.append([r, "sp:" + sp])
+		return
+	_t(Vector2(r.get_center().x, ly), nm, m.rocker, _fit(nm, m.rocker, 16, r.size.x - 6), GOLD if on else BONE)
+	var w := wins(sp)
+	var nxt := ""
+	for i in range(2, BS.LOOK_WINS.size()):
+		if tt < i:
+			nxt = "%d / %d WINS" % [w, BS.LOOK_WINS[i]]
+			break
+	var lbl: String = TIER_NAME[tt] if tt >= 2 else nxt
+	if tt >= 2 and tt < 5:
+		lbl = TIER_NAME[tt] + "  " + nxt
+	_t(Vector2(r.get_center().x, ly + 20), lbl, m.body, _fit(lbl, m.body, 13, r.size.x - 6), GOLD if on else Color(BONE, 0.7))
+	btns.append([r, "sp:" + sp])
 
 func _plinth(r: Rect2, sp: String, col: Color) -> void:
 	if not _owned(sp):
