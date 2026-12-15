@@ -11,7 +11,7 @@ extends RefCounted
 ##   {"op": "choice", "options": [{"text", "tags": [..], "steps": [..]}]}
 ##   {"op": "if", "cond", "then": [..], "else": [..]}
 
-const FILES := ["res://story/east.txt", "res://story/north.txt", "res://story/kettle.txt", "res://story/damp.txt", "res://story/altar.txt"]
+const FILES := ["res://story/east.txt", "res://story/north.txt", "res://story/kettle.txt", "res://story/damp.txt", "res://story/altar.txt", "res://story/puzzles.txt"]
 
 static func load_all() -> Dictionary:
 	var out := {}
