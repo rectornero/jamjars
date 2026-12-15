@@ -5562,7 +5562,14 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 		# rival plants face you: mirror around the foot
 		draw_set_transform(boff + foot * k, 0.0, Vector2(-k if s == 1 else k, k))
 		var plain := Color(1, 1, 1) if _owned(sp) else Color(0.62, 0.6, 0.68)
-		draw_texture_rect(t, Rect2(rr.position - foot, rr.size), false, plain.lerp(Color(1, 0.5, 0.5), fl))
+		# 15 Dec: keep the painting's aspect (cel tiers are not square): fit in the box, feet on the foot
+		var ts := t.get_size()
+		var tr := Rect2(rr.position - foot, rr.size)
+		if ts.x > 0 and ts.y > 0 and absf(ts.x / ts.y - 1.0) > 0.02:
+			var fk := minf(rr.size.x / ts.x, rr.size.y / ts.y)
+			var d := ts * fk
+			tr = Rect2(Vector2(-d.x / 2.0, tr.end.y - d.y), d)
+		draw_texture_rect(t, tr, false, plain.lerp(Color(1, 0.5, 0.5), fl))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	else:
 		draw_circle(foot + Vector2(0, -w * 0.4), w * 0.3, D.SPECIES[sp].petal)
