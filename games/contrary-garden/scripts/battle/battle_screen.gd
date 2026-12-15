@@ -1017,7 +1017,11 @@ var peek_card := ""          # the card shown big while held
 ## it back (it stays chosen, so the squares still glow). SHOWCASE_STYLE: "stage" = card + ribbons
 ## under it, "tags" = card left + iron tags on chains, "flip" = card turns over to show its back.
 static var SHOWCASE := true
-static var SHOWCASE_STYLE := "tags"   # Nero 00:23 picked B
+## Nero 06:48 "make the card go center and move the tags as a flip: it's a better card showcase":
+## "flip_tags" = the card flies to the centre, big; tap it and it turns over, and its back carries
+## the iron tags inside the same frame (name, one tag per fact; stats stay in the spine's sockets).
+static var SHOWCASE_STYLE := "flip_tags"   # was "tags" (Nero 00:23 B)
+var back_face := false   # _draw_card_spine draws an iron plate in the art window instead of the art
 var show := {}
 ## the transform a hand card is drawn under (fan cards are tilted), so card parts can add their own
 var card_xf := Transform2D()
@@ -1183,7 +1187,7 @@ func _tap(v: Vector2) -> void:
 		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
 		return
 	if not show.is_empty():
-		if SHOWCASE_STYLE == "flip" and _show_rect().has_point(v) and float(show.t) > 0.3:
+		if SHOWCASE_STYLE in ["flip", "flip_tags"] and _show_rect().has_point(v) and float(show.t) > 0.3:
 			show.back = not bool(show.back)
 			show.ft = 0.0
 			_sfx("q_tap", 0.1)
@@ -5023,7 +5027,7 @@ func _show_rect() -> Rect2:
 	match SHOWCASE_STYLE:
 		"tags":
 			return Rect2(26, 150, 316, 316 * 334.0 / 226.0)
-		"flip":
+		"flip", "flip_tags":
 			var h := minf(600.0, bot - 160.0)
 			return Rect2(VW / 2.0 - h * 226.0 / 334.0 / 2.0, 140, h * 226.0 / 334.0, h)
 	return Rect2(VW / 2.0 - 165, 112, 330, 330 * 334.0 / 226.0)
@@ -5056,7 +5060,7 @@ func _draw_showcase() -> void:
 		for i in 6:
 			draw_circle(rc, to.size.x * (0.75 - i * 0.08), Color(bc, 0.035 * la))
 	# the card itself (flip style: it turns over to its back)
-	var flipping := SHOWCASE_STYLE == "flip" and e >= 1.0
+	var flipping := SHOWCASE_STYLE in ["flip", "flip_tags"] and e >= 1.0
 	var fx := 1.0
 	var back := false
 	if flipping:
@@ -5077,7 +5081,12 @@ func _draw_showcase() -> void:
 	sh.shadow_color = Color(bc.lerp(GOLD, 0.5), 0.55 * la)
 	sh.shadow_size = 26
 	draw_style_box(sh, lr.grow(-4))
-	if back:
+	if back and SHOWCASE_STYLE == "flip_tags":
+		back_face = true
+		_draw_card(lr, id, false)
+		back_face = false
+		_back_tags(lr, id)
+	elif back:
 		_draw_card_back(lr, id)
 	else:
 		_draw_card(lr, id, false)
@@ -5100,9 +5109,8 @@ func _draw_showcase() -> void:
 	match SHOWCASE_STYLE:
 		"tags":
 			_show_tags(fd, to, ia, bc)
-		"flip":
-			if not back:
-				_t(Vector2(VW / 2.0, to.end.y + 34), "TAP THE CARD TO TURN IT OVER", m.rocker, 16, Color(GOLD, ia * (0.6 + 0.4 * sin(t * 3.0))), true)
+		"flip", "flip_tags":
+			_t(Vector2(VW / 2.0, to.end.y + 34), "TAP THE CARD TO TURN IT BACK" if back else "TAP THE CARD TO FLIP IT", m.rocker, 16, Color(GOLD, ia * (0.6 + 0.4 * sin(t * 3.0))), true)
 		_:
 			_show_ribbons(fd, to, ia, bc)
 	_t(Vector2(VW / 2.0, FAN_Y + _hand_drop() - 6), "tap anywhere to put it back", m.body, 15, Color(BONE, 0.55 * ia), true)
@@ -5333,6 +5341,95 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 		var sx := x0 + w * (i + 0.5) / n2
 		_stat_badge(st[0], Vector2(sx, sy), 26.0, str(st[1]), true)
 		_t(Vector2(sx, sy + 46.0), st[2], m.rocker, 12, Color(BONE, 0.8 * ia), true)
+
+## The back's art window: dark forged iron in the card's colour, brushed, with a soft light from the top.
+func _back_plate(ar: Rect2, bc: Color) -> void:
+	var top := bc.darkened(0.72)
+	var bot := Color(0.05, 0.03, 0.05)
+	draw_polygon(PackedVector2Array([ar.position, Vector2(ar.end.x, ar.position.y), ar.end, Vector2(ar.position.x, ar.end.y)]),
+		PackedColorArray([top, top, bot, bot]))
+	var yy := ar.position.y + 3.0
+	while yy < ar.end.y:
+		draw_line(Vector2(ar.position.x, yy), Vector2(ar.end.x, yy), Color(1, 1, 1, 0.022), 1.0)
+		yy += 5.0
+	for i in 5:
+		draw_circle(Vector2(ar.get_center().x, ar.position.y), ar.size.x * (0.7 - i * 0.12), Color(bc, 0.03))
+
+## Flip showcase (Nero 06:48): the iron tags hang inside the card's back, on one chain down the left.
+## Drawn in the card's own space (under card_xf), after the frame.
+func _back_tags(r: Rect2, id: String) -> void:
+	var u := r.size.x / 226.0
+	var win := Rect2(r.position + Vector2(38.0, 29.0) * u, Vector2(175.0, 291.0) * u)
+	var fd := _focus_data(id)
+	var bc := _card_col(id)
+	var ia := 1.0
+	var x0 := win.position.x + 4.0 * u
+	var w := win.size.x - 8.0 * u
+	var cx := win.get_center().x
+	var y := win.position.y + 10.0 * u
+	var NM := str(fd.nm).to_upper()
+	var ns := _fit(NM, m.metal, int(21.0 * u), w)
+	_gild(Vector2(cx, y + ns * 0.8), NM, m.metal, ns, true)
+	y += ns * 0.8 + 6.0 * u
+	_t(Vector2(cx, y + 8.0 * u), str(fd.sub), m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
+	y += 18.0 * u
+	var tags: Array = []
+	var fs := int(maxf(13.0, 9.4 * u))
+	var art := _tag_art()
+	var tpad := 60.0 if art else 36.0
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = _short_fact(str(ln[1]))
+		var tw := w - tpad - 10.0
+		var bh: float = minf(m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y, fs * 3.7)
+		var hs := int(maxf(14.0, 10.4 * u))
+		var h := bh + (hs + 22.0 if head != "" else 14.0) + (6.0 if art else 0.0)
+		if y + h > win.end.y - 6.0 * u:
+			break
+		tags.append([Rect2(x0, y, w, h), head, body])
+		y += h + 6.0 * u
+	# the chain: from the window's top edge down through every tag's ring
+	if not tags.is_empty():
+		var ccx := x0 + (12.0 if art else 16.0)
+		var last: Rect2 = tags[tags.size() - 1][0]
+		var ctex := _tex("battle/cards_ui/tag_chain.png")
+		var a := Vector2(ccx, win.position.y + 2.0)
+		var b := Vector2(ccx, last.get_center().y)
+		if ctex != null:
+			var ch := 12.0
+			var cw := 266.0 * ch / 184.0
+			var d := a.distance_to(b)
+			var base := card_xf
+			draw_set_transform_matrix(base * Transform2D(PI / 2.0, a))
+			var xx := 0.0
+			while xx < d:
+				var seg := minf(cw, d - xx)
+				draw_texture_rect_region(ctex, Rect2(xx, -ch / 2.0, seg, ch), Rect2(0, 0, 266.0 * seg / cw, 184), Color(1, 1, 1, ia))
+				xx += cw
+			draw_set_transform_matrix(base)
+		else:
+			draw_line(a, b, Color("#9a8f95", ia), 2.4)
+	for tg in tags:
+		var tr: Rect2 = tg[0]
+		var head: String = tg[1]
+		var body: String = tg[2]
+		_iron_tag(tr, ia)
+		var ty := tr.position.y + (9.0 if art else 6.0)
+		var tx := tr.position.x + tpad
+		var tw2 := tr.end.x - tx - 10.0
+		if head != "":
+			var hs := _fit(head, m.rocker, int(maxf(14.0, 10.4 * u)), tw2 - 12.0)
+			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+			var chr := Rect2(tx - 6.0, ty - 1.0, hw + 12.0, hs + 8.0)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * ia)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, chr)
+			draw_line(Vector2(chr.position.x + 4, chr.end.y), Vector2(chr.end.x - 4, chr.end.y), Color(1, 1, 1, 0.35 * ia), 1.0)
+			_gild(Vector2(tx + hw / 2.0, ty + hs * 0.95), head, m.rocker, hs, true)
+			ty += hs + 11.0
+		draw_multiline_string(m.metal, Vector2(tx, ty + fs + 1), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, 3, Color(1, 1, 1, 0.25 * ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + fs), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, 3, Color(0.04, 0.02, 0.03, ia))
 
 ## C: the back of the card is a forged plate: stats in a row, then every fact engraved.
 func _draw_card_back(r: Rect2, id: String) -> void:
@@ -5886,7 +5983,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	elif pfr != null:
 		# Nero 00:30 "bottom of the card is still weird": no plaque, the art runs down to the slim edge
 		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 298.0 if not CARD_PLAQUE else 266.0) * u)
-	if art != null:
+	if back_face:
+		_back_plate(ar, bc)
+	elif art != null:
 		var ts := art.get_size()
 		var want := ar.size.x / ar.size.y
 		var src := Rect2(Vector2.ZERO, ts)
