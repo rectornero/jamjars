@@ -5049,9 +5049,11 @@ func _show_rect() -> Rect2:
 				return Rect2(VW / 2.0 - h0 * 226.0 / 334.0 / 2.0, 140, h0 * 226.0 / 334.0, h0)
 			# Nero 07:53 "Perfect card structure. Make it a little bigger ... It can occupy most of the
 			# screen": nearly the full width, the hints under it
-			var w := minf(VW - 40.0, (VH - 250.0) * 226.0 / 334.0)
+			# the spine's gems and name banner stick out ~27 card units on the left (SPINE_STYLE "out")
+			var w := minf(VW - (130.0 if SPINE_STYLE == "out" else 40.0), (VH - 250.0) * 226.0 / 334.0)
 			var h := w * 334.0 / 226.0
-			return Rect2(VW / 2.0 - w / 2.0, maxf(70.0, (VH - h) / 2.0 - 40.0), w, h)
+			var xo := 34.0 if SPINE_STYLE == "out" else 0.0
+			return Rect2(VW / 2.0 - w / 2.0 + xo, maxf(70.0, (VH - h) / 2.0 - 40.0), w, h)
 	return Rect2(VW / 2.0 - 165, 112, 330, 330 * 334.0 / 226.0)
 
 func _ease_back(x: float) -> float:
@@ -5396,7 +5398,11 @@ func _back_tags(r: Rect2, id: String) -> void:
 	var ns := _fit(NM, m.metal, int(21.0 * u), w)
 	_gild(Vector2(cx, y + ns * 0.8), NM, m.metal, ns, true)
 	y += ns * 0.8 + 6.0 * u
-	_t(Vector2(cx, y + 8.0 * u), str(fd.sub), m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
+	var sub := str(fd.sub)
+	var rk := DeckB.rarity(id)
+	if rk != "":
+		sub = "%s · %s" % [str(DeckB.RARE_NAME[rk]).to_upper(), sub]
+	_t(Vector2(cx, y + 8.0 * u), sub, m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
 	y += 18.0 * u
 	var tags: Array = []
 	var fs := int(maxf(13.0, 9.4 * u))
@@ -6032,6 +6038,13 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	sb.shadow_size = int(6 * u)
 	# the painted frame's top edge sits 14 px down (its gem socket stands above it)
 	var rare := _rare_of(str(cd.species)) if cd.has("species") else ""
+	# Nero 15 Dec 10:41 rarity by strength: Silver / Gold / Thorn own the frame's metal. A common card's
+	# garden-tier "gold" look gives way (gold now means Gold rarity); alt and shiny pressings stay.
+	var rk := DeckB.rarity(id)
+	if rk != "":
+		rare = rk
+	elif rare == "gold":
+		rare = ""
 	var has_pf := _frame_tex(rare) != null
 	draw_style_box(sb, Rect2(r.position + Vector2(2, 14) * u, r.size - Vector2(4, 16) * u) if has_pf else r)
 	# the painted art, full bleed (the painterly card art, not the small plot model)

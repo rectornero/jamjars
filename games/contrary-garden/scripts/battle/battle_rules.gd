@@ -166,6 +166,11 @@ const UNIT := {
 	"requiem_orchid": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ward", "help": "Plants touching it survive their first deadly hit with 1 health."},
 }
 
+## Nero 15 Dec 10:41 rarity by strength (10:47 "Let's call it Thorn"): card id -> "silver" | "gold" | "thorn",
+## commons left out. Gold: at most 2 copies in a deck; Thorn: 1, and every band's starter holds one.
+## The balance thread fills the table from card-power sims; Nero 10:46 "Make Overgrowth card gold".
+const RARITY := {"overgrow": "gold"}
+
 const SPELLS := {
 	"overgrow": {"name": "Overgrow", "cost": 2, "target": "plant",
 		"text": "A plant grows one stage. On a Final or bigger plant it counts as a merge."},
