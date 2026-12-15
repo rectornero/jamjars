@@ -2148,6 +2148,19 @@ func show_showcase() -> void:
 	showcase_root.open()
 	queue_redraw()
 
+## Deck builder (Nero 15 Dec 00:02-00:03): opened from the Duels band pick, drawn over the battle screen.
+var decks_root: Control
+func show_decks(b: String) -> void:
+	if decks_root == null:
+		decks_root = load("res://scripts/ui/deck_builder.gd").new()
+		add_child(decks_root)
+		decks_root.setup(self)
+		decks_root.on_close = func():
+			if battle_root != null:
+				battle_root.queue_redraw()
+	move_child(decks_root, get_child_count() - 1)
+	decks_root.open(b)
+
 ## v0.10: the Card Run (scripts/cards/), the main mode since Nero's patch plan of 8 Dec 2026.
 var cards_root: Control
 var battle_root: Control

@@ -3,6 +3,7 @@ extends Control
 ## Drawn on a 720 x 1280 portrait canvas, scaled to fit (letterboxed on a landscape PC).
 
 const D := preload("res://scripts/data.gd")
+const DeckB := preload("res://scripts/ui/deck_builder.gd")
 const B := preload("res://scripts/battle/battle_rules.gd")
 
 const VW := 720.0
@@ -308,7 +309,7 @@ func start(a: String) -> void:
 	var hl := {}
 	var cands := _headliners()
 	var pick: int = int(m.save.get("headliner_i", 0))
-	if pick > 0 and pick <= cands.size() and not story.get("no_headliner", false):
+	if pick > 0 and pick <= cands.size() and not story.get("no_headliner", false) and bool(m.save.get("dev_classic", false)):
 		hl = cands[pick - 1]
 	m.save["battle_arch"] = a
 	var rdeck: Array = story.get("rival_deck", [])
@@ -339,7 +340,9 @@ func start(a: String) -> void:
 		R.stack_combo = [0, int(ln.get("stack_combo_by", 0))]
 		R.altar_lane = int(ln.get("altar_lane", -1))
 		arch = R.player_arch
-	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
+	# Nero 00:02-00:03: Duels use the deck you built for the band (up to 3 borrowed cards); story keeps starters
+	var pdeck: Array = DeckB.deck_for(m.save, a) if story.is_empty() and not B.SHOWDOWN and not B.LONG_GAME else B.archetype_deck(a, owned)
+	R.setup(randi() % 1000000, rival_id, pdeck, rdeck, hl)
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
 		R.side[1].hand.push_front("hl_" + str(friend.hl.sp))
@@ -951,6 +954,10 @@ func _tap(v: Vector2) -> void:
 		friends_open = true
 		friend_msg = ""
 		_sfx("q_open")
+		return
+	if phase == "pick" and HL_R.has_point(v) and not bool(m.save.get("dev_classic", false)):
+		_sfx("q_open")
+		m.show_decks(str(m.save.get("battle_arch", "doom")))
 		return
 	if phase == "pick" and HL_R.has_point(v):
 		var n := _headliners().size()
@@ -3441,22 +3448,37 @@ func _draw_pick() -> void:
 	_panel(FRIEND_R, MINT, 0.92, 18)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 38), "FRIENDS", m.metal, 28, BONE, true)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 66), "loaded!" if not friend.is_empty() else "codes", m.rocker, 16, GOLD if not friend.is_empty() else MINT, true)
-	# Headliner strip: bring one plant from your garden (cycles through your best plants, or none)
-	var cands := _headliners()
-	var pick: int = clampi(int(m.save.get("headliner_i", 0)), 0, cands.size())
-	_panel(HL_R, GOLD, 0.92, 18)
-	_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 30), "HEADLINER FROM YOUR GARDEN", m.rocker, 16, GOLD)
-	if cands.is_empty():
-		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 64), "Grow plants in the Quiet Plot to bring one along.", m.body, 17, BONE)
-	elif pick == 0:
-		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "None. Tap to pick one of %d." % cands.size(), m.metal, 24, BONE)
+	# Nero 15 Dec 23:45 "Champions ... breaks the game": the headliner strip is now the deck builder door
+	# (Nero 00:02-00:03). The headliner code stays for dev Classic year.
+	if bool(m.save.get("dev_classic", false)):
+		var cands := _headliners()
+		var pick: int = clampi(int(m.save.get("headliner_i", 0)), 0, cands.size())
+		_panel(HL_R, GOLD, 0.92, 18)
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 30), "HEADLINER FROM YOUR GARDEN", m.rocker, 16, GOLD)
+		if cands.is_empty():
+			_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 64), "Grow plants in the Quiet Plot to bring one along.", m.body, 17, BONE)
+		elif pick == 0:
+			_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "None. Tap to pick one of %d." % cands.size(), m.metal, 24, BONE)
+		else:
+			var hc: Dictionary = cands[pick - 1]
+			var mt := _model(hc.sp, "", mini(int(hc.lv), 2))
+			if mt != null:
+				draw_texture_rect(mt, Rect2(HL_R.end.x - 96, HL_R.position.y - 22, 92, 92), false)
+			var lvn: String = B.STAGES[clampi(int(hc.lv), 0, 5)]
+			_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "%s (%s in the garden)%s" % [str(D.SPECIES[hc.sp].common).capitalize(), lvn, "  +1 ATK aura" if hc.big else ""], m.metal, 22, BONE)
 	else:
-		var hc: Dictionary = cands[pick - 1]
-		var mt := _model(hc.sp, "", mini(int(hc.lv), 2))
-		if mt != null:
-			draw_texture_rect(mt, Rect2(HL_R.end.x - 96, HL_R.position.y - 22, 92, 92), false)
-		var lvn: String = B.STAGES[clampi(int(hc.lv), 0, 5)]
-		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "%s (%s in the garden)%s" % [str(D.SPECIES[hc.sp].common).capitalize(), lvn, "  +1 ATK aura" if hc.big else ""], m.metal, 22, BONE)
+		_panel(HL_R, GOLD, 0.92, 18)
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 32), "YOUR DECKS", m.rocker, 16, GOLD)
+		var ds: Dictionary = m.save.get("decks", {})
+		var parts: Array = []
+		for b in ["doom", "pit", "epic", "grim"]:
+			if ds.has(b):
+				parts.append(str(B.ARCHETYPES[b].name))
+		var sub := ("Built: " + ", ".join(parts)) if not parts.is_empty() else "Starter decks. Tap to build your own."
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), sub, m.body, _fit(sub, m.body, 19, HL_R.size.x - 220), BONE)
+		var er := Rect2(HL_R.end.x - 186, HL_R.position.y + 14, 170, 58)
+		_panel(er, GOLD, 0.95, 12)
+		_t(er.get_center() + Vector2(0, 8), "EDIT DECKS", m.rocker, 20, GOLD, true)
 
 func _draw_board() -> void:
 	# header
