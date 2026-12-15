@@ -109,6 +109,13 @@ var _sting: AudioStream
 var trail: Array = []        # the finger's glowing swipe trail: [pos, life]
 var moment := -1.0           # time into the 5★ full-screen moment, -1 when none
 var _slammed := false
+## 15 Dec: 4★ and 5★ pulls open with the ticket cut-in Nero approved for ultimates (scripts/fx/cut_in.gd).
+static var TICKET_CUT := true
+const CUT := preload("res://scripts/fx/cut_in.gd")
+var cut_t := -1.0
+var cut_prev := -1.0
+var cut_i := -1
+var cut_focus := false     # true: the cut-in was started by _start_focus, so it hands back to it
 var pack := {}               # the ten-card pack: {state: sealed|torn, t}
 var stack_i := 0             # next card to come off the stack
 var mode := "stack"          # stack | fan | setlist (Nero 11:13: all three approved; Settings picks)
@@ -410,6 +417,9 @@ func _sealed() -> int:
 func _process(dt: float) -> void:
 	age += dt
 	pt += dt
+	if cut_t >= 0.0:
+		_cut_tick(dt)
+		return
 	_place_buttons()
 	for i in cards.size():
 		var c: Dictionary = cards[i]
@@ -427,6 +437,13 @@ func _process(dt: float) -> void:
 					_spark(Vector2(randf_range(r.position.x + 8, r.end.x - 8), r.position.y + r.size.y * 0.12), Vector2(randf_range(-30, 30), randf_range(-110, -40)), c.col, 0.6)
 			"ripped":
 				# the empty packet falls away and a face-down card waits, then flips
+				if c.t >= 0.28 and TICKET_CUT and int(c.rank) >= 1 and cut_i != i:
+					# 15 Dec: a 4★/5★ shows its ticket cut-in before the card turns over
+					cut_i = i
+					cut_t = 0.0
+					cut_prev = -1.0
+					cut_focus = false
+					return
 				if c.t >= 0.28:
 					c.state = "flip"
 					c.t = 0.0
@@ -712,6 +729,12 @@ func _landed(i: int) -> void:
 
 
 func _start_focus(i: int) -> void:
+	if TICKET_CUT and cut_i != i and int(cards[i].rank) >= 1:
+		cut_i = i
+		cut_t = 0.0
+		cut_prev = -1.0
+		cut_focus = true
+		return
 	focus = i
 	fk = 0.0
 	ft = 0.0
@@ -922,6 +945,8 @@ func _draw() -> void:
 		_draw_parts()
 	if flash > 0.0:
 		draw_rect(full, Color(flash_col.lerp(Color.WHITE, 0.5), 0.5 * flash))
+	if cut_t >= 0.0 and cut_i >= 0:
+		_draw_cut(cards[cut_i])
 
 
 ## The top card stands in its own light: a beam from the rig in its rarity colour, a pool on the
@@ -1937,3 +1962,72 @@ func _tex_cached(p: String) -> Texture2D:
 	if not _tc.has(p):
 		_tc[p] = load(p) if ResourceLoader.exists(p) else null
 	return _tc[p]
+
+
+# --- 15 Dec: the ticket cut-in before a 4★/5★ reveal ------------------------------------------
+
+func _cut_tick(dt: float) -> void:
+	cut_t += dt
+	for b in CUT.beats(cut_prev, cut_t):
+		match b:
+			"wipe":
+				_cut_sfx("cast_slash", -4.0)
+			"slam":
+				shake = 0.45
+				flash = 0.7
+				flash_col = cards[cut_i].col
+				if not _cut_sfx("slam", -2.0):
+					panel._play(cards[cut_i].r.rarity)
+				Input.vibrate_handheld(45)
+			"tear":
+				_cut_sfx("card_flick", -6.0)
+	cut_prev = cut_t
+	shake = maxf(0.0, shake - dt)
+	flash = maxf(0.0, flash - dt * 2.4)
+	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 12.0 * shake if shake > 0.0 else Vector2.ZERO
+	if cut_t >= CUT.DUR:
+		cut_t = -1.0
+		if cut_focus:
+			_start_focus(cut_i)   # cut_i == i now, so the usual reveal (5★ moment or 4★ stage) follows
+	_tick_parts(dt)
+	queue_redraw()
+
+
+func _cut_k() -> float:
+	return minf(size.x / 720.0, size.y / 760.0)
+
+
+func _draw_cut(c: Dictionary) -> void:
+	var k := _cut_k()
+	var org := size * 0.5 - Vector2(360, 560) * k
+	var base := Transform2D(0.0, Vector2(k, k), 0.0, org)
+	var st: int = STARS[c.r.rarity]
+	var stars := "★".repeat(st)
+	var serial := absi(hash(str(c.r.id) + str(Time.get_ticks_msec() / 60000)))
+	var nm := str(c.r.get("name", panel.gacha.item(c.r.id).get("name", c.r.id))).replace(" (new species)", "")
+	var reduced: bool = panel.has_method("_reduced") and panel._reduced()
+	CUT.draw(self, cut_t, {
+		"art": c.art, "face_y": 0.3, "col": c.col, "dirx": 1.0,
+		"theme": "pull_legend" if int(c.rank) >= 2 else "pull_epic",
+		"stamp": "%s %s" % [stars, str(c.r.rarity).to_upper()],
+		"title": nm.to_upper(), "line": "" if int(c.rank) >= 2 else str(c.line),
+		"info": "PULL No. %04d · %s" % [serial % 10000, stars],
+		"stub": ["PULL", "GRIMGOR'S MERCH", "No. %04d" % (serial % 10000)],
+		"serial": serial,
+		"fonts": {"metal": _ft, "rocker": _fa},
+		"base": base, "view": Rect2(-org / k, size / k), "reduce_motion": reduced,
+	})
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _cut_sfx(n: String, db := -3.0) -> bool:
+	var p := "res://assets/audio/%s.wav" % n
+	if not ResourceLoader.exists(p):
+		return false
+	var a := AudioStreamPlayer.new()
+	a.stream = load(p)
+	a.volume_db = db
+	add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+	return true
