@@ -5660,7 +5660,11 @@ static var CARD_STYLE := "spine"
 ## plaque; the art runs on through the plaque's window instead (the effect is read in the showcase).
 static var CARD_PLAQUE := false
 ## frame v2 sockets: stat badge radius in card units (the socket ring is ~15 units)
-static var SOCKET_R := 22.0
+static var SOCKET_R := 26.0
+## Nero 15 Dec 06:47 "Make cards more readable: bigger names and number slots": the spine's numbers
+## are drawn this much bigger than a plain badge's, and the name runs taller (condensed, not shrunk).
+static var CARD_NUM_K := 1.3
+static var CARD_NAME_PX := 27.0
 
 func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if CARD_STYLE == "spine":
@@ -5964,7 +5968,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var gx := r.position.x + (20.5 if fv2 else 30.0 if pfr != null else 36.0) * u
 	var pb := pfr != null
 	var gc := Vector2(gx, r.position.y + (65.5 if fv2 else 38.0 if pb else 40.0) * u)
-	_stat_badge("cost" if ok else "cost_dry", gc, (SOCKET_R if fv2 else 30.0 if pb else 34.0) * u, str(cd.cost), ok)
+	_stat_badge("cost" if ok else "cost_dry", gc, (SOCKET_R if fv2 else 30.0 if pb else 34.0) * u, str(cd.cost), ok, CARD_NUM_K if fv2 else 1.0)
 	var spine_bot := r.end.y - 126.0 * u
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
 	var eff := ""
@@ -6007,9 +6011,9 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				# frame v2: attack and health sit in the spine's own sockets
 				ay = r.position.y + 217.0 * u
 				hy = r.position.y + 276.0 * u
-				_stat_badge("atk", Vector2(gx, ay), SOCKET_R * u, sa, ok)
-				_stat_badge("hp", Vector2(gx, hy), SOCKET_R * u, sh2, ok)
-				spine_bot = ay - (SOCKET_R + 8.0) * u
+				_stat_badge("atk", Vector2(gx, ay), SOCKET_R * u, sa, ok, CARD_NUM_K)
+				_stat_badge("hp", Vector2(gx, hy), SOCKET_R * u, sh2, ok, CARD_NUM_K)
+				spine_bot = ay - (SOCKET_R + 3.0) * u
 			elif STAT_ICONS_V2:
 				# the spine, evenly spaced: cost at the top, attack and health at the bottom, same size
 				hy = r.end.y - 46.0 * u
@@ -6043,7 +6047,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				if fv2:
 					# in the attack socket, no ring of our own: the frame's socket rims it
 					cc2 = Vector2(gx, r.position.y + 217.0 * u)
-					spine_bot = cc2.y - 26.0 * u
+					spine_bot = cc2.y - (SOCKET_R + 3.0) * u
 					draw_circle(cc2, 14.0 * u, Color(0.06, 0.03, 0.06, 0.95))
 					draw_texture_rect(ic, Rect2(cc2 - Vector2(17, 17) * u, Vector2(34, 34) * u), false)
 					# spec 7: the empty health socket gets a domed pewter cap, so it reads as made on purpose
@@ -6067,20 +6071,29 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
 	# Nero 12:38: the name sits ON the left iron frame as raised metal letters, inside the spine,
 	# never overflowing (shrinks, then shortens), so an overlapped hand card still says what it is
-	var top := r.position.y + (65.5 + SOCKET_R + 8.0 if fv2 else 72.0 if pb else 80.0) * u
+	var top := r.position.y + (65.5 + SOCKET_R + 3.0 if fv2 else 72.0 if pb else 80.0) * u
 	var avail := spine_bot - top
 	if avail > 30.0 * u:
 		var sfs := _fit(nm, m.rocker, int(maxf(13.0, 20.0 * u)), avail)
+		var cx := 1.0
+		if fv2:
+			# tall letters, squeezed along the spine rather than shrunk (down to 55% wide)
+			sfs = int(maxf(15.0, CARD_NAME_PX * u))
+			var w0: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+			if w0 * 0.55 > avail:
+				sfs = _fit(nm, m.rocker, sfs, avail / 0.55)
+				w0 = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+			cx = minf(1.0, avail / maxf(1.0, w0))
 		var snm := nm
-		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > avail:
+		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx > avail:
 			snm = snm.substr(0, snm.length() - 2) + "."
-		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		var sx := r.position.x + (13.0 if fv2 else 22.0 if pb else 18.0) * u + sfs * 0.36
+		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx
+		var sx := r.position.x + (20.5 * u + sfs * 0.34 if fv2 else (22.0 if pb else 18.0) * u + sfs * 0.36)
 		var sy := spine_bot - (avail - tw) / 2.0
 		var base := card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
-		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(sx, sy)))
+		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(cx, 1.0), 0.0, Vector2(sx, sy)))
 		# Nero 12:51 "left side name" unclear: a dark engraved channel under gilded letters
-		var ch := Rect2(-5, -sfs - 1, tw + 10, sfs + 8)
+		var ch := Rect2(-5.0 / cx, -sfs - 1, (tw + 10.0) / cx, sfs + 8)
 		var csb := StyleBoxFlat.new()
 		csb.bg_color = Color(0.06, 0.03, 0.05, 0.88)
 		csb.border_color = Color("#8d8086", 0.7)
@@ -6124,7 +6137,7 @@ static var STAT_ICONS_V2 := true
 ## "corners" = cost top left, attack bottom left, health bottom right.
 static var STAT_LAYOUT := "spine"
 
-func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool, fk := 1.0) -> void:
 	# Nero 00:17: paint them set into the frame like the water drop (battle/cards_ui/stat_{atk,hp}.png)
 	var ptex := _tex("battle/cards_ui/stat_%s.png" % kind)
 	var dark := Color(0.06, 0.02, 0.05, 0.95)
@@ -6175,7 +6188,7 @@ func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 		draw_line(a0, a1, Color(green.darkened(0.45), 0.8), maxf(1.0, rr * 0.07))
 		draw_line(a0, a0 + Vector2(0, rr * 0.35).rotated(rot), dark, maxf(1.5, rr * 0.12))
 		draw_circle(c + Vector2(-rr * 0.25, -rr * 0.4).rotated(rot), rr * 0.16, Color(0.9, 1, 0.8, 0.22))
-	var fs := int(rr * (1.25 if val.length() < 2 else 1.0))
+	var fs := int(rr * (1.25 if val.length() < 2 else 1.0) * fk)
 	var p := c + Vector2(0, fs * 0.36)
 	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(4, int(fs * 0.3)), Color(0.04, 0.01, 0.03, 0.97))
 	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#fff4e2") if ok else Color(0.7, 0.66, 0.68))
@@ -6303,9 +6316,9 @@ func _draw_iron_frame(r: Rect2, bc: Color, ok: bool, u: float) -> void:
 ## thorn spurs around an enamel centre (water drop for cost, spiked crest for attack, thorned heart for
 ## health). The number is gilded metal lettering.
 const BADGE_ENAMEL := {"cost": Color("#1f5fae"), "cost_dry": Color("#3a3340"), "atk": Color("#8e1f18"), "hp": Color("#9c1838")}
-func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool, fk := 1.0) -> void:
 	if STAT_ICONS_V2 and kind in ["atk", "hp"]:
-		_stat_icon2(kind, c, rr, val, ok)
+		_stat_icon2(kind, c, rr, val, ok, fk)
 		return
 	var tex := _tex("battle/cards_ui/badge_%s.png" % kind)
 	var iron := Color("#3b3438")
@@ -6363,7 +6376,7 @@ func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 			var cr := PackedVector2Array([c + Vector2(-0.1, -0.6) * rr, c + Vector2(0.06, -0.2) * rr, c + Vector2(-0.08, 0.1) * rr, c + Vector2(0.14, 0.5) * rr])
 			draw_polyline(cr, Color(0.85, 0.78, 0.7, 0.8), maxf(1.0, rr * 0.06))
 	# gilded number: dark outline, warm gold fill, a light top edge
-	var fs := int(rr * (1.3 if val.length() < 2 else 1.05))
+	var fs := int(rr * (1.3 if val.length() < 2 else 1.05) * fk)
 	var p := c + Vector2(0, fs * 0.36)
 	if tex != null and kind.begins_with("cost"):
 		p.y += rr * 0.2     # the painted drop's glass sits low

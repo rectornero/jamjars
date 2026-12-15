@@ -290,12 +290,12 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 		var sz := 12.0 * u * 1.95
 		draw_texture_rect(bt, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, mod)
 	var gx := r.position.x + 20.5 * u
-	var sr := 22.0 * u
+	var sr := 26.0 * u     # Nero 06:47 bigger number slots
 	var ct := _tex("battle/cards_ui/badge_cost.png")
 	var cc := Vector2(gx, r.position.y + 65.5 * u)
 	if ct != null:
 		draw_texture_rect(ct, Rect2(cc - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
-	_gild(cc + Vector2(0, 7.0 * u), str(cd.get("cost", 0)), m.metal, int(24 * u))
+	_gild(cc + Vector2(0, 11.0 * u), str(cd.get("cost", 0)), m.metal, int(36 * u))
 	if cd.has("species") and B.UNIT.has(str(cd.species)) and not B.is_flower(str(cd.species)):
 		var un: Dictionary = B.UNIT[cd.species]
 		for k2 in 2:
@@ -304,12 +304,13 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 			var st := _tex("battle/cards_ui/stat_%s.png" % kind)
 			if st != null:
 				draw_texture_rect(st, Rect2(c - Vector2(sr, sr) * 1.25, Vector2(sr, sr) * 2.5), false, mod)
-			_gild(c + Vector2(0, 7.0 * u), str(int(un.atk if k2 == 0 else un.hp)), m.metal, int(22 * u))
+			var sv := str(int(un.atk if k2 == 0 else un.hp))
+			_gild(c + Vector2(0, (10.0 if sv.length() < 2 else 8.0) * u), sv, m.metal, int((33.0 if sv.length() < 2 else 27.0) * u))
 	else:
 		# spells and flowers: domed pewter caps fill the empty sockets (as on the battle cards)
 		for yy in ([217.0, 276.0] if not cd.has("species") else [276.0]):
 			var c2 := Vector2(gx, r.position.y + yy * u)
-			var rad := (22.0 - 3.0) * u
+			var rad := (26.0 - 3.0) * u
 			draw_circle(c2, rad, Color("#22161d", a))
 			for i in 8:
 				var t := i / 8.0
@@ -317,9 +318,14 @@ func _mini(r: Rect2, id: String, a: float) -> void:
 			draw_circle(c2 - Vector2(rad, rad) * 0.38, rad * 0.16, Color(1, 1, 1, 0.55 * a))
 	# the name up the spine, gilded
 	var nm: String = str(cd.get("name", id)).replace("Sow ", "").to_upper() if own else "???"
-	var spine := r.position + Vector2(20.5, 142.0) * u
-	draw_set_transform(spine, -PI / 2.0, Vector2.ONE)
-	var fs := _fit(nm, m.rocker, int(20 * u), 120.0 * u)
+	# Nero 06:47 bigger names: tall letters, squeezed along the spine (down to 55%) before they shrink
+	var spine := r.position + Vector2(20.5, 141.0) * u
+	var room := 98.0 * u
+	var fs := int(maxf(12.0, 27.0 * u))
+	if m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.55 > room:
+		fs = _fit(nm, m.rocker, fs, room / 0.55)
+	var cx := minf(1.0, room / maxf(1.0, m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
+	draw_set_transform(spine, -PI / 2.0, Vector2(cx, 1.0))
 	var hw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.04, 0.06, 0.94 * a)
