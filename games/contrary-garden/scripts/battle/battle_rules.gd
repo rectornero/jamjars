@@ -527,7 +527,9 @@ const TILES := {
 }
 ## Nero 06:32-06:34 15 Dec "Tombstones are useless ... Can we reskin them?": rules kept, the look becomes a gig leftover
 static var GRAVES := true
-const GRAVE_HELP := "A plant died here. Moss sown on a grave starts a stage up; a daisy dying beside a grave heals double."
+## Nero 06:41: "Pot of Shame": a fallen plant leaves the cracked pot it was dragged back into ("a metal plant
+## would never stay in a pot!"). Rules unchanged; code still calls it a grave.
+const GRAVE_HELP := "A plant fell here and got stuck back in a pot, the shame of it. Moss sown on it starts a stage up; a daisy falling beside one heals double."
 ## Weather (idea 8), rolled each round, the same for both gardens.
 const WEATHER := {
 	"clear": {"name": "Clear night", "help": "Nothing in the air."},

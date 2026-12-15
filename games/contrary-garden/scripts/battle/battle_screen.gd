@@ -1530,7 +1530,7 @@ func _tap_plant(v: Vector2) -> void:
 					if R.tile(p) != "":
 						info = "%s: %s" % [B.TILES[R.tile(p)].name, B.TILES[R.tile(p)].help]
 					elif R.side[s].graves.has(p):
-						info = "Grave. " + B.GRAVE_HELP
+						info = "Pot of Shame. " + B.GRAVE_HELP
 					return
 				if not c.is_empty():
 					var st: Dictionary = R.stats(s, p)
