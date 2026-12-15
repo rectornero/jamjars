@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Armoury screen: Madam Kettlebrand's stall (look thread art, lore thread lines).
 ## Rules live in armoury.gd and garden.gd; Mulch is the Merch Stand purse in main.gd.
 

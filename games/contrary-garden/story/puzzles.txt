@@ -1,0 +1,105 @@
+# PUZZLES · optional side nodes beside a stage (Nero 15 Dec 00:03-00:04). Each one is a fixed board, a fixed hand
+# and one goal; the host sets it up in a few lines and drops a hint after three misses (campaign.json "hint").
+# Speakers: You, Gran, Grimgor, Vex, Kettlebrand, Mildew, Vorga.
+
+@ pz_first_shoots
+== Puzzle · The Kitchen Table | First Shoots
+[bg marrow_dawn]
+[music story_low]
+[show Gran smug]
+-- Gran has laid out the breakfast table like a battlefield. The porridge bowls are thistles. The spoons are a fern, a fern, a pitcher, and one lily.
+Gran (smug): Before you go running off to Grimgor's tarp, Thirteen. Two thistles. Five water. Beat them with breakfast.
+Gran (dark): And don't waste a drop. Water's dear in this house.
+You: Is this a lesson, Gran?
+Gran: It's porridge. Eat it after.
+
+@ pz_scar_tissue
+== Puzzle · East Fence | Scar Tissue
+[bg east_fence_night]
+[music story_grimgor]
+[show Grimgor shout]
+Grimgor (shout): PUZZLE NIGHT! I built a wall of moss and a pitcher that does nothing but drink. It's the most boring garden in the Marrow Country.
+Grimgor: Boring gardens are hard to kill, sprout. They just stand there being alive at you.
+Grimgor (smug): Three thistles, a Mosh, a poppy, and my Pit Boss on loan. Scars stay ALL match. Make one thistle a LEGEND.
+
+@ pz_fuse
+== Puzzle · East Fence | Fuse
+[bg east_fence_night]
+[music story_grimgor]
+[show Grimgor]
+-- On the far side of the fence, on the Altar square, a Titan Pitcher sits gurgling. The forecast plaque reads: NEXT ROUND IT TURNS GOD.
+Grimgor (dark): One fight, sprout. One. If that jug sees another sunrise it becomes a God and drinks us all.
+Grimgor (shout): You've got a thistle and a dandelion standing in a line. You know what you do with two plants in a line?
+You: ...Fuse them?
+Grimgor (hurt): I was going to say HUG THEM. But yes. Fuse is better.
+
+@ pz_hundred_daisies
+== Puzzle · North Fence | A Hundred Daisies
+[bg north_fence_night]
+[music story_vex]
+[show Vex]
+-- Across the training yard stands a Colossus Thistle the size of a barn. It has eaten its neighbours. It looks pleased about it.
+Vex (dark): A giant. One voice, very loud. You will answer it the way the Order answers everything.
+Vex: With a choir. Fill every square you have. When a daisy dies beside its sisters, the sisters heal.
+Vex (smug): And Thirteen. Thorns love a crowd. Sing anyway.
+
+@ pz_encore
+== Puzzle · North Fence | Encore
+[bg north_chapel]
+[music story_vex]
+[show Vex smug]
+-- One square of your patch is lit by a lantern hung from the training hall's rafters: the Spotlight. Your Rose is already standing in it, posing.
+Vex: The rival's plants are half charged already. Their ultimates are coming. Yours must come first.
+Vex: The Spotlight charges twice as fast. Anthem, Iris, Baptise. Feed the loudest voice and keep it breathing.
+Vex (dark): Three high notes before theirs. I will be listening.
+
+@ pz_long_ripening
+== Puzzle · Kettle Yard | Long Ripening
+[bg kettle_yard]
+[music story_kettle]
+[show Kettlebrand]
+-- A Final Pitcher stands in the middle of your patch. Two Nightshades across the fence are already looking at it.
+Kettlebrand: Three nights.
+Kettlebrand: God.
+-- The forecast plaque clanks: ROUND 2: FROST ON YOUR TALLEST.
+Kettlebrand (dark): ...Be bigger than the frost.
+
+@ pz_hold_the_altar
+== Puzzle · Kettle Yard | Hold the Altar
+[bg bone_altar]
+[music story_kettle]
+[show Kettlebrand]
+-- Your Colossus Fern stands on the Altar. Nothing in front of it. Across the fence, five Thistles and two Riot Poppies, all of them grinning.
+Kettlebrand: Two fights. Still standing.
+Kettlebrand: ...Then God.
+Kettlebrand (dark): Then the sky.
+
+@ pz_rot
+== Puzzle · The Damp | Rot
+[bg the_damp]
+[music story_mildew]
+[show Mildew smug]
+-- Mother Mildew has borrowed one of Sister Vex's practice gardens: daisies, a Sunflower, a Pitcher, a Hush Tulip. It heals faster than anything can hit it.
+Mildew: Healers, dear. So earnest. So sure that hurt is something you fix.
+Mildew (dark): Poison isn't a hurt. It's a guest. It stays for supper.
+Mildew: Two Nightshades, a Moss, a Rot Patch and my lantern. Clear the lot in two fights. I'll put the kettle on.
+
+@ pz_stop_the_god
+== Puzzle · The Damp | Stop the God
+[bg the_damp]
+[music story_mildew]
+[show Mildew]
+-- On the rival's Altar: Kettlebrand's Final Fern, an Amp Lily humming at its side. The forecast plaque has three lines on it, and the last one says OVERGOD.
+Mildew: Ripen tonight. Overgrow tomorrow. And the night after, the sky opens for it.
+Mildew (smug): Unless someone rude gets in the way, dear.
+Mildew (dark): Be rude.
+
+@ pz_overgod
+== Puzzle · The Bone Altar | Overgod
+[bg bone_altar]
+[music story_boss]
+[show Vorga smug]
+-- The night before the Inquiry. Mother Vorga has come down from the hill with a bag of cards and a very large spear.
+Vorga: Eight cards, sweetheart. Four nights. Mildew's on the other side, and she frosts the tallest thing she sees every single night.
+Vorga (dark): Raise your Overgod anyway. If you can do it against HER, you can do it in front of the whole Marrow Country.
+Vorga: Your grandad did it in three. No pressure. Some pressure.

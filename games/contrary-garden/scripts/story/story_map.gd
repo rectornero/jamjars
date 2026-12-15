@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Greenhorn Trials map (option A, "The Lane to the Bone Altar"): one tall painted hill climbed at night, the
 ## stages as iron medallions on a glowing lane, each rival beside their fence, the Bone Altar and the night sky
 ## at the top. Drag to scroll. Tap a stage to open its card. Art: assets/story/map_hill.jpg (a tall painting,
@@ -20,6 +19,7 @@ const INK := Color("#0c0710")
 const RIVAL_BUST := {"grimgor": "grimgor", "vex": "sister_vex", "kettlebrand": "kettlebrand", "mildew": "mother_mildew"}
 
 var P                          # story_progress.gd
+var puzzles_live := false      # set by story_screen once the battle can load a fixed puzzle board
 var fonts := {}
 var scroll := 0.0              # canvas y of the screen top within the map
 var drag_from := -1.0
@@ -39,7 +39,6 @@ const PATH := [Vector2(375, 2800), Vector2(375, 2783), Vector2(300, 2667), Vecto
 const NODE_Y := [2745, 2640, 2525, 2410, 2290, 2190, 2060, 1920, 1815, 1745, 1630, 1530, 1440, 1335, 1230, 1110, 990, 720, 480]
 
 func setup(progress, f: Dictionary) -> void:
-	LetT.bind(self)
 	P = progress
 	fonts = f
 	size = Vector2(VW, VH)
@@ -114,6 +113,12 @@ func _gui_input(e: InputEvent) -> void:
 			_tap(pos)
 
 func _tap(p: Vector2) -> void:
+	if puzzles_live:
+		for i in P.stages.size():
+			for pz in P.puzzles_after(P.stages[i].id):
+				if p.distance_to(puzzle_pos(i) - Vector2(0, scroll)) < 46.0:
+					picked.emit(pz.id)
+					return
 	for i in P.stages.size():
 		var c := node_pos(i) - Vector2(0, scroll)
 		var r := 62.0 if P.stages[i].get("boss", false) else 50.0
@@ -133,6 +138,9 @@ func _draw() -> void:
 	_draw_acts()
 	for i in P.stages.size():
 		_draw_node(i)
+	if puzzles_live:
+		for i in P.stages.size():
+			_draw_puzzle(i)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_fallback_bg(H: float) -> void:
@@ -227,7 +235,7 @@ func _draw_acts() -> void:
 		draw_set_transform(Vector2(sp.x, sp.y - scroll), -0.05, Vector2.ONE)
 		draw_rect(Rect2(0, -26, w2, 40), Color("#2a1a12"))
 		draw_rect(Rect2(0, -26, w2, 40), Color("#8a5a3a"), false, 2.0)
-		LetT.draw(self, Vector2(14, 2), nm, fonts.rocker, 22, Color(act.get("color", "#f2c14e")), 0, {"xf": Transform2D(-0.05, Vector2(sp.x, sp.y - scroll))})
+		draw_string(fonts.rocker, Vector2(14, 2), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(act.get("color", "#f2c14e")))
 		draw_set_transform(Vector2(0, -scroll), 0.0, Vector2.ONE)
 
 func _act(id: String) -> Dictionary:
@@ -264,7 +272,7 @@ func _draw_node(i: int) -> void:
 	var fs := 34 if label.length() <= 2 else 26
 	var f: Font = fonts.metal if label.is_valid_int() else fonts.body
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	LetT.draw(self, Vector2(c.x, c.y + fs * 0.36), label, f, fs, BONE if open else Color("#5a4a62"), 1, {"xf": Transform2D(0.0, Vector2(0, -scroll))})
+	draw_string(f, Vector2(c.x - w / 2, c.y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BONE if open else Color("#5a4a62"))
 	# stars
 	var goals: Array = s.get("stars", [])
 	if goals.size() > 0 and open:
@@ -277,7 +285,37 @@ func _draw_node(i: int) -> void:
 		var tt: String = s.title
 		var tw: float = fonts.rocker.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		var tx: float = c.x + r + 14.0 if c.x < VW / 2 else c.x - r - 14.0 - tw
-		LetT.draw(self, Vector2(tx, c.y + 7), tt, fonts.rocker, 20, BONE if not done else Color("#d8c8a8"), 0, {"xf": Transform2D(0.0, Vector2(0, -scroll))})
+		draw_string_outline(fonts.rocker, Vector2(tx, c.y + 7), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, INK)
+		draw_string(fonts.rocker, Vector2(tx, c.y + 7), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, BONE if not done else Color("#d8c8a8"))
+
+## Optional puzzle beside its stage (Nero 15 Dec 00:04): a seed-packet tag on the side away from the title.
+func puzzle_pos(i: int) -> Vector2:
+	var c := node_pos(i)
+	var dx := -118.0 if c.x < VW / 2 else 118.0
+	return Vector2(clampf(c.x + dx, 46.0, VW - 46.0), c.y - 34.0)
+
+func _draw_puzzle(i: int) -> void:
+	var list: Array = P.puzzles_after(P.stages[i].id)
+	if list.is_empty():
+		return
+	var pz: Dictionary = list[0]
+	var c := puzzle_pos(i)
+	var open: bool = P.is_open(pz.id)
+	var col := GOLD if open else Color("#4a3a52")
+	draw_line(node_pos(i), c, Color(col, 0.55), 3.0)
+	var pts := PackedVector2Array([c + Vector2(-24, -30), c + Vector2(24, -30), c + Vector2(28, 26), c + Vector2(-28, 26)])
+	draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(0, 6), pts[1] + Vector2(0, 6), pts[2] + Vector2(0, 6), pts[3] + Vector2(0, 6)]), Color(0, 0, 0, 0.5))
+	draw_colored_polygon(pts, Color("#3a2448") if open else Color("#1a1020"))
+	pts.append(pts[0])
+	draw_polyline(pts, col, 3.0)
+	var label := "?" if open else "✕"
+	var w: float = fonts.metal.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	draw_string(fonts.metal, Vector2(c.x - w / 2, c.y + 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, BONE if open else Color("#5a4a62"))
+	if open:
+		var have: Array = P.stars_of(pz.id)
+		for k in 3:
+			var on: bool = k < have.size() and have[k]
+			_star(c + Vector2((k - 1) * 20.0, 42.0), 9.0, GOLD if on else Color("#3a2c44"))
 
 func _star(p: Vector2, r: float, col: Color) -> void:
 	var pts := PackedVector2Array()

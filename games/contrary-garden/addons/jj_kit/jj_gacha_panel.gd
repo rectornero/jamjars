@@ -202,6 +202,27 @@ func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD, item_id
 	var root := Control.new()
 	root.custom_minimum_size = sz
 	root.size = sz
+	# Contrary Garden 15 Dec: a finished mini card (tools/gacha_thumbs.py) replaces the pennant
+	var th: Texture2D = _item_thumb(item_id) if known else null
+	if th != null:
+		var tr0 := TextureRect.new()
+		tr0.texture = th
+		tr0.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr0.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr0.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr0.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(tr0)
+		if name_txt != "":
+			var nl0 := _label(name_txt, maxi(10, int(sz.y * 0.07)), "title", style.bone)
+			nl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			nl0.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nl0.add_theme_constant_override("outline_size", 6)
+			nl0.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.05))
+			nl0.position = Vector2(sz.x * 0.12, sz.y * 0.74)
+			nl0.size = Vector2(sz.x * 0.8, sz.y * 0.22)
+			nl0.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			root.add_child(nl0)
+		return root
 	var art: Texture2D = _item_art(item_id) if known else null
 	var tex = look.get("cards" if known else "cards_unknown", {}).get(r)
 	if tex != null:
@@ -243,6 +264,20 @@ func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD, item_id
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(nl)
 	return root
+
+
+var _thumb_cache := {}
+## A finished mini card for an item: look.thumbs = folder (res://.../thumbs); <id>.png, or coin_<n>.png
+## for coin items. null when the folder or the file is missing.
+func _item_thumb(item_id: String) -> Texture2D:
+	var dir := str(look.get("thumbs", "res://assets/merch/thumbs"))
+	if item_id == "" or gacha == null or dir == "":
+		return null
+	if not _thumb_cache.has(item_id):
+		var it: Dictionary = gacha.item(item_id)
+		var p := "%s/%s.png" % [dir, ("coin_%d" % int(it.coins)) if int(it.get("coins", 0)) > 0 else item_id]
+		_thumb_cache[item_id] = load(p) if ResourceLoader.exists(p) else null
+	return _thumb_cache[item_id]
 
 
 var _art_cache := {}
@@ -529,7 +564,8 @@ func _build_band() -> void:
 	var extra := ""
 	if gacha.highlight_state(current) == "highlighted":
 		extra = "\nHighlighted now: %s (a shared spotlight, not a deadline)" % str(b.highlight.get("label", ""))
-	strap.text = "[center][color=#%s][s]LIMITED TIME ONLY[/s][/color]  ...if we were evil. This banner never leaves.%s[/center]" % [style.blood.lightened(0.2).to_html(false), extra]
+	# Nero 15 Dec 00:45: the "...if we were evil" gag was an old studio idea, dropped
+	strap.text = "[center]This banner never leaves.%s[/center]" % extra
 	_band.add_child(strap)
 	var note := _label("Taking is always cheaper than pulling. Pulling is for the ceremony.", 15, "accent", Color(style.spectre, 0.85))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -992,7 +1028,8 @@ func _show_gag() -> void:
 	var a := _label("Banner has ended.", 40, "title", style.bone)
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(a)
-	var b := _label("...if we were evil!", 34, "accent", style.gold)
+	# Nero 15 Dec 00:45: no "...if we were evil" line; the banner simply stays open
+	var b := _label("It stays open for good.", 26, "accent", style.gold)
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(b)
 	box.add_child(_center(_button("Open it", _close_overlay, true)))

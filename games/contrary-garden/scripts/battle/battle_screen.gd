@@ -3,8 +3,8 @@ extends Control
 ## Drawn on a 720 x 1280 portrait canvas, scaled to fit (letterboxed on a landscape PC).
 
 const D := preload("res://scripts/data.gd")
+const DeckB := preload("res://scripts/ui/deck_builder.gd")
 const B := preload("res://scripts/battle/battle_rules.gd")
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 
 const VW := 720.0
 const VH := 1280.0
@@ -23,7 +23,7 @@ const GOLD := Color("#ffd36b")
 const BLOOD := Color("#c2243b")
 const LILAC := Color("#c9a6dc")
 const WATER := Color("#7fc8ff")
-const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#9b8cff"), "grim": Color("#7fd08a"), "epic": Color("#ffd36b")}
+const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#7fd08a"), "grim": Color("#9b8cff"), "epic": Color("#ffd36b")}
 
 ## The line each plant belts out in its ultimate (blunt metal lyrics; the music does the sugar).
 const ULT_LINE := {
@@ -154,6 +154,19 @@ var boff := Vector2.ZERO
 ## canvas units left over at each side (wing) hold the two gardeners, big, the rival's line and the
 ## forecast. A phone (or any window narrower than ~16:10) has no wings and is unchanged.
 var wing := 0.0
+var wr := 0.0        # right wing (canvas units); equals wing unless the PC layout is on
+var vh_full := 1280.0
+## Nero 01:14-01:15 (UI spec 6 as picked): on a wide window the board sits left of centre at its full
+## height above the hand, the hand fans wide UNDER the board (never over it), the rival stands in the gap
+## and a full-height inspector fills the right wing. PC_V2 false keeps the centred phone canvas + wings.
+static var PC_V2 := true
+var pc_on := false
+func _pc() -> bool:
+	return pc_on
+func _insp_w() -> float:
+	return minf(640.0, wr * 0.6)
+func _gap_w() -> float:
+	return wr - _insp_w()
 func _wide() -> bool:
 	return wing >= 470.0
 var shown_round := 0
@@ -195,8 +208,18 @@ var clashes: Array = []      # clash bursts in the middle {p,t,big}
 var fans: Array = []         # the skeleton fan crowd in the middle (painted, battle/stage/fan<n>_<pose>.png)
 var surfers: Array = []      # crowd-surfers riding across on KOs
 const FAN_BASE := 646.0
-const MID_Y := 522.0
+## 15 Dec redesign spec section 2 (option A): the gardens much closer, 1.2x, a thorn rail between.
+static var CLOSE_V2 := true
+var MID_Y: float:
+	get:
+		return _mid_y()
 var hits: Array = []         # impact bursts
+## Nero 15 Dec ("animate melees"): melee plants leap into the rival garden, stick to their target and brawl
+## there, then walk home; shots lock onto their target; supporters send a visible light to who they help.
+## Looks only: who hits whom and for how much still comes from battle_rules.
+static var BRAWL := true
+var links: Array = []        # supporter -> plant light ribbons {a uid, b uid, t, kind}
+var shields: Array = []      # shield bubbles {uid, t}
 ## How each plant attacks: its prop and its motion.
 const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
 	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts",
@@ -235,7 +258,6 @@ func setup(main) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	LetT.bind(self)
 	visible = false
 
 func open() -> void:
@@ -247,6 +269,11 @@ func open() -> void:
 	rival_id = keys[randi() % keys.size()]
 	if not story.is_empty():
 		rival_id = str(story.get("rival", rival_id))
+		if story.has("puzzle"):
+			# story puzzles: the leader names the band (no pick screen)
+			var ld := str(story.puzzle.get("leader", ""))
+			start(ld.substr(3) if ld.begins_with("ld_") else str(story.get("arch", "doom")))
+			return
 		if story.has("arch"):
 			start(str(story.arch))
 			return
@@ -271,7 +298,36 @@ func difficulty() -> int:
 		return clampi(int(m.save.difficulty), 0, 2)
 	return 0 if int(m.save.get("battles_played", 0)) < 3 else 1
 
+## Nero 23:49 (card B "card looks"): the highest tier each species has reached in the Quiet Plot
+## dresses its card: Final = gold frame, Titan / Colossus = that tier's painting, God = the God art, animated.
+var gtier := {}
+func _grown_tiers() -> void:
+	gtier = {}
+	var q: Dictionary = m.save.get("quiet", {}) if m != null else {}
+	for k in q.get("seen", {}):
+		var bits := str(k).split(":")
+		if bits.size() == 2 and bits[1].begins_with("L") and bits[1].substr(1).is_valid_int():
+			gtier[bits[0]] = maxi(int(gtier.get(bits[0], 0)), int(bits[1].substr(1)))
+	for sp in q.get("stats", {}).get("finals", {}):
+		gtier[sp] = maxi(int(gtier.get(sp, 0)), 2)
+	for sp in m.save.get("card_wins", {}) if m != null else {}:
+		gtier[sp] = maxi(int(gtier.get(sp, 0)), look_tier(int(m.save.card_wins[sp])))
+	for sp in DEV_GTIER:
+		gtier[sp] = DEV_GTIER[sp]
+static var DEV_GTIER := {}   # tests: species -> tier
+## Wins with a plant sown that dress its card: Final 2, Titan 5, Colossus 10, God 20 (Nero 23:52 showcase).
+const LOOK_WINS := [0, 0, 2, 5, 10, 20]
+static func look_tier(wins: int) -> int:
+	var t := 0
+	for i in LOOK_WINS.size():
+		if i >= 2 and wins >= LOOK_WINS[i]:
+			t = i
+	return t
+
 func start(a: String) -> void:
+	_grown_tiers()
+	gig_cast.clear()
+	gig = {}
 	arch = a
 	R = B.new()
 	R.level = difficulty()
@@ -283,7 +339,7 @@ func start(a: String) -> void:
 	var hl := {}
 	var cands := _headliners()
 	var pick: int = int(m.save.get("headliner_i", 0))
-	if pick > 0 and pick <= cands.size() and not story.get("no_headliner", false):
+	if pick > 0 and pick <= cands.size() and not story.get("no_headliner", false) and bool(m.save.get("dev_classic", false)):
 		hl = cands[pick - 1]
 	m.save["battle_arch"] = a
 	var rdeck: Array = story.get("rival_deck", [])
@@ -314,12 +370,21 @@ func start(a: String) -> void:
 		R.stack_combo = [0, int(ln.get("stack_combo_by", 0))]
 		R.altar_lane = int(ln.get("altar_lane", -1))
 		arch = R.player_arch
-	R.setup(randi() % 1000000, rival_id, B.archetype_deck(a, owned), rdeck, hl)
+	# Nero 00:02-00:03: Duels use the deck you built for the band (up to 3 borrowed cards); story keeps starters
+	var pdeck: Array = DeckB.deck_for(m.save, a) if story.is_empty() and not B.SHOWDOWN and not B.LONG_GAME else B.archetype_deck(a, owned)
+	R.setup(randi() % 1000000, rival_id, pdeck, rdeck, hl)
+	if story.get("puzzle", null) is Dictionary:
+		R.setup_puzzle(story.puzzle, rival_id)
+		R.rec.append("STORY %s (puzzle)" % str(story.get("id", "?")))
 	if not friend.is_empty() and not friend.hl.is_empty():
 		R.side[1].headliner = {"sp": friend.hl.sp, "big": friend.hl.big, "played": false}
 		R.side[1].hand.push_front("hl_" + str(friend.hl.sp))
 	if story.has("hand"):
 		R.side[0].hand = (story.hand as Array).duplicate()
+		# logs thread 23:22: the round-1 header showed the deck's hand; say what is really played
+		R.rec.append("STORY %s | hand you (story): %s" % [str(story.get("id", story.get("stage", "?"))), ", ".join(R.side[0].hand)])
+	elif not story.is_empty():
+		R.rec.append("STORY %s" % str(story.get("id", story.get("stage", "?"))))
 	tally = {"merges": 0, "giants": 0, "lost": 0, "ults": 0}
 	rival_combo_said = false
 	combo_was = false
@@ -333,6 +398,7 @@ func start(a: String) -> void:
 	sel = -1
 	shown_round = 0
 	shown_score = [0, 0]
+	round_res = []
 	shown_weather = R.weather
 	cut_seen.clear()
 	banner = {}
@@ -357,22 +423,67 @@ func _tex(rel: String) -> Texture2D:
 		tex[rel] = load(p) if ResourceLoader.exists(p) else null
 	return tex[rel]
 
-func _sfx(n: String, pv := 0.06) -> void:
+## Sound pass (15 Dec, Nero 01:05 "We just need it to sound good"). tools/fight_sfx.py writes loudness-
+## matched sounds with variants to assets/audio/fx/<name>_0.wav, _1...; a name found there wins over the
+## old assets/audio/<name>.wav. The mix lives here: MIX is each sound's level in dB (files are all the
+## same loudness). A variant never repeats twice in a row, pitch wobbles by pv, and the same sound
+## started again within 3 frames is dropped (ten seeds landing at once read as one big pop, not a buzz).
+## Everyday sounds play on the Duckable bus; STINGERS play on SFX and dip the rest (main.duck).
+const MIX := {
+	"hit_doom": -5.0, "hit_grim": -5.0, "hit_pit": -5.0, "hit_epic": -6.0, "hit_big": -3.0, "ko": -4.0,
+	"rip": -10.0, "conf_pop": -13.0, "shot_throw": -12.0, "shot_whip": -12.0, "shot_scythe": -13.0,
+	"shot_flare": -13.0, "shot_fist": -12.0, "shot_spit": -12.0, "shot_jaws": -11.0, "shot_darts": -13.0,
+	"mv_leap": -10.0, "mv_burrow": -9.0, "mv_burst": -7.0, "mv_swing": -10.0, "mv_morph": -9.0,
+	"mv_dash": -10.0, "mv_hop": -11.0, "mv_fling": -10.0, "mv_land": -9.0,
+	"sup_heal": -10.0, "sup_shield": -9.0,
+	"ult_in": -4.0, "ult_slam_you": 3.0, "ult_slam_rival": 3.0, "ult_tear": -9.0, "fight_bell": -6.0,
+	# the older sounds, brought into line (they were made at very different loudness)
+	"q_tap": -6.0, "q_open": -3.0, "q_lift": -6.0, "slam": -10.0, "riff": -12.0, "chord": -12.0,
+	"crowd": -10.0, "growl": -6.0, "crack": -6.0, "frost": -11.0, "cast_ring": -12.0, "card_flick": -4.0,
+	"cast_slash": -9.0, "cast_column_big": -9.0, "legend_moment": -8.0,
+}
+const STINGERS := ["ult_slam_you", "ult_slam_rival", "hit_big", "legend_moment", "lane/overgod_roar", "lane/god_rise"]
+var _sfx_last := {}
+func _sfx(n: String, pv := 0.06, db := 0.0, pitch := 1.0) -> void:
 	if not sfx.has(n):
-		var p := "res://assets/audio/%s.wav" % n
-		if not ResourceLoader.exists(p):
+		var streams: Array = []
+		for i in 6:
+			var fp := "res://assets/audio/fx/%s_%d.wav" % [n, i]
+			if not ResourceLoader.exists(fp):
+				break
+			streams.append(load(fp))
+		if streams.is_empty():
+			var p := "res://assets/audio/%s.wav" % n
+			if ResourceLoader.exists(p):
+				streams.append(load(p))
+		if streams.is_empty():
 			sfx[n] = null
 			return
+		# AudioStreamRandomizer: picks a variant per play, never the same twice running, and keeps the
+		# tails of earlier plays ringing (swapping .stream on the player would cut them)
+		var rz := AudioStreamRandomizer.new()
+		rz.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS if streams.size() >= 2 else AudioStreamRandomizer.PLAYBACK_RANDOM
+		for st in streams:
+			rz.add_stream(-1, st)
 		var pl := AudioStreamPlayer.new()
-		pl.stream = load(p)
-		pl.volume_db = -4.0
+		pl.stream = rz
 		pl.max_polyphony = 4
+		pl.bus = &"SFX" if n in STINGERS else (&"Duckable" if AudioServer.get_bus_index(&"Duckable") >= 0 else &"SFX")
 		add_child(pl)
 		sfx[n] = pl
-	var a: AudioStreamPlayer = sfx[n]
-	if a != null:
-		a.pitch_scale = 1.0 + randf_range(-pv, pv)
-		a.play()
+	var a = sfx[n]
+	if a == null:
+		return
+	var now := Engine.get_process_frames()    # frames, not wall time, so recorded clips behave the same
+	if now - int(_sfx_last.get(n, -1000)) < 3:
+		return
+	_sfx_last[n] = now
+	a.volume_db = float(MIX.get(n, -4.0)) + db
+	a.pitch_scale = pitch
+	(a.stream as AudioStreamRandomizer).random_pitch = 1.0 + pv
+	a.play()
+	if n in STINGERS and m != null and m.has_method("duck"):
+		m.duck(-7.0 if n.begins_with("ult_") else -4.0, 0.5, 0.6)
 
 func _ult_song(sp: String) -> void:
 	# Nero 11:30: ultimates are sung (Suno, J-pop that drops heavy). Slot: assets/battle/ult/<sp>.ogg|mp3.
@@ -385,7 +496,8 @@ func _ult_song(sp: String) -> void:
 			pl.play()
 			pl.finished.connect(pl.queue_free)
 			return
-	_sfx("legend_moment", 0.0)
+	# sound pass 15 Dec: no song file = no fallback; the ticket cut-in has its own whoosh, slam and tear
+	# (legend_moment, 4.4 s and very bright, used to play under it on every first ultimate)
 
 ## Outfits (skins) owned for a species: the focused card shows the worn one and lets you swap.
 func _worn(sp: String) -> Dictionary:
@@ -449,7 +561,9 @@ func _sap(sp: String) -> Array:
 ## Field look (Nero 10:44 "why aren't we using 2.5D and some solids?"): FIELD_25D draws each grid as
 ## raised soil beds in gentle perspective (far rows smaller and flatter), with visible front faces.
 static var FIELD_25D := true
-const ROW_K := [0.86, 0.93, 1.0]      # screen row 0 (far) .. 2 (near) of each grid
+## Nero 06:37 15 Dec "Why are the fields having two different sizes?": each grid tapered on its own
+## (0.86..1.0), so the rival front row was wide and yours narrow at the fence. Now every row the same size.
+static var ROW_K := [0.95, 0.95, 0.95]      # screen row 0 (far) .. 2 (near) of each grid (was [0.86, 0.93, 1.0])
 const FLAT := 0.80                    # foreshortening of a bed's top face
 const LIP := 16.0                     # the bed's visible front face at full scale
 # Painted beds (art desk 3, 14 Dec, battle/field/bed_*.png 512x420): soil top x55-465 y70-245,
@@ -462,15 +576,46 @@ func _beds() -> bool:
 	if _bed_ok < 0:
 		_bed_ok = 1 if ResourceLoader.exists("res://assets/battle/field/bed_empty.png") else 0
 	return _bed_ok == 1 and FIELD_25D
+func _cellw() -> float:
+	return CELL * (1.2 if CLOSE_V2 and _beds() and (not _wide() or _pc()) else 1.0)
+
+## One grid's height in beds mode: three rows of soil and fronts.
+func _grid_h() -> float:
+	var h := 0.0
+	for i in B.ROWS:
+		var cwi: float = _cellw() * ROW_K[i] - 6.0
+		h += cwi * FLAT_BED + cwi * BED_FRONT / BED_SOIL.size.x * 0.82 + 4.0
+	return h
+
+func _close() -> bool:
+	return CLOSE_V2 and FIELD_25D and _beds() and (not _wide() or _pc())
+
+## Top of the rival grid / your grid (the old RIVAL_Y / YOU_Y when the gardens are apart).
+func _ry() -> float:
+	if not _close():
+		return RIVAL_Y
+	var gh := _grid_h()
+	return 124.0 + (996.0 - 124.0 - (gh * 2.0 + 22.0)) / 2.0 - 10.0
+
+func _yy() -> float:
+	if not _close():
+		return YOU_Y
+	return _ry() + 10.0 + _grid_h() + 22.0 - 4.0
+
+func _mid_y() -> float:
+	if not _close():
+		return 522.0
+	return _ry() + 10.0 + _grid_h() + 11.0
+
 func _cell(side: int, p: Vector2i) -> Rect2:
 	if FIELD_25D and _beds():
 		var sr2: int = (B.ROWS - 1 - p.y) if side == 1 else p.y
-		var top2: float = (RIVAL_Y + 10.0) if side == 1 else (YOU_Y + 4.0)
+		var top2: float = (_ry() + 10.0) if side == 1 else (_yy() + 4.0)
 		for i in sr2:
-			var cwi: float = CELL * ROW_K[i] - 6.0
+			var cwi: float = _cellw() * ROW_K[i] - 6.0
 			top2 += cwi * FLAT_BED + cwi * BED_FRONT / BED_SOIL.size.x * 0.82 + 4.0
 		var kk2: float = ROW_K[sr2]
-		var cw2 := CELL * kk2
+		var cw2 := _cellw() * kk2
 		var x02 := VW / 2.0 - cw2 * B.COLS / 2.0
 		return Rect2(x02 + p.x * cw2 + 3.0, top2, cw2 - 6.0, (cw2 - 6.0) * FLAT_BED)
 	if FIELD_25D:
@@ -499,25 +644,85 @@ func _card_rect(i: int, n: int) -> Rect2:
 static var FAN_W := 226.0
 static var FAN_H := 334.0
 static var FAN_Y := 880.0
+## Hand readability (Nero 23:19 "cards in hand are still pretty hard to read"): "fan" = the overlapped
+## fan, "rows" = every card whole in two rows, "tiles" = big plant/effect tiles with the name across.
+## Tall phones have empty bands above and below the 720x1280 frame; the hand drops into the bottom one.
+static var HAND_LAYOUT := "fan"
+var band := 0.0
+func _hand_drop() -> float:
+	return clampf(band - 8.0, 0.0, 220.0) if (HAND_LAYOUT != "fan" or HAND_DROP) else 0.0
+static var HAND_DROP := true   # Nero 23:42 picked A: the fan moved down
+func _grid_rect(i: int, n: int) -> Rect2:
+	var y0 := 904.0
+	var y1 := 1280.0 + _hand_drop() - 84.0
+	# the water vial stands on the right edge down to about y 1000: rows clear it
+	var xr := VW - 74.0
+	var tiles := HAND_LAYOUT == "tiles"
+	var cols := maxi(3, ceili(n / 2.0)) if not tiles else maxi(4, ceili(n / 2.0))
+	if n <= cols - 1 and not tiles:
+		cols = maxi(n, 1)
+	var rows := ceili(float(n) / cols)
+	var gap := 10.0
+	var w := (xr - 14.0 - (cols - 1) * gap) / cols
+	var asp := (334.0 / 226.0) if not tiles else 1.18
+	var h := w * asp
+	if h * rows + gap * (rows - 1) > y1 - y0:
+		h = (y1 - y0 - gap * (rows - 1)) / rows
+		w = h / asp
+	var row := i / cols
+	var in_row := mini(cols, n - row * cols)
+	var tot := in_row * w + (in_row - 1) * gap
+	var x := (14.0 + xr - tot) / 2.0 + (i % cols) * (w + gap)
+	var y := y0 + row * (h + gap)
+	var rr := Rect2(x, y, w, h)
+	if i == sel:
+		rr = rr.grow(6).grow_individual(0, 6, 0, -6)
+	return rr
+
+## Nero 01:06 "cards should show by default, we can add a hide button": the hand is always open;
+## a pewter socket at the fan's top-right hides it (gold down-chevron) or brings it back (up-chevron + count).
+var hand_hidden := false
+func _hide_c() -> Vector2:
+	if _pc():
+		return Vector2(VW + 60.0, PC_FAN_Y + 10.0)
+	return Vector2(FAN_RIGHT - 30.0, FAN_Y + _hand_drop() - 30.0)
+## spec 7: the fan ends by x FAN_RIGHT so FIGHT keeps its own corner on tall phones
+static var FAN_RIGHT := 560.0
+
 func _fan_rect(i: int, n: int) -> Rect2:
-	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
+	if HAND_LAYOUT != "fan":
+		return _grid_rect(i, n)
+	var left := 18.0
+	var right := FAN_RIGHT if HAND_DROP else VW - 18.0
+	if _pc():
+		left = -wing + 40.0
+		right = VW + 20.0
+	var step := minf(FAN_W + 8.0, (right - left - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
 	var c := float(i) - (n - 1) / 2.0
-	var x := (VW - tot) / 2.0 + i * step
+	var x := left + (right - left - tot) / 2.0 + i * step
+	if _pc():
+		# under the board, never over it; the chosen (or hovered) card lifts, the inspector shows it
+		var lift := 60.0 if (i == sel or i == hover_i) else 0.0
+		return Rect2(x, PC_FAN_Y + c * c * 2.0 - lift, FAN_W, FAN_H)
 	# Nero 10:45 "cards are still small": hand cards are 22% of the screen wide (like the big portrait
 	# card games); the fan ducks 44 px while a card is chosen or dragged so the near row stays clear
 	var duck := 44.0 if (sel >= 0 or not drag.is_empty()) else 0.0
-	var y := FAN_Y + c * c * 2.5 + duck
+	var y := FAN_Y + c * c * 2.5 + duck + _hand_drop()
 	if i == sel:
 		# the chosen card pops up at 1.5x so its name and numbers read easily (Nero 10:42 "big enough?")
 		var big := Vector2(FAN_W, FAN_H) * 1.12
 		var cx := clampf(x + FAN_W / 2.0, big.x / 2.0 + 8.0, VW - big.x / 2.0 - 8.0)
-		return Rect2(cx - big.x / 2.0, 1198.0 - big.y, big.x, big.y)
+		return Rect2(cx - big.x / 2.0, 1198.0 + _hand_drop() - big.y, big.x, big.y)
 	return Rect2(x, y, FAN_W, FAN_H)
+const PC_FAN_Y := 1012.0
+var hover_i := -1
 func _fan_angle(i: int, n: int) -> float:
-	return 0.0 if i == sel else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
+	if _pc():
+		return 0.0 if (i == sel or i == hover_i) else deg_to_rad(clampf((float(i) - (n - 1) / 2.0) * 2.0, -4.0, 4.0))
+	return 0.0 if (i == sel or HAND_LAYOUT != "fan") else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
 
-const FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
+var FIGHT_R := Rect2(VW - 214, 1202, 196, 70)
 var bury_ok := Vector2i(-1, -1)   # a 3+ water card with no target: second tap buries it
 var fight_warned := false          # FIGHT with no fighter: second press goes anyway
 
@@ -527,15 +732,19 @@ func _has_fighter() -> bool:
 			return true
 	return false
 const BACK_R := Rect2(12, 14, 60, 60)
-const UNDO_R := Rect2(VW - 330, 1206, 104, 62)
+## 15 Dec UI redesign (spec section 1, option A "forged rail"; unpicked by Nero, so behind a flag):
+## back socket, your crest, tug-of-war pips, the round in a socket, rival crest, weather icon.
+static var HDR_V2 := true
+## Nero 01:06 "I mean C": the floating header (no rail, no dark bar, a soft fade). "A" keeps the forged rail.
+static var HDR_STYLE := "A"   # "C" built, held: Nero 01:07 "No, wait"
+const HDR_BACK_C := Vector2(48, 56)
+var round_res: Array = []   # per finished round: 0 you won, 1 rival won, 2 draw (header C pips)
+var UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
-## All lettering goes through scripts/ui/lettering.gd (type thread): metal faces, outline, shadow.
-func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false, xf = null) -> void:
-	LetT.draw(self, pos, s, font, fs, col, 1 if center else 0, {"xf": _lxf() if xf == null else xf})
-
-## The transform the screen has set: the card's while a card face is drawn, else the board's.
-func _lxf() -> Transform2D:
-	return card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
+func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
+	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)
+	draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 7), Color(0, 0, 0, 0.6 * col.a))
+	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 func _fit(s: String, font: Font, fs: int, w: float) -> int:
 	while fs > 12 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
@@ -624,12 +833,41 @@ func _process(dt: float) -> void:
 	k = minf(sz.x / VW, sz.y / VH)
 	off = (sz - Vector2(VW, VH) * k) / 2.0
 	wing = off.x / k if k > 0.0 else 0.0
+	band = off.y / k if k > 0.0 else 0.0
+	wr = wing
+	vh_full = VH
+	pc_on = false
+	if PC_V2 and sz.y > 0 and sz.x / sz.y > 1.45 and phase != "pick":
+		var k2 := sz.y * 0.74 / 1000.0
+		var off2 := Vector2(sz.x * 0.37 - VW * k2 / 2.0, 4.0)
+		if off2.x / k2 >= 470.0:
+			k = k2
+			off = off2
+			wing = off.x / k
+			wr = (sz.x - off.x) / k - VW
+			band = 0.0
+			vh_full = sz.y / k
+			pc_on = true
+	if m.save.has("hand_layout"):
+		HAND_LAYOUT = str(m.save.hand_layout)
+	FIGHT_R = Rect2(VW - 214, 1202 + _hand_drop(), 196, 70)
+	UNDO_R = Rect2(VW - 330, 1206 + _hand_drop(), 104, 62)
+	if pc_on:
+		var gx := VW + _gap_w() / 2.0
+		FIGHT_R = Rect2(gx - 130.0, vh_full - 130.0, 260, 92)
+		UNDO_R = Rect2(gx - 70.0, vh_full - 212.0, 140, 62)
 	t_phase += dt
+	if not show.is_empty():
+		show.t = float(show.t) + dt
+		show.ft = float(show.ft) + dt
+		if phase != "plant" or sel < 0 or not drag.is_empty():
+			show = {}
 	if not press.is_empty() and drag.is_empty() and press.card >= 0:
 		press.t += dt
 		if press.t > 0.45 and phase == "plant" and press.card < R.side[0].hand.size():
 			peek_card = R.side[0].hand[press.card]
 	_tick_water(dt)
+	_tick_auto(dt)
 	for c in casts:
 		c.t += dt
 		if c.t >= 0.0 and not c.fired:
@@ -693,6 +931,9 @@ func _process(dt: float) -> void:
 	for sh in shots:
 		var u_prev := clampf(sh.t / sh.dur, 0.0, 1.0)
 		sh.t += dt
+		# shots follow a target that moved (an invader brawling in the other garden)
+		if BRAWL and not sh.get("landed", false) and units.has(sh.to) and not units[sh.to].dead:
+			sh.b = _upos(units[sh.to])
 		var u_now := clampf(sh.t / sh.dur, 0.0, 1.0)
 		var ya: float = sh.a.y + (sh.b.y - sh.a.y) * u_prev
 		var yb: float = sh.a.y + (sh.b.y - sh.a.y) * u_now
@@ -714,6 +955,10 @@ func _process(dt: float) -> void:
 	hits = hits.filter(func(h): return h.t < 0.3)
 	_tick_war(dt)
 	_tick_combos()
+	if phase == "fight":
+		_tick_brawl(dt)
+	elif phase == "gig":
+		_tick_gig(dt)
 	for u in units.values():
 		u.grip = maxf(0.0, float(u.get("grip", 0.0)) - dt * 1.5)
 		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
@@ -767,6 +1012,17 @@ func _process(dt: float) -> void:
 var press := {}              # {v, card, t}
 var drag := {}               # {card, v}
 var peek_card := ""          # the card shown big while held
+## Nero 15 Dec 00:15 "When you tap on a card, maybe it could go to center screen in a more clean way,
+## and show its coolness": a tapped hand card flies to the middle of the screen. Tap anywhere to send
+## it back (it stays chosen, so the squares still glow). SHOWCASE_STYLE: "stage" = card + ribbons
+## under it, "tags" = card left + iron tags on chains, "flip" = card turns over to show its back.
+static var SHOWCASE := true
+## Nero 06:48 "make the card go center and move the tags as a flip: it's a better card showcase":
+## "flip_tags" = the card flies to the centre, big; tap it and it turns over, and its back carries
+## the iron tags inside the same frame (name, one tag per fact; stats stay in the spine's sockets).
+static var SHOWCASE_STYLE := "flip_tags"   # was "tags" (Nero 00:23 B)
+var back_face := false   # _draw_card_spine draws an iron plate in the art window instead of the art
+var show := {}
 ## the transform a hand card is drawn under (fan cards are tilted), so card parts can add their own
 var card_xf := Transform2D()
 var card_xf_on := false
@@ -782,6 +1038,14 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		accept_event()
 		return
+	if e is InputEventMouseMotion and press.is_empty() and _pc() and phase == "plant" and pmode == "strip" and not hand_hidden:
+		var hv: Vector2 = (e.position - off) / k
+		var hi := -1
+		var hn: int = R.side[0].hand.size()
+		for i in hn:
+			if _card_rect(i, hn).has_point(hv):
+				hi = i
+		hover_i = hi
 	if e is InputEventMouseMotion and not press.is_empty():
 		var v: Vector2 = (e.position - off) / k
 		if press.card >= 0 and phase == "plant" and (drag.size() > 0 or v.distance_to(press.v) > 14.0):
@@ -796,7 +1060,7 @@ func _gui_input(e: InputEvent) -> void:
 	var v2: Vector2 = (e.position - off) / k
 	if e.pressed:
 		var ci := -1
-		if phase == "plant" and pmode == "strip" and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
+		if phase == "plant" and pmode == "strip" and not hand_hidden and v2.distance_to(_hide_c()) >= 34.0 and v2.distance_to(_auto_c()) >= 36.0 and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
 			var hand: Array = R.side[0].hand
 			var sq_first := sel >= 0 and not _cell_under(v2).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v2)
 			for i in hand.size():
@@ -851,10 +1115,58 @@ func _drop_card(i: int, v: Vector2) -> void:
 	_tap(_cell(hit[0], hit[1]).get_center())
 	pend = Vector2i(-1, -1)
 
+## Nero 01:28 "auto best move": AUTO plays your cards the way the strongest CPU would (greedy, smarts 2),
+## one at a time with the usual animations; every move can be undone. You still press FIGHT.
+var auto_run := false
+var auto_t := 0.0
+func _auto_c() -> Vector2:
+	if _pc():
+		return Vector2(VW + _gap_w() / 2.0, vh_full - 270.0)
+	return Vector2(FAN_RIGHT + 64.0, FAN_Y + _hand_drop() - 30.0)
+
+func _tick_auto(dt: float) -> void:
+	if not auto_run:
+		return
+	if phase != "plant" or R == null or R.phase == "patches" or not drag.is_empty():
+		auto_run = false
+		return
+	auto_t -= dt
+	if auto_t > 0.0:
+		return
+	auto_t = 0.65
+	var bm: Dictionary = R.best_move(0, 2)
+	if bm.is_empty():
+		auto_run = false
+		info = "Best moves played. Press FIGHT!" if _has_fighter() else "Nothing worth playing. Press FIGHT!"
+		return
+	var id: String = R.side[0].hand[int(bm.i)]
+	var p: Vector2i = bm.p
+	var foe: bool = str(B.card(id).get("target", "")).begins_with("foe") and not R.fallback(0, id)
+	var snap := _snapshot()
+	var what: String = R.play(0, int(bm.i), p)
+	if what == "":
+		auto_run = false
+		return
+	undo_stack.append(snap)
+	_played(what, 1 if foe else 0, p, id)
+	sel = -1
+	hover_i = -1
+	info = "AUTO: %s." % str(B.card(id).name)
+
+func _draw_auto() -> void:
+	if phase != "plant" or R.phase == "patches" or _sd():
+		return
+	var c := _auto_c()
+	_socket(c, 66.0)
+	if auto_run:
+		draw_arc(c, 36.0, 0, TAU, 32, Color(GOLD, 0.6 + 0.4 * sin(t_phase * 8.0)), 3.0)
+	_gild(c + Vector2(0, 7), "AUTO", m.rocker, 17, true)
+
 func _snapshot() -> Dictionary:
 	return {"side": R.side.duplicate(true), "uid": R.next_uid, "rec": R.rec.size()}
 
 func undo() -> void:
+	auto_run = false
 	if undo_stack.is_empty() or phase != "plant":
 		return
 	var snap: Dictionary = undo_stack.pop_back()
@@ -868,8 +1180,20 @@ func undo() -> void:
 	_sfx("q_tap", 0.1)
 
 func _tap(v: Vector2) -> void:
+	if phase == "gig":
+		gig.t = maxf(float(gig.t), GIG_LEN)   # tap skips the after-show
+		return
 	if not ogc.is_empty():
 		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
+		return
+	if not show.is_empty():
+		if SHOWCASE_STYLE in ["flip", "flip_tags"] and _show_rect().has_point(v) and float(show.t) > 0.3:
+			show.back = not bool(show.back)
+			show.ft = 0.0
+			_sfx("q_tap", 0.1)
+			return
+		show = {}   # the card goes back to the hand, still chosen
+		_sfx("q_tap", 0.15)
 		return
 	if sel < 0 and drag.is_empty() and _tap_lane(v):
 		return
@@ -879,10 +1203,55 @@ func _tap(v: Vector2) -> void:
 	if friends_open:
 		_tap_friends(v)
 		return
+	if phase == "pick" and _pick_v2():
+		if v.distance_to(Vector2(48, 50)) < 44.0:
+			_sfx("q_tap")
+			close()
+			return
+		if v.distance_to(PICK_FRIEND_C) < 38.0:
+			friends_open = true
+			friend_msg = ""
+			_sfx("q_open")
+			return
+		if v.distance_to(PICK_YOU_C) < 38.0:
+			wardrobe = true
+			_sfx("q_open")
+			return
+		var bids: Array = B.ARCHETYPES.keys()
+		if PICK_STYLE == "banners":
+			if v.distance_to(BAN_PEN) < 36.0 or BAN_DECK.has_point(v):
+				_sfx("q_open")
+				m.show_decks(_pick_band())
+				return
+			if BAN_FIGHT.grow(8).has_point(v):
+				start(_pick_band())
+				return
+			for i in bids.size():
+				if _ban_rect(i).has_point(v):
+					if str(bids[i]) == _pick_band():
+						start(str(bids[i]))
+					else:
+						pick_sel = str(bids[i])
+						_sfx("q_tap", 0.1)
+					return
+			return
+		for i in bids.size():
+			if v.distance_to(_pick_pen(i)) < 30.0 or _pick_tag(i).has_point(v):
+				_sfx("q_open")
+				m.show_decks(str(bids[i]))
+				return
+			if _pick_card(i).has_point(v):
+				start(bids[i])
+				return
+		return
 	if phase == "pick" and FRIEND_R.has_point(v):
 		friends_open = true
 		friend_msg = ""
 		_sfx("q_open")
+		return
+	if phase == "pick" and HL_R.has_point(v) and not bool(m.save.get("dev_classic", false)):
+		_sfx("q_open")
+		m.show_decks(str(m.save.get("battle_arch", "doom")))
 		return
 	if phase == "pick" and HL_R.has_point(v):
 		var n := _headliners().size()
@@ -895,6 +1264,15 @@ func _tap(v: Vector2) -> void:
 		wardrobe = true
 		_sfx("q_open")
 		return
+	if HDR_V2 and phase in ["plant", "fight", "over"] and v.y < 112.0 and not _sd():
+		var ht := _hdr_hit(v)
+		if ht != "":
+			if ht == "back" and phase in ["plant", "over"]:
+				_sfx("q_tap")
+				close()
+			elif ht != "back":
+				m._toast(ht)
+			return
 	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"]:
 		_sfx("q_tap")
 		close()
@@ -945,6 +1323,19 @@ func _any_playable() -> bool:
 
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
+	if pmode == "strip" and v.distance_to(_auto_c()) < 36.0 and not _sd() and R.phase != "patches":
+		auto_run = not auto_run
+		auto_t = 0.0
+		sel = -1
+		show = {}
+		_sfx("q_tap")
+		return
+	if pmode == "strip" and v.distance_to(_hide_c()) < 34.0:
+		hand_hidden = not hand_hidden
+		sel = -1
+		show = {}
+		_sfx("q_tap")
+		return
 	if UNDO_R.has_point(v) and not undo_stack.is_empty():
 		undo()
 		pmode = _home()
@@ -1006,14 +1397,20 @@ func _tap_plant(v: Vector2) -> void:
 	# Nero 14:29 "why can't I plant Pitcher Plant on the back row?": the chosen card pops up over the
 	# lower half of your back row, so a tap there toggled the card off. With a card chosen, a square wins.
 	var on_sq := sel >= 0 and not _cell_under(v).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v)
-	if pmode == "strip" and not on_sq and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
+	if pmode == "strip" and not hand_hidden and not on_sq and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
 		for i in hand.size():
 			if _card_rect(i, hand.size()).has_point(v):
 				top = i
 	for i in hand.size():
 		if pmode == "strip" and i == top:
+			var from := _fan_rect(i, hand.size())
+			var from_a := _fan_angle(i, hand.size())
 			sel = -1 if sel == i else i
 			insp = []
+			show = {}
+			if sel >= 0 and SHOWCASE and HAND_LAYOUT == "fan" and not _pc():
+				show = {"id": str(hand[i]), "t": 0.0, "from": from, "a": from_a, "back": false, "ft": 0.0}
+				_sfx("q_open", 0.1)
 			if sel >= 0:
 				var cd := B.card(hand[i])
 				info = "%s (%d water): %s" % [cd.name, cd.cost, cd.text]
@@ -1144,7 +1541,7 @@ func _tap_plant(v: Vector2) -> void:
 					if R.tile(p) != "":
 						info = "%s: %s" % [B.TILES[R.tile(p)].name, B.TILES[R.tile(p)].help]
 					elif R.side[s].graves.has(p):
-						info = "Grave. " + B.GRAVE_HELP
+						info = "Pot of Shame. " + B.GRAVE_HELP
 					return
 				if not c.is_empty():
 					var st: Dictionary = R.stats(s, p)
@@ -1514,10 +1911,14 @@ func _tick_stage(dt: float) -> void:
 		for i in 2:
 			board_live.pop[i] = maxf(0.0, float(board_live.pop[i]) - dt * 3.0)
 
+## Nero 06:31 15 Dec "Remove the little skeletons from the center: they reduce readability": the
+## mid-board skeleton fans and crowd surfers are off (code kept; true brings them back)
+static var MID_FANS := false
+
 func _make_fans() -> void:
 	fans.clear()
 	surfers.clear()
-	if _tex("battle/stage/fan1_idle.png") == null:
+	if not MID_FANS or _tex("battle/stage/fan1_idle.png") == null:
 		return
 	var xs := [158.0, 226.0, 292.0, 428.0, 494.0, 562.0]
 	for i in xs.size():
@@ -1594,8 +1995,13 @@ func _draw_stage_weather() -> void:
 					draw_texture_rect(tx2, Rect2(x + j * ww2, MID_Y - hh2 * 0.5 + i * 60.0, ww2, hh2), false, Color(1, 1, 1, 0.32 - i * 0.08))
 
 const SCORE_R := Rect2(196, 404, 328, 104)
+## Nero 06:01 15 Dec "move the recap away from the center towards the top": the iron scoreboard
+## hangs under the header (where the forecast tag sits while planting); calls stay mid-board
+const SCORE_TOP := Rect2(196, 124, 328, 104)
 func _draw_stage_back() -> void:
-	if phase not in ["fight", "round"] or board_live.is_empty():
+	if phase == "gig":
+		_draw_gig_back()
+	if phase not in ["fight", "round", "gig"] or board_live.is_empty():
 		return
 	_draw_stage_weather()
 	_draw_fans()
@@ -1626,7 +2032,7 @@ func _draw_stage_back() -> void:
 		draw_circle(Vector2(f.x + f.vx * f.t + r * 0.4, f.y - 30.0 * f.t + 8.0), r * 0.7, Color(0.85, 0.78, 0.86, 0.16 * (1.0 - u2)))
 
 func _draw_stage_front() -> void:
-	if phase not in ["fight", "round"] or board_live.is_empty():
+	if phase not in ["fight", "round", "gig"] or board_live.is_empty():
 		return
 	# ultimates in flight from both sides at once: a tug of war of two beams meeting in the middle
 	var bigs := [null, null]
@@ -1685,7 +2091,7 @@ func _draw_stage_front() -> void:
 			draw_rect(Rect2(-6, -3 * absf(cos(f.r * 2.0)) - 1, 12, 6 * absf(cos(f.r * 2.0)) + 2), Color(f.col, clampf((f.life - f.t) / 0.4, 0, 1)))
 			draw_set_transform(boff, 0.0, Vector2(k, k))
 	# the iron scoreboard
-	var r := SCORE_R
+	var r := SCORE_TOP
 	var plq := _tex("battle/stage/scoreboard.png")
 	if plq != null:
 		_nine(plq, r.grow(14), [110, 84, 110, 72], 0.42)
@@ -1716,8 +2122,9 @@ func _draw_stage_front() -> void:
 		var a := clampf((1.1 - ct) / 0.3, 0.0, 1.0)
 		var txt: String = board_live.call
 		var fs := int(_fit(txt, m.metal, 58, VW - 120) * pop)
-		var at := Vector2(VW / 2.0, r.end.y + 50)
-		LetT.draw(self, at, txt, m.metal, fs, Color(board_live.call_col, a), 1, {"xf": _lxf(), "shine": true})
+		var at := Vector2(VW / 2.0, SCORE_R.end.y + 50)
+		draw_string_outline(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, 10, Color(0.05, 0.0, 0.04, 0.9 * a))
+		draw_string(m.metal, at - Vector2(4000, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(board_live.call_col, a))
 
 ## Which activation a play gets.
 func _cast_kind(what: String, id: String) -> String:
@@ -2073,11 +2480,15 @@ func _begin_fight() -> void:
 	units.clear()
 	for u in R.start_units:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
-			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd)}
+			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd),
+			"uid": u.uid, "off": Vector2.ZERO, "hop": {}, "foe": -1, "knock": Vector2.ZERO}
 	events = R.log.duplicate()
+	_gig_note(R.start_units)
 	TICK = 0.8 if B.war() else 0.55
 	shouts.clear()
 	war_beams.clear()
+	links.clear()
+	shields.clear()
 	shout_cd = 0.0
 	if B.war():
 		var sh0: Array = R.last_round.get("skull_hit", [0, 0]) if R.last_round is Dictionary else [0, 0]
@@ -2130,7 +2541,7 @@ func _begin_fight() -> void:
 	phase = "fight"
 	t_phase = 0.0
 	info = ""
-	_sfx("riff", 0.0)
+	_sfx("fight_bell", 0.0)   # sound pass 15 Dec: was the 2.6 s riff every round
 
 ## How far a fighter is into its wind-up to the next swing (0..1), or -1 when it never swings again.
 func _windup(u: Dictionary) -> float:
@@ -2143,6 +2554,10 @@ func _windup(u: Dictionary) -> float:
 	return -1.0
 
 func _upos(u: Dictionary) -> Vector2:
+	return _cell(u.side, u.pos).get_center() + u.get("off", Vector2.ZERO) + u.get("knock", Vector2.ZERO)
+
+## A plant's own square (where it stands between brawls).
+func _hpos(u: Dictionary) -> Vector2:
 	return _cell(u.side, u.pos).get_center()
 
 ## Fight speed, remembered between battles: 1x or 2x (the SKIP button jumps to the end).
@@ -2152,7 +2567,7 @@ func _speed() -> float:
 func _fight_tick(dt: float) -> void:
 	if not cut.is_empty():
 		cut.t += dt
-		if cut.t < 2.6:
+		if cut.t < _cut_len():
 			return
 		cut = {}
 	# long fights speed up after 10 s, so a stalemate never drags (up to 4x)
@@ -2163,7 +2578,8 @@ func _fight_tick(dt: float) -> void:
 		_play_event(e)
 		if not cut.is_empty():
 			return
-	if ev_i >= events.size() and clock > (events.back().t * TICK if not events.is_empty() else 0.0) + 0.8:
+	var last_t: float = events.back().t * TICK if not events.is_empty() else 0.0
+	if ev_i >= events.size() and clock > last_t + 0.8 and (not _away() or clock > last_t + 3.0):
 		_end_round()
 
 ## Rows and reach (Nero 14:30, option C): row names beside your garden while placing a plant, and
@@ -2179,7 +2595,7 @@ func _draw_reach_preview(id: String) -> void:
 		var lbl: String = B.ROW_NAME[y] + ("  %+d" % bonus if bonus != 0 else "")
 		var col := MINT if bonus > 0 else (Color("#ff8a7a") if bonus < 0 else Color(BONE, 0.7))
 		draw_set_transform(boff + Vector2(rr.position.x - 18, rr.get_center().y) * k, -PI / 2.0, Vector2(k, k))
-		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true, Transform2D(-PI / 2.0, Vector2(k, k), 0.0, boff + Vector2(rr.position.x - 18, rr.get_center().y) * k))
+		_t(Vector2.ZERO + Vector2(0, 5), lbl, m.rocker, 13, col, true)
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	if pend.x < 0:
 		return
@@ -2255,6 +2671,8 @@ func _play_event(e: Dictionary) -> void:
 		"hit", "ult_hit", "dive", "surf":
 			if B.war() and e.kind == "hit" and not fr.is_empty() and not to.is_empty():
 				_war_hit(e, fr, to)
+			elif BRAWL and e.kind in ["hit", "ult_hit"] and not fr.is_empty() and not to.is_empty() and B.reach(str(fr.sp)) == "melee" and not m.reduce_motion:
+				_brawl_hit(e, fr, to)
 			elif not fr.is_empty() and not to.is_empty():
 				# Nero 12:14: over-the-top attacks with animated props, and clear who does what
 				fr.lunge = 1.0
@@ -2264,7 +2682,7 @@ func _play_event(e: Dictionary) -> void:
 				var big: bool = e.kind in ["ult_hit", "dive"]
 				shots.append({"sp": fr.sp, "a": _upos(fr), "b": _upos(to), "t": 0.0, "dur": STYLE_DUR.get(STYLE.get(fr.sp, "throw"), 0.34) * (1.25 if big else 1.0),
 					"to": e.to, "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
-				_sfx("q_tap", 0.3)
+				_sfx("shot_" + str(STYLE.get(fr.sp, "throw")), 0.08, 2.0 if big else 0.0)
 			elif not to.is_empty():
 				_impact({"b": _upos(to), "to": e.to, "hp": e.hp, "amt": e.amt, "sp": to.sp, "big": false, "kill": false})
 		"pit":
@@ -2324,7 +2742,7 @@ func _play_event(e: Dictionary) -> void:
 				_splat(_sap(to.sp), 3)
 				shake = 0.45
 				flash = 0.25
-				_sfx("crack", 0.1)
+				_sfx("ko", 0.06)
 		"heal":
 			if not to.is_empty():
 				if B.war():
@@ -2334,8 +2752,11 @@ func _play_event(e: Dictionary) -> void:
 				if B.war() and not fr.is_empty() and fr != to:
 					fr.act = 1.0
 					_shout(fr, "supporter", 0.2)
-				_emit(_upos(to), 12, "spark", [MINT, Color("#e8ffe8")], 160, 80)
-				_float(_upos(to) + Vector2(0, -30), "+%d" % e.amt, MINT)
+				if BRAWL and not B.war():
+					_support_fx(fr, to, "heal", int(e.amt))
+				else:
+					_emit(_upos(to), 12, "spark", [MINT, Color("#e8ffe8")], 160, 80)
+					_float(_upos(to) + Vector2(0, -30), "+%d" % e.amt, MINT)
 		"poisoned":
 			if not to.is_empty():
 				_emit(_upos(to), 4, "drop", [Color("#9c5cd6"), Color("#5a2a8a")], 120, 60, 0.7)
@@ -2345,6 +2766,8 @@ func _play_event(e: Dictionary) -> void:
 		"shield":
 			if not to.is_empty():
 				_emit(_upos(to), 10, "spark", [Color("#9ad08a"), BONE], 140, 40)
+				if BRAWL:
+					_support_fx(fr, to, "shield", int(e.get("amt", 0)))
 		"ward":
 			if not to.is_empty():
 				_float(_upos(to) + Vector2(0, -40), "SPARED!", LILAC)
@@ -2380,14 +2803,32 @@ func _impact(sh: Dictionary) -> void:
 		"snipe":
 			_emit(sh.b, 24, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 320, 280, 1.0)
 			_war_sprite("shoot/seed_burst", sh.b, 0.55, 40.0, 190.0)
+		"brawl":
+			# Nero 15 Dec: melee plants brawl in the rival garden and rip pieces off
+			_throw_parts(sh.b, str(to.sp), 2 if big else 1, 0.55)
+			_emit(sh.b + Vector2(0, 20), 8, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 200, 0.9)
+			to.knock = (sh.b - sh.a).normalized() * (26.0 if big else 16.0)
+			shake = maxf(shake, 0.22)
 		"grapple":
 			# pinched off and thrown across the screen
 			_throw_parts(sh.b, str(to.sp), 2)
 			_emit(sh.b, 2, "chunk", _sap(to.sp), 860, 640, 2.2)
 			_emit(sh.a.lerp(sh.b, 0.5), 6, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 220, 0.9)
+	if BRAWL and not sh.has("war"):
+		# a ranged shot that lands: the target blinks white and a ring snaps shut on it
+		hits.append({"p": sh.b, "t": 0.0, "big": big, "rot": 0.0, "col": Color("#ff5050") if int(sh.get("side", 0)) == 1 else GOLD, "shape": "ring"})
+		if B.reach(str(sh.sp)) in ["ranged", "lob"]:
+			_emit(sh.b, 10, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 260, 220, 0.9)
 	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
 	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
-	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
+	# layered: the band's own hit, a sub boom under big ones, torn fibre in a brawl, a confetti pop on a snipe
+	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.08, 1.5 if big else 0.0)
+	if big:
+		_sfx("hit_big", 0.04)
+	if str(sh.get("war", "")) == "brawl":
+		_sfx("rip", 0.12)
+	elif BRAWL and not sh.has("war") and B.reach(str(sh.sp)) in ["ranged", "lob"]:
+		_sfx("conf_pop", 0.1)
 	if sh.kill:
 		hype = maxf(hype, 0.7)
 		to.dead = true
@@ -2395,7 +2836,7 @@ func _impact(sh: Dictionary) -> void:
 		_splat(_sap(to.sp), 3)
 		shake = 0.5
 		flash = 0.25
-		_sfx("crack", 0.1)
+		_sfx("ko", 0.06)
 
 func _prop(name: String) -> Texture2D:
 	for ext in ["png", "webp"]:
@@ -2409,6 +2850,7 @@ func _draw_shots() -> void:
 		if sh.has("war"):
 			_draw_war_shot(sh)
 			continue
+		_bw_lock(sh)
 		var u := clampf(sh.t / sh.dur, 0.0, 1.0)
 		var a: Vector2 = sh.a
 		var b: Vector2 = sh.b
@@ -2500,6 +2942,11 @@ func _draw_shots() -> void:
 		var a2: float = 1.0 - h.t / 0.3
 		if a2 <= 0.0:
 			continue
+		if h.get("shape", "") == "ring":
+			var rq: float = h.t / 0.3
+			draw_arc(h.p, lerpf(58.0, 22.0, rq), 0, TAU, 32, Color(h.col, a2), 5.0)
+			draw_arc(h.p, lerpf(20.0, 46.0, rq), 0, TAU, 32, Color(1, 1, 1, a2 * 0.9), 3.0)
+			continue
 		var tex2 := _prop("impact_burst")
 		var r2: float = (40.0 + 80.0 * h.t / 0.3) * (1.6 if h.big else 1.0)
 		var hc: Color = h.get("col", Color(1, 1, 1))
@@ -2516,7 +2963,9 @@ func _draw_shots() -> void:
 			draw_colored_polygon(star, Color(1, 0.95, 0.8, 0.75 * a2))
 
 func _end_round() -> void:
+	var was: Array = shown_score.duplicate()
 	shown_score = R.score.duplicate()
+	round_res.append(0 if int(shown_score[0]) > int(was[0]) else (1 if int(shown_score[1]) > int(was[1]) else 2))
 	if B.war() and R.last_round is Dictionary:
 		var gi := 0
 		for g in R.last_round.get("gone", []):
@@ -2526,6 +2975,8 @@ func _end_round() -> void:
 			shouts.append({"uid": -1, "wk": wk, "p": Vector2.ZERO, "text": SULKS[randi() % SULKS.size()], "t": wk.t - 0.55,
 				"life": 2.6, "side": wk.side, "small": true, "shown": 0})
 			gi += 1
+	if LEAVE and not B.war():
+		_beaten_leave()
 	phase = "round"
 	t_phase = 0.0
 	var w: int = int(R.last_round.get("winner", R.winner)) if R.last_round is Dictionary else int(R.winner)
@@ -2704,6 +3155,9 @@ var fc_t := 0.0
 const FC_R := Rect2(130, 472, 460, 74)
 
 func _draw_forecast() -> void:
+	if _close():
+		_draw_forecast_tag()
+		return
 	var r := FC_R if not _wide() else Rect2(-wing / 2.0 - FC_R.size.x / 2.0, 330, FC_R.size.x, FC_R.size.y)
 	var a := clampf(fc_t * 4.0, 0.0, 1.0)
 	var w: int = int(fc.winner)
@@ -2713,7 +3167,7 @@ func _draw_forecast() -> void:
 		_nine(pq, r.grow(4), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.9 * a))
 	else:
 		_panel(r, col, 0.9 * a, 14)
-	LetT.draw(self, Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), 0, {"xf": _lxf(), "fit": 140.0})
+	_t(Vector2(r.position.x + 18, r.position.y + 30), "IF YOU FIGHT NOW:", m.rocker, 15, Color(BONE, 0.75 * a), false)
 	var head: String = ["YOU WIN THE ROUND", "YOU LOSE THE ROUND", "A DRAW"][w]
 	if not _has_fighter():
 		head = "NO FIGHTERS: YOU LOSE"
@@ -2721,7 +3175,7 @@ func _draw_forecast() -> void:
 		head = "YOUR OVERGOD RISES"
 	elif int(fc.get("overgod", -1)) == 1:
 		head = "THEIR OVERGOD RISES"
-	LetT.draw(self, Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), 1, {"xf": _lxf(), "fit": 2.0 * minf(300.0 - 166.0, r.size.x - 314.0)})
+	_t(Vector2(r.position.x + 300, r.position.y + 32), head, m.metal, 24, Color(col, a), true)
 	var left: Array = fc.left
 	var hp: Array = fc.hp
 	var line := "fighters standing %d vs %d   health left %d vs %d" % [left[0], left[1], hp[0], hp[1]]
@@ -2731,6 +3185,52 @@ func _draw_forecast() -> void:
 	var br := Rect2(r.position.x + 24, r.end.y - 12, r.size.x - 48, 6)
 	draw_rect(br, Color(Color("#ff6b6b"), 0.85 * a))
 	draw_rect(Rect2(br.position, Vector2(br.size.x * float(hp[0]) / tot, br.size.y)), Color(MINT, 0.95 * a))
+
+## Spec 3 (option A): the forecast as an iron tag in symbols, above the rival's garden (the gap between
+## the gardens is too small for it once they sit close): [crest][fighters][health]  VERDICT  [crest][fighters][health].
+func _draw_forecast_tag() -> void:
+	var a := clampf(fc_t * 4.0, 0.0, 1.0)
+	var top := 130.0
+	var r := Rect2(100, top, 520, minf(88.0, _ry() + 4.0 - top))
+	if r.size.y < 56.0:
+		r.size.y = 56.0
+	_iron_tag(r, a, true)
+	var w: int = int(fc.winner)
+	var head: String = ["YOU WIN", "YOU LOSE", "DRAW"][w]
+	if not _has_fighter():
+		head = "NO FIGHTERS"
+	if int(fc.get("overgod", -1)) == 0:
+		head = "OVERGOD!"
+	elif int(fc.get("overgod", -1)) == 1:
+		head = "THEIR OVERGOD"
+	var left: Array = fc.left
+	var hp: Array = fc.hp
+	var cy := r.position.y + r.size.y * (0.38 if _tag_art() else 0.42)
+	var ink := Color(0.04, 0.02, 0.03, a)
+	for sd in 2:
+		var x0 := r.position.x + (60.0 if _tag_art() else 40.0) if sd == 0 else r.end.x - (172.0 if _tag_art() else 156.0)
+		var cr := _tex("battle/cards_ui/badge_%s.png" % (arch if sd == 0 else _rarch()))
+		if cr != null:
+			draw_texture_rect(cr, Rect2(Vector2(x0, cy - 20), Vector2(40, 40)), false, Color(1, 1, 1, a))
+		var sp := _tex("battle/cards_ui/icon_grow.png")
+		if sp != null:
+			draw_texture_rect(sp, Rect2(Vector2(x0 + 44, cy - 12), Vector2(24, 24)), false, Color(1, 1, 1, a))
+		_t(Vector2(x0 + 76, cy + 9), str(left[sd]), m.metal, 24, ink, false)
+		var lf := _tex("battle/cards_ui/stat_hp.png")
+		if lf != null:
+			draw_texture_rect(lf, Rect2(Vector2(x0 + 92, cy - 13), Vector2(26, 26)), false, Color(1, 1, 1, a))
+		_t(Vector2(x0 + 120, cy + 9), str(hp[sd]), m.metal, 24, ink, false)
+	# verdict in the gilded channel, in the middle
+	var hs := _fit(head, m.rocker, 22, 120)
+	var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	var ch := Rect2(r.get_center().x - hw / 2.0 - 9.0, cy - 15.0, hw + 18.0, 28.0)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * a)
+	csb.set_corner_radius_all(5)
+	draw_style_box(csb, ch)
+	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.35 * a), 1.0)
+	_gild(Vector2(r.get_center().x, cy + 8.0), head, m.rocker, hs, w != 1)
+	_t(Vector2(r.get_center().x, r.end.y - (19.0 if _tag_art() else 8.0)), "IF YOU FIGHT NOW", m.metal, 13, Color(0.04, 0.02, 0.03, 0.8 * a), true)
 
 ## Nero 14:57: every match is recorded; the end screen copies it so it can be pasted into the chat.
 ## Files: user://match_logs/<time>.txt, the newest 20 kept.
@@ -2753,6 +3253,9 @@ func _after_round() -> void:
 	if R.phase != "over":
 		_save_match_log()
 		match_text = ""
+	if R.phase == "over" and GIG and gig.is_empty() and not gig_cast.is_empty():
+		_start_gig()
+		return
 	if R.phase == "over":
 		phase = "over"
 		t_phase = 0.0
@@ -2765,11 +3268,19 @@ func _after_round() -> void:
 			m.gacha.add_resource("mulch", reward)
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
 		m.save["battles_played"] = int(m.save.get("battles_played", 0)) + 1   # the Quiet Plot tutorial watches this
+		if R.winner == 0:
+			var cw: Dictionary = m.save.get("card_wins", {})
+			for sp in R.side[0].get("sown", {}):
+				cw[sp] = int(cw.get(sp, 0)) + 1
+			m.save["card_wins"] = cw
+			_grown_tiers()
 		_save_match_log()
 		var info := {"winner": R.winner, "score": R.score.duplicate(), "overgod": R.overgod, "rival": rival_id, "arch": arch}
 		info.merge(tally)
 		if _sd():
 			info.merge(_sd_facts(), true)
+		if not R.puzzle.is_empty():
+			info.merge(R.puzzle_facts(), true)
 		match_over.emit(info)
 		_bark("match_won" if R.winner == 1 else ("match_lost" if R.winner == 0 else "round_won"))
 		return
@@ -2844,8 +3355,8 @@ func _tick_bark(dt: float) -> void:
 
 var bark_right := true
 func _draw_bark(anchor: Vector2) -> void:
-	if bark.is_empty():
-		return
+	if bark.is_empty() or peek_card != "" or not show.is_empty():
+		return   # a held card is read in peace (the bubble used to sit on top of it)
 	var txt: String = str(bark.text).substr(0, int(bark.shown))
 	var w := 430.0
 	var r := Rect2(anchor, Vector2(w, 86))
@@ -2867,7 +3378,7 @@ func _draw_bark(anchor: Vector2) -> void:
 		sb.set_border_width_all(3)
 		draw_style_box(sb, r)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
-	LetT.para(self, r.position + Vector2(16, 30), txt, m.body, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
+	draw_multiline_string(m.body, r.position + Vector2(16, 30), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
 
 func _rname() -> String:
 	return "Your friend" if not friend.is_empty() else str(B.RIVALS[rival_id].name)
@@ -2915,17 +3426,17 @@ static func read_code(code: String) -> Dictionary:
 func _draw_friends() -> void:
 	_overlay_bg()
 	_t(Vector2(VW / 2, 92), "FRIEND BATTLES", m.metal, 48, Color("#f1d6ff"), true)
-	LetT.para(self, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
+	draw_multiline_string(m.body, Vector2(50, 140), "Send your code to a friend. When they paste it, they fight a bot that plays your band, wears your gardener and brings your Headliner. No internet needed.", HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 18, 4, BONE)
 	_draw_you(Rect2(VW / 2 - 130, 240, 260, 260))
 	var code := my_code()
 	_panel(Rect2(40, 520, VW - 80, 120), LILAC, 0.9, 14)
-	LetT.para(self, Vector2(60, 552), code, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
+	draw_multiline_string(m.body, Vector2(60, 552), code, HORIZONTAL_ALIGNMENT_CENTER, VW - 120, 15, 4, GOLD)
 	_panel(Rect2(VW / 2 - 200, 660, 400, 80), GOLD, 0.95, 20)
 	_t(Vector2(VW / 2, 712), "COPY MY CODE", m.metal, 32, BONE, true)
 	_panel(Rect2(VW / 2 - 240, 790, 480, 80), MINT, 0.95, 20)
 	_t(Vector2(VW / 2, 842), "PASTE A FRIEND'S CODE", m.metal, 30, BONE, true)
 	if friend_msg != "":
-		LetT.para(self, Vector2(50, 910), friend_msg, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
+		draw_multiline_string(m.body, Vector2(50, 910), friend_msg, HORIZONTAL_ALIGNMENT_CENTER, VW - 100, 20, 3, MINT)
 	if not friend.is_empty():
 		_panel(Rect2(VW / 2 - 200, 1000, 400, 70), BLOOD, 0.9, 20)
 		_t(Vector2(VW / 2, 1046), "BACK TO THE BOT", m.rocker, 24, BONE, true)
@@ -3056,7 +3567,7 @@ func _draw_row(r: Rect2, id: String, on: bool) -> void:
 	if not ok:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	var lines := int((r.size.y - 70) / 21.0)
-	LetT.para(self, Vector2(x, r.position.y + 80), txt, m.body, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
+	draw_multiline_string(m.body, Vector2(x, r.position.y + 80), txt, HORIZONTAL_ALIGNMENT_LEFT, tw - (54 if ic != "" else 0), 17, maxi(lines, 1), BONE if ok else Color(BONE, 0.55))
 
 func _draw_focus() -> void:
 	draw_rect(Rect2(0, 92, VW, 1094), Color(0.04, 0.02, 0.06, 0.97))
@@ -3156,7 +3667,7 @@ func _draw_focus() -> void:
 		txt = "Needs %d water (you have %d). " % [B.cost(id), R.side[0].water] + txt
 	if _payoff_locked(id):
 		txt = "LOCKED: NEEDS %s played first. " % _payoff_needs(id) + txt
-	LetT.para(self, Vector2(40, 850), txt, m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
+	draw_multiline_string(m.body, Vector2(40, 850), txt, HORIZONTAL_ALIGNMENT_CENTER, VW - 80, 19, 6, BONE if ok else Color(BONE, 0.6))
 	# outfit (skins): the card art wears it; tap to swap
 	if cd.has("species"):
 		var outs := _outfits(cd.species)
@@ -3278,8 +3789,27 @@ func _draw() -> void:
 		_draw_wings_back()
 	var board := _tex("battle/board_portrait.png")
 	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
+	if band > 4.0 and not _wide() and bg != null:
+		# tall phones: the backdrop runs on into the bands above and below the frame (no black bars)
+		var fb: Texture2D = _tex("battle/field/field_back.jpg") if (bg == board and _beds()) else bg
+		if fb != null:
+			draw_texture_rect_region(fb, Rect2(0, -band, VW, band + 2), Rect2(0, 0, fb.get_size().x, 2), Color(0.55, 0.5, 0.58))
+			draw_texture_rect_region(fb, Rect2(0, VH - 2, VW, band + 2), Rect2(0, fb.get_size().y - 2, fb.get_size().x, 2), Color(0.55, 0.5, 0.58))
+			# 15 Dec: the cel night backdrop has a moon near the top, and the 1.5x copy showed a second one
+			# in the tall-phone band: the field backdrop now runs on as its own edge rows only
+			if fb != _tex("battle/field/field_back.jpg"):
+				draw_texture_rect(fb, Rect2(-VW * 0.25, -band, VW * 1.5, VH + band * 2.0), false, Color(0.4, 0.36, 0.44))
+			else:
+				# a night-sky fade: the backdrop's own edge colour darkening into the phone's edge
+				var ec := _edge_cols(fb)
+				var dk := Color("#07040a")
+				draw_polygon(PackedVector2Array([Vector2(0, -band), Vector2(VW, -band), Vector2(VW, 16), Vector2(0, 16)]),
+					PackedColorArray([dk, dk, ec[0], ec[0]]))
+				draw_polygon(PackedVector2Array([Vector2(0, VH - 2), Vector2(VW, VH - 2), Vector2(VW, VH + band), Vector2(0, VH + band)]),
+					PackedColorArray([ec[1], ec[1], dk, dk]))
 	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
-		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
+		draw_rect(Rect2(0, 15, VW, VH - 15), Color("#140c18"))
+		draw_rect(Rect2(0, 0, VW, 16), _edge_cols(_tex("battle/field/field_back.jpg"))[0])
 		draw_texture_rect(_tex("battle/field/field_back.jpg"), Rect2(0, 15, VW, VH), false)
 	elif bg == board and bg != null:
 		draw_rect(Rect2(0, 0, VW, VH), Color("#140c18"))
@@ -3300,16 +3830,24 @@ func _draw() -> void:
 	_draw_shots()
 	_draw_fx()
 	_draw_stage_front()
+	if phase == "gig":
+		_draw_gig_front()
 	# the centre stage owns the middle during the fight: the rival's lines wait for the round's end
-	if cut.is_empty() and phase not in ["pick", "fight"] and focus_a < 0.5:
+	if cut.is_empty() and phase not in ["pick", "fight", "gig"] and focus_a < 0.5:
 		# the card view fills the middle: the rival talks under the card text, never over the card
 		var focus_view: bool = phase == "plant" and pmode == "cards" and not wardrobe and not friends_open
 		var ba := Vector2(150, 200) if phase == "over" else (Vector2(140, 935) if focus_view else Vector2(118, 372))
 		if _wide() and phase != "over" and not focus_view:
 			ba = Vector2(VW + wing / 2.0 - 215.0, 150)   # over the rival's head in the right wing
+			if _pc():
+				ba = Vector2(VW + _gap_w() / 2.0 - 215.0, 40)
 		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
+	# beaten plants walk out over the round recap, through the backstage
+	for wk in walkers:
+		if wk.get("leave", false):
+			_draw_leaver(wk)
 	if wardrobe:
 		_draw_wardrobe()
 	if friends_open:
@@ -3324,11 +3862,439 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 0.95, 0.85, flash * 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+## --- the redesign's shared pieces (spec "one UI language") ---
+## A round pewter socket (the ring cropped from frame v2's top socket) with a dark recess.
+func _socket(c: Vector2, d: float) -> void:
+	var r := d / 2.0
+	draw_circle(c + Vector2(0, 3), r * 0.98, Color(0, 0, 0, 0.55))
+	for i in 6:
+		draw_circle(c, r * 0.64 * (1.0 - i * 0.13), Color("#140b12").lerp(Color("#3a2b38"), i / 5.0))
+	var ring := _tex("battle/ui/socket_ring.png")
+	if ring != null:
+		draw_texture_rect(ring, Rect2(c - Vector2(r, r), Vector2(d, d)), false)
+	else:
+		draw_arc(c, r * 0.82, 0, TAU, 32, Color("#9c8a96"), r * 0.3)
+
+## A pewter rail (the bar the header and the divider hang on).
+func _rail(r: Rect2) -> void:
+	draw_rect(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.5))
+	var top := Color("#d2c3cb")
+	var mid := Color("#9c8a96")
+	var bot := Color("#5d5459")
+	var my := r.position.y + r.size.y * 0.4
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, my), Vector2(r.position.x, my)]), PackedColorArray([top, top, mid, mid]))
+	draw_polygon(PackedVector2Array([Vector2(r.position.x, my), Vector2(r.end.x, my), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([mid, mid, bot, bot]))
+	draw_rect(r, Color("#22161d"), false, 2.0)
+	draw_line(r.position + Vector2(2, 2), Vector2(r.end.x - 2, r.position.y + 2), Color(1, 1, 1, 0.5), 1.0)
+
+## The gilded back arrow (mock-tools BACK_SVG) inside a socket.
+func _back_arrow(c: Vector2, s: float) -> void:
+	var k := s / 40.0
+	var o := c - Vector2(20, 20) * k
+	var pts := PackedVector2Array()
+	var raw := [Vector2(6, 20), Vector2(19, 8), Vector2(19, 15)]
+	for i in 9:
+		var t := (i + 1) / 9.0
+		raw.append(_bez(Vector2(19, 15), Vector2(26, 15), Vector2(33, 17), Vector2(35, 26), t))
+	for i in 9:
+		var t := (i + 1) / 9.0
+		raw.append(_bez(Vector2(35, 26), Vector2(31, 22), Vector2(26, 22), Vector2(19, 23), t))
+	raw.append(Vector2(19, 32))
+	var cols := PackedColorArray()
+	for q in raw:
+		pts.append(o + q * k)
+		var yy: float = (q.y - 8.0) / 24.0
+		cols.append(Color("#fff3b8").lerp(Color("#f0c95a"), clampf(yy / 0.45, 0, 1)) if yy < 0.45 else Color("#f0c95a").lerp(Color("#a8721c"), clampf((yy - 0.45) / 0.3, 0, 1)))
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	draw_polyline(ring, Color("#120a0e"), 2.6 * k, true)
+	draw_polygon(pts, cols)
+
+func _bez(a: Vector2, b: Vector2, c: Vector2, d: Vector2, t: float) -> Vector2:
+	var u := 1.0 - t
+	return a * u * u * u + b * 3.0 * u * u * t + c * 3.0 * u * t * t + d * t * t * t
+
+## Where the v2 header's pieces sit (shared by drawing and taps).
+func _hdr_pips(side: int) -> Array:
+	var n := B.to_win()
+	var xs: Array = []
+	if n == 4:
+		for i in n:
+			xs.append(186.0 + i * 36.0 if side == 0 else 534.0 - i * 36.0)
+	else:
+		for i in n:
+			var t := float(i) / maxf(1.0, n - 1.0)
+			xs.append(lerpf(186.0, 302.0, t) if side == 0 else lerpf(534.0, 418.0, t))
+	return xs
+
+func _draw_header_v2() -> void:
+	# a dark band fading into the board (solid while the board still sits high: spec section 2 moves it)
+	# Nero 01:14: no dark band ("useless, takes space"): the rail and sockets float over the scene,
+	# with only a soft shadow under the rail
+	var y := 56.0
+	draw_rect(Rect2(40, y + 6, 640, 10), Color(0, 0, 0, 0.28))
+	_rail(Rect2(40, y - 8, 640, 16))
+	_socket(HDR_BACK_C, 80.0)
+	_back_arrow(HDR_BACK_C, 48.0)
+	var mine := _tex("battle/cards_ui/badge_%s.png" % arch)
+	var theirs := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if mine != null:
+		draw_texture_rect(mine, Rect2(Vector2(131 - 31, y - 31), Vector2(62, 62)), false)
+	if theirs != null:
+		draw_texture_rect(theirs, Rect2(Vector2(589 - 31, y - 31), Vector2(62, 62)), false)
+	for sd in 2:
+		var xs := _hdr_pips(sd)
+		for i in xs.size():
+			var won: bool = i < int(shown_score[sd])
+			var pt := _tex("battle/ui/pip_%s_64.png" % (("won" if sd == 0 else "lost") if won else "empty"))
+			var c := Vector2(xs[i], y)
+			if pt != null:
+				draw_texture_rect(pt, Rect2(c - Vector2(17, 17), Vector2(34, 34)), false)
+			else:
+				draw_circle(c, 15, (MINT if sd == 0 else BLOOD) if won else Color(0.1, 0.06, 0.12))
+	var rc := Vector2(360, y + 4)
+	_socket(rc, 104.0)
+	_gild(rc + Vector2(0, 17), str(shown_round + 1), m.rocker, 50, true)
+	var wc := Vector2(672, y)
+	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+	if wi != null:
+		draw_texture_rect(wi, Rect2(wc - Vector2(38, 38), Vector2(76, 76)), false)
+	else:
+		# clear night: a gold crescent until the art desk paints weather_clear.png
+		# a gold crescent drawn as a shape (no dark disc now that the header floats over the scene)
+		var cres := PackedVector2Array()
+		for i in 25:
+			cres.append(wc + Vector2.from_angle(lerpf(0.55, TAU - 0.95, i / 24.0)) * 24.0)
+		for i in 25:
+			cres.append(wc + Vector2(10, -7) + Vector2.from_angle(lerpf(TAU - 1.35, 1.05, i / 24.0)) * 21.0)
+		draw_colored_polygon(cres, Color("#f1cd72"))
+
+func _pewter_cap(c: Vector2, rad: float) -> void:
+	var a := Color("#d2c3cb")
+	var b := Color("#5d5459")
+	var steps := 8
+	draw_circle(c, rad, Color("#22161d"))
+	for i in steps:
+		var t := float(i) / steps
+		# light centre pulled up-left: a dome lit from above
+		draw_circle(c - Vector2(rad, rad) * 0.18 * t, rad * (1.0 - t) * 0.92, b.lerp(a, t))
+	draw_circle(c - Vector2(rad, rad) * 0.38, rad * 0.16, Color(1, 1, 1, 0.55))
+	draw_arc(c, rad, 0, TAU, 24, Color(0.08, 0.05, 0.07, 0.9), maxf(1.0, rad * 0.12))
+
+func _draw_hide_socket(n: int) -> void:
+	var c := _hide_c()
+	_socket(c, 56.0)
+	var g := Color("#f3cf62")
+	var d := -1.0 if hand_hidden else 1.0   # down = hide, up = show
+	var ch := PackedVector2Array([c + Vector2(-11, -5 * d - (6 if hand_hidden else 0)), c + Vector2(0, 6 * d - (6 if hand_hidden else 0)), c + Vector2(11, -5 * d - (6 if hand_hidden else 0))])
+	draw_polyline(ch, Color(0, 0, 0, 0.6), 6.0)
+	draw_polyline(ch, g, 3.5)
+	if hand_hidden:
+		_gild(c + Vector2(0, 18), str(n), m.rocker, 18, true)
+
+func _hdr_back_c() -> Vector2:
+	return Vector2(48, 50) if HDR_STYLE == "C" else HDR_BACK_C
+
+func _draw_header_c() -> void:
+	# a soft fade only, so the board shows through (Nero: "without the blue frame", floating)
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(VW, 0), Vector2(VW, 132), Vector2(0, 132)]),
+		PackedColorArray([Color("#140c18", 0.88), Color("#140c18", 0.88), Color("#140c18", 0.0), Color("#140c18", 0.0)]))
+	var bc := _hdr_back_c()
+	_socket(bc, 74.0)
+	_back_arrow(bc, 44.0)
+	for sd in 2:
+		var cr := _tex("battle/cards_ui/badge_%s.png" % (arch if sd == 0 else _rarch()))
+		var c := Vector2(254, 42) if sd == 0 else Vector2(466, 42)
+		if cr != null:
+			draw_texture_rect(cr, Rect2(c - Vector2(28, 28), Vector2(56, 56)), false)
+	_gild(Vector2(360, 66), str(shown_round + 1), m.rocker, 64, true)
+	# one row of pips, one per round: green won, red lost, the round being played rings gold
+	var n := B.rounds()
+	for i in n:
+		var c := Vector2(360.0 + (i - (n - 1) / 2.0) * 30.0, 100.0)
+		var kind := "empty"
+		if i < round_res.size():
+			kind = ["won", "lost", "empty"][int(round_res[i])]
+		var pt := _tex("battle/ui/pip_%s_64.png" % kind)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(12, 12), Vector2(24, 24)), false)
+		else:
+			draw_circle(c, 11, MINT if kind == "won" else (BLOOD if kind == "lost" else Color(0.1, 0.06, 0.12)))
+		if i < round_res.size() and int(round_res[i]) == 2:
+			draw_line(c - Vector2(6, 0), c + Vector2(6, 0), Color(BONE, 0.8), 2.0)
+		if i == round_res.size() and i == shown_round and phase != "over":
+			var pa := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 260.0)
+			draw_arc(c, 14.5, 0, TAU, 24, Color("#f3cf62", pa), 2.5)
+			draw_arc(c, 17.0, 0, TAU, 24, Color("#f3cf62", 0.25 * pa), 3.0)
+	var wc := Vector2(670, 50)
+	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+	if wi != null:
+		draw_texture_rect(wi, Rect2(wc - Vector2(36, 36), Vector2(72, 72)), false)
+	else:
+		draw_circle(wc, 22, Color("#f1cd72"))
+		draw_circle(wc + Vector2(9, -6), 19, Color("#1c1220"))
+
+func _hdr_hit(v: Vector2) -> String:
+	if HDR_STYLE == "C":
+		if v.distance_to(_hdr_back_c()) < 46.0:
+			return "back"
+		if v.distance_to(Vector2(670, 50)) < 40.0:
+			var wx2: Dictionary = B.WEATHER[shown_weather]
+			return "%s: %s" % [wx2.name, wx2.help]
+		if v.distance_to(Vector2(254, 42)) < 34.0:
+			return "You: %s band" % B.ARCHETYPES[arch].name
+		if v.distance_to(Vector2(466, 42)) < 34.0:
+			return "%s · %s band" % [_rname(), B.ARCHETYPES[_rarch()].name]
+		if v.x > 160.0 and v.x < 560.0:
+			return "Round %d · first to %d wins · you %d, rival %d" % [shown_round + 1, B.to_win(), int(shown_score[0]), int(shown_score[1])]
+		return ""
+	if v.distance_to(HDR_BACK_C) < 48.0:
+		return "back"
+	if v.distance_to(Vector2(672, 56)) < 40.0:
+		var wx: Dictionary = B.WEATHER[shown_weather]
+		return "%s: %s" % [wx.name, wx.help]
+	if v.distance_to(Vector2(131, 56)) < 34.0:
+		return "You: %s band" % B.ARCHETYPES[arch].name
+	if v.distance_to(Vector2(589, 56)) < 34.0:
+		return "%s · %s band" % [_rname(), B.ARCHETYPES[_rarch()].name]
+	if v.distance_to(Vector2(360, 60)) < 52.0 or (v.x > 160.0 and v.x < 560.0):
+		return "Round %d · first to %d wins" % [shown_round + 1, B.to_win()]
+	return ""
+
 func _draw_back() -> void:
 	_panel(BACK_R, LILAC, 0.9, 30)
 	_t(BACK_R.get_center() + Vector2(0, 11), "<", m.metal, 34, BONE, true)
 
+## UI spec 4 (option A): the band pick is four frame-v2 band cards with an iron deck tag + pen socket under each.
+## PICK_V2 false keeps the old panels.
+static var PICK_V2 := true
+const PICK_FACE := {"doom": "fern", "pit": "thistle", "epic": "daisy", "grim": "nightshade"}
+func _pick_v2() -> bool:
+	return PICK_V2 and not _wide()
+func _pick_card(i: int) -> Rect2:
+	return Rect2(44 + (i % 2) * 330, 236 + (i / 2) * 508, 310, 458)
+func _pick_pen(i: int) -> Vector2:
+	var r := _pick_card(i)
+	return Vector2(r.position.x + 286, r.end.y + 26)
+func _pick_tag(i: int) -> Rect2:
+	var r := _pick_card(i)
+	return Rect2(r.position.x, r.end.y + 6, 250, 40)
+const PICK_FRIEND_C := Vector2(672, 40)
+const PICK_YOU_C := Vector2(130, 50)
+
+func _channel(c: Vector2, txt: String, fs: int, maxw := 9999.0) -> void:
+	var hs := _fit(txt, m.rocker, fs, maxw)
+	var hw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	var ch := Rect2(c.x - hw / 2.0 - 12.0, c.y - hs * 0.62, hw + 24.0, hs * 1.24)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.07, 0.04, 0.06, 0.96)
+	csb.set_corner_radius_all(6)
+	draw_style_box(csb, ch)
+	draw_line(Vector2(ch.position.x + 4, ch.position.y + 1), Vector2(ch.end.x - 4, ch.position.y + 1), Color(0, 0, 0, 0.8), 1.5)
+	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.3), 1.0)
+	_gild(Vector2(c.x, c.y + hs * 0.36), txt, m.rocker, hs, true)
+
+func _draw_pick_v2() -> void:
+	_socket(Vector2(48, 50), 74.0)
+	_back_arrow(Vector2(48, 50), 44.0)
+	# you (tap: wardrobe) and friends' code duels, both in sockets
+	_socket(PICK_YOU_C, 64.0)
+	_draw_you(Rect2(PICK_YOU_C - Vector2(30, 34), Vector2(60, 60)))
+	_socket(PICK_FRIEND_C, 60.0)
+	_gild(PICK_FRIEND_C + Vector2(0, 8), "VS", m.rocker, 22, true)
+	_t(PICK_FRIEND_C + Vector2(-64, 6), "friends" if friend.is_empty() else "loaded!", m.rocker, 14, GOLD if not friend.is_empty() else MINT, true)
+	_channel(Vector2(370, 50), "CHOOSE YOUR BAND", 36, 360)
+	_t(Vector2(360, 112), "Tonight's rival", m.body, 18, BONE, true)
+	_channel(Vector2(360, 146), _rname().to_upper(), 28, 300)
+	_t(Vector2(238, 202), "first to", m.body, 16, Color(BONE, 0.8), true)
+	for i in B.to_win():
+		var pt := _tex("battle/ui/pip_empty_64.png")
+		var c := Vector2(296 + i * 40, 196)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(15, 15), Vector2(30, 30)), false)
+	_draw_rival(Rect2(570, 72, 140, 140))
+	var rc := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if rc != null:
+		_socket(Vector2(560, 120), 50.0)
+		draw_texture_rect(rc, Rect2(Vector2(560, 120) - Vector2(18, 18), Vector2(36, 36)), false)
+	var ids: Array = B.ARCHETYPES.keys()
+	var last := str(m.save.get("battle_arch", ""))
+	var ds: Dictionary = m.save.get("decks", {})
+	for i in ids.size():
+		var a: Dictionary = B.ARCHETYPES[ids[i]]
+		var r := _pick_card(i)
+		var u := r.size.x / 226.0
+		if str(ids[i]) == last:
+			var gl := StyleBoxFlat.new()
+			gl.bg_color = Color(0, 0, 0, 0)
+			gl.set_corner_radius_all(int(18 * u))
+			gl.shadow_color = Color(GOLD, 0.55 + 0.2 * sin(t_phase * 2.5))
+			gl.shadow_size = 16
+			draw_style_box(gl, r.grow(-4))
+		var ar := Rect2(r.position + Vector2(38, 29) * u, Vector2(175, 291) * u)
+		draw_rect(ar, Color(0.05, 0.03, 0.06))
+		var art := _art(PICK_FACE[a.type], 0)
+		if art != null:
+			# cover-fit the art in the window
+			var ts := art.get_size()
+			var sc := maxf(ar.size.x / ts.x, ar.size.y / ts.y)
+			var src := Rect2((ts - ar.size / sc) / 2.0, ar.size / sc)
+			draw_texture_rect_region(art, ar, src)
+		var fr := _tex("battle/cards_ui/frame_v2.png")
+		if fr != null:
+			draw_texture_rect(fr, r, false)
+		var badge := _tex("battle/cards_ui/badge_%s.png" % a.type)
+		var gsk := r.position + Vector2(122.75, 18.0) * u
+		draw_circle(gsk, 12.0 * u, Color(0.05, 0.03, 0.05))
+		if badge != null:
+			var sz := 12.0 * u * 1.95
+			draw_texture_rect(badge, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false)
+		# band name: up the spine, and gilded in a channel at the foot of the art
+		var nm := str(a.name).to_upper()
+		draw_set_transform(boff + (r.position + Vector2(20.5, 190) * u) * k, -PI / 2.0, Vector2(k, k))
+		_t(Vector2(0, 8), nm, m.rocker, _fit(nm, m.rocker, 20, 150 * u), BONE, true)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+		_channel(Vector2(ar.get_center().x, ar.end.y - 26), nm, 26, ar.size.x - 30)
+		# the deck tag + pen
+		var tg := _pick_tag(i)
+		_iron_tag(tg, 1.0)
+		var saved = ds.get(ids[i], null)
+		var mine: bool = saved is Array and DeckB.valid(m.save, str(ids[i]), saved) == ""
+		var n: int = (saved as Array).size() if mine else DeckB.deck_for(m.save, str(ids[i])).size()
+		var tt := ("MY DECK · %d" if mine else "STARTER · %d") % n
+		_t(Vector2(tg.position.x + (56 if _tag_art() else 34), tg.position.y + 27), tt, m.metal, 17, Color(0.04, 0.02, 0.03), false)
+		_socket(_pick_pen(i), 46.0)
+		var pc := _pick_pen(i)
+		draw_line(pc + Vector2(-8, 8), pc + Vector2(7, -7), Color("#120a0e"), 6.0)
+		draw_line(pc + Vector2(-8, 8), pc + Vector2(7, -7), Color("#f0c95a"), 3.5)
+		draw_colored_polygon(PackedVector2Array([pc + Vector2(-8, 8), pc + Vector2(-11, 11), pc + Vector2(-5, 10)]), Color("#fff3b8"))
+	_t(Vector2(360, 1268), "Tap a band to play. The pen edits its deck.", m.body, 17, Color(BONE, 0.75), true)
+
+## Nero 01:14 picked option B "This!!": four banners hanging from a pewter rail. "cards" keeps option A.
+static var PICK_STYLE := "banners"
+var pick_sel := ""
+const BAN_W := 156.0
+const BAN_TOP := 262.0
+const BAN_H := 520.0
+func _ban_rect(i: int) -> Rect2:
+	var ids: Array = B.ARCHETYPES.keys()
+	var low := 40.0 if str(ids[i]) == _pick_band() else 0.0
+	return Rect2(40 + i * 168, BAN_TOP, BAN_W, BAN_H + low)
+func _pick_band() -> String:
+	if pick_sel == "":
+		pick_sel = str(m.save.get("battle_arch", "doom"))
+		if not B.ARCHETYPES.has(pick_sel):
+			pick_sel = "doom"
+	return pick_sel
+const BAN_LINE := Rect2(50, 906, 620, 54)
+const BAN_DECK := Rect2(50, 974, 450, 54)
+const BAN_PEN := Vector2(552, 1001)
+const BAN_FIGHT := Rect2(250, 1066, 220, 84)
+
+func _draw_pick_banners() -> void:
+	_socket(Vector2(48, 50), 74.0)
+	_back_arrow(Vector2(48, 50), 44.0)
+	_socket(PICK_YOU_C, 64.0)
+	_draw_you(Rect2(PICK_YOU_C - Vector2(30, 34), Vector2(60, 60)))
+	_socket(PICK_FRIEND_C, 60.0)
+	_gild(PICK_FRIEND_C + Vector2(0, 8), "VS", m.rocker, 22, true)
+	_t(PICK_FRIEND_C + Vector2(-64, 6), "friends" if friend.is_empty() else "loaded!", m.rocker, 14, GOLD if not friend.is_empty() else MINT, true)
+	_channel(Vector2(370, 50), "CHOOSE YOUR BAND", 36, 360)
+	_t(Vector2(360, 112), "Tonight's rival", m.body, 18, BONE, true)
+	_channel(Vector2(360, 146), _rname().to_upper(), 28, 300)
+	_t(Vector2(238, 202), "first to", m.body, 16, Color(BONE, 0.8), true)
+	for i in B.to_win():
+		var pt := _tex("battle/ui/pip_empty_64.png")
+		var c := Vector2(296 + i * 40, 196)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(15, 15), Vector2(30, 30)), false)
+	_draw_rival(Rect2(570, 72, 140, 140))
+	var rc := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if rc != null:
+		_socket(Vector2(560, 120), 50.0)
+		draw_texture_rect(rc, Rect2(Vector2(560, 120) - Vector2(18, 18), Vector2(36, 36)), false)
+	# the rail the banners hang from
+	_rail(Rect2(30, BAN_TOP - 12, 660, 14))
+	var ids: Array = B.ARCHETYPES.keys()
+	var selb := _pick_band()
+	for i in ids.size():
+		var a: Dictionary = B.ARCHETYPES[ids[i]]
+		var r := _ban_rect(i)
+		var on := str(ids[i]) == selb
+		var tip := 46.0
+		var body := r.size.y - tip
+		var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.position.y + body),
+			Vector2(r.get_center().x, r.end.y), Vector2(r.position.x, r.position.y + body)])
+		# drop shadow
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(5, 8))
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.45))
+		if on:
+			var gl := PackedVector2Array()
+			for q in pts:
+				gl.append(r.get_center() + (q - r.get_center()) * 1.06)
+			draw_colored_polygon(gl, Color(GOLD, 0.25 + 0.15 * sin(t_phase * 2.5)))
+		# pewter edge, then the art filling the banner (cover-fit through UVs)
+		var edge := PackedVector2Array()
+		for q in pts:
+			edge.append(r.get_center() + (q - r.get_center()) * Vector2(1.0 + 8.0 / r.size.x, 1.0 + 8.0 / r.size.y))
+		draw_colored_polygon(edge, Color("#d2c3cb") if on else Color("#7d6f78"))
+		var art := _art(PICK_FACE[a.type], 0)
+		if art != null:
+			var ts := art.get_size()
+			var sc := maxf(r.size.x / ts.x, r.size.y / ts.y)
+			var srcs := r.size / sc
+			var so := (ts - srcs) / 2.0
+			so.y = minf(so.y, ts.y * 0.04)
+			var uvs := PackedVector2Array()
+			for q in pts:
+				uvs.append((so + (q - r.position) / sc) / ts)
+			var dim := Color(1, 1, 1) if on else Color(0.72, 0.68, 0.74)
+			draw_polygon(pts, PackedColorArray([dim, dim, dim, dim, dim]), uvs, art)
+		else:
+			draw_colored_polygon(pts, TYPE_COL[a.type].darkened(0.6))
+		# chains up to the rail
+		for cx in [r.position.x + 22, r.end.x - 22]:
+			draw_line(Vector2(cx, BAN_TOP - 6), Vector2(cx, r.position.y + 6), Color("#9c8a96"), 3.0)
+		# crest socket on top
+		var cc := Vector2(r.get_center().x, r.position.y + 14)
+		_socket(cc, 62.0)
+		var bt := _tex("battle/cards_ui/badge_%s.png" % a.type)
+		if bt != null:
+			draw_texture_rect(bt, Rect2(cc - Vector2(22, 22), Vector2(44, 44)), false)
+		var nm := str(a.name).to_upper()
+		_channel(Vector2(r.get_center().x, r.position.y + body - 30), nm, 22, r.size.x - 10)
+	var sa: Dictionary = B.ARCHETYPES[selb]
+	_iron_tag(BAN_LINE, 1.0)
+	var how := str(sa.how).to_upper()
+	_t(Vector2(BAN_LINE.position.x + 56, BAN_LINE.position.y + 34), how, m.metal, _fit(how, m.metal, 19, BAN_LINE.size.x - 100), Color(0.04, 0.02, 0.03), false)
+	_iron_tag(BAN_DECK, 1.0)
+	var ds: Dictionary = m.save.get("decks", {})
+	var saved = ds.get(selb, null)
+	var mine: bool = saved is Array and DeckB.valid(m.save, selb, saved) == ""
+	var n: int = (saved as Array).size() if mine else DeckB.deck_for(m.save, selb).size()
+	_t(Vector2(BAN_DECK.position.x + 56, BAN_DECK.position.y + 34), ("MY DECK · %d CARDS" if mine else "STARTER DECK · %d CARDS") % n, m.metal, 19, Color(0.04, 0.02, 0.03), false)
+	_socket(BAN_PEN, 62.0)
+	draw_line(BAN_PEN + Vector2(-10, 10), BAN_PEN + Vector2(9, -9), Color("#120a0e"), 7.0)
+	draw_line(BAN_PEN + Vector2(-10, 10), BAN_PEN + Vector2(9, -9), Color("#f0c95a"), 4.0)
+	var fi := _tex("battle/ui/fight_idle.png")
+	if fi != null:
+		var gl2 := _tex("battle/ui/fight_glow.png")
+		if gl2 != null:
+			draw_texture_rect(gl2, BAN_FIGHT.grow(6), false, Color(1, 1, 1, 0.45 + 0.55 * (0.5 + 0.5 * sin(t_phase * 4.0))))
+		draw_texture_rect(fi, BAN_FIGHT, false)
+	else:
+		_panel(BAN_FIGHT, GOLD, 0.95, 16)
+		_t(BAN_FIGHT.get_center() + Vector2(0, 14), "FIGHT!", m.metal, 40, GOLD, true)
+
 func _draw_pick() -> void:
+	if _pick_v2() and PICK_STYLE == "banners":
+		_draw_pick_banners()
+		return
+	if _pick_v2():
+		_draw_pick_v2()
+		return
 	if _wide():
 		_draw_wing_gardeners("", 0.0)
 	_draw_back()
@@ -3355,67 +4321,88 @@ func _draw_pick() -> void:
 			draw_texture_rect(badge, Rect2(r.position + Vector2(10, 10), Vector2(76, 76)), false)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 46), a.name.to_upper(), m.metal, 40, col, true)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), a.type.capitalize() + " band", m.rocker, 20, BONE, true)
-		LetT.para(self, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, m.body, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
+		draw_multiline_string(m.body, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
 	_panel(FRIEND_R, MINT, 0.92, 18)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 38), "FRIENDS", m.metal, 28, BONE, true)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 66), "loaded!" if not friend.is_empty() else "codes", m.rocker, 16, GOLD if not friend.is_empty() else MINT, true)
-	# Headliner strip: bring one plant from your garden (cycles through your best plants, or none)
-	var cands := _headliners()
-	var pick: int = clampi(int(m.save.get("headliner_i", 0)), 0, cands.size())
-	_panel(HL_R, GOLD, 0.92, 18)
-	_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 30), "HEADLINER FROM YOUR GARDEN", m.rocker, 16, GOLD)
-	if cands.is_empty():
-		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 64), "Grow plants in the Quiet Plot to bring one along.", m.body, 17, BONE)
-	elif pick == 0:
-		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "None. Tap to pick one of %d." % cands.size(), m.metal, 24, BONE)
+	# Nero 15 Dec 23:45 "Champions ... breaks the game": the headliner strip is now the deck builder door
+	# (Nero 00:02-00:03). The headliner code stays for dev Classic year.
+	if bool(m.save.get("dev_classic", false)):
+		var cands := _headliners()
+		var pick: int = clampi(int(m.save.get("headliner_i", 0)), 0, cands.size())
+		_panel(HL_R, GOLD, 0.92, 18)
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 30), "HEADLINER FROM YOUR GARDEN", m.rocker, 16, GOLD)
+		if cands.is_empty():
+			_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 64), "Grow plants in the Quiet Plot to bring one along.", m.body, 17, BONE)
+		elif pick == 0:
+			_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "None. Tap to pick one of %d." % cands.size(), m.metal, 24, BONE)
+		else:
+			var hc: Dictionary = cands[pick - 1]
+			var mt := _model(hc.sp, "", mini(int(hc.lv), 2))
+			if mt != null:
+				draw_texture_rect(mt, Rect2(HL_R.end.x - 96, HL_R.position.y - 22, 92, 92), false)
+			var lvn: String = B.STAGES[clampi(int(hc.lv), 0, 5)]
+			_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "%s (%s in the garden)%s" % [str(D.SPECIES[hc.sp].common).capitalize(), lvn, "  +1 ATK aura" if hc.big else ""], m.metal, 22, BONE)
 	else:
-		var hc: Dictionary = cands[pick - 1]
-		var mt := _model(hc.sp, "", mini(int(hc.lv), 2))
-		if mt != null:
-			draw_texture_rect(mt, Rect2(HL_R.end.x - 96, HL_R.position.y - 22, 92, 92), false)
-		var lvn: String = B.STAGES[clampi(int(hc.lv), 0, 5)]
-		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), "%s (%s in the garden)%s" % [str(D.SPECIES[hc.sp].common).capitalize(), lvn, "  +1 ATK aura" if hc.big else ""], m.metal, 22, BONE)
+		_panel(HL_R, GOLD, 0.92, 18)
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 32), "YOUR DECKS", m.rocker, 16, GOLD)
+		var ds: Dictionary = m.save.get("decks", {})
+		var parts: Array = []
+		for b in ["doom", "pit", "epic", "grim"]:
+			if ds.has(b):
+				parts.append(str(B.ARCHETYPES[b].name))
+		var sub := ("Built: " + ", ".join(parts)) if not parts.is_empty() else "Starter decks. Tap to build your own."
+		_t(Vector2(HL_R.position.x + 20, HL_R.position.y + 66), sub, m.body, _fit(sub, m.body, 19, HL_R.size.x - 220), BONE)
+		var er := Rect2(HL_R.end.x - 186, HL_R.position.y + 14, 170, 58)
+		_panel(er, GOLD, 0.95, 12)
+		_t(er.get_center() + Vector2(0, 8), "EDIT DECKS", m.rocker, 20, GOLD, true)
 
 func _draw_board() -> void:
 	# header
 	var hb := _tex("battle/ui/battle_header_bar.png")
-	if hb != null:
+	if HDR_V2 and not _sd():
+		if HDR_STYLE == "C":
+			_draw_header_c()
+		else:
+			_draw_header_v2()
+	elif hb != null:
 		_nine(hb, Rect2(0, 0, VW, 96), [150, 30, 150, 30], 0.55)
 	else:
 		draw_rect(Rect2(0, 0, VW, 92), Color(0.08, 0.05, 0.1, 0.92))
 		draw_line(Vector2(0, 92), Vector2(VW, 92), Color("#6a5a72"), 3.0)
-	_draw_back()
-	_t(Vector2(96, 46), ("TURN %d/4" % maxi(1, _turn())) if _sd() else ("ROUND %d" % (shown_round + 1)), m.metal, 34, Color("#f1d6ff"))
-	var wx: Dictionary = B.WEATHER[shown_weather]
-	_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
-	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
-	if wi != null:
-		draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
-	var pe := _tex("battle/ui/pip_empty_64.png")
-	if _sd():
-		_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
-	var npip := B.rounds()
-	var psp := minf(44.0, 176.0 / maxf(1.0, npip - 1.0))   # the long game's 7 pips fit where 5 did
-	var pr := minf(19.0, psp * 0.46)
-	var px0 := VW - 54.0 - psp * (npip - 1)
-	for i in (0 if _sd() else npip):
-		var c := Vector2(px0 + i * psp, 46)
-		if pe != null:
-			draw_texture_rect(pe, Rect2(c - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
-		else:
-			draw_circle(c, 15, Color(0.1, 0.06, 0.12))
-			draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
-	var pip := 0
-	for s in (0 if _sd() else 2):
-		for n in shown_score[s]:
-			var pc := Vector2(px0 + pip * psp, 46)
-			var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
-			if pt != null:
-				draw_texture_rect(pt, Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
+	if not (HDR_V2 and not _sd()):
+		_draw_back()
+		_t(Vector2(96, 46), ("TURN %d/4" % maxi(1, _turn())) if _sd() else ("ROUND %d" % (shown_round + 1)), m.metal, 34, Color("#f1d6ff"))
+		var wx: Dictionary = B.WEATHER[shown_weather]
+		_t(Vector2(98, 78), "%s band vs %s  ·  %s" % [B.ARCHETYPES[arch].name, _rname(), wx.name], m.rocker, 16, MINT)
+		var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+		if wi != null:
+			draw_texture_rect(wi, Rect2(VW - 284, 22, 48, 48), false)
+		var pe := _tex("battle/ui/pip_empty_64.png")
+		if _sd():
+			_t(Vector2(VW - 130, 54), "SHOWDOWN" if _last_turn() else "LANE CLASH", m.metal, 24, GOLD, true)
+		var npip := B.rounds()
+		var psp := minf(44.0, 176.0 / maxf(1.0, npip - 1.0))   # the long game's 7 pips fit where 5 did
+		var pr := minf(19.0, psp * 0.46)
+		var px0 := VW - 54.0 - psp * (npip - 1)
+		for i in (0 if _sd() else npip):
+			var c := Vector2(px0 + i * psp, 46)
+			if pe != null:
+				draw_texture_rect(pe, Rect2(c - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
 			else:
-				draw_circle(pc, 11, MINT if s == 0 else BLOOD)
-			pip += 1
-	_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [_rname().to_upper(), B.ARCHETYPES[_rarch()].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
+				draw_circle(c, 15, Color(0.1, 0.06, 0.12))
+				draw_arc(c, 15, 0, TAU, 28, BONE, 2.0)
+		var pip := 0
+		for s in (0 if _sd() else 2):
+			for n in shown_score[s]:
+				var pc := Vector2(px0 + pip * psp, 46)
+				var pt := _tex("battle/ui/pip_%s_64.png" % ("won" if s == 0 else "lost"))
+				if pt != null:
+					draw_texture_rect(pt, Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0), false)
+				else:
+					draw_circle(pc, 11, MINT if s == 0 else BLOOD)
+				pip += 1
+		_t(Vector2(VW / 2, 116), "%s  ·  %s BAND" % [_rname().to_upper(), B.ARCHETYPES[_rarch()].name.to_upper()], m.rocker, 18, Color("#ff9a9a"), true)
 	# grids
 	for s in 2:
 		var tint := Color("#5c3c3c") if s == 1 else Color("#6e4634")
@@ -3455,7 +4442,18 @@ func _draw_board() -> void:
 		# fence
 	var fence := _tex("battle/fence.png")
 	var on_board := _tex("battle/board_portrait.png") != null
-	if on_board:
+	if _close():
+		# spec 2: a dark band hides the painted fence, a pewter rail with thorns on its top edge divides the gardens
+		var my := MID_Y
+		draw_rect(Rect2(0, my - 11.0, VW, 22.0), Color("#140c18", 0.85))
+		var rr := Rect2(30, my - 7.0, 660, 14)
+		var x := rr.position.x + 22.0
+		while x < rr.end.x - 10.0:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 6, rr.position.y + 1), Vector2(x, rr.position.y - 12), Vector2(x + 6, rr.position.y + 1)]), Color("#8d7f88"))
+			draw_line(Vector2(x - 1, rr.position.y - 10), Vector2(x - 4, rr.position.y), Color(1, 1, 1, 0.35), 1.0)
+			x += 44.0
+		_rail(rr)
+	elif on_board:
 		pass
 	elif fence != null:
 		draw_texture_rect(fence, Rect2(0, YOU_Y - 58, VW, 48), false)
@@ -3474,10 +4472,13 @@ func _draw_board() -> void:
 					draw_rect(_cell(1 if foe else 0, p).grow(-2), Color(GOLD, 0.35 + 0.4 * pulse), false, 4.0)
 	# plants
 	if phase == "fight":
-		for u in units.values():
-			if u.dead:
-				continue
-			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0
+		# Nero 23:41 "plants overlap in views": draw far squares first (painter's order), then every
+		# bar and name tag on top, so a plant in front never hides behind the one behind it
+		var live: Array = units.values().filter(func(u2): return not u2.dead)
+		live.sort_custom(func(a2, b2): return _foot_rect(a2.side, a2.pos).end.y + _roam(a2).y < _foot_rect(b2.side, b2.pos).end.y + _roam(b2).y)
+		for u in live:
+			_draw_hop_shadow(u)
+			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0 + _roam(u)
 			var gp := sin(clampf(float(u.get("grip", 0.0)), 0.0, 1.0) * PI)
 			if gp > 0.0:
 				# locked in a grapple: lean into the fence and strain
@@ -3485,20 +4486,28 @@ func _draw_board() -> void:
 			var act: float = u.get("act", 0.0)
 			if act > 0.0:
 				var rc := _cell(u.side, u.pos)
+				rc.position += _roam(u)
 				var colA: Color = MINT if u.side == 0 else Color("#ff6b6b")
 				draw_set_transform(boff + (rc.get_center() + Vector2(0, 40)) * k, 0.0, Vector2(k, k * 0.4))
 				draw_arc(Vector2.ZERO, 50, 0, TAU, 32, Color(colA, act), 6.0)
 				draw_circle(Vector2.ZERO, 46, Color(colA, 0.18 * act))
 				draw_set_transform(boff, 0.0, Vector2(k, k))
-			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash, 1.0 + 0.12 * act)
+			var vis: float = u.get("vis", 1.0)
+			if vis <= 0.01:
+				continue
+			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash, (1.0 + 0.12 * act) * vis)
+		for u in live:
+			var act: float = u.get("act", 0.0)
 			if act > 0.3:
 				var rc2 := _cell(u.side, u.pos)
+				rc2.position += _roam(u)
 				var nm: String = D.SPECIES[u.sp].common.to_upper()
 				var fw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
 				var tr := Rect2(rc2.get_center().x - fw / 2, rc2.position.y - 18, fw, 22)
 				_panel(tr, MINT if u.side == 0 else Color("#ff6b6b"), 0.9 * act, 8)
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
 			var r := _foot_rect(u.side, u.pos)
+			r.position += _roam(u)
 			if not B.is_flower(u.sp):
 				var iced: bool = clock < float(u.get("ice_end", 0.0))
 				if iced:
@@ -3511,14 +4520,25 @@ func _draw_board() -> void:
 					var wr := Rect2(r.position.x + 18, r.end.y - 5, r.size.x - 36, 4)
 					draw_rect(wr, Color(0.02, 0.01, 0.03, 0.7))
 					draw_rect(Rect2(wr.position, Vector2(wr.size.x * wind, wr.size.y)), Color("#8fd0ff") if iced else Color(GOLD, 0.9))
+	elif phase == "gig":
+		_draw_gig_plants()
 	else:
+		var order: Array = []
+		for s in 2:
+			for p in R.plants(s):
+				order.append([s, p])
+		order.sort_custom(func(a2, b2): return _foot_rect(a2[0], a2[1]).end.y < _foot_rect(b2[0], b2[1]).end.y)
+		for sp_ in order:
+			var s: int = sp_[0]
+			var p: Vector2i = sp_[1]
+			var c: Dictionary = R.at(s, p)
+			var pop := 1.0
+			if phase == "rival" and s == 1 and p in rival_new:
+				pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
+			_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 		for s in 2:
 			for p in R.plants(s):
 				var c: Dictionary = R.at(s, p)
-				var pop := 1.0
-				if phase == "rival" and s == 1 and p in rival_new:
-					pop = clampf(t_phase * 3.0 - rival_new.find(p) * 0.25, 0.0, 1.0)
-				_draw_plant(s, p, c.sp, c.sp2, c.stage, Vector2.ZERO, 0.0, pop)
 				var r := _foot_rect(s, p)
 				if not _sd() and R.one_root(s, p):
 					# One Root (balance thread 16:44): the tallest Overgrowth plant glows with roots under it
@@ -3526,7 +4546,7 @@ func _draw_board() -> void:
 					var ctr := Vector2(r.get_center().x, r.end.y - 14)
 					for i in 3:
 						draw_arc(ctr, r.size.x * (0.36 + i * 0.07), PI * 0.05, PI * 0.95, 20, Color(Color("#9be36a"), gl * (0.7 - i * 0.2)), 3.0 - i)
-					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % (10 * int(c.stage)), m.rocker, 12, Color("#c8f59a"), true)
+					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % int(round(100.0 * B.ONE_ROOT_K * int(c.stage))), m.rocker, 12, Color("#c8f59a"), true)
 				_draw_merge_pips(r, c, p, s)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
@@ -3557,6 +4577,13 @@ func _draw_board() -> void:
 	# by yours on the left, both facing in
 	if _wide():
 		_draw_wing_gardeners(mood, hop)
+	elif _close():
+		# spec 2: round busts in sockets at the rail's ends (rival right, you left)
+		var my := MID_Y
+		_socket(Vector2(40, my), 86.0)
+		_socket(Vector2(680, my), 86.0)
+		_draw_you(Rect2(40 - 40, my - 44 - hop * 0.3, 80, 80))
+		_draw_rival(Rect2(680 - 40, my - 44 - hop * 0.3, 80, 80), mood, Color.WHITE, true)
 	else:
 		_draw_rival(Rect2(VW - 180, 360 - hop, 180, 180), mood, Color.WHITE, true)
 		_draw_you(Rect2(-8, 452 - hop, 172, 172))
@@ -3567,7 +4594,7 @@ func _draw_board() -> void:
 			pass   # the info line is drawn over the crowd, below
 		elif not (phase == "plant" and pmode == "cards"):
 			_panel(Rect2(14, 1002, VW - 28, 58), LILAC, 0.9)
-			LetT.para(self, Vector2(26, 1024), info, m.body, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
+			draw_multiline_string(m.body, Vector2(26, 1024), info, HORIZONTAL_ALIGNMENT_LEFT, VW - 52, 15, 2, BONE)
 		var hand: Array = R.side[0].hand
 		if phase == "plant" and pmode == "place" and sel >= 0 and sel < hand.size():
 			# glowing squares where the chosen card can go
@@ -3578,8 +4605,12 @@ func _draw_board() -> void:
 			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
 		elif phase == "plant" and pmode == "strip":
 			for i in hand.size():
+				if hand_hidden:
+					break
 				if i != sel and not (not drag.is_empty() and drag.card == i):
 					_draw_fan_card(i, hand)
+			_draw_hide_socket(hand.size())
+			_draw_auto()
 			# Nero 11:54: while a card is chosen the rest of the screen fades; only its targets stay lit
 			if focus_a > 0.01:
 				draw_rect(Rect2(-boff / k, get_viewport_rect().size / k + Vector2(4, 4)), Color(0.02, 0.0, 0.04, 0.62 * focus_a))
@@ -3649,10 +4680,10 @@ func _draw_board() -> void:
 		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
 	_draw_vial()
 	# the chosen card sits on top of everything at the bottom (crowd included)
-	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel):
+	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel) and show.is_empty():
 		_draw_fan_card(sel, R.side[0].hand)
 	# fan hand: the info sits on the fence between the two gardeners, so no square is ever covered
-	var foc: bool = phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
+	var foc: bool = not _pc() and phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and drag.is_empty() and peek_card == ""
 	if _sd() and phase in ["plant", "rival"] and not foc:
 		_draw_lane_totals()
 	elif phase == "plant" and pmode == "strip" and not foc and insp.is_empty() and drag.is_empty() and not fc.is_empty():
@@ -3669,18 +4700,32 @@ func _draw_board() -> void:
 		tb.shadow_size = 12
 		draw_style_box(tb, tr)
 		_t(tr.get_center() + Vector2(0, 11), "COMBO!", m.metal, 30, GOLD, true)
-	if foc:
+	if not show.is_empty():
+		pass
+	elif foc:
 		_draw_tap_focus(R.side[0].hand[sel])
 	elif phase == "plant" and not insp.is_empty() and sel < 0 and not R.at(insp[0], insp[1]).is_empty():
 		_draw_inspect_plant(insp[0], insp[1])
 	elif phase == "plant" and pmode == "strip" and info != "" and drag.is_empty():
 		var ir := Rect2(168, 548, VW - 336, 92)
-		var pq := _tex("battle/ui/plaque_glass_9slice.png")
-		if pq != null:
-			_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
+		if _close():
+			# spec 3: the hint is an iron tag, never over a garden: under your garden on a phone,
+			# in the gap beside the board on PC
+			var tr := Rect2(16, _yy() + _grid_h() + 30.0, VW - 32, 58)
+			if _pc():
+				tr = Rect2(VW + 24, 640, _gap_w() - 48, 96)
+			elif tr.end.y > FAN_Y + _hand_drop() - 4.0:
+				tr = Rect2(16, MID_Y - 29.0, VW - 32, 58)
+			_iron_tag(tr, 1.0)
+			var tx := tr.position.x + (56.0 if _tag_art() else 34.0)
+			draw_multiline_string(m.metal, Vector2(tx, tr.position.y + (24 if tr.size.y < 80 else 34)), info, HORIZONTAL_ALIGNMENT_LEFT, tr.end.x - tx - 34.0, 17, 3, Color(0.04, 0.02, 0.03))
 		else:
-			_panel(ir, LILAC, 0.9, 14)
-		LetT.para(self, ir.position + Vector2(12, 22), info, m.body, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
+			var pq := _tex("battle/ui/plaque_glass_9slice.png")
+			if pq != null:
+				_nine(pq, ir.grow(6), [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
+			else:
+				_panel(ir, LILAC, 0.9, 14)
+			draw_multiline_string(m.body, ir.position + Vector2(12, 22), info, HORIZONTAL_ALIGNMENT_CENTER, ir.size.x - 24, 15, 4, BONE)
 	# dragging a card: it follows the finger, the square under it lights up with what will happen
 	if not drag.is_empty() and phase == "plant" and drag.card < R.side[0].hand.size():
 		var id: String = R.side[0].hand[drag.card]
@@ -3695,8 +4740,12 @@ func _draw_board() -> void:
 				_t(Vector2(rr.get_center().x, rr.position.y - 8), _preview(id, hit[0], hit[1]), m.metal, 26, GOLD, true)
 		var cr := Rect2(drag.v - Vector2(FAN_W * 0.4, FAN_H * 0.95), Vector2(FAN_W, FAN_H) * 0.8)
 		_draw_card(cr, id, true)
+	if _pc() and phase in ["plant", "rival", "fight", "over"]:
+		_draw_inspector()
 	_draw_flash()
 	_draw_lane_reveal()
+	if not show.is_empty():
+		_draw_showcase()
 	if peek_card != "":
 		_draw_peek(peek_card)
 	if not banner.is_empty():
@@ -3802,7 +4851,10 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 		draw_style_box(sb, lr.grow(-4))
 	else:
 		draw_rect(Rect2(lr.position + Vector2(4, 6), lr.size), Color(0, 0, 0, 0.35))
-	_draw_card(lr, hand[i], i == sel)
+	if HAND_LAYOUT == "tiles":
+		_draw_hand_tile(lr, str(hand[i]), i == sel)
+	else:
+		_draw_card(lr, hand[i], i == sel)
 	if _sd() and _combo_card(str(hand[i])):
 		if _combo_ready():
 			var cg := StyleBoxFlat.new()
@@ -3847,6 +4899,10 @@ func _preview(id: String, s: int, p: Vector2i) -> String:
 ## the band and reach, then the full effect, ultimate and reach rules in readable text.
 const INSP_R := Rect2(56, 400, 592, 244)   # stops short of your water vial and its number (Nero 14:10)
 func _draw_tap_focus(id: String) -> void:
+	var fd := _focus_data(id)
+	_draw_inspect(fd.nm, fd.sub, fd.stats, fd.lines)
+
+func _focus_data(id: String) -> Dictionary:
 	var cd := B.card(id)
 	var stats: Array = [["cost" if int(cd.cost) <= R.side[0].water else "cost_dry", str(int(cd.cost)), "WATER"]]
 	var nm: String = str(cd.name).replace("Sow ", "")
@@ -3858,7 +4914,7 @@ func _draw_tap_focus(id: String) -> void:
 		var st := 1 if id.begins_with("hl_") else 0
 		stats.append(["atk", str(int(round(u.atk * B.MULT[st]))), "ATTACK"])
 		stats.append(["hp", str(int(round(u.hp * B.MULT[st]))), "HEALTH"])
-		sub = str(D.SPECIES[sp].type).to_upper() + " BAND"
+		sub = str(B.ARCHETYPES[str(D.SPECIES[sp].type)].name).to_upper() + " BAND"
 		_insp_plant_lines(sp, lines)
 		if cd.get("headliner", false):
 			lines.push_front(["HEADLINER", str(cd.text)])
@@ -3875,7 +4931,7 @@ func _draw_tap_focus(id: String) -> void:
 	for cb in B.combos_of(id):
 		# duel combos (Nero 19:20): say what the pair does, and light it when the partner is here
 		lines.push_front(["COMBO · " + str(cb.name) + (" · READY" if R.combo_lit(0, id) else ""), str(cb.text)])
-	_draw_inspect(nm, sub, stats, lines)
+	return {"nm": nm, "sub": sub, "stats": stats, "lines": lines}
 
 func _insp_plant_lines(sp: String, lines: Array) -> void:
 	var u: Dictionary = B.UNIT[sp]
@@ -3895,7 +4951,7 @@ func _draw_inspect_plant(s: int, p: Vector2i) -> void:
 	var nm: String = str(D.SPECIES[c.sp].common) if D.SPECIES[c.sp].has("common") else str(c.sp).capitalize()
 	if str(c.get("sp2", "")) != "":
 		nm += " + " + str(D.SPECIES[c.sp2].get("common", c.sp2))
-	var sub := "%s · %s · %s" % ["YOURS" if s == 0 else "RIVAL", str(B.STAGES[int(c.stage)]).to_upper(), str(D.SPECIES[c.sp].type).to_upper() + " BAND"]
+	var sub := "%s · %s · %s" % ["YOURS" if s == 0 else "RIVAL", str(B.STAGES[int(c.stage)]).to_upper(), str(B.ARCHETYPES[str(D.SPECIES[c.sp].type)].name).to_upper() + " BAND"]
 	var stats: Array = [["atk", str(int(st.atk)), "ATTACK"], ["hp", str(int(st.hp)), "HEALTH"]]
 	var lines: Array = []
 	_insp_plant_lines(c.sp, lines)
@@ -3935,11 +4991,16 @@ func _draw_inspect(nm: String, sub: String, stats: Array, lines: Array) -> void:
 		var body: String = ln[1]
 		var fs := 17
 		var hcol := 118.0 if head != "" else 0.0
-		if head != "":
+		if head != "" and m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > hcol - 8:
+			# a long head (a combo name) gets its own line instead of running into the text
+			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, tw), GOLD)
+			y += 20.0
+			hcol = 0.0
+		elif head != "":
 			_t(Vector2(tx, y + 15), head, m.rocker, _fit(head, m.rocker, 14, hcol - 8), GOLD)
 		var bw := tw - hcol
 		var h: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs).y
-		LetT.para(self, Vector2(tx + hcol, y + 15), body, m.body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
+		draw_multiline_string(m.body, Vector2(tx + hcol, y + 15), body, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, 4, BONE)
 		y += maxf(22.0, h) + 5.0
 		if y > ir.end.y - 20.0:
 			break
@@ -3961,6 +5022,469 @@ func _suggest() -> int:
 				best = i
 	return best
 
+func _show_rect() -> Rect2:
+	var bot := FAN_Y + _hand_drop() - 30.0
+	match SHOWCASE_STYLE:
+		"tags":
+			return Rect2(26, 150, 316, 316 * 334.0 / 226.0)
+		"flip", "flip_tags":
+			if SHOWCASE_STYLE == "flip":
+				var h0 := minf(600.0, bot - 160.0)
+				return Rect2(VW / 2.0 - h0 * 226.0 / 334.0 / 2.0, 140, h0 * 226.0 / 334.0, h0)
+			# Nero 07:53 "Perfect card structure. Make it a little bigger ... It can occupy most of the
+			# screen": nearly the full width, the hints under it
+			var w := minf(VW - 40.0, (VH - 250.0) * 226.0 / 334.0)
+			var h := w * 334.0 / 226.0
+			return Rect2(VW / 2.0 - w / 2.0, maxf(70.0, (VH - h) / 2.0 - 40.0), w, h)
+	return Rect2(VW / 2.0 - 165, 112, 330, 330 * 334.0 / 226.0)
+
+func _ease_back(x: float) -> float:
+	var c1 := 1.4
+	return 1.0 + (c1 + 1.0) * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
+
+func _draw_showcase() -> void:
+	var id: String = show.id
+	var t: float = show.t
+	var e := clampf(t / 0.34, 0.0, 1.0)
+	var ez := _ease_back(e)
+	var to := _show_rect()
+	var fr: Rect2 = show.from
+	var rc := fr.get_center().lerp(to.get_center(), ez)
+	var rs := fr.size.lerp(to.size, clampf(ez, 0.0, 1.2))
+	var ang := lerpf(float(show.a), 0.0, e) + (sin(t * 1.7) * 0.012 if e >= 1.0 else 0.0)
+	var bc := _card_col(id)
+	# the board steps back
+	draw_rect(Rect2(-wing, -band, VW + wing + wr, maxf(VH, vh_full) + band * 2.0), Color(0.02, 0.0, 0.03, 0.74 * clampf(e * 1.5, 0.0, 1.0)))
+	# stage light behind the card: slow turning beams in the card's colour, and a soft halo
+	var la := clampf((t - 0.15) / 0.4, 0.0, 1.0)
+	if la > 0.0:
+		for i in 14:
+			var a0 := t * 0.25 + TAU * i / 14.0
+			var L := to.size.y * 1.1
+			draw_colored_polygon(PackedVector2Array([rc, rc + Vector2.from_angle(a0 - 0.07) * L, rc + Vector2.from_angle(a0 + 0.07) * L]),
+				Color(bc.lerp(Color(1, 0.95, 0.8), 0.4), 0.07 * la))
+		for i in 6:
+			draw_circle(rc, to.size.x * (0.75 - i * 0.08), Color(bc, 0.035 * la))
+	# the card itself (flip style: it turns over to its back)
+	var flipping := SHOWCASE_STYLE in ["flip", "flip_tags"] and e >= 1.0
+	var fx := 1.0
+	var back := false
+	if flipping:
+		var ft := clampf(float(show.ft) / 0.32, 0.0, 1.0)
+		var want: bool = bool(show.back)
+		var f := ft if want else 1.0 - ft
+		if float(show.t) - float(show.ft) < 0.01 and not want:
+			f = 0.0
+		fx = absf(cos(PI * f))
+		back = f > 0.5
+	card_xf = Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(ang, rc) * Transform2D(0.0, Vector2(maxf(fx, 0.02), 1.0), 0.0, Vector2.ZERO)
+	card_xf_on = true
+	draw_set_transform_matrix(card_xf)
+	var lr := Rect2(-rs / 2.0, rs)
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(0, 0, 0, 0)
+	sh.set_corner_radius_all(22)
+	sh.shadow_color = Color(bc.lerp(GOLD, 0.5), 0.55 * la)
+	sh.shadow_size = 26
+	draw_style_box(sh, lr.grow(-4))
+	if back and SHOWCASE_STYLE == "flip_tags":
+		back_face = true
+		_draw_card(lr, id, false)
+		back_face = false
+		_back_tags(lr, id)
+	elif back:
+		_draw_card_back(lr, id)
+	else:
+		_draw_card(lr, id, false)
+		# one bright sweep as it lands
+		var sw := clampf((t - 0.3) / 0.55, 0.0, 1.0)
+		if sw > 0.0 and sw < 1.0:
+			var sx0 := lr.position.x - lr.size.x * 0.4 + lr.size.x * 1.8 * sw
+			var pts := PackedVector2Array([Vector2(sx0, lr.position.y), Vector2(sx0 + lr.size.x * 0.18, lr.position.y), Vector2(sx0 - lr.size.x * 0.22, lr.end.y), Vector2(sx0 - lr.size.x * 0.4, lr.end.y)])
+			var clip := PackedVector2Array()
+			for q in pts:
+				clip.append(Vector2(clampf(q.x, lr.position.x, lr.end.x), q.y))
+			draw_colored_polygon(clip, Color(1, 0.96, 0.82, 0.22 * sin(sw * PI)))
+	card_xf_on = false
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	# the words
+	var ia := clampf((t - 0.25) / 0.3, 0.0, 1.0)
+	if ia <= 0.0:
+		return
+	var fd := _focus_data(id)
+	match SHOWCASE_STYLE:
+		"tags":
+			_show_tags(fd, to, ia, bc)
+		"flip", "flip_tags":
+			_t(Vector2(VW / 2.0, to.end.y + 34), "TAP THE CARD TO TURN IT BACK" if back else "TAP THE CARD TO FLIP IT", m.rocker, 16, Color(GOLD, ia * (0.6 + 0.4 * sin(t * 3.0))), true)
+		_:
+			_show_ribbons(fd, to, ia, bc)
+	var tay := FAN_Y + _hand_drop() - 6
+	if SHOWCASE_STYLE == "flip_tags":
+		tay = to.end.y + 64.0
+	_t(Vector2(VW / 2.0, tay), "tap outside the card to put it back", m.body, 15, Color(BONE, 0.55 * ia), true)
+
+## A: the name in gilded metal under the card, then each fact on a ribbon of the card's colour.
+func _show_ribbons(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
+	var y := to.end.y + 22.0
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(VW / 2.0, y + 30), NM, m.metal, _fit(NM, m.metal, 40, VW - 120), true)
+	_t(Vector2(VW / 2.0, y + 56), str(fd.sub), m.rocker, 15, Color(bc.lerp(Color.WHITE, 0.35), ia), true)
+	y += 72.0
+	var bot := FAN_Y + _hand_drop() - 30.0
+	var x0 := 70.0
+	var w := VW - 140.0
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = ln[1]
+		var fs := 17
+		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, fs).y
+		var h := bh + (30.0 if head != "" else 12.0)
+		if y + h > bot:
+			break
+		var rr := Rect2(x0, y, w, h)
+		draw_polygon(PackedVector2Array([rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)]),
+			PackedColorArray([Color(bc.darkened(0.6), 0.85 * ia), Color(bc.darkened(0.7), 0.0), Color(bc.darkened(0.7), 0.0), Color(bc.darkened(0.6), 0.85 * ia)]))
+		draw_rect(Rect2(x0, y, 4, h), Color(GOLD, 0.9 * ia))
+		var ty := y + 6.0
+		if head != "":
+			_t(Vector2(x0 + 18, ty + 14), head, m.rocker, _fit(head, m.rocker, 15, w - 30), Color(GOLD, ia))
+			ty += 22.0
+		draw_multiline_string(m.body, Vector2(x0 + 18, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, fs, 5, Color(BONE, ia))
+		y += h + 8.0
+
+## B (Nero 00:23 pick, 00:24 notes): short iron tags hanging off the card's right edge on chains, one
+## fact per tag (its first sentence), the stats under the tags. Painted tag: battle/cards_ui/tag_iron.png.
+func _short_fact(body: String) -> String:
+	var b := body.strip_edges()
+	var cut := b.find(". ")
+	if cut > 0:
+		b = b.substr(0, cut + 1)
+	# no asides on a tag: "(+2 attack for the match)" and the like go
+	var rx := RegEx.create_from_string("\\s*\\([^)]*\\)")
+	b = rx.sub(b, "", true)
+	var colon := b.find(": ")
+	if colon > 0 and colon < 30 and "+" in b.substr(0, colon):
+		b = b.substr(colon + 2).capitalize().substr(0, 1) + b.substr(colon + 3)   # "Thistle + Riot Poppy: every..." -> "Every..."
+	return b
+
+func _iron_tag(tr: Rect2, ia: float, rust := false) -> void:
+	var tex := _tex("battle/cards_ui/tag_iron.png")
+	if rust and _tex("battle/cards_ui/tag_rust.png") != null:
+		# Nero 01:14 "could be rusted, would look cooler" (the forecast tag)
+		tex = _tex("battle/cards_ui/tag_rust.png")
+	if tex != null:
+		# art desk tag (15 Dec): ring + thorn corners in the slices; title recess painted out (we punch our own)
+		_nine(tex, tr, [112, 46, 90, 44], 0.45, Color(1, 1, 1, ia))
+		return
+	# a stamped iron tag: clipped right corners, a punched hole with a ring on the left, bevelled edge
+	var c := 12.0
+	var pts := PackedVector2Array([tr.position, Vector2(tr.end.x - c, tr.position.y), Vector2(tr.end.x, tr.position.y + c),
+		Vector2(tr.end.x, tr.end.y - c), Vector2(tr.end.x - c, tr.end.y), Vector2(tr.position.x, tr.end.y)])
+	var sh := PackedVector2Array()
+	for q in pts:
+		sh.append(q + Vector2(3, 4))
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.45 * ia))
+	var top := Color("#a39aa0")
+	var bot := Color("#5d5459")
+	draw_polygon(pts, PackedColorArray([Color(top, ia), Color(top, ia), Color(top.lerp(bot, 0.3), ia), Color(bot, ia), Color(bot, ia), Color(bot, ia)]))
+	# brushed lines
+	var yy := tr.position.y + 5.0
+	while yy < tr.end.y - 3.0:
+		draw_line(Vector2(tr.position.x + 3, yy), Vector2(tr.end.x - 6, yy), Color(1, 1, 1, 0.05 * ia), 1.0)
+		yy += 4.0
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	draw_polyline(ring, Color(0.12, 0.08, 0.1, 0.95 * ia), 2.5)
+	draw_line(tr.position + Vector2(3, 3), Vector2(tr.end.x - c - 2, tr.position.y + 3), Color(1, 1, 1, 0.35 * ia), 1.5)
+	var hc := Vector2(tr.position.x + 16.0, tr.position.y + tr.size.y / 2.0)
+	draw_circle(hc, 7.0, Color(0.05, 0.02, 0.04, ia))
+	draw_arc(hc, 8.5, 0, TAU, 16, Color("#c9bcc2", ia), 2.0)
+	for q in [Vector2(tr.end.x - 10, tr.position.y + 10), Vector2(tr.end.x - 10, tr.end.y - 10)]:
+		draw_circle(q, 3.0, Color("#3a3036", ia))
+		draw_circle(q - Vector2(0.8, 0.8), 1.2, Color(1, 1, 1, 0.5 * ia))
+
+## PC inspector wing (Nero 01:14 "bigger card inspection", 01:15 layout): the chosen or hovered hand card,
+## big, with its iron tags at full wing width under it, and the stats.
+func _draw_inspector() -> void:
+	var x0 := VW + _gap_w() + 30.0
+	var w := _insp_w() - 60.0
+	var id := ""
+	var hand: Array = R.side[0].hand
+	if phase == "plant" and sel >= 0 and sel < hand.size():
+		id = str(hand[sel])
+	elif phase == "plant" and hover_i >= 0 and hover_i < hand.size():
+		id = str(hand[hover_i])
+	elif peek_card != "":
+		id = peek_card
+	if id == "" and phase != "plant":
+		return
+	if id == "":
+		_t(Vector2(x0 + w / 2.0, 400), "Point at a card", m.rocker, 30, Color(GOLD, 0.7), true)
+		_t(Vector2(x0 + w / 2.0, 440), "to read it here.", m.body, 22, Color(BONE, 0.6), true)
+		return
+	var fd := _focus_data(id)
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(x0 + w / 2.0, 62), NM, m.metal, _fit(NM, m.metal, 52, w), true)
+	_t(Vector2(x0 + w / 2.0, 96), str(fd.sub), m.rocker, 20, Color(_card_col(id).lerp(Color.WHITE, 0.35)), true)
+	var ch := 520.0
+	var cw := ch * 226.0 / 334.0
+	var cr := Rect2(x0 + w / 2.0 - cw / 2.0, 116, cw, ch)
+	var gl := StyleBoxFlat.new()
+	gl.bg_color = Color(0, 0, 0, 0)
+	gl.set_corner_radius_all(24)
+	gl.shadow_color = Color(_card_col(id).lerp(GOLD, 0.5), 0.45)
+	gl.shadow_size = 22
+	draw_style_box(gl, cr.grow(-4))
+	_draw_card(cr, id, B.cost(id) <= R.side[0].water)
+	var y := cr.end.y + 24.0
+	var ink := Color(0.04, 0.02, 0.03)
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = _short_fact(str(ln[1]))
+		var fs := 20
+		var tw := w - 110.0
+		var bh: float = minf(m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y, fs * 2.6)
+		var h := bh + (44.0 if head != "" else 20.0) + 10.0
+		if y + h > vh_full - 120.0:
+			break
+		var tr := Rect2(x0, y, w, h)
+		_iron_tag(tr, 1.0)
+		var ty := y + 10.0
+		var tx := x0 + (60.0 if _tag_art() else 34.0)
+		if head != "":
+			var hs := _fit(head, m.rocker, 22, tw - 12.0)
+			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+			var chn := Rect2(tx - 8.0, ty - 1.0, hw + 16.0, 30.0)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, chn)
+			_gild(Vector2(tx + hw / 2.0, ty + 22.0), head, m.rocker, hs, true)
+			ty += 34.0
+		draw_multiline_string(m.metal, Vector2(tx, ty + 16), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, ink)
+		y += h + 10.0
+	var n2: int = fd.stats.size()
+	for i in n2:
+		var st: Array = fd.stats[i]
+		var sx := x0 + w * (i + 0.5) / n2
+		_stat_badge(st[0], Vector2(sx, vh_full - 80.0), 30.0, str(st[1]), true)
+		_t(Vector2(sx, vh_full - 30.0), st[2], m.rocker, 15, Color(BONE, 0.8), true)
+
+func _tag_art() -> bool:
+	return _tex("battle/cards_ui/tag_iron.png") != null
+
+func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
+	var x0 := to.end.x + 30.0
+	var w := VW - x0 - 16.0
+	var y := to.position.y
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(x0 + w / 2.0, y + 26), NM, m.metal, _fit(NM, m.metal, 32, w), true)
+	_t(Vector2(x0 + w / 2.0, y + 50), str(fd.sub), m.rocker, 13, Color(bc.lerp(Color.WHITE, 0.35), ia), true)
+	y += 66.0
+	var bot := to.end.y - 4.0
+	var ink := Color(0.13, 0.08, 0.1, ia)
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = _short_fact(str(ln[1]))
+		var fs := 16
+		var tw := w - (96.0 if _tag_art() else 54.0)
+		var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
+		bh = minf(bh, fs * 2.6)
+		var h := bh + (36.0 if head != "" else 16.0) + (10.0 if _tag_art() else 0.0)
+		if y + h > bot:
+			break
+		var tr := Rect2(x0, y, w, h)
+		# the chain: links from the card edge to the tag's ring
+		var a := Vector2(to.end.x - 6.0, clampf(y + h / 2.0, to.position.y + 30.0, to.end.y - 30.0))
+		var b := Vector2(x0 + (12.0 if _tag_art() else 16.0), y + h / 2.0)
+		var n := int(a.distance_to(b) / 8.0)
+		var ctex := _tex("battle/cards_ui/tag_chain.png")
+		if ctex != null:
+			# painted chain (art desk 15 Dec): one tileable link period, laid along the line
+			var ch := 12.0
+			var cw := 266.0 * ch / 184.0
+			var d := a.distance_to(b)
+			draw_set_transform(a, (b - a).angle(), Vector2.ONE)
+			var xx := 0.0
+			while xx < d:
+				var seg := minf(cw, d - xx)
+				draw_texture_rect_region(ctex, Rect2(xx, -ch / 2.0, seg, ch), Rect2(0, 0, 266.0 * seg / cw, 184), Color(1, 1, 1, ia))
+				xx += cw
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			n = -1
+		for i in n + 1:
+			var q := a.lerp(b, float(i) / maxf(n, 1)) + Vector2(0, sin(float(i) / maxf(n, 1) * PI) * 5.0)
+			if i % 2 == 0:
+				draw_arc(q, 3.6, 0, TAU, 10, Color("#c9bcc2", ia), 1.8)
+			else:
+				draw_line(q - Vector2(3.5, 0), q + Vector2(3.5, 0), Color("#9a8f95", ia), 2.4)
+		_iron_tag(tr, ia)
+		var ty := y + (9.0 if _tag_art() else 6.0)
+		var tx := x0 + (54.0 if _tag_art() else 32.0)
+		# Nero 00:28 "Black and metal work": every word on a tag is black, in the metal lettering,
+		# stamped into the iron (a light lower edge where the punch pushed the metal)
+		if head != "":
+			# Nero 00:30 "titles don't read well": the heavy rock lettering, plain black, a touch bigger
+			# Nero 00:32 "tag titles still not clear / use a gold": gilded title in a dark punched channel,
+			# the same treatment as the card's name on the spine
+			var hs := _fit(head, m.rocker, 18, tw - 12.0)
+			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+			var ch := Rect2(tx - 8.0, ty - 1.0, hw + 16.0, 25.0)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * ia)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, ch)
+			draw_line(Vector2(ch.position.x + 4, ch.position.y + 1), Vector2(ch.end.x - 4, ch.position.y + 1), Color(0, 0, 0, 0.8 * ia), 1.5)
+			draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.35 * ia), 1.0)
+			_gild(Vector2(tx + hw / 2.0, ty + 18.0), head, m.rocker, hs, true)
+			ty += 28.0
+		draw_multiline_string(m.metal, Vector2(tx, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(1, 1, 1, 0.25 * ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(0.04, 0.02, 0.03, ia))
+		y += h + 10.0
+	# the stats under the tags
+	var n2: int = fd.stats.size()
+	var sy := y + 36.0
+	for i in n2:
+		var st: Array = fd.stats[i]
+		var sx := x0 + w * (i + 0.5) / n2
+		_stat_badge(st[0], Vector2(sx, sy), 26.0, str(st[1]), true)
+		_t(Vector2(sx, sy + 46.0), st[2], m.rocker, 12, Color(BONE, 0.8 * ia), true)
+
+## The back's art window: dark forged iron in the card's colour, brushed, with a soft light from the top.
+func _back_plate(ar: Rect2, bc: Color) -> void:
+	var top := bc.darkened(0.72)
+	var bot := Color(0.05, 0.03, 0.05)
+	draw_polygon(PackedVector2Array([ar.position, Vector2(ar.end.x, ar.position.y), ar.end, Vector2(ar.position.x, ar.end.y)]),
+		PackedColorArray([top, top, bot, bot]))
+	var yy := ar.position.y + 3.0
+	while yy < ar.end.y:
+		draw_line(Vector2(ar.position.x, yy), Vector2(ar.end.x, yy), Color(1, 1, 1, 0.022), 1.0)
+		yy += 5.0
+	for i in 5:
+		draw_circle(Vector2(ar.get_center().x, ar.position.y), ar.size.x * (0.7 - i * 0.12), Color(bc, 0.03))
+
+## Flip showcase (Nero 06:48): the iron tags hang inside the card's back, on one chain down the left.
+## Drawn in the card's own space (under card_xf), after the frame.
+func _back_tags(r: Rect2, id: String) -> void:
+	var u := r.size.x / 226.0
+	var win := Rect2(r.position + Vector2(38.0, 29.0) * u, Vector2(175.0, 291.0) * u)
+	var fd := _focus_data(id)
+	var bc := _card_col(id)
+	var ia := 1.0
+	var x0 := win.position.x + 4.0 * u
+	var w := win.size.x - 8.0 * u
+	var cx := win.get_center().x
+	var y := win.position.y + 10.0 * u
+	var NM := str(fd.nm).to_upper()
+	var ns := _fit(NM, m.metal, int(21.0 * u), w)
+	_gild(Vector2(cx, y + ns * 0.8), NM, m.metal, ns, true)
+	y += ns * 0.8 + 6.0 * u
+	_t(Vector2(cx, y + 8.0 * u), str(fd.sub), m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
+	y += 18.0 * u
+	var tags: Array = []
+	var fs := int(maxf(13.0, 9.4 * u))
+	var art := _tag_art()
+	var tpad := 72.0 if art else 40.0
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = _short_fact(str(ln[1]))
+		var tw := w - tpad - 10.0
+		var bh: float = minf(m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y, fs * 3.7)
+		var hs := int(maxf(14.0, 10.4 * u))
+		var h := bh + (hs + 22.0 if head != "" else 14.0) + (6.0 if art else 0.0)
+		if y + h > win.end.y - 6.0 * u:
+			break
+		tags.append([Rect2(x0, y, w, h), head, body])
+		y += h + 6.0 * u
+	# the chain: from the window's top edge down through every tag's ring
+	if not tags.is_empty():
+		var ccx := x0 + (12.0 if art else 16.0)
+		var last: Rect2 = tags[tags.size() - 1][0]
+		var ctex := _tex("battle/cards_ui/tag_chain.png")
+		var a := Vector2(ccx, win.position.y + 2.0)
+		var b := Vector2(ccx, last.get_center().y)
+		if ctex != null:
+			var ch := 12.0
+			var cw := 266.0 * ch / 184.0
+			var d := a.distance_to(b)
+			var base := card_xf
+			draw_set_transform_matrix(base * Transform2D(PI / 2.0, a))
+			var xx := 0.0
+			while xx < d:
+				var seg := minf(cw, d - xx)
+				draw_texture_rect_region(ctex, Rect2(xx, -ch / 2.0, seg, ch), Rect2(0, 0, 266.0 * seg / cw, 184), Color(1, 1, 1, ia))
+				xx += cw
+			draw_set_transform_matrix(base)
+		else:
+			draw_line(a, b, Color("#9a8f95", ia), 2.4)
+	for tg in tags:
+		var tr: Rect2 = tg[0]
+		var head: String = tg[1]
+		var body: String = tg[2]
+		_iron_tag(tr, ia)
+		var ty := tr.position.y + (9.0 if art else 6.0)
+		var tx := tr.position.x + tpad
+		var tw2 := tr.end.x - tx - 10.0
+		if head != "":
+			var hs := _fit(head, m.rocker, int(maxf(14.0, 10.4 * u)), tw2 - 12.0)
+			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+			var chr := Rect2(tx - 6.0, ty - 1.0, hw + 12.0, hs + 8.0)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * ia)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, chr)
+			draw_line(Vector2(chr.position.x + 4, chr.end.y), Vector2(chr.end.x - 4, chr.end.y), Color(1, 1, 1, 0.35 * ia), 1.0)
+			_gild(Vector2(tx + hw / 2.0, ty + hs * 0.95), head, m.rocker, hs, true)
+			ty += hs + 11.0
+		draw_multiline_string(m.metal, Vector2(tx, ty + fs + 1), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, 3, Color(1, 1, 1, 0.25 * ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + fs), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, 3, Color(0.04, 0.02, 0.03, ia))
+
+## C: the back of the card is a forged plate: stats in a row, then every fact engraved.
+func _draw_card_back(r: Rect2, id: String) -> void:
+	var u := r.size.x / 226.0
+	var bc := _card_col(id)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.06, 0.1)
+	sb.set_corner_radius_all(int(20 * u))
+	draw_style_box(sb, r.grow(-3.0 * u))
+	var pfr := _tex("battle/cards_ui/frame_iron.png")
+	var inner := Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 290.0) * u)
+	draw_rect(inner, Color(bc.darkened(0.78), 1.0))
+	for i in 9:
+		draw_line(Vector2(inner.position.x, inner.position.y + inner.size.y * (i + 0.5) / 9.0), Vector2(inner.end.x, inner.position.y + inner.size.y * (i + 0.5) / 9.0), Color(1, 1, 1, 0.025), 1.0)
+	if pfr != null:
+		draw_texture_rect(pfr, r, false)
+	var fd := _focus_data(id)
+	var cx := inner.get_center().x
+	var y := inner.position.y + 26.0 * u
+	var NM := str(fd.nm).to_upper()
+	_gild(Vector2(cx, y), NM, m.metal, _fit(NM, m.metal, int(26 * u), inner.size.x - 16.0 * u), true)
+	_t(Vector2(cx, y + 18.0 * u), str(fd.sub), m.rocker, int(maxf(10.0, 9.0 * u)), bc.lerp(Color.WHITE, 0.35), true)
+	y += 44.0 * u
+	var n: int = fd.stats.size()
+	for i in n:
+		var st: Array = fd.stats[i]
+		var px := inner.position.x + inner.size.x * (i + 0.5) / n
+		_stat_badge(st[0], Vector2(px, y), 15.0 * u, str(st[1]), true)
+	y += 26.0 * u
+	draw_line(Vector2(inner.position.x + 12.0 * u, y), Vector2(inner.end.x - 12.0 * u, y), Color(GOLD, 0.5), 1.5)
+	y += 8.0 * u
+	var w := inner.size.x - 20.0 * u
+	for ln in fd.lines:
+		var head: String = ln[0]
+		var body: String = ln[1]
+		var fs := int(maxf(11.0, 7.6 * u))
+		var bh: float = m.body.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y
+		var h := bh + (fs + 6.0 if head != "" else 2.0)
+		if y + h > inner.end.y - 6.0 * u:
+			break
+		if head != "":
+			_t(Vector2(inner.position.x + 10.0 * u, y + fs), head, m.rocker, fs, GOLD)
+			y += fs + 6.0
+		draw_multiline_string(m.body, Vector2(inner.position.x + 10.0 * u, y + fs), body, HORIZONTAL_ALIGNMENT_LEFT, w, fs, 4, BONE)
+		y += bh + 8.0
+
 func _draw_peek(id: String) -> void:
 	draw_rect(Rect2(0, 0, VW, VH), Color(0, 0, 0, 0.6))
 	var r := Rect2(VW / 2 - 170, 200, 340, 510)
@@ -3968,7 +5492,7 @@ func _draw_peek(id: String) -> void:
 	var cd := B.card(id)
 	_panel(Rect2(40, 730, VW - 80, 190), GOLD, 0.95)
 	_t(Vector2(VW / 2, 772), str(cd.name).to_upper(), m.metal, 34, GOLD, true)
-	LetT.para(self, Vector2(62, 808), str(cd.text), m.body, HORIZONTAL_ALIGNMENT_CENTER, VW - 124, 18, 5, BONE)
+	draw_multiline_string(m.body, Vector2(62, 808), str(cd.text), HORIZONTAL_ALIGNMENT_CENTER, VW - 124, 18, 5, BONE)
 
 func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 	var t: String = R.tile(p)
@@ -4142,7 +5666,7 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -
 	# balance thread 14:46: a God needs the Altar for GOD_HOLD fights; say where it stands
 	if st >= 5 and p.x >= 0 and c.get("sp2", "") == "" and not B.is_flower(str(c.get("sp", ""))):
 		if R.on_altar(sd, p):
-			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), B.GOD_HOLD], m.rocker, 13, GOLD, true)
+			_t(Vector2(r.get_center().x, r.position.y + 14), "OVERGOD %d/%d" % [int(c.get("god_fights", 0)), (3 if B.FIRST_TO_5 else B.GOD_HOLD)], m.rocker, 13, GOLD, true)
 		else:
 			_t(Vector2(r.get_center().x, r.position.y + 14), "NO ALTAR", m.rocker, 12, Color(BONE, 0.8), true)
 		return
@@ -4171,7 +5695,8 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
 	var bk: float = (_cell(s, p).size.x / (CELL - 6.0)) if FIELD_25D else 1.0
 	# Nero 15:07 (first God): giants stay inside their own bed, a God only a little wider than it
-	var w: float = CELL * 1.95 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
+	# Nero 23:41 "plants overlap": models 1.6 squares at most (was 1.95), drawn back to front
+	var w: float = CELL * 1.6 * minf(grow, 0.92 * (0.4 + 0.6 * pop)) * big * bk
 	if giant:
 		w = CELL * [1.0, 1.0, 1.0, 1.02, 1.08, 1.14][stage] * (0.4 + 0.6 * pop) * big * bk
 		if B.GIANT_FOOT and not _sd():
@@ -4187,7 +5712,14 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 		# rival plants face you: mirror around the foot
 		draw_set_transform(boff + foot * k, 0.0, Vector2(-k if s == 1 else k, k))
 		var plain := Color(1, 1, 1) if _owned(sp) else Color(0.62, 0.6, 0.68)
-		draw_texture_rect(t, Rect2(rr.position - foot, rr.size), false, plain.lerp(Color(1, 0.5, 0.5), fl))
+		# 15 Dec: keep the painting's aspect (cel tiers are not square): fit in the box, feet on the foot
+		var ts := t.get_size()
+		var tr := Rect2(rr.position - foot, rr.size)
+		if ts.x > 0 and ts.y > 0 and absf(ts.x / ts.y - 1.0) > 0.02:
+			var fk := minf(rr.size.x / ts.x, rr.size.y / ts.y)
+			var d := ts * fk
+			tr = Rect2(Vector2(-d.x / 2.0, tr.end.y - d.y), d)
+		draw_texture_rect(t, tr, false, plain.lerp(Color(1, 0.5, 0.5), fl))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	else:
 		draw_circle(foot + Vector2(0, -w * 0.4), w * 0.3, D.SPECIES[sp].petal)
@@ -4230,6 +5762,46 @@ func _frame_kind(id: String) -> String:
 ## cost, attack and health stacked down the left edge (they stay readable when the fan overlaps the
 ## cards), a band-coloured frame and the band crest or effect icon; "frame" = the 10 Dec framed card.
 static var CARD_STYLE := "spine"
+## Nero 15 Dec 00:15 "The bottom line is redundant and useless": no effect word on the card's bottom
+## plaque; the art runs on through the plaque's window instead (the effect is read in the showcase).
+static var CARD_PLAQUE := false
+## frame v2 sockets: stat badge radius in card units (the socket ring is ~15 units)
+static var SOCKET_R := 26.0
+## Nero 15 Dec 06:47 "Make cards more readable: bigger names and number slots": the spine's numbers
+## are drawn this much bigger than a plain badge's, and the name runs taller (condensed, not shrunk).
+static var CARD_NUM_K := 1.3
+static var CARD_NAME_PX := 27.0
+## Nero 07:52 "They don't stick out enough. Maybe they shouldn't be inside the card?": SPINE_STYLE
+## "in" = 0.18.27 (in the frame's sockets), "out" = big enamel gems and a name banner that stick out past
+## the card's left edge, "plate" = inside, on bone-white plates with black numbers and letters.
+static var SPINE_STYLE := "out"
+func _sp_x() -> float:
+	return 4.0 if SPINE_STYLE == "out" else 20.5
+func _sp_r() -> float:
+	return 31.0 if SPINE_STYLE == "out" else SOCKET_R
+func _sp_y(i: int) -> float:
+	if SPINE_STYLE == "out":
+		return [58.0, 214.0, 282.0][i]
+	return [65.5, 217.0, 276.0][i]
+## one number on the spine, in the chosen style
+func _spine_num(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+	match SPINE_STYLE:
+		"out":
+			# a black enamel disc with a gold rim under the painted badge, so it reads off any art
+			draw_circle(c + Vector2(1.5, 3.0) * rr / 30.0, rr * 1.1, Color(0, 0, 0, 0.5))
+			draw_circle(c, rr * 1.06, Color(0.05, 0.02, 0.04, 0.97))
+			draw_arc(c, rr * 1.06, 0, TAU, 32, Color("#e8c15e") if ok else Color("#6d6066"), maxf(2.0, rr * 0.09))
+			_stat_badge(kind, c, rr * 0.92, val, ok, 1.35)
+		"plate":
+			var en: Color = {"cost": Color("#3d7fd6"), "cost_dry": Color("#6d6066"), "atk": Color("#d9542c"), "hp": Color("#3f9a4a")}.get(kind, Color.WHITE)
+			draw_circle(c + Vector2(1.5, 3.0) * rr / 30.0, rr * 1.02, Color(0, 0, 0, 0.5))
+			draw_circle(c, rr, Color(0.06, 0.03, 0.05))
+			draw_arc(c, rr * 0.9, 0, TAU, 32, en if ok else en.darkened(0.5), maxf(2.5, rr * 0.16))
+			draw_circle(c, rr * 0.8, Color("#f4e8cc") if ok else Color("#b8ae9c"))
+			var fs := int(rr * (1.3 if val.length() < 2 else 1.0))
+			draw_string(m.metal, c + Vector2(-4000, fs * 0.36), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#140a08"))
+		_:
+			_stat_badge(kind, c, rr, val, ok, CARD_NUM_K)
 
 func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	if CARD_STYLE == "spine":
@@ -4300,11 +5872,100 @@ func _draw_card(r: Rect2, id: String, on: bool) -> void:
 	_cost_gem_state(gc, 30 * sx, ok)
 	_t(gc + Vector2(0, 30 * sx * 0.45), str(cd.cost), m.metal, int(maxf(16, 46 * sx)), BONE if ok else Color(BONE, 0.5), true)
 
+## A hand tile (HAND_LAYOUT "tiles"): one colour field per kind, the plant's own model (or the
+## effect icon) big in the middle, cost top-left, the name straight across the bottom, numbers beside it.
+func _draw_hand_tile(r: Rect2, id: String, on: bool) -> void:
+	var cd := B.card(id)
+	var ok: bool = int(cd.cost) <= R.side[0].water and not _payoff_locked(id)
+	var kind := _frame_kind(id)
+	var bc := _card_col(id)
+	var field: Color = {"plant": bc.darkened(0.25), "spell": Color("#5b3f8f"), "blight": Color("#8f2f3a"), "god": Color("#9a7420")}.get(kind, bc)
+	if not ok:
+		field = field.lerp(Color(0.2, 0.18, 0.22), 0.65)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = field
+	sb.set_corner_radius_all(int(r.size.x * 0.1))
+	sb.border_color = GOLD if on else Color("#1a0d16")
+	sb.set_border_width_all(4 if on else 3)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 5
+	draw_style_box(sb, r)
+	# a soft light behind the subject, so every silhouette pops off its field
+	var ctr := r.position + Vector2(r.size.x * 0.5, r.size.y * 0.44)
+	for j in 6:
+		draw_circle(ctr, r.size.x * (0.46 - j * 0.06), Color(1, 1, 1, 0.05 if ok else 0.02))
+	var dim := Color(1, 1, 1) if ok else Color(0.55, 0.52, 0.58)
+	var sub := Rect2(r.position + Vector2(r.size.x * 0.06, r.size.y * 0.08), Vector2(r.size.x * 0.88, r.size.y * 0.66))
+	if cd.has("species"):
+		var t := _model(str(cd.species), "", 2)
+		if t != null:
+			var ts := t.get_size()
+			var sc := minf(sub.size.x / ts.x, sub.size.y / ts.y) * 1.25
+			var ds := ts * sc
+			draw_texture_rect(t, Rect2(Vector2(sub.get_center().x - ds.x / 2.0, sub.end.y - ds.y * 0.92), ds), false, dim)
+	else:
+		var ic := _tex("battle/cards_ui/%s.png" % EFFECT_ICON.get(id, "icon_bury" if kind == "blight" else "icon_charge"))
+		if ic != null:
+			var s2 := minf(sub.size.x, sub.size.y) * 0.86
+			draw_texture_rect(ic, Rect2(sub.get_center() - Vector2(s2, s2) / 2.0, Vector2(s2, s2)), false, dim)
+	# name band across the bottom, always horizontal
+	var nb := Rect2(r.position.x + 4, r.end.y - r.size.y * 0.24, r.size.x - 8, r.size.y * 0.24 - 4)
+	var nsb := StyleBoxFlat.new()
+	nsb.bg_color = Color(0.06, 0.03, 0.06, 0.92)
+	nsb.set_corner_radius_all(int(r.size.x * 0.07))
+	draw_style_box(nsb, nb)
+	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
+	var fs := maxi(12, _fit(nm, m.rocker, int(nb.size.y * 0.42), nb.size.x - 8))
+	_t(Vector2(nb.get_center().x, nb.position.y + fs + 2), nm, m.rocker, fs, (Color("#f1cd72") if ok else Color("#9c8a6a")), true)
+	var sub_t := ""
+	if cd.has("species"):
+		var un: Dictionary = B.UNIT[cd.species]
+		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
+		sub_t = "BUFFS" if B.is_flower(cd.species) else "%d ATK  %d HP" % [int(round(un.atk * mk)), int(round(un.hp * mk))]
+	else:
+		sub_t = str(SHORT.get(id, "")).to_upper()
+	var fs2 := maxi(10, _fit(sub_t, m.rocker, int(nb.size.y * 0.30), nb.size.x - 8))
+	_t(Vector2(nb.get_center().x, nb.end.y - 6), sub_t, m.rocker, fs2, BONE if ok else Color(BONE, 0.5), true)
+	_stat_badge("cost" if ok else "cost_dry", r.position + Vector2(r.size.x * 0.17, r.size.x * 0.17), r.size.x * 0.13, str(cd.cost), ok)
+
 func _card_col(id: String) -> Color:
 	var cd := B.card(id)
 	if cd.has("species"):
 		return TYPE_COL[D.SPECIES[cd.species].type]
+	# Nero 15 Dec 00:09: one colour per band on every card, spells too
+	var bd := DeckB.band_of(id)
+	if bd != "":
+		return TYPE_COL[bd]
 	return Color("#ff6a6a") if _frame_kind(id) == "blight" else Color("#c9a6ff")
+
+## Nero 00:24 "make rare frames, the animated version": a card wears the rarest frame you own for its
+## plant. shiny / alt come from your pulls (save.pressings, Merch Stand variants), gold from the card's
+## looks (Final or more from duel wins). Painted frames battle/cards_ui/frame_v2[_gold|_shiny|_alt].png
+## (Nano Banana retouches of the GPT frame); without them the iron frame is tinted in code.
+static var DEV_RARE := {}     # species -> "gold" | "shiny" | "alt", for stills
+var rare_cache := {}
+func _rare_of(sp: String) -> String:
+	if DEV_RARE.has(sp):
+		return str(DEV_RARE[sp])
+	if rare_cache.is_empty():
+		rare_cache["_"] = true
+		var rank := {"shiny": 3, "alt": 2}
+		for pr in m.save.get("pressings", []):
+			var it: Dictionary = FeatT.item(str(pr.get("id", "")))
+			var psp := str(it.get("species", it.get("unlock", "")))
+			var v := str(pr.get("var", "common"))
+			if psp != "" and rank.has(v) and int(rank[v]) > int(rank.get(str(rare_cache.get(psp, "")), 0)):
+				rare_cache[psp] = v
+	if rare_cache.has(sp):
+		return str(rare_cache[sp])
+	return "gold" if int(gtier.get(sp, 0)) >= 2 else ""
+
+func _frame_tex(rare: String) -> Texture2D:
+	var v2 := _tex("battle/cards_ui/frame_v2%s.png" % (("_" + rare) if rare != "" else ""))
+	if v2 != null:
+		return v2
+	var v2b := _tex("battle/cards_ui/frame_v2.png")
+	return v2b if v2b != null else _tex("battle/cards_ui/frame_iron.png")
 
 func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	var locked := _payoff_locked(id)
@@ -4327,7 +5988,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 	sb.shadow_color = Color(0, 0, 0, 0.45)
 	sb.shadow_size = int(6 * u)
 	# the painted frame's top edge sits 14 px down (its gem socket stands above it)
-	var has_pf := _tex("battle/cards_ui/frame_iron.png") != null
+	var rare := _rare_of(str(cd.species)) if cd.has("species") else ""
+	var has_pf := _frame_tex(rare) != null
 	draw_style_box(sb, Rect2(r.position + Vector2(2, 14) * u, r.size - Vector2(4, 16) * u) if has_pf else r)
 	# the painted art, full bleed (the painterly card art, not the small plot model)
 	var art: Texture2D = null
@@ -4337,13 +5999,33 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			art = _art(cd.species, 0)
 	else:
 		art = _spell_art(id)
+	var gt: int = int(gtier.get(str(cd.get("species", "")), 0)) if cd.has("species") else 0
+	var cut: Texture2D = null
+	if gt >= 5:
+		for ext in ["png", "jpg"]:
+			var g5 := _tex("quiet/tiers/%s_t5_cg.%s" % [cd.species, ext])
+			if g5 != null:
+				art = g5
+				break
+	elif gt >= 3:
+		cut = _tex("quiet/tiers/%s_t%d.png" % [cd.species, gt])
 	var ar := r.grow(-5.0 * u)
+	var art_map: Array = []
 	# Nero 11:42 "frames look bland": the art desk's painted iron frame (452x668 = 2x the card); the
 	# art shows through its window, the spine and the name plaque are solid iron
-	var pfr := _tex("battle/cards_ui/frame_iron.png")
-	if pfr != null:
-		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 266.0) * u)
-	if art != null:
+	var pfr := _frame_tex(rare)
+	var painted_rare := rare != "" and _tex("battle/cards_ui/frame_v2_%s.png" % rare) != null
+	# 15 Dec 00:35 the art desk's frame v2 (Nano Banana retouch of frame_iron): no plaque, no inner line,
+	# round sockets on the spine for water / attack / health and a crest socket on top
+	var fv2 := pfr != null and pfr.resource_path.contains("frame_v2")
+	if fv2:
+		ar = Rect2(r.position + Vector2(38.0, 29.0) * u, Vector2(175.0, 291.0) * u)
+	elif pfr != null:
+		# Nero 00:30 "bottom of the card is still weird": no plaque, the art runs down to the slim edge
+		ar = Rect2(r.position + Vector2(40.0, 25.0) * u, Vector2(182.0, 298.0 if not CARD_PLAQUE else 266.0) * u)
+	if back_face:
+		_back_plate(ar, bc)
+	elif art != null:
 		var ts := art.get_size()
 		var want := ar.size.x / ar.size.y
 		var src := Rect2(Vector2.ZERO, ts)
@@ -4351,7 +6033,24 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			src = Rect2((ts.x - ts.y * want) / 2.0, 0, ts.y * want, ts.y)
 		else:
 			src = Rect2(0, 0, ts.x, ts.x / want)
-		draw_texture_rect_region(art, ar, src, dim)
+		draw_texture_rect_region(art, ar, src, dim if cut == null else dim * Color(0.42, 0.36, 0.46))
+		art_map = [art, ar, src, dim if cut == null else dim * Color(0.42, 0.36, 0.46)]
+		if cut != null:
+			# Titan / Colossus: the tier's own cut-out painting stands in front of the dimmed card art
+			var cs2 := cut.get_size()
+			var sc2 := minf(ar.size.x / cs2.x, ar.size.y / cs2.y) * 1.08
+			var dsz := cs2 * sc2
+			draw_texture_rect(cut, Rect2(Vector2(ar.get_center().x - dsz.x / 2.0, ar.end.y - dsz.y), dsz), false, dim)
+		if gt >= 5 and ok:
+			# God: a slow shine sweeps across the art
+			var ph := fmod(t_phase * 0.45 + float(id.hash() % 100) / 100.0, 1.0) * 1.8 - 0.4
+			var sx0 := ar.position.x + ar.size.x * ph
+			var sw2 := ar.size.x * 0.22
+			var pts := PackedVector2Array([Vector2(sx0, ar.position.y), Vector2(sx0 + sw2, ar.position.y), Vector2(sx0 + sw2 - ar.size.x * 0.3, ar.end.y), Vector2(sx0 - ar.size.x * 0.3, ar.end.y)])
+			var clip := PackedVector2Array()
+			for pt in pts:
+				clip.append(Vector2(clampf(pt.x, ar.position.x, ar.end.x), pt.y))
+			draw_colored_polygon(clip, Color(1.0, 0.95, 0.75, 0.16))
 	elif not _sd_face(ar, id, dim):
 		draw_rect(ar, Color("#3c2a4a"))
 	# shade the bottom and the left spine so the numbers and the name always read
@@ -4363,20 +6062,55 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_polygon(PackedVector2Array([ar.position, Vector2(ar.position.x + sw, ar.position.y), Vector2(ar.position.x + sw, ar.end.y), Vector2(ar.position.x, ar.end.y)]),
 			PackedColorArray([Color(0.03, 0.01, 0.04, 0.55), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.55)]))
 	if pfr != null:
-		draw_texture_rect(pfr, r, false, Color(1, 1, 1) if ok else Color(0.6, 0.56, 0.62))
-		# the band colour as an inlaid line round the window, and a band gem in the top socket
-		draw_rect(Rect2(r.position + Vector2(42.5, 27.5) * u, Vector2(176.5, 260.0) * u), Color(bc, 0.9 if ok else 0.45), false, maxf(1.5, 2.2 * u))
-		var gsk := r.position + Vector2(128.0, 20.0) * u
-		draw_circle(gsk, 8.0 * u, Color(0.06, 0.03, 0.06))
-		draw_circle(gsk, 6.5 * u, bc if ok else bc.darkened(0.5))
-		draw_circle(gsk - Vector2(2.2, 2.2) * u, 2.0 * u, Color(1, 1, 1, 0.75))
+		var fmod_c := Color(1, 1, 1) if ok else Color(0.6, 0.56, 0.62)
+		if not painted_rare:
+			if rare == "gold":
+				fmod_c = fmod_c * Color("#ffd98a")
+			elif rare == "alt":
+				fmod_c = fmod_c * Color("#9a7fc0")
+			elif rare == "shiny":
+				fmod_c = fmod_c * Color("#e8f4ff")
+		if gt >= 5 and ok:
+			var gl2 := StyleBoxFlat.new()
+			gl2.bg_color = Color(0, 0, 0, 0)
+			gl2.set_corner_radius_all(int(20 * u))
+			gl2.shadow_color = Color(GOLD, 0.45 + 0.3 * sin(t_phase * 3.0))
+			gl2.shadow_size = int(14 * u)
+			draw_style_box(gl2, r.grow(-2.0 * u))
+		draw_texture_rect(pfr, r, false, fmod_c)
+		if ok and rare != "":
+			_rare_fx(r, u, rare, id)
+		# Nero 00:32 "the double border effect is weird": no inlaid line inside the frame any more.
+		# Nero 00:31: the band crest sits IN the frame's top socket (centre 123.5,16 units, hole r ~10.5)
+		var sk_t := ""
+		if cd.has("species"):
+			sk_t = str(D.SPECIES[cd.species].type)
+		else:
+			sk_t = DeckB.band_of(id)
+		var sk_tex: Texture2D = null
+		if cd.get("headliner", false):
+			sk_tex = _tex("battle/cards_ui/headliner_star.png")
+		elif sk_t != "":
+			sk_tex = _tex("battle/cards_ui/badge_%s.png" % sk_t)
+		var gsk := r.position + (Vector2(122.75, 18.0) if fv2 else Vector2(123.5, 16.0)) * u
+		var gsr := (12.0 if fv2 else 10.8) * u
+		draw_circle(gsk, gsr, Color(0.05, 0.03, 0.05))
+		if sk_tex != null:
+			var sz := gsr * 1.95
+			draw_texture_rect(sk_tex, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, Color(1, 1, 1) if ok else Color(0.55, 0.55, 0.55))
+		# set into the iron: a dark lip on top, a light catch on the bottom edge
+		draw_arc(gsk, gsr, PI * 1.05, PI * 1.95, 14, Color(0, 0, 0, 0.7), maxf(1.0, 1.8 * u))
+		draw_arc(gsk, gsr, PI * 0.15, PI * 0.85, 14, Color(1, 0.95, 0.9, 0.35), maxf(1.0, 1.2 * u))
 	else:
 		_draw_iron_frame(r, bc, ok, u)
 	# left spine: cost, attack, health
-	var gx := r.position.x + (30.0 if pfr != null else 36.0) * u
+	var gx := r.position.x + (_sp_x() if fv2 else 30.0 if pfr != null else 36.0) * u
 	var pb := pfr != null
-	var gc := Vector2(gx, r.position.y + (38.0 if pb else 40.0) * u)
-	_stat_badge("cost" if ok else "cost_dry", gc, (30.0 if pb else 34.0) * u, str(cd.cost), ok)
+	var gc := Vector2(gx, r.position.y + (_sp_y(0) if fv2 else 38.0 if pb else 40.0) * u)
+	if fv2:
+		_spine_num("cost" if ok else "cost_dry", gc, _sp_r() * u, str(cd.cost), ok)
+	else:
+		_stat_badge("cost" if ok else "cost_dry", gc, (30.0 if pb else 34.0) * u, str(cd.cost), ok)
 	var spine_bot := r.end.y - 126.0 * u
 	var name_x := r.position.x + sw + (r.size.x - sw) / 2.0
 	var eff := ""
@@ -4384,18 +6118,55 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		var un: Dictionary = B.UNIT[cd.species]
 		var mk: float = B.MULT[1] if cd.get("headliner", false) else 1.0
 		if B.is_flower(cd.species):
-			var fc := Vector2(gx, r.end.y - 56.0 * u)
+			var fc := Vector2(gx, r.position.y + 217.0 * u) if fv2 else Vector2(gx, r.end.y - 56.0 * u)
 			spine_bot = fc.y - 32.0 * u
 			draw_circle(fc, 28.0 * u, Color("#2a6a3a"))
 			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
 			_tout(fc + Vector2(0, 8.0 * u), "BUFF", m.rocker, int(15 * u), MINT)
+			if fv2:
+				_pewter_cap(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u)
 		else:
 			var hy := r.end.y - (42.0 if pb else 54.0) * u
 			var ay := hy - (64.0 if pb else 78.0) * u
 			var br := (28.0 if pb else 34.0) * u
-			_stat_badge("atk", Vector2(gx, ay), br, str(int(round(un.atk * mk))), ok)
-			_stat_badge("hp", Vector2(gx, hy), br, str(int(round(un.hp * mk))), ok)
-			spine_bot = ay - br * 1.15
+			var sa := str(int(round(un.atk * mk)))
+			var sh2 := str(int(round(un.hp * mk)))
+			if STAT_ICONS_V2 and STAT_LAYOUT == "foot":
+				# attack + health side by side on an iron plate over the art's bottom left
+				var py := r.end.y - 66.0 * u
+				var pl := Rect2(r.position.x + 6.0 * u, py - 30.0 * u, 120.0 * u, 60.0 * u)
+				var psb := StyleBoxFlat.new()
+				psb.bg_color = Color(0.09, 0.06, 0.08, 0.93)
+				psb.border_color = Color("#8d8086")
+				psb.set_border_width_all(maxi(1, int(2 * u)))
+				psb.set_corner_radius_all(int(14 * u))
+				draw_style_box(psb, pl)
+				_stat_badge("atk", Vector2(pl.position.x + 32.0 * u, py), 24.0 * u, sa, ok)
+				_stat_badge("hp", Vector2(pl.position.x + 89.0 * u, py), 24.0 * u, sh2, ok)
+				spine_bot = pl.position.y - 6.0 * u
+			elif STAT_ICONS_V2 and STAT_LAYOUT == "corners":
+				var cy := r.end.y - 50.0 * u
+				_stat_badge("atk", Vector2(gx, cy), 27.0 * u, sa, ok)
+				_stat_badge("hp", Vector2(r.end.x - 30.0 * u, cy), 27.0 * u, sh2, ok)
+				spine_bot = cy - 36.0 * u
+			elif STAT_ICONS_V2 and fv2:
+				# frame v2: attack and health sit in the spine's own sockets
+				ay = r.position.y + _sp_y(1) * u
+				hy = r.position.y + _sp_y(2) * u
+				_spine_num("atk", Vector2(gx, ay), _sp_r() * u, sa, ok)
+				_spine_num("hp", Vector2(gx, hy), _sp_r() * u, sh2, ok)
+				spine_bot = ay - (_sp_r() + 3.0) * u
+			elif STAT_ICONS_V2:
+				# the spine, evenly spaced: cost at the top, attack and health at the bottom, same size
+				hy = r.end.y - 46.0 * u
+				ay = hy - 70.0 * u
+				_stat_badge("atk", Vector2(gx, ay), 27.0 * u, sa, ok)
+				_stat_badge("hp", Vector2(gx, hy), 27.0 * u, sh2, ok)
+				spine_bot = ay - 38.0 * u
+			else:
+				_stat_badge("atk", Vector2(gx, ay), br, sa, ok)
+				_stat_badge("hp", Vector2(gx, hy), br, sh2, ok)
+				spine_bot = ay - br * 1.15
 		var abn: String = str(un.get("ab", "")).to_upper()
 		if abn == "":
 			abn = str(B.REACH_NAME.get(B.reach(cd.species), ""))
@@ -4403,7 +6174,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		var crest := _tex("battle/cards_ui/badge_%s.png" % D.SPECIES[cd.species].type)
 		if cd.get("headliner", false):
 			crest = _tex("battle/cards_ui/headliner_star.png")
-		if crest != null:
+		if crest != null and pfr == null:
 			var cc := Vector2(r.end.x - 34.0 * u, r.position.y + 34.0 * u)
 			draw_circle(cc, 26.0 * u, Color(0.08, 0.04, 0.08, 0.9))
 			draw_texture_rect(crest, Rect2(cc - Vector2(22, 22) * u, Vector2(44, 44) * u), false)
@@ -4415,9 +6186,18 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			if ic != null:
 				# on the spine, so a covered spell still says what it does
 				var cc2 := Vector2(gx, r.end.y - 92.0 * u)
-				draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
-				draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
-				draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
+				if fv2:
+					# in the attack socket, no ring of our own: the frame's socket rims it
+					cc2 = Vector2(gx, r.position.y + 217.0 * u)
+					spine_bot = cc2.y - (SOCKET_R + 3.0) * u
+					draw_circle(cc2, 14.0 * u, Color(0.06, 0.03, 0.06, 0.95))
+					draw_texture_rect(ic, Rect2(cc2 - Vector2(17, 17) * u, Vector2(34, 34) * u), false)
+					# spec 7: the empty health socket gets a domed pewter cap, so it reads as made on purpose
+					_pewter_cap(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u)
+				else:
+					draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
+					draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
+					draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
 	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
 	# name plate: an iron bar with band enamel under the name
 	var np := Rect2(r.position.x + sw - 2.0 * u, r.end.y - 40.0 * u, r.size.x - sw - 10.0 * u, 30.0 * u)
@@ -4433,36 +6213,186 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		draw_line(np.position + Vector2(8, 3) * u, Vector2(np.end.x - 8 * u, np.position.y + 3 * u), Color(bc, 0.6), maxf(1.0, 1.5 * u))
 	# Nero 12:38: the name sits ON the left iron frame as raised metal letters, inside the spine,
 	# never overflowing (shrinks, then shortens), so an overlapped hand card still says what it is
-	var top := r.position.y + (72.0 if pb else 80.0) * u
+	var top := r.position.y + (_sp_y(0) + _sp_r() + 3.0 if fv2 else 72.0 if pb else 80.0) * u
 	var avail := spine_bot - top
 	if avail > 30.0 * u:
 		var sfs := _fit(nm, m.rocker, int(maxf(13.0, 20.0 * u)), avail)
+		var cx := 1.0
+		if fv2:
+			# tall letters, squeezed along the spine rather than shrunk (down to 55% wide)
+			sfs = int(maxf(15.0, CARD_NAME_PX * (1.22 if SPINE_STYLE == "out" else 1.0) * u))
+			var w0: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+			if w0 * 0.55 > avail:
+				sfs = _fit(nm, m.rocker, sfs, avail / 0.55)
+				w0 = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+			cx = minf(1.0, avail / maxf(1.0, w0))
 		var snm := nm
-		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > avail:
+		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx > avail:
 			snm = snm.substr(0, snm.length() - 2) + "."
-		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		var sx := r.position.x + (22.0 if pb else 18.0) * u + sfs * 0.36
+		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx
+		var sx := r.position.x + (_sp_x() * u + sfs * 0.34 if fv2 else (22.0 if pb else 18.0) * u + sfs * 0.36)
 		var sy := spine_bot - (avail - tw) / 2.0
 		var base := card_xf if card_xf_on else Transform2D(0.0, Vector2(k, k), 0.0, boff)
-		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(sx, sy)))
+		draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2(cx, 1.0), 0.0, Vector2(sx, sy)))
 		# Nero 12:51 "left side name" unclear: a dark engraved channel under gilded letters
-		var ch := Rect2(-5, -sfs - 1, tw + 10, sfs + 8)
+		var ch := Rect2(-5.0 / cx, -sfs - 1, (tw + 10.0) / cx, sfs + 8)
 		var csb := StyleBoxFlat.new()
 		csb.bg_color = Color(0.06, 0.03, 0.05, 0.88)
 		csb.border_color = Color("#8d8086", 0.7)
 		csb.set_border_width_all(1)
 		csb.set_corner_radius_all(4)
+		if fv2 and SPINE_STYLE == "out":
+			ch = ch.grow_individual(3.0 / cx, 3.0, 3.0 / cx, 2.0)
+			csb.bg_color = Color(0.04, 0.02, 0.03, 0.97)
+			csb.border_color = Color("#e8c15e") if ok else Color("#6d6066")
+			csb.set_border_width_all(2)
+			csb.shadow_color = Color(0, 0, 0, 0.5)
+			csb.shadow_size = 4
+		elif fv2 and SPINE_STYLE == "plate":
+			ch = ch.grow_individual(2.0 / cx, 2.0, 2.0 / cx, 1.0)
+			csb.bg_color = Color("#f4e8cc") if ok else Color("#b8ae9c")
+			csb.border_color = Color(0.06, 0.03, 0.05)
+			csb.set_border_width_all(2)
 		draw_style_box(csb, ch)
-		LetT.draw(self, Vector2.ZERO, snm, m.rocker, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"), 0, {"xf": base * Transform2D(-PI / 2.0, Vector2(sx, sy)), "ink": Color("#1a0c06")})
+		if fv2 and SPINE_STYLE == "plate":
+			draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#140a08"))
+		else:
+			draw_string_outline(m.rocker, Vector2(0.8, 1.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, 3, Color(0.03, 0.01, 0.02, 0.9))
+			draw_string(m.rocker, Vector2(0, 1.0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#7a4f1a") if ok else Color("#4e4030"))
+			draw_string(m.rocker, Vector2(0, 0), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#f1cd72") if ok else Color("#9c8a6a"))
+			draw_string(m.rocker, Vector2(0, -0.6), snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("#fff1c4", 0.35))
 		draw_set_transform_matrix(base)
 	# Nero 12:48: the name on the iron plaque is gilded relief in the metal font, not white text
 	# Nero 12:50: the name lives on the spine only; the bottom plaque says what the card DOES
 	var gx2 := r.position.x + 134.0 * u if pb else name_x
 	var gw := 158.0 * u if pb else r.size.x - sw - 14.0 * u
 	var plq := eff if eff != "" else nm
-	_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
+	if CARD_PLAQUE or pfr == null:
+		_gild(Vector2(gx2, r.end.y - 17.0 * u), plq, m.metal, _fit(plq, m.metal, int(22 * u), gw), ok)
+	elif false and not art_map.is_empty():
+		# the plaque becomes a second window on the art: the painting continues below the frame's bar
+		var a_ar: Rect2 = art_map[1]
+		var a_src: Rect2 = art_map[2]
+		var pw := Rect2(r.position + Vector2(45.0, 286.5) * u, Vector2(161.0, 27.0) * u)
+		var sy := a_src.size.y / a_ar.size.y
+		var sxx := a_src.size.x / a_ar.size.x
+		var ps := Rect2(a_src.position + (pw.position - a_ar.position) * Vector2(sxx, sy), pw.size * Vector2(sxx, sy))
+		var tsz: Vector2 = art_map[0].get_size()
+		if ps.end.y > tsz.y:
+			ps.position.y = maxf(0.0, tsz.y - ps.size.y)
+		draw_texture_rect_region(art_map[0], pw, ps, art_map[3])
+		draw_rect(pw, Color(0.05, 0.02, 0.05, 0.85), false, maxf(1.0, 1.6 * u))
 	if locked:
 		_draw_lock(r.position + Vector2(192.0, 250.0) * u, 16.0 * u)
+
+## Nero 15 Dec 00:08 "Why do we have a shield for attack?": attack is a THORN BURST (ember spikes,
+## it hurts), health is a LEAF (green, it lives). Different shape AND colour, so the two never mix
+## up at hand size. Drawn in code until the painted stat_{atk,hp}.png land (Nero 00:17 "well insert all symbols", like the drop).
+static var STAT_ICONS_V2 := true
+## Where the numbers sit (options shown to Nero 15 Dec): "spine" = cost, attack, health down the
+## left edge, evenly spaced; "foot" = attack + health side by side on a plate at the bottom left;
+## "corners" = cost top left, attack bottom left, health bottom right.
+static var STAT_LAYOUT := "spine"
+
+func _stat_icon2(kind: String, c: Vector2, rr: float, val: String, ok: bool, fk := 1.0) -> void:
+	# Nero 00:17: paint them set into the frame like the water drop (battle/cards_ui/stat_{atk,hp}.png)
+	var ptex := _tex("battle/cards_ui/stat_%s.png" % kind)
+	var dark := Color(0.06, 0.02, 0.05, 0.95)
+	if ptex != null:
+		draw_texture_rect(ptex, Rect2(c - Vector2(rr, rr) * 1.25, Vector2(rr, rr) * 2.5), false, Color(1, 1, 1) if ok else Color(0.6, 0.58, 0.62))
+	elif kind == "atk":
+		# a burst of thorns: 9 long spikes, ember enamel, black iron edge
+		var pts := PackedVector2Array()
+		var n := 9
+		for i in n * 2:
+			var a := -PI / 2.0 + PI * i / n
+			pts.append(c + Vector2.from_angle(a) * rr * (1.22 if i % 2 == 0 else 0.74))
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(1.5, 3) * rr / 30.0)
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.5))
+		draw_colored_polygon(pts, dark)
+		var inner := PackedVector2Array()
+		for q in pts:
+			inner.append(c + (q - c) * 0.84)
+		var ember := Color("#e0542a") if ok else Color("#6a4a44")
+		draw_colored_polygon(inner, ember)
+		draw_circle(c, rr * 0.66, ember.darkened(0.25))
+		draw_circle(c + Vector2(-rr * 0.2, -rr * 0.24), rr * 0.18, Color(1, 0.9, 0.7, 0.25))
+	else:
+		# a leaf: pointed at both ends, tilted, with a midrib and veins
+		var pts := PackedVector2Array()
+		var n := 32
+		var rot := -0.5
+		for i in n:
+			var t := TAU * i / n
+			var x := sin(t) * rr * 0.92 * pow(absf(cos(t)) * 0.0 + 1.0, 1.0)
+			var y := -cos(t) * rr * 1.28
+			x *= pow(absf(sin(t)), 0.35)
+			pts.append(c + Vector2(x, y).rotated(rot))
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(1.5, 3) * rr / 30.0)
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.5))
+		draw_colored_polygon(pts, dark)
+		var inner := PackedVector2Array()
+		for q in pts:
+			inner.append(c + (q - c) * 0.86)
+		var green := Color("#3f9a4a") if ok else Color("#4a5a4c")
+		draw_colored_polygon(inner, green)
+		var a0 := c + Vector2(0, rr * 1.05).rotated(rot)
+		var a1 := c + Vector2(0, -rr * 1.05).rotated(rot)
+		draw_line(a0, a1, Color(green.darkened(0.45), 0.8), maxf(1.0, rr * 0.07))
+		draw_line(a0, a0 + Vector2(0, rr * 0.35).rotated(rot), dark, maxf(1.5, rr * 0.12))
+		draw_circle(c + Vector2(-rr * 0.25, -rr * 0.4).rotated(rot), rr * 0.16, Color(0.9, 1, 0.8, 0.22))
+	var fs := int(rr * (1.25 if val.length() < 2 else 1.0) * fk)
+	var p := c + Vector2(0, fs * 0.36)
+	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(4, int(fs * 0.3)), Color(0.04, 0.01, 0.03, 0.97))
+	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#fff4e2") if ok else Color(0.7, 0.66, 0.68))
+
+## The rare frames move (Nero 00:24 "the animated version"): gold = a glint running round the frame and
+## twinkling sparks; shiny = a rainbow sheen sliding across; alt = the enamel inlay breathing.
+func _rare_fx(r: Rect2, u: float, rare: String, id: String) -> void:
+	var ph := t_phase + float(absi(id.hash()) % 100) / 37.0
+	var win := Rect2(r.position + Vector2(41.0, 26.0) * u, Vector2(179.0, 263.0) * u)
+	match rare:
+		"gold":
+			var per := 2.0 * (r.size.x + r.size.y)
+			var d := fmod(ph * 160.0 * u, per)
+			var q := r.position
+			if d < r.size.x:
+				q += Vector2(d, 0)
+			elif d < r.size.x + r.size.y:
+				q += Vector2(r.size.x, d - r.size.x)
+			elif d < 2.0 * r.size.x + r.size.y:
+				q += Vector2(r.size.x - (d - r.size.x - r.size.y), r.size.y)
+			else:
+				q += Vector2(0, r.size.y - (d - 2.0 * r.size.x - r.size.y))
+			q = q.lerp(r.get_center(), 0.02)
+			for k2 in 4:
+				draw_circle(q, (9.0 - k2 * 2.0) * u, Color(1.0, 0.9, 0.55, 0.12 + 0.12 * k2))
+			for k2 in 3:
+				var sp: Vector2 = [r.position + Vector2(20, 18) * u, Vector2(r.end.x - 16 * u, r.position.y + 60 * u), Vector2(r.end.x - 20 * u, r.end.y - 22 * u)][k2]
+				var tw := maxf(0.0, sin(ph * 2.3 + k2 * 2.1))
+				if tw > 0.2:
+					var L := 9.0 * u * tw
+					draw_line(sp - Vector2(L, 0), sp + Vector2(L, 0), Color(1, 0.95, 0.7, 0.9 * tw), maxf(1.0, 1.6 * u))
+					draw_line(sp - Vector2(0, L), sp + Vector2(0, L), Color(1, 0.95, 0.7, 0.9 * tw), maxf(1.0, 1.6 * u))
+		"shiny":
+			var sw := r.size.x * 0.32
+			var x0 := r.position.x + fmod(ph * 90.0 * u, r.size.x + sw * 2.0) - sw
+			var sk := r.size.y * 0.3
+			for k2 in 3:
+				var xa := x0 + k2 * sw / 3.0
+				var pts := PackedVector2Array([Vector2(xa, r.position.y), Vector2(xa + sw / 3.0, r.position.y), Vector2(xa + sw / 3.0 - sk, r.end.y), Vector2(xa - sk, r.end.y)])
+				for i in pts.size():
+					pts[i].x = clampf(pts[i].x, r.position.x + 4 * u, r.end.x - 4 * u)
+				if pts[1].x - pts[0].x > 0.5 or pts[2].x - pts[3].x > 0.5:
+					draw_colored_polygon(pts, Color(Color.from_hsv(fmod(ph * 0.15 + k2 * 0.18, 1.0), 0.5, 1.0), 0.12))
+		"alt":
+			var a := 0.35 + 0.35 * sin(ph * 2.0)
+			draw_rect(win.grow(-1.5 * u), Color(0.75, 0.4, 1.0, a), false, maxf(1.5, 3.0 * u))
+			draw_rect(win.grow(1.5 * u), Color(0.95, 0.5, 0.3, a * 0.6), false, maxf(1.0, 1.5 * u))
 
 ## A small padlock: a payoff whose combo pieces aren't played yet.
 func _draw_lock(c: Vector2, h: float) -> void:
@@ -4543,7 +6473,10 @@ func _draw_iron_frame(r: Rect2, bc: Color, ok: bool, u: float) -> void:
 ## thorn spurs around an enamel centre (water drop for cost, spiked crest for attack, thorned heart for
 ## health). The number is gilded metal lettering.
 const BADGE_ENAMEL := {"cost": Color("#1f5fae"), "cost_dry": Color("#3a3340"), "atk": Color("#8e1f18"), "hp": Color("#9c1838")}
-func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> void:
+func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool, fk := 1.0) -> void:
+	if STAT_ICONS_V2 and kind in ["atk", "hp"]:
+		_stat_icon2(kind, c, rr, val, ok, fk)
+		return
 	var tex := _tex("battle/cards_ui/badge_%s.png" % kind)
 	var iron := Color("#3b3438")
 	var rim := Color("#8d8086")
@@ -4600,11 +6533,13 @@ func _stat_badge(kind: String, c: Vector2, rr: float, val: String, ok: bool) -> 
 			var cr := PackedVector2Array([c + Vector2(-0.1, -0.6) * rr, c + Vector2(0.06, -0.2) * rr, c + Vector2(-0.08, 0.1) * rr, c + Vector2(0.14, 0.5) * rr])
 			draw_polyline(cr, Color(0.85, 0.78, 0.7, 0.8), maxf(1.0, rr * 0.06))
 	# gilded number: dark outline, warm gold fill, a light top edge
-	var fs := int(rr * (1.3 if val.length() < 2 else 1.05))
+	var fs := int(rr * (1.3 if val.length() < 2 else 1.05) * fk)
 	var p := c + Vector2(0, fs * 0.36)
 	if tex != null and kind.begins_with("cost"):
 		p.y += rr * 0.2     # the painted drop's glass sits low
-	LetT.draw(self, p, val, m.metal, fs, Color("#ffd97a") if ok else Color(0.75, 0.72, 0.75), 1, {"xf": _lxf()})
+	draw_string_outline(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, int(fs * 0.22)), Color(0.05, 0.02, 0.04, 0.95))
+	draw_string(m.metal, p - Vector2(4000, 0) + Vector2(0, 1.5), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#7a4a12") if ok else Color(0.35, 0.32, 0.35))
+	draw_string(m.metal, p - Vector2(4000, 0), val, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color("#ffe3a0") if ok else Color(0.75, 0.72, 0.75))
 
 ## The played card, big in the middle for a beat; then it burns from the bottom up: a charred edge with
 ## an ember line eats the card, ash and sparks lift off, and it is gone.
@@ -4692,16 +6627,27 @@ func _draw_card_burning(r: Rect2, id: String, clip: float) -> void:
 ## bright top edge. Dimmed to old brass when the card can't be paid for.
 func _gild(p: Vector2, s2: String, f: Font, fs: int, ok: bool) -> void:
 	fs = maxi(10, fs)
-	LetT.draw(self, p, s2, f, fs, Color("#f1cd72") if ok else Color("#9c8a6a"), 1, {"xf": _lxf(), "ink": Color("#2a1608")})
+	var o := p - Vector2(4000, 0)
+	var face := Color("#f1cd72") if ok else Color("#9c8a6a")
+	var body := Color("#7a4f1a") if ok else Color("#4e4030")
+	var hi := Color("#fff1c4") if ok else Color("#c0b298")
+	draw_string_outline(f, o + Vector2(1, 2.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(3, fs / 6), Color(0.05, 0.02, 0.02, 0.85))
+	draw_string_outline(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, maxi(2, fs / 9), Color("#2a1608"))
+	draw_string(f, o + Vector2(0, 1.2), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, body)
+	draw_string(f, o, s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, face)
+	draw_string(f, o + Vector2(0, -0.6), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, Color(hi, 0.35))
 
 func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 	fs = maxi(9, fs)
-	LetT.draw(self, p, s2, f, fs, col, 1, {"xf": _lxf(), "out": 0.2})
+	var w := maxf(2.0, fs * 0.16)
+	draw_string_outline(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, int(w * 2.0), Color(0.04, 0.01, 0.05, 0.95))
+	draw_string(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, col)
 
 func _draw_fx() -> void:
 	_draw_casts()
 	_draw_acts()
 	_draw_war_back()
+	_draw_support()
 	for f in fx:
 		var a: float = 1.0 - f.t / f.life
 		if f.tex != null:
@@ -4732,6 +6678,8 @@ func _draw_fx() -> void:
 		var a: float = clampf((1.7 - f.t) / 0.6, 0.0, 1.0)
 		var pop := 1.0 + maxf(0.0, 0.18 - f.t) * 3.0
 		var fsz := int((40 if f.big else 28) * pop)
+		# long lines (COMEBACK: ...) shrink to fit the board instead of running off both edges
+		fsz = mini(fsz, int(_fit(str(f.s), m.metal if f.big else m.rocker, fsz, VW - 40)))
 		var fp: Vector2 = f.p + Vector2(0, -22.0 * minf(f.t, 0.3) / 0.3 - 30.0 * maxf(0.0, f.t - 0.9))
 		_t(fp + Vector2(2, 3), f.s, m.metal if f.big else m.rocker, fsz, Color(0, 0, 0, 0.7 * a), true)
 		_t(fp, f.s, m.metal if f.big else m.rocker, fsz, Color(f.col, a), true)
@@ -4905,7 +6853,12 @@ func _cast_glow(kind: String, to: Vector2, t: float, a: float, cw: float) -> voi
 		draw_line(sp, sp - d * sz * 3.0, Color(tint, a * 0.6), sz * 0.8)
 
 # ------------------------------------------------------------------ the water vial
-const VIAL := Rect2(VW - 46, 668, 34, 300)
+var VIAL: Rect2:
+	get:
+		if CLOSE_V2 and _beds() and (not _wide() or _pc()):
+			var y0 := _yy() + 4.0
+			return Rect2(VW - 44, y0 + 10.0, 40, _grid_h() - 10.0)
+		return Rect2(VW - 46, 668, 34, 300)
 func _vial_top() -> Vector2:
 	return Vector2(VIAL.get_center().x, VIAL.position.y + 20)
 
@@ -4953,6 +6906,8 @@ func _draw_one_vial(who: int) -> void:
 	var slosh: float = self.slosh if who == 0 else slosh_r
 	if who == 1:
 		vr = Rect2(VW - VIAL.end.x, VIAL.position.y - 520, VIAL.size.x, VIAL.size.y * 0.7)
+		if CLOSE_V2 and _beds() and (not _wide() or _pc()):
+			vr = Rect2(4, _ry() + 20.0, 40, (_grid_h() - 10.0) * 0.8)
 	else:
 		vr.position.x += sin(t_phase * 60.0) * 4.0 * vial_shake
 	var inner := vr.grow(-5)
@@ -5038,11 +6993,17 @@ func _cost_gem_state(gc: Vector2, rr: float, ok: bool) -> void:
 
 ## Ultimate cutscene: the plant's painted art full screen, its ultimate's name, the line it belts out.
 ## Ultimate look: "poster" (feel pass, 14 Dec) or "full" (the 10 Dec full-screen art).
-static var ULT_STYLE := "poster"
+static var ULT_STYLE := "slash"
 const POSTER_W := 470.0
 const POSTER_H := 640.0
 
+func _cut_len() -> float:
+	return CUT_LEN if ULT_STYLE == "slash" else 2.6
+
 func _draw_cut() -> void:
+	if ULT_STYLE == "slash":
+		_draw_cut_slash()
+		return
 	if ULT_STYLE == "poster":
 		_draw_cut_poster()
 		return
@@ -5258,6 +7219,18 @@ func _draw_war_shot(sh: Dictionary) -> void:
 	var col: Color = TYPE_COL[D.SPECIES[sh.sp].type]
 	var rc: Color = Color("#ff5050") if int(sh.side) == 1 else GOLD
 	match str(sh.war):
+		"brawl":
+			# dust cloud and strain lines once the invader has landed on its target
+			var pre: float = sh.get("pre", 0.0)
+			if sh.t < pre:
+				return
+			var q := clampf((sh.t - pre) / maxf(sh.dur - pre, 0.01), 0.0, 1.0)
+			var s3 := sin(q * PI)
+			var mid := a.lerp(b, 0.55)
+			draw_circle(mid, 22.0 + 18.0 * s3, Color(Color("#c8a878"), 0.22 * s3))
+			for i in 6:
+				var d := Vector2.from_angle(i * TAU / 6.0 + q * 6.0)
+				draw_line(mid + d * (18.0 + 18.0 * s3), mid + d * (30.0 + 30.0 * s3), Color(BONE, 0.8 * s3), 3.0)
 		"snipe":
 			var aim := 0.62
 			if u < aim:
@@ -5389,6 +7362,8 @@ func _tick_war(dt: float) -> void:
 		ws.rot += float(ws.vr) * dt
 	war_sprites = war_sprites.filter(func(ws): return ws.t < ws.life)
 	for wk in walkers:
+		if wk.get("leave", false):
+			continue
 		if wk.t >= 0.45 and fmod(wk.t, 0.9) < dt:
 			_war_sprite("walkoff/huff_puff", _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * maxf(0.0, wk.t - 0.45) * 140.0 - wk.dx * 40.0, -10), 0.6, 50.0, 90.0, 0.0, wk.dx < 0.0)
 	for bm in war_beams:
@@ -5396,7 +7371,7 @@ func _tick_war(dt: float) -> void:
 	war_beams = war_beams.filter(func(bm): return bm.t < 1.0)
 	for wk in walkers:
 		wk.t += dt
-	walkers = walkers.filter(func(wk): return wk.t < 3.6)
+	walkers = walkers.filter(func(wk): return wk.t < (LEAVE_LIFE if wk.get("leave", false) else 3.6))
 	for s2 in shouts:
 		s2.t += dt
 		if s2.t < 0.0:
@@ -5461,6 +7436,8 @@ func _draw_war_back() -> void:
 			var q := top.lerp(p, f) + Vector2(sin(i * 2.3 + bm.t * 5.0) * 26.0 * f, 0)
 			draw_circle(q, 3.0 + 2.0 * f, Color(1, 1, 0.85, 0.8 * a))
 	for wk in walkers:
+		if wk.get("leave", false):
+			continue
 		if wk.t < 0.0:
 			continue
 		var pop := clampf(wk.t / 0.45, 0.0, 1.0)
@@ -5495,7 +7472,9 @@ func _draw_shouts() -> void:
 		if s2.t < 0.0 or int(s2.shown) <= 0:
 			continue
 		var p: Vector2 = s2.p
-		if s2.get("wk") != null:
+		if s2.get("wk") != null and s2.wk.get("leave", false):
+			p = _cell(int(s2.wk.side), s2.wk.pos).get_center() + _leave_off(s2.wk) + Vector2(0, -40)
+		elif s2.get("wk") != null:
 			var wk: Dictionary = s2.wk
 			var walk := maxf(0.0, float(wk.t) - 0.45)
 			p = _cell(int(wk.side), wk.pos).get_center() + Vector2(wk.dx * walk * 140.0, -60)
@@ -5602,7 +7581,7 @@ func _war_sprite(name: String, p: Vector2, life: float, s0: float, s1: float, vr
 		war_sprites.append({"tex": t, "p": p, "t": 0.0, "life": life, "s0": s0, "s1": s1, "rot": randf() * TAU if vr != 0.0 else 0.0, "vr": vr, "flip": flip})
 
 ## Painted plant parts (art desk 3) pinched off in a grapple, thrown across the screen.
-func _throw_parts(p: Vector2, sp: String, n: int) -> void:
+func _throw_parts(p: Vector2, sp: String, n: int, sc := 1.0) -> void:
 	var opts: Array = WR_PART.get(sp, ["leaf", "bark"])
 	for i in n:
 		var t := _tex("battle/fight/wrestle/wr_%s.png" % opts[i % opts.size()])
@@ -5611,15 +7590,38 @@ func _throw_parts(p: Vector2, sp: String, n: int) -> void:
 		var v := Vector2(randf_range(-1.0, 1.0) * 760.0, -randf_range(520.0, 820.0))
 		fx.append({"p": p, "v": v, "t": 0.0, "life": randf_range(1.1, 1.5), "col": Color.WHITE, "sz": randf_range(2.0, 2.6),
 			"kind": "part", "rot": randf() * TAU, "vr": randf_range(-11, 11), "tex": t, "g": 1300.0})
+		fx.back().sz *= sc
 
 ## ---- PC wide layout helpers (wing art and the big gardeners) ----
 ## The garden behind the board, stretched across the whole window and dimmed, so the sides read as the
 ## same place; a soft shadow sets the board apart.
+var _edge_cache := {}
+## average colour of a texture's top and bottom rows (cached), for seamless tall-phone bands
+func _edge_cols(t: Texture2D) -> Array:
+	var key := t.resource_path
+	if _edge_cache.has(key):
+		return _edge_cache[key]
+	var im := t.get_image()
+	var res := [Color("#140c18"), Color("#140c18")]
+	if im != null:
+		if im.is_compressed():
+			im.decompress()
+		for e in 2:
+			var y := 0 if e == 0 else im.get_height() - 1
+			var acc := Color(0, 0, 0, 0)
+			var n := 0
+			for x in range(0, im.get_width(), 8):
+				acc += im.get_pixel(x, y)
+				n += 1
+			res[e] = Color(acc.r / n, acc.g / n, acc.b / n)
+	_edge_cache[key] = res
+	return res
+
 func _draw_wings_back() -> void:
 	var t := _tex("battle/field/field_back.jpg")
 	if t == null:
 		t = _tex("battle/board_portrait.png")
-	var full := Rect2(-wing, 0, VW + wing * 2.0, VH)
+	var full := Rect2(-wing, 0, VW + wing + wr, vh_full)
 	if t != null:
 		var ts := t.get_size()
 		var sh := ts.x * full.size.y / full.size.x
@@ -5632,17 +7634,25 @@ func _draw_wings_back() -> void:
 		var x0: float = 0.0 if sd < 0.0 else VW
 		var x1: float = x0 + 70.0 * sd
 		draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, VH), Vector2(x0, VH)]), PackedColorArray([edge, dark, dark, edge]))
-	draw_rect(Rect2(-wing, 0, wing, VH), Color(0.02, 0.0, 0.04, 0.12))
-	draw_rect(Rect2(VW, 0, wing, VH), Color(0.02, 0.0, 0.04, 0.12))
+	draw_rect(Rect2(-wing, 0, wing, vh_full), Color(0.02, 0.0, 0.04, 0.12))
+	draw_rect(Rect2(VW, 0, wr, vh_full), Color(0.02, 0.0, 0.04, 0.12))
+	if _pc():
+		# the inspector wing: a dark panel at full height
+		var ix := VW + _gap_w()
+		draw_rect(Rect2(ix, -4, wr - _gap_w() + 8, vh_full + 8), Color(0.03, 0.015, 0.04, 0.9))
+		draw_line(Vector2(ix, 0), Vector2(ix, vh_full), Color("#5d5459"), 3.0)
 
 ## You stand in the left wing, the rival in the right one, both facing the board, with a name plate.
 func _draw_wing_gardeners(mood: String, hop: float) -> void:
 	var s := minf(wing * 0.86, 560.0)
 	var rr := Rect2(VW + wing / 2.0 - s / 2.0, 330.0 - hop, s, s)
+	if _pc():
+		var s2 := minf(_gap_w() * 0.9, 440.0)
+		rr = Rect2(VW + _gap_w() / 2.0 - s2 / 2.0, 120.0 - hop, s2, s2)
 	var yr := Rect2(-wing / 2.0 - s / 2.0, 470.0 - hop, s, s)
 	_draw_rival(rr, mood, Color.WHITE, true)
 	_draw_you(yr)
-	_wing_plate(Vector2(rr.get_center().x, rr.position.y + s * 0.8), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+	_wing_plate(Vector2(rr.get_center().x, rr.position.y + rr.size.y * 0.8), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
 	_wing_plate(Vector2(yr.get_center().x, yr.position.y + s * 0.8), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
 
 func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
@@ -5869,3 +7879,565 @@ func _draw_overgod() -> void:
 		_t(Vector2(VW / 2.0, 292.0), who, m.rocker, 20, Color(tint.lightened(0.5), nu), true)
 	if t > OGC_LEN - 1.0:
 		_t(Vector2(VW / 2.0, VH - 40.0), "tap to go on", m.rocker, 16, Color(BONE, 0.6 * out), true)
+
+# ------------------------------------------------------------------ BRAWLS (Nero 15 Dec 00:38)
+
+## The offset a plant is drawn at while it roams (leaping, brawling, knocked back).
+func _roam(u: Dictionary) -> Vector2:
+	return u.get("off", Vector2.ZERO) + u.get("knock", Vector2.ZERO)
+
+## Anyone still out in the other garden (the round waits for them to walk home).
+func _away() -> bool:
+	for u in units.values():
+		if not u.dead and (not u.get("hop", {}).is_empty() or u.get("off", Vector2.ZERO).length() > 1.0):
+			return true
+	return false
+
+## Where an invader stands to fight a target: in front of it, on the fence side, a little to one side
+## so two invaders on one plant don't stand inside each other.
+func _brawl_spot(fr: Dictionary, to: Dictionary) -> Vector2:
+	var toward := 1.0 if int(to.side) == 1 else -1.0   # rival garden is on top: you stand below it
+	var slot := float(int(fr.get("uid", 0)) % 3 - 1) * 26.0
+	return _hpos(to) + to.get("off", Vector2.ZERO) + Vector2(slot, toward * 34.0)
+
+## Nero 00:46 "make each animation feel unique": every melee plant crosses in its own way.
+## leap: a high jump. burrow: sinks, a mound runs under the soil, bursts up. swing: rides its vine across.
+## morph: melts to a puddle of sap, slides over, grows back. dash: a low charge with a dust trail.
+## bounce: three snapping hops. fling: hurls itself like a burr, spinning dirt.
+const MOVE := {"thistle": "leap", "moss": "burrow", "rose": "swing", "pitcher": "morph", "cactus": "dash",
+	"flytrap": "bounce", "strangler_fig": "burrow", "burdock": "fling"}
+const MOVE_DUR := {"leap": 1.0, "burrow": 1.5, "swing": 1.1, "morph": 1.5, "dash": 0.8, "bounce": 1.3, "fling": 0.9}
+
+func _hop_to(u: Dictionary, goal_off: Vector2) -> float:
+	var from: Vector2 = u.get("off", Vector2.ZERO)
+	var d := from.distance_to(goal_off)
+	if d < 14.0:
+		u.off = goal_off
+		u.hop = {}
+		return 0.0
+	var mv: String = MOVE.get(str(u.sp), "leap")
+	var dur := clampf(0.16 + d / 1500.0, 0.2, 0.4) * float(MOVE_DUR[mv])
+	var h := 40.0 + d * 0.28
+	if mv == "fling":
+		h *= 1.7
+	elif mv == "swing":
+		h *= 0.6
+	u.hop = {"a": from, "b": goal_off, "t": 0.0, "dur": dur, "h": h, "mv": mv, "home": goal_off.length() < 1.0}
+	# each crossing has its own sound (sound pass 15 Dec); walking home is the same move, quieter.
+	# bounce plays one snap per hop from _tick_brawl instead.
+	if mv != "bounce":
+		_sfx("mv_" + mv, 0.06, -5.0 if goal_off.length() < 1.0 else 0.0)
+	if mv == "burrow":
+		_emit(_hpos(u) + from + Vector2(0, 24), 14, "dirt", [Color("#5a3a2a"), Color("#3a2a1a"), Color("#7a5a3a")], 220, 160, 1.0)
+	elif mv == "morph":
+		_emit(_hpos(u) + from, 10, "drop", _sap(str(u.sp)), 160, 80, 0.8)
+	return dur
+
+## Where a travelling plant is along its way, and how much of it shows (0 = hidden underground).
+func _hop_pose(u: Dictionary, hp: Dictionary, q: float) -> void:
+	var a: Vector2 = hp.a
+	var b: Vector2 = hp.b
+	var e2 := q * q * (3.0 - 2.0 * q)
+	var arc := 4.0 * q * (1.0 - q)
+	u.vis = 1.0
+	u.spin = 0.0
+	match str(hp.get("mv", "leap")):
+		"leap":
+			u.off = a.lerp(b, e2) + Vector2(0, -float(hp.h) * arc)
+		"fling":
+			u.off = a.lerp(b, q) + Vector2(0, -float(hp.h) * arc)
+			u.spin = q
+		"swing":
+			# hangs under its vine: a low swooping arc
+			u.off = a.lerp(b, e2) + Vector2(0, -float(hp.h) * arc)
+		"bounce":
+			var hops := 3.0
+			var qq := fmod(q * hops, 1.0)
+			u.off = a.lerp(b, q) + Vector2(0, -float(hp.h) * 0.45 * 4.0 * qq * (1.0 - qq))
+		"dash":
+			u.off = a.lerp(b, q * q)
+		"burrow":
+			u.off = a.lerp(b, e2)
+			u.vis = clampf(1.0 - q / 0.18, 0.0, 1.0) + clampf((q - 0.82) / 0.18, 0.0, 1.0)
+		"morph":
+			u.off = a.lerp(b, e2)
+			u.vis = clampf(1.0 - q / 0.25, 0.05, 1.0) if q < 0.5 else clampf((q - 0.75) / 0.25, 0.05, 1.0)
+
+## A melee swing: leap to the target (once; it stays on it until one of them goes down), lock up, rip.
+func _brawl_hit(e: Dictionary, fr: Dictionary, to: Dictionary) -> void:
+	var big: bool = e.kind == "ult_hit"
+	fr.foe = int(e.to)
+	fr.act = 1.0
+	var spot := _brawl_spot(fr, to)
+	var travel := _hop_to(fr, spot - _hpos(fr))
+	var a := spot
+	var b := _upos(to)
+	fr.dir = (b - a).normalized()
+	shots.append({"war": "brawl", "sp": fr.sp, "a": a, "b": b, "t": 0.0, "dur": travel + (0.3 if big else 0.2), "pre": travel,
+		"to": e.to, "from": fr.get("uid", -1), "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
+
+func _tick_brawl(dt: float) -> void:
+	for u in units.values():
+		u.knock = u.get("knock", Vector2.ZERO).lerp(Vector2.ZERO, minf(1.0, dt * 9.0))
+		var hp: Dictionary = u.get("hop", {})
+		if not hp.is_empty():
+			hp.t += dt
+			var q := clampf(hp.t / hp.dur, 0.0, 1.0)
+			_hop_pose(u, hp, q)
+			var mv: String = hp.get("mv", "leap")
+			if mv == "bounce" and int(q * 3.0) >= int(hp.get("hops", 0)) and q < 1.0:
+				hp.hops = int(q * 3.0) + 1
+				_sfx("mv_hop", 0.05, -5.0 if hp.get("home", false) else 0.0, 1.0 + 0.06 * float(hp.hops))
+			var g: Vector2 = _hpos(u) + u.off + Vector2(0, 30)
+			if mv == "dash" and randf() < 0.7:
+				_emit(g, 2, "dirt", [Color("#8a6a4a"), Color("#5a3a2a")], 120, 60, 0.7)
+			elif mv == "burrow" and q > 0.15 and q < 0.85 and randf() < 0.6:
+				_emit(g, 2, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 150, 140, 0.8)
+			elif mv == "fling" and randf() < 0.3:
+				_emit(_hpos(u) + u.off, 1, "dirt", [Color("#7a5a3a")], 120, 40, 0.6)
+			if q >= 1.0:
+				u.off = hp.b
+				u.hop = {}
+				u.vis = 1.0
+				u.spin = 0.0
+				var land: Vector2 = _hpos(u) + u.off + Vector2(0, 30)
+				_emit(land, 8, "dirt", [Color("#5a3a2a"), Color("#7a5a3a")], 180, 90, 0.8)
+				_sfx("mv_burst" if mv == "burrow" else "mv_land", 0.07, -5.0 if hp.get("home", false) else 0.0)
+				if mv == "burrow":
+					_emit(land, 22, "dirt", [Color("#5a3a2a"), Color("#3a2a1a"), Color("#7a5a3a")], 320, 300, 1.2)
+					shake = maxf(shake, 0.2)
+				elif mv == "morph":
+					_emit(land - Vector2(0, 20), 12, "drop", _sap(str(u.sp)), 200, 160, 0.9)
+				if hp.b.length() > 1.0 and units.has(int(u.get("foe", -1))):
+					var f: Dictionary = units[int(u.foe)]
+					u.grip = 1.0
+					u.gdir = (_upos(f) - _upos(u)) * 0.5
+					f.grip = 1.0
+					f.gdir = (_upos(u) - _upos(f)) * 0.3
+			continue
+		if u.dead or u.get("off", Vector2.ZERO).length() <= 1.0:
+			continue
+		# out in the other garden: stay while the target stands and swings are left, else walk home
+		var foe: Dictionary = units.get(int(u.get("foe", -1)), {})
+		var busy := false
+		for sh in shots:
+			if sh.get("war", "") == "brawl" and int(sh.get("from", -2)) == int(u.get("uid", -1)) and not sh.get("landed", false):
+				busy = true
+		if busy:
+			continue
+		if foe.is_empty() or foe.dead or _windup(u) < 0.0:
+			_hop_to(u, Vector2.ZERO)
+		elif not foe.get("hop", {}).is_empty() or foe.get("off", Vector2.ZERO).length() > 1.0:
+			# the target itself went brawling: follow it
+			var goal := _brawl_spot(u, foe) - _hpos(u)
+			if goal.distance_to(u.off) > 30.0:
+				_hop_to(u, goal)
+	for l in links:
+		l.t += dt
+	links = links.filter(func(l): return l.t < 0.9)
+	for sd in shields:
+		sd.t += dt
+	shields = shields.filter(func(sd): return sd.t < 1.0)
+
+## A shadow stays on the ground under a leaping plant, so the jump reads as a jump.
+func _draw_hop_shadow(u: Dictionary) -> void:
+	var hp: Dictionary = u.get("hop", {})
+	if hp.is_empty():
+		return
+	var q := clampf(float(hp.t) / float(hp.dur), 0.0, 1.0)
+	var mv: String = hp.get("mv", "leap")
+	var g: Vector2 = _hpos(u) + u.off + Vector2(0, 34)
+	if mv in ["leap", "fling", "swing", "bounce"]:
+		g = _hpos(u) + (hp.a as Vector2).lerp(hp.b, q) + Vector2(0, 34)
+	var lift: float = clampf((g.y - 34.0 - (_hpos(u) + u.off).y) / 200.0, 0.0, 1.0)
+	match mv:
+		"burrow":
+			# a mound of soil running under the ground, cracking as it goes
+			if q > 0.1 and q < 0.9:
+				draw_set_transform(boff + g * k, 0.0, Vector2(k, k * 0.45))
+				draw_circle(Vector2.ZERO, 30.0, Color("#3a2a1a"))
+				draw_circle(Vector2(-6, -8), 22.0, Color("#5a3a2a"))
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+				for i in 3:
+					var cx: Vector2 = g + Vector2(-16 + i * 16, -4)
+					draw_line(cx, cx + Vector2(sin(i * 2.1 + q * 9.0) * 8.0, -9), Color("#1a120a"), 2.0)
+			return
+		"morph":
+			# a sap puddle sliding over
+			var pa := 1.0 - clampf(absf(q - 0.5) * 4.0 - 0.6, 0.0, 1.0)
+			var col: Color = _sap(str(u.sp))[0]
+			draw_set_transform(boff + g * k, 0.0, Vector2(k, k * 0.35))
+			draw_circle(Vector2.ZERO, 34.0 + 6.0 * sin(q * 20.0), Color(col, 0.85 * pa))
+			draw_circle(Vector2(-10, -8), 12.0, Color(1, 1, 1, 0.4 * pa))
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+			return
+		"swing":
+			# the vine it rides, anchored on its home square
+			var anchor: Vector2 = _hpos(u) + (hp.a as Vector2) + Vector2(0, -10)
+			var hand: Vector2 = _hpos(u) + u.off + Vector2(0, -50)
+			var pts := PackedVector2Array()
+			for i in 13:
+				var f := float(i) / 12.0
+				pts.append(anchor.lerp(hand, f) + Vector2(0, 40.0 * sin(f * PI)))
+			draw_polyline(pts, Color("#2a4a1a"), 7.0)
+			draw_polyline(pts, Color("#5a8a3a"), 3.0)
+			for i in range(2, 12, 3):
+				draw_circle(pts[i], 5.0, Color("#c2243b"))
+	draw_set_transform(boff + g * k, 0.0, Vector2(k, k * 0.3))
+	draw_circle(Vector2.ZERO, 40.0 - 14.0 * lift, Color(0, 0, 0, 0.4 - 0.2 * lift))
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+
+## Support made clear: light travels from the supporter to the plant it helps, a sunbeam falls on it,
+## and the number is big and green. A shield shows as a bubble around the plant.
+func _support_fx(fr: Dictionary, to: Dictionary, kind: String, amt: int) -> void:
+	var p := _upos(to)
+	var self_help: bool = fr.is_empty() or fr == to
+	if not self_help:
+		fr.act = 1.0
+		links.append({"a": int(fr.get("uid", -1)), "b": int(to.get("uid", -1)), "t": 0.0, "kind": kind})
+	if kind == "heal":
+		if not m.reduce_motion:
+			war_beams.append({"p": p, "t": 0.0})
+		_war_sprite("heal/leaf_whirl" if self_help else "heal/dew_bloom", p, 0.8, 60.0, 150.0, 4.0 if self_help else 0.0)
+		_emit(p, 14, "spark", [MINT, Color("#e8ffe8"), Color("#fff6b0")], 170, 120)
+		_float(p + Vector2(0, -44), "+%d" % amt, MINT, true)
+		_sfx("sup_heal", 0.03)
+	else:
+		shields.append({"uid": int(to.get("uid", -1)), "t": 0.0})
+		_sfx("sup_shield", 0.04)
+		_float(p + Vector2(0, -44), "SHIELD +%d" % amt, Color("#bfe8a8"), false)
+
+func _draw_support() -> void:
+	if phase != "fight":
+		return
+	for l in links:
+		var fa: Dictionary = units.get(int(l.a), {})
+		var fb: Dictionary = units.get(int(l.b), {})
+		if fa.is_empty() or fb.is_empty():
+			continue
+		var a := _upos(fa) + Vector2(0, -30)
+		var b := _upos(fb) + Vector2(0, -30)
+		var u: float = l.t / 0.9
+		var al := clampf((1.0 - u) * 2.5, 0.0, 1.0)
+		var col: Color = MINT if l.kind == "heal" else Color("#bfe8a8")
+		var lift := -minf(160.0, a.distance_to(b) * 0.45)
+		var pts := PackedVector2Array()
+		var head := clampf(u * 2.4, 0.0, 1.0)
+		for i in 21:
+			var f := float(i) / 20.0 * head
+			pts.append(a.lerp(b, f) + Vector2(0, lift * 4.0 * f * (1.0 - f)))
+		if pts.size() >= 2:
+			draw_polyline(pts, Color(col, 0.35 * al), 12.0)
+			draw_polyline(pts, Color(1, 1, 0.9, 0.85 * al), 4.0)
+		var hp2 := a.lerp(b, head) + Vector2(0, lift * 4.0 * head * (1.0 - head))
+		draw_circle(hp2, 11.0, Color(1, 1, 0.85, al))
+		draw_circle(hp2, 20.0, Color(col, 0.35 * al))
+	for sd in shields:
+		var su: Dictionary = units.get(int(sd.uid), {})
+		if su.is_empty() or su.dead:
+			continue
+		var c := _upos(su) + Vector2(0, -24)
+		var q: float = sd.t
+		var al2 := clampf((1.0 - q) * 3.0, 0.0, 1.0) * clampf(q / 0.12, 0.0, 1.0)
+		var rr := 62.0 + 6.0 * sin(q * 12.0)
+		draw_circle(c, rr, Color(0.75, 0.95, 0.7, 0.14 * al2))
+		draw_arc(c, rr, 0, TAU, 40, Color(0.85, 1.0, 0.8, 0.9 * al2), 4.0)
+		draw_arc(c + Vector2(-18, -20), rr * 0.45, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.8 * al2), 4.0)
+
+## Ranged shots: a reticle in the shooter's colour locks onto the real target while the shot flies.
+func _bw_lock(sh: Dictionary) -> void:
+	if not BRAWL or B.war() or B.reach(str(sh.sp)) == "melee":
+		return
+	var u := clampf(sh.t / sh.dur, 0.0, 1.0)
+	var b: Vector2 = sh.b
+	var rc: Color = Color("#ff5050") if int(sh.get("side", 0)) == 1 else GOLD
+	var rr := lerpf(56.0, 26.0, u * u)
+	draw_arc(b, rr, 0, TAU, 32, Color(rc, 0.95), 3.0)
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2.0 + u * 1.2)
+		draw_line(b + d * (rr - 9.0), b + d * (rr + 12.0), rc, 3.0)
+	draw_line(sh.a, b, Color(rc, 0.18), 2.0)
+
+# ------------------------------------------------------------------ ULTIMATE CUT-IN "slash" (Nero 15 Dec 00:55)
+## Nero: "make better ultimate cut-ins", "they feel ehh". The poster was one slow beat: a small framed
+## painting drops, sits still for two seconds, tears. The slash is a fighting-game cut-in in three beats:
+## a colour wipe from the plant's side, the face slammed full width in a tilted band with speed lines and
+## the ultimate's name punched in, then a zip out with a flash back to the board. 1.7 s, tap skips.
+## Old looks stay: ULT_STYLE "poster" or "full".
+const CUT_LEN := CutIn.DUR
+## Where the face sits in each 768x1152 ult painting (0 top .. 1 bottom), so the band crops on the eyes.
+const FACE_Y := {"thistle": 0.2, "moss": 0.2, "rose": 0.17, "pitcher": 0.24, "cactus": 0.22, "flytrap": 0.2,
+	"daisy": 0.2, "dandelion": 0.2, "fern": 0.2, "nightshade": 0.2, "snowdrop": 0.2, "sunflower": 0.18,
+	"strangler_fig": 0.2, "burdock": 0.2, "clover": 0.2, "bindweed": 0.2}
+const CUT_TILT := -0.17
+## Each band's ultimate slam sits in its own key (pitch ratio): doom lowest, epic highest.
+const ULT_KEY := {"doom": 0.89, "grim": 0.94, "pit": 1.0, "epic": 1.06}
+
+func _draw_cut_slash() -> void:
+	var t: float = cut.t
+	var sp: String = cut.sp
+	var col: Color = TYPE_COL[D.SPECIES[sp].type]
+	var rival := int(cut.side) == 1
+	var art := _tex("battle/ult/%s.jpg" % sp)
+	if art == null:
+		art = _art(sp, cut.stage)
+	var who := ("%s'S %s" % [_rname().to_upper(), D.SPECIES[sp].common.to_upper()]) if rival else ("YOUR %s" % D.SPECIES[sp].common.to_upper())
+	var serial := absi(hash(sp + str(cut.side) + str(cut.name))) % 1000000
+	var opts := {"art": art, "face_y": float(FACE_Y.get(sp, 0.2)), "col": col, "dirx": -1.0 if rival else 1.0,
+		"theme": "rival" if rival else "yours", "stamp": "RIVAL ULTIMATE!" if rival else "YOUR ULTIMATE",
+		"title": str(cut.name), "line": str(ULT_LINE.get(sp, "")), "line_col": BONE,
+		"info": "ADMIT ONE   ·   ROW %d   SEAT %d   ·   No. %06d" % [1 + serial % 9, 1 + (serial / 9) % 40, serial],
+		"stub": [who, "ULTIMATE  ·  LIVE", "No. %06d" % serial], "serial": serial,
+		"fonts": {"metal": m.metal, "rocker": m.rocker}, "base": Transform2D(0.0, Vector2(k, k), 0.0, boff),
+		"view": Rect2(-wing, 0, VW + wing * 2.0, VH), "center": Vector2(VW / 2.0, 560.0), "title_y": 820.0,
+		"reduce_motion": m.reduce_motion}
+	for beat in CutIn.beats(float(cut.get("t_prev", -1.0)), t):
+		match beat:
+			# sound pass 15 Dec: whoosh in, one slam with a single chord strike (bright for yours, a dark
+			# power chord for the rival's, pitched by band), the stub tears. The Shout-Off song phrase
+			# (call_<band>) ran on long past the 1.7 s ticket, so it is gone from here.
+			"wipe":
+				_sfx("ult_in", 0.04)
+			"slam":
+				shake = maxf(shake, 0.55)
+				_sfx("ult_slam_you" if int(cut.side) == 0 else "ult_slam_rival", 0.0, 0.0, ULT_KEY.get(str(D.SPECIES[sp].type), 1.0))
+				_buzz(45)
+			"tear":
+				_sfx("ult_tear", 0.05)
+	cut.t_prev = t
+	CutIn.draw(self, t, opts)
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	# the plant's own pop streams through
+	if t > CutIn.SLAM and t < CutIn.DUR - 0.3 and randf() < 0.55:
+		var pop: Array = POP.get(sp, ["spark", [BONE, GOLD], 10])
+		_emit(CutIn.trail_point(t, opts) + Vector2(0, randf_range(-120, 120)), 2, pop[0], pop[1], 300, 0, 1.0)
+
+# ------------------------------------------------------------------ THE AFTER-SHOW (Nero 15 Dec 06:36)
+## "All the plants sing together at the end of the fight, a metal concert because they all enjoy fighting":
+## every plant sown in the match, from both sides, comes back on its square at the highest stage it reached
+## (giants stay giant) and they play one big gig: headbanging on the beat, stage lights, pyro, confetti, the
+## crowd going off, shouted lyrics. Then the result screen. Tap skips. Sound is code-made noise and hits,
+## no tunes (Suno songs come with the Showcase work). Looks only; GIG false turns it off.
+static var GIG := true
+const GIG_LEN := 7.0
+const GIG_BPM := 150.0
+const GIG_LINES := ["WE FOUGHT! WE GROW!", "NO GRUDGES IN THE PIT!", "ONE MORE ROUND!", "THORNS UP!", "ROOTS AND RIFFS!",
+	"THAT WAS A GOOD BRAWL!", "SAME TIME NEXT SEASON?", "LOUDER, COMPOST!", "THE GARDEN NEVER SLEEPS!", "HAIL THE SOIL!"]
+var gig_cast := {}    # "side:x,y" -> {side, pos, sp, sp2, stage}: the biggest plant that ever stood on each square
+var gig := {}         # {t, beat}
+
+## Every fight start: remember every plant on the board at its biggest.
+func _gig_note(us: Array) -> void:
+	for u in us:
+		if B.is_flower(str(u.sp)) and false:
+			continue
+		var key := "%d:%d,%d" % [int(u.side), int(u.pos.x), int(u.pos.y)]
+		var old: Dictionary = gig_cast.get(key, {})
+		if old.is_empty() or int(u.stage) >= int(old.stage):
+			gig_cast[key] = {"side": int(u.side), "pos": u.pos, "sp": str(u.sp), "sp2": str(u.get("sp2", "")), "stage": int(u.stage)}
+
+func _start_gig() -> void:
+	phase = "gig"
+	t_phase = 0.0
+	gig = {"t": 0.0, "beat": -1, "said": 0}
+	shots.clear()
+	walkers.clear()
+	units.clear()
+	var i := 0
+	for key in gig_cast:
+		var g: Dictionary = gig_cast[key]
+		units[9000 + i] = {"side": g.side, "pos": g.pos, "sp": g.sp, "sp2": g.sp2, "stage": g.stage, "hp": 1, "max": 1, "dead": false,
+			"lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "uid": 9000 + i, "off": Vector2.ZERO, "knock": Vector2.ZERO,
+			"in": 0.25 + 0.06 * i}
+		i += 1
+	_sfx("riff", 0.0)
+	_sfx("crowd", 0.03)
+
+func _tick_gig(dt: float) -> void:
+	gig.t += dt
+	var t: float = gig.t
+	var beat := int(floor(maxf(0.0, t - 1.0) * GIG_BPM / 60.0))
+	if t >= 1.0 and beat != int(gig.beat):
+		gig.beat = beat
+		# kick on every beat, the big hit and pyro on the one, the crowd every bar and a half
+		if beat % 2 == 0:
+			_sfx("hit_doom", 0.04)
+		if beat % 4 == 0:
+			_sfx("slam", 0.03)
+			if not m.reduce_motion:
+				_stage_fx("pyro", [GOLD, Color("#ff6a3a"), LILAC][(beat / 4) % 3])
+				shake = maxf(shake, 0.18)
+			_emit(Vector2(randf_range(60, VW - 60), 140), 26, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 380, 120, 1.0)
+		if beat % 6 == 3:
+			_sfx("crowd", 0.05)
+		if beat % 8 == 6 and not m.reduce_motion:
+			_stage_fx("lasers", [Color("#ff4a8a"), Color("#7fd08a"), Color("#9b8cff")][(beat / 8) % 3])
+		# shouted lyrics: a plant from either side belts a line now and then
+		if beat % 5 == 2 and int(gig.said) < 5:
+			var us: Array = units.values()
+			if not us.is_empty():
+				var u: Dictionary = us[randi() % us.size()]
+				shout_cd = 0.0
+				_say(u, str(GIG_LINES[randi() % GIG_LINES.size()]), 0.0)
+				gig.said = int(gig.said) + 1
+	for u in units.values():
+		if t >= float(u.get("in", 0.0)) and not u.get("popped", false):
+			u.popped = true
+			_emit(_cell(int(u.side), u.pos).get_center(), 14, "spark", [GOLD, BONE, MINT], 220, 160, 0.9)
+	if t >= GIG_LEN:
+		gig.t = GIG_LEN
+		units.clear()
+		shouts.clear()
+		_after_round()
+
+func _gig_beat() -> float:
+	return maxf(0.0, float(gig.get("t", 0.0)) - 1.0) * GIG_BPM / 60.0
+
+func _draw_gig_plants() -> void:
+	var t: float = gig.get("t", 0.0)
+	var bt := _gig_beat()
+	var live: Array = units.values()
+	live.sort_custom(func(a2, b2): return _cell(a2.side, a2.pos).end.y < _cell(b2.side, b2.pos).end.y)
+	for u in live:
+		var pop := clampf((t - float(u.get("in", 0.0))) / 0.35, 0.0, 1.0)
+		if pop <= 0.0:
+			continue
+		# headbang on the beat: down hard on the beat, rise between; each column slightly off for life
+		var ph := fmod(bt + float(u.pos.x) * 0.12 * (1.0 if int(u.side) == 0 else -1.0), 1.0)
+		var bang := (1.0 - ph) * (1.0 - ph)
+		var amp := 4.0 if m.reduce_motion else 12.0
+		var o := Vector2(sin(bt * PI * 0.5 + u.pos.x) * (2.0 if m.reduce_motion else 6.0), -(1.0 - bang) * amp + bang * 3.0)
+		var big := 1.0 + 0.06 * bang * (0.0 if m.reduce_motion else 1.0)
+		_draw_plant(int(u.side), u.pos, str(u.sp), str(u.sp2), int(u.stage), o, 0.0, pop * (1.0 + 0.04 * bang), big)
+		if int(u.stage) >= 1 and pop >= 1.0:
+			var r := _cell(int(u.side), u.pos)
+			_t(Vector2(r.get_center().x, r.end.y - 6), B.STAGES[int(u.stage)], m.rocker, 13, GOLD if int(u.stage) >= 3 else BONE, true)
+
+## Lights behind the plants: two sweeping spot beams per garden, coloured with the beat.
+func _draw_gig_back() -> void:
+	var t: float = gig.get("t", 0.0)
+	var a := clampf(t / 0.8, 0.0, 1.0) * clampf((GIG_LEN - t) / 0.4, 0.0, 1.0)
+	var bt := _gig_beat()
+	var cols := [Color("#ff4a8a"), Color("#7fd08a"), Color("#9b8cff"), GOLD]
+	for i in 4:
+		var src := Vector2(80.0 + i * (VW - 160.0) / 3.0, 60.0)
+		var sw := sin(t * (0.9 if m.reduce_motion else 1.7) + i * 1.3) * 0.55
+		var ang := PI / 2.0 + sw
+		var tip := src + Vector2.from_angle(ang) * 1200.0
+		var c: Color = cols[(i + int(bt / 4.0)) % cols.size()]
+		var w := 70.0
+		var n := Vector2.from_angle(ang).orthogonal()
+		draw_colored_polygon(PackedVector2Array([src - n * 6.0, src + n * 6.0, tip + n * w, tip - n * w]), Color(c, 0.16 * a))
+		draw_colored_polygon(PackedVector2Array([src - n * 2.0, src + n * 2.0, tip + n * w * 0.35, tip - n * w * 0.35]), Color(c, 0.14 * a))
+
+## In front: the crowd at the bottom edge (heads and raised horns jumping on the beat), the title plate.
+func _draw_gig_front() -> void:
+	var t: float = gig.get("t", 0.0)
+	var a := clampf(t / 0.5, 0.0, 1.0) * clampf((GIG_LEN - t) / 0.4, 0.0, 1.0)
+	var bt := _gig_beat()
+	# crowd silhouettes
+	var base_y := VH - 40.0
+	for i in 26:
+		var x := -wing + (VW + wing * 2.0) * (float(i) + 0.5) / 26.0 + sin(i * 7.3) * 8.0
+		var jump := 0.0 if m.reduce_motion else absf(sin((bt + i * 0.37) * PI)) * 14.0
+		var y := base_y - jump + fmod(i * 13.7, 18.0)
+		var dark := Color(0.06, 0.02, 0.08, 0.95 * a)
+		draw_circle(Vector2(x, y - 46.0), 16.0, dark)
+		draw_rect(Rect2(x - 20.0, y - 32.0, 40.0, 80.0), dark)
+		if i % 3 != 1:
+			# horns up
+			var hx := x + (12.0 if i % 2 == 0 else -12.0)
+			draw_line(Vector2(hx, y - 26.0), Vector2(hx + (8.0 if i % 2 == 0 else -8.0), y - 92.0 - jump * 0.5), dark, 9.0)
+			draw_line(Vector2(hx + (8.0 if i % 2 == 0 else -8.0), y - 92.0 - jump * 0.5), Vector2(hx + (2.0 if i % 2 == 0 else -2.0), y - 112.0 - jump * 0.5), dark, 4.0)
+			draw_line(Vector2(hx + (8.0 if i % 2 == 0 else -8.0), y - 92.0 - jump * 0.5), Vector2(hx + (14.0 if i % 2 == 0 else -14.0), y - 110.0 - jump * 0.5), dark, 4.0)
+		if i % 5 == 2:
+			# a lighter
+			draw_circle(Vector2(x - 14.0, y - 104.0 - jump), 4.0, Color(1.0, 0.8, 0.3, 0.9 * a))
+	# title plate
+	var pa := a * clampf((t - 0.2) / 0.3, 0.0, 1.0)
+	if pa > 0.0:
+		var won := int(R.winner) == 0
+		var title := "THE AFTER-SHOW"
+		var sub := ("YOU WON %d-%d" if won else "%s WON %d-%d" % [_rname().to_upper(), 0, 0]) if R.winner >= 0 else "A DRAW"
+		if won:
+			sub = "YOU WON %d-%d" % [int(R.score[0]), int(R.score[1])]
+		elif R.winner == 1:
+			sub = "%s WON %d-%d" % [_rname().to_upper(), int(R.score[1]), int(R.score[0])]
+		var sc := 1.0 + (0.0 if m.reduce_motion else 0.04 * (1.0 - fmod(bt, 1.0)))
+		var c := SCORE_TOP.get_center()   # the plate hangs over the scoreboard, the gardens stay clear
+		var pl := Rect2(c.x - 250, c.y - 58, 500, 116)
+		draw_set_transform(boff + c * k, 0.0, Vector2(k * sc, k * sc))
+		pl.position -= c
+		draw_rect(pl.grow(5), Color(0.03, 0.01, 0.03, 0.92 * pa))
+		draw_rect(pl, Color(0.12, 0.05, 0.1, 0.92 * pa))
+		draw_rect(pl, Color(GOLD, pa), false, 3.0)
+		_t(Vector2(0, -6), title, m.metal, _fit(title, m.metal, 52, 470), Color(GOLD, pa), true)
+		_t(Vector2(0, 36), sub, m.rocker, 24, Color(BONE, pa), true)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	if t > 1.2:
+		_t(Vector2(VW / 2.0, VH - 160.0), "TAP TO SKIP", m.rocker, 18, Color(BONE, 0.6 * a), true)
+
+# ------------------------------------------------------------------ BEATEN PLANTS LEAVE (Nero 15 Dec 06:38-06:39)
+## "Make them leave when beaten: they walk away at the end of battle, complaining, without reverting to
+## sapling if it's not a mechanic. If they do, they just stay as sapling." A plant the rules remove walks off
+## in the form it fought in (giants stay giant): yours limp down into the backstage strip between the garden
+## and your hand and out the nearest side; the rival's walk out along their own row. Plants the rules turn
+## back into a seedling (Overgrowth, Deep Roots) stay put. Looks only; LEAVE false turns it off.
+static var LEAVE := true
+const LEAVE_LIFE := 4.6
+const LEAVE_SPEED := 190.0
+
+func _beaten_leave() -> void:
+	var gi := 0
+	var spoke := 0
+	var list: Array = units.values().filter(func(u): return u.dead and not B.is_flower(str(u.sp)))
+	list.sort_custom(func(a2, b2): return int(a2.side) < int(b2.side))
+	for u in list:
+		var c: Dictionary = R.at(int(u.side), u.pos)
+		if not c.is_empty() and str(c.get("sp", "")) == str(u.sp):
+			continue   # the rules kept it (back to a seedling): it stays
+		var wk := {"leave": true, "side": int(u.side), "pos": u.pos, "sp": str(u.sp), "sp2": str(u.get("sp2", "")), "stage": int(u.stage),
+			"t": -gi * 0.35, "dx": -1.0 if int(u.pos.x) < 2 else 1.0, "uid": int(u.get("uid", -1))}
+		walkers.append(wk)
+		if spoke < 3 and randf() < 0.75:
+			shouts.append({"uid": -1, "wk": wk, "p": Vector2.ZERO, "text": SULKS[randi() % SULKS.size()], "t": wk.t - 0.2,
+				"life": 2.4, "side": wk.side, "small": int(u.stage) <= 0, "shown": 0})
+			spoke += 1
+		gi += 1
+
+## The backstage: the strip between your garden's near row and the top of your hand.
+func _backstage_y() -> float:
+	var gb := _cell(0, Vector2i(0, B.ROWS - 1)).end.y
+	var ht := FAN_Y + _hand_drop()
+	return clampf((gb + ht) / 2.0 + 24.0, gb + 20.0, ht + 40.0)
+
+## Where a leaving plant is, relative to its square's centre.
+func _leave_off(wk: Dictionary) -> Vector2:
+	var t: float = maxf(0.0, float(wk.t))
+	var home := _cell(int(wk.side), wk.pos).get_center()
+	var drop := 0.0
+	if int(wk.side) == 0:
+		drop = _backstage_y() - (home.y + _cell(0, wk.pos).size.y * 0.4)
+	var down := clampf(t / 0.6, 0.0, 1.0)
+	var walk := maxf(0.0, t - 0.6)
+	var hop := -absf(sin(walk * 7.0)) * 7.0
+	return Vector2(float(wk.dx) * walk * LEAVE_SPEED, drop * (down * down * (3.0 - 2.0 * down)) + hop)
+
+func _draw_leaver(wk: Dictionary) -> void:
+	if float(wk.t) < 0.0:
+		return
+	var off := _leave_off(wk)
+	var t: float = wk.t
+	var a := clampf((LEAVE_LIFE - t) / 0.4, 0.0, 1.0)
+	var on_strip := int(wk.side) == 0 and t > 0.3
+	# smaller in the backstage so it never hides the hand; a limp tilts the step
+	var sc := lerpf(1.0, 0.72, clampf((t - 0.2) / 0.5, 0.0, 1.0)) if on_strip else 1.0
+	_draw_plant(int(wk.side), wk.pos, str(wk.sp), str(wk.sp2), int(wk.stage), off, 0.0, a, sc)
+	# a little rain cloud over the sulker
+	var head := _cell(int(wk.side), wk.pos).get_center() + off + Vector2(0, -72.0 * sc - 10.0 * int(wk.stage))
+	var cl := _tex("battle/fight/walkoff/sulky_cloud.png")
+	if cl != null:
+		draw_texture_rect(cl, Rect2(head - Vector2(34, 34), Vector2(68, 68)), false, Color(1, 1, 1, 0.9 * a))
+	else:
+		for j in 3:
+			draw_circle(head + Vector2(-14 + j * 14, -3 * (j % 2)), 11.0, Color("#4a4250", 0.9 * a))

@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Seed Packet Rip: Contrary Garden's pull ceremony at the Merch Stand (Nero 9 Dec 09:53,
 ## reworked 10 Dec: "ten pulls feel weird: ten packs would feel much better"; cards use the
 ## painterly plant art with a focus moment for 4★ and 5★, after Starchasers' deal-and-flip).
@@ -24,6 +23,13 @@ const EMBER := Color("#ff9a3c")
 const GOLD := Color("#ffd36a")
 const CARD_ASP := 1.5
 static var FRAME := "ornate"
+## 15 Dec: reveal cards wear the battle card's frame v2 (painted gold / shiny / alt variants),
+## the band crest in the top socket and the plant's water / attack / health in the spine sockets
+static var V2 := true
+const BR := preload("res://scripts/battle/battle_rules.gd")
+const SP_TYPE := {"daisy": "epic", "pitcher": "doom", "dandelion": "pit", "flytrap": "epic", "snowdrop": "grim",
+	"cactus": "pit", "sunflower": "doom", "thistle": "pit", "rose": "epic", "moss": "grim",
+	"nightshade": "grim", "hush_tulip": "epic", "ballad_iris": "epic", "fern": "pit"}
 ## Ten-card pack (Nero 14 Dec 10:50 + card A 11:12): a ten-pull is ONE pack. Tear it, then flick the
 ## cards off a face-down stack one by one, best last (4★/5★ keep their focus and full-screen moment);
 ## each flicked card flies to a row at the top, and the haul spreads into the grid at the end.
@@ -103,6 +109,13 @@ var _sting: AudioStream
 var trail: Array = []        # the finger's glowing swipe trail: [pos, life]
 var moment := -1.0           # time into the 5★ full-screen moment, -1 when none
 var _slammed := false
+## 15 Dec: 4★ and 5★ pulls open with the ticket cut-in Nero approved for ultimates (scripts/fx/cut_in.gd).
+static var TICKET_CUT := true
+const CUT := preload("res://scripts/fx/cut_in.gd")
+var cut_t := -1.0
+var cut_prev := -1.0
+var cut_i := -1
+var cut_focus := false     # true: the cut-in was started by _start_focus, so it hands back to it
 var pack := {}               # the ten-card pack: {state: sealed|torn, t}
 var stack_i := 0             # next card to come off the stack
 var mode := "stack"          # stack | fan | setlist (Nero 11:13: all three approved; Settings picks)
@@ -111,7 +124,6 @@ const MOMENT_LEN := 4.8
 
 
 func setup(p, res: Array, _taken := false) -> void:
-	LetT.bind(self)
 	panel = p
 	results = res
 	multi = res.size() > 1
@@ -405,6 +417,9 @@ func _sealed() -> int:
 func _process(dt: float) -> void:
 	age += dt
 	pt += dt
+	if cut_t >= 0.0:
+		_cut_tick(dt)
+		return
 	_place_buttons()
 	for i in cards.size():
 		var c: Dictionary = cards[i]
@@ -422,6 +437,13 @@ func _process(dt: float) -> void:
 					_spark(Vector2(randf_range(r.position.x + 8, r.end.x - 8), r.position.y + r.size.y * 0.12), Vector2(randf_range(-30, 30), randf_range(-110, -40)), c.col, 0.6)
 			"ripped":
 				# the empty packet falls away and a face-down card waits, then flips
+				if c.t >= 0.28 and TICKET_CUT and int(c.rank) >= 1 and cut_i != i:
+					# 15 Dec: a 4★/5★ shows its ticket cut-in before the card turns over
+					cut_i = i
+					cut_t = 0.0
+					cut_prev = -1.0
+					cut_focus = false
+					return
 				if c.t >= 0.28:
 					c.state = "flip"
 					c.t = 0.0
@@ -584,7 +606,51 @@ func _dig_sfx(n: String, db := -3.0) -> bool:
 	a.finished.connect(a.queue_free)
 	return true
 
+## Sound pass (15 Dec, Nero 01:05 "We just need it to sound good"): tools/fight_sfx.py makes the Merch
+## Stand set in assets/audio/fx (variants _0, _1...). The dig crunches; the best card in the haul sets
+## how long and bright the rise is when the soil cracks (tease); each 4/5-star card has its own reveal,
+## rising with rarity (one chord strike, never a tune); the full-screen 5-star moment has its own sting
+## and dips the music and everything else for a beat. Commons keep the quiet paper flip (14 Dec "noisy").
+## MIX = each sound's level in dB (the files are all the same loudness).
+const MIX := {"gacha_dig": -6.0, "gacha_land": -11.0, "gacha_tease_rare": -6.0, "gacha_tease_epic": -3.0,
+	"gacha_tease_legend": -1.0, "gacha_rare": -3.0, "gacha_epic": 0.0, "gacha_legend": 2.0,
+	"sting_epic": 1.0, "sting_legend": 3.0}
+const REV := ["", "gacha_rare", "gacha_epic", "gacha_legend"]
+var _fx := {}
+func _snd(n: String, db := 0.0, pv := 0.04) -> bool:
+	if not _fx.has(n):
+		var rz := AudioStreamRandomizer.new()
+		for i in 6:
+			var fp := "res://assets/audio/fx/%s_%d.wav" % [n, i]
+			if not ResourceLoader.exists(fp):
+				break
+			rz.add_stream(-1, load(fp))
+		if rz.streams_count == 0:
+			_fx[n] = null
+		else:
+			rz.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS if rz.streams_count >= 2 else AudioStreamRandomizer.PLAYBACK_RANDOM
+			var pl := AudioStreamPlayer.new()
+			pl.stream = rz
+			pl.max_polyphony = 4
+			var big := n.begins_with("sting") or n == "gacha_legend"
+			pl.bus = &"SFX" if big or AudioServer.get_bus_index(&"Duckable") < 0 else &"Duckable"
+			add_child(pl)
+			_fx[n] = pl
+	var a = _fx[n]
+	if a == null:
+		return false
+	a.volume_db = float(MIX.get(n, -6.0)) + db
+	(a.stream as AudioStreamRandomizer).random_pitch = 1.0 + pv
+	a.play()
+	if n.begins_with("sting") or n == "gacha_legend":
+		for ch in get_tree().root.get_children():
+			if ch.has_method("duck"):
+				ch.duck(-8.0, 1.2 if n == "sting_legend" else 0.8, 0.8)
+	return true
+
 func _flip_sfx(c: Dictionary) -> void:
+	if int(c.rank) >= 1 and _snd(REV[int(c.rank)]):
+		return
 	if int(c.rank) >= 1 and _dig_sfx("dig_reveal_rare" if int(c.rank) >= 2 else "dig_reveal", -6.0):
 		return
 	panel._play("flip")
@@ -604,13 +670,14 @@ func _tear_pack() -> void:
 	shake = 0.3
 	flash = 0.8
 	flash_col = col
-	if not _dig_sfx("dig_crack") and _crack != null:
+	if not _snd("gacha_dig") and not _dig_sfx("dig_crack") and _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
 		add_child(a)
 		a.play()
 		a.finished.connect(a.queue_free)
-	panel._play(best)
+	if RANK[best] < 1 or not _snd("gacha_tease_" + ("rare" if RANK[best] == 1 else ("epic" if RANK[best] == 2 else "legend")), 0.0, 0.0):
+		panel._play(best)
 	var m := Vector2(r.get_center().x, top + ph * _tear_f)
 	if OPEN_STYLE != "tear":
 		m = r.get_center() + (Vector2(0, r.size.y * 0.2) if OPEN_STYLE == "dig" else Vector2.ZERO)
@@ -674,14 +741,15 @@ func _rip(i: int) -> void:
 	shake = maxf(shake, (0.1 if multi else 0.25) + 0.06 * c.rank)
 	flash = maxf(flash, 0.35 + 0.2 * c.rank if multi else 1.0)
 	flash_col = c.col
-	if not _dig_sfx("dig_crack") and _crack != null:
+	if not _snd("gacha_dig", -3.0 if multi else 0.0, 0.08) and not _dig_sfx("dig_crack") and _crack != null:
 		var a := AudioStreamPlayer.new()
 		a.stream = _crack
 		a.volume_db = -4.0 if multi else 0.0
 		add_child(a)
 		a.play()
 		a.finished.connect(a.queue_free)
-	panel._play(c.r.rarity)
+	if int(c.rank) < 1 or not _snd(REV[int(c.rank)], -3.0 if multi else 0.0):
+		panel._play(c.r.rarity)
 	var m := Vector2(r.get_center().x, ty)
 	var k := r.size.x / 300.0
 	for j in int((18 + 18 * c.rank) * (0.6 if multi else 1.6)):
@@ -702,11 +770,19 @@ func _landed(i: int) -> void:
 	for k in 8 + 8 * c.rank:
 		var a := randf() * TAU
 		_add("spark", r.get_center(), Vector2(cos(a), sin(a)) * randf_range(120, 360), c.col, 0.5, 2)
+	if c.rank >= 1:
+		_snd("gacha_land", 0.0, 0.1)
 	if not multi or c.rank >= 1:
 		queue.append(i)
 
 
 func _start_focus(i: int) -> void:
+	if TICKET_CUT and cut_i != i and int(cards[i].rank) >= 1:
+		cut_i = i
+		cut_t = 0.0
+		cut_prev = -1.0
+		cut_focus = true
+		return
 	focus = i
 	fk = 0.0
 	ft = 0.0
@@ -718,7 +794,9 @@ func _start_focus(i: int) -> void:
 		moment = 0.0
 		_slammed = false
 		parts.clear()
-		if _sting != null:
+		if _snd("sting_legend" if c.r.rarity == "legend" else "sting_epic", 0.0, 0.0):
+			pass
+		elif _sting != null:
 			var ap := AudioStreamPlayer.new()
 			ap.stream = _sting
 			add_child(ap)
@@ -728,7 +806,10 @@ func _start_focus(i: int) -> void:
 			panel._play("legend")
 		return
 	if c.rank >= 1:
-		panel._play(c.r.rarity)
+		# multi: the card already sang when it turned over, so its close-up stays quiet
+		if multi or not _snd(REV[int(c.rank)]):
+			if not multi:
+				panel._play(c.r.rarity)
 		flash = 0.6
 		flash_col = c.col
 		shake = 0.15 + 0.1 * c.rank
@@ -917,6 +998,8 @@ func _draw() -> void:
 		_draw_parts()
 	if flash > 0.0:
 		draw_rect(full, Color(flash_col.lerp(Color.WHITE, 0.5), 0.5 * flash))
+	if cut_t >= 0.0 and cut_i >= 0:
+		_draw_cut(cards[cut_i])
 
 
 ## The top card stands in its own light: a beam from the rig in its rarity colour, a pool on the
@@ -1057,7 +1140,8 @@ func _draw_moment(c: Dictionary) -> void:
 		draw_set_transform(Vector2.ZERO)
 		if subt != "":
 			var sa := clampf((u - 0.95) * 5.0, 0.0, 1.0)
-			LetT.draw(self, Vector2(0, ny - fs - 6) + Vector2((W) / 2.0, 0), subt, _fa, 22, Color(BONE, sa), 1)
+			draw_string_outline(_fa, Vector2(0, ny - fs - 6), subt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, 6, Color(INK, sa))
+			draw_string(_fa, Vector2(0, ny - fs - 6), subt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color(BONE, sa))
 		# rarity: stars pop, then the word
 		var st: int = STARS[c.r.rarity]
 		for j in st:
@@ -1071,7 +1155,7 @@ func _draw_moment(c: Dictionary) -> void:
 		if ra > 0.0:
 			var word := "%d-STAR %s" % [st, "LEGEND" if c.r.rarity == "legend" else "EPIC"]
 			var sp := "  ".join(word.split(""))
-			LetT.draw(self, Vector2(0, ny + 102.0) + Vector2((W) / 2.0, 0), sp, _fa, 18, Color(BONE, ra), 1)
+			draw_string(_fa, Vector2(0, ny + 102.0), sp, HORIZONTAL_ALIGNMENT_CENTER, W, 18, Color(BONE, ra))
 	# the shout types itself out
 	if u >= 1.9:
 		var line: String = c.line
@@ -1080,10 +1164,11 @@ func _draw_moment(c: Dictionary) -> void:
 		var jit := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (2.0 if nch < line.length() else 0.6)
 		var fs2 := 30
 		var lw := W - 90.0
-		LetT.para(self, Vector2(45, H * 0.84) + jit, shown, _fa, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, Color(1, 0.97, 0.92))
+		draw_multiline_string_outline(_fa, Vector2(45, H * 0.84) + jit, shown, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, 8, Color(INK, 1.0))
+		draw_multiline_string(_fa, Vector2(45, H * 0.84) + jit, shown, HORIZONTAL_ALIGNMENT_CENTER, lw, fs2, 3, Color(1, 0.97, 0.92))
 	if u > 2.6:
 		var a2 := 0.45 + 0.35 * sin(age * 4.0)
-		LetT.draw(self, Vector2(0, H - lb - 14) + Vector2((W) / 2.0, 0), "tap to continue", _fa, 16, Color(BONE, a2), 1)
+		draw_string(_fa, Vector2(0, H - lb - 14), "tap to continue", HORIZONTAL_ALIGNMENT_CENTER, W, 16, Color(BONE, a2))
 
 
 func _draw_rays(c: Vector2, k: float, cc: Color) -> void:
@@ -1142,7 +1227,7 @@ func _draw_pack_phase() -> void:
 			draw_rect(Rect2(lr.position + Vector2(8, 10), lr.size), Color(0, 0, 0, 0.4))
 			draw_rect(lr, Color(0.92, 0.88, 0.8))
 			draw_rect(Rect2(lr.position, Vector2(lr.size.x, size.y * 0.05)), Color(0.11, 0.04, 0.08))
-			LetT.draw(self, Vector2(lr.position.x, lr.position.y + size.y * 0.036) + Vector2((lr.size.x) / 2.0, 0), "TONIGHT'S SETLIST", _ft, 30, Color("#ff5a6e"), 1)
+			draw_string(_ft, Vector2(lr.position.x, lr.position.y + size.y * 0.036), "TONIGHT'S SETLIST", HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, 30, Color("#ff5a6e"))
 		for i in cards.size():
 			if i == focus:
 				continue
@@ -1152,11 +1237,11 @@ func _draw_pack_phase() -> void:
 				_draw_card(r, c, 0.0, 0.0, 1.0, false)
 				if mode == "setlist":
 					var hl := "???  (HEADLINER)" if i == cards.size() - 1 else "???"
-					LetT.draw(self, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, hl], _fa, 26, Color(0.45, 0.3, 0.2), 0)
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, hl], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.45, 0.3, 0.2))
 			else:
 				_draw_slot(i)
 				if mode == "setlist":
-					LetT.draw(self, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, _short(str(c.r.name))], _fa, 26, c.col.darkened(0.45), 0)
+					draw_string(_fa, Vector2(r.end.x + 18, r.get_center().y + 9), "%d.  %s" % [i + 1, _short(str(c.r.name))], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, c.col.darkened(0.45))
 		return
 	for i in cards.size():
 		if i == focus:
@@ -1170,9 +1255,9 @@ func _draw_pack_phase() -> void:
 			var a: Rect2 = c.from
 			var b := _row_slot(i)
 			var rr := Rect2(a.position.lerp(b.position, k) + Vector2(0, -sin(k * PI) * 60.0), a.size.lerp(b.size, k))
-			draw_set_transform_matrix(Transform2D(sin(k * PI) * 0.5, rr.get_center()))
-			_draw_card(Rect2(-rr.size * 0.5, rr.size), c, 1.0, 0.0, 1.0, false)
-			draw_set_transform_matrix(Transform2D())
+			# _draw_card sets its own (absolute) transform, so the toss spin is its tilt, never an outer
+			# transform (Nero 23:18: a tossed card was drawn huge in the top-left corner)
+			_draw_card(rr, c, 1.0, sin(k * PI) * 0.8, 1.0, false)
 	var sr := _stack_rect()
 	var left := 0
 	for c in cards:
@@ -1363,6 +1448,17 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 	var bleed := FRAME == "full"
 	var m := maxf(3.0, s.x * (0.052 if orn else 0.045))
 	var ptex: Texture2D = _frame_tex(gold) if orn else null
+	var v2 := false
+	if V2 and orn and not bleed:
+		var vn := "frame_v2_gold" if gold else "frame_v2"
+		if face and str(pv.get("var", "")) == "shiny":
+			vn = "frame_v2_shiny"
+		elif face and alt_v:
+			vn = "frame_v2_alt"
+		var vt2 := _tex_cached("res://assets/battle/cards_ui/%s.png" % vn)
+		if vt2 != null:
+			ptex = vt2
+			v2 = true
 	if bleed:
 		m = maxf(1.5, s.x * 0.008)
 		draw_rect(lr, Color(GOLD if gold else rc, a))
@@ -1376,6 +1472,9 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		draw_rect(lr, Color(rc.darkened(0.45), a))
 		draw_rect(lr.grow(-m * 0.35), Color(rc.lerp(Color.WHITE, 0.2), a), false, maxf(1.0, m * 0.25))
 	var ar := lr.grow(-m)
+	if v2:
+		# the frame v2 window (79..421 x 62..634 of 452x668), a hair under its edges
+		ar = Rect2(lr.position + Vector2(s.x * 76.0 / 452.0, s.y * 58.0 / 668.0), Vector2(s.x * 349.0 / 452.0, s.y * 580.0 / 668.0))
 	var btex := _tex_cached("res://assets/merch/cards/card_back.png") if not face else null
 	if not face and btex != null:
 		# the art desk's painted back carries its own border: it fills the whole card
@@ -1423,7 +1522,8 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 		var nm := _short(str(c.r.name)).to_upper()
 		var fs := _fit(nm, _ft, int(ar.size.x * 0.16), ar.size.x - m * 2.0)
 		var ny := ar.end.y - ar.size.y * 0.075
-		LetT.draw(self, Vector2(ar.position.x, ny) + Vector2((ar.size.x) / 2.0, 0), nm, _ft, fs, Color((GOLD if gold else BONE), a), 1)
+		draw_string_outline(_ft, Vector2(ar.position.x, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, fs, maxi(2, fs / 5), Color(INK, a))
+		draw_string(_ft, Vector2(ar.position.x, ny), nm, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, fs, Color((GOLD if gold else BONE), a))
 		# stars along the top, on a dark ribbon
 		var st: int = STARS[c.r.rarity]
 		var sr := ar.size.x * 0.055
@@ -1440,7 +1540,7 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 			var tw := _fa.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x + 10
 			var tr := Rect2(Vector2(ar.end.x - tw - 4, ar.position.y + sr * 3.0), Vector2(tw, tfs + 6))
 			draw_rect(tr, Color(MINT, a))
-			LetT.draw(self, Vector2(tr.position.x, tr.end.y - 4) + Vector2((tr.size.x) / 2.0, 0), tag, _fa, tfs, Color(INK, a), 1)
+			draw_string(_fa, Vector2(tr.position.x, tr.end.y - 4), tag, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, tfs, Color(INK, a))
 		# the foil: a diagonal band of light. Every card gets one pass as it flips; 4★+ keep shining.
 		var sweep := -1.0
 		if c.state == "open" and c.t < 0.8:
@@ -1460,6 +1560,12 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 					var gs := (tw2 - 0.75) * 4.0 * maxf(3.0, s.x * 0.012)
 					draw_line(gp - Vector2(gs, 0), gp + Vector2(gs, 0), Color(1, 1, 1, 0.8 * a), 1.5)
 					draw_line(gp - Vector2(0, gs), gp + Vector2(0, gs), Color(1, 1, 1, 0.8 * a), 1.5)
+	if v2:
+		draw_texture_rect(ptex, lr, false, Color(1, 1, 1, a))
+		if face:
+			_v2_sockets(lr, c, a)
+		draw_set_transform_matrix(Transform2D())
+		return
 	if ptex != null:
 		var tint: Color = Color.WHITE if (gold and _frame_tex_gold != null) else (GOLD if gold else rc).lerp(Color.WHITE, 0.5)
 		draw_texture_rect(ptex, lr, false, Color(tint, a))
@@ -1492,6 +1598,38 @@ func _draw_card(r: Rect2, c: Dictionary, flip: float, tl: float, a: float, big: 
 			draw_colored_polygon(PackedVector2Array([cp, cp - Vector2(cx * tlen, 0), cp - Vector2(cx * m * 0.9, cy * m * 0.9), cp - Vector2(0, cy * tlen)]), Color(rc.lerp(Color.WHITE, 0.35) if not gold else GOLD, a))
 	_draw_variant(lr, ar, c, a, face)
 	draw_set_transform_matrix(Transform2D())
+
+
+## Frame v2 sockets on a revealed card: band crest on top, water / attack / health down the spine.
+func _v2_sockets(lr: Rect2, c: Dictionary, a: float) -> void:
+	var s := lr.size
+	var it: Dictionary = panel.gacha.item(c.r.id) if panel.gacha != null else {}
+	var sp := str(it.get("seeds", it.get("species", it.get("unlock", ""))))
+	var P := func(px: float, py: float) -> Vector2:
+		return lr.position + Vector2(s.x * px / 452.0, s.y * py / 668.0)
+	var sr := s.x * 23.0 / 452.0
+	var top: Vector2 = P.call(245.0, 36.0)
+	draw_circle(top, sr, Color(0.05, 0.03, 0.05, a))
+	if SP_TYPE.has(sp):
+		var cr := _tex_cached("res://assets/battle/cards_ui/badge_%s.png" % SP_TYPE[sp])
+		if cr != null:
+			draw_texture_rect(cr, Rect2(top - Vector2(sr, sr), Vector2(sr, sr) * 2.0), false, Color(1, 1, 1, a))
+	if sp == "" or not BR.UNIT.has(sp):
+		return
+	var un: Dictionary = BR.UNIT[sp]
+	var cost := int(BR.card("sow_" + sp).get("cost", 0)) if BR.card("sow_" + sp).has("cost") else 0
+	var vals := [[cost, Color("#2f6fd0"), 131.0], [int(un.get("atk", 0)), Color("#d0482a"), 434.0], [int(un.get("hp", 0)), Color("#3f9a4a"), 552.0]]
+	var rr := s.x * 25.0 / 452.0
+	for v in vals:
+		var cc: Vector2 = P.call(41.0, v[2])
+		draw_circle(cc, rr, Color(0.05, 0.03, 0.05, a))
+		draw_circle(cc, rr * 0.86, Color(v[1], a))
+		draw_circle(cc + Vector2(-rr * 0.3, -rr * 0.35), rr * 0.22, Color(1, 1, 1, 0.25 * a))
+		var t := str(v[0])
+		var fs := int(rr * (1.35 if t.length() < 2 else 1.05))
+		var o := cc + Vector2(-400.0, fs * 0.36)
+		draw_string_outline(_ft, o, t, HORIZONTAL_ALIGNMENT_CENTER, 800.0, fs, maxi(3, fs / 4), Color(0.04, 0.01, 0.03, a))
+		draw_string(_ft, o, t, HORIZONTAL_ALIGNMENT_CENTER, 800.0, fs, Color(1.0, 0.95, 0.88, a))
 
 
 ## Riveted thorn-iron: a dark forged frame, bevelled, with a rarity-coloured inner lip.
@@ -1598,7 +1736,7 @@ func _pennant(r: Rect2, c: Dictionary, tl: float, a: float) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - w * 0.5, top), Vector2(cx + w * 0.5, top), Vector2(cx + w * 0.5, top + r.size.y * 0.04), Vector2(cx - w * 0.5, top + r.size.y * 0.04)]), Color(INK, 0.5 * a))
 	var nm := _short(str(c.r.name))
 	var fs := _fit(nm, _ft, int(r.size.x * 0.13), w * 0.7)
-	LetT.draw(self, Vector2(cx - w * 0.5, top + r.size.y * 0.17) + Vector2((w) / 2.0, 0), nm, _ft, fs, Color(INK, a), 1)
+	draw_string(_ft, Vector2(cx - w * 0.5, top + r.size.y * 0.17), nm, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(INK, a))
 	_skull(Vector2(cx + sw * 0.5, top + r.size.y * 0.3), r.size.x * 0.07, a)
 
 
@@ -1726,24 +1864,37 @@ func _draw_stage() -> void:
 	# the blurb under the card (the name and stars are on the card itself)
 	var w := size.x
 	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	# 15 Dec polish: the trait line, the blurb and Grimgor's bubble overlapped each other and the God:
+	# one dark plate holds the trait + blurb, and the God's bubble waits below it (_text_end)
+	var tb := _text_box(c)
+	if tb.size.y > 0.0:
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color(INK, 0.82)
+		psb.set_corner_radius_all(10)
+		psb.border_color = Color(BONE, 0.18)
+		psb.set_border_width_all(1)
+		draw_style_box(psb, tb)
 	if c.has("press"):
 		var pr: Dictionary = c.press
 		var py := to.end.y + 34.0
 		var vr := str(pr.get("var", "common"))
+		var lw2 := tb.size.x if tb.size.y > 0.0 else w
 		var l1 := "%s  ·  %s" % [str(pr.trait), VAR_NAME.get(vr, "COMMON")]
 		var lc := BONE
 		if vr == "alt":
 			lc = ALT_FRAME[int(pr.get("tint", 0)) % ALT_FRAME.size()]
 		elif vr == "shiny":
 			lc = Color.from_hsv(fmod(age * 0.25, 1.0), 0.4, 1.0)
-		LetT.draw(self, Vector2(0, py) + Vector2((w) / 2.0, 0), l1, _ft, 24, lc, 1)
+		var lx := tb.position.x if tb.size.y > 0.0 else 0.0
+		draw_string_outline(_ft, Vector2(lx, py), l1, HORIZONTAL_ALIGNMENT_CENTER, lw2, 24, 6, INK)
+		draw_string(_ft, Vector2(lx, py), l1, HORIZONTAL_ALIGNMENT_CENTER, lw2, 24, lc)
 		to = Rect2(to.position + Vector2(0, 34), to.size)
 	if sub != "":
 		var bw2 := minf(w - 60.0, to.size.x * 1.15)
 		var bx := w * 0.5 - bw2 * 0.5
 		if c.rank >= 2:
 			bx = maxf(20.0, w * 0.5 - bw2 * 0.5 - w * 0.12)
-		LetT.para(self, Vector2(bx, to.end.y + 40.0), sub, _fa, HORIZONTAL_ALIGNMENT_CENTER if c.rank < 2 else HORIZONTAL_ALIGNMENT_LEFT, bw2 * (0.7 if c.rank >= 2 else 1.0), 17, 4, Color(BONE, 0.85))
+		draw_multiline_string(_fa, Vector2(bx, to.end.y + 40.0), sub, HORIZONTAL_ALIGNMENT_CENTER if c.rank < 2 else HORIZONTAL_ALIGNMENT_LEFT, bw2 * (0.7 if c.rank >= 2 else 1.0), 17, 4, Color(BONE, 0.85))
 	var pop2 := clampf((ft - 0.3) * 5.0, 0.0, 1.0)
 	if pop2 > 0.0:
 		var t: String = c.line
@@ -1756,10 +1907,35 @@ func _draw_stage() -> void:
 		draw_rect(br, BONE)
 		draw_rect(br, INK, false, 3.0)
 		if pop2 >= 1.0:
-			LetT.draw(self, Vector2(br.position.x, sy) + Vector2((br.size.x) / 2.0, 0), t, _fa, sz, INK, 1)
+			draw_string(_fa, Vector2(br.position.x, sy), t, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, sz, INK)
 	if ft > 0.8:
 		var a := 0.55 + 0.45 * sin(age * 4.0)
-		LetT.draw(self, Vector2(0, size.y - 34) + Vector2((w) / 2.0, 0), "drag to tilt · tap to go on", _fa, 18, Color(BONE, a), 1)
+		draw_string(_fa, Vector2(0, size.y - 34), "drag to tilt · tap to go on", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, a))
+
+
+## Where the trait line + blurb sit under the staged card (shared by the plate and the God's bubble).
+func _text_box(c: Dictionary) -> Rect2:
+	if fk < 0.98 or f_back:
+		return Rect2()
+	var to := _stage_rect()
+	var sub := str(panel.gacha.item(c.r.id).get("blurb", "")) if panel.gacha != null else ""
+	var w := size.x
+	var top := to.end.y + 6.0
+	var h := 0.0
+	if c.has("press"):
+		h += 40.0
+	var bw2 := minf(w - 60.0, to.size.x * 1.15)
+	var bx := w * 0.5 - bw2 * 0.5
+	var tw := bw2
+	if c.rank >= 2:
+		bx = maxf(20.0, w * 0.5 - bw2 * 0.5 - w * 0.12)
+		tw = bw2 * 0.7
+	if sub != "":
+		var lines := mini(4, int(ceil(_fa.get_multiline_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, tw, 17).y / 22.0)))
+		h += 22.0 + lines * 22.0
+	if h <= 0.0:
+		return Rect2()
+	return Rect2(Vector2(bx - 12.0, top), Vector2(tw + 24.0, h + 14.0))
 
 
 func _draw_god(c: Dictionary) -> void:
@@ -1779,11 +1955,14 @@ func _draw_god(c: Dictionary) -> void:
 		var fs := int(maxf(18.0, gs * 0.045))
 		var tw := _fa.get_string_size(god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var bp := Vector2(maxf(24.0, p.x + gs * 0.12 - tw), p.y + gs * 0.18)
+		var tb := _text_box(c)
+		if tb.size.y > 0.0:
+			bp.y = maxf(bp.y, tb.end.y + fs + 22.0)
 		var br := Rect2(bp - Vector2(14, fs + 8), Vector2(tw + 28, fs + 22))
 		draw_rect(br, BONE)
 		draw_rect(br, INK, false, 3.0)
 		draw_colored_polygon(PackedVector2Array([br.end - Vector2(28, 0), br.end - Vector2(8, 0), br.end + Vector2(16, 22)]), BONE)
-		LetT.draw(self, bp, god_line, _fa, fs, INK, 0)
+		draw_string(_fa, bp, god_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
 
 func _open_word() -> String:
@@ -1797,8 +1976,9 @@ func _draw_texts() -> void:
 	if phase == "pack" and pack.get("t", 0.0) > 0.4:
 		var y := _stack_rect().end.y + 46.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), _open_word(), _ft, 30, Color(col.lerp(BONE, 0.3), a), 1)
-		LetT.draw(self, Vector2(0, _stack_rect().position.y - 24.0) + Vector2((w) / 2.0, 0), "TEN BURIED CARDS" if OPEN_STYLE == "dig" else "TEN-CARD PACK", _fa, 26, Color(BONE, 0.85), 1)
+		draw_string_outline(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), _open_word(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
+		draw_string(_fa, Vector2(0, _stack_rect().position.y - 24.0), "TEN BURIED CARDS" if OPEN_STYLE == "dig" else "TEN-CARD PACK", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(BONE, 0.85))
 	elif phase == "stack":
 		var y := _stack_rect().end.y + 40.0
 		var n := mini(stack_i + 1, cards.size())
@@ -1809,22 +1989,25 @@ func _draw_texts() -> void:
 		elif mode == "setlist":
 			y = size.y * 0.94
 			t = "TAP FOR THE NEXT SONG"
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), t, _fa, 22, Color(BONE, 0.85), 1)
+		draw_string_outline(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, 6, Color(INK, 0.9))
+		draw_string(_fa, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color(BONE, 0.85))
 	elif phase == "ready":
 		var y := (_slot(9).end.y if multi else _slot(0).end.y) + 40.0
 		var a := 0.6 + 0.4 * sin(age * 5.0)
 		var t := ("SWIPE ACROSS TO RIP" if multi else "SWIPE TO RIP") if OPEN_STYLE == "tear" else (("SWIPE ACROSS TO DIG" if multi else "SWIPE TO DIG") if OPEN_STYLE == "dig" else ("SWIPE ACROSS TO BURST" if multi else "SWIPE TO BURST"))
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), t, _ft, 30, Color(col.lerp(BONE, 0.3), a), 1)
+		draw_string_outline(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(INK, a))
+		draw_string(_ft, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col.lerp(BONE, 0.3), a))
 		if not multi:
-			LetT.draw(self, Vector2(0, y + 32) + Vector2((w) / 2.0, 0), "or tap", _fa, 18, Color(BONE, 0.6), 1)
+			draw_string(_fa, Vector2(0, y + 32), "or tap", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.6))
 	elif phase == "show":
 		var top := _slot(0).position.y - 30.0
-		LetT.draw(self, Vector2(0, top) + Vector2((w) / 2.0, 0), "THE HAUL", _ft, 32, col.lerp(BONE, 0.3), 1)
+		draw_string_outline(_ft, Vector2(0, top), "THE HAUL", HORIZONTAL_ALIGNMENT_CENTER, w, 32, 8, INK)
+		draw_string(_ft, Vector2(0, top), "THE HAUL", HORIZONTAL_ALIGNMENT_CENTER, w, 32, col.lerp(BONE, 0.3))
 		var y := _slot(cards.size() - 1).end.y + 44.0
-		LetT.draw(self, Vector2(0, y) + Vector2((w) / 2.0, 0), "tap a card to look closer", _fa, 18, Color(BONE, 0.7), 1)
+		draw_string(_fa, Vector2(0, y), "tap a card to look closer", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(BONE, 0.7))
 		if pt > 0.4:
 			var a := 0.55 + 0.45 * sin(age * 4.0)
-			LetT.draw(self, Vector2(0, size.y - 40) + Vector2((w) / 2.0, 0), "tap anywhere else to continue", _fa, 20, Color(BONE, a), 1)
+			draw_string(_fa, Vector2(0, size.y - 40), "tap anywhere else to continue", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(BONE, a))
 
 
 var _tc := {}
@@ -1832,3 +2015,72 @@ func _tex_cached(p: String) -> Texture2D:
 	if not _tc.has(p):
 		_tc[p] = load(p) if ResourceLoader.exists(p) else null
 	return _tc[p]
+
+
+# --- 15 Dec: the ticket cut-in before a 4★/5★ reveal ------------------------------------------
+
+func _cut_tick(dt: float) -> void:
+	cut_t += dt
+	for b in CUT.beats(cut_prev, cut_t):
+		match b:
+			"wipe":
+				_cut_sfx("cast_slash", -4.0)
+			"slam":
+				shake = 0.45
+				flash = 0.7
+				flash_col = cards[cut_i].col
+				if not _cut_sfx("slam", -2.0):
+					panel._play(cards[cut_i].r.rarity)
+				Input.vibrate_handheld(45)
+			"tear":
+				_cut_sfx("card_flick", -6.0)
+	cut_prev = cut_t
+	shake = maxf(0.0, shake - dt)
+	flash = maxf(0.0, flash - dt * 2.4)
+	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 12.0 * shake if shake > 0.0 else Vector2.ZERO
+	if cut_t >= CUT.DUR:
+		cut_t = -1.0
+		if cut_focus:
+			_start_focus(cut_i)   # cut_i == i now, so the usual reveal (5★ moment or 4★ stage) follows
+	_tick_parts(dt)
+	queue_redraw()
+
+
+func _cut_k() -> float:
+	return minf(size.x / 720.0, size.y / 760.0)
+
+
+func _draw_cut(c: Dictionary) -> void:
+	var k := _cut_k()
+	var org := size * 0.5 - Vector2(360, 560) * k
+	var base := Transform2D(0.0, Vector2(k, k), 0.0, org)
+	var st: int = STARS[c.r.rarity]
+	var stars := "★".repeat(st)
+	var serial := absi(hash(str(c.r.id) + str(Time.get_ticks_msec() / 60000)))
+	var nm := str(c.r.get("name", panel.gacha.item(c.r.id).get("name", c.r.id))).replace(" (new species)", "")
+	var reduced: bool = panel.has_method("_reduced") and panel._reduced()
+	CUT.draw(self, cut_t, {
+		"art": c.art, "face_y": 0.3, "col": c.col, "dirx": 1.0,
+		"theme": "pull_legend" if int(c.rank) >= 2 else "pull_epic",
+		"stamp": "%s %s" % [stars, str(c.r.rarity).to_upper()],
+		"title": nm.to_upper(), "line": "" if int(c.rank) >= 2 else str(c.line),
+		"info": "PULL No. %04d · %s" % [serial % 10000, stars],
+		"stub": ["PULL", "GRIMGOR'S MERCH", "No. %04d" % (serial % 10000)],
+		"serial": serial,
+		"fonts": {"metal": _ft, "rocker": _fa},
+		"base": base, "view": Rect2(-org / k, size / k), "reduce_motion": reduced,
+	})
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _cut_sfx(n: String, db := -3.0) -> bool:
+	var p := "res://assets/audio/%s.wav" % n
+	if not ResourceLoader.exists(p):
+		return false
+	var a := AudioStreamPlayer.new()
+	a.stream = load(p)
+	a.volume_db = db
+	add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+	return true

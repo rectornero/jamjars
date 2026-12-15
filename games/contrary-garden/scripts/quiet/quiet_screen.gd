@@ -4,7 +4,6 @@ extends Control
 ## Every tool is free and every action can be undone by hand. Nothing here can be lost.
 
 const D := preload("res://scripts/data.gd")
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 const QR := preload("res://scripts/quiet/quiet_rules.gd")
 const FT := preload("res://scripts/featured.gd")
 const PL := preload("res://scripts/plant_lines.gd")
@@ -133,7 +132,6 @@ const CER_SLIDE := 1.4
 const CER_FLASH := 2.0
 
 func setup(main) -> void:
-	LetT.bind(self)
 	m = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1068,6 +1066,9 @@ func _act(a: String, arg) -> void:
 		"suggest_card":
 			m.save["suggest_card"] = bool(arg)
 			m._write_save()
+		"hand_layout":
+			m.save["hand_layout"] = str(arg)
+			m._write_save()
 		"lane_clash_dev":
 			m.save["lane_clash_dev"] = str(arg)
 			m._write_save()
@@ -1500,13 +1501,21 @@ func _fs(fs: int) -> int:
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
 	fs = _fs(fs)
-	LetT.draw(self, pos, s, font, fs, col, 1 if center else 0)   # lettering.gd (type thread)
+	var x := pos.x - (font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 if center else 0.0)   # fs is already scaled (was scaled twice: centred text sat left)
+	var sh := Color(0, 0, 0, 0.55 * col.a)
+	if fs >= 24:
+		draw_string_outline(font, Vector2(x, pos.y + 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 8), sh)
+		draw_string_outline(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, Color(0, 0, 0, 0.8 * col.a))
+	else:
+		draw_string(font, Vector2(x + 1, pos.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
+	draw_string(font, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 ## Draws wrapped text; returns the height it took (so stacked paragraphs never overlap).
 func _wrap(pos: Vector2, s: String, fs: int, col: Color, w: float, lines := -1, font: Font = null) -> float:
 	fs = _fs(fs)
 	var fo: Font = font if font != null else m.body
-	LetT.para(self, pos, s, fo, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
+	draw_multiline_string(fo, pos + Vector2(1, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, Color(0, 0, 0, 0.5 * col.a))
+	draw_multiline_string(fo, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines, col)
 	return fo.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, fs, lines).y
 
 func _button(r: Rect2, label: String, action: String, arg = null, on := false, enabled := true, fs := 18) -> void:
@@ -1515,7 +1524,7 @@ func _button(r: Rect2, label: String, action: String, arg = null, on := false, e
 	var s := fs
 	while s > 11 and f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(s)).x > r.size.x - 12:
 		s -= 1
-	LetT.draw(self, r.get_center() + Vector2(0, s * 0.36), label, f, _fs(s), INK if on else (BONE if enabled else Color(BONE, 0.4)), 1, {"fit": r.size.x - 14.0})
+	_t(r.get_center() + Vector2(0, s * 0.36), label, f, s, INK if on else (BONE if enabled else Color(BONE, 0.4)), true)
 	if enabled:
 		btns.append([r, action, arg])
 
@@ -1627,10 +1636,9 @@ func _draw_header(W: float) -> void:
 	var cy := hh / 2.0
 	_round(Vector2(14 + rad, cy), rad, "back", "", "back")
 	var tx := 30 + rad * 2
-	var room := (W - 14 - rad * 8 - 46) - tx if PT else 420.0 - 14.0 - tx   # up to the round buttons (phone) or the weather note (PC)
-	LetT.draw(self, Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, _fs(34), SPECTRE, 0, {"fit": room})
+	_t(Vector2(tx, 46 if PT else 40), "THE QUIET PLOT", m.metal, 34 if PT else 34, SPECTRE)
 	var wn: String = QR.WEATHER_NAME[R.weather]
-	LetT.draw(self, Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, _fs(16), MINT, 0, {"fit": room})
+	_t(Vector2(tx, 82 if PT else 62), "Mulch %d · %s · %s" % [m._mulch(), R.path_title("merger") if R.path_rank("merger") >= R.path_rank("collector") else R.path_title("collector"), wn], m.rocker, 16, MINT)
 	var ready := 0
 	for r in R.requests:
 		if r.done:
@@ -2287,10 +2295,10 @@ func _round(c: Vector2, rad: float, icon: String, label: String, action: String,
 	var hit := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2)
 	if label != "":
 		var fs := 16 if PT else 14
-		var lw: float = minf(m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16, rad * 2.5)   # never wider than its slot
+		var lw: float = m.rocker.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x + 16
 		var lr := Rect2(c.x - lw / 2, c.y + rad + 4, lw, fs + 10)
 		_plaque(lr, LILAC, 1.0 if hot else 0.5)
-		LetT.draw(self, Vector2(c.x, lr.position.y + fs + 2), label, m.rocker, _fs(fs), BONE if hot else Color(BONE, 0.45), 1, {"fit": lw - 10})
+		_t(lr.position + Vector2(8, fs + 2), label, m.rocker, fs, BONE if hot else Color(BONE, 0.45))
 		hit = hit.merge(lr)
 	if hot:
 		btns.append([hit, action, arg])
@@ -3669,8 +3677,8 @@ func _draw_reveal() -> void:
 		var line := "\"%s\"" % sl[int(reveal.get("plus", 0) + lv) % sl.size()]
 		var shown := line.substr(0, int((t - 0.6) * 40.0))
 		var qf := _fs(22)
-		LetT.para(self, Vector2(40, ny + 74) + Vector2(1, 2), shown, m.rocker, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
-		LetT.para(self, Vector2(40, ny + 74), shown, m.rocker, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
+		draw_multiline_string(m.rocker, Vector2(40, ny + 74) + Vector2(1, 2), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(0, 0, 0, 0.6))
+		draw_multiline_string(m.rocker, Vector2(40, ny + 74), shown, HORIZONTAL_ALIGNMENT_CENTER, W - 80, qf, 3, Color(BONE, 0.95))
 	if t > 0.9:
 		var pulse := 1.0 if m.reduce_motion else 0.6 + 0.4 * sin(m.t_total * 4.0)
 		_t(Vector2(cx, Hh - 28), "tap to go on" + (" (%d more)" % reveal_q.size() if reveal_q.size() > 0 else ""), m.body, 16, Color(LILAC, pulse), true)
@@ -4170,18 +4178,19 @@ var clear_armed := 0.0   # "Clear exported" needs a second tap within 3 s
 func dev_shown() -> bool:
 	return OS.is_debug_build() or bool(m.save.get("dev_unlocked", false))
 
+var ROW_H := 50.0
 func _set_row(x: float, y: float, w: float, label: String, opts: Array, cur, action: String) -> void:
 	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
 	var lw := 150.0 if PT else 170.0
 	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
 	for i in opts.size():
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, ROW_H), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
 
 func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
 	var lw := 150.0 if PT else 170.0
 	var v: int = m.vol(bus)
-	var bh := 50.0
+	var bh := ROW_H
 	_button(Rect2(x + lw, y, 54, bh), "-", "vol", [bus, v - 1], false, v > 0, 24)
 	_button(Rect2(x + w - 54, y, 54, bh), "+", "vol", [bus, v + 1], false, v < 10, 24)
 	var bx := x + lw + 64
@@ -4205,8 +4214,10 @@ func _draw_settings(pr: Rect2) -> void:
 	btns.append([Rect2(x, y - 34, 220, 44), "dev_tap", null])
 	if not PT:
 		w = (pr.size.x - 72) / 2.0
-	var rs := 54.0
-	var bh := 50.0
+	# phone: rows a little tighter so the Hand row (Nero 23:19) and the dev rows still clear the bar
+	var rs := 54.0 if not PT else 49.0
+	var bh := 50.0 if not PT else 45.0
+	ROW_H = bh
 	var yy := y + 26
 	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
 	yy += 28
@@ -4248,6 +4259,9 @@ func _draw_settings(pr: Rect2) -> void:
 		yy += 28
 	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
 	yy += rs
+	# Nero 23:19 "cards in hand are still pretty hard to read": hand layout; Nero 23:42 picked the fan moved down
+	_set_row(x, yy, w, "Hand", [["fan", "Fan"], ["rows", "Two rows"], ["tiles", "Tiles"]], str(m.save.get("hand_layout", "fan")), "hand_layout")
+	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
@@ -4280,7 +4294,7 @@ func _toggle_row(x: float, y: float, w: float, label: String, opts: Array) -> vo
 	for i in opts.size():
 		var o: Array = opts[i]
 		var on: bool = str(m.save.get(o[1], "off")) == "on" if o[0] == "dev_mode" else bool(m.save.get(o[1], false))
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, 50.0), o[2], o[0], o[1], on, true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, ROW_H), o[2], o[0], o[1], on, true, 17)
 
 func _draw_shouts() -> void:
 	for sh in shouts:

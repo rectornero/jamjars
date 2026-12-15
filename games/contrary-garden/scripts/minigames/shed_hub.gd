@@ -1,5 +1,4 @@
 extends Control
-const LetT := preload("res://scripts/ui/lettering.gd")  # fonts + metal lettering (type thread)
 ## The Shed's minigame hub (minigames-spec v3, Nero 14:53: "6 simple minigames, and you play them
 ## with the plants you currently have available in your garden"). Pick a game, then one living
 ## plant from the plot. The game gets a COPY of the plant, so nothing in the run ever changes.

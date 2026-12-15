@@ -31,7 +31,7 @@ func _process(_d: float) -> bool:
 	if f == 104: _cer()._end()
 	if f == 110:
 		var r: Array = []
-		var ids := ["seed_daisy","seed_fern","pen_mulch","seed_moss","gala_pitcher","seed_rose","pen_quota","seed_nightshade","gala_thistle","gala_diva"]
+		var ids := ["seed_daisy","seed_fern","pen_mulch","seed_moss","gala_pitcher","seed_rose","pen_quota","seed_nightshade","bloodmoon_gala_coin2","gala_diva"]
 		for id in ids:
 			var it = main.merch_root.gacha.item(id)
 			r.append({"id": id, "name": it.name, "rarity": it.rarity, "new": true})

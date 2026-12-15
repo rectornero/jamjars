@@ -75,10 +75,10 @@ Kettlebrand: For the brave ones.
 [bg kettle_yard_glow]
 [music story_kettle]
 [show Kettlebrand]
--- Tonight the patch has strange squares in it. A grave. A pond. A spotlight. An amp stack humming to itself.
+-- Tonight the patch has strange squares in it. A cracked Pot of Shame. A pond. A spotlight. An amp stack humming to itself.
 Kettlebrand: Squares.
 Kettlebrand: Read them.
--- Hold your finger on a square to read what it does. A grave makes moss sown there start bigger. A pond keeps the thirsty ones happy. The amp stack makes anything on it louder, which means angrier.
+-- Hold your finger on a square to read what it does. A Pot of Shame is where a fallen plant got stuffed back into a pot, the worst insult in metal; moss sown there starts bigger out of pure spite. A pond keeps the thirsty ones happy. The amp stack makes anything on it louder, which means angrier.
 [cg altar_square]
 -- And one square is an altar. A beam of moonlight falls on it and on nothing else.
 Kettlebrand (dark): A God that stands on the altar for one whole fight...

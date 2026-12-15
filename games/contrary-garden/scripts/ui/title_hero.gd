@@ -1,6 +1,6 @@
 extends Control
 ## The title screen, redone 10 Dec (Nero 10:46: "it's not 1990!"). Full-bleed painted art,
-## a forged logo, two big doors (the Quiet Plot and the Card Run) and a dock of medallions
+## a forged logo, three doors (Story, Duels, Merch Stand; Nero 23:21) and a dock of medallions
 ## for the rest. It sits on top of the old title, which stays underneath for dev use.
 ##
 ## STYLE picks what fills the screen behind the buttons:
@@ -12,7 +12,6 @@ extends Control
 static var STYLE := "hero"
 
 const D := preload("res://scripts/data.gd")
-const LetT := preload("res://scripts/ui/lettering.gd")
 const BONE := Color("#efe3d3")
 const INK := Color("#120b16")
 const GOLD := Color("#ffd36a")
@@ -32,7 +31,6 @@ func setup(main) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	LetT.bind(self)
 	for i in 40:
 		embers.append([randf(), randf(), randf_range(0.3, 1.0), randf() * TAU])
 
@@ -138,7 +136,7 @@ func _caption(s: String, at: Vector2, a: float) -> void:
 	sb.bg_color = Color(0, 0, 0, 0.55 * a)
 	sb.set_corner_radius_all(19)
 	draw_style_box(sb, r)
-	LetT.draw(self, Vector2(at.x, at.y), s, m.rocker, fs, Color(BONE, a), 1)
+	draw_string(m.rocker, Vector2(r.position.x + 18, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(BONE, a))
 
 ## Your plants on a night stage (the "band" style): the best known form of each, spotlit.
 func _band_stage(r: Rect2) -> void:
@@ -179,7 +177,10 @@ func _logo() -> void:
 			var s: String = ["CONTRARY", "GARDEN"][i]
 			var w: float = m.metal.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var p := Vector2(cx - w / 2, top + fs * (0.9 + i * 0.92))
-			LetT.draw(self, p, s, m.metal, fs, BONE, 0, {"shine": true})
+			draw_string_outline(m.metal, p + Vector2(0, 6), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, Color(0, 0, 0, 0.6))
+			draw_string_outline(m.metal, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color("#2a0c12"))
+			draw_string(m.metal, p + Vector2(0, 3), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BLOOD.darkened(0.3))
+			draw_string(m.metal, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BONE)
 		top += fs * 2.0
 	var tagt := _img("res://assets/title/tagline.png")
 	if tagt != null:
@@ -193,7 +194,7 @@ func _logo() -> void:
 	var tr := Rect2(cx - tw / 2 - 26, top + 10, tw + 52, tfs + 18)
 	draw_colored_polygon(PackedVector2Array([tr.position, Vector2(tr.end.x, tr.position.y), Vector2(tr.end.x - 12, tr.get_center().y), tr.end, Vector2(tr.position.x, tr.end.y), Vector2(tr.position.x + 12, tr.get_center().y)]), Color(BLOOD.darkened(0.25), 0.95))
 	draw_line(tr.position + Vector2(14, 3), Vector2(tr.end.x - 14, tr.position.y + 3), Color(1, 1, 1, 0.2), 1.0)
-	LetT.draw(self, Vector2(cx, tr.end.y - 11), tag, m.rocker, tfs, BONE, 1)
+	draw_string(m.rocker, Vector2(cx - tw / 2, tr.end.y - 11), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, BONE)
 
 ## The two doors: big forged plates with a hot edge.
 func _doors() -> void:
@@ -202,9 +203,15 @@ func _doors() -> void:
 	var H := size.y
 	var bw := W - 96.0 if pt else W * 0.36
 	var x := (W - bw) / 2 if pt else 64.0
-	var y := H * 0.64 if pt else H * 0.5
-	_door(Rect2(x, y, bw, 108 if pt else 86), "THE QUIET PLOT", "Your garden. No hurry, nothing dies.", "quiet", true)
-	_door(Rect2(x, y + (128 if pt else 102), bw, 84 if pt else 68), "PLAY THE CARD RUN", "Plant cards on a grid and fight a rival garden, best of five.", "cards", false)
+	# Nero 23:21: "Story should be main option, and card runs should become duels right below. Gacha
+	# should be a main option too, not a side, and the garden is tbd" (the garden waits in the dock).
+	var y := H * 0.57 if pt else H * 0.465
+	var h1 := 108.0 if pt else 86.0
+	var h2 := 84.0 if pt else 68.0
+	var gap := 16.0 if pt else 12.0
+	_door(Rect2(x, y, bw, h1), "STORY", "The Skulled Ones, one garden at a time.", "story", true)
+	_door(Rect2(x, y + h1 + gap, bw, h2), "DUELS", "Pick a band, plant cards, beat a rival garden.", "cards", false)
+	_door(Rect2(x, y + h1 + h2 + gap * 2, bw, h2), "MERCH STAND", "Pull outfits, seeds and new species. Never paid.", "merch", false)
 
 func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void:
 	var down := press == act
@@ -235,27 +242,27 @@ func _door(r: Rect2, label: String, sub: String, act: String, hot: bool) -> void
 		draw_circle(c + Vector2(1, 1.5), 5, Color(0, 0, 0, 0.5))
 		draw_circle(c, 5, Color(GOLD.darkened(0.3) if hot else Color("#8a7a80")))
 		draw_circle(c - Vector2(1.5, 1.5), 2, Color(1, 1, 1, 0.6))
+	var fs := int(r.size.y * (0.34 if hot else 0.36))
 	var font: Font = m.metal
-	var fs := int(r.size.y * (0.38 if hot else 0.4))
-	while fs > 14 and LetT.width(font, label, fs) > r.size.x - 70:
-		fs -= 1
-	var ly := r.position.y + r.size.y * (0.54 if sub != "" else 0.64)
-	LetT.draw(self, Vector2(r.get_center().x, ly), label, font, fs, GOLD if hot else BONE, 1, {"shine": hot})
+	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ly := r.position.y + r.size.y * (0.52 if sub != "" else 0.62)
+	draw_string_outline(font, Vector2(r.get_center().x - w / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.7))
+	draw_string(font, Vector2(r.get_center().x - w / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GOLD if hot else BONE)
 	if sub != "":
-		var sfs := 18 if _pt() else 16
-		while sfs > 11 and LetT.width(m.body, sub, sfs) > r.size.x - 50:
-			sfs -= 1
-		LetT.draw(self, Vector2(r.get_center().x, r.end.y - r.size.y * 0.13), sub, m.body, sfs, Color(BONE, 0.9), 1)
+		var sfs := 17 if _pt() else 15
+		var sw: float = m.body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		draw_string(m.body, Vector2(r.get_center().x - sw / 2, r.end.y - r.size.y * 0.16), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color(BONE, 0.75))
 	btns.append([r, act])
 
 func _dock() -> void:
 	var pt := _pt()
-	var items := [["story", "Story", "res://assets/quiet/ui/icon_book.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"], ["merch", "Merch Stand", "res://assets/quiet/ui/icon_merch.png"],
+	# Nero 23:52: the Quiet Plot is cut to the Showcase (plot code kept; dev "Classic year" brings it back)
+	var items := [["showcase", "Showcase", "res://assets/quiet/ui/icon_sow.png"], ["quiet", "Quiet Plot", "res://assets/quiet/ui/icon_sow.png"], ["shed", "Shed", "res://assets/quiet/ui/icon_shed.png"],
 		["perfect", "Perfect Plant", "res://assets/quiet/ui/icon_sow.png"], ["settings", "Settings", "res://assets/quiet/ui/icon_settings.png"]]
 	# Nero 18:55 (QA 1.0): the Shed minigames and Perfect Plant are hidden, not deleted. The dev
 	# "Classic year: shown" switch brings their doors back for testing.
 	if not m.save.get("dev_classic", false):
-		items = items.filter(func(it): return not it[0] in ["shed", "perfect"])
+		items = items.filter(func(it): return not it[0] in ["shed", "perfect", "quiet"])
 	var rad := 42.0 if pt else 34.0
 	var y := size.y - (110.0 if pt else 70.0)
 	var span := (size.x - 120.0) if pt else size.x * 0.36
@@ -270,8 +277,10 @@ func _dock() -> void:
 			draw_circle(c, rad, Color("#2a2228"))
 			draw_arc(c, rad * 0.92, 0, TAU, 40, Color("#9a8a90"), 3.0)
 			_shed_glyph(c, rad * 0.5)
-		var fs := 20 if pt else 18
-		LetT.draw(self, Vector2(c.x, c.y + rad + 26), items[i][1], m.rocker, fs, BONE, 1)
+		var fs := 17 if pt else 15
+		var lw: float = m.rocker.get_string_size(items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(m.rocker, Vector2(c.x - lw / 2, c.y + rad + 24), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
+		draw_string(m.rocker, Vector2(c.x - lw / 2, c.y + rad + 24), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, BONE)
 		btns.append([Rect2(c - Vector2(rad, rad), Vector2(rad * 2, rad * 2 + 30)), items[i][0]])
 
 ## A little shed (until the art desk paints its medallion).
@@ -306,6 +315,8 @@ func _gui_input(e: InputEvent) -> void:
 	match go:
 		"quiet":
 			m.show_quiet()
+		"showcase":
+			m.show_showcase()
 		"cards":
 			m.show_cards()
 		"story":
