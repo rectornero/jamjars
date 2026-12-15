@@ -56,7 +56,7 @@ def wire(sp):
         Image.open(c).convert("RGB").resize((1024, 1536), Image.LANCZOS).save(dst, quality=90)
         done.append(dst)
     flower = sp in FLOWERS and os.path.exists(f"assets/models/flowers_{sp}_S.png")
-    stages = [("S", "S"), ("BF", "BL")] if flower else [("S", "S"), ("B", "B"), ("BF", "BF")]
+    stages = [("S", "S"), ("BF", "BL")] if flower else [("S", "S"), ("B", "B"), ("BF", "BF"), ("A", "A"), ("AF", "AF"), ("W", "W")]
     for st, out in stages:
         m = src(sp, f"model_{st}")
         if not m:
