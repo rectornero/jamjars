@@ -197,6 +197,12 @@ var surfers: Array = []      # crowd-surfers riding across on KOs
 const FAN_BASE := 646.0
 const MID_Y := 522.0
 var hits: Array = []         # impact bursts
+## Nero 15 Dec ("animate melees"): melee plants leap into the rival garden, stick to their target and brawl
+## there, then walk home; shots lock onto their target; supporters send a visible light to who they help.
+## Looks only: who hits whom and for how much still comes from battle_rules.
+static var BRAWL := true
+var links: Array = []        # supporter -> plant light ribbons {a uid, b uid, t, kind}
+var shields: Array = []      # shield bubbles {uid, t}
 ## How each plant attacks: its prop and its motion.
 const STYLE := {"thistle": "throw", "rose": "whip", "fern": "scythe", "daisy": "flare", "moss": "fist",
 	"nightshade": "spit", "pitcher": "jaws", "dandelion": "darts",
@@ -777,6 +783,9 @@ func _process(dt: float) -> void:
 	for sh in shots:
 		var u_prev := clampf(sh.t / sh.dur, 0.0, 1.0)
 		sh.t += dt
+		# shots follow a target that moved (an invader brawling in the other garden)
+		if BRAWL and not sh.get("landed", false) and units.has(sh.to) and not units[sh.to].dead:
+			sh.b = _upos(units[sh.to])
 		var u_now := clampf(sh.t / sh.dur, 0.0, 1.0)
 		var ya: float = sh.a.y + (sh.b.y - sh.a.y) * u_prev
 		var yb: float = sh.a.y + (sh.b.y - sh.a.y) * u_now
@@ -798,6 +807,8 @@ func _process(dt: float) -> void:
 	hits = hits.filter(func(h): return h.t < 0.3)
 	_tick_war(dt)
 	_tick_combos()
+	if phase == "fight":
+		_tick_brawl(dt)
 	for u in units.values():
 		u.grip = maxf(0.0, float(u.get("grip", 0.0)) - dt * 1.5)
 		u.act = maxf(0.0, u.get("act", 0.0) - dt * 1.6)
@@ -2184,11 +2195,14 @@ func _begin_fight() -> void:
 	units.clear()
 	for u in R.start_units:
 		units[u.uid] = {"side": u.side, "pos": u.pos, "sp": u.sp, "sp2": u.get("sp2", ""), "stage": u.stage, "hp": u.hp, "max": u.hp,
-			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd)}
+			"dead": false, "lunge": 0.0, "flash": 0.0, "dir": Vector2.ZERO, "sw": [], "ice_end": 0.0, "spd": int(u.spd),
+			"uid": u.uid, "off": Vector2.ZERO, "hop": {}, "foe": -1, "knock": Vector2.ZERO}
 	events = R.log.duplicate()
 	TICK = 0.8 if B.war() else 0.55
 	shouts.clear()
 	war_beams.clear()
+	links.clear()
+	shields.clear()
 	shout_cd = 0.0
 	if B.war():
 		var sh0: Array = R.last_round.get("skull_hit", [0, 0]) if R.last_round is Dictionary else [0, 0]
@@ -2254,6 +2268,10 @@ func _windup(u: Dictionary) -> float:
 	return -1.0
 
 func _upos(u: Dictionary) -> Vector2:
+	return _cell(u.side, u.pos).get_center() + u.get("off", Vector2.ZERO) + u.get("knock", Vector2.ZERO)
+
+## A plant's own square (where it stands between brawls).
+func _hpos(u: Dictionary) -> Vector2:
 	return _cell(u.side, u.pos).get_center()
 
 ## Fight speed, remembered between battles: 1x or 2x (the SKIP button jumps to the end).
@@ -2274,7 +2292,8 @@ func _fight_tick(dt: float) -> void:
 		_play_event(e)
 		if not cut.is_empty():
 			return
-	if ev_i >= events.size() and clock > (events.back().t * TICK if not events.is_empty() else 0.0) + 0.8:
+	var last_t: float = events.back().t * TICK if not events.is_empty() else 0.0
+	if ev_i >= events.size() and clock > last_t + 0.8 and (not _away() or clock > last_t + 3.0):
 		_end_round()
 
 ## Rows and reach (Nero 14:30, option C): row names beside your garden while placing a plant, and
@@ -2366,6 +2385,8 @@ func _play_event(e: Dictionary) -> void:
 		"hit", "ult_hit", "dive", "surf":
 			if B.war() and e.kind == "hit" and not fr.is_empty() and not to.is_empty():
 				_war_hit(e, fr, to)
+			elif BRAWL and e.kind in ["hit", "ult_hit"] and not fr.is_empty() and not to.is_empty() and B.reach(str(fr.sp)) == "melee" and not m.reduce_motion:
+				_brawl_hit(e, fr, to)
 			elif not fr.is_empty() and not to.is_empty():
 				# Nero 12:14: over-the-top attacks with animated props, and clear who does what
 				fr.lunge = 1.0
@@ -2445,8 +2466,11 @@ func _play_event(e: Dictionary) -> void:
 				if B.war() and not fr.is_empty() and fr != to:
 					fr.act = 1.0
 					_shout(fr, "supporter", 0.2)
-				_emit(_upos(to), 12, "spark", [MINT, Color("#e8ffe8")], 160, 80)
-				_float(_upos(to) + Vector2(0, -30), "+%d" % e.amt, MINT)
+				if BRAWL and not B.war():
+					_support_fx(fr, to, "heal", int(e.amt))
+				else:
+					_emit(_upos(to), 12, "spark", [MINT, Color("#e8ffe8")], 160, 80)
+					_float(_upos(to) + Vector2(0, -30), "+%d" % e.amt, MINT)
 		"poisoned":
 			if not to.is_empty():
 				_emit(_upos(to), 4, "drop", [Color("#9c5cd6"), Color("#5a2a8a")], 120, 60, 0.7)
@@ -2456,6 +2480,8 @@ func _play_event(e: Dictionary) -> void:
 		"shield":
 			if not to.is_empty():
 				_emit(_upos(to), 10, "spark", [Color("#9ad08a"), BONE], 140, 40)
+				if BRAWL:
+					_support_fx(fr, to, "shield", int(e.get("amt", 0)))
 		"ward":
 			if not to.is_empty():
 				_float(_upos(to) + Vector2(0, -40), "SPARED!", LILAC)
@@ -2491,11 +2517,22 @@ func _impact(sh: Dictionary) -> void:
 		"snipe":
 			_emit(sh.b, 24, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 320, 280, 1.0)
 			_war_sprite("shoot/seed_burst", sh.b, 0.55, 40.0, 190.0)
+		"brawl":
+			# Nero 15 Dec: melee plants brawl in the rival garden and rip pieces off
+			_throw_parts(sh.b, str(to.sp), 2 if big else 1, 0.55)
+			_emit(sh.b + Vector2(0, 20), 8, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 200, 0.9)
+			to.knock = (sh.b - sh.a).normalized() * (26.0 if big else 16.0)
+			shake = maxf(shake, 0.22)
 		"grapple":
 			# pinched off and thrown across the screen
 			_throw_parts(sh.b, str(to.sp), 2)
 			_emit(sh.b, 2, "chunk", _sap(to.sp), 860, 640, 2.2)
 			_emit(sh.a.lerp(sh.b, 0.5), 6, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 220, 0.9)
+	if BRAWL and not sh.has("war"):
+		# a ranged shot that lands: the target blinks white and a ring snaps shut on it
+		hits.append({"p": sh.b, "t": 0.0, "big": big, "rot": 0.0, "col": Color("#ff5050") if int(sh.get("side", 0)) == 1 else GOLD, "shape": "ring"})
+		if B.reach(str(sh.sp)) in ["ranged", "lob"]:
+			_emit(sh.b, 10, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 260, 220, 0.9)
 	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
 	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
 	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.15)
@@ -2520,6 +2557,7 @@ func _draw_shots() -> void:
 		if sh.has("war"):
 			_draw_war_shot(sh)
 			continue
+		_bw_lock(sh)
 		var u := clampf(sh.t / sh.dur, 0.0, 1.0)
 		var a: Vector2 = sh.a
 		var b: Vector2 = sh.b
@@ -2610,6 +2648,11 @@ func _draw_shots() -> void:
 	for h in hits:
 		var a2: float = 1.0 - h.t / 0.3
 		if a2 <= 0.0:
+			continue
+		if h.get("shape", "") == "ring":
+			var rq: float = h.t / 0.3
+			draw_arc(h.p, lerpf(58.0, 22.0, rq), 0, TAU, 32, Color(h.col, a2), 5.0)
+			draw_arc(h.p, lerpf(20.0, 46.0, rq), 0, TAU, 32, Color(1, 1, 1, a2 * 0.9), 3.0)
 			continue
 		var tex2 := _prop("impact_burst")
 		var r2: float = (40.0 + 80.0 * h.t / 0.3) * (1.6 if h.big else 1.0)
@@ -3618,9 +3661,10 @@ func _draw_board() -> void:
 		# Nero 23:41 "plants overlap in views": draw far squares first (painter's order), then every
 		# bar and name tag on top, so a plant in front never hides behind the one behind it
 		var live: Array = units.values().filter(func(u2): return not u2.dead)
-		live.sort_custom(func(a2, b2): return _foot_rect(a2.side, a2.pos).end.y < _foot_rect(b2.side, b2.pos).end.y)
+		live.sort_custom(func(a2, b2): return _foot_rect(a2.side, a2.pos).end.y + _roam(a2).y < _foot_rect(b2.side, b2.pos).end.y + _roam(b2).y)
 		for u in live:
-			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0
+			_draw_hop_shadow(u)
+			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0 + _roam(u)
 			var gp := sin(clampf(float(u.get("grip", 0.0)), 0.0, 1.0) * PI)
 			if gp > 0.0:
 				# locked in a grapple: lean into the fence and strain
@@ -3628,22 +3672,28 @@ func _draw_board() -> void:
 			var act: float = u.get("act", 0.0)
 			if act > 0.0:
 				var rc := _cell(u.side, u.pos)
+				rc.position += _roam(u)
 				var colA: Color = MINT if u.side == 0 else Color("#ff6b6b")
 				draw_set_transform(boff + (rc.get_center() + Vector2(0, 40)) * k, 0.0, Vector2(k, k * 0.4))
 				draw_arc(Vector2.ZERO, 50, 0, TAU, 32, Color(colA, act), 6.0)
 				draw_circle(Vector2.ZERO, 46, Color(colA, 0.18 * act))
 				draw_set_transform(boff, 0.0, Vector2(k, k))
-			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash, 1.0 + 0.12 * act)
+			var vis: float = u.get("vis", 1.0)
+			if vis <= 0.01:
+				continue
+			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, off2, u.flash, (1.0 + 0.12 * act) * vis)
 		for u in live:
 			var act: float = u.get("act", 0.0)
 			if act > 0.3:
 				var rc2 := _cell(u.side, u.pos)
+				rc2.position += _roam(u)
 				var nm: String = D.SPECIES[u.sp].common.to_upper()
 				var fw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
 				var tr := Rect2(rc2.get_center().x - fw / 2, rc2.position.y - 18, fw, 22)
 				_panel(tr, MINT if u.side == 0 else Color("#ff6b6b"), 0.9 * act, 8)
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
 			var r := _foot_rect(u.side, u.pos)
+			r.position += _roam(u)
 			if not B.is_flower(u.sp):
 				var iced: bool = clock < float(u.get("ice_end", 0.0))
 				if iced:
@@ -5469,6 +5519,7 @@ func _draw_fx() -> void:
 	_draw_casts()
 	_draw_acts()
 	_draw_war_back()
+	_draw_support()
 	for f in fx:
 		var a: float = 1.0 - f.t / f.life
 		if f.tex != null:
@@ -6025,6 +6076,18 @@ func _draw_war_shot(sh: Dictionary) -> void:
 	var col: Color = TYPE_COL[D.SPECIES[sh.sp].type]
 	var rc: Color = Color("#ff5050") if int(sh.side) == 1 else GOLD
 	match str(sh.war):
+		"brawl":
+			# dust cloud and strain lines once the invader has landed on its target
+			var pre: float = sh.get("pre", 0.0)
+			if sh.t < pre:
+				return
+			var q := clampf((sh.t - pre) / maxf(sh.dur - pre, 0.01), 0.0, 1.0)
+			var s3 := sin(q * PI)
+			var mid := a.lerp(b, 0.55)
+			draw_circle(mid, 22.0 + 18.0 * s3, Color(Color("#c8a878"), 0.22 * s3))
+			for i in 6:
+				var d := Vector2.from_angle(i * TAU / 6.0 + q * 6.0)
+				draw_line(mid + d * (18.0 + 18.0 * s3), mid + d * (30.0 + 30.0 * s3), Color(BONE, 0.8 * s3), 3.0)
 		"snipe":
 			var aim := 0.62
 			if u < aim:
@@ -6369,7 +6432,7 @@ func _war_sprite(name: String, p: Vector2, life: float, s0: float, s1: float, vr
 		war_sprites.append({"tex": t, "p": p, "t": 0.0, "life": life, "s0": s0, "s1": s1, "rot": randf() * TAU if vr != 0.0 else 0.0, "vr": vr, "flip": flip})
 
 ## Painted plant parts (art desk 3) pinched off in a grapple, thrown across the screen.
-func _throw_parts(p: Vector2, sp: String, n: int) -> void:
+func _throw_parts(p: Vector2, sp: String, n: int, sc := 1.0) -> void:
 	var opts: Array = WR_PART.get(sp, ["leaf", "bark"])
 	for i in n:
 		var t := _tex("battle/fight/wrestle/wr_%s.png" % opts[i % opts.size()])
@@ -6378,6 +6441,7 @@ func _throw_parts(p: Vector2, sp: String, n: int) -> void:
 		var v := Vector2(randf_range(-1.0, 1.0) * 760.0, -randf_range(520.0, 820.0))
 		fx.append({"p": p, "v": v, "t": 0.0, "life": randf_range(1.1, 1.5), "col": Color.WHITE, "sz": randf_range(2.0, 2.6),
 			"kind": "part", "rot": randf() * TAU, "vr": randf_range(-11, 11), "tex": t, "g": 1300.0})
+		fx.back().sz *= sc
 
 ## ---- PC wide layout helpers (wing art and the big gardeners) ----
 ## The garden behind the board, stretched across the whole window and dimmed, so the sides read as the
@@ -6636,3 +6700,273 @@ func _draw_overgod() -> void:
 		_t(Vector2(VW / 2.0, 292.0), who, m.rocker, 20, Color(tint.lightened(0.5), nu), true)
 	if t > OGC_LEN - 1.0:
 		_t(Vector2(VW / 2.0, VH - 40.0), "tap to go on", m.rocker, 16, Color(BONE, 0.6 * out), true)
+
+# ------------------------------------------------------------------ BRAWLS (Nero 15 Dec 00:38)
+
+## The offset a plant is drawn at while it roams (leaping, brawling, knocked back).
+func _roam(u: Dictionary) -> Vector2:
+	return u.get("off", Vector2.ZERO) + u.get("knock", Vector2.ZERO)
+
+## Anyone still out in the other garden (the round waits for them to walk home).
+func _away() -> bool:
+	for u in units.values():
+		if not u.dead and (not u.get("hop", {}).is_empty() or u.get("off", Vector2.ZERO).length() > 1.0):
+			return true
+	return false
+
+## Where an invader stands to fight a target: in front of it, on the fence side, a little to one side
+## so two invaders on one plant don't stand inside each other.
+func _brawl_spot(fr: Dictionary, to: Dictionary) -> Vector2:
+	var toward := 1.0 if int(to.side) == 1 else -1.0   # rival garden is on top: you stand below it
+	var slot := float(int(fr.get("uid", 0)) % 3 - 1) * 26.0
+	return _hpos(to) + to.get("off", Vector2.ZERO) + Vector2(slot, toward * 34.0)
+
+## Nero 00:46 "make each animation feel unique": every melee plant crosses in its own way.
+## leap: a high jump. burrow: sinks, a mound runs under the soil, bursts up. swing: rides its vine across.
+## morph: melts to a puddle of sap, slides over, grows back. dash: a low charge with a dust trail.
+## bounce: three snapping hops. fling: hurls itself like a burr, spinning dirt.
+const MOVE := {"thistle": "leap", "moss": "burrow", "rose": "swing", "pitcher": "morph", "cactus": "dash",
+	"flytrap": "bounce", "strangler_fig": "burrow", "burdock": "fling"}
+const MOVE_DUR := {"leap": 1.0, "burrow": 1.5, "swing": 1.1, "morph": 1.5, "dash": 0.8, "bounce": 1.3, "fling": 0.9}
+
+func _hop_to(u: Dictionary, goal_off: Vector2) -> float:
+	var from: Vector2 = u.get("off", Vector2.ZERO)
+	var d := from.distance_to(goal_off)
+	if d < 14.0:
+		u.off = goal_off
+		u.hop = {}
+		return 0.0
+	var mv: String = MOVE.get(str(u.sp), "leap")
+	var dur := clampf(0.16 + d / 1500.0, 0.2, 0.4) * float(MOVE_DUR[mv])
+	var h := 40.0 + d * 0.28
+	if mv == "fling":
+		h *= 1.7
+	elif mv == "swing":
+		h *= 0.6
+	u.hop = {"a": from, "b": goal_off, "t": 0.0, "dur": dur, "h": h, "mv": mv}
+	if mv == "burrow":
+		_emit(_hpos(u) + from + Vector2(0, 24), 14, "dirt", [Color("#5a3a2a"), Color("#3a2a1a"), Color("#7a5a3a")], 220, 160, 1.0)
+	elif mv == "morph":
+		_emit(_hpos(u) + from, 10, "drop", _sap(str(u.sp)), 160, 80, 0.8)
+	return dur
+
+## Where a travelling plant is along its way, and how much of it shows (0 = hidden underground).
+func _hop_pose(u: Dictionary, hp: Dictionary, q: float) -> void:
+	var a: Vector2 = hp.a
+	var b: Vector2 = hp.b
+	var e2 := q * q * (3.0 - 2.0 * q)
+	var arc := 4.0 * q * (1.0 - q)
+	u.vis = 1.0
+	u.spin = 0.0
+	match str(hp.get("mv", "leap")):
+		"leap":
+			u.off = a.lerp(b, e2) + Vector2(0, -float(hp.h) * arc)
+		"fling":
+			u.off = a.lerp(b, q) + Vector2(0, -float(hp.h) * arc)
+			u.spin = q
+		"swing":
+			# hangs under its vine: a low swooping arc
+			u.off = a.lerp(b, e2) + Vector2(0, -float(hp.h) * arc)
+		"bounce":
+			var hops := 3.0
+			var qq := fmod(q * hops, 1.0)
+			u.off = a.lerp(b, q) + Vector2(0, -float(hp.h) * 0.45 * 4.0 * qq * (1.0 - qq))
+		"dash":
+			u.off = a.lerp(b, q * q)
+		"burrow":
+			u.off = a.lerp(b, e2)
+			u.vis = clampf(1.0 - q / 0.18, 0.0, 1.0) + clampf((q - 0.82) / 0.18, 0.0, 1.0)
+		"morph":
+			u.off = a.lerp(b, e2)
+			u.vis = clampf(1.0 - q / 0.25, 0.05, 1.0) if q < 0.5 else clampf((q - 0.75) / 0.25, 0.05, 1.0)
+
+## A melee swing: leap to the target (once; it stays on it until one of them goes down), lock up, rip.
+func _brawl_hit(e: Dictionary, fr: Dictionary, to: Dictionary) -> void:
+	var big: bool = e.kind == "ult_hit"
+	fr.foe = int(e.to)
+	fr.act = 1.0
+	var spot := _brawl_spot(fr, to)
+	var travel := _hop_to(fr, spot - _hpos(fr))
+	if travel > 0.0:
+		_sfx("q_tap", 0.5)
+	var a := spot
+	var b := _upos(to)
+	fr.dir = (b - a).normalized()
+	shots.append({"war": "brawl", "sp": fr.sp, "a": a, "b": b, "t": 0.0, "dur": travel + (0.3 if big else 0.2), "pre": travel,
+		"to": e.to, "from": fr.get("uid", -1), "hp": e.hp, "amt": e.amt, "big": big, "side": fr.side, "kill": false})
+
+func _tick_brawl(dt: float) -> void:
+	for u in units.values():
+		u.knock = u.get("knock", Vector2.ZERO).lerp(Vector2.ZERO, minf(1.0, dt * 9.0))
+		var hp: Dictionary = u.get("hop", {})
+		if not hp.is_empty():
+			hp.t += dt
+			var q := clampf(hp.t / hp.dur, 0.0, 1.0)
+			_hop_pose(u, hp, q)
+			var mv: String = hp.get("mv", "leap")
+			var g: Vector2 = _hpos(u) + u.off + Vector2(0, 30)
+			if mv == "dash" and randf() < 0.7:
+				_emit(g, 2, "dirt", [Color("#8a6a4a"), Color("#5a3a2a")], 120, 60, 0.7)
+			elif mv == "burrow" and q > 0.15 and q < 0.85 and randf() < 0.6:
+				_emit(g, 2, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 150, 140, 0.8)
+			elif mv == "fling" and randf() < 0.3:
+				_emit(_hpos(u) + u.off, 1, "dirt", [Color("#7a5a3a")], 120, 40, 0.6)
+			if q >= 1.0:
+				u.off = hp.b
+				u.hop = {}
+				u.vis = 1.0
+				u.spin = 0.0
+				var land: Vector2 = _hpos(u) + u.off + Vector2(0, 30)
+				_emit(land, 8, "dirt", [Color("#5a3a2a"), Color("#7a5a3a")], 180, 90, 0.8)
+				if mv == "burrow":
+					_emit(land, 22, "dirt", [Color("#5a3a2a"), Color("#3a2a1a"), Color("#7a5a3a")], 320, 300, 1.2)
+					shake = maxf(shake, 0.2)
+				elif mv == "morph":
+					_emit(land - Vector2(0, 20), 12, "drop", _sap(str(u.sp)), 200, 160, 0.9)
+				if hp.b.length() > 1.0 and units.has(int(u.get("foe", -1))):
+					var f: Dictionary = units[int(u.foe)]
+					u.grip = 1.0
+					u.gdir = (_upos(f) - _upos(u)) * 0.5
+					f.grip = 1.0
+					f.gdir = (_upos(u) - _upos(f)) * 0.3
+			continue
+		if u.dead or u.get("off", Vector2.ZERO).length() <= 1.0:
+			continue
+		# out in the other garden: stay while the target stands and swings are left, else walk home
+		var foe: Dictionary = units.get(int(u.get("foe", -1)), {})
+		var busy := false
+		for sh in shots:
+			if sh.get("war", "") == "brawl" and int(sh.get("from", -2)) == int(u.get("uid", -1)) and not sh.get("landed", false):
+				busy = true
+		if busy:
+			continue
+		if foe.is_empty() or foe.dead or _windup(u) < 0.0:
+			_hop_to(u, Vector2.ZERO)
+		elif not foe.get("hop", {}).is_empty() or foe.get("off", Vector2.ZERO).length() > 1.0:
+			# the target itself went brawling: follow it
+			var goal := _brawl_spot(u, foe) - _hpos(u)
+			if goal.distance_to(u.off) > 30.0:
+				_hop_to(u, goal)
+	for l in links:
+		l.t += dt
+	links = links.filter(func(l): return l.t < 0.9)
+	for sd in shields:
+		sd.t += dt
+	shields = shields.filter(func(sd): return sd.t < 1.0)
+
+## A shadow stays on the ground under a leaping plant, so the jump reads as a jump.
+func _draw_hop_shadow(u: Dictionary) -> void:
+	var hp: Dictionary = u.get("hop", {})
+	if hp.is_empty():
+		return
+	var q := clampf(float(hp.t) / float(hp.dur), 0.0, 1.0)
+	var mv: String = hp.get("mv", "leap")
+	var g: Vector2 = _hpos(u) + u.off + Vector2(0, 34)
+	if mv in ["leap", "fling", "swing", "bounce"]:
+		g = _hpos(u) + (hp.a as Vector2).lerp(hp.b, q) + Vector2(0, 34)
+	var lift: float = clampf((g.y - 34.0 - (_hpos(u) + u.off).y) / 200.0, 0.0, 1.0)
+	match mv:
+		"burrow":
+			# a mound of soil running under the ground, cracking as it goes
+			if q > 0.1 and q < 0.9:
+				draw_set_transform(boff + g * k, 0.0, Vector2(k, k * 0.45))
+				draw_circle(Vector2.ZERO, 30.0, Color("#3a2a1a"))
+				draw_circle(Vector2(-6, -8), 22.0, Color("#5a3a2a"))
+				draw_set_transform(boff, 0.0, Vector2(k, k))
+				for i in 3:
+					var cx: Vector2 = g + Vector2(-16 + i * 16, -4)
+					draw_line(cx, cx + Vector2(sin(i * 2.1 + q * 9.0) * 8.0, -9), Color("#1a120a"), 2.0)
+			return
+		"morph":
+			# a sap puddle sliding over
+			var pa := 1.0 - clampf(absf(q - 0.5) * 4.0 - 0.6, 0.0, 1.0)
+			var col: Color = _sap(str(u.sp))[0]
+			draw_set_transform(boff + g * k, 0.0, Vector2(k, k * 0.35))
+			draw_circle(Vector2.ZERO, 34.0 + 6.0 * sin(q * 20.0), Color(col, 0.85 * pa))
+			draw_circle(Vector2(-10, -8), 12.0, Color(1, 1, 1, 0.4 * pa))
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+			return
+		"swing":
+			# the vine it rides, anchored on its home square
+			var anchor: Vector2 = _hpos(u) + (hp.a as Vector2) + Vector2(0, -10)
+			var hand: Vector2 = _hpos(u) + u.off + Vector2(0, -50)
+			var pts := PackedVector2Array()
+			for i in 13:
+				var f := float(i) / 12.0
+				pts.append(anchor.lerp(hand, f) + Vector2(0, 40.0 * sin(f * PI)))
+			draw_polyline(pts, Color("#2a4a1a"), 7.0)
+			draw_polyline(pts, Color("#5a8a3a"), 3.0)
+			for i in range(2, 12, 3):
+				draw_circle(pts[i], 5.0, Color("#c2243b"))
+	draw_set_transform(boff + g * k, 0.0, Vector2(k, k * 0.3))
+	draw_circle(Vector2.ZERO, 40.0 - 14.0 * lift, Color(0, 0, 0, 0.4 - 0.2 * lift))
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+
+## Support made clear: light travels from the supporter to the plant it helps, a sunbeam falls on it,
+## and the number is big and green. A shield shows as a bubble around the plant.
+func _support_fx(fr: Dictionary, to: Dictionary, kind: String, amt: int) -> void:
+	var p := _upos(to)
+	var self_help: bool = fr.is_empty() or fr == to
+	if not self_help:
+		fr.act = 1.0
+		links.append({"a": int(fr.get("uid", -1)), "b": int(to.get("uid", -1)), "t": 0.0, "kind": kind})
+	if kind == "heal":
+		if not m.reduce_motion:
+			war_beams.append({"p": p, "t": 0.0})
+		_war_sprite("heal/leaf_whirl" if self_help else "heal/dew_bloom", p, 0.8, 60.0, 150.0, 4.0 if self_help else 0.0)
+		_emit(p, 14, "spark", [MINT, Color("#e8ffe8"), Color("#fff6b0")], 170, 120)
+		_float(p + Vector2(0, -44), "+%d" % amt, MINT, true)
+	else:
+		shields.append({"uid": int(to.get("uid", -1)), "t": 0.0})
+		_float(p + Vector2(0, -44), "SHIELD +%d" % amt, Color("#bfe8a8"), false)
+
+func _draw_support() -> void:
+	if phase != "fight":
+		return
+	for l in links:
+		var fa: Dictionary = units.get(int(l.a), {})
+		var fb: Dictionary = units.get(int(l.b), {})
+		if fa.is_empty() or fb.is_empty():
+			continue
+		var a := _upos(fa) + Vector2(0, -30)
+		var b := _upos(fb) + Vector2(0, -30)
+		var u: float = l.t / 0.9
+		var al := clampf((1.0 - u) * 2.5, 0.0, 1.0)
+		var col: Color = MINT if l.kind == "heal" else Color("#bfe8a8")
+		var lift := -minf(160.0, a.distance_to(b) * 0.45)
+		var pts := PackedVector2Array()
+		var head := clampf(u * 2.4, 0.0, 1.0)
+		for i in 21:
+			var f := float(i) / 20.0 * head
+			pts.append(a.lerp(b, f) + Vector2(0, lift * 4.0 * f * (1.0 - f)))
+		if pts.size() >= 2:
+			draw_polyline(pts, Color(col, 0.35 * al), 12.0)
+			draw_polyline(pts, Color(1, 1, 0.9, 0.85 * al), 4.0)
+		var hp2 := a.lerp(b, head) + Vector2(0, lift * 4.0 * head * (1.0 - head))
+		draw_circle(hp2, 11.0, Color(1, 1, 0.85, al))
+		draw_circle(hp2, 20.0, Color(col, 0.35 * al))
+	for sd in shields:
+		var su: Dictionary = units.get(int(sd.uid), {})
+		if su.is_empty() or su.dead:
+			continue
+		var c := _upos(su) + Vector2(0, -24)
+		var q: float = sd.t
+		var al2 := clampf((1.0 - q) * 3.0, 0.0, 1.0) * clampf(q / 0.12, 0.0, 1.0)
+		var rr := 62.0 + 6.0 * sin(q * 12.0)
+		draw_circle(c, rr, Color(0.75, 0.95, 0.7, 0.14 * al2))
+		draw_arc(c, rr, 0, TAU, 40, Color(0.85, 1.0, 0.8, 0.9 * al2), 4.0)
+		draw_arc(c + Vector2(-18, -20), rr * 0.45, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.8 * al2), 4.0)
+
+## Ranged shots: a reticle in the shooter's colour locks onto the real target while the shot flies.
+func _bw_lock(sh: Dictionary) -> void:
+	if not BRAWL or B.war() or B.reach(str(sh.sp)) == "melee":
+		return
+	var u := clampf(sh.t / sh.dur, 0.0, 1.0)
+	var b: Vector2 = sh.b
+	var rc: Color = Color("#ff5050") if int(sh.get("side", 0)) == 1 else GOLD
+	var rr := lerpf(56.0, 26.0, u * u)
+	draw_arc(b, rr, 0, TAU, 32, Color(rc, 0.95), 3.0)
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2.0 + u * 1.2)
+		draw_line(b + d * (rr - 9.0), b + d * (rr + 12.0), rc, 3.0)
+	draw_line(sh.a, b, Color(rc, 0.18), 2.0)
