@@ -208,6 +208,14 @@ func _thorns(r: Rect2, col: Color) -> void:
 
 
 func _art(id: String, r: Rect2, glow: Color) -> void:
+	# 15 Dec (Nero 00:42): the finished mini card when there is one, fitted whole
+	var th: Texture2D = panel._item_thumb(id) if panel.has_method("_item_thumb") else null
+	if th != null:
+		var tsz := th.get_size()
+		var kk := minf(r.size.x / tsz.x, r.size.y / tsz.y)
+		var ww := tsz * kk
+		draw_texture_rect(th, Rect2(r.get_center() - ww * 0.5, ww), false)
+		return
 	var tex: Texture2D = panel._item_art(id)
 	for i in 3:
 		draw_circle(r.get_center() + Vector2(0, r.size.y * 0.12), r.size.x * (0.46 - i * 0.1), Color(glow, 0.16 + i * 0.1))

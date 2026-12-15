@@ -3,7 +3,7 @@ extends RefCounted
 ## featured plant in fancy clothes and TWO 4★ plants (new ones, or reruns of base plants), plus
 ## 3★ seed packets of the same three. Kit rules hold: banners never close, odds are printed, and
 ## every item can be taken directly at a fixed price. After its week a banner shows the
-## "...if we were evil!" gag once and stays open for good: ended banners are the Pick a Plant shelf.
+## "Banner has ended." note once and stays open for good: ended banners are the Pick a Plant shelf.
 ## Upcoming banners stay hidden until their week, unless "Unchain time" is on (studio rule):
 ## then every banner is open, with no dates at all.
 ## Nero 10:07 (card): NEW 4★ species appear only through banners (owning one unlocks the species,

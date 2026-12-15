@@ -10,7 +10,7 @@ extends RefCounted
 ##   than pulling for that item on average. Pulling is for the ceremony.
 ## - "Open the greenhouse" (unlock_all) shows everything as owned, without seals.
 ## - Banners never close. A "Highlighted now" window is story only; after it the
-##   banner shows the "...if we were evil!" gag once and stays open forever.
+##   banner says "Banner has ended." once and stays open forever.
 ## - Pulled items can't be traded. Only items earned by play can.
 ## - The game never grants Lumens. This file can only spend them.
 ## - Duplicates only add to a count. No refunds, no dupe currency.
@@ -271,7 +271,7 @@ func highlight_state(banner_id: String, now_unix: float = -1.0) -> String:
 	return "ended" if now >= float(b.highlight.get("ends_unix", INF)) else "highlighted"
 
 
-## True once per banner after its window: show "Banner has ended." then "...if we were evil!" then open it.
+## True once per banner after its window: show "Banner has ended." then open it.
 func take_ended_gag(banner_id: String, now_unix: float = -1.0) -> bool:
 	if highlight_state(banner_id, now_unix) != "ended" or gag_seen.has(banner_id):
 		return false
