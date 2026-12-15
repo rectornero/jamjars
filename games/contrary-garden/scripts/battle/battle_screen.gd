@@ -383,6 +383,7 @@ func start(a: String) -> void:
 	sel = -1
 	shown_round = 0
 	shown_score = [0, 0]
+	round_res = []
 	shown_weather = R.weather
 	cut_seen.clear()
 	banner = {}
@@ -615,13 +616,22 @@ func _grid_rect(i: int, n: int) -> Rect2:
 		rr = rr.grow(6).grow_individual(0, 6, 0, -6)
 	return rr
 
+## Nero 01:06 "cards should show by default, we can add a hide button": the hand is always open;
+## a pewter socket at the fan's top-right hides it (gold down-chevron) or brings it back (up-chevron + count).
+var hand_hidden := false
+func _hide_c() -> Vector2:
+	return Vector2(FAN_RIGHT - 30.0, FAN_Y + _hand_drop() - 30.0)
+## spec 7: the fan ends by x FAN_RIGHT so FIGHT keeps its own corner on tall phones
+static var FAN_RIGHT := 560.0
+
 func _fan_rect(i: int, n: int) -> Rect2:
 	if HAND_LAYOUT != "fan":
 		return _grid_rect(i, n)
-	var step := minf(FAN_W + 8.0, (VW - 36.0 - FAN_W) / maxf(n - 1, 1))
+	var right := FAN_RIGHT if HAND_DROP else VW - 18.0
+	var step := minf(FAN_W + 8.0, (right - 18.0 - FAN_W) / maxf(n - 1, 1))
 	var tot := (n - 1) * step + FAN_W
 	var c := float(i) - (n - 1) / 2.0
-	var x := (VW - tot) / 2.0 + i * step
+	var x := 18.0 + (right - 18.0 - tot) / 2.0 + i * step
 	# Nero 10:45 "cards are still small": hand cards are 22% of the screen wide (like the big portrait
 	# card games); the fan ducks 44 px while a card is chosen or dragged so the near row stays clear
 	var duck := 44.0 if (sel >= 0 or not drag.is_empty()) else 0.0
@@ -648,7 +658,10 @@ const BACK_R := Rect2(12, 14, 60, 60)
 ## 15 Dec UI redesign (spec section 1, option A "forged rail"; unpicked by Nero, so behind a flag):
 ## back socket, your crest, tug-of-war pips, the round in a socket, rival crest, weather icon.
 static var HDR_V2 := true
+## Nero 01:06 "I mean C": the floating header (no rail, no dark bar, a soft fade). "A" keeps the forged rail.
+static var HDR_STYLE := "A"   # "C" built, held: Nero 01:07 "No, wait"
 const HDR_BACK_C := Vector2(48, 56)
+var round_res: Array = []   # per finished round: 0 you won, 1 rival won, 2 draw (header C pips)
 var UNDO_R := Rect2(VW - 330, 1206, 104, 62)
 
 func _t(pos: Vector2, s: String, font: Font, fs: int, col: Color, center := false) -> void:
@@ -937,7 +950,7 @@ func _gui_input(e: InputEvent) -> void:
 	var v2: Vector2 = (e.position - off) / k
 	if e.pressed:
 		var ci := -1
-		if phase == "plant" and pmode == "strip" and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
+		if phase == "plant" and pmode == "strip" and not hand_hidden and v2.distance_to(_hide_c()) >= 34.0 and not FIGHT_R.has_point(v2) and not (UNDO_R.has_point(v2) and not undo_stack.is_empty()):
 			var hand: Array = R.side[0].hand
 			var sq_first := sel >= 0 and not _cell_under(v2).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v2)
 			for i in hand.size():
@@ -1108,6 +1121,12 @@ func _any_playable() -> bool:
 
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
+	if pmode == "strip" and v.distance_to(_hide_c()) < 34.0:
+		hand_hidden = not hand_hidden
+		sel = -1
+		show = {}
+		_sfx("q_tap")
+		return
 	if UNDO_R.has_point(v) and not undo_stack.is_empty():
 		undo()
 		pmode = _home()
@@ -1169,7 +1188,7 @@ func _tap_plant(v: Vector2) -> void:
 	# Nero 14:29 "why can't I plant Pitcher Plant on the back row?": the chosen card pops up over the
 	# lower half of your back row, so a tap there toggled the card off. With a card chosen, a square wins.
 	var on_sq := sel >= 0 and not _cell_under(v).is_empty() and not _fan_rect(sel, hand.size()).grow(-60).has_point(v)
-	if pmode == "strip" and not on_sq and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
+	if pmode == "strip" and not hand_hidden and not on_sq and not FIGHT_R.has_point(v) and not (UNDO_R.has_point(v) and not undo_stack.is_empty()):
 		for i in hand.size():
 			if _card_rect(i, hand.size()).has_point(v):
 				top = i
@@ -2718,7 +2737,9 @@ func _draw_shots() -> void:
 			draw_colored_polygon(star, Color(1, 0.95, 0.8, 0.75 * a2))
 
 func _end_round() -> void:
+	var was: Array = shown_score.duplicate()
 	shown_score = R.score.duplicate()
+	round_res.append(0 if int(shown_score[0]) > int(was[0]) else (1 if int(shown_score[1]) > int(was[1]) else 2))
 	if B.war() and R.last_round is Dictionary:
 		var gi := 0
 		for g in R.last_round.get("gone", []):
@@ -3694,7 +3715,85 @@ func _draw_header_v2() -> void:
 		draw_circle(wc, 24, Color("#f1cd72"))
 		draw_circle(wc + Vector2(10, -7), 21, Color("#140c18"))
 
+func _pewter_cap(c: Vector2, rad: float) -> void:
+	var a := Color("#d2c3cb")
+	var b := Color("#5d5459")
+	var steps := 8
+	draw_circle(c, rad, Color("#22161d"))
+	for i in steps:
+		var t := float(i) / steps
+		# light centre pulled up-left: a dome lit from above
+		draw_circle(c - Vector2(rad, rad) * 0.18 * t, rad * (1.0 - t) * 0.92, b.lerp(a, t))
+	draw_circle(c - Vector2(rad, rad) * 0.38, rad * 0.16, Color(1, 1, 1, 0.55))
+	draw_arc(c, rad, 0, TAU, 24, Color(0.08, 0.05, 0.07, 0.9), maxf(1.0, rad * 0.12))
+
+func _draw_hide_socket(n: int) -> void:
+	var c := _hide_c()
+	_socket(c, 56.0)
+	var g := Color("#f3cf62")
+	var d := -1.0 if hand_hidden else 1.0   # down = hide, up = show
+	var ch := PackedVector2Array([c + Vector2(-11, -5 * d - (6 if hand_hidden else 0)), c + Vector2(0, 6 * d - (6 if hand_hidden else 0)), c + Vector2(11, -5 * d - (6 if hand_hidden else 0))])
+	draw_polyline(ch, Color(0, 0, 0, 0.6), 6.0)
+	draw_polyline(ch, g, 3.5)
+	if hand_hidden:
+		_gild(c + Vector2(0, 18), str(n), m.rocker, 18, true)
+
+func _hdr_back_c() -> Vector2:
+	return Vector2(48, 50) if HDR_STYLE == "C" else HDR_BACK_C
+
+func _draw_header_c() -> void:
+	# a soft fade only, so the board shows through (Nero: "without the blue frame", floating)
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(VW, 0), Vector2(VW, 132), Vector2(0, 132)]),
+		PackedColorArray([Color("#140c18", 0.88), Color("#140c18", 0.88), Color("#140c18", 0.0), Color("#140c18", 0.0)]))
+	var bc := _hdr_back_c()
+	_socket(bc, 74.0)
+	_back_arrow(bc, 44.0)
+	for sd in 2:
+		var cr := _tex("battle/cards_ui/badge_%s.png" % (arch if sd == 0 else _rarch()))
+		var c := Vector2(254, 42) if sd == 0 else Vector2(466, 42)
+		if cr != null:
+			draw_texture_rect(cr, Rect2(c - Vector2(28, 28), Vector2(56, 56)), false)
+	_gild(Vector2(360, 66), str(shown_round + 1), m.rocker, 64, true)
+	# one row of pips, one per round: green won, red lost, the round being played rings gold
+	var n := B.rounds()
+	for i in n:
+		var c := Vector2(360.0 + (i - (n - 1) / 2.0) * 30.0, 100.0)
+		var kind := "empty"
+		if i < round_res.size():
+			kind = ["won", "lost", "empty"][int(round_res[i])]
+		var pt := _tex("battle/ui/pip_%s_64.png" % kind)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(12, 12), Vector2(24, 24)), false)
+		else:
+			draw_circle(c, 11, MINT if kind == "won" else (BLOOD if kind == "lost" else Color(0.1, 0.06, 0.12)))
+		if i < round_res.size() and int(round_res[i]) == 2:
+			draw_line(c - Vector2(6, 0), c + Vector2(6, 0), Color(BONE, 0.8), 2.0)
+		if i == round_res.size() and i == shown_round and phase != "over":
+			var pa := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 260.0)
+			draw_arc(c, 14.5, 0, TAU, 24, Color("#f3cf62", pa), 2.5)
+			draw_arc(c, 17.0, 0, TAU, 24, Color("#f3cf62", 0.25 * pa), 3.0)
+	var wc := Vector2(670, 50)
+	var wi := _tex("battle/weather/weather_%s.png" % shown_weather)
+	if wi != null:
+		draw_texture_rect(wi, Rect2(wc - Vector2(36, 36), Vector2(72, 72)), false)
+	else:
+		draw_circle(wc, 22, Color("#f1cd72"))
+		draw_circle(wc + Vector2(9, -6), 19, Color("#1c1220"))
+
 func _hdr_hit(v: Vector2) -> String:
+	if HDR_STYLE == "C":
+		if v.distance_to(_hdr_back_c()) < 46.0:
+			return "back"
+		if v.distance_to(Vector2(670, 50)) < 40.0:
+			var wx2: Dictionary = B.WEATHER[shown_weather]
+			return "%s: %s" % [wx2.name, wx2.help]
+		if v.distance_to(Vector2(254, 42)) < 34.0:
+			return "You: %s band" % B.ARCHETYPES[arch].name
+		if v.distance_to(Vector2(466, 42)) < 34.0:
+			return "%s · %s band" % [_rname(), B.ARCHETYPES[_rarch()].name]
+		if v.x > 160.0 and v.x < 560.0:
+			return "Round %d · first to %d wins · you %d, rival %d" % [shown_round + 1, B.to_win(), int(shown_score[0]), int(shown_score[1])]
+		return ""
 	if v.distance_to(HDR_BACK_C) < 48.0:
 		return "back"
 	if v.distance_to(Vector2(672, 56)) < 40.0:
@@ -3779,7 +3878,10 @@ func _draw_board() -> void:
 	# header
 	var hb := _tex("battle/ui/battle_header_bar.png")
 	if HDR_V2 and not _sd():
-		_draw_header_v2()
+		if HDR_STYLE == "C":
+			_draw_header_c()
+		else:
+			_draw_header_v2()
 	elif hb != null:
 		_nine(hb, Rect2(0, 0, VW, 96), [150, 30, 150, 30], 0.55)
 	else:
@@ -4018,8 +4120,11 @@ func _draw_board() -> void:
 			_t(CHANGE_R.get_center() + Vector2(0, 9), "CHANGE", m.rocker, 22, BONE, true)
 		elif phase == "plant" and pmode == "strip":
 			for i in hand.size():
+				if hand_hidden:
+					break
 				if i != sel and not (not drag.is_empty() and drag.card == i):
 					_draw_fan_card(i, hand)
+			_draw_hide_socket(hand.size())
 			# Nero 11:54: while a card is chosen the rest of the screen fades; only its targets stay lit
 			if focus_a > 0.01:
 				draw_rect(Rect2(-boff / k, get_viewport_rect().size / k + Vector2(4, 4)), Color(0.02, 0.0, 0.04, 0.62 * focus_a))
@@ -5299,6 +5404,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			draw_circle(fc, 28.0 * u, Color("#2a6a3a"))
 			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
 			_tout(fc + Vector2(0, 8.0 * u), "BUFF", m.rocker, int(15 * u), MINT)
+			if fv2:
+				_pewter_cap(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u)
 		else:
 			var hy := r.end.y - (42.0 if pb else 54.0) * u
 			var ay := hy - (64.0 if pb else 78.0) * u
@@ -5366,6 +5473,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 					spine_bot = cc2.y - 26.0 * u
 					draw_circle(cc2, 14.0 * u, Color(0.06, 0.03, 0.06, 0.95))
 					draw_texture_rect(ic, Rect2(cc2 - Vector2(17, 17) * u, Vector2(34, 34) * u), false)
+					# spec 7: the empty health socket gets a domed pewter cap, so it reads as made on purpose
+					_pewter_cap(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u)
 				else:
 					draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
 					draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
