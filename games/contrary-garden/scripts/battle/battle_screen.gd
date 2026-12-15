@@ -559,7 +559,9 @@ func _sap(sp: String) -> Array:
 ## Field look (Nero 10:44 "why aren't we using 2.5D and some solids?"): FIELD_25D draws each grid as
 ## raised soil beds in gentle perspective (far rows smaller and flatter), with visible front faces.
 static var FIELD_25D := true
-const ROW_K := [0.86, 0.93, 1.0]      # screen row 0 (far) .. 2 (near) of each grid
+## Nero 06:37 15 Dec "Why are the fields having two different sizes?": each grid tapered on its own
+## (0.86..1.0), so the rival front row was wide and yours narrow at the fence. Now every row the same size.
+static var ROW_K := [0.95, 0.95, 0.95]      # screen row 0 (far) .. 2 (near) of each grid (was [0.86, 0.93, 1.0])
 const FLAT := 0.80                    # foreshortening of a bed's top face
 const LIP := 16.0                     # the bed's visible front face at full scale
 # Painted beds (art desk 3, 14 Dec, battle/field/bed_*.png 512x420): soil top x55-465 y70-245,
