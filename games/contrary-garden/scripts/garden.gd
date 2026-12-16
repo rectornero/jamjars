@@ -22,6 +22,13 @@ var log_lines: Array = []
 var events: Array = []                 # evolutions from the last night
 var deaths: Array = []                 # deaths from the last night
 var crosses: Array = []                # pollinations from the last night
+var cross_diagonals := false           # tuning switch (tests/sim.gd diag=1): crosses also count diagonal partners
+var cross_buds := false                # tuning switch (tests/sim.gd buds=1): an untouched bud flower can cross too (option B)
+var cross_cap := 1                     # tuning switch (tests/sim.gd cap=N): crosses per flower per season (option E)
+var cross_reach := 2                   # Nero 7 Dec 18:47 ("Reach 2 steps, once a year"): partners up to 2 steps away. Sim: reach=1 is the old rule
+var cross_diamond := true              # Nero 7 Dec: 2 steps counted along rows and columns (12 cells), not the full 5x5 square (sim diamond=0)
+var cross_yearly := true               # Nero 7 Dec: a flower seeds one cross a year, not one a season (sim yearly=0 is the old rule)
+var pit_truce := false                 # tuning switch (tests/sim.gd truce=1): Pit band mates do not Struggle each other (option D)
 var anthems: Array = []                # flowers that played last night: {pos, species}
 var synergies: Array = []              # v0.9: what helped or hurt whom last night: {pos, text, good}
 var neighbours: Array = []             # two neighbour dictionaries
@@ -535,6 +542,8 @@ func contests() -> Array:
 			for o in [Vector2i(1, 0), Vector2i(0, 1)]:
 				var q: Vector2i = p + o
 				if inside(q) and _fights(at(q)):
+					if pit_truce and "pit" in types_of(c) and "pit" in types_of(at(q)):
+						continue  # option D: Pit band mates keep a truce
 					out.append(_contest(p, c, q, at(q)))
 	for n in neighbours:
 		for i in D.SIZE:
@@ -556,6 +565,7 @@ func risk_forecast() -> Dictionary:
 	if over:
 		return out
 	var copy = get_script().new()
+	_copy_switches(copy)
 	copy.restore(snapshot())
 	copy.seed_code = seed_code
 	copy.commission = commission
@@ -578,6 +588,7 @@ func risk_forecast() -> Dictionary:
 ## first (sow, feed, border growth), so their new or fed border plants are counted. Runs on a copy.
 func tonight_contests() -> Array:
 	var copy = get_script().new()
+	_copy_switches(copy)
 	copy.restore(snapshot())
 	copy.seed_code = seed_code
 	for n in copy.neighbours:
@@ -786,15 +797,16 @@ func _night() -> void:
 			say("Winter. The Long Frost comes on the last night: every seedling and bud still unevolved will die.")
 	emit_signal("changed")
 
-## Untouched blooming flowers breed two different adult plants beside them,
-## once per flower per season. The hybrid seed goes to your bag.
+## Untouched blooming flowers breed two different adult plants within 2 steps of them
+## (the 12 squares a 2-step walk reaches, diagonals included), once per flower per year
+## (Nero 7 Dec 18:47; before, the 4 squares beside it, once a season). The hybrid seed goes to your bag.
 ## v0.9.5: the hybrid this flower would seed tonight ("" if none): the test _pollinate runs, shown on the field.
 func cross_preview(p: Vector2i) -> String:
 	var f := at(p)
-	if f.type != "plant" or not playing(f) or f.get("pollen", -1) == season():
+	if f.type != "plant" or not _can_cross(f):
 		return ""
 	var adults: Array = []
-	for q in anthem_targets(p):
+	for q in _cross_cells(p):
 		if stage(at(q)) >= 1 and not at(q).species in adults:
 			adults.append(at(q).species)
 	if adults.size() < 2:
@@ -802,15 +814,55 @@ func cross_preview(p: Vector2i) -> String:
 	adults.sort_custom(func(a, b): return D.PLANTS.find(a) < D.PLANTS.find(b))
 	return D.cross_name(D.cross_key(adults[0], adults[1]))
 
+## Tuning switches ride along to the night copies, so forecasts match the rule being tested.
+func _copy_switches(copy) -> void:
+	copy.cross_diagonals = cross_diagonals
+	copy.cross_buds = cross_buds
+	copy.cross_cap = cross_cap
+	copy.pit_truce = pit_truce
+	copy.cross_reach = cross_reach
+	copy.cross_yearly = cross_yearly
+	copy.cross_diamond = cross_diamond
+
+## A flower that can still seed a cross tonight: blooming and untouched (or an untouched bud
+## when cross_buds is on), and under its cross cap for this season.
+func _can_cross(f: Dictionary) -> bool:
+	if not (playing(f) or (cross_buds and is_flower(f) and f.form == "S" and not f.touched)):
+		return false
+	if cross_yearly and f.get("pollen", -1) != -1:
+		return false
+	return f.get("pollen", -1) != season() or f.get("pollen_n", 1) < cross_cap
+
+## The cells a flower can breed from: every square within cross_reach steps (the diamond),
+## or with cross_reach 1 the four beside it, plus the diagonals when cross_diagonals is on.
+func _cross_cells(p: Vector2i) -> Array:
+	if cross_reach >= 2:
+		var far: Array = []
+		for dy in range(-cross_reach, cross_reach + 1):
+			for dx in range(-cross_reach, cross_reach + 1):
+				var r: Vector2i = p + Vector2i(dx, dy)
+				if cross_diamond and absi(dx) + absi(dy) > cross_reach:
+					continue  # option H: a diamond, 2 steps away counted along the rows, not the full square
+				if r != p and inside(r) and at(r).type == "plant" and not is_flower(at(r)):
+					far.append(r)
+		return far
+	var out: Array = anthem_targets(p).duplicate()
+	if cross_diagonals:
+		for d in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			var q: Vector2i = p + d
+			if inside(q) and at(q).type == "plant" and not is_flower(at(q)):
+				out.append(q)
+	return out
+
 func _pollinate() -> void:
 	for y in D.SIZE:
 		for x in D.SIZE:
 			var p := Vector2i(x, y)
 			var f := at(p)
-			if not playing(f) or f.get("pollen", -1) == season():
+			if not _can_cross(f):
 				continue
 			var adults: Array = []
-			for q in anthem_targets(p):
+			for q in _cross_cells(p):
 				if stage(at(q)) >= 1 and not at(q).species in adults:
 					adults.append(at(q).species)
 			if adults.size() < 2:
@@ -818,11 +870,14 @@ func _pollinate() -> void:
 			adults.sort_custom(func(a, b): return D.PLANTS.find(a) < D.PLANTS.find(b))
 			var key := D.cross_key(adults[0], adults[1])
 			seeds[key] = seeds.get(key, 0) + 1
+			if f.get("pollen", -1) != season():
+				f["pollen_n"] = 0
 			f.pollen = season()
+			f["pollen_n"] = f.get("pollen_n", 0) + 1
 			var name := D.cross_name(key)
 			var first := not discovered.has(name)
 			discovered[name] = true
-			crosses.append({"pos": p, "flower": f.species, "key": key, "name": name, "first": first})
+			crosses.append({"pos": p, "flower": f.species, "key": key, "name": name, "first": first, "bud": f.form == "S"})
 			say("The %s sang the %s and the %s together: one %s seed." % [form_name(f), D.SPECIES[adults[0]].common, D.SPECIES[adults[1]].common, name])
 
 func _try_evolve(p: Vector2i, c: Dictionary) -> void:
@@ -954,7 +1009,7 @@ func _pick_commission() -> void:
 		if not D.is_flower(sp):
 			pool.append(sp)
 	if pool.is_empty():  # nothing non-flower unlocked: draw from every species rather than crash
-		for k in D.SPECIES:
+		for k in D.SPECIES_ORDER:
 			if not D.is_flower(k):
 				pool.append(k)
 	var sp: String = pool[rng.randi_range(0, pool.size() - 1)]
@@ -1169,6 +1224,7 @@ func night_preview() -> Dictionary:
 
 func forecast(g: String, p: Vector2i, sp: String = "") -> Dictionary:
 	var copy = get_script().new()
+	_copy_switches(copy)
 	copy.restore(snapshot())
 	copy.seed_code = seed_code
 	copy.commission = commission

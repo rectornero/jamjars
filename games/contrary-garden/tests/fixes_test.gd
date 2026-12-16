@@ -66,5 +66,25 @@ func _init() -> void:
 	ok(g.cross_preview(Vector2i(1, 0)) != "", "two different adults beside a singing flower: cross tonight (%s)" % g.cross_preview(Vector2i(1, 0)))
 	g.cells[1].touched = true
 	ok(g.cross_preview(Vector2i(1, 0)) == "", "a disturbed flower crosses nothing")
+	# 4. Nero 7 Dec 18:47: reach 2 steps (diamond), once a year
+	g = _garden()
+	o = g._new_plant("amp_lily"); o.form = "BL"
+	g.cells[g._idx(Vector2i(2, 2))] = o
+	var b1 = g._new_plant("thistle"); b1.form = "A"
+	var b2 = g._new_plant("fern"); b2.form = "A"
+	g.cells[g._idx(Vector2i(4, 2))] = b1  # 2 steps along the row
+	g.cells[g._idx(Vector2i(3, 3))] = b2  # diagonal
+	ok(g.cross_preview(Vector2i(2, 2)) != "", "adults 2 steps away and on the diagonal cross")
+	g.cells[g._idx(Vector2i(3, 3))] = {"type": "empty"}
+	g.cells[g._idx(Vector2i(3, 4))] = b2  # a knight's move: 3 steps
+	ok(g.cross_preview(Vector2i(2, 2)) == "", "an adult 3 steps away does not count")
+	g.cells[g._idx(Vector2i(3, 4))] = {"type": "empty"}
+	g.cells[g._idx(Vector2i(2, 0))] = b2  # 2 steps up the column
+	g._pollinate()
+	ok(g.crosses.size() == 1, "the flower crosses once")
+	g.crosses.clear()
+	g.day = 15  # next season
+	g._pollinate()
+	ok(g.crosses.size() == 0 and g.cross_preview(Vector2i(2, 2)) == "", "and not again the same year")
 	print("fixes_test: %d failures" % fails)
 	quit(1 if fails > 0 else 0)

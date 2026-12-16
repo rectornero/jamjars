@@ -102,24 +102,42 @@ static func lives_of(c: Dictionary) -> int:
 static func window_ms(c: Dictionary) -> int:
 	return roundi((0.10 + 0.015 * mini(c.get("scars", 0), 2)) * 1000.0)
 
+## v0.10.5: the Shed lays itself out for the phone held upright (main.portrait).
+func _pt() -> bool:
+	return m != null and m.portrait
+
 func _card_rect(i: int) -> Rect2:
+	if _pt():
+		if step == "games":
+			return Rect2(24 + (i % 2) * 342, 196 + (i / 2) * 262, 330, 248)
+		return Rect2(18 + (i % 5) * 138, 236 + (i / 5) * 166, 130, 158)
 	if step == "games":
 		return Rect2(70 + (i % 3) * 390, 150 + (i / 3) * 236, 360, 212)
 	return Rect2(60 + (i % 8) * 146, 196 + (i / 8) * 168, 136, 158)
 
 func _back_rect() -> Rect2:
+	if _pt():
+		return Rect2(366, 1090, 330, 60)
 	return Rect2(1080, 640, 150, 46)
 
 func _trade_rect() -> Rect2:
+	if _pt():
+		return Rect2(24, 1008, 672, 64)
 	return Rect2(470, 632, 420, 56)
 
 func _ward_rect() -> Rect2:
+	if _pt():
+		return Rect2(24, 1090, 330, 60)
 	return Rect2(908, 640, 160, 46)
 
 func _take_rect() -> Rect2:
+	if _pt():
+		return Rect2(466, 760, 214, 52)
 	return Rect2(1010, 300, 170, 52)
 
 func _copy_rect() -> Rect2:
+	if _pt():
+		return Rect2(520, 590, 150, 42)
 	return Rect2(240, 538, 160, 42)
 
 ## Seed chips on the trade screen: [key, rect].
@@ -130,7 +148,10 @@ func _seed_chips() -> Array:
 	var keys: Array = m.g.seeds.keys().filter(func(k): return m.g.seeds[k] > 0)
 	keys.sort()
 	for i in mini(keys.size(), 16):
-		out.append([keys[i], Rect2(56 + (i % 4) * 133, 236 + (i / 4) * 48, 125, 40)])
+		if _pt():
+			out.append([keys[i], Rect2(40 + (i % 4) * 162, 266 + (i / 4) * 48, 154, 40)])
+		else:
+			out.append([keys[i], Rect2(56 + (i % 4) * 133, 236 + (i / 4) * 48, 125, 40)])
 	return out
 
 func _can_trade() -> bool:
@@ -141,6 +162,8 @@ func _count() -> int:
 
 func _gui_input(e: InputEvent) -> void:
 	if game_node != null:
+		if _pt():
+			_frame_input(e)
 		return
 	if e is InputEventMouseMotion:
 		var h := -1
@@ -214,6 +237,8 @@ func _launch(c: Dictionary) -> void:
 	game_node = node
 	add_child(node)
 	node.setup(m, c.duplicate(true))
+	pad_down = ""
+	_fit_game()
 	node.finished.connect(_on_finished)
 	m._sfx("riff")
 
@@ -233,7 +258,12 @@ func _on_finished(res: Dictionary) -> void:
 
 func _process(dt: float) -> void:
 	copied_t = maxf(0.0, copied_t - dt)
+	if visible and game_node != null:
+		_fit_game()
+		queue_redraw()
 	if visible and game_node == null:
+		code_edit.position = Vector2(40, 760) if _pt() else Vector2(700, 300)
+		code_edit.size = Vector2(410, 52) if _pt() else Vector2(300, 52)
 		last_t += dt
 		queue_redraw()
 
@@ -245,6 +275,8 @@ func _open_trade() -> void:
 	trade_msg = "" if _can_trade() else "Start a year first: seeds only travel while a garden is growing."
 	trade_ok = false
 	code_edit.visible = _can_trade()
+	code_edit.position = Vector2(40, 760) if _pt() else Vector2(700, 300)
+	code_edit.size = Vector2(410, 52) if _pt() else Vector2(300, 52)
 	code_edit.text = ""
 	m._sfx("chord")
 	queue_redraw()
@@ -323,16 +355,25 @@ func _plant(at: Vector2, c: Dictionary, sc: float) -> void:
 
 func _draw() -> void:
 	if game_node != null:
+		if _pt():
+			_draw_frame()
 		return
+	var W := size.x
+	var H := size.y
+	var pt := _pt()
+	var ly := 178.0 if pt else 112.0   # the thorn line under the title
 	for i in 20:
 		var t := float(i) / 20
-		draw_rect(Rect2(0, 720 * t, 1280, 37), Color("#3a2347").lerp(Color("#0f0814"), t))
+		draw_rect(Rect2(0, H * t, W, H / 20.0 + 1.0), Color("#3a2347").lerp(Color("#0f0814"), t))
 	# shed planks and a thorn line under the title
-	for i in 9:
-		draw_rect(Rect2(i * 146, 0, 3, 720), Color(0, 0, 0, 0.18))
-	for i in 40:
-		draw_colored_polygon(PackedVector2Array([Vector2(i * 33, 112), Vector2(i * 33 + 6, 100), Vector2(i * 33 + 12, 112)]), Color("#160b1d"))
-	draw_rect(Rect2(0, 112, 1280, 3), Color("#160b1d"))
+	for i in int(W / 146.0) + 1:
+		draw_rect(Rect2(i * 146, 0, 3, H), Color(0, 0, 0, 0.18))
+	for i in int(W / 33.0) + 1:
+		draw_colored_polygon(PackedVector2Array([Vector2(i * 33, ly), Vector2(i * 33 + 6, ly - 12), Vector2(i * 33 + 12, ly)]), Color("#160b1d"))
+	draw_rect(Rect2(0, ly, W, 3), Color("#160b1d"))
+	if pt:
+		_draw_pt()
+		return
 	if step == "games":
 		_text(Vector2(40, 70), "THE SHED", m.metal, 54, Color("#f1d6ff"))
 		_text(Vector2(330, 62), "Six quick games with a plant from your plot. They pay Mulch for the Merch Stand and never touch your garden.", m.body, 15, Color(BONE, 0.85))
@@ -363,6 +404,38 @@ func _draw() -> void:
 	_text(Vector2(br.position.x + br.size.x / 2, br.position.y + 31), "Back (Esc)", m.rocker, 18, BONE, true)
 	_text(Vector2(40, 676), "Mulch: %d" % m._mulch(), m.rocker, 22, MINT)
 
+## Portrait: the same pieces, stacked for a phone held upright.
+func _draw_pt() -> void:
+	if step == "games":
+		_text(Vector2(24, 66), "THE SHED", m.metal, 50, Color("#f1d6ff"))
+		_wrap(Vector2(24, 100), "Six quick games with a plant from your plot. They pay Mulch for the Merch Stand and never touch your garden.", m.body, 16, Color(BONE, 0.85), 672)
+		_text(Vector2(24, 160), "No caps, no streaks, no timers.", m.body, 14, Color(MINT, 0.8))
+		for i in GAMES.size():
+			_draw_game_card(i)
+		var tr := _trade_rect()
+		draw_rect(tr, Color(INK, 0.92))
+		draw_rect(tr, MINT, false, 2.0)
+		_text(Vector2(tr.position.x + tr.size.x / 2, tr.position.y + 40), "TRADE SEEDS OVER THE FENCE", m.rocker, 22, MINT, true)
+		var wr := _ward_rect()
+		draw_rect(wr, Color(INK, 0.92))
+		draw_rect(wr, LILAC, false, 2.0)
+		_text(Vector2(wr.position.x + wr.size.x / 2, wr.position.y + 38), "WARDROBE", m.rocker, 20, LILAC, true)
+	elif step == "trade":
+		_draw_trade()
+	else:
+		_text(Vector2(24, 66), game.name.to_upper(), m.metal, 46, Color("#f1d6ff"))
+		_wrap(Vector2(24, 100), "Pick a fighter from your plot. It comes back exactly as it was: no stillness lost, no Fury spent, no water used.", m.body, 15, Color(BONE, 0.85), 672)
+		_wrap(Vector2(24, 196), "Type sets the style, stage sets lives, scars widen the timing window, wild forms add a twist.%s" % ("" if game.flowers else " Flowers only rehearse."), m.body, 13, Color(MINT, 0.8), 672)
+		for i in plants.size():
+			_draw_plant_card(i)
+		if not last.is_empty():
+			_draw_last()
+	var br := _back_rect()
+	draw_rect(br, Color(INK, 0.9))
+	draw_rect(br, LILAC, false, 2.0)
+	_text(Vector2(br.position.x + br.size.x / 2, br.position.y + 38), "Back", m.rocker, 20, BONE, true)
+	_text(Vector2(24, 1130 if step == "plants" else 1196), "Mulch: %d" % m._mulch(), m.rocker, 24, MINT)
+
 func _draw_game_card(i: int) -> void:
 	var gm: Dictionary = GAMES[i]
 	var r := _card_rect(i)
@@ -375,11 +448,17 @@ func _draw_game_card(i: int) -> void:
 		for cy in [r.position.y, r.end.y]:
 			draw_circle(Vector2(cx, cy), 5, Color("#efe3d3") if ok else Color("#6b5a74"))
 	_text(r.position + Vector2(18, 44), "%d" % (i + 1), m.metal, 34, Color(EMBER, 0.9 if ok else 0.35))
-	_text(r.position + Vector2(58, 44), gm.name.to_upper(), m.metal, 32, Color("#f1d6ff") if ok else Color("#8a7a92"))
+	_text(r.position + Vector2(58, 44), gm.name.to_upper(), m.metal, 28 if _pt() else 32, Color("#f1d6ff") if ok else Color("#8a7a92"))
 	_wrap(r.position + Vector2(20, 84), gm.play, m.body, 15, Color(BONE, 0.9 if ok else 0.45), r.size.x - 40)
-	_text(r.position + Vector2(20, 160), "Keys: %s" % gm.keys, m.body, 13, Color(MINT, 0.85 if ok else 0.35))
-	if gm.flowers:
-		_text(r.position + Vector2(20, 184), "Flowers welcome", m.body, 13, Color(LILAC, 0.85 if ok else 0.35))
+	var ky := r.size.y - 52.0
+	if _pt():
+		ky = r.size.y - 30.0
+		if gm.flowers:
+			_text(r.position + Vector2(20, ky), "Flowers welcome", m.body, 13, Color(LILAC, 0.85 if ok else 0.35))
+	else:
+		_text(r.position + Vector2(20, ky), "Keys: %s" % gm.keys, m.body, 13, Color(MINT, 0.85 if ok else 0.35))
+	if gm.flowers and not _pt():
+		_text(r.position + Vector2(20, ky + 24), "Flowers welcome", m.body, 13, Color(LILAC, 0.85 if ok else 0.35))
 	if not ok:
 		var c := r.get_center() + Vector2(60, 40)
 		draw_set_transform(c, deg_to_rad(-12))
@@ -410,13 +489,16 @@ func _draw_last() -> void:
 	if last.get("grade_name", "") == "LEFT" or last.get("quit", false):
 		return
 	var a := clampf(last_t * 4.0, 0.0, 1.0)
-	var r := Rect2(560, 630, 500, 64)
+	var r := Rect2(24, 1170, 672, 64) if _pt() else Rect2(560, 630, 500, 64)
 	draw_rect(r, Color(INK, 0.94 * a))
 	draw_rect(r, Color(EMBER, a), false, 2.0)
-	_text(Vector2(580, 672), "%s" % last.get("grade_name", ""), m.metal, 34, Color(EMBER if last.get("grade", -1) >= 1 else BONE, a))
-	_text(Vector2(800, 670), "+%d Mulch · pick a plant to go again" % int(last.get("mulch", 0)), m.body, 14, Color(MINT, a))
+	_text(r.position + Vector2(20, 42), "%s" % last.get("grade_name", ""), m.metal, 34, Color(EMBER if last.get("grade", -1) >= 1 else BONE, a))
+	_text(r.position + Vector2(240, 40), "+%d Mulch · pick a plant to go again" % int(last.get("mulch", 0)), m.body, 14, Color(MINT, a))
 
 func _draw_trade() -> void:
+	if _pt():
+		_draw_trade_pt()
+		return
 	_text(Vector2(40, 70), "OVER THE FENCE", m.metal, 50, Color("#f1d6ff"))
 	_text(Vector2(40, 142), "Swap seeds with a friend on the same couch or across a chat. Give one and read out the code; type theirs to take one.", m.body, 14, Color(BONE, 0.85))
 	_text(Vector2(40, 166), "No accounts, no internet. A gift is final, so it can't be undone. Each code works once in each garden.", m.body, 13, Color(MINT, 0.8))
@@ -455,3 +537,152 @@ func _draw_trade() -> void:
 		_text(tk.get_center() + Vector2(0, 8), "Take the seed", m.rocker, 20, INK, true)
 	if trade_msg != "":
 		_wrap(Vector2(680, 400), trade_msg, m.body, 16, MINT if trade_ok else Color("#ffb38a"), 540)
+
+func _draw_trade_pt() -> void:
+	_text(Vector2(24, 66), "OVER THE FENCE", m.metal, 46, Color("#f1d6ff"))
+	_wrap(Vector2(24, 100), "Swap seeds with a friend. Give one and read out the code; type theirs to take one. No accounts, no internet. A gift is final.", m.body, 15, Color(BONE, 0.85), 672)
+	var gp := Rect2(24, 200, 672, 450)
+	draw_rect(gp, Color(INK, 0.85))
+	draw_rect(gp, LILAC, false, 2.0)
+	_text(Vector2(40, 236), "GIVE: tap a seed from your pouch", m.rocker, 18, BONE)
+	var chips := _seed_chips()
+	for ch in chips:
+		var r: Rect2 = ch[1]
+		var sp: String = ch[0]
+		var host: String = sp.split("+")[0]
+		draw_rect(r, Color("#2b1d33"))
+		draw_rect(Rect2(r.position, Vector2(5, r.size.y)), D.TYPES[D.SPECIES[host].type].tint)
+		draw_rect(r, Color(LILAC, 0.6), false, 1.5)
+		_text(r.position + Vector2(12, 26), "%s ×%d" % [D.seed_label(sp), m.g.seeds[sp]], m.body, 13, BONE)
+	if chips.is_empty() and _can_trade():
+		_wrap(Vector2(40, 280), "Your pouch is empty. Evolutions drop seeds; the Armoury sells them.", m.body, 15, Color(BONE, 0.6), 620)
+	if given != "":
+		var gb := Rect2(40, 476, 640, 160)
+		draw_rect(gb, Color("#160b1d"))
+		draw_rect(gb, EMBER, false, 2.0)
+		_wrap(gb.position + Vector2(16, 26), "Your %s seed's code (read it out, or copy it into a chat):" % D.seed_label(given_seed), m.body, 14, Color(BONE, 0.8), 600)
+		_text(Vector2(250, 600), given, m.body, 42, EMBER, true)
+		var cr := _copy_rect()
+		draw_rect(cr, Color(INK, 0.9))
+		draw_rect(cr, MINT, false, 2.0)
+		_text(cr.get_center() + Vector2(0, 7), "Copied!" if copied_t > 0.0 else "Copy", m.rocker, 18, MINT, true)
+	var tp := Rect2(24, 680, 672, 380)
+	draw_rect(tp, Color(INK, 0.85))
+	draw_rect(tp, LILAC, false, 2.0)
+	_text(Vector2(40, 716), "TAKE: type a friend's code", m.rocker, 18, BONE)
+	if _can_trade():
+		var tk := _take_rect()
+		draw_rect(tk, Color(EMBER, 0.9))
+		draw_rect(tk, BONE, false, 2.0)
+		_text(tk.get_center() + Vector2(0, 8), "Take the seed", m.rocker, 20, INK, true)
+	if trade_msg != "":
+		_wrap(Vector2(40, 860), trade_msg, m.body, 16, MINT if trade_ok else Color("#ffb38a"), 640)
+
+# ================================================================= portrait frame for the minigames
+## v0.10.5 (Nero: portrait for the entire game on mobile). The six games keep their 1280x720 stage,
+## shown at the phone's full width in the middle of the screen; above it a big caption, under it a
+## thumb pad that presses for you (two pads, HIGH and LOW, for Thorn Duel) and a Leave button.
+## Tapping the stage itself still works, so Thorn Toss aims where you tap.
+const STAGE_Y := 250.0
+const STAGE_K := 720.0 / 1280.0
+var pad_down := ""
+
+func _fit_game() -> void:
+	if game_node == null:
+		return
+	if _pt():
+		if game_node.scale.x != STAGE_K:
+			game_node.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			game_node.size = Vector2(1280, 720)
+			game_node.scale = Vector2(STAGE_K, STAGE_K)
+			game_node.position = Vector2(0, STAGE_Y)
+	elif game_node.scale.x != 1.0:
+		game_node.scale = Vector2.ONE
+		game_node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _stage_rect() -> Rect2:
+	return Rect2(0, STAGE_Y, 720, 720 * STAGE_K)
+
+func _pads() -> Array:
+	if game.get("id", "") == "thorn_duel":
+		return [["high", Rect2(24, 700, 672, 206)], ["low", Rect2(24, 918, 672, 206)]]
+	return [["press", Rect2(24, 700, 672, 424)]]
+
+func _leave_rect() -> Rect2:
+	return Rect2(24, 1150, 672, 80)
+
+func _pad_word(id: String) -> String:
+	match id:
+		"high": return "BLOCK HIGH"
+		"low": return "BLOCK LOW"
+	match game.get("id", ""):
+		"thorn_toss": return "THROW"
+		"rehearsal": return "SING (hold the long notes)"
+		"glass_scream": return "HOLD TO SCREAM"
+		"headbang": return "BANG"
+		"crowd_surf": return "JUMP"
+	return "TAP"
+
+func _frame_input(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if e.pressed and _leave_rect().has_point(e.position):
+		var k := InputEventKey.new()
+		k.keycode = KEY_ESCAPE
+		k.pressed = true
+		game_node._unhandled_key_input(k)
+		return
+	var hit := ""
+	for p in _pads():
+		if p[1].has_point(e.position):
+			hit = p[0]
+	if e.pressed and hit == "":
+		return
+	if not e.pressed and pad_down == "":
+		return
+	var id := hit if e.pressed else pad_down
+	pad_down = id if e.pressed else ""
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = e.pressed
+	var at := Vector2(640, 400)
+	if game.get("id", "") == "thorn_duel":
+		at.y = float(game_node.LANE.high if id == "high" else game_node.LANE.low)
+	elif "mouse" in game_node:
+		at = game_node.mouse      # Thorn Toss throws where you last aimed
+	ev.position = at
+	game_node._gui_input(ev)
+
+func _draw_frame() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#0f0814"))
+	for i in 10:
+		var t := float(i) / 10
+		draw_rect(Rect2(0, STAGE_Y * t, size.x, STAGE_Y / 10.0 + 1.0), Color("#3a2347").lerp(Color("#1a0f22"), t))
+	_text(Vector2(24, 64), game.name.to_upper(), m.metal, 46, Color("#f1d6ff"))
+	var nm := GardenT.form_name(game_node.plant) if "plant" in game_node else ""
+	_text(Vector2(24, 100), nm, m.rocker, 20, EMBER)
+	_wrap(Vector2(24, 136), game.play, m.body, 16, Color(BONE, 0.85), 672)
+	var st: String = str(game_node.get("state"))
+	if st in ["ready", "intro"]:
+		_text(Vector2(24, 226), "Tap the pad to start.", m.rocker, 22, MINT)
+	elif st in ["done", "end"]:
+		var rr = game_node.get("result") if st == "done" else game_node.get("res")
+		if rr is Dictionary and rr.has("grade_name"):
+			_text(Vector2(24, 230), "%s  +%d Mulch · tap the pad" % [rr.grade_name, int(rr.get("mulch", 0))], m.metal, 28, EMBER if int(rr.get("grade", -1)) >= 1 else BONE)
+	elif game.id == "thorn_toss":
+		_text(Vector2(24, 226), "Tap the stage to aim and throw, or aim and use the pad.", m.body, 14, Color(MINT, 0.85))
+	draw_rect(Rect2(0, STAGE_Y - 3, 720, 3), LILAC)
+	draw_rect(Rect2(0, STAGE_Y + 720 * STAGE_K, 720, 3), LILAC)
+	for p in _pads():
+		var r: Rect2 = p[1]
+		var on: bool = pad_down == p[0]
+		draw_rect(r, Color(EMBER, 0.35) if on else Color(INK, 0.92))
+		draw_rect(r, EMBER if on else LILAC, false, 3.0)
+		for cx in [r.position.x, r.end.x]:
+			for cy in [r.position.y, r.end.y]:
+				draw_circle(Vector2(cx, cy), 5, BONE)
+		_text(r.get_center() + Vector2(0, 14), _pad_word(p[0]), m.metal, 40, Color("#f1d6ff") if on else Color(BONE, 0.8), true)
+	var lr := _leave_rect()
+	draw_rect(lr, Color(INK, 0.9))
+	draw_rect(lr, Color(LILAC, 0.7), false, 2.0)
+	_text(lr.get_center() + Vector2(0, 8), "Leave · back to the Shed", m.rocker, 20, BONE, true)

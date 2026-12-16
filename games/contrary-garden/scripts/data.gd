@@ -47,6 +47,154 @@ const SPECIES := {
 			"W": "Fern of the Screaming Spiral",
 		},
 	},
+	# v0.14.8: the first BANNER-ONLY species (Nero 10:07: new 4★ species appear only through
+	# featured banners). Quiet Plot only; not in SPECIES_ORDER, so the classic year and the Card
+	# Run never deal it. Painted by the art desk for Bloodmoon Gala (CG-026).
+	"pitcher": {
+		"kind": "plant", "common": "pitcher plant", "type": "doom", "genre": "Sludge metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#c96b8a"), "heart": Color("#b6e35a"), "leaf": Color("#7d9a52"),
+		"trait": "spite", "trait_name": "Digest", "trait_help": "Slow, heavy, and it remembers everything it swallows.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Sludge", "suffix": "maw",
+		"forms": {
+			"S": "Pitcher Sprout",
+			"A": "Pitcher Grown",
+			"B": "Pitcher in Bloom",
+			"AF": "The Bottomless Maw",
+			"BF": "The Bottomless Maw",
+			"W": "The Maw Alone",
+		},
+	},
+	# v0.15.0: second banner-only species, Stadium Anthem 4★ (art desk, CG-027). Quiet Plot only.
+	"dandelion": {
+		"kind": "plant", "common": "dandelion", "type": "pit", "genre": "Nu metal", "base": 3, "thirst": 1, "adult": 3, "final": 7,
+		"petal": Color("#f2c94c"), "heart": Color("#c0392b"), "leaf": Color("#6f9a4a"),
+		"trait": "spite", "trait_name": "Blow Away", "trait_help": "Baggy, loud and everywhere: its seed-puff drifts like smoke.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Puff", "suffix": "chain",
+		"forms": {
+			"S": "Dandelion Sprout",
+			"A": "Dandelion Grown",
+			"B": "Dandelion in Bloom",
+			"AF": "The Wallet-Chain Clock",
+			"BF": "The Wallet-Chain Clock",
+			"W": "The Clock Alone",
+		},
+	},
+	# 14 Dec: banner-only species, Masquerade Ball 4★ (Nero card 08:49). Quiet Plot + banner decks.
+	"flytrap": {
+		"kind": "plant", "common": "venus flytrap", "type": "epic", "genre": "Symphonic metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#c2243b"), "heart": Color("#f2e14e"), "leaf": Color("#7d9a52"),
+		"trait": "spite", "trait_name": "Snap", "trait_help": "Smiles behind a mask, then bites twice.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Snap", "suffix": "jaw",
+		"forms": {
+			"S": "Flytrap Sprout",
+			"A": "Flytrap Grown",
+			"B": "Flytrap in Bloom",
+			"AF": "The Masked Jaw",
+			"BF": "The Masked Jaw",
+			"W": "The Jaw Alone",
+		},
+	},
+	# 14 Dec: banner-only species, Frostbite Ballet 4★.
+	"snowdrop": {
+		"kind": "plant", "common": "snowdrop", "type": "grim", "genre": "Black metal", "base": 3, "thirst": 1, "adult": 3, "final": 7,
+		"petal": Color("#f4f6ff"), "heart": Color("#9ec9ff"), "leaf": Color("#6f9a7a"),
+		"trait": "spite", "trait_name": "Chill", "trait_help": "Pale, light on its feet, and cold enough to stop a heart.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Frost", "suffix": "bell",
+		"forms": {
+			"S": "Snowdrop Sprout",
+			"A": "Snowdrop Grown",
+			"B": "Snowdrop in Bloom",
+			"AF": "The Frostbite Prima",
+			"BF": "The Frostbite Prima",
+			"W": "The Prima Alone",
+		},
+	},
+	# 14 Dec: banner-only species, Thrash Rodeo 4★.
+	"cactus": {
+		"kind": "plant", "common": "cactus", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#e0447a"), "heart": Color("#f2c94c"), "leaf": Color("#6f9a4a"),
+		"trait": "spite", "trait_name": "Needles", "trait_help": "Stands in the way and dares you to hit it.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Spine", "suffix": "horn",
+		"forms": {
+			"S": "Cactus Sprout",
+			"A": "Cactus Grown",
+			"B": "Cactus in Bloom",
+			"AF": "The Chain-Spined Bull",
+			"BF": "The Chain-Spined Bull",
+			"W": "The Bull Alone",
+		},
+	},
+	# 14 Dec (Nero 19:31 card): duel-only band plants. Card Run only; not in SPECIES_ORDER or the Quiet Plot.
+	"strangler_fig": {
+		"kind": "plant", "common": "strangler fig", "type": "doom", "genre": "Funeral doom", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#8a6a4a"), "heart": Color("#c9a86a"), "leaf": Color("#5a7a3a"),
+		"trait": "spite", "trait_name": "Roots", "trait_help": "Grips the soil and holds its friends up.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Choke", "suffix": "root", "duel_only": true,
+		"forms": {"S": "Strangler Fig Sprout", "A": "Strangler Fig Grown", "B": "Strangler Fig in Bloom", "AF": "The Iron Strangler", "BF": "The Iron Strangler", "W": "The Iron Strangler"},
+	},
+	"burdock": {
+		"kind": "plant", "common": "burdock", "type": "pit", "genre": "Hardcore", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#b0507a"), "heart": Color("#e88ab0"), "leaf": Color("#6a8a3a"),
+		"trait": "spite", "trait_name": "Grudge", "trait_help": "Every hit it takes makes it angrier.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Burr", "suffix": "fist", "duel_only": true,
+		"forms": {"S": "Burdock Sprout", "A": "Burdock Grown", "B": "Burdock in Bloom", "AF": "The Burr Brawler", "BF": "The Burr Brawler", "W": "The Burr Brawler"},
+	},
+	"clover": {
+		"kind": "plant", "common": "clover", "type": "epic", "genre": "Power metal", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#f2f2e6"), "heart": Color("#e0a0c0"), "leaf": Color("#5aa84a"),
+		"trait": "spite", "trait_name": "Huddle", "trait_help": "Small, loud, and braver in a crowd.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Lucky", "suffix": "leaf", "duel_only": true,
+		"forms": {"S": "Clover Sprout", "A": "Clover Grown", "B": "Clover in Bloom", "AF": "The Four-Leaf Anthem", "BF": "The Four-Leaf Anthem", "W": "The Four-Leaf Anthem"},
+	},
+	"bindweed": {
+		"kind": "plant", "common": "bindweed", "type": "grim", "genre": "Black metal", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#e8e0f0"), "heart": Color("#9c7ac8"), "leaf": Color("#4a6a4a"),
+		"trait": "spite", "trait_name": "Bind", "trait_help": "Wraps whatever it touches and never lets go.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Choke", "suffix": "vine", "duel_only": true,
+		"forms": {"S": "Bindweed Sprout", "A": "Bindweed Grown", "B": "Bindweed in Bloom", "AF": "The Silent Coil", "BF": "The Silent Coil", "W": "The Silent Coil"},
+	},
+	# 16 Dec: B-SIDES expansion plants (Card Run only, like the duel band plants).
+	"elder_oak": {
+		"kind": "plant", "common": "elder oak", "type": "doom", "genre": "Funeral doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#7a5a3a"), "heart": Color("#c9a86a"), "leaf": Color("#4a6a2a"),
+		"trait": "spite", "trait_name": "Rings", "trait_help": "Adds a ring every round, whether you like it or not.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Ring", "suffix": "bark", "duel_only": true,
+		"forms": {"S": "Elder Oak Acorn", "A": "Elder Oak Grown", "B": "Elder Oak in Leaf", "AF": "The Thousand Rings", "BF": "The Thousand Rings", "W": "The Thousand Rings"},
+	},
+	"nettle": {
+		"kind": "plant", "common": "nettle", "type": "pit", "genre": "Grindcore", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#9ab04a"), "heart": Color("#e8f08a"), "leaf": Color("#5a8a2a"),
+		"trait": "spite", "trait_name": "Sting", "trait_help": "Comes in late and stings hardest.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Sting", "suffix": "leaf", "duel_only": true,
+		"forms": {"S": "Nettle Sprout", "A": "Nettle Grown", "B": "Nettle in Bloom", "AF": "The Stinging Pit", "BF": "The Stinging Pit", "W": "The Stinging Pit"},
+	},
+	# 14 Dec: banner-only species, Total Eclipse 4★.
+	"sunflower": {
+		"kind": "plant", "common": "sunflower", "type": "doom", "genre": "Stoner doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#f2a93b"), "heart": Color("#5a3a1a"), "leaf": Color("#7d9a3a"),
+		"trait": "spite", "trait_name": "Sun", "trait_help": "Huge, slow and warm: it keeps the others standing.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Solar", "suffix": "seed",
+		"forms": {
+			"S": "Sunflower Sprout",
+			"A": "Sunflower Grown",
+			"B": "Sunflower in Bloom",
+			"AF": "The Eclipse Head",
+			"BF": "The Eclipse Head",
+			"W": "The Head Alone",
+		},
+	},
 	"thistle": {
 		"kind": "plant", "common": "thistle", "type": "pit", "genre": "Thrash metal", "base": 3, "thirst": 1, "adult": 4, "final": 8,
 		"petal": Color("#b48ad6"), "heart": Color("#6d4b8f"), "leaf": Color("#6f8f5a"),
@@ -109,7 +257,7 @@ const SPECIES := {
 	},
 	# Flowers (Nero, 7 Dec 12:27: "include flowers... maybe they do something different").
 	# They never fight. Bud -> bloom; a blooming flower left untouched plays its anthem on
-	# the 4 squares around it, and pollinates two different adult plants beside it.
+	# the 4 squares around it, and pollinates two different adult plants within 2 steps, once a year.
 	"amp_lily": {
 		"kind": "flower", "common": "amp lily", "type": "doom", "genre": "Drone and post-metal", "base": 0, "thirst": 1, "adult": 3, "final": 99,
 		"petal": Color("#e9dcf2"), "heart": Color("#1d1024"), "leaf": Color("#5d8c4f"),
@@ -167,6 +315,7 @@ static func crossover(t1: String, t2: String) -> String:
 	return CROSSOVER.get(k[0] + "+" + k[1], "")
 
 const PLANTS := ["daisy", "fern", "thistle", "rose", "moss", "nightshade"]
+const BANNER_SPECIES := ["pitcher", "dandelion", "flytrap", "snowdrop", "cactus", "sunflower"]   # v0.14.8: species you only get from featured banners
 const FLOWERS := ["amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const SPECIES_ORDER := ["daisy", "fern", "thistle", "rose", "moss", "nightshade", "amp_lily", "riot_poppy", "hush_tulip", "ballad_iris", "requiem_orchid"]
 const STARTER_SPECIES := ["daisy", "fern", "thistle", "amp_lily"]

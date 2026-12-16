@@ -1,0 +1,22 @@
+sow_pitcher 3 0
+sow_fern 2 0
+END
+overgrow 2 0
+sow_sunflower 2 1
+sow_amp_lily 1 0
+END
+sow_pitcher 3 0
+sow_pitcher 3 0
+ripen 3 0
+overgrow 3 0
+END
+sow_fern 4 0
+overgrow 4 0
+overgrow 4 0
+END
+sow_pitcher 0 0
+ripen 1 0
+sow_amp_lily 3 1
+sow_sunflower 1 1
+overgrow 0 0
+END

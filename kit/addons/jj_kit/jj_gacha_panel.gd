@@ -26,7 +26,7 @@ var names := {}
 var look := {}
 var current := ""
 
-var _tabs: VBoxContainer
+var _tabs: BoxContainer
 var _wallet: VBoxContainer
 var _stage: Control
 var _banner_rect: TextureRect
@@ -40,6 +40,49 @@ var _cards: Array = []  # ceremony cards
 var _results: Array = []
 var _legend_pending := false
 var _hold := false      # keeps the Fence and wallet still until the reveal is over (no spoilers)
+var portrait := false   # phone held upright: rail on top, stage in the middle, the Fence below
+var _rail: PanelContainer
+var _lv: BoxContainer
+var _rail_title: Label
+var _fence_panel: PanelContainer
+var _back_btn: Button
+var _screen: Control = null   # a jar's own stand screen (look.screen), drawn instead of rail/stage/fence
+const PT_RAIL_H := 136.0
+const PT_FENCE_TOP := 0.66
+
+## The stage's left edge (the rail sits left of it in landscape, above it in portrait).
+func _sl() -> float:
+	return 0.0 if portrait or _screen != null else RAIL_W
+
+## Turn the phone layout on or off (the host calls this when the screen turns).
+func set_portrait(on: bool) -> void:
+	portrait = on
+	if _stage == null:
+		return
+	if on:
+		_stage.offset_left = 0; _stage.offset_right = 0
+		_stage.anchor_bottom = PT_FENCE_TOP; _stage.offset_top = PT_RAIL_H; _stage.offset_bottom = 0
+		_rail.anchor_right = 1.0; _rail.anchor_bottom = 0.0
+		_rail.offset_right = 0; _rail.offset_bottom = PT_RAIL_H
+		_fence_panel.anchor_left = 0.0; _fence_panel.anchor_top = PT_FENCE_TOP
+		_fence_panel.offset_left = 0
+		_fence.columns = 6
+	else:
+		_stage.offset_left = RAIL_W; _stage.offset_right = -FENCE_W
+		_stage.anchor_bottom = 1.0; _stage.offset_top = 0; _stage.offset_bottom = 0
+		_rail.anchor_right = 0.0; _rail.anchor_bottom = 1.0
+		_rail.offset_right = RAIL_W; _rail.offset_bottom = 0
+		_fence_panel.anchor_left = 1.0; _fence_panel.anchor_top = 0.0
+		_fence_panel.offset_left = -FENCE_W
+		_fence.columns = 3
+	_lv.vertical = not on
+	_tabs.vertical = not on
+	_rail_title.visible = not on
+	_back_btn.custom_minimum_size.x = 96.0 if on else 0.0
+	_wallet.custom_minimum_size.x = 176.0 if on else 0.0
+	if _screen != null:
+		_stage.anchor_top = 0.0; _stage.anchor_bottom = 1.0
+		_stage.offset_left = 0; _stage.offset_right = 0; _stage.offset_top = 0; _stage.offset_bottom = 0
 
 
 func setup(g, s = null, st: Dictionary = {}, currency_names: Dictionary = {}, theme: Dictionary = {}) -> void:
@@ -155,10 +198,11 @@ func _fill(tex: Texture2D) -> TextureRect:
 
 
 ## A card: the rarity art (or a plain coloured card) with the item name on the pennant.
-func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD) -> Control:
+func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD, item_id: String = "") -> Control:
 	var root := Control.new()
 	root.custom_minimum_size = sz
 	root.size = sz
+	var art: Texture2D = _item_art(item_id) if known else null
 	var tex = look.get("cards" if known else "cards_unknown", {}).get(r)
 	if tex != null:
 		root.add_child(_fill(tex))
@@ -178,17 +222,38 @@ func _card(r: String, name_txt: String, known: bool, sz: Vector2 = CARD) -> Cont
 		sh.size = Vector2(sz.x, sz.y * 0.22)
 		sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(sh)
+	if art != null:
+		# an item with its own picture (a jar's "art" key on the pool item), drawn on the card
+		var tr := TextureRect.new()
+		tr.texture = art
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2(sz.x * 0.12, sz.y * 0.06)
+		tr.size = Vector2(sz.x * 0.76, sz.y * 0.4)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(tr)
 	if known and name_txt != "":
 		var dark := r == "epic"
 		var nl := _label(name_txt, maxi(10, int(sz.y * 0.075)), "title", style.bone if dark else style.ink)
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nl.position = Vector2(sz.x * 0.17, sz.y * 0.37)
+		nl.position = Vector2(sz.x * 0.17, sz.y * (0.5 if art != null else 0.37))
 		nl.size = Vector2(sz.x * 0.66, sz.y * 0.3)
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(nl)
 	return root
+
+
+var _art_cache := {}
+## An item's own picture: the pool item's "art" path (res://...), loaded once; null when it has none.
+func _item_art(item_id: String) -> Texture2D:
+	if item_id == "" or gacha == null:
+		return null
+	if not _art_cache.has(item_id):
+		var path := str(gacha.item(item_id).get("art", ""))
+		_art_cache[item_id] = load(path) if path != "" and ResourceLoader.exists(path) else null
+	return _art_cache[item_id]
 
 
 ## The face-down card for the ceremony, with its TRUE rarity ribbon and sigil already showing.
@@ -276,14 +341,19 @@ func _ready() -> void:
 
 	# Left rail.
 	var rail := _panel("dark")
+	_rail = rail
 	rail.anchor_bottom = 1.0
 	rail.offset_right = RAIL_W
 	add_child(rail)
-	var lv := VBoxContainer.new()
+	var lv := BoxContainer.new()
+	lv.vertical = true
 	lv.add_theme_constant_override("separation", 10)
 	rail.add_child(lv)
-	lv.add_child(_label("Banners", 26, "title", style.spectre))
-	_tabs = VBoxContainer.new()
+	_lv = lv
+	_rail_title = _label("Banners", 26, "title", style.spectre)
+	lv.add_child(_rail_title)
+	_tabs = BoxContainer.new()
+	_tabs.vertical = true
 	_tabs.add_theme_constant_override("separation", 6)
 	lv.add_child(_tabs)
 	var gap := Control.new(); gap.custom_minimum_size.y = 10
@@ -293,10 +363,12 @@ func _ready() -> void:
 	lv.add_child(_wallet)
 	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(sp)
-	lv.add_child(_button("Back", func(): closed.emit()))
+	_back_btn = _button("Back", func(): closed.emit())
+	lv.add_child(_back_btn)
 
 	# Right: The Fence.
 	var fence := _panel("paper")
+	_fence_panel = fence
 	fence.anchor_left = 1.0; fence.anchor_right = 1.0; fence.anchor_bottom = 1.0
 	fence.offset_left = -FENCE_W
 	add_child(fence)
@@ -314,7 +386,18 @@ func _ready() -> void:
 	_fence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fs.add_child(_fence)
 
+	# A jar may bring its own stand screen (look.screen: a Control script with setup(panel) and
+	# refresh()). The kit keeps the ceremony, results and odds overlays and all the rules.
+	var scr = look.get("screen")
+	if scr != null:
+		_screen = scr.new()
+		_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_screen)
+		_screen.setup(self)
+		for n in [_rail, _fence_panel, _banner_rect, _title, _band]:
+			n.visible = false
 	gacha.changed.connect(_refresh)
+	set_portrait(portrait)
 	_select(current)
 
 
@@ -348,6 +431,10 @@ func _select(banner_id: String) -> void:
 
 
 func _refresh() -> void:
+	if _screen != null:
+		if not _hold:
+			_screen.refresh()
+		return
 	if _tabs == null or current == "" or _hold:
 		return
 	var b: Dictionary = gacha.banners[current]
@@ -371,6 +458,8 @@ func _build_tabs() -> void:
 		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bt.clip_text = true
 		row.add_child(bt)
+		if portrait:
+			row.custom_minimum_size.x = 200
 		_tabs.add_child(row)
 
 
@@ -493,7 +582,7 @@ func _build_fence() -> void:
 		rail.custom_minimum_size = Vector2(CARD.x, 5)
 		cell.add_child(rail)
 		var owned: bool = gacha.owns(it.id)
-		var card := _card(it.rarity, it.name, owned)
+		var card := _card(it.rarity, it.name, owned, CARD, it.id)
 		card.tooltip_text = "%s · %s%s" % [it.name if owned else "Not yours yet", G.RARITIES[it.rarity].word, ("\n" + it.blurb) if owned and it.has("blurb") else ""]
 		cell.add_child(card)
 		if gacha.owned.has(it.id):
@@ -558,7 +647,7 @@ func _close_overlay(release := true) -> void:
 		_overlay.queue_free()
 		_overlay = null
 	if _stage != null:
-		_stage.position.x = RAIL_W
+		_stage.position.x = _sl()
 	if _hold and release:
 		_hold = false
 		_refresh()
@@ -639,31 +728,45 @@ func _ceremony(results: Array, taken := false) -> void:
 	for r in results:
 		if r.rarity == "legend" and r.new and not taken:
 			_legend_pending = true
+	# A jar may bring its own ceremony (look.ceremony = a Control script with setup(panel, results,
+	# taken) and a `done` signal). It owns its own legend moment and Skip; reduced motion and
+	# direct takes keep the kit's calm version.
+	var custom = look.get("ceremony")
+	if custom != null and not _reduced() and not taken:
+		_legend_pending = false
+		var co := _overlay_base(0.0)
+		var crun := _run
+		var cer: Control = custom.new()
+		cer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		co.add_child(cer)
+		cer.setup(self, results, taken)
+		cer.done.connect(func(): _finish(crun))
+		return
 	var o := _overlay_base(0.0)
 	var run := _run
 	var skip := _button("Skip", _skip, false, 14)
-	skip.position = Vector2(size.x - FENCE_W - 110, 14)
+	skip.position = Vector2(_sl() + _stage.size.x - 110, _stage.position.y + 14)
 	skip.size = Vector2(96, 40)
 	o.add_child(skip)
 	var n := results.size()
 	var cs := Vector2(116, 174) if n > 1 else Vector2(170, 255)
-	var area := Rect2(Vector2(RAIL_W, 60), Vector2(size.x - RAIL_W - FENCE_W, size.y - 90))
+	var area := Rect2(Vector2(_sl(), _stage.position.y + 60), Vector2(_stage.size.x, _stage.size.y - 90))
 	var slots := _slots(n, area, cs)
-	var from := Vector2(RAIL_W + _stage.size.x * 0.5, _stage.size.y * 0.4) - cs * 0.5
+	var from := Vector2(_sl() + _stage.size.x * 0.5, _stage.position.y + _stage.size.y * 0.4) - cs * 0.5
 	var calm := _reduced() or taken
 
 	# 1. Rummage: the stall shakes, a puff of smoke, a grumble.
 	if not calm:
 		var lines: Array = look.get("lines", {}).get("rummage", ["Mine. Mine. ...Fine."])
 		var said := _label(lines[gacha.pulls_total % lines.size()], 24, "accent", style.bone)
-		said.position = Vector2(RAIL_W + 20, _stage.size.y * 0.6 + 10)
+		said.position = Vector2(_sl() + 20, _stage.position.y + _stage.size.y * 0.6 + 10)
 		said.size = Vector2(_stage.size.x - 40, 34)
 		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		o.add_child(said)
 		var tw := create_tween()
 		for i in 8:
-			tw.tween_property(_stage, "position:x", RAIL_W + (5.0 if i % 2 == 0 else -5.0), 0.08)
-		tw.tween_property(_stage, "position:x", RAIL_W, 0.08)
+			tw.tween_property(_stage, "position:x", _sl() + (5.0 if i % 2 == 0 else -5.0), 0.08)
+		tw.tween_property(_stage, "position:x", _sl(), 0.08)
 		for i in 6:
 			var puff := ColorRect.new()
 			puff.color = Color(style.bone, 0.5)
@@ -697,7 +800,10 @@ func _ceremony(results: Array, taken := false) -> void:
 			c.pivot_offset = cs * 0.5
 			var apex: Vector2 = (from + to) * 0.5 + Vector2(0, -240)
 			var tw := create_tween().set_parallel()
-			tw.tween_method(func(t: float): if is_instance_valid(c): c.position = from.lerp(apex, t).lerp(apex.lerp(to, t), t), 0.0, 1.0, 0.6 + 0.02 * i).set_ease(Tween.EASE_OUT)
+			var cw := weakref(c)   # a weak ref: the card can be freed by Skip or Back mid-flight
+			tw.tween_method(func(t: float):
+				var cc = cw.get_ref()
+				if cc != null: cc.position = from.lerp(apex, t).lerp(apex.lerp(to, t), t), 0.0, 1.0, 0.6 + 0.02 * i).set_ease(Tween.EASE_OUT)
 			tw.tween_property(c, "scale", Vector2.ONE, 0.6).from(Vector2(0.4, 0.4))
 			tw.tween_property(c, "rotation", 0.0, 0.6).from(randf_range(-2.5, 2.5))
 	if not await _wait(0.3 if calm else 0.62 + 0.02 * n, run):
@@ -730,7 +836,7 @@ func _card_input(e: InputEvent, i: int) -> void:
 func _open_card(i: int) -> Control:
 	var old: Control = _cards[i]
 	var r: Dictionary = _results[i]
-	var c := _card(r.rarity, r.name, true, old.size)
+	var c := _card(r.rarity, r.name, true, old.size, r.id)
 	c.position = old.position
 	c.set_meta("open", true)
 	if r.new:
@@ -782,8 +888,8 @@ func _flame_columns() -> void:
 		col.texture = gt
 		col.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		col.stretch_mode = TextureRect.STRETCH_SCALE
-		col.size = Vector2(90, size.y)
-		col.position = Vector2(RAIL_W if side == 0 else size.x - FENCE_W - 90, 0)
+		col.size = Vector2(90, _stage.size.y)
+		col.position = Vector2(_sl() if side == 0 else _sl() + _stage.size.x - 90, _stage.position.y)
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.modulate.a = 0.0
 		_overlay.add_child(col)
@@ -803,7 +909,7 @@ func _skip() -> void:
 	_run += 1
 	if _overlay != null:
 		_overlay.position = Vector2.ZERO
-	_stage.position.x = RAIL_W
+	_stage.position.x = _sl()
 	for i in _cards.size():
 		if is_instance_valid(_cards[i]) and not _cards[i].has_meta("open"):
 			_open_card(i)
@@ -828,7 +934,7 @@ func _showcase() -> void:
 			r = x
 	var o := _overlay_base(0.92)
 	var box := _centered_box(o)
-	var card := _card("legend", r.name, true, Vector2(200, 300))
+	var card := _card("legend", r.name, true, Vector2(200, 300), r.id)
 	box.add_child(_center(card))
 	var line := _label(look.get("lines", {}).get("legend", "I didn't hoard it. It hoarded me."), 26, "accent", style.gold)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -853,7 +959,7 @@ func _show_results() -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 22)
 	for r in _results:
-		var c := _card(r.rarity, r.name, true, Vector2(110, 165))
+		var c := _card(r.rarity, r.name, true, Vector2(110, 165), r.id)
 		if r.new:
 			c.add_child(_new_tag(Vector2(62, -8)))
 		else:
@@ -892,4 +998,7 @@ func _show_gag() -> void:
 	box.add_child(_center(_button("Open it", _close_overlay, true)))
 	if not _reduced():
 		b.modulate.a = 0.0
-		create_tween().tween_interval(1.0).finished.connect(func(): if is_instance_valid(b): b.modulate.a = 1.0)
+		var bw := weakref(b)
+		create_tween().tween_interval(1.0).finished.connect(func():
+			var bb = bw.get_ref()
+			if bb != null: bb.modulate.a = 1.0)

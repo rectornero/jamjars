@@ -10,7 +10,7 @@ extends RefCounted
 ##   than pulling for that item on average. Pulling is for the ceremony.
 ## - "Open the greenhouse" (unlock_all) shows everything as owned, without seals.
 ## - Banners never close. A "Highlighted now" window is story only; after it the
-##   banner shows the "...if we were evil!" gag once and stays open forever.
+##   banner says "Banner has ended." once and stays open forever.
 ## - Pulled items can't be traded. Only items earned by play can.
 ## - The game never grants Lumens. This file can only spend them.
 ## - Duplicates only add to a count. No refunds, no dupe currency.
@@ -67,6 +67,10 @@ func add_banner(b: Dictionary) -> void:
 		banner_order.append(b.id)
 
 
+## A game may price direct takes in its own currency: currency -> {rarity: price} (Contrary Garden: coins).
+var take_table := {}
+
+
 func item(id: String) -> Dictionary:
 	return _items.get(id, {})
 
@@ -75,19 +79,29 @@ func item(id: String) -> Dictionary:
 
 ## Exact chance (0..1) of each item on one pull, from the banner rates.
 ## Rarities with no items in the pool hand their share to the others, pro rata.
+## Items marked "once" (a game's cards and skins) leave the pool when owned, so they never repeat;
+## their rarity's share goes to what is left by the same rule.
 func odds(banner_id: String) -> Dictionary:
 	var b: Dictionary = banners[banner_id]
 	var counts := {}
 	for it in b.pool:
-		counts[it.rarity] = counts.get(it.rarity, 0) + 1
+		if _live(it):
+			counts[it.rarity] = counts.get(it.rarity, 0) + 1
 	var live_total := 0.0
 	for r in counts:
 		live_total += float(b.rates.get(r, 0.0))
 	var out := {}
 	for it in b.pool:
+		if not _live(it) or live_total <= 0.0:
+			out[it.id] = 0.0
+			continue
 		var share := float(b.rates.get(it.rarity, 0.0)) / live_total
 		out[it.id] = share / counts[it.rarity]
 	return out
+
+
+func _live(it: Dictionary) -> bool:
+	return not (it.get("once", false) and owned.has(it.id))
 
 
 ## Rows for the odds table printed on the banner: [{rarity, word, shape, percent, each_percent, items}]
@@ -96,6 +110,8 @@ func odds_table(banner_id: String) -> Array:
 	var rows := {}
 	for it in banners[banner_id].pool:
 		var r: String = it.rarity
+		if not _live(it):
+			continue
 		if not rows.has(r):
 			rows[r] = {"rarity": r, "word": RARITIES[r].word, "shape": RARITIES[r].shape, "percent": 0.0, "each_percent": per_item[it.id] * 100.0, "items": 0}
 		rows[r].percent += per_item[it.id] * 100.0
@@ -125,13 +141,16 @@ func pull_price(banner_id: String, currency: String, n: int = 1) -> int:
 ## Direct price of one item: its rarity's take_pulls times one pull, in that currency.
 func take_price(item_id: String, currency: String) -> int:
 	var it := item(item_id)
+	if take_table.has(currency):
+		return int(take_table[currency].get(it.rarity, 0))
 	return int(RARITIES[it.rarity].take_pulls) * pull_price(it.banner, currency)
 
 
 ## Expected number of pulls to get this exact item once (1 / chance).
 func expected_pulls_for(item_id: String) -> float:
 	var it := item(item_id)
-	return 1.0 / float(odds(it.banner)[item_id])
+	var o := float(odds(it.banner).get(item_id, 0.0))
+	return 1.0 / o if o > 0.0 else INF
 
 
 func can_afford(currency: String, amount: int) -> bool:
@@ -162,19 +181,23 @@ func add_resource(currency: String, amount: int) -> void:
 func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 	if not pulls_enabled or not _pay(currency, pull_price(banner_id, currency, n)):
 		return []
-	var per_item := odds(banner_id)
 	var out: Array = []
 	for i in n:
+		# odds again on every roll: a card or skin pulled earlier in a ten-pull has left the pool
+		var per_item := odds(banner_id)
 		var roll := rng.randf()
 		var picked := ""
 		var acc := 0.0
 		for it in banners[banner_id].pool:
-			acc += per_item[it.id]
-			if roll < acc:
+			acc += float(per_item.get(it.id, 0.0))
+			if roll < acc and float(per_item.get(it.id, 0.0)) > 0.0:
 				picked = it.id
 				break
 		if picked == "":
-			picked = banners[banner_id].pool[-1].id  # float rounding at the very top
+			# float rounding at the very top: the last item still in the pool
+			for it in banners[banner_id].pool:
+				if float(per_item.get(it.id, 0.0)) > 0.0:
+					picked = it.id
 		out.append(_grant(picked, "pulled", banner_id))
 	pulls_total += n
 	changed.emit()
@@ -248,7 +271,7 @@ func highlight_state(banner_id: String, now_unix: float = -1.0) -> String:
 	return "ended" if now >= float(b.highlight.get("ends_unix", INF)) else "highlighted"
 
 
-## True once per banner after its window: show "Banner has ended." then "...if we were evil!" then open it.
+## True once per banner after its window: show "Banner has ended." then open it.
 func take_ended_gag(banner_id: String, now_unix: float = -1.0) -> bool:
 	if highlight_state(banner_id, now_unix) != "ended" or gag_seen.has(banner_id):
 		return false

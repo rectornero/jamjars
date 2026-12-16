@@ -4,7 +4,10 @@ A still, turn-based, very hard garden roguelike with a heavy-metal-parody look, 
 
 Concept page (private): https://claude.ai/artifact/6UmbzVi23fimBWpGwbWW9d
 
-## Rules (as built)
+## The Card Run (main mode, v0.10, 8 Dec 2026)
+Each touch you see 3 cards from your deck and play one, mostly on a garden square (3 touches a day). Grown plants earn their power in Fans every night; each week ends with a gig that needs enough Fans that week. After each night you may add a card; after each gig you pick a passive. Gold rings hint the best squares (H turns them off). Rules: `scripts/cards/card_rules.gd`; tests `tests/card_test.gd`; balance `tests/card_sim.gd -- runs=40 bot=greedy|mixed|random`.
+
+## Rules of the classic year (as built)
 - A year is 40 days, four seasons. Each day you make one gesture; skipping costs an Abstain (3 per season).
 - Every gesture disturbs the squares in its shape: those plants lose their stillness. Baptise waters at the roots, so its target stays still; the splash disturbs the four around it.
 - Plants evolve after enough still days. Seedlings become an adult form: the A form beside a stone, the B form otherwise (Coax swaps it). Adults reach a final form only with a scar.
