@@ -162,6 +162,23 @@ const SPECIES := {
 		"prefix": "Choke", "suffix": "vine", "duel_only": true,
 		"forms": {"S": "Bindweed Sprout", "A": "Bindweed Grown", "B": "Bindweed in Bloom", "AF": "The Silent Coil", "BF": "The Silent Coil", "W": "The Silent Coil"},
 	},
+	# 16 Dec: B-SIDES expansion plants (Card Run only, like the duel band plants).
+	"elder_oak": {
+		"kind": "plant", "common": "elder oak", "type": "doom", "genre": "Funeral doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#7a5a3a"), "heart": Color("#c9a86a"), "leaf": Color("#4a6a2a"),
+		"trait": "spite", "trait_name": "Rings", "trait_help": "Adds a ring every round, whether you like it or not.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Ring", "suffix": "bark", "duel_only": true,
+		"forms": {"S": "Elder Oak Acorn", "A": "Elder Oak Grown", "B": "Elder Oak in Leaf", "AF": "The Thousand Rings", "BF": "The Thousand Rings", "W": "The Thousand Rings"},
+	},
+	"nettle": {
+		"kind": "plant", "common": "nettle", "type": "pit", "genre": "Grindcore", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#9ab04a"), "heart": Color("#e8f08a"), "leaf": Color("#5a8a2a"),
+		"trait": "spite", "trait_name": "Sting", "trait_help": "Comes in late and stings hardest.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Sting", "suffix": "leaf", "duel_only": true,
+		"forms": {"S": "Nettle Sprout", "A": "Nettle Grown", "B": "Nettle in Bloom", "AF": "The Stinging Pit", "BF": "The Stinging Pit", "W": "The Stinging Pit"},
+	},
 	# 14 Dec: banner-only species, Total Eclipse 4★.
 	"sunflower": {
 		"kind": "plant", "common": "sunflower", "type": "doom", "genre": "Stoner doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,

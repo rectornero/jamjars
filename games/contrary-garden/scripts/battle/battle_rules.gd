@@ -159,6 +159,11 @@ const UNIT := {
 		"help": "+1 attack for every plant of yours touching it.", "ult_help": "Heals itself and every plant touching it 3."},
 	"bindweed": {"hp": 10, "atk": 4, "spd": 3, "cost": 2, "ab": "bind", "ult": "Choking Vines",
 		"help": "The plant it hits can't charge its ultimate for the rest of the fight.", "ult_help": "Every enemy in its column loses its charge and is bound."},
+	# B-SIDES expansion plants (16 Dec): art desk paints them; stand-in art until then.
+	"elder_oak": {"hp": 12, "atk": 3, "spd": 4, "cost": 3, "ab": "elder", "ult": "Ring Slam",
+		"help": "Gold. Arrives Grown. At the start of every round it climbs one stage on its own, past Final too (it counts as a merge).", "ult_help": "Hits its target for triple damage."},
+	"nettle": {"hp": 7, "atk": 3, "spd": 2, "cost": 2, "ab": "sting", "ult": "Sting Swarm",
+		"help": "Gold. Sown after another card this round, it arrives Final.", "ult_help": "Hits two enemies for double damage."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
 	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
@@ -177,6 +182,11 @@ const RARITY := {
 	"overgrow": "gold", "sow_thistle": "gold", "sow_daisy": "gold", "sow_moss": "gold",
 	"sow_fern": "silver", "sow_pitcher": "silver", "graft": "silver", "sow_dandelion": "silver", "sow_cactus": "silver",
 	"sow_clover": "silver", "sow_flytrap": "silver", "sow_nightshade": "silver",
+	# B-SIDES expansion (16 Dec): 2 common, 2 silver, 1 gold, 1 Thorn per band
+	"xp_sun_gap": "silver", "xp_compost_heap": "silver", "sow_elder_oak": "gold", "xp_thousand_year_seed": "thorn",
+	"xp_encore_riff": "silver", "xp_merch_run": "silver", "sow_nettle": "gold", "xp_stage_invasion": "thorn",
+	"xp_lullaby": "silver", "xp_chorus": "silver", "xp_bridge": "gold", "xp_match_point": "thorn",
+	"xp_drought": "silver", "xp_cuckoo_egg": "silver", "xp_plague_clock": "gold", "xp_ivy_creep": "thorn",
 }
 
 const SPELLS := {
@@ -230,6 +240,76 @@ const SPELLS := {
 	"uproot": {"name": "Uproot", "cost": 3, "target": "foe_plant",
 		"text": "Pull up a rival Seedling, or knock a Grown rival plant back to a Seedling. Final and bigger plants hold on."},
 }
+
+## B-SIDES, the first expansion set (Nero 16 Dec 13:57: "covers all bands, with different rarities and effects...
+## reciprocal positioning, planting on the opponent's garden, mana management, card management, effects that go
+## across turns, effects that only work on nth turn, long combos, searchers"). Six cards a band: 2 common, 2 silver,
+## 1 gold, 1 Thorn. The MIRROR SQUARE of one of your squares is the same square in the rival garden (same column,
+## same distance from the fence). Cards that sit in the rival garden (Crowd Surfer, Lullaby, Cuckoo Egg, Ivy Creep) are
+## SQUATTERS: nothing can be sown on them while they stay (side.squat, mirrored in side.weeds).
+static var EXPANSION := true
+const XP_SPELLS := {
+	# Overgrowth
+	"xp_seed_vault": {"name": "Seed Vault", "cost": 1, "target": "none", "band": "doom",
+		"text": "Search your deck for a plant card and put it in your hand: one that matches a plant in your garden if you can (so you can merge it)."},
+	"xp_rain_barrel": {"name": "Rain Barrel", "cost": 1, "target": "none", "band": "doom",
+		"text": "Next round you get 3 more water."},
+	"xp_sun_gap": {"name": "Sun Gap", "cost": 2, "target": "plant", "band": "doom",
+		"text": "A plant of yours climbs one stage, two if its mirror square in the rival garden is empty. Counts as a merge."},
+	"xp_compost_heap": {"name": "Compost Heap", "cost": 0, "target": "none", "band": "doom",
+		"text": "Throw away every flower card in your hand: +2 water and draw a card for each."},
+	"xp_thousand_year_seed": {"name": "Thousand-Year Seed", "cost": 2, "target": "soil", "band": "doom",
+		"text": "Thorn. Keep. Plant a sleeping seed: it doesn't fight. At the start of round 3 (or of the next round, if you plant it later) it wakes as an Elder Oak God. A rival can still pull up the seed."},
+	# Mosh
+	"xp_face_off": {"name": "Face-Off", "cost": 1, "target": "plant", "band": "pit",
+		"text": "This round a plant of yours gets +3 attack if a rival plant stands on its mirror square, +1 if not."},
+	"xp_crowd_surfer": {"name": "Crowd Surfer", "cost": 2, "target": "foe_soil", "band": "pit",
+		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 4, then surfs back: this card returns to your hand next round."},
+	"xp_encore_riff": {"name": "Encore Riff", "cost": 0, "target": "plant", "band": "pit",
+		"text": "A plant takes a scar (+2 attack for the match). Played after another card this round, it takes two."},
+	"xp_merch_run": {"name": "Merch Run", "cost": 0, "target": "none", "band": "pit",
+		"text": "Draw 3 cards. Next round you get 1 less water."},
+	"xp_stage_invasion": {"name": "Stage Invasion", "cost": 3, "target": "plant", "band": "pit",
+		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival plant on its mirror square, whatever its size: each fights for its new side."},
+	# Choir
+	"xp_setlist": {"name": "Setlist", "cost": 1, "target": "none", "band": "epic",
+		"text": "Search your deck for a plant card of a kind you don't have in your garden yet and put it in your hand."},
+	"xp_lullaby": {"name": "Lullaby", "cost": 1, "target": "foe_soil", "band": "epic",
+		"text": "Plant a lullaby on an empty rival square for 2 fights: rival plants touching it start every fight asleep (they wait 3 ticks)."},
+	"xp_verse": {"name": "Verse", "cost": 1, "target": "plant", "band": "epic",
+		"text": "A plant and every plant touching it start the fight half charged and get +2 health this round. Song part 1 of The Bridge."},
+	"xp_chorus": {"name": "Chorus", "cost": 1, "target": "none", "band": "epic",
+		"text": "A daisy seedling sprouts on an empty square of yours. Song part 2 of The Bridge."},
+	"xp_bridge": {"name": "The Bridge", "cost": 2, "target": "none", "band": "epic",
+		"text": "Keep. If you played a Verse and a Chorus earlier this match (any rounds), every plant of yours gets +1 attack and +1 health for the rest of the match. If not, +1 attack and +2 health this round."},
+	"xp_match_point": {"name": "Match Point", "cost": 1, "target": "none", "band": "epic",
+		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack. Any other round: +2 attack this round."},
+	# Blight
+	"xp_hex_mirror": {"name": "Hex Mirror", "cost": 1, "target": "plant", "band": "grim",
+		"text": "The rival plant on the mirror square of a plant of yours starts the next fight poisoned (2, +2 per stage of your plant) and 2 ticks late."},
+	"xp_second_pressing": {"name": "Second Pressing", "cost": 1, "target": "none", "band": "grim",
+		"text": "Take the last spell card you played this match (not a Second Pressing) back from your discard into your hand."},
+	"xp_drought": {"name": "Drought", "cost": 2, "target": "none", "band": "grim",
+		"text": "Next round the rival gets 3 less water."},
+	"xp_cuckoo_egg": {"name": "Cuckoo Egg", "cost": 2, "target": "foe_soil", "band": "grim",
+		"text": "Lay an egg on an empty rival square: rival plants touching it fight with 2 less health. Two rounds later it hatches: a Grown Nightshade of yours appears on its mirror square in your garden (or your nearest free square)."},
+	"xp_plague_clock": {"name": "Plague Clock", "cost": 2, "target": "none", "band": "grim",
+		"text": "Start the clock: from this fight on, every rival plant starts each fight poisoned for 3, then 6, then 9... (3 more every round). Once per match."},
+	"xp_ivy_creep": {"name": "Ivy Creep", "cost": 2, "target": "foe_soil", "band": "grim",
+		"text": "Thorn. Plant ivy on an empty rival square. At the start of every round, and once as you plant it, it creeps onto one more empty rival square beside it (up to 5). Rival plants touching the ivy fight with -2 attack and -3 health, and start every fight poisoned (3)."},
+}
+const EXPANSION_CARDS := {
+	"doom": ["xp_seed_vault", "xp_rain_barrel", "xp_sun_gap", "xp_compost_heap", "sow_elder_oak", "xp_thousand_year_seed"],
+	"pit": ["xp_face_off", "xp_crowd_surfer", "xp_encore_riff", "xp_merch_run", "sow_nettle", "xp_stage_invasion"],
+	"epic": ["xp_setlist", "xp_lullaby", "xp_verse", "xp_chorus", "xp_bridge", "xp_match_point"],
+	"grim": ["xp_hex_mirror", "xp_second_pressing", "xp_drought", "xp_cuckoo_egg", "xp_plague_clock", "xp_ivy_creep"],
+}
+const XP_NO_TARGET := ["xp_seed_vault", "xp_rain_barrel", "xp_compost_heap", "xp_merch_run", "xp_setlist", "xp_chorus",
+	"xp_bridge", "xp_match_point", "xp_second_pressing", "xp_drought", "xp_plague_clock"]
+const IVY_MAX := 5
+## Keep: these stay in your hand from round to round until you play them (the hand is redrawn every round).
+const XP_KEEP := ["xp_match_point", "xp_bridge", "xp_thousand_year_seed", "xp_stage_invasion"]
+const SQUAT_NAME := {"surfer": "Crowd Surfer", "lullaby": "Lullaby", "cuckoo": "Cuckoo Egg", "ivy": "Ivy Creep"}
 
 ## Archetypes (Nero 10 Dec 11:29): band type synergy + a core mechanic.
 const ARCHETYPES := {
@@ -492,6 +572,8 @@ static func card(id: String) -> Dictionary:
 		var txt := ("Support: %s" % u.help) if is_flower(sp) else ("%d health, %d attack. %s Ultimate %s: %s" % [u.hp, u.atk, u.help, u.ult, u.ult_help])
 		return {"name": "Sow " + nm, "cost": u.cost, "target": "soil_or_twin", "species": sp,
 			"text": txt + " Sow it on its twin to merge it up a stage."}
+	if XP_SPELLS.has(id):
+		return XP_SPELLS[id]
 	if SPELLS.has(id):
 		if SHOWDOWN:
 			var sd_s: Dictionary = SPELLS[id].duplicate()
@@ -910,7 +992,8 @@ func _new_side(deck: Array) -> Dictionary:
 		g[i] = {}
 	var pile := deck.duplicate()
 	_shuffle(pile)
-	return {"grid": g, "deck": deck.duplicate(), "pile": pile, "discard": [], "hand": [], "water": 0, "weeds": {}, "graves": {}, "fertile": {}, "bank": 0}
+	return {"grid": g, "deck": deck.duplicate(), "pile": pile, "discard": [], "hand": [], "water": 0, "weeds": {}, "graves": {}, "fertile": {}, "bank": 0,
+		"squat": {}, "next_w": 0, "debt": 0, "ret": [], "rcount": 0, "plog": [], "song": [], "plague": -1}
 
 func _shuffle(a: Array) -> void:
 	for i in range(a.size() - 1, 0, -1):
@@ -1098,6 +1181,9 @@ func _start_round() -> void:
 	for s in 2:
 		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0) + ((level - 1) if s == 1 else 0)
 		side[s].bank = 0
+		side[s].water = maxi(0, int(side[s].water) + int(side[s].get("next_w", 0)) - int(side[s].get("debt", 0)))
+		side[s]["next_w"] = 0
+		side[s]["debt"] = 0
 		# Nero 12:21: each round you redraw a full hand (long game, Nero 18:10: keep your hand, draw 3)
 		if round_i > 0:
 			if LONG_GAME:
@@ -1105,8 +1191,12 @@ func _start_round() -> void:
 			elif KEEP_DRAW:
 				_draw(s, KEEP_N + (1 if arch_of(s) == "epic" else 0))
 			else:
-				side[s].discard.append_array(side[s].hand)
-				side[s].hand.clear()
+				# B-SIDES Keep cards (XP_KEEP) stay in your hand between rounds
+				var kept: Array = side[s].hand.filter(func(h): return EXPANSION and str(h) in XP_KEEP)
+				for h in side[s].hand:
+					if not (h in kept):
+						side[s].discard.append(h)
+				side[s].hand = kept
 				_draw(s, HAND_START)
 		var lid := leader_of(s)
 		if lid != "":
@@ -1118,6 +1208,11 @@ func _start_round() -> void:
 			for q in side[s].get("patches", {}).keys():
 				if side[s].patches[q] == "pt_sprout_bed" and at(s, q).is_empty() and not side[s].weeds.has(q):
 					put(s, q, _new_plant("daisy"))
+		for rid in side[s].get("ret", []):
+			side[s].discard.erase(rid)
+			side[s].hand.append(rid)   # Crowd Surfer surfs back
+		side[s]["ret"] = []
+		side[s]["rcount"] = 0
 		var hl: Dictionary = side[s].get("headliner", {})
 		if not hl.is_empty():
 			var hid: String = "hl_" + str(hl.sp)
@@ -1140,6 +1235,8 @@ func _start_round() -> void:
 			c.erase("dive")
 			c.erase("rm")
 			c.erase("wall")
+			c.erase("xatk")
+			c.erase("finale")
 		side[s]["rplayed"] = []
 		side[s]["combos_done"] = []
 		if trait_on(s, "epic") and round_i > 0 and not KEEP_DRAW:
@@ -1155,6 +1252,8 @@ func _start_round() -> void:
 				side[s].get("rot", {}).erase(k)
 			else:
 				wd[k] -= 1
+	if EXPANSION and round_i > 0:
+		_xp_round_start()
 	phase = "plant"
 	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
 		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
@@ -1428,8 +1527,10 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 	if weather == "heat" and not is_flower(c.sp):
 		a += 1
 		h -= 2
-	h += int(c.boost_hp) + int(c.get("fed", 0))
-	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0))
+	h += int(c.boost_hp) + int(c.get("fed", 0)) + int(c.get("perm_hp", 0))
+	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0)) + int(c.get("xatk", 0))
+	if c.get("finale", false):
+		a *= 2
 	if c.sp == "clover":
 		for q in around(p):
 			if not at(s, q).is_empty():
@@ -1549,7 +1650,11 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	var cd := card(id)
 	var tg: String = str(cd.get("target", ""))
 	if tg == "none":
+		if id in XP_NO_TARGET:
+			return _xp_ok(s, id)
 		return true if SD_TARGET.has(id) else not free_soil(s).is_empty()
+	if id == "xp_thousand_year_seed":
+		return at(s, p).is_empty() and not side[s].weeds.has(p) and plantable(s, p)
 	if tg.begins_with("foe"):
 		var f: Dictionary = at(1 - s, p)
 		if tg == "foe_soil":
@@ -1568,6 +1673,8 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	var c: Dictionary = at(s, p)
 	if id.begins_with("hl_"):
 		return c.is_empty() and not side[s].weeds.has(p) and plantable(s, p)
+	if c.get("dormant", false):
+		return false   # Thousand-Year Seed: nothing of yours can touch the sleeping seed
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			return not side[s].weeds.has(p) and plantable(s, p)
@@ -1588,6 +1695,17 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	if SHOWDOWN and is_flower(c.sp):
 		return false
 	match id:
+		"xp_sun_gap":
+			return not is_flower(c.sp) and c.stage < 5 and not c.get("dormant", false)
+		"xp_face_off", "xp_encore_riff", "xp_verse":
+			return not is_flower(c.sp) and not c.get("dormant", false)
+		"xp_stage_invasion":
+			var fo: Dictionary = at(1 - s, p)
+			return not is_flower(c.sp) and int(c.stage) <= 2 and not c.get("hl", false) and not c.get("dormant", false) \
+				and not fo.is_empty() and not is_flower(fo.sp) and not fo.get("hl", false) and not fo.get("dormant", false)
+		"xp_hex_mirror":
+			var fh: Dictionary = at(1 - s, p)
+			return not is_flower(c.sp) and not fh.is_empty() and not is_flower(fh.sp)
 		"overgrow":
 			return c.stage < (4 if SHOWDOWN else 5)
 		"ripen":
@@ -1637,7 +1755,8 @@ func free_soil(s: int) -> Array:
 static var POSITIONS := true
 const REACH := {"thistle": "melee", "moss": "melee", "pitcher": "melee", "rose": "melee", "fern": "pierce",
 	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob", "flytrap": "melee", "snowdrop": "ranged", "cactus": "melee", "sunflower": "lob",
-	"strangler_fig": "melee", "burdock": "melee", "clover": "lob", "bindweed": "ranged"}
+	"strangler_fig": "melee", "burdock": "melee", "clover": "lob", "bindweed": "ranged",
+	"elder_oak": "melee", "nettle": "melee"}
 const REACH_NAME := {"melee": "MELEE", "pierce": "PIERCE", "ranged": "RANGED", "lob": "LOB"}
 const REACH_HELP := {"melee": "Hits the nearest enemy, front row first.", "pierce": "Hits the nearest enemy, and the one behind it for half.",
 	"ranged": "Hits the weakest enemy, nearest columns first.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
@@ -1746,6 +1865,9 @@ func play(s: int, i: int, p: Vector2i) -> String:
 		if not side[s].has("sown"):
 			side[s]["sown"] = {}
 		side[s].sown[str(card(id0).species)] = true
+	if what != "" and not (what in ["bury", "bank"]):
+		side[s]["rcount"] = int(side[s].get("rcount", 0)) + 1
+		side[s].plog.append(id0)
 	if what != "":
 		rec.append("  %s %s @%d,%d -> %s (water left %d)" % [["you", "rival"][s], id0, p.x, p.y, what, side[s].water])
 	return what
@@ -1806,6 +1928,10 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 					np.stage = mini(np.stage + 1, 2)
 			if np.sp == "strangler_fig":
 				np.stage = maxi(int(np.stage), maxi(4 - round_i, 1))   # First Light (Thorn)
+			if np.sp == "nettle" and int(sd.get("rcount", 0)) >= 1:
+				np.stage = 2   # Nettle (Gold): second card or later this round arrives Final
+			if np.sp == "elder_oak":
+				np.stage = maxi(int(np.stage), 1)   # Elder Oak (Gold) arrives Grown
 			if np.sp == "fern" and round_i <= 1:
 				np.stage = maxi(int(np.stage), 1)   # Silver: an early Fern arrives Grown
 			if s == underdog and not is_flower(np.sp):
@@ -1820,6 +1946,8 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 		else:
 			what = _climb(c)
 			c["tw"] = true   # Overgrowth pair (war combo)
+	elif id.begins_with("xp_"):
+		what = _xp_play(s, id, p)
 	else:
 		match id:
 			"overgrow":
@@ -2057,6 +2185,378 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 						f["blight"] = int(f.get("blight", 0)) + 3
 				what = "blight"
 	return what
+
+# ------------------------------------------------------------------ B-SIDES expansion
+
+## The squatters (Crowd Surfer, Lullaby, Cuckoo Egg, Ivy Creep) standing in side v's garden: {p: {k, o, age}}.
+func squat(v: int) -> Dictionary:
+	if not side[v].has("squat"):
+		side[v]["squat"] = {}
+	return side[v].squat
+
+func _squat_put(v: int, p: Vector2i, k: String, owner: int) -> void:
+	squat(v)[p] = {"k": k, "o": owner, "age": 0}
+	side[v].weeds[p] = 99   # nothing can be sown here while it stays
+
+func _squat_clear(v: int, p: Vector2i) -> void:
+	squat(v).erase(p)
+	side[v].weeds.erase(p)
+
+## No-target expansion spells: can side s use it now? (false = it gets buried like any card with no target)
+func _xp_ok(s: int, id: String) -> bool:
+	match id:
+		"xp_seed_vault": return _xp_search(s, "vault") != ""
+		"xp_setlist": return _xp_search(s, "setlist") != ""
+		"xp_compost_heap":
+			for h in side[s].hand:
+				if str(h).begins_with("sow_") and is_flower(str(h).substr(4)):
+					return true
+			return false
+		"xp_chorus": return not free_soil(s).is_empty()
+		"xp_second_pressing": return _xp_dig(s) != ""
+		"xp_plague_clock": return int(side[s].get("plague", -1)) < 0
+	return true
+
+## Searchers: the plant card id they would fetch from side s's draw pile ("" when none).
+func _xp_search(s: int, how: String) -> String:
+	var have := {}
+	for q in plants(s):
+		have[str(at(s, q).sp)] = true
+	var fits: Array = []
+	var any: Array = []
+	for id in side[s].pile:
+		var sid := str(id)
+		if not sid.begins_with("sow_") or not UNIT.has(sid.substr(4)) or is_flower(sid.substr(4)):
+			continue
+		any.append(sid)
+		if (how == "vault" and have.has(sid.substr(4))) or (how == "setlist" and not have.has(sid.substr(4))):
+			fits.append(sid)
+	if how == "vault" and fits.is_empty():
+		fits = any
+	if fits.is_empty():
+		return ""
+	return str(fits[fits.size() - 1])   # the one nearest the top
+
+func _xp_dig(s: int) -> String:
+	var pl: Array = side[s].get("plog", [])
+	for k in range(pl.size() - 1, -1, -1):
+		var id := str(pl[k])
+		if id != "xp_second_pressing" and not id.begins_with("sow_") and not id.begins_with("ld_") and not id.begins_with("hl_") \
+				and not id.begins_with("pt_") and id in side[s].discard:
+			return id
+	return ""
+
+func xp_match_point() -> bool:
+	return round_i >= rounds() - 1 or int(score[0]) >= to_win() - 1 or int(score[1]) >= to_win() - 1
+
+func _xp_play(s: int, id: String, p: Vector2i) -> String:
+	var sd: Dictionary = side[s]
+	var c: Dictionary = at(s, p)
+	match id:
+		"xp_seed_vault", "xp_setlist":
+			var got := _xp_search(s, "vault" if id == "xp_seed_vault" else "setlist")
+			if got != "":
+				sd.pile.erase(got)
+				sd.hand.append(got)
+			return "search"
+		"xp_rain_barrel":
+			sd["next_w"] = int(sd.get("next_w", 0)) + 3
+			return "water"
+		"xp_sun_gap":
+			var w1 := _climb(c, true)
+			if at(1 - s, p).is_empty() and int(c.stage) < 5:
+				var w2 := _climb(c, true)
+				if w2 in ["titan", "colossus", "god"]:
+					w1 = w2
+			return w1 if w1 != "" else "grow"
+		"xp_compost_heap":
+			var fl: Array = []
+			for h in sd.hand:
+				if str(h).begins_with("sow_") and is_flower(str(h).substr(4)):
+					fl.append(h)
+			for h in fl:
+				sd.hand.erase(h)
+				sd.discard.append(h)
+				sd.water = int(sd.water) + 2
+			_draw(s, fl.size())
+			return "water"
+		"xp_thousand_year_seed":
+			var seed := _new_plant("elder_oak")
+			seed["dormant"] = true
+			seed["wake"] = maxi(2, round_i + 1)
+			put(s, p, seed)
+			return "sow"
+		"xp_face_off":
+			var fo: Dictionary = at(1 - s, p)
+			c["xatk"] = int(c.get("xatk", 0)) + (3 if not fo.is_empty() and not is_flower(fo.sp) else 1)
+			return "mosh"
+		"xp_crowd_surfer":
+			_squat_put(1 - s, p, "surfer", s)
+			sd.discard.erase(id)   # it is out on the crowd; it comes back after the fight
+			return "squat"
+		"xp_encore_riff":
+			# rcount counts the cards played before this one
+			c.scars = int(c.scars) + (2 if int(sd.get("rcount", 0)) >= 1 else 1)
+			return "mosh"
+		"xp_merch_run":
+			_draw(s, 3)
+			sd["debt"] = int(sd.get("debt", 0)) + 1
+			return "search"
+		"xp_stage_invasion":
+			var mine := c
+			var theirs: Dictionary = at(1 - s, p)
+			put(s, p, theirs)
+			put(1 - s, p, mine)
+			return "uproot"
+		"xp_lullaby":
+			_squat_put(1 - s, p, "lullaby", s)
+			return "squat"
+		"xp_verse":
+			for q in [p] + around(p):
+				var o: Dictionary = at(s, q)
+				if not o.is_empty() and not is_flower(o.sp):
+					o.charge0 = maxi(int(o.charge0), CHARGE_MAX / 2)
+					o.boost_hp = int(o.boost_hp) + 2
+			if not ("verse" in sd.song):
+				sd.song.append("verse")
+			return "anthem"
+		"xp_chorus":
+			var fr := free_soil(s)
+			fr.sort_custom(func(a, b): return a.y > b.y if a.y != b.y else absi(a.x - 2) < absi(b.x - 2))
+			if not fr.is_empty():
+				put(s, fr[0], _new_plant("daisy"))
+			if not ("chorus" in sd.song):
+				sd.song.append("chorus")
+			return "burst"
+		"xp_bridge":
+			var full: bool = "verse" in sd.song and "chorus" in sd.song
+			for q in plants(s):
+				var o: Dictionary = at(s, q)
+				if is_flower(o.sp):
+					continue
+				if full:
+					o["boost_atk"] = int(o.get("boost_atk", 0)) + 1
+					o["perm_hp"] = int(o.get("perm_hp", 0)) + 1
+				else:
+					o.boost_hp = int(o.boost_hp) + 2
+					o["xatk"] = int(o.get("xatk", 0)) + 1
+			if full:
+				rec.append("  BRIDGE %s: the song is complete" % ["you", "rival"][s])
+			return "chorus"
+		"xp_match_point":
+			var mp := xp_match_point()
+			for q in plants(s):
+				var o: Dictionary = at(s, q)
+				if is_flower(o.sp):
+					continue
+				if mp:
+					o["finale"] = true
+				else:
+					o["xatk"] = int(o.get("xatk", 0)) + 2
+			return "chorus"
+		"xp_hex_mirror":
+			var f: Dictionary = at(1 - s, p)
+			f["blight"] = int(f.get("blight", 0)) + 2 + 2 * int(c.stage)
+			f.frost = maxi(int(f.frost), 2)
+			return "blight"
+		"xp_second_pressing":
+			var dg := _xp_dig(s)
+			if dg != "":
+				sd.discard.erase(dg)
+				sd.hand.append(dg)
+			return "search"
+		"xp_drought":
+			side[1 - s]["debt"] = int(side[1 - s].get("debt", 0)) + 3
+			return "weeds"
+		"xp_cuckoo_egg":
+			_squat_put(1 - s, p, "cuckoo", s)
+			return "squat"
+		"xp_plague_clock":
+			sd["plague"] = round_i
+			return "blight"
+		"xp_ivy_creep":
+			_squat_put(1 - s, p, "ivy", s)
+			_ivy_creep(1 - s)
+			return "squat"
+	return ""
+
+## Round start (from round 2): Elder Oaks climb, Thousand-Year Seeds wake in round 4, squatters age, hatch or spread.
+func _xp_round_start() -> void:
+	for s in 2:
+		for q in plants(s):
+			var c: Dictionary = at(s, q)
+			if str(c.sp) != "elder_oak":
+				continue
+			if c.get("dormant", false):
+				if round_i >= int(c.get("wake", 2)):
+					c.erase("dormant")
+					c.stage = 5
+					c.pts = 0
+					rec.append("  SEED %s: the Thousand-Year Seed wakes as an Elder Oak God" % ["you", "rival"][s])
+				continue
+			if int(c.stage) < 5:
+				_cs = s
+				_climb(c, true)
+	for v in 2:
+		var sq := squat(v)
+		var ivy_n := 0
+		for p in sq.keys():
+			if str(sq[p].k) == "ivy":
+				ivy_n += 1
+		for p in sq.keys():
+			var e: Dictionary = sq[p]
+			e.age = int(e.age) + 1
+			side[v].weeds[p] = 99
+			match str(e.k):
+				"lullaby":
+					if int(e.age) >= 2:
+						_squat_clear(v, p)
+				"surfer":
+					_squat_clear(v, p)
+				"cuckoo":
+					if int(e.age) >= 2:
+						_squat_clear(v, p)
+						var o := int(e.o)
+						var dst: Vector2i = p if at(o, p).is_empty() and not side[o].weeds.has(p) and plantable(o, p) else Vector2i(-1, -1)
+						if dst.x < 0:
+							var fr := free_soil(o)
+							if not fr.is_empty():
+								dst = fr[0]
+						if dst.x >= 0:
+							var hatch := _new_plant("nightshade")
+							hatch.stage = 1
+							put(o, dst, hatch)
+							rec.append("  CUCKOO %s: an egg hatches into a Nightshade" % ["you", "rival"][o])
+		if ivy_n > 0:
+			_ivy_creep(v)
+
+## Ivy Creep: the ivy in side v's garden takes one more empty square beside it (front rows first), up to IVY_MAX.
+func _ivy_creep(v: int) -> void:
+	var sq := squat(v)
+	var n := 0
+	for p in sq.keys():
+		if str(sq[p].k) == "ivy":
+			n += 1
+	if n == 0 or n >= IVY_MAX:
+		return
+	var best := Vector2i(-1, -1)
+	var owner := 0
+	for p in sq.keys():
+		if str(sq[p].k) != "ivy":
+			continue
+		owner = int(sq[p].o)
+		for q in around(p):
+			if at(v, q).is_empty() and not side[v].weeds.has(q) and plantable(v, q):
+				if best.x < 0 or q.y < best.y or (q.y == best.y and absi(q.x - 2) < absi(best.x - 2)):
+					best = q
+	if best.x >= 0:
+		_squat_put(v, best, "ivy", owner)
+
+## Fight start: squatters and the Plague Clock act on the units of the garden they sit in.
+func _xp_fight_start(us: Array) -> void:
+	for v in 2:
+		var sq := squat(v)
+		var o := 1 - v
+		if int(side[o].get("plague", -1)) >= 0:
+			var pn := 3 * (round_i - int(side[o].plague) + 1)
+			for u in us:
+				if u.side == v and not is_flower(u.sp):
+					u.poison += pn
+					log.append({"t": 0, "kind": "poison", "from": -1, "to": u.uid, "amt": pn})
+		for p in sq.keys():
+			var e: Dictionary = sq[p]
+			for u in us:
+				if u.side != v or is_flower(u.sp) or u.hp <= 0:
+					continue
+				if not (u.pos in around(p)):
+					continue
+				match str(e.k):
+					"lullaby":
+						u.cd += 3
+						log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": 3})
+					"cuckoo":
+						u.max_hp = maxi(1, int(u.max_hp) - 2)
+						u.hp = mini(int(u.hp), int(u.max_hp))
+					"ivy":
+						if not u.get("ivied", false):
+							u["ivied"] = true
+							u.poison += 3
+							u.atk = maxi(0, int(u.atk) - 2)
+							u.max_hp = maxi(1, int(u.max_hp) - 3)
+							u.hp = mini(int(u.hp), int(u.max_hp))
+							log.append({"t": 0, "kind": "poison", "from": -1, "to": u.uid, "amt": 3})
+					"surfer":
+						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 4}, u, 4, 0, "dive")
+			if str(e.k) == "surfer":
+				side[int(e.o)].ret.append("xp_crowd_surfer")
+				_squat_clear(v, p)
+
+## Bot: how much the expansion card id is worth for side s on square p.
+func _xp_value(s: int, id: String, p: Vector2i) -> float:
+	var c: Dictionary = at(s, p)
+	var sd: Dictionary = side[s]
+	var foe_touch := func(v: int) -> int:
+		var n := 0
+		for q in around(p):
+			var f: Dictionary = at(v, q)
+			if not f.is_empty() and not is_flower(f.sp):
+				n += 1 + int(f.stage)
+		return n
+	match id:
+		"xp_seed_vault": return 4.0 + (1.5 if int(sd.water) >= 3 else 0.0)
+		"xp_setlist": return 3.5 + (1.5 if int(sd.water) >= 3 else 0.0)
+		"xp_rain_barrel": return -1.0 if round_i >= rounds() - 1 else 3.0 + (1.0 if round_i <= 1 else 0.0)
+		"xp_sun_gap": return 6.0 + c.stage * 1.5 + (2.5 if at(1 - s, p).is_empty() else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
+		"xp_compost_heap":
+			var n := 0
+			for h in sd.hand:
+				if str(h).begins_with("sow_") and is_flower(str(h).substr(4)):
+					n += 1
+			return 2.0 + n * 2.0
+		"xp_thousand_year_seed":
+			if round_i + 1 >= rounds():
+				return -1.0
+			return 9.0 + (2.0 if p.y == 2 else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
+		"xp_face_off":
+			var fo: Dictionary = at(1 - s, p)
+			return 2.0 + (3.0 if not fo.is_empty() and not is_flower(fo.sp) else 0.5) + (1.0 if p.y == 0 else 0.0)
+		"xp_crowd_surfer": return 2.0 + foe_touch.call(1 - s) * 1.5
+		"xp_encore_riff": return 3.5 + (2.5 if int(sd.get("rcount", 0)) >= 1 else 0.0) + (1.5 if p.y == 0 else 0.0)
+		"xp_merch_run": return -1.0 if int(sd.hand.size()) >= hand_max() else 3.0 + (1.0 if int(sd.water) >= 3 else -1.0)
+		"xp_stage_invasion":
+			var them := stats(1 - s, p)
+			var me := stats(s, p)
+			var gain := (float(them.hp + them.atk * 3) - float(me.hp + me.atk * 3)) * 0.35
+			return gain if gain >= 6.0 or round_i >= rounds() - 1 else -1.0   # Keep: wait for a big swing
+		"xp_lullaby": return 1.5 + foe_touch.call(1 - s) * 1.2
+		"xp_verse":
+			var n := 0
+			for q in [p] + around(p):
+				if not at(s, q).is_empty() and not is_flower(at(s, q).sp):
+					n += 1
+			return 1.0 + n * 1.0 + (1.0 if not ("verse" in sd.song) else 0.0)
+		"xp_chorus": return 3.0 + (2.0 if not ("chorus" in sd.song) else 0.0)
+		"xp_bridge":
+			var nf := 0
+			for q in plants(s):
+				if not is_flower(at(s, q).sp):
+					nf += 1
+			return (1.0 + nf * 2.5) if "verse" in sd.song and "chorus" in sd.song else (-1.0 if round_i < rounds() - 1 else 1.0 + nf * 0.8)
+		"xp_match_point":
+			var nf2 := 0
+			for q in plants(s):
+				if not is_flower(at(s, q).sp):
+					nf2 += 1
+			return (2.0 + nf2 * 3.0) if xp_match_point() else -1.0   # Keep: hold it for match point
+		"xp_hex_mirror":
+			var f: Dictionary = at(1 - s, p)
+			return 2.0 + f.stage * 1.5 + c.stage * 1.0
+		"xp_second_pressing": return 2.5
+		"xp_drought": return -1.0 if round_i >= rounds() - 1 else 3.5
+		"xp_cuckoo_egg": return (1.5 if round_i >= rounds() - 2 else 4.0) + foe_touch.call(1 - s) * 0.6
+		"xp_plague_clock": return 2.0 + (rounds() - round_i) * 1.0 + plants(1 - s).size() * 0.5
+		"xp_ivy_creep": return 2.5 + (rounds() - round_i) * 0.7 + foe_touch.call(1 - s) * 1.0
+	return 1.0
 
 ## SHOWDOWN card effects, as the grey-box plays them. Returns the same words as _play.
 func _sd_play(s: int, id: String, p: Vector2i) -> String:
@@ -2337,6 +2837,10 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v += 2.0
 		if sp == "strangler_fig":
 			v += maxf(4.0 - round_i, 0.0) * 3.0
+		if sp == "elder_oak":
+			v += maxf(3.0 - round_i, 0.0) * 1.5
+		if sp == "nettle" and int(side[s].get("rcount", 0)) >= 1:
+			v += 5.0
 		var tank: bool = u.hp >= 8
 		v += (3.0 if p.y == 0 else 0.0) if tank else (2.0 if p.y == 1 else 0.5)
 		v += 1.5 * row_bonus(sp, p.y)
@@ -2346,6 +2850,10 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		return v
 	if id.begins_with("pt_"):
 		return _patch_value(s, id, p)
+	if id.begins_with("xp_"):
+		return _xp_value(s, id, p)
+	if id == "sow_elder_oak" and c.is_empty():
+		return 6.0 + maxf(3.0 - round_i, 0.0) * 1.5 + (3.0 if p.y == 0 else 0.0) - absf(p.x - 2) * 0.3
 	match id:
 		"ld_doom": return 5.5 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
 		"ld_pit": return 4.5 + (2.0 if p.y == 0 else 0.0) + c.stage * 0.5
@@ -2885,6 +3393,8 @@ func fight() -> void:
 	for s in 2:
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
+			if c.get("dormant", false):
+				continue   # Thousand-Year Seed sleeps
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
 				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if patch_at(s, p) == "pt_venom_well" else 0), "abs": st.abs, "charge": maxi(int(c.charge0), CHARGE_MAX / 2 if patch_at(s, p) == "pt_encore" else 0),
@@ -2916,6 +3426,8 @@ func fight() -> void:
 						if f.side != s and f.pos.x == q.x and not is_flower(f.sp):
 							f.poison += 2
 							log.append({"t": 0, "kind": "poison", "from": -1, "to": f.uid, "amt": 2})
+	if EXPANSION:
+		_xp_fight_start(us)
 	# Stage Dive: the diver slams the rival plant across from it (front-most in its column) as the fight starts
 	for u in us:
 		if u.dive and u.hp > 0:

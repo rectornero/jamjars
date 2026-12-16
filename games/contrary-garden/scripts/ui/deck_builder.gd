@@ -77,7 +77,7 @@ static func deck_for(save: Dictionary, b: String) -> Array:
 ## they stay yours and collectible as commons of that band.
 const KEEP_IN_POOL := {"epic": ["seed_burst"], "grim": ["uproot"]}
 static func home_cards(b: String) -> Array:
-	return B.DUEL_DECKS.get(b, []) + KEEP_IN_POOL.get(b, [])
+	return B.DUEL_DECKS.get(b, []) + KEEP_IN_POOL.get(b, []) + (B.EXPANSION_CARDS.get(b, []) if B.EXPANSION else [])
 
 static func band_of(id: String) -> String:
 	for b in BANDS:

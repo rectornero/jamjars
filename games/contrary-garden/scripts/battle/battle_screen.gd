@@ -250,7 +250,8 @@ const PROP := {"thistle": "thistle_burr", "rose": "rose_whip", "fern": "fern_scy
 	"flytrap": "flytrap_bite", "snowdrop": "snowdrop_icicle", "cactus": "cactus_needles", "sunflower": "sunflower_seed",
 	"strangler_fig": "moss_fist", "burdock": "thistle_burr", "clover": "daisy_flare", "bindweed": "rose_whip"}
 ## Duel band plants with no painting yet borrow a look until the art desk paints them (Nero 19:31 card).
-const SP_STAND_IN := {"strangler_fig": "pitcher", "burdock": "thistle", "clover": "daisy", "bindweed": "nightshade"}
+const SP_STAND_IN := {"strangler_fig": "pitcher", "burdock": "thistle", "clover": "daisy", "bindweed": "nightshade",
+	"elder_oak": "strangler_fig", "nettle": "burdock"}
 var shown_score := [0, 0]     # the canvas offset this frame (with shake)
 
 func setup(main) -> void:
@@ -3548,11 +3549,33 @@ func _overlay_bg() -> void:
 	else:
 		draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
 
+## B-SIDES squatters (Crowd Surfer, Lullaby, Cuckoo Egg, Ivy Creep): a name tag on the rival square they hold,
+## until the art desk paints them (hook: battle/squat_<kind>.png, drawn over the square).
+func _draw_squat(s: int, p: Vector2i, r: Rect2) -> void:
+	if not B.EXPANSION or not R.squat(s).has(p):
+		return
+	var e: Dictionary = R.squat(s)[p]
+	var k := str(e.k)
+	var t := _tex("battle/squat_%s.png" % k)
+	if t != null:
+		draw_texture_rect(t, r.grow(-4), false)
+	var col: Color = {"surfer": Color("#ff7a4a"), "lullaby": Color("#c8a8ff"), "cuckoo": Color("#e8d8a0"), "ivy": Color("#7fd08a")}.get(k, GOLD)
+	var tag := Rect2(r.position.x + 4, r.end.y - 30, r.size.x - 8, 24)
+	draw_rect(tag, Color("#140c18", 0.88))
+	draw_rect(tag, col, false, 2.0)
+	_t(tag.get_center() + Vector2(0, 6), str(B.SQUAT_NAME.get(k, k)).to_upper(), m.rocker, 13, col, true)
+
 const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise": "icon_heal", "mosh": "icon_attack",
 	"fuse": "icon_fuse", "anthem": "icon_charge", "seed_burst": "icon_grow", "weeds": "icon_bury", "frost": "icon_freeze",
 	"uproot": "icon_uproot", "deep_graft": "icon_grow", "crowning_night": "headliner_star", "wall_of_death": "icon_fuse",
 	"circle_pit": "icon_attack", "harmony": "icon_heal", "grand_chorus": "icon_charge", "spore_cloud": "icon_bury", "rot_bloom": "icon_bury",
-	"last_call": "icon_uproot", "standing_ovation": "icon_grow", "hollow_crown": "icon_uproot"}
+	"last_call": "icon_uproot", "standing_ovation": "icon_grow", "hollow_crown": "icon_uproot",
+	"xp_seed_vault": "icon_grow", "xp_rain_barrel": "icon_heal", "xp_sun_gap": "icon_grow", "xp_compost_heap": "icon_bury",
+	"xp_thousand_year_seed": "icon_grow", "xp_face_off": "icon_attack", "xp_crowd_surfer": "icon_attack", "xp_encore_riff": "icon_attack",
+	"xp_merch_run": "icon_charge", "xp_stage_invasion": "icon_uproot", "xp_setlist": "icon_grow", "xp_lullaby": "icon_freeze",
+	"xp_verse": "icon_charge", "xp_chorus": "icon_heal", "xp_bridge": "icon_charge", "xp_match_point": "icon_attack",
+	"xp_hex_mirror": "icon_bury", "xp_second_pressing": "icon_merge", "xp_drought": "icon_bury", "xp_cuckoo_egg": "icon_bury",
+	"xp_plague_clock": "icon_bury", "xp_ivy_creep": "icon_bury"}
 
 ## One hand card as a big readable row: the card face on the left, name, cost and the full text.
 func _draw_row(r: Rect2, id: String, on: bool) -> void:
@@ -4436,6 +4459,7 @@ func _draw_board() -> void:
 						for kx in 3:
 							if w2 != null:
 								draw_texture_rect(w2, Rect2(r.position + Vector2(10 + kx * 26, 20 + (kx % 2) * 14), Vector2(36, 36)), false, Color("#3f5a2a"))
+					_draw_squat(s, p, r)
 					continue
 				var sb := StyleBoxFlat.new()
 				sb.bg_color = tint
@@ -4456,6 +4480,7 @@ func _draw_board() -> void:
 					for kx in 3:
 						if w != null:
 							draw_texture_rect(w, Rect2(r.position + Vector2(10 + kx * 28, 30 + (kx % 2) * 18), Vector2(40, 40)), false, Color("#3f5a2a"))
+				_draw_squat(s, p, r)
 		# fence
 	var fence := _tex("battle/fence.png")
 	var on_board := _tex("battle/board_portrait.png") != null
@@ -5788,7 +5813,13 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"reaper": "TAKE FLOWER", "black_hail": "FLOWERS IN COL.",
 	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
 	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED",
-	"last_call": "CLEAR 1 / ROUND", "standing_ovation": "FILL WITH DAISIES", "hollow_crown": "STEAL A PLANT"}
+	"last_call": "CLEAR 1 / ROUND", "standing_ovation": "FILL WITH DAISIES", "hollow_crown": "STEAL A PLANT",
+	"xp_seed_vault": "FIND A PLANT", "xp_rain_barrel": "+3 WATER NEXT", "xp_sun_gap": "+1/+2 STAGES", "xp_compost_heap": "FLOWERS TO WATER",
+	"xp_thousand_year_seed": "GOD IN ROUND 3", "xp_face_off": "+3 IF FACED", "xp_crowd_surfer": "SLAM 4, COMES BACK", "xp_encore_riff": "SCAR (2 IF 3RD)",
+	"xp_merch_run": "DRAW 3, -1 WATER", "xp_stage_invasion": "SWAP ACROSS", "xp_setlist": "FIND NEW KIND", "xp_lullaby": "SLEEP 2 FIGHTS",
+	"xp_verse": "SONG 1: CHARGE", "xp_chorus": "SONG 2: DAISY", "xp_bridge": "SONG 3: +1/+1", "xp_match_point": "x2 ATK ON MATCH PT",
+	"xp_hex_mirror": "POISON ACROSS", "xp_second_pressing": "LAST SPELL BACK", "xp_drought": "RIVAL -3 WATER", "xp_cuckoo_egg": "HATCHES FOR YOU",
+	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS"}
 
 ## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
 const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",
@@ -5796,7 +5827,14 @@ const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_de
 	"pt_creeping_rot": "weeds", "pt_lone_shadow": "frost", "pt_venom_well": "black_hail",
 	"graft": "overgrow", "iron_bark": "baptise", "stage_dive": "mosh", "death_wall": "fuse",
 	"choir_harmony": "anthem", "chorus_line": "seed_burst", "blight_spores": "weeds", "rot_patch": "weeds", "ld_doom": "overgrow", "ld_pit": "mosh", "ld_epic": "anthem", "ld_grim": "black_hail",
-	"last_call": "reaper", "standing_ovation": "seed_burst", "hollow_crown": "uproot"}
+	"last_call": "reaper", "standing_ovation": "seed_burst", "hollow_crown": "uproot",
+	# B-SIDES (16 Dec): stand-ins until the art desk paints battle/cards/xp_*.jpg
+	"xp_seed_vault": "graft", "xp_rain_barrel": "baptise", "xp_sun_gap": "overgrow", "xp_compost_heap": "overgrow",
+	"xp_thousand_year_seed": "overgrow", "xp_face_off": "mosh", "xp_crowd_surfer": "stage_dive", "xp_encore_riff": "mosh",
+	"xp_merch_run": "fuse", "xp_stage_invasion": "uproot", "xp_setlist": "seed_burst", "xp_lullaby": "frost",
+	"xp_verse": "anthem", "xp_chorus": "seed_burst", "xp_bridge": "choir_harmony", "xp_match_point": "anthem",
+	"xp_hex_mirror": "blight_spores", "xp_second_pressing": "uproot", "xp_drought": "weeds", "xp_cuckoo_egg": "rot_patch",
+	"xp_plague_clock": "black_hail", "xp_ivy_creep": "rot_patch"}
 func _spell_art(id: String) -> Texture2D:
 	var t := _tex("battle/cards/%s.jpg" % id)
 	if t == null and ART_STAND_IN.has(id):
