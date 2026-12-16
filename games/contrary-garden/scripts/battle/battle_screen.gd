@@ -5707,6 +5707,9 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -
 		_t(Vector2(r.get_center().x, r.position.y + 28), "GOD NEXT", m.rocker, 13, GOLD, true)
 
 static var BASE_BOOST := true
+## Nero 16 Dec "New fern too big": per-species size on the board (wire_cel crops models to their
+## alpha box, so the art desk's smaller canvas alone would not show)
+static var SP_SCALE := {"fern": 0.8}
 var alpha_fracs := {}
 ## how much of a model's canvas its painting fills: Vector2(width, height) of the alpha box, 0..1 (cached)
 func _alpha_frac(t: Texture2D) -> Vector2:
@@ -5753,6 +5756,8 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 		var boost := clampf(want / maxf(0.2, fr2.y), 1.0, 1.4)
 		boost = minf(boost, maxf(1.0, CELL * 1.5 * bk / maxf(1.0, w * fr2.x)))
 		w *= boost
+	if not giant:
+		w *= float(SP_SCALE.get(sp, 1.0)) if sp2 == "" else 1.0
 	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
 	draw_set_transform(boff + (foot + Vector2(0, -2)) * k, 0.0, Vector2(k, k * 0.35))

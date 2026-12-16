@@ -11,6 +11,8 @@ func _process(_d: float) -> bool:
 	if f == 3:
 		var BS = load("res://scripts/battle/battle_screen.gd")
 		BS.BASE_BOOST = OS.get_environment("BB") != "0"
+		if OS.get_environment("SPS") == "0":
+			BS.SP_SCALE = {}
 		main.show_cards()
 		b = main.battle_root
 		b.rival_id = "kettlebrand"
@@ -27,6 +29,6 @@ func _process(_d: float) -> bool:
 					i += 1
 		b.bark = {}
 	if f == 14:
-		root.get_viewport().get_texture().get_image().save_png("/tmp/base_%s.png" % ("off" if OS.get_environment("BB") == "0" else "on"))
+		root.get_viewport().get_texture().get_image().save_png("/tmp/base_%s%s.png" % ["off" if OS.get_environment("BB") == "0" else "on", "_nosps" if OS.get_environment("SPS") == "0" else ""])
 		quit()
 	return false
