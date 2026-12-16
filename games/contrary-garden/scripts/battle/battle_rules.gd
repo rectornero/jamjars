@@ -264,7 +264,7 @@ const XP_SPELLS := {
 	"xp_face_off": {"name": "Face-Off", "cost": 1, "target": "plant", "band": "pit",
 		"text": "This round a plant of yours gets +3 attack if a rival plant stands on its mirror square, +1 if not."},
 	"xp_crowd_surfer": {"name": "Crowd Surfer", "cost": 2, "target": "foe_soil", "band": "pit",
-		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 4, then surfs back: this card returns to your hand next round."},
+		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 5, then surfs back: this card returns to your hand next round."},
 	"xp_encore_riff": {"name": "Encore Riff", "cost": 0, "target": "plant", "band": "pit",
 		"text": "A plant takes a scar (+2 attack for the match). Played after another card this round, it takes two."},
 	"xp_merch_run": {"name": "Merch Run", "cost": 0, "target": "none", "band": "pit",
@@ -272,25 +272,25 @@ const XP_SPELLS := {
 	"xp_stage_invasion": {"name": "Stage Invasion", "cost": 3, "target": "plant", "band": "pit",
 		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival plant on its mirror square, whatever its size: each fights for its new side."},
 	# Choir
-	"xp_setlist": {"name": "Setlist", "cost": 1, "target": "none", "band": "epic",
+	"xp_setlist": {"name": "Setlist", "cost": 0, "target": "none", "band": "epic",
 		"text": "Search your deck for a plant card of a kind you don't have in your garden yet and put it in your hand."},
-	"xp_lullaby": {"name": "Lullaby", "cost": 1, "target": "foe_soil", "band": "epic",
-		"text": "Plant a lullaby on an empty rival square for 2 fights: rival plants touching it start every fight asleep (they wait 3 ticks)."},
+	"xp_lullaby": {"name": "Lullaby", "cost": 2, "target": "foe_soil", "band": "epic",
+		"text": "Plant a lullaby on an empty rival square for 1 fight: rival plants touching it start that fight asleep (they wait 2 ticks)."},
 	"xp_verse": {"name": "Verse", "cost": 1, "target": "plant", "band": "epic",
-		"text": "A plant and every plant touching it start the fight half charged and get +2 health this round. Song part 1 of The Bridge."},
+		"text": "A plant and every plant touching it start the fight half charged and get +1 health this round. Song part 1 of The Bridge."},
 	"xp_chorus": {"name": "Chorus", "cost": 1, "target": "none", "band": "epic",
 		"text": "A daisy seedling sprouts on an empty square of yours. Song part 2 of The Bridge."},
 	"xp_bridge": {"name": "The Bridge", "cost": 2, "target": "none", "band": "epic",
 		"text": "Keep. If you played a Verse and a Chorus earlier this match (any rounds), every plant of yours gets +1 attack and +1 health for the rest of the match. If not, +1 attack and +2 health this round."},
 	"xp_match_point": {"name": "Match Point", "cost": 1, "target": "none", "band": "epic",
-		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack. Any other round: +2 attack this round."},
+		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack. Any other round: +1 attack this round."},
 	# Blight
 	"xp_hex_mirror": {"name": "Hex Mirror", "cost": 1, "target": "plant", "band": "grim",
-		"text": "The rival plant on the mirror square of a plant of yours starts the next fight poisoned (2, +2 per stage of your plant) and 2 ticks late."},
-	"xp_second_pressing": {"name": "Second Pressing", "cost": 1, "target": "none", "band": "grim",
+		"text": "The rival plant on the mirror square of a plant of yours starts the next fight poisoned (3, +3 per stage of your plant) and 2 ticks late."},
+	"xp_second_pressing": {"name": "Second Pressing", "cost": 0, "target": "none", "band": "grim",
 		"text": "Take the last spell card you played this match (not a Second Pressing) back from your discard into your hand."},
-	"xp_drought": {"name": "Drought", "cost": 2, "target": "none", "band": "grim",
-		"text": "Next round the rival gets 3 less water."},
+	"xp_drought": {"name": "Drought", "cost": 1, "target": "none", "band": "grim",
+		"text": "Next round the rival gets 4 less water."},
 	"xp_cuckoo_egg": {"name": "Cuckoo Egg", "cost": 2, "target": "foe_soil", "band": "grim",
 		"text": "Lay an egg on an empty rival square: rival plants touching it fight with 2 less health. Two rounds later it hatches: a Grown Nightshade of yours appears on its mirror square in your garden (or your nearest free square)."},
 	"xp_plague_clock": {"name": "Plague Clock", "cost": 2, "target": "none", "band": "grim",
@@ -2316,7 +2316,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 				var o: Dictionary = at(s, q)
 				if not o.is_empty() and not is_flower(o.sp):
 					o.charge0 = maxi(int(o.charge0), CHARGE_MAX / 2)
-					o.boost_hp = int(o.boost_hp) + 2
+					o.boost_hp = int(o.boost_hp) + 1
 			if not ("verse" in sd.song):
 				sd.song.append("verse")
 			return "anthem"
@@ -2352,11 +2352,11 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 				if mp:
 					o["finale"] = true
 				else:
-					o["xatk"] = int(o.get("xatk", 0)) + 2
+					o["xatk"] = int(o.get("xatk", 0)) + 1
 			return "chorus"
 		"xp_hex_mirror":
 			var f: Dictionary = at(1 - s, p)
-			f["blight"] = int(f.get("blight", 0)) + 2 + 2 * int(c.stage)
+			f["blight"] = int(f.get("blight", 0)) + 3 + 3 * int(c.stage)
 			f.frost = maxi(int(f.frost), 2)
 			return "blight"
 		"xp_second_pressing":
@@ -2366,7 +2366,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 				sd.hand.append(dg)
 			return "search"
 		"xp_drought":
-			side[1 - s]["debt"] = int(side[1 - s].get("debt", 0)) + 3
+			side[1 - s]["debt"] = int(side[1 - s].get("debt", 0)) + 4
 			return "weeds"
 		"xp_cuckoo_egg":
 			_squat_put(1 - s, p, "cuckoo", s)
@@ -2409,7 +2409,7 @@ func _xp_round_start() -> void:
 			side[v].weeds[p] = 99
 			match str(e.k):
 				"lullaby":
-					if int(e.age) >= 2:
+					if int(e.age) >= 1:
 						_squat_clear(v, p)
 				"surfer":
 					_squat_clear(v, p)
@@ -2472,8 +2472,8 @@ func _xp_fight_start(us: Array) -> void:
 					continue
 				match str(e.k):
 					"lullaby":
-						u.cd += 3
-						log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": 3})
+						u.cd += 2
+						log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": 2})
 					"cuckoo":
 						u.max_hp = maxi(1, int(u.max_hp) - 2)
 						u.hp = mini(int(u.hp), int(u.max_hp))
@@ -2486,7 +2486,7 @@ func _xp_fight_start(us: Array) -> void:
 							u.hp = mini(int(u.hp), int(u.max_hp))
 							log.append({"t": 0, "kind": "poison", "from": -1, "to": u.uid, "amt": 3})
 					"surfer":
-						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 4}, u, 4, 0, "dive")
+						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 5}, u, 5, 0, "dive")
 			if str(e.k) == "surfer":
 				side[int(e.o)].ret.append("xp_crowd_surfer")
 				_squat_clear(v, p)

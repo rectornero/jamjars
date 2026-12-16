@@ -166,7 +166,7 @@ func _init() -> void:
 	R.fight()
 	var slept := false
 	for e in R.log:
-		if e.kind == "chill" and int(e.get("amt", 0)) == 3:
+		if e.kind == "chill" and int(e.get("amt", 0)) == 2:
 			slept = true
 	ok(slept, "lullaby sleeps")
 	# Hex Mirror poisons the mirror plant
@@ -176,7 +176,7 @@ func _init() -> void:
 	R.put(0, Vector2i(3, 1), nm)
 	R.put(1, Vector2i(3, 1), R._new_plant("rose"))
 	playc(R, "xp_hex_mirror", Vector2i(3, 1))
-	ok(int(R.at(1, Vector2i(3, 1)).get("blight", 0)) == 4, "hex mirror poison 4")
+	ok(int(R.at(1, Vector2i(3, 1)).get("blight", 0)) == 6, "hex mirror poison 6 (3 + 3 per stage, balance 16 Dec)")
 	# Dig Up returns the last spell
 	R = fresh("grim")
 	R.put(1, Vector2i(3, 1), R._new_plant("rose"))
