@@ -19,7 +19,7 @@ func _process(_d: float) -> bool:
 			R._squat_put(1, Vector2i(i, 1), ks[i], 0)
 		R.put(0, Vector2i(1, 1), R._new_plant("elder_oak"))
 		R.put(0, Vector2i(3, 1), R._new_plant("nettle"))
-		R.side[0].hand = ["xp_crowd_surfer", "xp_lullaby", "xp_cuckoo_egg", "xp_ivy_creep", "sow_elder_oak" if B_has("sow_elder_oak") else "xp_seed_vault"]
+		R.side[0].hand = ["xp_crowd_surfer", "xp_lullaby", "xp_cuckoo_egg", "xp_ivy_creep", "xp_seed_vault"]
 		b.bark = {}
 	if f == 6:
 		b.info = ""

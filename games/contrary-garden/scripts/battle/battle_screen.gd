@@ -3558,7 +3558,11 @@ func _draw_squat(s: int, p: Vector2i, r: Rect2) -> void:
 	var k := str(e.k)
 	var t := _tex("battle/squat_%s.png" % k)
 	if t != null:
-		draw_texture_rect(t, r.grow(-4), false)
+		# painted prop (512 square, lifted 24 px in its canvas): keep its aspect and stand it on the square
+		# like a plant, feet just above the name tag (the bed rect is flat, so filling it squashed the prop)
+		var pw := minf(r.size.x * 1.05, CELL * 1.1)
+		var bob := sin(t_phase * 2.0 + p.x * 1.7 + s) * 1.5
+		draw_texture_rect(t, Rect2(r.get_center().x - pw / 2, r.end.y - 22 - pw + bob, pw, pw), false)
 	var col: Color = {"surfer": Color("#ff7a4a"), "lullaby": Color("#c8a8ff"), "cuckoo": Color("#e8d8a0"), "ivy": Color("#7fd08a")}.get(k, GOLD)
 	var tag := Rect2(r.position.x + 4, r.end.y - 30, r.size.x - 8, 24)
 	draw_rect(tag, Color("#140c18", 0.88))
