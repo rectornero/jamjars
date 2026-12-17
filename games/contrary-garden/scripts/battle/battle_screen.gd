@@ -2687,7 +2687,15 @@ func _play_event(e: Dictionary) -> void:
 		"tag":
 			# B-SIDES: a squatter, the Plague Clock or Match Point acting on this plant as the fight starts
 			if not to.is_empty():
+				# 17 Dec look-over: several B-Sides tags fire on the same tick as the combo banner; let them
+				# pop one after another (0.35 s apart) so the fight start reads on a phone
+				var wait := 0
+				for fl in floaters:
+					if fl.get("tag", false) and float(fl.t) < 0.35:
+						wait += 1
 				_float(_upos(to) + Vector2(0, -70), str(e.txt), Color(str(e.get("col", "#ffd36b"))))
+				floaters[-1]["tag"] = true
+				floaters[-1]["t"] = -0.35 * wait
 		"bind":
 			if not to.is_empty():
 				_emit(_upos(to), 12, "chunk", [Color("#4a6a4a"), Color("#9c7ac8")], 160, 60, 0.8)
@@ -3387,8 +3395,17 @@ func _draw_bark(anchor: Vector2) -> void:
 	if bark.is_empty() or peek_card != "" or not show.is_empty():
 		return   # a held card is read in peace (the bubble used to sit on top of it)
 	var txt: String = str(bark.text).substr(0, int(bark.shown))
-	var w := 430.0
-	var r := Rect2(anchor, Vector2(w, 86))
+	# 17 Dec look-over: the parchment was always 430x86, so a one-word bark ("Hm.") sat as a speck in a big
+	# empty sheet over the rival's garden. Size it to the whole line (measured once, so it doesn't grow
+	# while typing), keep the tail end fixed, and read bigger.
+	var fs := 22
+	var full := str(bark.text)
+	var one: float = m.body.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := clampf(one + 40.0, 170.0, 430.0)
+	var hh: float = m.body.get_multiline_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, w - 32, fs, 3).y
+	var r := Rect2(anchor, Vector2(w, clampf(hh + 34.0, 62.0, 110.0)))
+	if bark_right:
+		r.position.x = anchor.x + 430.0 - w
 	var bt := _tex("battle/ui/bubble_9slice.png")
 	if bt != null:
 		# painted parchment; the tail is part of the bottom edge, so the box grows down to hold it
@@ -3407,7 +3424,7 @@ func _draw_bark(anchor: Vector2) -> void:
 		sb.set_border_width_all(3)
 		draw_style_box(sb, r)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(24, r.size.y - 2), r.position + Vector2(56, r.size.y - 2), r.position + Vector2(10, r.size.y + 26)]), Color(0.96, 0.92, 0.86, 0.96))
-	draw_multiline_string(m.body, r.position + Vector2(16, 30), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, 18, 3, Color("#2a1a2a"))
+	draw_multiline_string(m.body, r.position + Vector2(16, 34), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 32, fs, 3, Color("#2a1a2a"))
 
 func _rname() -> String:
 	return "Your friend" if not friend.is_empty() else str(B.RIVALS[rival_id].name)
@@ -6864,6 +6881,8 @@ func _draw_fx() -> void:
 		draw_texture_rect(b.tex, Rect2(-b.sz / 2, -b.sz / 2, b.sz, b.sz), false, Color(b.col, a))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	for f in floaters:
+		if f.t < 0.0:
+			continue   # a staggered call-out still waiting its turn
 		# pop in big, hold, then drift and fade: numbers stay readable for a beat (feel pass)
 		var a: float = clampf((1.7 - f.t) / 0.6, 0.0, 1.0)
 		var pop := 1.0 + maxf(0.0, 0.18 - f.t) * 3.0
