@@ -46,6 +46,14 @@ var press_scroll := 0.0
 var moved := false
 var msg := ""
 var on_close: Callable
+## Nero 17 Dec 19:32 "card descriptions: you need to click, hover is better, almost unreadable text":
+## hover a card (PC) or hold it (phone) and a big readable plate shows what it does; a tap still
+## adds or removes it.
+var hover_id := ""
+var hover_r := Rect2()
+var hold_t := -1.0
+var held := false
+var press_pos := Vector2.ZERO
 
 func setup(main) -> void:
 	m = main
@@ -234,6 +242,7 @@ func _draw() -> void:
 	btns.clear()
 	if V2:
 		_draw_v2()
+		_draw_hover()
 		return
 	var W := size.x
 	var H := size.y
@@ -694,6 +703,20 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventScreenTouch:
 		pos = e.position
 		down = e.pressed
+	elif e is InputEventMouseMotion and press_y < 0.0:
+		var hid := ""
+		var hr := Rect2()
+		for i in range(btns.size() - 1, -1, -1):
+			var bn: String = btns[i][1]
+			if btns[i][0].has_point(e.position) and (bn.begins_with("card:") or bn.begins_with("out:")):
+				hid = bn.substr(bn.find(":") + 1)
+				hr = btns[i][0]
+				break
+		if hid != hover_id:
+			hover_id = hid
+			hover_r = hr
+			queue_redraw()
+		return
 	elif (e is InputEventMouseMotion or e is InputEventScreenDrag) and press_y >= 0.0:
 		var dy: float = e.position.y - press_y
 		if absf(dy) > 12.0:
@@ -706,10 +729,19 @@ func _gui_input(e: InputEvent) -> void:
 	accept_event()
 	if down:
 		press_y = pos.y
+		press_pos = pos
 		press_scroll = scroll
 		moved = false
+		held = false
+		hold_t = 0.0 if e is InputEventScreenTouch or DisplayServer.is_touchscreen_available() else -1.0
 		return
 	press_y = -1.0
+	hold_t = -1.0
+	if held:
+		held = false
+		hover_id = ""
+		queue_redraw()
+		return
 	if moved:
 		return
 	var hit := ""
@@ -750,6 +782,78 @@ func _gui_input(e: InputEvent) -> void:
 		else:
 			msg = valid(m.save, band, deck)
 	queue_redraw()
+
+func _process(dt: float) -> void:
+	if hold_t >= 0.0 and press_y >= 0.0 and not moved:
+		hold_t += dt
+		if hold_t > 0.42 and not held:
+			for i in range(btns.size() - 1, -1, -1):
+				var bn: String = btns[i][1]
+				if btns[i][0].has_point(press_pos) and (bn.begins_with("card:") or bn.begins_with("out:")):
+					held = true
+					hover_id = bn.substr(bn.find(":") + 1)
+					hover_r = btns[i][0]
+					queue_redraw()
+					break
+
+## the plate: name, band / rarity / cost / attack / health, then what the card does at 21 px
+func _draw_hover() -> void:
+	if hover_id == "" or not visible:
+		return
+	var cd: Dictionary = B.card(hover_id)
+	if cd.is_empty():
+		return
+	var own := owns(m.save, hover_id)
+	var W := size.x
+	var wide := W >= 900.0
+	var w := 460.0 if wide else W - 40.0
+	var fs := 21
+	var txt: String = str(cd.get("text", ""))
+	const TWIN := " Sow it on its twin to merge it up a stage."
+	if txt.ends_with(TWIN) and txt.find(" Ultimate ") > 0:
+		txt = txt.substr(0, txt.length() - TWIN.length())
+		txt = txt.insert(txt.find(" Ultimate "), TWIN)
+	var ult := txt.find(" Ultimate ")
+	if ult > 0:
+		txt = txt.substr(0, ult) + "\n\n" + txt.substr(ult + 1)
+	if not own:
+		txt += "\n\nNot owned yet: pull it at the Merch Stand."
+	var bits: Array = []
+	var hb := band_of(hover_id)
+	if hb != "":
+		bits.append(D.BAND_NAME.get(hb, hb))
+	var rr := rarity(hover_id)
+	bits.append(RARE_NAME.get(rr, "Common"))
+	bits.append("%d water" % int(cd.get("cost", 0)))
+	if cd.has("species") and B.UNIT.has(str(cd.species)) and not B.is_flower(str(cd.species)):
+		var un: Dictionary = B.UNIT[cd.species]
+		bits.append("%d attack" % int(un.atk))
+		bits.append("%d health" % int(un.hp))
+	var sub := "  ·  ".join(bits)
+	var bh: float = m.body.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, w - 44.0, fs).y
+	var h := 112.0 + bh
+	var r: Rect2
+	if wide:
+		var x := hover_r.end.x + 16.0
+		if x + w > W - 10.0:
+			x = hover_r.position.x - 16.0 - w
+		r = Rect2(x, clampf(hover_r.position.y, TOP, size.y - h - 12.0), w, h)
+	else:
+		r = Rect2(20.0, size.y - h - 24.0, w, h)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.02, 0.04, 0.97)
+	sb.border_color = Color("#e8c15e")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(6)
+	sb.shadow_color = Color(0, 0, 0, 0.6)
+	sb.shadow_size = 12
+	draw_style_box(sb, r)
+	draw_rect(r.grow(-7), Color("#e8c15e", 0.35), false, 1.0)
+	var nm: String = str(cd.get("name", hover_id)).replace("Sow ", "").to_upper()
+	_gild(Vector2(r.get_center().x, r.position.y + 46.0), nm, m.metal, _fit(nm, m.metal, 34, w - 40.0))
+	var col: Color = TYPE_COL.get(hb, BONE)
+	_t(Vector2(r.get_center().x, r.position.y + 78.0), sub, m.rocker, 19, col, true)
+	draw_multiline_string(m.body, Vector2(r.position.x + 22.0, r.position.y + 100.0 + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 44.0, fs, -1, BONE)
 
 func _scroll_by(d: float) -> void:
 	scroll = clampf(scroll + d, 0.0, maxf(0.0, _content_h() - size.y))
