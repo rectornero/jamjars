@@ -207,5 +207,21 @@ func _init() -> void:
 	# deck builder: expansion cards are in their band pools
 	var DB = load("res://scripts/ui/deck_builder.gd")
 	ok(DB.band_of("xp_ivy_creep") == "grim" and DB.band_of("sow_elder_oak") == "doom", "deck builder pools")
+	# 17 Dec readability: fight-start call-outs and round-start notes for the screen
+	R = fresh("grim")
+	R.put(1, Vector2i(2, 0), R._new_plant("thistle"))
+	R._squat_put(1, Vector2i(1, 0), "ivy", 0)
+	R.side[0].plague = 0
+	R.fight()
+	var tags: Array = R.log.filter(func(e): return e.kind == "tag").map(func(e): return str(e.txt))
+	ok(tags.any(func(t): return t.begins_with("IVY")) and tags.any(func(t): return t.begins_with("PLAGUE")), "fight tags: %s" % [tags])
+	R = fresh("doom")
+	R.put(0, Vector2i(2, 1), R._new_plant("elder_oak"))
+	R.side[0].next_w = 3
+	R.xp_notes.clear()
+	R.round_i = 1
+	R._start_round()
+	var nts: Array = R.xp_notes.map(func(n): return str(n.txt))
+	ok("ELDER OAK GROWS" in nts and "+3 WATER" in nts, "round notes: %s" % [nts])
 	print("expansion_test: %s (%d fails)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails > 0 else 0)

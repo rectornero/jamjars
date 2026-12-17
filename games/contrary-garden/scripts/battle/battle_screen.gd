@@ -795,6 +795,7 @@ func _bar(r: Rect2, u: float, col: Color) -> void:
 # ------------------------------------------------------------------ loop
 
 func _process(dt: float) -> void:
+	_xp_notes()
 	if pmode != "place" or sel < 0:
 		pend = Vector2i(-1, -1)
 	# Nero 15 Dec 10:41 "says tap again but no action available": a "tap again" hint only stands while
@@ -2677,6 +2678,10 @@ func _play_event(e: Dictionary) -> void:
 		_float(_upos(fr) + Vector2(0, -56), "STAGE DIVE!", Color("#ff7a4a"), true)
 		shake = maxf(shake, 0.35)
 	match e.kind:
+		"tag":
+			# B-SIDES: a squatter, the Plague Clock or Match Point acting on this plant as the fight starts
+			if not to.is_empty():
+				_float(_upos(to) + Vector2(0, -70), str(e.txt), Color(str(e.get("col", "#ffd36b"))))
 		"bind":
 			if not to.is_empty():
 				_emit(_upos(to), 12, "chunk", [Color("#4a6a4a"), Color("#9c7ac8")], 160, 60, 0.8)
@@ -3549,10 +3554,45 @@ func _overlay_bg() -> void:
 	else:
 		draw_rect(Rect2(0, 0, VW, VH), Color(0.03, 0.01, 0.05, 0.92))
 
+## B-SIDES: what the rules did off the fight (Elder Oak climbs, the seed wakes, ivy creeps, an egg hatches,
+## a surfer comes back, water carried into this round) pops over its square, or over the water vial.
+func _xp_notes() -> void:
+	if R == null or not B.EXPANSION or R.xp_notes.is_empty():
+		return
+	var i := 0
+	for n in R.xp_notes:
+		var s: int = int(n.s)
+		var p: Vector2i = n.p
+		var at: Vector2
+		if p.x >= 0:
+			at = _cell(s, p).get_center() + Vector2(0, -36 - 26 * (i % 2))
+		else:
+			var vr: Rect2 = VIAL if s == 0 else Rect2(4, _ry() + 20.0, 40, 200)
+			at = Vector2(clampf(vr.get_center().x, 90.0, VW - 90.0), vr.position.y - 20)
+		var col: Color = Color("#9fdcff") if str(n.txt).ends_with("WATER") else (GOLD if s == 0 else Color("#ff9a8a"))
+		_float(at, str(n.txt), col, bool(n.get("big", false)))
+		i += 1
+	R.xp_notes.clear()
+
+## B-SIDES: a Thousand-Year Seed asleep in the soil says when it wakes.
+func _draw_seed_tag(s: int, p: Vector2i, r: Rect2) -> void:
+	var c: Dictionary = R.at(s, p)
+	if c.is_empty() or not c.get("dormant", false):
+		return
+	var tag := Rect2(r.position.x + 4, r.end.y - 30, r.size.x - 8, 24)
+	draw_rect(tag, Color("#140c18", 0.88))
+	draw_rect(tag, Color("#c9a86a"), false, 2.0)
+	var wk := int(c.get("wake", 2))
+	var txt := "WAKES NEXT ROUND" if wk <= R.round_i + 1 else "WAKES IN ROUND %d" % (wk + 1)
+	_t(tag.get_center() + Vector2(0, 6), txt, m.rocker, _fit(txt, m.rocker, 13, tag.size.x - 6), Color("#e8d0a0"), true)
+
 ## B-SIDES squatters (Crowd Surfer, Lullaby, Cuckoo Egg, Ivy Creep): a name tag on the rival square they hold,
 ## until the art desk paints them (hook: battle/squat_<kind>.png, drawn over the square).
 func _draw_squat(s: int, p: Vector2i, r: Rect2) -> void:
-	if not B.EXPANSION or not R.squat(s).has(p):
+	if not B.EXPANSION:
+		return
+	_draw_seed_tag(s, p, r)
+	if not R.squat(s).has(p):
 		return
 	var e: Dictionary = R.squat(s)[p]
 	var k := str(e.k)
@@ -4915,6 +4955,8 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 		draw_circle(mc, 15, Color(0.12, 0.06, 0.02, 0.95))
 		draw_arc(mc, 15, 0, TAU, 24, GOLD, 2.5)
 		_t(mc + Vector2(0, 6), "C", m.metal, 18, GOLD, true)
+	if B.EXPANSION:
+		_xp_hand_ribbon(lr, str(hand[i]))
 	if i == hint_i and i != sel and drag.is_empty():
 		var hl := StyleBoxFlat.new()
 		hl.bg_color = Color(0, 0, 0, 0)
@@ -4924,6 +4966,35 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 		draw_style_box(hl, lr.grow(2))
 	card_xf_on = false
 	draw_set_transform(boff, 0.0, Vector2(k, k))
+
+## B-SIDES on a hand card: KEEP cards say so, and the three song cards show how far the song has got.
+func _xp_hand_ribbon(lr: Rect2, id: String) -> void:
+	# the fan shows ~85 px of each card, so the tags stay short
+	var song: Array = R.side[0].get("song", [])
+	var txt := ""
+	var col := GOLD
+	match id:
+		"xp_verse":
+			txt = "SONG 1" if not "verse" in song else "SUNG"
+		"xp_chorus":
+			txt = "SONG 2"
+			col = GOLD if "verse" in song else Color(BONE, 0.7)
+		"xp_bridge":
+			var full: bool = "verse" in song and "chorus" in song
+			txt = "READY!" if full else "KEEP %d/2" % (int("verse" in song) + int("chorus" in song))
+			col = Color("#7fd08a") if full else GOLD
+		"xp_match_point":
+			txt = "NOW x2!" if R.xp_match_point() else "KEEP"
+			col = Color("#ff7a4a") if R.xp_match_point() else GOLD
+		_:
+			if id in B.XP_KEEP:
+				txt = "KEEP"
+	if txt == "":
+		return
+	var rr := Rect2(lr.position + Vector2(6, -24), Vector2(74, 22))
+	draw_rect(rr, Color("#140c18", 0.92))
+	draw_rect(rr, col, false, 2.0)
+	_t(rr.get_center() + Vector2(0, 5), txt, m.rocker, _fit(txt, m.rocker, 14, 68), col, true)
 
 ## What a drop here will do, in one or two words.
 func _preview(id: String, s: int, p: Vector2i) -> String:
@@ -7066,6 +7137,8 @@ func _draw_one_vial(who: int) -> void:
 	var cap := Rect2(vr.position.x - 10, vr.end.y + 4, vr.size.x + 20, 40)
 	_panel(cap, WATER, 0.95, 12)
 	_t(cap.get_center() + Vector2(0, 12), "%d" % R.side[who].water, m.metal, 34, WATER, true)
+	if B.EXPANSION:
+		_xp_vial_chips(who, cap)
 	# the round's refill: rain falls into the open top
 	if rain_fill > 0.0:
 		for i in 7:
@@ -7082,6 +7155,26 @@ func _draw_one_vial(who: int) -> void:
 		var u := clampf(d.t / 0.45, 0.0, 1.0)
 		var pos: Vector2 = d.a.lerp(d.b, u) + Vector2(0, -120.0 * sin(PI * u))
 		draw_colored_polygon(PackedVector2Array([pos + Vector2(0, -10), pos + Vector2(7, 2), pos + Vector2(0, 8), pos + Vector2(-7, 2)]), Color(WATER, 1.0 - u * 0.5))
+
+## B-SIDES under a water vial: water already promised to next round (Rain Barrel, Merch Run, Drought)
+## and, under the rival's, the Plague Clock's next bite.
+func _xp_vial_chips(who: int, cap: Rect2) -> void:
+	var rows: Array = []
+	var dw := int(R.side[who].get("next_w", 0)) - int(R.side[who].get("debt", 0))
+	if dw != 0:
+		rows.append(["NEXT %+d" % dw, Color("#9fdcff") if dw > 0 else Color("#ff8a7a")])
+	var pl := int(R.side[1 - who].get("plague", -1))
+	if pl >= 0:
+		rows.append(["PLAGUE %d" % (3 * (R.round_i - pl + 1)), Color("#c08ae8")])
+	var y := cap.end.y + 4.0
+	for rw in rows:
+		var w := 78.0
+		var x := clampf(cap.get_center().x - w / 2.0, 2.0, VW - w - 2.0)
+		var rr := Rect2(x, y, w, 24)
+		draw_rect(rr, Color("#140c18", 0.9))
+		draw_rect(rr, rw[1], false, 2.0)
+		_t(rr.get_center() + Vector2(0, 6), str(rw[0]), m.rocker, 13, rw[1], true)
+		y += 28.0
 
 ## Lit gem = you can pay: a soft breathing halo. Dry gem = you can't: dulled, with a crack.
 func _cost_gem_state(gc: Vector2, rr: float, ok: bool) -> void:
