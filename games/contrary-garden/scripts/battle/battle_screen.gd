@@ -102,7 +102,7 @@ var reward := 0
 ## B-SIDES pacing option (card 17 Dec, waiting on Nero): a win with a band also gives the next B-Sides card
 ## of that band you don't own (earned, set order, no chance). Off until Nero picks it.
 static var BSIDES_WIN_GIFT := false
-var gift_card := 
+var gift_card := ""
 ## Skulled One gardeners (Nero 12:17 idea 12): rival busts with won/lost faces, and your own gardener
 ## built from the art desk's parts kit (outfit, skull, hat, tool), saved as save.gardener.
 const RIVAL_ART := {"grimgor": "grimgor", "vex": "sister_vex", "kettlebrand": "kettlebrand", "mildew": "mother_mildew"}
@@ -3292,7 +3292,7 @@ func _after_round() -> void:
 			reward = 0
 		if m.gacha != null and reward > 0:
 			m.gacha.add_resource("mulch", reward)
-		gift_card = _bsides_gift() if R.winner == 0 and story.is_empty() else 
+		gift_card = _bsides_gift() if R.winner == 0 and story.is_empty() else ""
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
 		m.save["battles_played"] = int(m.save.get("battles_played", 0)) + 1   # the Quiet Plot tutorial watches this
 		if R.winner == 0:
