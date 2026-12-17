@@ -651,6 +651,9 @@ var weather := "clear"
 var start_units: Array = []  # every fighter as the last fight began (the screen replays the log on these)
 ## Nero 14:57: "records my games, so that I can then post them here". One plain-text line per event.
 var rec: PackedStringArray = []
+## B-SIDES: things that happen off the fight (round start, squatters) for the screen to call out:
+## {s, p (Vector2i, x -1 = no square), txt}. The screen takes them and clears the list.
+var xp_notes: Array = []
 ## Rival difficulty (Nero 14:59, card A): 0 Easy (rival plays loosely, 1 less water), 1 Normal, 2 Hard (+1 water).
 var level := 1
 ## SHOWDOWN: setup turn 1..SETUP_TURNS (0 outside the showdown).
@@ -1181,7 +1184,10 @@ func _start_round() -> void:
 	for s in 2:
 		side[s].water = water_for(round_i) + int(side[s].bank) + (3 if s == underdog else 0) + ((level - 1) if s == 1 else 0)
 		side[s].bank = 0
-		side[s].water = maxi(0, int(side[s].water) + int(side[s].get("next_w", 0)) - int(side[s].get("debt", 0)))
+		var dw := int(side[s].get("next_w", 0)) - int(side[s].get("debt", 0))
+		if EXPANSION and dw != 0 and round_i > 0:
+			xp_notes.append({"s": s, "p": Vector2i(-1, -1), "txt": "%+d WATER" % dw})
+		side[s].water = maxi(0, int(side[s].water) + dw)
 		side[s]["next_w"] = 0
 		side[s]["debt"] = 0
 		# Nero 12:21: each round you redraw a full hand (long game, Nero 18:10: keep your hand, draw 3)
@@ -2393,10 +2399,12 @@ func _xp_round_start() -> void:
 					c.stage = 5
 					c.pts = 0
 					rec.append("  SEED %s: the Thousand-Year Seed wakes as an Elder Oak God" % ["you", "rival"][s])
+					xp_notes.append({"s": s, "p": q, "txt": "THE SEED WAKES: GOD!", "big": true})
 				continue
 			if int(c.stage) < 5:
 				_cs = s
 				_climb(c, true)
+				xp_notes.append({"s": s, "p": q, "txt": "ELDER OAK GROWS"})
 	for v in 2:
 		var sq := squat(v)
 		var ivy_n := 0
@@ -2413,6 +2421,7 @@ func _xp_round_start() -> void:
 						_squat_clear(v, p)
 				"surfer":
 					_squat_clear(v, p)
+					xp_notes.append({"s": v, "p": p, "txt": "SURFER BACK TO HAND"})
 				"cuckoo":
 					if int(e.age) >= 2:
 						_squat_clear(v, p)
@@ -2427,6 +2436,7 @@ func _xp_round_start() -> void:
 							hatch.stage = 1
 							put(o, dst, hatch)
 							rec.append("  CUCKOO %s: an egg hatches into a Nightshade" % ["you", "rival"][o])
+							xp_notes.append({"s": o, "p": dst, "txt": "CUCKOO HATCHED!", "big": true})
 		if ivy_n > 0:
 			_ivy_creep(v)
 
@@ -2451,6 +2461,7 @@ func _ivy_creep(v: int) -> void:
 					best = q
 	if best.x >= 0:
 		_squat_put(v, best, "ivy", owner)
+		xp_notes.append({"s": v, "p": best, "txt": "IVY CREEPS"})
 
 ## Fight start: squatters and the Plague Clock act on the units of the garden they sit in.
 func _xp_fight_start(us: Array) -> void:
@@ -2463,6 +2474,7 @@ func _xp_fight_start(us: Array) -> void:
 				if u.side == v and not is_flower(u.sp):
 					u.poison += pn
 					log.append({"t": 0, "kind": "poison", "from": -1, "to": u.uid, "amt": pn})
+					log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "PLAGUE %d" % pn, "col": "#b07ae0"})
 		for p in sq.keys():
 			var e: Dictionary = sq[p]
 			for u in us:
@@ -2474,9 +2486,11 @@ func _xp_fight_start(us: Array) -> void:
 					"lullaby":
 						u.cd += 2
 						log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": 2})
+						log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "LULLABY: SLOW START", "col": "#c8a8ff"})
 					"cuckoo":
 						u.max_hp = maxi(1, int(u.max_hp) - 2)
 						u.hp = mini(int(u.hp), int(u.max_hp))
+						log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "CUCKOO: -2 MAX HP", "col": "#e8d8a0", "hp": u.hp})
 					"ivy":
 						if not u.get("ivied", false):
 							u["ivied"] = true
@@ -2485,7 +2499,9 @@ func _xp_fight_start(us: Array) -> void:
 							u.max_hp = maxi(1, int(u.max_hp) - 3)
 							u.hp = mini(int(u.hp), int(u.max_hp))
 							log.append({"t": 0, "kind": "poison", "from": -1, "to": u.uid, "amt": 3})
+							log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "IVY: -2 ATK", "col": "#7fd08a", "hp": u.hp})
 					"surfer":
+						log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "CROWD SURFER!", "col": "#ff7a4a"})
 						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 5}, u, 5, 0, "dive")
 			if str(e.k) == "surfer":
 				side[int(e.o)].ret.append("xp_crowd_surfer")
@@ -3427,6 +3443,12 @@ func fight() -> void:
 							f.poison += 2
 							log.append({"t": 0, "kind": "poison", "from": -1, "to": f.uid, "amt": 2})
 	if EXPANSION:
+		for u in us:
+			var xc: Dictionary = at(u.side, u.pos)
+			if xc.get("finale", false):
+				log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "MATCH POINT x2", "col": "#ffd36b"})
+			elif int(xc.get("xatk", 0)) >= 3:
+				log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "FACE-OFF +%d" % int(xc.xatk), "col": "#ff7a4a"})
 		_xp_fight_start(us)
 	# Stage Dive: the diver slams the rival plant across from it (front-most in its column) as the fight starts
 	for u in us:
