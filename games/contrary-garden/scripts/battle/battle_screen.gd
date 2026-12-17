@@ -1563,6 +1563,8 @@ func _tap_plant(v: Vector2) -> void:
 					var st: Dictionary = R.stats(s, p)
 					var u: Dictionary = B.UNIT[c.sp]
 					info = "%s (%s, %s). %d health, %d attack. %s" % [B.display_name(c), B.STAGES[c.stage], D.SPECIES[c.sp].type.capitalize(), st.hp, st.atk, u.help]
+					if c.get("guest", false):
+						info = "Guest of the Standing Ovation: leaves after this round's fight. " + info
 					if u.has("ult"):
 						info += " Ultimate %s: %s" % [u.ult, u.ult_help]
 				return
@@ -4605,7 +4607,13 @@ func _draw_board() -> void:
 						for j in 10:
 							pts.append(sc + Vector2.from_angle(-PI / 2 + j * PI / 5) * (12.0 if j % 2 == 0 else 5.0))
 						draw_colored_polygon(pts, GOLD)
-				if c.get("hl", false) and c.stage >= 1:
+				if c.get("guest", false):
+					# Standing Ovation's crowd: a lilac guest tag so it reads as leaving after this round
+					var gt := Rect2(r.get_center().x - 34, r.end.y - 24, 68, 20)
+					draw_rect(gt, Color("#140c18", 0.85))
+					draw_rect(gt, LILAC, false, 1.5)
+					_t(Vector2(gt.get_center().x, gt.end.y - 5), "GUEST", m.rocker, 12, LILAC, true)
+				elif c.get("hl", false) and c.stage >= 1:
 					_t(Vector2(r.get_center().x, r.end.y - 6), "HEADLINER", m.rocker, 12, GOLD, true)
 				elif c.stage >= 1:
 					var lbl: String = B.STAGES[c.stage]

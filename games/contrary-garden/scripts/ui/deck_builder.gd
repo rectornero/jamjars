@@ -70,8 +70,36 @@ static func deck_for(save: Dictionary, b: String) -> Array:
 	var saved = save.get("decks", {}).get(b, null)
 	if saved is Array and valid(save, b, saved) == "":
 		return saved.duplicate()
+	# 17 Dec (B-Sides moved to the gacha): a saved deck that only fails on cards you don't own yet keeps
+	# the rest of your picks; the missing cards are swapped for starter cards. The save itself stays as
+	# it was, so the full deck comes back once you pull those cards.
+	if saved is Array:
+		var fixed := _patched(save, b, saved)
+		if not fixed.is_empty():
+			return fixed
 	# Nero 13:30: battles use the banner species at full strength, so the starter keeps them for everyone
 	return B.archetype_deck(b, B.SWAP.keys())
+
+static func _patched(save: Dictionary, b: String, saved: Array) -> Array:
+	var d: Array = []
+	for id in saved:
+		if band_of(str(id)) != "" and owns(save, str(id)):
+			d.append(id)
+	if d.size() == saved.size():
+		return []
+	for id in B.archetype_deck(b, B.SWAP.keys()):
+		if d.size() >= saved.size() and d.size() >= MIN_CARDS:
+			break
+		var t := d.duplicate()
+		t.append(id)
+		if t.count(id) <= MAX_COPIES and borrowed(b, t) <= MAX_BORROW and owns(save, str(id)):
+			var rare_ok := true
+			for r in RARE_CAP:
+				if count_rare(t, r) > int(RARE_CAP[r]):
+					rare_ok = false
+			if rare_ok:
+				d = t
+	return d if valid(save, b, d) == "" else []
 
 ## Cards a band's pool keeps after the starter dropped them (15 Dec: Thorns replaced them in the starters);
 ## they stay yours and collectible as commons of that band.

@@ -31,6 +31,15 @@ func _init() -> void:
 	ok(DB.deck_for(save, "doom") == bor, "a valid saved deck is played")
 	save["decks"] = {"doom": four}
 	ok(DB.deck_for(save, "doom") == B.archetype_deck("doom", B.SWAP.keys()), "an invalid saved deck falls back to the starter")
+	# 17 Dec: a saved deck with B-Sides cards you don't own keeps your other picks (missing ones swapped for starter cards)
+	if B.EXPANSION:
+		var xs: Array = d.slice(0, 16) + ["xp_seed_vault", "xp_rain_barrel"]
+		var sv := {"decks": {"doom": xs}, "bsides": []}
+		var got: Array = DB.deck_for(sv, "doom")
+		ok(DB.valid(sv, "doom", got) == "" and not "xp_seed_vault" in got and got.size() == xs.size(), "unowned B-Sides swapped out, deck kept valid")
+		ok(got.slice(0, 16) == d.slice(0, 16), "the owned picks stay")
+		sv["bsides"] = ["xp_seed_vault", "xp_rain_barrel"]
+		ok(DB.deck_for(sv, "doom") == xs, "once pulled, the saved deck comes back whole")
 	# 15 Dec rarity caps: Gold at most 2 copies, Thorn 1
 	var dg: Array = B.archetype_deck("pit", B.SWAP.keys()).slice(0, 17) + ["overgrow"]
 	ok(DB.valid({}, "pit", dg).contains("Gold"), "a third Gold copy refused")
