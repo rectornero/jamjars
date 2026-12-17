@@ -1322,7 +1322,8 @@ func _tap(v: Vector2) -> void:
 	if LABELS and phase in ["plant", "rival"] and sel < 0 and drag.is_empty():
 		var lb := _label_hit(v)
 		if lb != "":
-			_tip(lb)
+			if lb != "*":
+				_tip(lb)
 			_sfx("q_tap", 0.1)
 			return
 	if HDR_V2 and phase in ["plant", "fight", "over"] and v.y < 112.0 and not _sd():
@@ -1620,11 +1621,23 @@ func _tap_plant(v: Vector2) -> void:
 ## when tapped (the header crests, pips and weather already did): the forecast plaque and both
 ## water vials. LABELS false = 0.18.36 behaviour.
 static var LABELS := true
-## the main toast is drawn under the battle, so labels get their own plate on top of the board
+## the main toast is drawn under the battle, so labels get their own plate on top of the board.
+## Nero 19:31 "the square looks so bad": TIP_STYLE "tag" iron tag + gilded title / "note" parchment
+## pinned under the thing tapped / "enamel" black enamel plate, gold rim, icon in a pewter socket.
+static var TIP_STYLE := "enamel"
 var tip := ""
+var tip_title := ""
+var tip_icon := ""
+var tip_at := Vector2(-1, -1)
 var tip_t := 0.0
-func _tip(s: String) -> void:
+func _tip(s: String, ttl := "", at := Vector2(-1, -1), icon := "") -> void:
+	if ttl == "" and s.find(": ") > 0 and s.find(": ") < 34:
+		ttl = s.substr(0, s.find(": "))
+		s = s.substr(s.find(": ") + 2)
 	tip = s
+	tip_title = ttl
+	tip_at = at
+	tip_icon = icon
 	tip_t = clampf(2.0 + s.length() / 25.0, 3.0, 8.0)
 
 func _draw_tip() -> void:
@@ -1632,18 +1645,67 @@ func _draw_tip() -> void:
 		return
 	var a := minf(1.0, tip_t * 3.0)
 	var fs := 21
-	var w := minf(VW - 60.0, 620.0)
-	var sz: Vector2 = m.body.get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0, fs)
-	var r := Rect2(VW / 2.0 - w / 2.0, 236.0, w, sz.y + 30.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.04, 0.07, 0.95 * a)
-	sb.border_color = Color("#e8c15e", 0.9 * a)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(0, 0, 0, 0.5 * a)
-	sb.shadow_size = 8
-	draw_style_box(sb, r)
-	draw_multiline_string(m.body, r.position + Vector2(18, 15 + fs), tip, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0, fs, -1, Color(BONE, a))
+	var w := 560.0
+	var ico := _tex(tip_icon) if tip_icon != "" else null
+	var padl := 26.0 + (70.0 if TIP_STYLE == "enamel" and ico != null else 0.0) + (62.0 if TIP_STYLE == "tag" else 0.0)
+	var bw := w - padl - 26.0
+	var bh: float = m.body.get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, bw, fs).y
+	var th := 40.0 if tip_title != "" else 0.0
+	var h := bh + th + 34.0
+	var y := 236.0
+	if tip_at.x >= 0.0:
+		y = tip_at.y + 28.0
+		if y + h > MID_Y + 330.0:
+			y = tip_at.y - h - 28.0
+	y = clampf(y, 120.0, VH - h - 40.0)
+	var x := clampf((tip_at.x if tip_at.x >= 0.0 else VW / 2.0) - w / 2.0, 14.0, VW - 14.0 - w)
+	var r := Rect2(x, y, w, h)
+	var ink := Color(BONE, a)
+	match TIP_STYLE:
+		"tag":
+			_iron_tag(r, a, false)
+			ink = Color(0.05, 0.02, 0.04, a)
+		"note":
+			var bt := _tex("battle/ui/bubble_9slice.png")
+			if tip_at.x >= 0.0:
+				# a little tail up to the thing tapped
+				var tx := clampf(tip_at.x, r.position.x + 30.0, r.end.x - 30.0)
+				var up := tip_at.y < r.position.y
+				var ty := r.position.y if up else r.end.y
+				draw_colored_polygon(PackedVector2Array([Vector2(tx - 16, ty), Vector2(tx + 16, ty), Vector2(tx, ty + (-22.0 if up else 22.0))]), Color("#f1e4c8", a))
+			if bt != null:
+				_nine(bt, Rect2(r.position, r.size + Vector2(0, 30)), [80, 40, 40, 75], 0.42, Color(1, 1, 1, a))
+			else:
+				var sb0 := StyleBoxFlat.new()
+				sb0.bg_color = Color("#f1e4c8", a)
+				sb0.set_corner_radius_all(14)
+				draw_style_box(sb0, r)
+			ink = Color("#2a1a2a", a)
+		_:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.05, 0.02, 0.04, 0.97 * a)
+			sb.border_color = Color("#e8c15e", a)
+			sb.set_border_width_all(3)
+			sb.set_corner_radius_all(6)
+			sb.shadow_color = Color(0, 0, 0, 0.55 * a)
+			sb.shadow_size = 10
+			draw_style_box(sb, r)
+			draw_rect(r.grow(-7), Color("#e8c15e", 0.35 * a), false, 1.0)
+			for q in [r.position + Vector2(12, 12), Vector2(r.end.x - 12, r.position.y + 12), Vector2(r.position.x + 12, r.end.y - 12), r.end - Vector2(12, 12)]:
+				draw_circle(q, 3.5, Color("#8a7a52", a))
+				draw_circle(q - Vector2(1, 1), 1.4, Color(1, 1, 1, 0.6 * a))
+			if ico != null:
+				var c := Vector2(r.position.x + 52.0, r.position.y + minf(r.size.y / 2.0, 56.0))
+				_socket(c, 66.0)
+				draw_texture_rect(ico, Rect2(c - Vector2(22, 22), Vector2(44, 44)), false, Color(1, 1, 1, a))
+	var ty0 := r.position.y + 17.0
+	if tip_title != "":
+		if TIP_STYLE == "note":
+			_t(Vector2(r.position.x + padl, ty0 + 24.0), tip_title.to_upper(), m.metal, 24, Color("#5a1a22", a), false)
+		else:
+			_gild(Vector2(r.position.x + padl + m.metal.get_string_size(tip_title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x / 2.0, ty0 + 25.0), tip_title.to_upper(), m.metal, 26, true)
+	draw_multiline_string(m.body, Vector2(r.position.x + padl, ty0 + th + fs), tip, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, -1, ink)
+
 func _vial_rect(who: int) -> Rect2:
 	if who == 0:
 		return VIAL
@@ -1655,13 +1717,16 @@ func _label_hit(v: Vector2) -> String:
 	if R == null or R.side.size() < 2:
 		return ""
 	if _vial_rect(0).grow(8).has_point(v):
-		return "Your water: %d left this round. A card costs the number in its blue drop. It refills to %d next round." % [int(R.side[0].water), int(R.water_for(R.round_i + 1))]
+		_tip("%d left this round. A card costs the number in its blue drop. It refills to %d next round." % [int(R.side[0].water), int(R.water_for(R.round_i + 1))], "Your water", Vector2(_vial_rect(0).position.x - 200, _vial_rect(0).position.y + 10), "battle/cards_ui/badge_cost.png")
+		return "*"
 	if _vial_rect(1).grow(8).has_point(v):
-		return "%s's water: %d left. The rival spends it on their own cards." % [_rname(), int(R.side[1].water)]
+		_tip("%d left. The rival spends it on their own cards." % int(R.side[1].water), "%s's water" % _rname(), Vector2(_vial_rect(1).end.x + 200, _vial_rect(1).position.y + 10), "battle/cards_ui/badge_cost.png")
+		return "*"
 	if phase == "plant" and not fc.is_empty() and Rect2(100, 130, 520, 88).has_point(v):
 		var l: Array = fc.get("left", [0, 0])
 		var h: Array = fc.get("hp", [0, 0])
-		return "If you press FIGHT now: you'd end with %d plants standing (sprout) and %d health (leaf), %s with %d and %d. Changes as you play." % [int(l[0]), int(h[0]), _rname(), int(l[1]), int(h[1])]
+		_tip("You'd end with %d plants standing (sprout) and %d health (leaf); %s with %d and %d. It changes as you play." % [int(l[0]), int(h[0]), _rname(), int(l[1]), int(h[1])], "If you fight now", Vector2(360, 196), "battle/cards_ui/icon_grow.png")
+		return "*"
 	return ""
 
 ## Nero 14:29 ("why can't I plant Pitcher Plant on the back row? on the Heap Stack?"): a refused play
