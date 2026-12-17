@@ -10,6 +10,7 @@ const ShowT := preload("res://scripts/showdown.gd")
 const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
 const FeatT := preload("res://scripts/featured.gd")  # v0.14.4 weekly featured banners
+const BSideT := preload("res://scripts/bsides_banner.gd")  # 17 Dec: B-Sides cards at the Merch Stand
 const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe (cosmetic plant skins)
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
@@ -188,11 +189,14 @@ func _setup_gacha() -> void:
 	gacha.wallet = load("res://addons/jj_kit/jj_lumens_stub.gd").open("contrary-garden")
 	gacha.add_banner(MerchT.BANNER.duplicate(true))
 	gacha.add_banner(WardT.BANNER.duplicate(true))
+	gacha.add_banner(BSideT.banner())   # Nero 17 Dec: B-Sides cards come from the gacha
 	sync_featured()
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
 	_hide_lumens()
-	gacha.take_table = {"coins": FeatT.TAKE_COINS}
+	var tt: Dictionary = FeatT.TAKE_COINS.duplicate()
+	tt["common"] = BSideT.TAKE_COMMON   # only B-Sides commons are cards; coin items never go on the table
+	gacha.take_table = {"coins": tt}
 	_sync_pulls()
 	gacha.changed.connect(func(): _sync_pulls(); save["gacha"] = gacha.to_dict(); _write_save())
 
@@ -255,6 +259,8 @@ func _sync_pulls() -> void:
 			if not sp in save.unlocked and D.SPECIES.has(sp):
 				save.unlocked.append(sp)
 	save["pull_seen"] = seen
+	# B-Sides cards owned at the stand, mirrored into the save so the deck builder can read them
+	save["bsides"] = BSideT.owned_cards(gacha)
 	if add > 0:
 		gacha.resources["coins"] = int(gacha.resources.get("coins", 0)) + add
 
@@ -269,6 +275,8 @@ func sync_featured() -> void:
 		gacha.add_banner(b)
 		shown.append(b.id)
 	var order: Array = shown.duplicate()
+	# B-Sides sits right after this week's banner (it never ends, so it never leads the stand)
+	order.insert(mini(1, order.size()), BSideT.ID)
 	for id in gacha.banner_order:
 		# Nero 23:52-23:57: the garden is cut, so Grimgor's pennant-and-seed banner leaves the stand (dev Classic year keeps it)
 		if id == "merch_stand" and not save.get("dev_classic", false):

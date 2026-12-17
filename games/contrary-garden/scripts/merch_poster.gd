@@ -1062,10 +1062,15 @@ func _table_forge() -> void:
 		_f_ink(Vector2(tx, rr.position.y + 40), nm, 22, nw)
 		if it.has("unlock"):
 			_t(Vector2(tx, rr.position.y + 62), "NEW SPECIES", _fa, 13, Color("#7a1424"), nw, HORIZONTAL_ALIGNMENT_LEFT)
+		elif it.has("card"):
+			var bnm: String = {"doom": "OVERGROWTH", "pit": "MOSH", "epic": "CHOIR", "grim": "BLIGHT"}.get(str(it.get("band", "")), "")
+			_t(Vector2(tx, rr.position.y + 62), "B-SIDES CARD · " + bnm, _fa, 13, Color("#7a1424"), nw, HORIZONTAL_ALIGNMENT_LEFT)
 		_f_stars(Vector2(tx + 10 + (STARS[it.rarity] - 1) * 8.0, rr.position.y + 84), STARS[it.rarity], 8.5, Color.WHITE if it.rarity == "legend" else c.lerp(GOLD_FACE, 0.3))
 		var curs: Array = ["coins"] if coin_table else g.currencies(panel.current)
 		if g.owns(it.id) and g.owned.has(it.id):
 			_f_owned(Vector2(rr.end.x - 60, rr.position.y + 22))
+			if it.has("card"):
+				continue   # a deck card you own: a second copy does nothing (decks hold up to 2 of any owned card)
 			curs = [curs[0]]
 		var n := curs.size()
 		var ph := minf((rr.end.y - 10.0 - (rr.position.y + 104.0)) / n, 96.0)
