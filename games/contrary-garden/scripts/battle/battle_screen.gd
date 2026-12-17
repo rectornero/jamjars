@@ -99,6 +99,10 @@ var flash := 0.0
 var rival_new: Array = []    # squares the rival just planted (pop in)
 var sfx := {}
 var reward := 0
+## B-SIDES pacing option (card 17 Dec, waiting on Nero): a win with a band also gives the next B-Sides card
+## of that band you don't own (earned, set order, no chance). Off until Nero picks it.
+static var BSIDES_WIN_GIFT := false
+var gift_card := 
 ## Skulled One gardeners (Nero 12:17 idea 12): rival busts with won/lost faces, and your own gardener
 ## built from the art desk's parts kit (outfit, skull, hat, tool), saved as save.gardener.
 const RIVAL_ART := {"grimgor": "grimgor", "vex": "sister_vex", "kettlebrand": "kettlebrand", "mildew": "mother_mildew"}
@@ -3288,6 +3292,7 @@ func _after_round() -> void:
 			reward = 0
 		if m.gacha != null and reward > 0:
 			m.gacha.add_resource("mulch", reward)
+		gift_card = _bsides_gift() if R.winner == 0 and story.is_empty() else 
 		_sfx("legend_moment" if R.winner == 0 else "growl", 0.0)
 		m.save["battles_played"] = int(m.save.get("battles_played", 0)) + 1   # the Quiet Plot tutorial watches this
 		if R.winner == 0:
@@ -7378,6 +7383,9 @@ func _draw_over() -> void:
 	_panel(Rect2(VW / 2 - 190, 880, 380, 110), GOLD)
 	_t(Vector2(VW / 2, 930), "+%d Mulch" % reward, m.metal, 46, GOLD, true)
 	_t(Vector2(VW / 2, 972), "for the Merch Stand", m.rocker, 18, BONE, true)
+	if gift_card != "":
+		var gt := "B-SIDE EARNED: " + str(B.card(gift_card).get("name", gift_card)).to_upper()
+		_t(Vector2(VW / 2, 860), gt, m.rocker, _fit(gt, m.rocker, 22, VW - 40), Color("#7fd08a"), true)
 	_panel(Rect2(VW / 2 - 150, 1040, 300, 80), LILAC)
 	_t(Vector2(VW / 2, 1094), "PLAY AGAIN", m.metal, 40, BONE, true)
 	if match_text != "":
@@ -8640,3 +8648,15 @@ func _draw_leaver(wk: Dictionary) -> void:
 	else:
 		for j in 3:
 			draw_circle(head + Vector2(-14 + j * 14, -3 * (j % 2)), 11.0, Color("#4a4250", 0.9 * a))
+
+
+## B-SIDES pacing option: the first B-Sides card of the band you won with that you don't own yet, earned.
+func _bsides_gift() -> String:
+	if not BSIDES_WIN_GIFT or not B.EXPANSION or m.gacha == null:
+		return ""
+	var BS = load("res://scripts/bsides_banner.gd")
+	for cid in B.EXPANSION_CARDS.get(arch, []):
+		if not m.gacha.owns(BS.item_id(cid)):
+			m.gacha.grant_earned(BS.item_id(cid))
+			return cid
+	return ""
