@@ -1722,7 +1722,7 @@ func _label_hit(v: Vector2) -> String:
 	if _vial_rect(1).grow(8).has_point(v):
 		_tip("%d left. The rival spends it on their own cards." % int(R.side[1].water), "%s's water" % _rname(), Vector2(_vial_rect(1).end.x + 200, _vial_rect(1).position.y + 10), "battle/cards_ui/badge_cost.png")
 		return "*"
-	if phase == "plant" and not fc.is_empty() and Rect2(100, 130, 520, 88).has_point(v):
+	if phase == "plant" and not fc.is_empty() and Rect2(40, 126, 640, 100).has_point(v):
 		var l: Array = fc.get("left", [0, 0])
 		var h: Array = fc.get("hp", [0, 0])
 		_tip("You'd end with %d plants standing (sprout) and %d health (leaf); %s with %d and %d. It changes as you play." % [int(l[0]), int(h[0]), _rname(), int(l[1]), int(h[1])], "If you fight now", Vector2(360, 196), "battle/cards_ui/icon_grow.png")
@@ -3379,12 +3379,113 @@ func _draw_forecast() -> void:
 
 ## Spec 3 (option A): the forecast as an iron tag in symbols, above the rival's garden (the gap between
 ## the gardens is too small for it once they sit close): [crest][fighters][health]  VERDICT  [crest][fighters][health].
+## Nero 17 Dec 19:31 "the plaque looks pretty bad": FC_STYLE "tag" (0.18.37) / "board" enamel scoreboard,
+## big numbers on each side and the verdict in the middle / "tug" the verdict over a tug-of-war bar of
+## health left / "big" the rusted tag kept, everything at twice the size.
+static var FC_STYLE := "board"
+func _fc_head() -> String:
+	var head: String = ["YOU WIN", "YOU LOSE", "DRAW"][int(fc.winner)]
+	if not _has_fighter():
+		head = "NO FIGHTERS"
+	if int(fc.get("overgod", -1)) == 0:
+		head = "OVERGOD!"
+	elif int(fc.get("overgod", -1)) == 1:
+		head = "THEIR OVERGOD"
+	return head
+
+func _enamel(r: Rect2, a: float) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.02, 0.04, 0.95 * a)
+	sb.border_color = Color("#e8c15e", a)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(6)
+	sb.shadow_color = Color(0, 0, 0, 0.5 * a)
+	sb.shadow_size = 8
+	draw_style_box(sb, r)
+	draw_rect(r.grow(-6), Color("#e8c15e", 0.3 * a), false, 1.0)
+	for q in [r.position + Vector2(11, 11), Vector2(r.end.x - 11, r.position.y + 11), Vector2(r.position.x + 11, r.end.y - 11), r.end - Vector2(11, 11)]:
+		draw_circle(q, 3.2, Color("#8a7a52", a))
+		draw_circle(q - Vector2(1, 1), 1.3, Color(1, 1, 1, 0.6 * a))
+
+func _fc_icon(rel: String, c: Vector2, sz: float, a: float) -> void:
+	var t := _tex(rel)
+	if t != null:
+		draw_texture_rect(t, Rect2(c - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, Color(1, 1, 1, a))
+
+func _draw_forecast_v3(r: Rect2, a: float) -> void:
+	var head := _fc_head()
+	var win: bool = int(fc.winner) == 0 and _has_fighter()
+	var left: Array = fc.left
+	var hp: Array = fc.hp
+	var crest := ["battle/cards_ui/badge_%s.png" % arch, "battle/cards_ui/badge_%s.png" % _rarch()]
+	match FC_STYLE:
+		"board":
+			r = Rect2(40, r.position.y, VW - 80, 92)
+			_enamel(r, a)
+			var cy := r.position.y + 50.0
+			for sd in 2:
+				var sgn := 1.0 if sd == 0 else -1.0
+				var ex := r.position.x + 44.0 if sd == 0 else r.end.x - 44.0
+				_fc_icon(crest[sd], Vector2(ex, cy), 50.0, a)
+				var nx := ex + sgn * 58.0
+				_fc_icon("battle/cards_ui/icon_grow.png", Vector2(nx, cy - 2), 30.0, a)
+				_t(Vector2(nx + sgn * 30.0, cy + 12), str(left[sd]), m.metal, 32, Color(_side_col(sd), a), true)
+				_fc_icon("battle/cards_ui/stat_hp.png", Vector2(nx + sgn * 70.0, cy - 2), 30.0, a)
+				_t(Vector2(nx + sgn * 104.0, cy + 12), str(hp[sd]), m.metal, 32, Color(_side_col(sd), a), true)
+			_t(Vector2(r.get_center().x, r.position.y + 27), "IF YOU FIGHT NOW", m.rocker, 16, Color(BONE, 0.85 * a), true)
+			var hs := _fit(head, m.metal, 34, 210)
+			_gild(Vector2(r.get_center().x, cy + 18), head, m.metal, hs, win)
+		"tug":
+			r = Rect2(60, r.position.y, VW - 120, 92)
+			_enamel(r, a)
+			_t(Vector2(r.position.x + 24, r.position.y + 30), "IF YOU FIGHT NOW", m.rocker, 16, Color(BONE, 0.85 * a), false)
+			_gild(Vector2(r.end.x - 24 - m.metal.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x / 2.0, r.position.y + 36), head, m.metal, 30, win)
+			var br := Rect2(r.position.x + 70, r.position.y + 52, r.size.x - 140, 24)
+			var tot := maxf(1.0, float(hp[0]) + float(hp[1]))
+			var u := float(hp[0]) / tot if tot > 1.0 or hp[0] > 0 else 0.5
+			draw_rect(br.grow(2), Color(0, 0, 0, 0.8 * a))
+			draw_rect(Rect2(br.position, Vector2(br.size.x * u, br.size.y)), Color(YOU_COL, a))
+			var rr := Rect2(br.position + Vector2(br.size.x * u, 0), Vector2(br.size.x * (1.0 - u), br.size.y))
+			draw_rect(rr, Color(RIVAL_COL, a))
+			var x := rr.position.x + 3.0
+			while x < rr.end.x - 3.0:
+				draw_line(Vector2(x, rr.end.y - 1), Vector2(minf(x + 14.0, rr.end.x - 1), rr.position.y + 1), Color(0.05, 0.02, 0.04, 0.5 * a), 2.0)
+				x += 9.0
+			_t(Vector2(br.position.x + 10, br.position.y + 20), "%d health · %d standing" % [int(hp[0]), int(left[0])], m.rocker, 17, Color(0.04, 0.02, 0.03, a), false)
+			var rt := "%d standing · %d health" % [int(left[1]), int(hp[1])]
+			_t(Vector2(br.end.x - 10 - m.rocker.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, br.position.y + 20), rt, m.rocker, 17, Color(0.04, 0.02, 0.03, a), false)
+			_fc_icon(crest[0], Vector2(r.position.x + 38, br.get_center().y), 46.0, a)
+			_fc_icon(crest[1], Vector2(r.end.x - 38, br.get_center().y), 46.0, a)
+		_:
+			r = Rect2(40, r.position.y - 4, VW - 80, 100)
+			_iron_tag(r, a, true)
+			var ink := Color(0.04, 0.02, 0.03, a)
+			var cy2 := r.position.y + 54.0
+			for sd in 2:
+				var x0 := r.position.x + 74.0 if sd == 0 else r.end.x - 196.0
+				_fc_icon("battle/cards_ui/icon_grow.png", Vector2(x0 + 14, cy2), 34.0, a)
+				_t(Vector2(x0 + 50, cy2 + 13), str(left[sd]), m.metal, 36, ink, true)
+				_fc_icon("battle/cards_ui/stat_hp.png", Vector2(x0 + 92, cy2), 34.0, a)
+				_t(Vector2(x0 + 132, cy2 + 13), str(hp[sd]), m.metal, 36, ink, true)
+			_t(Vector2(r.get_center().x, r.position.y + 26), "IF YOU FIGHT NOW", m.metal, 18, ink, true)
+			var hs2 := _fit(head, m.rocker, 30, 170)
+			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs2).x
+			var ch := Rect2(r.get_center().x - hw / 2.0 - 12.0, cy2 - 20.0, hw + 24.0, 38.0)
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = Color(0.07, 0.04, 0.06, 0.96 * a)
+			csb.set_corner_radius_all(5)
+			draw_style_box(csb, ch)
+			_gild(Vector2(r.get_center().x, cy2 + 11.0), head, m.rocker, hs2, win)
+
 func _draw_forecast_tag() -> void:
 	var a := clampf(fc_t * 4.0, 0.0, 1.0)
 	var top := 130.0
 	var r := Rect2(100, top, 520, minf(88.0, _ry() + 4.0 - top))
 	if r.size.y < 56.0:
 		r.size.y = 56.0
+	if FC_STYLE != "tag":
+		_draw_forecast_v3(r, a)
+		return
 	_iron_tag(r, a, true)
 	var w: int = int(fc.winner)
 	var head: String = ["YOU WIN", "YOU LOSE", "DRAW"][w]
