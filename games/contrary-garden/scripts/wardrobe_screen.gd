@@ -12,7 +12,7 @@ const BONE := Color("#efe3d3")
 const EMBER := Color("#ff9a3c")
 const MINT := Color("#bfe3c8")
 const LILAC := Color("#c9a6dc")
-const RARITY_COL := {"common": Color("#bfe3c8"), "rare": Color("#c9a6dc"), "epic": Color("#a77be8"), "legend": Color("#ff9a3c")}
+const RARITY_COL := D.RARITY_COL
 
 var m
 var species := ""

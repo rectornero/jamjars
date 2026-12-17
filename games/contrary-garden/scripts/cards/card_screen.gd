@@ -1482,7 +1482,7 @@ func _draw_help() -> void:
 		"Sow cards carry their own seed. A seedling grows each night it had enough water, then grows up, then reaches its grand form.",
 		"Plants drink each night. A dry plant wilts; two wilts in a row and it dies. A Well is a water tank: plants beside it that are short of a drink take it from the well, while it has drops.",
 		"Every grown plant plays for the crowd each night: it earns its power in Fans (the gold number on it).",
-		"Power grows with its stage, scars, perks and flower anthems. Same metal type side by side makes a band (a coloured stud): +1 power per bandmate, and Pit bands hit harder, Doom bands drink less, Grim bands grow faster, and Epic is a choir: the whole linked chain counts and shares water.",
+		"Power grows with its stage, scars, perks and flower anthems. Same metal type side by side makes a band (a coloured stud): +1 power per bandmate, and Mosh bands hit harder, Overgrowth bands drink less, Blight bands grow faster, and Choir is a choir: the whole linked chain counts and shares water.",
 		"After each night, add one new card to your deck, or skip. Your deck reshuffles when the draw pile runs out.",
 		"A week is 5 days. On Friday the Garden Band plays a gig: earn the Fans it needs that week to hold the stage and pick a passive.",
 		"Hold all 3 gigs to headline. Gold rings show the best squares for a card; turn them off with H if you want the garden to yourself.",

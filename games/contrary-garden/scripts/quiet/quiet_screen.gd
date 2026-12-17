@@ -542,7 +542,7 @@ func _end_song() -> void:
 	R.heard(song)
 	if m.gacha != null and pay > 0:
 		m.gacha.add_resource("mulch", pay)
-	_toast("+%d Mulch: %s%s" % [pay, "the %s band played" % D.TYPES[song.type].name if song.kind == "band" else "a solo", " on the Epic stage" if song.get("stage", false) else ""])
+	_toast("+%d Mulch: %s%s" % [pay, "the %s band played" % D.TYPES[song.type].name if song.kind == "band" else "a solo", " on the Choir stage" if song.get("stage", false) else ""])
 	song = {}
 	_take_events()
 

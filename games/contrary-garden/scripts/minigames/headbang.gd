@@ -156,7 +156,7 @@ func _end() -> void:
 
 func _draw() -> void:
 	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if shake > 0 and not m.reduce_motion else Vector2.ZERO
-	draw_backdrop("HEADBANG", "Space or click on every beat. The tempo climbs. Miss a beat and the neck gives up.%s" % (" Grim slips in off-beats." if ty == "grim" else ""))
+	draw_backdrop("HEADBANG", "Space or click on every beat. The tempo climbs. Miss a beat and the neck gives up.%s" % (" Blight slips in off-beats." if ty == "grim" else ""))
 	draw_set_transform(off)
 	var t := now() if state == "play" else 0.0
 	var center := Vector2(380, 560)

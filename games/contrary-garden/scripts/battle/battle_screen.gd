@@ -21,9 +21,16 @@ const BONE := Color("#efe3d3")
 const MINT := Color("#bfe3c8")
 const GOLD := Color("#ffd36b")
 const BLOOD := Color("#c2243b")
+## UX audit P2 (Nero 17 Dec 19:18): whose plant is whose must not rest on green vs red, which
+## merge for red-green colour-blind players. Yours = cool sky, rival = warm red (blue vs red stays
+## apart in every common colour-blindness), and every side cue also has a SHAPE: rival bars are
+## hatched, won pips carry a tick and lost pips a cross. SIDE_CUES false = the 0.18.36 look.
+const YOU_COL := Color("#6cd4ff")
+const RIVAL_COL := Color("#ff5a4a")
+static var SIDE_CUES := true
 const LILAC := Color("#c9a6dc")
 const WATER := Color("#7fc8ff")
-const TYPE_COL := {"pit": Color("#ff7a4d"), "doom": Color("#7fd08a"), "grim": Color("#9b8cff"), "epic": Color("#ffd36b")}
+const TYPE_COL := D.BAND_COL
 
 ## The line each plant belts out in its ultimate (blunt metal lyrics; the music does the sugar).
 const ULT_LINE := {
@@ -785,7 +792,26 @@ func _nine(t: Texture2D, r: Rect2, mg: Array, sc: float, mod := Color.WHITE) -> 
 			if dst.size.x > 0.5 and dst.size.y > 0.5:
 				draw_texture_rect_region(t, dst, src, mod)
 
-func _bar(r: Rect2, u: float, col: Color) -> void:
+## side colour for anything that says "yours" or "theirs"
+func _side_col(side: int) -> Color:
+	if not SIDE_CUES:
+		return MINT if side == 0 else Color("#ff6b6b")
+	return YOU_COL if side == 0 else RIVAL_COL
+
+## a tick (won) or a cross (lost) drawn over a round pip: the result reads without colour
+func _pip_mark(c: Vector2, h: float, won: bool) -> void:
+	var ink := Color(0.04, 0.02, 0.03, 0.9)
+	var hi := Color(1, 0.97, 0.9, 0.95)
+	if won:
+		var pts := PackedVector2Array([c + Vector2(-h * 0.7, 0), c + Vector2(-h * 0.15, h * 0.55), c + Vector2(h * 0.75, -h * 0.6)])
+		draw_polyline(pts, ink, h * 0.55)
+		draw_polyline(pts, hi, h * 0.28)
+	else:
+		for d in [Vector2(1, 1), Vector2(1, -1)]:
+			draw_line(c - d * h * 0.6, c + d * h * 0.6, ink, h * 0.55)
+			draw_line(c - d * h * 0.6, c + d * h * 0.6, hi, h * 0.28)
+
+func _bar(r: Rect2, u: float, col: Color, hatch := false) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.02, 0.01, 0.03, 0.85)
 	sb.set_corner_radius_all(int(r.size.y / 2) + 1)
@@ -794,11 +820,19 @@ func _bar(r: Rect2, u: float, col: Color) -> void:
 		var f := StyleBoxFlat.new()
 		f.bg_color = col
 		f.set_corner_radius_all(int(r.size.y / 2))
-		draw_style_box(f, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * clampf(u, 0, 1)), r.size.y)))
+		var fr := Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * clampf(u, 0, 1)), r.size.y))
+		draw_style_box(f, fr)
+		if hatch:
+			# rival bars: dark diagonal hatching, so the side reads without colour
+			var x := fr.position.x + 2.0
+			while x < fr.end.x - 2.0:
+				draw_line(Vector2(x, fr.end.y - 1.0), Vector2(minf(x + fr.size.y * 0.8, fr.end.x - 1.0), fr.position.y + 1.0), Color(0.05, 0.02, 0.04, 0.55), 2.0)
+				x += 6.0
 
 # ------------------------------------------------------------------ loop
 
 func _process(dt: float) -> void:
+	tip_t = maxf(0.0, tip_t - dt)
 	_xp_notes()
 	if pmode != "place" or sel < 0:
 		pend = Vector2i(-1, -1)
@@ -1285,6 +1319,12 @@ func _tap(v: Vector2) -> void:
 		wardrobe = true
 		_sfx("q_open")
 		return
+	if LABELS and phase in ["plant", "rival"] and sel < 0 and drag.is_empty():
+		var lb := _label_hit(v)
+		if lb != "":
+			_tip(lb)
+			_sfx("q_tap", 0.1)
+			return
 	if HDR_V2 and phase in ["plant", "fight", "over"] and v.y < 112.0 and not _sd():
 		var ht := _hdr_hit(v)
 		if ht != "":
@@ -1292,7 +1332,7 @@ func _tap(v: Vector2) -> void:
 				_sfx("q_tap")
 				close()
 			elif ht != "back":
-				m._toast(ht)
+				_tip(ht)
 			return
 	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"]:
 		_sfx("q_tap")
@@ -1563,16 +1603,66 @@ func _tap_plant(v: Vector2) -> void:
 						info = "%s: %s" % [B.TILES[R.tile(p)].name, B.TILES[R.tile(p)].help]
 					elif R.side[s].graves.has(p):
 						info = "Pot of Shame. " + B.GRAVE_HELP
+					if LABELS and info != "" and (R.tile(p) != "" or R.side[s].graves.has(p)):
+						_tip(info)   # the ribbon line is small: special squares explain themselves big
 					return
 				if not c.is_empty():
 					var st: Dictionary = R.stats(s, p)
 					var u: Dictionary = B.UNIT[c.sp]
-					info = "%s (%s, %s). %d health, %d attack. %s" % [B.display_name(c), B.STAGES[c.stage], D.SPECIES[c.sp].type.capitalize(), st.hp, st.atk, u.help]
+					info = "%s (%s, %s). %d health, %d attack. %s" % [B.display_name(c), B.STAGES[c.stage], D.TYPES[D.SPECIES[c.sp].type].name, st.hp, st.atk, u.help]
 					if c.get("guest", false):
 						info = "Guest of the Standing Ovation: leaves after this round's fight. " + info
 					if u.has("ult"):
 						info += " Ultimate %s: %s" % [u.ult, u.ult_help]
 				return
+
+## UX audit P7 (Nero 17 Dec 19:18): every element that had no on-screen meaning explains itself
+## when tapped (the header crests, pips and weather already did): the forecast plaque and both
+## water vials. LABELS false = 0.18.36 behaviour.
+static var LABELS := true
+## the main toast is drawn under the battle, so labels get their own plate on top of the board
+var tip := ""
+var tip_t := 0.0
+func _tip(s: String) -> void:
+	tip = s
+	tip_t = clampf(2.0 + s.length() / 25.0, 3.0, 8.0)
+
+func _draw_tip() -> void:
+	if tip_t <= 0.0 or tip == "":
+		return
+	var a := minf(1.0, tip_t * 3.0)
+	var fs := 21
+	var w := minf(VW - 60.0, 620.0)
+	var sz: Vector2 = m.body.get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0, fs)
+	var r := Rect2(VW / 2.0 - w / 2.0, 236.0, w, sz.y + 30.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.04, 0.07, 0.95 * a)
+	sb.border_color = Color("#e8c15e", 0.9 * a)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(10)
+	sb.shadow_color = Color(0, 0, 0, 0.5 * a)
+	sb.shadow_size = 8
+	draw_style_box(sb, r)
+	draw_multiline_string(m.body, r.position + Vector2(18, 15 + fs), tip, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0, fs, -1, Color(BONE, a))
+func _vial_rect(who: int) -> Rect2:
+	if who == 0:
+		return VIAL
+	if CLOSE_V2 and _beds() and (not _wide() or _pc()):
+		return Rect2(4, _ry() + 20.0, 40, (_grid_h() - 10.0) * 0.8)
+	return Rect2(VW - VIAL.end.x, VIAL.position.y - 520, VIAL.size.x, VIAL.size.y * 0.7)
+
+func _label_hit(v: Vector2) -> String:
+	if R == null or R.side.size() < 2:
+		return ""
+	if _vial_rect(0).grow(8).has_point(v):
+		return "Your water: %d left this round. A card costs the number in its blue drop. It refills to %d next round." % [int(R.side[0].water), int(R.water_for(R.round_i + 1))]
+	if _vial_rect(1).grow(8).has_point(v):
+		return "%s's water: %d left. The rival spends it on their own cards." % [_rname(), int(R.side[1].water)]
+	if phase == "plant" and not fc.is_empty() and Rect2(100, 130, 520, 88).has_point(v):
+		var l: Array = fc.get("left", [0, 0])
+		var h: Array = fc.get("hp", [0, 0])
+		return "If you press FIGHT now: you'd end with %d plants standing (sprout) and %d health (leaf), %s with %d and %d. Changes as you play." % [int(l[0]), int(h[0]), _rname(), int(l[1]), int(h[1])]
+	return ""
 
 ## Nero 14:29 ("why can't I plant Pitcher Plant on the back row? on the Heap Stack?"): a refused play
 ## always says why, on the square itself and in the info line.
@@ -3266,7 +3356,7 @@ func _draw_forecast_tag() -> void:
 	draw_style_box(csb, ch)
 	draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.35 * a), 1.0)
 	_gild(Vector2(r.get_center().x, cy + 8.0), head, m.rocker, hs, w != 1)
-	_t(Vector2(r.get_center().x, r.end.y - (19.0 if _tag_art() else 8.0)), "IF YOU FIGHT NOW", m.metal, 13, Color(0.04, 0.02, 0.03, 0.8 * a), true)
+	_t(Vector2(r.get_center().x, r.end.y - (19.0 if _tag_art() else 8.0)), "IF YOU FIGHT NOW  ·  TAP", m.metal, 16, Color(0.04, 0.02, 0.03, a), true)
 
 ## Nero 14:57: every match is recorded; the end screen copies it so it can be pasted into the chat.
 ## Files: user://match_logs/<time>.txt, the newest 20 kept.
@@ -4060,6 +4150,8 @@ func _draw_header_v2() -> void:
 				draw_texture_rect(pt, Rect2(c - Vector2(17, 17), Vector2(34, 34)), false)
 			else:
 				draw_circle(c, 15, (MINT if sd == 0 else BLOOD) if won else Color(0.1, 0.06, 0.12))
+			if won and SIDE_CUES:
+				_pip_mark(c, 9.0, sd == 0)
 	var rc := Vector2(360, y + 4)
 	_socket(rc, 104.0)
 	_gild(rc + Vector2(0, 17), str(shown_round + 1), m.rocker, 50, true)
@@ -4128,6 +4220,8 @@ func _draw_header_c() -> void:
 			draw_texture_rect(pt, Rect2(c - Vector2(12, 12), Vector2(24, 24)), false)
 		else:
 			draw_circle(c, 11, MINT if kind == "won" else (BLOOD if kind == "lost" else Color(0.1, 0.06, 0.12)))
+		if SIDE_CUES and kind != "empty":
+			_pip_mark(c, 6.5, kind == "won")
 		if i < round_res.size() and int(round_res[i]) == 2:
 			draw_line(c - Vector2(6, 0), c + Vector2(6, 0), Color(BONE, 0.8), 2.0)
 		if i == round_res.size() and i == shown_round and phase != "over":
@@ -4428,7 +4522,7 @@ func _draw_pick() -> void:
 		if badge != null:
 			draw_texture_rect(badge, Rect2(r.position + Vector2(10, 10), Vector2(76, 76)), false)
 		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 46), a.name.to_upper(), m.metal, 40, col, true)
-		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), a.type.capitalize() + " band", m.rocker, 20, BONE, true)
+		_t(Vector2(r.get_center().x, r.position.y + r.size.y * 0.55 + 76), D.TYPES[a.type].name + " band", m.rocker, 20, BONE, true)
 		draw_multiline_string(m.body, Vector2(r.position.x + 14, r.position.y + r.size.y * 0.55 + 106), a.how, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 17, 3, BONE)
 	_panel(FRIEND_R, MINT, 0.92, 18)
 	_t(Vector2(FRIEND_R.get_center().x, FRIEND_R.position.y + 38), "FRIENDS", m.metal, 28, BONE, true)
@@ -4597,7 +4691,7 @@ func _draw_board() -> void:
 			if act > 0.0:
 				var rc := _cell(u.side, u.pos)
 				rc.position += _roam(u)
-				var colA: Color = MINT if u.side == 0 else Color("#ff6b6b")
+				var colA: Color = _side_col(u.side)
 				draw_set_transform(boff + (rc.get_center() + Vector2(0, 40)) * k, 0.0, Vector2(k, k * 0.4))
 				draw_arc(Vector2.ZERO, 50, 0, TAU, 32, Color(colA, act), 6.0)
 				draw_circle(Vector2.ZERO, 46, Color(colA, 0.18 * act))
@@ -4614,7 +4708,7 @@ func _draw_board() -> void:
 				var nm: String = D.SPECIES[u.sp].common.to_upper()
 				var fw: float = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
 				var tr := Rect2(rc2.get_center().x - fw / 2, rc2.position.y - 18, fw, 22)
-				_panel(tr, MINT if u.side == 0 else Color("#ff6b6b"), 0.9 * act, 8)
+				_panel(tr, _side_col(u.side), 0.9 * act, 8)
 				_t(Vector2(rc2.get_center().x, tr.position.y + 16), nm, m.rocker, 15, Color(BONE, act), true)
 			var r := _foot_rect(u.side, u.pos)
 			r.position += _roam(u)
@@ -4624,7 +4718,7 @@ func _draw_board() -> void:
 					var ia := clampf((float(u.ice_end) - clock) / TICK, 0.35, 1.0)
 					draw_circle(r.get_center() + Vector2(0, -6), r.size.x * 0.42, Color(0.75, 0.9, 1.0, 0.26 * ia))
 					draw_arc(r.get_center() + Vector2(0, -6), r.size.x * 0.42, 0, TAU, 36, Color(0.86, 0.96, 1.0, 0.75 * ia), 3.0)
-				_bar(Rect2(r.position.x + 12, r.end.y - 16, r.size.x - 24, 9), float(u.hp) / maxf(u.max, 1), MINT if u.side == 0 else Color("#ff6b6b"))
+				_bar(Rect2(r.position.x + 12, r.end.y - 16, r.size.x - 24, 9), float(u.hp) / maxf(u.max, 1), _side_col(u.side), SIDE_CUES and u.side == 1)
 				var wind := _windup(u)
 				if wind >= 0.0:
 					var wr := Rect2(r.position.x + 18, r.end.y - 5, r.size.x - 36, 4)
@@ -4864,6 +4958,7 @@ func _draw_board() -> void:
 		_draw_showcase()
 	if peek_card != "":
 		_draw_peek(peek_card)
+	_draw_tip()
 	if not banner.is_empty():
 		var a := clampf(banner.t * 4.0, 0.0, 1.0)
 		var sc := 1.0 + 0.35 * (1.0 - a)

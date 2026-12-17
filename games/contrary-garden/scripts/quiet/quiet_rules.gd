@@ -22,12 +22,12 @@ const FINAL_G := 60.0
 const POLLEN_G := 180.0        # a flower's growth points per hybrid seed (about 3 hours)
 const POUCH_MAX := 5           # hybrid seeds kept of one kind; past that the flower just rests
 const TYPE_TILE := {"pit": "gravel", "doom": "moss", "grim": "fog", "epic": "stage"}
-const TILE_NAME := {"gravel": "Mosh gravel", "moss": "Doom moss", "fog": "Grim fog", "stage": "Epic stage", "soil": "Soil", "pond": "Pond"}
+const TILE_NAME := {"gravel": "Mosh gravel", "moss": "Overgrowth moss", "fog": "Blight fog", "stage": "Choir stage", "soil": "Soil", "pond": "Pond"}
 const TILE_HELP := {
-	"gravel": "Pit band ground: plants on it or beside it grow a quarter faster.",
-	"moss": "Doom band ground: holds water, so plants on it or beside it never go dry.",
-	"fog": "Grim band ground: weather marks plants on it twice as often.",
-	"stage": "Epic band ground: songs sung here pay double, and the band shares its water.",
+	"gravel": "Mosh band ground: plants on it or beside it grow a quarter faster.",
+	"moss": "Overgrowth band ground: holds water, so plants on it or beside it never go dry.",
+	"fog": "Blight band ground: weather marks plants on it twice as often.",
+	"stage": "Choir band ground: songs sung here pay double, and the band shares its water.",
 	"soil": "Plain soil. Plants beside a pond (or in the rain) grow at full speed, dry ones at half.",
 	"pond": "Water. Every plant within one step grows at full speed.",
 }
@@ -1323,7 +1323,7 @@ static func request_text(r: Dictionary) -> String:
 		"final": return "Grow a %s all the way to its final form. I want to see what the fuss is about." % D.SPECIES[r.arg].common
 		"grown": return "Have %d grown plants standing at once. Grown, mind. Not sprouts." % r.n
 		"hybrid": return "Breed me a hybrid seed. A flower between two different grown plants does it, given time."
-		"stage_song": return "Somebody sing on an Epic stage. Two Epic plants touching make one."
+		"stage_song": return "Somebody sing on a Choir stage. Two Choir plants touching make one."
 		"flower_bloom": return "Get a flower to bloom. Any flower. I need to see one opening, for science."
 		"pond_plants": return "Grow %d plants around one pond, within a step of it. A little scene." % r.n
 	return "..."

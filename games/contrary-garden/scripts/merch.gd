@@ -44,4 +44,4 @@ static func mulch_for_year(touches: int, won: bool) -> int:
 	return clampi(70 - touches, 5, 40) + (10 if won else 0)
 
 static func pennant_color(rarity: String) -> Color:
-	return {"common": Color("#bfe3c8"), "rare": Color("#a9c8f0"), "epic": Color("#c9a6dc"), "legend": Color("#efe3d3")}.get(rarity, Color.WHITE)
+	return preload("res://scripts/data.gd").RARITY_COL.get(rarity, Color.WHITE)

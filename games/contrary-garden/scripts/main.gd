@@ -209,7 +209,7 @@ func _show_merch() -> void:
 	var th = load("res://addons/jj_kit/jj_gacha_theme.gd").from_folder("res://assets/merch", {
 		"banner": "merch_banner_grimgor",
 		"fonts": {"title": metal, "accent": rocker},
-		"colors": {"rarity": {"common": Color("#bfe3c8"), "rare": Color("#c9a6dc"), "epic": Color("#7b3fe4"), "legend": Color("#ff9a3c")}},
+		"colors": {"rarity": D.RARITY_COL},
 		"lines": {"rummage": [
 			"Grimgor digs through the crate. \"That's mine. That's also mine. Fine, take that one.\"",
 			"\"I'm not hoarding. I'm curating.\"",
@@ -1300,7 +1300,7 @@ func _build_help() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var how := _rich(v, 16)
 	how.add_theme_color_override("default_color", Color("#efe3d3"))
-	how.text = "[color=#ff9a3c]This is the old Classic Year mode, kept as an extra. The Quiet Plot, Card Battles and Story have their own How it works in Settings.[/color]\n[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Pit +1 power, Doom drinks 1 less, Grim +1 stillness, Epic shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
+	how.text = "[color=#ff9a3c]This is the old Classic Year mode, kept as an extra. The Quiet Plot, Card Battles and Story have their own How it works in Settings.[/color]\n[b]Every day[/b] you owe one gesture and may add two more (Encores). Every gesture disturbs the squares in its shape (the little grid on each plate), and a disturbed plant loses its [b]stillness[/b].\n[b]Plants grow up only when left still.[/b] Adults need a [b]scar[/b] for their final form: scars come from losing a fight and living.\n[b]Touching plants fight each night.[/b] The red bolts on the plot are tonight's fights, pointing at the loser.\n[b]The Cistern[/b] (top left) fills with rain every night, and every grave drains 2 into it. Press [b]D[/b] to dig [b]furrows[/b] for free: each night they pour it into the plants beside them without touching them. Grown plants drink less; final forms beside a furrow drink nothing.\n[b]Bands:[/b] touching plants of one type band together (chain link): Mosh +1 power, Overgrowth drinks 1 less, Blight +1 stillness, Choir shares water.\n[b]Abstain[/b] skips a whole day, three per season. [b]Flowers[/b] never fight; left alone in bloom they play anthems for the plants beside them, and once a year breed two different adults within 2 steps into a [b]hybrid[/b] seed.\n[b]The Long Frost[/b] (night 40) kills every seedling. Keep your [b]commission[/b] alive through it. Then the Gods of Death stage a [b]Shout-Off[/b].\n[b]The Shed[/b] (top right) is free and never touches a plant: Listen, the Herbarium, the Armoury, the Games (minigames that pay Mulch) and the Wardrobe (skins, looks only).\n\n[color=#c9a6dc]Keys: 1-6 gestures · Enter Bring the Night · A Abstain · L Listen · H Herbarium · K Armoury · T Games · W Wardrobe · D dig furrows · I full model · F fast nights · right-click a planning mark · Space sings in the Shout-Off[/color]"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -2336,7 +2336,7 @@ func _fill_herbarium() -> void:
 				txt += "%s x %s = [b]%s[/b]      " % [D.PLANTS[i], D.PLANTS[j], nm if k else "? ? ?"]
 				if (j - i) % 3 == 0:
 					txt += "\n"
-		txt += "\n\n%d of 15 hybrids bred.\n\n[b]Metal types[/b]: Pit beats Epic, Epic beats Grim, Grim beats Doom, Doom beats Pit. In a Struggle, a plant gets +1 power against a type it beats and -1 against a type that beats it. A hybrid of two types takes the better one.\n[i]%s[/i][/center]" % [found, D.RING_LINES.pit]
+		txt += "\n\n%d of 15 hybrids bred.\n\n[b]Metal types[/b]: Mosh beats Choir, Choir beats Blight, Blight beats Overgrowth, Overgrowth beats Mosh. In a Struggle, a plant gets +1 power against a type it beats and -1 against a type that beats it. A hybrid of two types takes the better one.\n[i]%s[/i][/center]" % [found, D.RING_LINES.pit]
 		herb_text.text = txt
 		return
 	var sp: Dictionary = D.SPECIES[herb_sp]
@@ -2607,10 +2607,10 @@ func _refresh() -> void:
 		if g.sheltered(card_cell): extra += " Sheltered by stones."
 		if c.trim > 0: extra += " Severed: not fighting."
 		match c.get("band", ""):
-			"pit": extra += " [color=#ff9a3c]Pit band:[/color] +1 power."
-			"doom": extra += " [color=#8fa3c8]Doom band:[/color] drinks 1 less."
-			"grim": extra += " [color=#c9a6dc]Grim band:[/color] +1 stillness each still night."
-			"epic": extra += " [color=#d98bb8]Epic band:[/color] shares water with a dry bandmate."
+			"pit": extra += " [color=#%s]Mosh band:[/color] +1 power." % D.BAND_COL.pit.to_html(false)
+			"doom": extra += " [color=#%s]Overgrowth band:[/color] drinks 1 less." % D.BAND_COL.doom.to_html(false)
+			"grim": extra += " [color=#%s]Blight band:[/color] +1 stillness each still night." % D.BAND_COL.grim.to_html(false)
+			"epic": extra += " [color=#%s]Choir band:[/color] shares water with a dry bandmate." % D.BAND_COL.epic.to_html(false)
 		if c.get("by_furrow", false): extra += " Beside a furrow (Cistern %d)." % g.cistern
 		extra += " Drinks %d tonight." % g.thirst(c)
 		var rk: Dictionary = risk.get(card_cell, {})
@@ -3297,7 +3297,7 @@ func _draw_risk(r: Rect2, p: Vector2i) -> void:
 ## v0.9.2: a band (same-type plants touching) shows as a type-coloured chain link across the
 ## border they share. What the band does is on the plant card.
 func _draw_band_links(r: Rect2, p: Vector2i, c: Dictionary) -> void:
-	var col: Color = {"pit": C_EMBER, "doom": Color("#8fa3c8"), "grim": C_LILAC, "epic": Color("#ffd6ec")}.get(c.band, C_LILAC)
+	var col: Color = D.BAND_COL.get(c.band, C_LILAC)
 	for q in g.band_mates(p):
 		if q.x < p.x or q.y < p.y:
 			continue  # each link once

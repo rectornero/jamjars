@@ -292,11 +292,18 @@ const SPECIES := {
 
 # Metal types (Nero 7 Dec 14:03: "the metal types can be plant / flower types"; ring from the
 # sub-genre thread, metal-genres.json v2). A plant whose type beats its foe's gets +1 power.
+## UX audit P1 (Nero 17 Dec 19:18): ONE band colour table for every screen (Nero's 15 Dec pick:
+## Overgrowth green, Mosh coral, Choir gold, Blight violet) and one player-facing name per band.
+## Internal keys stay pit/doom/grim/epic. Colour never travels alone: pair it with the crest or name.
+const BAND_COL := {"pit": Color("#ff7a4d"), "doom": Color("#7fd08a"), "grim": Color("#9b8cff"), "epic": Color("#ffd36b")}
+const BAND_NAME := {"pit": "Mosh", "doom": "Overgrowth", "grim": "Blight", "epic": "Choir"}
+## One rarity colour table (merch stand, wardrobe, gacha theme used to disagree on "rare").
+const RARITY_COL := {"common": Color("#bfe3c8"), "rare": Color("#a9c8f0"), "epic": Color("#b48cf0"), "legend": Color("#ffc24a")}
 const TYPES := {
-	"pit": {"name": "Pit", "tint": Color("#ff9a3c"), "sigil": "P"},
-	"doom": {"name": "Doom", "tint": Color("#8a5a44"), "sigil": "D"},
-	"grim": {"name": "Grim", "tint": Color("#9ec9ff"), "sigil": "G"},
-	"epic": {"name": "Epic", "tint": Color("#7b3fe4"), "sigil": "E"},
+	"pit": {"name": "Mosh", "tint": BAND_COL.pit, "sigil": "M"},
+	"doom": {"name": "Overgrowth", "tint": BAND_COL.doom, "sigil": "O"},
+	"grim": {"name": "Blight", "tint": BAND_COL.grim, "sigil": "B"},
+	"epic": {"name": "Choir", "tint": BAND_COL.epic, "sigil": "C"},
 }
 const BEATS := {"pit": "epic", "epic": "grim", "grim": "doom", "doom": "pit"}
 const RING_LINES := {

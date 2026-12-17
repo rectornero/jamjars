@@ -54,10 +54,10 @@ const SP := {
 ## Typed bands (Nero's classic pick "Bands of the same type", 7 Dec): every bandmate gives +1 power,
 ## and each metal type adds its own bonus.
 const BAND_HELP := {
-	"pit": "Pit band: +1 more power for each bandmate.",
-	"doom": "Doom band: drinks 1 less.",
-	"grim": "Grim band: grows 1 extra each night.",
-	"epic": "Epic choir: every Epic plant in the whole linked chain counts as a bandmate, and they share water.",
+	"pit": "Mosh band: +1 more power for each bandmate.",
+	"doom": "Overgrowth band: drinks 1 less.",
+	"grim": "Blight band: grows 1 extra each night.",
+	"epic": "Choir: every Choir plant in the whole linked chain counts as a bandmate, and they share water.",
 }
 
 ## Every card. kind "active" goes in the deck; "passive" stays on your table for the whole run.
