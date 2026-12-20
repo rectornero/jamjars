@@ -1010,6 +1010,11 @@ func _fit_desktop_window() -> void:
 	DisplayServer.window_set_position(scr.position + (scr.size - sz) / 2)
 
 func _want_portrait() -> bool:
+	# Nero 20 Dec 11:26 "sticking to vertical seems like a bad idea": a phone turns sideways for the
+	# battle itself (band pick stays upright) unless Settings > Battle is Upright
+	if OS.has_feature("mobile") and _vis(battle_root) and str(save.get("battle_view", "side")) == "side" \
+			and str(battle_root.LAND) != "" and str(battle_root.phase) != "pick":
+		return false
 	# v0.10.5: every screen has a portrait layout now, so a phone stays upright for the whole game
 	# (Nero 12:11: "For the entire game", "On mobile"). PC builds are wide (14 Dec 19:21).
 	return portrait_ok

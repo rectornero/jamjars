@@ -172,9 +172,18 @@ var vh_full := 1280.0
 ## and a full-height inspector fills the right wing. PC_V2 false keeps the centred phone canvas + wings.
 static var PC_V2 := true
 var pc_on := false
+## HORIZONTAL battle (Nero 20 Dec 11:26 "test a horizontal layout with cards well spread out, both on pc
+## and mobile"): on any landscape window the board fills the whole height at the left, all three rows
+## of each garden kept, and the hand lies open in a grid on the right, every card whole, never overlapped.
+## "side" = this layout; "" = the older PC layout (board, fan under it, inspector wing).
+static var LAND := "side"
+var land_on := false
+const LAND_TOP := 250.0      # the hand grid starts under the rival's line and the hint
 func _pc() -> bool:
 	return pc_on
 func _insp_w() -> float:
+	if land_on:
+		return 0.0
 	return minf(640.0, wr * 0.6)
 func _gap_w() -> float:
 	return wr - _insp_w()
@@ -695,6 +704,8 @@ func _grid_rect(i: int, n: int) -> Rect2:
 ## a pewter socket at the fan's top-right hides it (gold down-chevron) or brings it back (up-chevron + count).
 var hand_hidden := false
 func _hide_c() -> Vector2:
+	if land_on:
+		return Vector2(-9999.0, -9999.0)   # the hand is never in the way here: no hide socket
 	if _pc():
 		return Vector2(VW + 60.0, PC_FAN_Y + 10.0)
 	return Vector2(FAN_RIGHT - 30.0, FAN_Y + _hand_drop() - 30.0)
@@ -704,6 +715,8 @@ static var FAN_RIGHT := 560.0
 func _fan_rect(i: int, n: int) -> Rect2:
 	if HAND_LAYOUT != "fan":
 		return _grid_rect(i, n)
+	if land_on:
+		return _land_rect(i, n)
 	var left := 18.0
 	var right := FAN_RIGHT if HAND_DROP else VW - 18.0
 	if _pc():
@@ -728,8 +741,36 @@ func _fan_rect(i: int, n: int) -> Rect2:
 		return Rect2(cx - big.x / 2.0, 1198.0 + _hand_drop() - big.y, big.x, big.y)
 	return Rect2(x, y, FAN_W, FAN_H)
 const PC_FAN_Y := 1012.0
+## The open hand of the horizontal layout: two rows (three past 10 cards), as big as the right side allows,
+## the pointed or chosen card lifts and grows a little.
+func _land_rect(i: int, n: int) -> Rect2:
+	var x0 := VW + 30.0
+	var x1 := VW + wr - 30.0
+	var y0 := LAND_TOP
+	var y1 := vh_full - 124.0
+	var rows := 1 if n <= 4 else (2 if n <= 10 else 3)
+	var cols := maxi(1, ceili(float(n) / rows))
+	var gap := 18.0
+	var asp := FAN_H / FAN_W
+	var w := minf(FAN_W * 1.25, (x1 - x0 - gap * (cols - 1)) / cols)
+	var h := w * asp
+	if h * rows + gap * (rows - 1) > y1 - y0:
+		h = (y1 - y0 - gap * (rows - 1)) / rows
+		w = h / asp
+	var row := i / cols
+	var in_row := mini(cols, n - row * cols)
+	var tot := in_row * w + (in_row - 1) * gap
+	var gh := rows * h + (rows - 1) * gap
+	var x := (x0 + x1 - tot) / 2.0 + (i % cols) * (w + gap)
+	var y := y0 + (y1 - y0 - gh) / 2.0 + row * (h + gap)
+	var rr := Rect2(x, y, w, h)
+	if i == sel or i == hover_i:
+		rr = rr.grow(10).grow_individual(0, 14, 0, -14)
+	return rr
 var hover_i := -1
 func _fan_angle(i: int, n: int) -> float:
+	if land_on:
+		return 0.0
 	if _pc():
 		return 0.0 if (i == sel or i == hover_i) else deg_to_rad(clampf((float(i) - (n - 1) / 2.0) * 2.0, -4.0, 4.0))
 	return 0.0 if (i == sel or HAND_LAYOUT != "fan") else deg_to_rad((float(i) - (n - 1) / 2.0) * 4.0)
@@ -892,7 +933,18 @@ func _process(dt: float) -> void:
 	wr = wing
 	vh_full = VH
 	pc_on = false
-	if PC_V2 and sz.y > 0 and sz.x / sz.y > 1.45 and phase != "pick":
+	land_on = false
+	if LAND != "" and str(m.save.get("battle_view", "side")) == "side" and sz.y > 0 and sz.x / sz.y > 1.45 and phase not in ["pick", "over"]:
+		pc_on = true
+		land_on = true
+		var bot := _yy() + _grid_h() + 84.0   # the water count sits under the vial
+		k = sz.y / bot
+		off = Vector2(0.0, 0.0)
+		wing = 0.0
+		wr = sz.x / k - VW
+		band = 0.0
+		vh_full = bot
+	elif PC_V2 and sz.y > 0 and sz.x / sz.y > 1.45 and phase != "pick":
 		var k2 := sz.y * 0.74 / 1000.0
 		var off2 := Vector2(sz.x * 0.37 - VW * k2 / 2.0, 4.0)
 		if off2.x / k2 >= 470.0:
@@ -907,7 +959,10 @@ func _process(dt: float) -> void:
 		HAND_LAYOUT = str(m.save.hand_layout)
 	FIGHT_R = Rect2(VW - 214, 1202 + _hand_drop(), 196, 70)
 	UNDO_R = Rect2(VW - 330, 1206 + _hand_drop(), 104, 62)
-	if pc_on:
+	if land_on:
+		FIGHT_R = Rect2(VW + wr - 290.0, vh_full - 104.0, 260, 92)
+		UNDO_R = Rect2(FIGHT_R.position.x - 170.0, vh_full - 90.0, 140, 62)
+	elif pc_on:
 		var gx := VW + _gap_w() / 2.0
 		FIGHT_R = Rect2(gx - 130.0, vh_full - 130.0, 260, 92)
 		UNDO_R = Rect2(gx - 70.0, vh_full - 212.0, 140, 62)
@@ -1175,6 +1230,8 @@ func _drop_card(i: int, v: Vector2) -> void:
 var auto_run := false
 var auto_t := 0.0
 func _auto_c() -> Vector2:
+	if land_on:
+		return Vector2(VW + 60.0, vh_full - 58.0)
 	if _pc():
 		return Vector2(VW + _gap_w() / 2.0, vh_full - 270.0)
 	return Vector2(FAN_RIGHT + 64.0, FAN_Y + _hand_drop() - 30.0)
@@ -4149,7 +4206,7 @@ func _draw() -> void:
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 12.0 if not m.reduce_motion else Vector2.ZERO
 	boff = off + sh * k
 	draw_set_transform(boff, 0.0, Vector2(k, k))
-	if _wide():
+	if _wide() or land_on:
 		_draw_wings_back()
 	var board := _tex("battle/board_portrait.png")
 	var bg := board if board != null and phase not in ["pick", "over"] else _tex("quiet/ui/plot_backdrop_portrait.png")
@@ -4205,6 +4262,8 @@ func _draw() -> void:
 			ba = Vector2(VW + wing / 2.0 - 215.0, 150)   # over the rival's head in the right wing
 			if _pc():
 				ba = Vector2(VW + _gap_w() / 2.0 - 215.0, 40)
+		if land_on and phase != "over" and not focus_view:
+			ba = Vector2(VW + 40.0, 24)
 		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
@@ -4217,7 +4276,18 @@ func _draw() -> void:
 	if friends_open:
 		_draw_friends()
 	if not cut.is_empty():
-		_draw_cut()
+		if land_on:
+			# horizontal layout: the cut-in plays in the middle of the whole screen, the rest dimmed
+			var ca := clampf(float(cut.t) * 5.0, 0.0, 1.0) * clampf((2.6 - float(cut.t)) * 4.0, 0.0, 1.0)
+			draw_rect(Rect2(0, 0, VW + wr, vh_full), Color(0.02, 0.0, 0.03, 0.7 * ca))
+			var ob := boff
+			boff += Vector2(wr / 2.0 * k, 0.0)
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+			_draw_cut()
+			boff = ob
+			draw_set_transform(boff, 0.0, Vector2(k, k))
+		else:
+			_draw_cut()
 	if _sd():
 		_draw_payoff_beat()
 	if not ogc.is_empty():
@@ -4951,6 +5021,8 @@ func _draw_board() -> void:
 	var hop := absf(sin(t_phase * 8.0)) * 10.0 * hype
 	# Nero 12:49: the gardeners sit on the diagonal: the rival up by its beds on the right, you down
 	# by yours on the left, both facing in
+	if land_on and phase != "plant":
+		_draw_land_gardeners(mood, hop)
 	if _wide():
 		_draw_wing_gardeners(mood, hop)
 	elif _close():
@@ -5088,7 +5160,9 @@ func _draw_board() -> void:
 			# spec 3: the hint is an iron tag, never over a garden: under your garden on a phone,
 			# in the gap beside the board on PC
 			var tr := Rect2(16, _yy() + _grid_h() + 30.0, VW - 32, 58)
-			if _pc():
+			if land_on:
+				tr = Rect2(VW + 30, 140, minf(wr - 60, 900.0), 64)
+			elif _pc():
 				tr = Rect2(VW + 24, 640, _gap_w() - 48, 96)
 			elif tr.end.y > FAN_Y + _hand_drop() - 4.0:
 				tr = Rect2(16, MID_Y - 29.0, VW - 32, 58)
@@ -5116,7 +5190,7 @@ func _draw_board() -> void:
 				_t(Vector2(rr.get_center().x, rr.position.y - 8), _preview(id, hit[0], hit[1]), m.metal, 26, GOLD, true)
 		var cr := Rect2(drag.v - Vector2(FAN_W * 0.4, FAN_H * 0.95), Vector2(FAN_W, FAN_H) * 0.8)
 		_draw_card(cr, id, true)
-	if _pc() and phase in ["plant", "rival", "fight", "over"]:
+	if _pc() and not land_on and phase in ["plant", "rival", "fight", "over"]:
 		_draw_inspector()
 	_draw_flash()
 	_draw_lane_reveal()
@@ -8131,7 +8205,7 @@ func _draw_wings_back() -> void:
 		draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, VH), Vector2(x0, VH)]), PackedColorArray([edge, dark, dark, edge]))
 	draw_rect(Rect2(-wing, 0, wing, vh_full), Color(0.02, 0.0, 0.04, 0.12))
 	draw_rect(Rect2(VW, 0, wr, vh_full), Color(0.02, 0.0, 0.04, 0.12))
-	if _pc():
+	if _pc() and not land_on:
 		# the inspector wing: a dark panel at full height
 		var ix := VW + _gap_w()
 		draw_rect(Rect2(ix, -4, wr - _gap_w() + 8, vh_full + 8), Color(0.03, 0.015, 0.04, 0.9))
@@ -8149,6 +8223,17 @@ func _draw_wing_gardeners(mood: String, hop: float) -> void:
 	_draw_you(yr)
 	_wing_plate(Vector2(rr.get_center().x, rr.position.y + rr.size.y * 0.8), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
 	_wing_plate(Vector2(yr.get_center().x, yr.position.y + s * 0.8), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
+
+## Horizontal layout, while the hand is put away (fight, round recap): the two gardeners stand big on the
+## right, the rival high and you low, facing the board, each with a name plate.
+func _draw_land_gardeners(mood: String, hop: float) -> void:
+	var s := minf(wr * 0.42, vh_full * 0.5)
+	var rr := Rect2(VW + wr * 0.72 - s / 2.0, 40.0 - hop, s, s)
+	var yr := Rect2(VW + wr * 0.30 - s / 2.0, vh_full * 0.42 - hop, s, s)
+	_draw_rival(rr, mood, Color.WHITE, true)
+	_draw_you(yr)
+	_wing_plate(Vector2(rr.get_center().x, rr.end.y - s * 0.12), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+	_wing_plate(Vector2(yr.get_center().x, yr.end.y - s * 0.12), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
 
 func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
 	var r := Rect2(top.x - 170.0, top.y, 340.0, 78.0)

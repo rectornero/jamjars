@@ -1069,6 +1069,9 @@ func _act(a: String, arg) -> void:
 		"hand_layout":
 			m.save["hand_layout"] = str(arg)
 			m._write_save()
+		"battle_view":
+			m.save["battle_view"] = str(arg)
+			m._write_save()
 		"lane_clash_dev":
 			m.save["lane_clash_dev"] = str(arg)
 			m._write_save()
@@ -4261,6 +4264,9 @@ func _draw_settings(pr: Rect2) -> void:
 	yy += rs
 	# Nero 23:19 "cards in hand are still pretty hard to read": hand layout; Nero 23:42 picked the fan moved down
 	_set_row(x, yy, w, "Hand", [["fan", "Fan"], ["rows", "Two rows"], ["tiles", "Tiles"]], str(m.save.get("hand_layout", "fan")), "hand_layout")
+	yy += rs
+	# Nero 20 Dec 11:26 "test a horizontal layout": the battle turns sideways (board left, hand open right)
+	_set_row(x, yy, w, "Battle", [["side", "Sideways"], ["tall", "Upright"]], str(m.save.get("battle_view", "side")), "battle_view")
 	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
