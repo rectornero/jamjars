@@ -1446,6 +1446,27 @@ func _tap(v: Vector2) -> void:
 	if not ogc.is_empty():
 		ogc.t = maxf(float(ogc.t), OGC_LEN - 0.45)   # tap skips to the end of the Overgod rising
 		return
+	if not show.is_empty() and _wide_land():
+		# Nero 20 Dec 14:57: the card big in the middle, its back beside it; PLAY starts targeting
+		var wr3 := _show_wide_rects()
+		if (wr3[2] as Rect2).grow(8).has_point(v) and float(show.t) > 0.2:
+			var hid := str(show.id)
+			var why := _unplayable(hid)
+			if why != "":
+				_tip(why.capitalize() + ".", "Can't play it yet", (wr3[2] as Rect2).get_center() + Vector2(-200, -240))
+				vial_shake = 1.0
+				_sfx("q_tap", 0.3)
+				return
+			show = {}
+			info = "Tap a glowing square to plant %s. Tap the card again to put it back." % B.card(hid).name
+			_sfx("q_tap")
+			return
+		if ((wr3[0] as Rect2).has_point(v) or (wr3[1] as Rect2).has_point(v)) and float(show.t) > 0.3:
+			return   # reading the card: taps on it do nothing
+		show = {}
+		sel = -1   # tapped outside: the card goes back to the hand, not chosen
+		_sfx("q_tap", 0.15)
+		return
 	if not show.is_empty():
 		if SHOWCASE_STYLE in ["flip", "flip_tags"] and _show_rect().has_point(v) and float(show.t) > 0.3:
 			show.back = not bool(show.back)
@@ -1673,7 +1694,7 @@ func _tap_plant(v: Vector2) -> void:
 			sel = -1 if sel == i else i
 			insp = []
 			show = {}
-			if sel >= 0 and SHOWCASE and HAND_LAYOUT == "fan" and not _pc():
+			if sel >= 0 and SHOWCASE and ((HAND_LAYOUT == "fan" and not _pc()) or _wide_land()):
 				show = {"id": str(hand[i]), "t": 0.0, "from": from, "a": from_a, "back": false, "ft": 0.0}
 				_sfx("q_open", 0.1)
 			if sel >= 0:
@@ -5391,7 +5412,7 @@ func _draw_board() -> void:
 				var hx := -wing + 14.0 + _wide_gs() + 12.0
 				var hr := Rect2(hx, 112.0, (-VW / 2.0 * (WIDE_UI - 1.0) - 24.0) - hx, _ry() - 124.0)
 				var hsb := StyleBoxFlat.new()
-				hsb.bg_color = Color(0.03, 0.01, 0.05, 0.62)
+				hsb.bg_color = Color(0.03, 0.01, 0.05, 0.86)
 				hsb.set_corner_radius_all(16)
 				draw_style_box(hsb, hr)
 				var hfs := 24
@@ -5562,6 +5583,28 @@ func _draw_fan_card(i: int, hand: Array) -> void:
 		_t(mc + Vector2(0, 6), "C", m.metal, 18, GOLD, true)
 	if B.EXPANSION:
 		_xp_hand_ribbon(lr, str(hand[i]))
+	# Nero 20 Dec 14:57 "Make it clearer which cards you cannot use": a dark veil and the reason on it
+	var why := _unplayable(str(hand[i])) if phase == "plant" else ""
+	if why != "" and i != sel:
+		var vb := StyleBoxFlat.new()
+		vb.bg_color = Color(0.03, 0.0, 0.05, 0.62)
+		vb.set_corner_radius_all(14)
+		draw_style_box(vb, lr)
+		var bw := lr.size.x * 0.94
+		var lines := why.split(" ", false)
+		var bh := lr.size.y * (0.26 if lines.size() > 2 else 0.15)
+		var br := Rect2(lr.get_center().x - bw / 2.0, lr.get_center().y - bh / 2.0, bw, bh)
+		draw_rect(br, Color(0.16, 0.02, 0.05, 0.92))
+		draw_rect(br, Color("#ff5a4a"), false, maxf(2.0, lr.size.x * 0.014))
+		var top := " ".join(lines.slice(0, 2)) if lines.size() > 2 else why
+		var bot := " ".join(lines.slice(2)) if lines.size() > 2 else ""
+		var fs := _fit(top, m.metal, int(lr.size.x * 0.17), bw - 12.0)
+		if bot == "":
+			_t(br.get_center() + Vector2(0, fs * 0.36), top, m.metal, fs, Color("#ffd0c8"), true)
+		else:
+			fs = mini(fs, _fit(bot, m.metal, int(lr.size.x * 0.17), bw - 12.0))
+			_t(br.get_center() + Vector2(0, -2), top, m.metal, fs, Color("#ffd0c8"), true)
+			_t(br.get_center() + Vector2(0, fs * 0.9), bot, m.metal, fs, Color("#ffd0c8"), true)
 	if i == hint_i and i != sel and drag.is_empty():
 		var hl := StyleBoxFlat.new()
 		hl.bg_color = Color(0, 0, 0, 0)
@@ -5766,7 +5809,106 @@ func _ease_back(x: float) -> float:
 	var c1 := 1.4
 	return 1.0 + (c1 + 1.0) * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
 
+## the wide layout's card inspect: [front, back, PLAY] in canvas units
+func _show_wide_rects() -> Array:
+	var h := vh_full - 290.0
+	var w := h * 226.0 / 334.0
+	var gap := w * 0.2   # the back's spine gems stick out on its left: keep them clear of the front
+	var y := 40.0
+	var fr := Rect2(VW / 2.0 - gap / 2.0 - w + w * 0.06, y, w, h)
+	var bk := Rect2(VW / 2.0 + gap / 2.0 + w * 0.06, y, w, h)
+	var pl := Rect2(VW / 2.0 - 220.0, y + h + 28.0, 440.0, 124.0)
+	return [fr, bk, pl]
+
+## why a hand card can't be played now ("" = it can): not enough water, or a payoff card whose setup
+## hasn't been played (cards with no target bank water on any square, so they always can)
+func _unplayable(id: String) -> String:
+	if R == null:
+		return ""
+	if _payoff_locked(id):
+		return "NEEDS " + _payoff_needs(id) + " FIRST"
+	if B.cost(id) > int(R.side[0].water):
+		return "NEED %d WATER" % B.cost(id)
+	return ""
+
+func _draw_showcase_wide() -> void:
+	var id: String = show.id
+	var t: float = show.t
+	var e := clampf(t / 0.34, 0.0, 1.0)
+	var ez := _ease_back(e)
+	var rr := _show_wide_rects()
+	var to: Rect2 = rr[0]
+	var bkr: Rect2 = rr[1]
+	var plr: Rect2 = rr[2]
+	var fr: Rect2 = show.from
+	var rc := fr.get_center().lerp(to.get_center(), ez)
+	var rs := fr.size.lerp(to.size, clampf(ez, 0.0, 1.2))
+	var bc := _card_col(id)
+	draw_rect(Rect2(-wing, -band, VW + wing + wr, maxf(VH, vh_full) + band * 2.0), Color(0.02, 0.0, 0.03, 0.8 * clampf(e * 1.5, 0.0, 1.0)))
+	var la := clampf((t - 0.15) / 0.4, 0.0, 1.0)
+	if la > 0.0:
+		var mc := Vector2(VW / 2.0, to.get_center().y)
+		for i in 14:
+			var a0 := t * 0.25 + TAU * i / 14.0
+			var L := to.size.y * 1.3
+			draw_colored_polygon(PackedVector2Array([mc, mc + Vector2.from_angle(a0 - 0.06) * L, mc + Vector2.from_angle(a0 + 0.06) * L]),
+				Color(bc.lerp(Color(1, 0.95, 0.8), 0.4), 0.06 * la))
+	# the back slides out from behind the front once the front has landed
+	var ba := clampf((t - 0.22) / 0.3, 0.0, 1.0)
+	if ba > 0.0:
+		var be := _ease_back(ba)
+		var bcen := to.get_center().lerp(bkr.get_center(), be)
+		card_xf = Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(0.0, bcen)
+		card_xf_on = true
+		draw_set_transform_matrix(card_xf)
+		var lb := Rect2(-bkr.size / 2.0, bkr.size)
+		back_face = true
+		_draw_card(lb, id, false)
+		back_face = false
+		_back_tags(lb, id)
+		card_xf_on = false
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+	card_xf = Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(lerpf(float(show.a), 0.0, e), rc)
+	card_xf_on = true
+	draw_set_transform_matrix(card_xf)
+	var lr := Rect2(-rs / 2.0, rs)
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(0, 0, 0, 0)
+	sh.set_corner_radius_all(22)
+	sh.shadow_color = Color(bc.lerp(GOLD, 0.5), 0.55 * la)
+	sh.shadow_size = 30
+	draw_style_box(sh, lr.grow(-4))
+	_draw_card(lr, id, false)
+	card_xf_on = false
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+	# PLAY (or why not)
+	var pa := clampf((t - 0.3) / 0.25, 0.0, 1.0)
+	if pa <= 0.0:
+		return
+	var why := _unplayable(id)
+	var pb := StyleBoxFlat.new()
+	pb.set_corner_radius_all(26)
+	pb.set_border_width_all(5)
+	if why == "":
+		pb.bg_color = Color(Color("#2d6a3a"), pa)
+		pb.border_color = Color(GOLD, pa)
+		pb.shadow_color = Color(GOLD, 0.45 * pa * (0.6 + 0.4 * sin(t * 4.0)))
+		pb.shadow_size = 18
+	else:
+		pb.bg_color = Color(Color("#3a2a3a"), pa)
+		pb.border_color = Color(Color("#7a6a72"), pa)
+	draw_style_box(pb, plr)
+	if why == "":
+		_t(plr.get_center() + Vector2(0, 22), "PLAY", m.metal, 64, Color(BONE, pa), true)
+	else:
+		_t(plr.get_center() + Vector2(0, -4), "CAN'T PLAY", m.metal, 44, Color(Color("#b8a8b0"), pa), true)
+		_t(plr.get_center() + Vector2(0, 40), why, m.rocker, _fit(why, m.rocker, 30, plr.size.x - 30), Color(Color("#ff8a7a"), pa), true)
+	_t(Vector2(VW / 2.0, plr.end.y + 40), "tap outside to put it back", m.body, 26, Color(BONE, 0.6 * pa), true)
+
 func _draw_showcase() -> void:
+	if _wide_land():
+		_draw_showcase_wide()
+		return
 	var id: String = show.id
 	var t: float = show.t
 	var e := clampf(t / 0.34, 0.0, 1.0)

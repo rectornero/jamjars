@@ -53,14 +53,15 @@ func _process(_d: float) -> bool:
 		var lv := OS.get_environment("LAND")
 		if lv != "":
 			main.battle_root.get_script().set("LAND", "" if lv == "off" else lv)
-		if OS.get_environment("WINS") != "":
-			main.save["wins_needed"] = int(OS.get_environment("WINS"))
+		main.save["wins_needed"] = int(OS.get_environment("WINS")) if OS.get_environment("WINS") != "" else 3
 		main.show_cards()
 		b = main.battle_root
 		b.rival_id = "kettlebrand"
 		b.start(OS.get_environment("BAND") if OS.get_environment("BAND") != "" else "epic")
 	if f < 6 or b == null:
 		return false
+	if OS.get_environment("DBG") != "" and f % 150 == 0:
+		print("f", f, " phase ", b.phase, " R.phase ", b.R.phase, " auto ", b.auto_run, " sel ", b.sel, " show ", not b.show.is_empty(), " water ", b.R.side[0].water)
 	if b.phase == "plant" and plant_f < 0:
 		plant_f = f
 	if plant_f > 0 and b.phase == "plant":
@@ -73,14 +74,25 @@ func _process(_d: float) -> bool:
 				_measure()
 		elif d == 45 and not shots.has(key + "s"):
 			shots[key + "s"] = true
-			b.sel = 1
-			b.hover_i = 1
+			if b._wide_land():
+				# tap a card: it opens big in the middle with its back beside it, then PLAY
+				b._tap(b._land_rect(1, b.R.side[0].hand.size()).get_center())
+			else:
+				b.sel = 1
+				b.hover_i = 1
+		elif d == 62 and not shots.has(key + "i") and not b.show.is_empty():
+			shots[key + "i"] = true
+			_snap(key + "_inspect")
+			b._tap(b._show_wide_rects()[2].get_center())
 		elif d == 70 and not shots.has(key + "b"):
 			shots[key + "b"] = true
 			_snap(key + "_chosen")
 			b.sel = -1
 			b.hover_i = -1
 			b.auto_run = true
+		elif d > 90 and not b.auto_run and not shots.has(key + "z"):
+			shots[key + "z"] = true
+			_snap(key + "_spent")   # water spent: cards you can't afford show their veil
 		elif d > 90 and not b.auto_run and f % 20 == 0:
 			b._tap(b.FIGHT_R.get_center())
 			b._tap(b.FIGHT_R.get_center())
@@ -94,6 +106,6 @@ func _process(_d: float) -> bool:
 			_snap(key2)
 	elif b.phase in ["round", "patch", "patches"] and f % 60 == 0:
 		b._tap(Vector2(360, 640))
-	if shots.has("fight2") and f - int(shots.fight2) > 100 or f > 5000:
+	if shots.has("fight2") and f - int(shots.fight2) > 100 or f > 5000 or b.phase == "over":
 		quit()
 	return false
