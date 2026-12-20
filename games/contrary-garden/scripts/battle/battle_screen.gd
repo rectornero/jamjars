@@ -176,8 +176,14 @@ var pc_on := false
 ## and mobile"): on any landscape window the board fills the whole height at the left, all three rows
 ## of each garden kept, and the hand lies open in a grid on the right, every card whole, never overlapped.
 ## "side" = this layout; "" = the older PC layout (board, fan under it, inspector wing).
-static var LAND := "side"
+static var LAND := "wide"   # Nero 12:10 rejected "side" (board left, hand right): one screen, hand along the bottom
 var land_on := false
+## The match is played sideways on one screen (Settings > Battle: Sideways, the default).
+func _one_screen() -> bool:
+	return LAND == "wide" and str(m.save.get("battle_view", "side")) == "side"
+func _wide_land() -> bool:
+	return land_on and LAND == "wide"
+
 const LAND_TOP := 250.0      # the hand grid starts under the rival's line and the hint
 func _pc() -> bool:
 	return pc_on
@@ -188,7 +194,7 @@ func _insp_w() -> float:
 func _gap_w() -> float:
 	return wr - _insp_w()
 func _wide() -> bool:
-	return wing >= 470.0
+	return wing >= 470.0 and not land_on
 var shown_round := 0
 var shown_weather := "clear"
 var shots: Array = []        # attack props in flight
@@ -350,6 +356,9 @@ func start(a: String) -> void:
 	gig_cast.clear()
 	gig = {}
 	arch = a
+	# one-screen sideways battle (Nero 20 Dec 12:10): two rows a side; upright keeps three
+	B.ROWS = 2 if _one_screen() else 3
+	B.SHARED = _one_screen()   # Nero 12:20 "Make the shared row": the two front rows are one middle row
 	R = B.new()
 	R.level = difficulty()
 	match_name = ""
@@ -613,17 +622,25 @@ func _close() -> bool:
 
 ## Top of the rival grid / your grid (the old RIVAL_Y / YOU_Y when the gardens are apart).
 func _ry() -> float:
+	if _wide_land():
+		return 246.0   # under the header and the forecast plaque
 	if not _close():
 		return RIVAL_Y
 	var gh := _grid_h()
 	return 124.0 + (996.0 - 124.0 - (gh * 2.0 + 22.0)) / 2.0 - 10.0
 
 func _yy() -> float:
+	if _wide_land() and B.SHARED:
+		# your front row IS the rival's front row: the shared row in the middle of one garden
+		var cw0: float = _cellw() * ROW_K[0] - 6.0
+		return _ry() + 6.0 + cw0 * FLAT_BED + cw0 * BED_FRONT / BED_SOIL.size.x * 0.82 + 4.0
 	if not _close():
 		return YOU_Y
 	return _ry() + 10.0 + _grid_h() + 22.0 - 4.0
 
 func _mid_y() -> float:
+	if _wide_land() and B.SHARED:
+		return _yy() + 4.0 + (_cellw() * ROW_K[0] - 6.0) * FLAT_BED * 0.5
 	if not _close():
 		return 522.0
 	return _ry() + 10.0 + _grid_h() + 11.0
@@ -743,7 +760,24 @@ func _fan_rect(i: int, n: int) -> Rect2:
 const PC_FAN_Y := 1012.0
 ## The open hand of the horizontal layout: two rows (three past 10 cards), as big as the right side allows,
 ## the pointed or chosen card lifts and grows a little.
+const LAND_HAND_H := 330.0   # the one-screen layout's hand row (card height + lift room)
 func _land_rect(i: int, n: int) -> Rect2:
+	if _wide_land():
+		# one row along the bottom, between AUTO (left) and FIGHT (right), every card whole
+		var l0 := -wing + 140.0
+		var l1 := VW + wr - 320.0
+		var hh := LAND_HAND_H - 36.0
+		var ww := hh * FAN_W / FAN_H
+		var g := minf(28.0, (l1 - l0 - n * ww) / maxf(n - 1, 1))
+		if g < 4.0:
+			g = 4.0
+			ww = (l1 - l0 - g * (n - 1)) / n
+			hh = ww * FAN_H / FAN_W
+		var tt := n * ww + (n - 1) * g
+		var rr2 := Rect2((l0 + l1 - tt) / 2.0 + i * (ww + g), vh_full - hh - 12.0, ww, hh)
+		if i == sel or i == hover_i:
+			rr2 = rr2.grow(8).grow_individual(0, 26, 0, -26)
+		return rr2
 	var x0 := VW + 30.0
 	var x1 := VW + wr - 30.0
 	var y0 := LAND_TOP
@@ -937,13 +971,23 @@ func _process(dt: float) -> void:
 	if LAND != "" and str(m.save.get("battle_view", "side")) == "side" and sz.y > 0 and sz.x / sz.y > 1.45 and phase not in ["pick", "over"]:
 		pc_on = true
 		land_on = true
-		var bot := _yy() + _grid_h() + 84.0   # the water count sits under the vial
-		k = sz.y / bot
-		off = Vector2(0.0, 0.0)
-		wing = 0.0
-		wr = sz.x / k - VW
-		band = 0.0
-		vh_full = bot
+		if LAND == "wide":
+			# one screen: the board in the middle at the top, the hand in one row along the bottom
+			var bot2 := _yy() + _grid_h() + 70.0 + LAND_HAND_H
+			k = sz.y / bot2
+			wing = (sz.x / k - VW) / 2.0
+			off = Vector2(wing * k, 0.0)
+			wr = wing
+			band = 0.0
+			vh_full = bot2
+		else:
+			var bot := _yy() + _grid_h() + 84.0   # the water count sits under the vial
+			k = sz.y / bot
+			off = Vector2(0.0, 0.0)
+			wing = 0.0
+			wr = sz.x / k - VW
+			band = 0.0
+			vh_full = bot
 	elif PC_V2 and sz.y > 0 and sz.x / sz.y > 1.45 and phase != "pick":
 		var k2 := sz.y * 0.74 / 1000.0
 		var off2 := Vector2(sz.x * 0.37 - VW * k2 / 2.0, 4.0)
@@ -959,7 +1003,10 @@ func _process(dt: float) -> void:
 		HAND_LAYOUT = str(m.save.hand_layout)
 	FIGHT_R = Rect2(VW - 214, 1202 + _hand_drop(), 196, 70)
 	UNDO_R = Rect2(VW - 330, 1206 + _hand_drop(), 104, 62)
-	if land_on:
+	if _wide_land():
+		FIGHT_R = Rect2(VW + wr - 290.0, vh_full - LAND_HAND_H / 2.0 - 46.0, 260, 92)
+		UNDO_R = Rect2(VW + wr - 230.0, FIGHT_R.position.y - 80.0, 140, 62)
+	elif land_on:
 		FIGHT_R = Rect2(VW + wr - 290.0, vh_full - 104.0, 260, 92)
 		UNDO_R = Rect2(FIGHT_R.position.x - 170.0, vh_full - 90.0, 140, 62)
 	elif pc_on:
@@ -1230,6 +1277,8 @@ func _drop_card(i: int, v: Vector2) -> void:
 var auto_run := false
 var auto_t := 0.0
 func _auto_c() -> Vector2:
+	if _wide_land():
+		return Vector2(-wing + 70.0, vh_full - LAND_HAND_H / 2.0)
 	if land_on:
 		return Vector2(VW + 60.0, vh_full - 58.0)
 	if _pc():
@@ -4264,6 +4313,8 @@ func _draw() -> void:
 				ba = Vector2(VW + _gap_w() / 2.0 - 215.0, 40)
 		if land_on and phase != "over" and not focus_view:
 			ba = Vector2(VW + 40.0, 24)
+			if _wide_land():
+				ba = Vector2(VW + wr / 2.0 - 215.0, 10)
 		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
@@ -4882,7 +4933,9 @@ func _draw_board() -> void:
 		# fence
 	var fence := _tex("battle/fence.png")
 	var on_board := _tex("battle/board_portrait.png") != null
-	if _close():
+	if B.SHARED and _wide_land():
+		pass   # one shared garden: no fence, the middle row belongs to whoever plants there
+	elif _close():
 		# spec 2: a dark band hides the painted fence, a pewter rail with thorns on its top edge divides the gardens
 		var my := MID_Y
 		draw_rect(Rect2(0, my - 11.0, VW, 22.0), Color("#140c18", 0.85))
@@ -5021,7 +5074,9 @@ func _draw_board() -> void:
 	var hop := absf(sin(t_phase * 8.0)) * 10.0 * hype
 	# Nero 12:49: the gardeners sit on the diagonal: the rival up by its beds on the right, you down
 	# by yours on the left, both facing in
-	if land_on and phase != "plant":
+	if _wide_land():
+		_draw_wide_gardeners(mood, hop)
+	elif land_on and phase != "plant":
 		_draw_land_gardeners(mood, hop)
 	if _wide():
 		_draw_wing_gardeners(mood, hop)
@@ -5160,7 +5215,9 @@ func _draw_board() -> void:
 			# spec 3: the hint is an iron tag, never over a garden: under your garden on a phone,
 			# in the gap beside the board on PC
 			var tr := Rect2(16, _yy() + _grid_h() + 30.0, VW - 32, 58)
-			if land_on:
+			if _wide_land():
+				tr = Rect2(-wing + 24, 40, wing - 48, 96)
+			elif land_on:
 				tr = Rect2(VW + 30, 140, minf(wr - 60, 900.0), 64)
 			elif _pc():
 				tr = Rect2(VW + 24, 640, _gap_w() - 48, 96)
@@ -6064,7 +6121,21 @@ func _bed_art(s: int, p: Vector2i) -> Texture2D:
 	var key := _bed_key(s, p)
 	return _tex("battle/field/bed_%s.png" % key) if key != "" else null
 
+func _shared_sq(p: Vector2i) -> bool:
+	return B.SHARED and p.y == 0
 func _draw_bed(s: int, p: Vector2i, r: Rect2) -> void:
+	if _shared_sq(p) and s == 1:
+		return   # the shared row is one row of beds: drawn once, with yours
+	if _shared_sq(p):
+		_draw_bed_inner(s, p, r)
+		# whose square it is: a glowing rim in the owner's colour (sky blue you, red the rival), gold when free
+		var own := 0 if not R.at(0, p).is_empty() else (1 if not R.at(1, p).is_empty() else -1)
+		var rc: Color = [YOU_COL, RIVAL_COL, Color(GOLD, 0.55)][own if own >= 0 else 2]
+		draw_rect(r.grow(2.0), Color(rc, 0.9 if own >= 0 else 0.5), false, 4.0)
+		return
+	_draw_bed_inner(s, p, r)
+
+func _draw_bed_inner(s: int, p: Vector2i, r: Rect2) -> void:
 	if _beds():
 		var bt := _tex("battle/field/bed_%s.png" % ("rival" if s == 1 else "empty"))
 		var sx := r.size.x / BED_SOIL.size.x
@@ -8234,6 +8305,20 @@ func _draw_land_gardeners(mood: String, hop: float) -> void:
 	_draw_you(yr)
 	_wing_plate(Vector2(rr.get_center().x, rr.end.y - s * 0.12), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
 	_wing_plate(Vector2(yr.get_center().x, yr.end.y - s * 0.12), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
+
+## One-screen layout: the rival stands right of the board, high; you stand left of it, low; both above
+## the hand row, facing the board.
+func _draw_wide_gardeners(mood: String, hop: float) -> void:
+	var top := vh_full - LAND_HAND_H - 20.0
+	var s := minf(wing * 0.8, top * 0.6)
+	if s < 120.0:
+		return
+	var rr := Rect2(VW + wr / 2.0 - s / 2.0, 90.0 - hop, s, s)
+	var yr := Rect2(-wing / 2.0 - s / 2.0, maxf(150.0, top - s - 40.0) - hop, s, s)
+	_draw_rival(rr, mood, Color.WHITE, true)
+	_draw_you(yr)
+	_wing_plate(Vector2(rr.get_center().x, rr.end.y - s * 0.1), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+	_wing_plate(Vector2(yr.get_center().x, yr.end.y - s * 0.1), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
 
 func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
 	var r := Rect2(top.x - 170.0, top.y, 340.0, 78.0)

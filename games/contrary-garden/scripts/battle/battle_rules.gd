@@ -13,7 +13,9 @@ extends RefCounted
 const D := preload("res://scripts/data.gd")
 
 const COLS := 5
-const ROWS := 3
+## Nero 20 Dec 12:10 "it must be all in the same screen": the one-screen sideways battle plays
+## two rows a side (front + back, the middle row dropped); the upright layout keeps three.
+static var ROWS := 3
 const ROUNDS := 5
 const TO_WIN := 3
 const HAND_START := 5
@@ -825,9 +827,18 @@ func _roll_tiles() -> void:
 func tile(p: Vector2i) -> String:
 	return str(tiles.get(p, ""))
 
+## SHARED ROW (Nero 20 Dec 12:20 "Make the shared row"): with two rows a side, both front rows are ONE
+## row of squares in the middle of a single garden. A shared square holds one plant, yours or the
+## rival's: whoever plants there first has it until that plant leaves.
+static var SHARED := false
+func shared_taken(s: int, p: Vector2i) -> bool:
+	if not SHARED or p.y != 0 or side.size() < 2:
+		return false
+	return not at(1 - s, p).is_empty() or cover_of(1 - s, p).x >= 0
+
 func plantable(s: int, p: Vector2i) -> bool:
 	var t := tile(p)
-	return (t == "" or bool(TILES[t].plant)) and cover_of(s, p).x < 0
+	return (t == "" or bool(TILES[t].plant)) and cover_of(s, p).x < 0 and not shared_taken(s, p)
 
 ## GIANTS TAKE ROOM (Nero 22:52 "Titan, Colossus and God plants should scale in dimension. If there are
 ## plants around, they get kicked in the hand, and mana gets refunded"): a Colossus covers 2 squares side
