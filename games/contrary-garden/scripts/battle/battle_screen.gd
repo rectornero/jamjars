@@ -6302,7 +6302,7 @@ func _draw_merge_pips(r: Rect2, c: Dictionary, p := Vector2i(-1, -1), sd := 0) -
 static var BASE_BOOST := true
 ## Nero 16 Dec "New fern too big": per-species size on the board (wire_cel crops models to their
 ## alpha box, so the art desk's smaller canvas alone would not show)
-static var SP_SCALE := {"fern": 0.8}
+static var SP_SCALE := {}   # 20 Dec: fern v5 is drawn at the normal size (was {"fern": 0.8} for v4)
 var alpha_fracs := {}
 ## how much of a model's canvas its painting fills: Vector2(width, height) of the alpha box, 0..1 (cached)
 func _alpha_frac(t: Texture2D) -> Vector2:
