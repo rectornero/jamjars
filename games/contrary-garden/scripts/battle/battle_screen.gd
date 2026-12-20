@@ -6181,7 +6181,7 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	if painted_bed:
 		return
-	if R.side[s].graves.has(p) and R.at(s, p).is_empty():
+	if _grave_shown(s, p):
 		var g := _tex("battle/tiles/tile_grave.png")
 		if g != null:
 			draw_texture_rect(g, r, false)
@@ -6234,8 +6234,20 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 ## a raised grave block, thorns bursting up, a lit stage bed, an altar plinth), not flat stickers.
 const BED_ART := {"pond": "pond", "hedge": "thorns", "spotlight": "spotlight", "altar": "altar"}
 var bed_rise := {}   # when a thorn bed first showed up (they burst up out of the soil)
+## Nero 20 Dec 15:17 "Broken vases sometimes show up too soon": the rules work the whole fight out
+## before it plays, so a square's Pot of Shame exists from the first tick. Show it only once the plant
+## standing there has actually fallen in the replay.
+func _grave_shown(s: int, p: Vector2i) -> bool:
+	if not R.side[s].graves.has(p) or not R.at(s, p).is_empty():
+		return false
+	if phase == "fight":
+		for u in units.values():
+			if int(u.side) == s and u.pos == p and not u.dead:
+				return false
+	return true
+
 func _bed_key(s: int, p: Vector2i) -> String:
-	if R.side[s].graves.has(p) and R.at(s, p).is_empty():
+	if _grave_shown(s, p):
 		return "grave"
 	return BED_ART.get(R.tile(p), "")
 
