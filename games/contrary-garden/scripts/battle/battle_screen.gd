@@ -1618,9 +1618,7 @@ func _tap_plant(v: Vector2) -> void:
 				pmode = "place"
 				info = "Tap a glowing square to play %s." % cd.name
 				if R.fallback(0, hand[i]):
-					info = "%s has no target: tap an empty square of yours to bury it (the next seedling there starts Grown)." % cd.name
-					if R.free_soil(0).is_empty():
-						info = "%s has no target and your garden is full: tap any square to bank +1 water for next round." % cd.name
+					info = "%s has no target: tap an empty square of yours to bank +1 water for next round." % cd.name
 				_sfx("q_tap")
 				return
 		return
@@ -1658,9 +1656,7 @@ func _tap_plant(v: Vector2) -> void:
 					info = "Not enough water for %s this round." % cd.name
 					vial_shake = 1.0
 				elif R.fallback(0, hand[i]):
-					info = "%s has no target. Bury it in an empty square: the next seedling sown there starts a stage up." % cd.name
-					if R.free_soil(0).is_empty():
-						info = "%s has no target and your garden is full: play it anywhere to bank +1 water for next round." % cd.name
+					info = "%s has no target. Play it on an empty square of yours to bank +1 water for next round." % cd.name
 			_sfx("q_tap")
 			return
 	if UNDO_R.has_point(v) and not undo_stack.is_empty():
@@ -1755,10 +1751,9 @@ func _tap_plant(v: Vector2) -> void:
 					# logs thread 15:49: a 3+ water card dropped where it does nothing gets buried; ask first
 					if not foe and B.cost(id) >= 3 and R.can_play(0, id, p) and not R.direct(0, id, p) and bury_ok != p:
 						bury_ok = p
-						var bk: bool = p in R.free_soil(0)
 						var why2 := "%s HAS NO TARGET HERE" % str(B.card(id).name).to_upper()
-						_float(_cell(s, p).get_center() + Vector2(0, -30), "TAP AGAIN TO %s IT" % ("BURY" if bk else "BANK"), Color("#ffd27a"), false)
-						info = "%s. %s spends %d water for %s. Tap the square again if you mean it." % [why2.capitalize(), "Burying it" if bk else "Banking it", B.cost(id), "one fertile square" if bk else "1 water next round"]
+						_float(_cell(s, p).get_center() + Vector2(0, -30), "TAP AGAIN TO BANK IT", Color("#ffd27a"), false)
+						info = "%s. Banking it spends %d water for 1 water next round. Tap the square again if you mean it." % [why2.capitalize(), B.cost(id)]
 						_sfx("q_tap", 0.3)
 						return
 					bury_ok = Vector2i(-1, -1)
@@ -1938,7 +1933,7 @@ func _why_not(id: String, s: int, p: Vector2i) -> String:
 			return "THE HEADLINER CAN'T MERGE"
 	if R.has_target(0, id):
 		return "NOT A TARGET FOR %s" % str(cd.name).to_upper()
-	return "BURY IT IN AN EMPTY SQUARE OF YOURS"
+	return "BANK IT ON AN EMPTY SQUARE OF YOURS"
 
 func _refuse(s: int, p: Vector2i, why: String) -> void:
 	var w2: float = m.rocker.get_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x / 2.0 + 16.0
@@ -2506,8 +2501,6 @@ func _cast_kind(what: String, id: String) -> String:
 		return "waves"
 	if what in ["sow", "burst"]:
 		return "seed"
-	if what == "bury":
-		return "dirt"
 	return "ring"
 
 func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
@@ -2567,10 +2560,6 @@ func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 		"water":
 			_emit(r.get_center(), 24, "drop", [WATER, Color("#c8ecff")], 240, 200)
 			_sfx("q_water")
-		"bury":
-			_emit(r.get_center(), 22, "dirt", [Color("#5a3a2a"), Color("#8a6a4a")], 240, 260)
-			_float(r.get_center(), "FERTILE", MINT)
-			_sfx("q_feed")
 		"bank":
 			_float(Vector2(120, 1190), "+1 WATER NEXT ROUND", WATER)
 			_sfx("q_water")
@@ -4270,9 +4259,7 @@ func _choose_focus() -> void:
 	pmode = "place"
 	info = "Tap a glowing square to play %s." % cd.name
 	if R.fallback(0, id):
-		info = "%s has no target: tap an empty square of yours to bury it (the next seedling there starts Grown)." % cd.name
-		if R.free_soil(0).is_empty():
-			info = "%s has no target and your garden is full: tap any square to bank +1 water for next round." % cd.name
+		info = "%s has no target: tap an empty square of yours to bank +1 water for next round." % cd.name
 	_sfx("q_tap")
 
 func _swipe(d: int) -> void:
@@ -5519,11 +5506,11 @@ func _xp_hand_ribbon(lr: Rect2, id: String) -> void:
 ## What a drop here will do, in one or two words.
 func _preview(id: String, s: int, p: Vector2i) -> String:
 	if R.fallback(0, id):
-		return "BURY" if p in R.free_soil(0) else "+1 WATER"
+		return "+1 WATER"
 	var c: Dictionary = R.at(s, p)
 	if id.begins_with("sow_"):
 		if c.is_empty():
-			return "STARTS GROWN" if R.side[0].fertile.has(p) else "SOW"
+			return "SOW"
 		return "MERGE!" if c.stage < 2 else "MERGE (GIANT)"
 	if id.begins_with("hl_"):
 		return "HEADLINER!"
@@ -5564,7 +5551,7 @@ func _focus_data(id: String) -> Dictionary:
 		if int(cd.cost) > R.side[0].water:
 			lines.append(["", "Not enough water this round."])
 		elif R.fallback(0, id):
-			lines.append(["NO TARGET", "Bury it in an empty square: the next seedling there starts a stage up."])
+			lines.append(["NO TARGET", "Play it on an empty square of yours to bank +1 water for next round."])
 	for cb in B.combos_of(id):
 		# duel combos (Nero 19:20): say what the pair does, and light it when the partner is here
 		lines.push_front(["COMBO · " + str(cb.name) + (" · READY" if R.combo_lit(0, id) else ""), str(cb.text)])
@@ -6148,8 +6135,6 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 			draw_circle(Vector2.ZERO, r.size.x * (0.55 - i * 0.1), Color(1.0, 0.93, 0.7, 0.08 + 0.03 * i))
 		draw_set_transform(boff, 0.0, Vector2(k, k))
 	if painted_bed:
-		if R.side[s].fertile.has(p) and R.at(s, p).is_empty():
-			_t(Vector2(r.get_center().x, r.end.y - 10), "FERTILE", m.rocker, 11, MINT, true)
 		return
 	if R.side[s].graves.has(p) and R.at(s, p).is_empty():
 		var g := _tex("battle/tiles/tile_grave.png")
@@ -6160,12 +6145,6 @@ func _draw_tile(s: int, p: Vector2i, r: Rect2) -> void:
 			draw_rect(Rect2(c + Vector2(-16, -20), Vector2(32, 34)), Color("#8a8294"))
 			draw_circle(c + Vector2(0, -20), 16, Color("#8a8294"))
 			draw_line(c + Vector2(-9, -12), c + Vector2(9, -12), Color("#3a3240"), 3.0)
-	if R.side[s].fertile.has(p) and R.at(s, p).is_empty():
-		var c2 := r.get_center()
-		for i in 5:
-			draw_circle(c2 + Vector2.from_angle(i * 1.3) * 22, 7, Color("#7fb069", 0.8))
-		draw_circle(c2, 12, Color("#a8d08a", 0.9))
-		_t(Vector2(c2.x, r.end.y - 10), "FERTILE", m.rocker, 11, MINT, true)
 	if t == "":
 		return
 	var tx := _tex("battle/tiles/tile_%s.png" % t)

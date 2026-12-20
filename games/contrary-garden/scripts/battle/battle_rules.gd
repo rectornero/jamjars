@@ -1006,7 +1006,6 @@ func _kick(s: int, q: Vector2i, by: Vector2i) -> void:
 		var g: Dictionary = at(s, by)
 		g["fed"] = int(g.get("fed", 0)) + hp
 		put(s, q, {})
-		sd.fertile.erase(q)
 		sd.discard.append(id)
 		if not sd.has("kicked"):
 			sd["kicked"] = []
@@ -1014,7 +1013,6 @@ func _kick(s: int, q: Vector2i, by: Vector2i) -> void:
 		rec.append("  SWALLOW %s %s @%d,%d -> +%d hp" % [["you", "rival"][s], k.sp, q.x, q.y, hp])
 		return
 	put(s, q, {})
-	sd.fertile.erase(q)
 	if phase == "plant" and sd.hand.size() < hand_max() + 3:
 		sd.hand.append(id)
 		sd.water = int(sd.water) + w
@@ -1033,7 +1031,7 @@ func _new_side(deck: Array) -> Dictionary:
 		g[i] = {}
 	var pile := deck.duplicate()
 	_shuffle(pile)
-	return {"grid": g, "deck": deck.duplicate(), "pile": pile, "discard": [], "hand": [], "water": 0, "weeds": {}, "graves": {}, "fertile": {}, "bank": 0,
+	return {"grid": g, "deck": deck.duplicate(), "pile": pile, "discard": [], "hand": [], "water": 0, "weeds": {}, "graves": {}, "bank": 0,
 		"squat": {}, "next_w": 0, "debt": 0, "ret": [], "rcount": 0, "plog": [], "song": [], "plague": -1}
 
 func _shuffle(a: Array) -> void:
@@ -1658,8 +1656,8 @@ func _alone(s: int, p: Vector2i) -> bool:
 
 # ------------------------------------------------------------------ cards
 
-## Nero 12:21: every card is always playable. With no target it is BURIED in one of your empty
-## squares (the next seedling sown there starts a stage up); on a full garden it banks +1 water.
+## Nero 12:21: every card is always playable. With no target it BANKS +1 water for next round
+## (drop it on an empty square of yours). Nero 20 Dec 14:57 removed burying / fertile squares.
 func can_play(s: int, id: String, p: Vector2i) -> bool:
 	if not inside(p) or not (phase == "plant" or (phase == "patches" and id.begins_with("pt_"))):
 		return false
@@ -1682,12 +1680,13 @@ func has_target(s: int, id: String) -> bool:
 				return true
 	return false
 
-## Where a card with no target can go: an empty square of yours, or anywhere when the garden is full.
+## Where a card with no target can go to bank: an empty square of yours, or anywhere when the garden
+## is full (so a dud drop on one of your plants is refused, not silently banked).
 func _bury_ok(s: int, p: Vector2i) -> bool:
 	var free := free_soil(s)
 	return (p in free) if not free.is_empty() else true
 
-## True when the card has no target at all and will be buried (the screen highlights your own squares).
+## True when the card has no target at all and will be banked (the screen highlights your own squares).
 func fallback(s: int, id: String) -> bool:
 	return not SHOWDOWN and not LEADERS.has(id) and not has_target(s, id)
 
@@ -1940,9 +1939,6 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 	var c: Dictionary = at(s, p)
 	var what := ""
 	if not direct(s, id, p):
-		if p in free_soil(s):
-			sd.fertile[p] = true
-			return "bury"
 		sd.bank = int(sd.bank) + 1
 		return "bank"
 	if SHOWDOWN:
@@ -1963,16 +1959,12 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 		var hp_ := _new_plant(card(id).species)
 		hp_.stage = 1
 		hp_["hl"] = true
-		side[s].fertile.erase(p)
 		put(s, p, hp_)
 		side[s].headliner.played = true
 		return "headliner"
 	if id.begins_with("sow_"):
 		if c.is_empty():
 			var np := _new_plant(card(id).species)
-			if side[s].fertile.has(p):
-				side[s].fertile.erase(p)
-				np.stage = 1
 			if side[s].graves.has(p):
 				side[s].graves.erase(p)
 				if np.sp == "moss":
