@@ -12,7 +12,9 @@ extends RefCounted
 
 const D := preload("res://scripts/data.gd")
 
-const COLS := 5
+## Nero 20 Dec 13:13 "use the extra horizontal space to extend the garden": the one-screen sideways
+## battle plays more lanes (8 on 16:9, 10 on a phone's 20:9); upright keeps 5.
+static var COLS := 5
 ## Nero 20 Dec 12:10 "it must be all in the same screen": the one-screen sideways battle plays
 ## two rows a side (front + back, the middle row dropped); the upright layout keeps three.
 static var ROWS := 3
@@ -33,10 +35,22 @@ const LONG_WATER := [3, 4, 5, 6, 7, 8, 10]
 const LONG_HAND_MAX := 10
 ## FIRST TO 5 (Nero 22:53 "a 5 wins needed mode"): a Settings > Try switch; best of nine.
 static var FIRST_TO_5 := false
+## WINS NEEDED (Nero 20 Dec 13:14 "an option that changes the number of needed wins, up to 5"): Settings > Battle
+## "Wins to take the match" 1-5 (save.wins_needed). 0 = the default (best of 5, or FIRST_TO_5). A match is best of
+## 2 x wins - 1 rounds; story matches keep the default.
+static var WINS := 0
 static func rounds() -> int:
-	return LONG_ROUNDS if LONG_GAME else (9 if FIRST_TO_5 else ROUNDS)
+	if LONG_GAME:
+		return LONG_ROUNDS
+	if WINS > 0:
+		return WINS * 2 - 1
+	return 9 if FIRST_TO_5 else ROUNDS
 static func to_win() -> int:
-	return LONG_TO_WIN if LONG_GAME else (5 if FIRST_TO_5 else TO_WIN)
+	if LONG_GAME:
+		return LONG_TO_WIN
+	if WINS > 0:
+		return WINS
+	return 5 if FIRST_TO_5 else TO_WIN
 static func hand_max() -> int:
 	return LONG_HAND_MAX if LONG_GAME else HAND_MAX
 

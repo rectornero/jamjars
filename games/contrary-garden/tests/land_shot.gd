@@ -1,7 +1,7 @@
 extends SceneTree
 ## Horizontal battle layout test (Nero 20 Dec "test a horizontal layout with cards well spread out").
 ## Stills of one match at the window size: plant phase, a card chosen, round 2 plant, the fight.
-## Run: godot --resolution 2400x1080 -s tests/land_shot.gd ; env TAG (file prefix), LAND (wing/off), ROUND3 (1 = also round 3)
+## Run: godot --resolution 2400x1080 -s tests/land_shot.gd ; env TAG (file prefix), LAND (wing/off), WINS (1-5 round wins needed)
 var main
 var b
 var f := 0
@@ -13,6 +13,34 @@ func _initialize() -> void:
 		tag = OS.get_environment("TAG")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+## Ship gate (Nero 20 Dec 13:12 critical slip): how much of the screen width the board and the hand fill.
+## A layout ships only when BOARD >= 90%, HAND ROW (AUTO..FIGHT) >= 90% and no empty side over 5%.
+func _measure() -> void:
+	var sw: float = root.get_viewport().get_visible_rect().size.x
+	var x0 := INF
+	var x1 := -INF
+	for side in [0, 1]:
+		for y in b.B.ROWS:
+			for x in b.B.COLS:
+				var c: Rect2 = b._cell(side, Vector2i(x, y))
+				x0 = minf(x0, c.position.x)
+				x1 = maxf(x1, c.end.x)
+	var ws: float = float(DisplayServer.window_get_size().x) / sw   # canvas units -> real screen pixels
+	var px := func(v: float) -> float: return (b.off.x + v * b.k) * ws
+	var bl: float = px.call(x0)
+	var br: float = px.call(x1)
+	var hl: float = px.call(b._auto_c().x - 44.0)
+	var hr: float = px.call(b.FIGHT_R.end.x)
+	var n: int = b.R.side[0].hand.size()
+	var cl: float = px.call(b._land_rect(0, n).position.x)
+	var cr: float = px.call(b._land_rect(n - 1, n).end.x)
+	sw *= ws
+	var lm := minf(bl, hl)
+	var rm := sw - maxf(br, hr)
+	var ok := (br - bl) / sw >= 0.9 and (hr - hl) / sw >= 0.9 and lm / sw <= 0.05 and rm / sw <= 0.05
+	print("MEASURE %dpx wide, %d lanes: board %d..%d = %.1f%%, hand row %d..%d = %.1f%%, cards %d..%d = %.1f%%, empty left %d px (%.1f%%), empty right %d px (%.1f%%) -> %s" % [
+		sw, b.B.COLS, bl, br, (br - bl) / sw * 100.0, hl, hr, (hr - hl) / sw * 100.0, cl, cr, (cr - cl) / sw * 100.0,
+		lm, lm / sw * 100.0, rm, rm / sw * 100.0, "PASS" if ok else "FAIL"])
 func _snap(nm: String) -> void:
 	root.get_viewport().get_texture().get_image().save_png("/tmp/land/%s_%s.png" % [tag, nm])
 	print("shot ", nm)
@@ -23,6 +51,8 @@ func _process(_d: float) -> bool:
 		var lv := OS.get_environment("LAND")
 		if lv != "":
 			main.battle_root.get_script().set("LAND", "" if lv == "off" else lv)
+		if OS.get_environment("WINS") != "":
+			main.save["wins_needed"] = int(OS.get_environment("WINS"))
 		main.show_cards()
 		b = main.battle_root
 		b.rival_id = "kettlebrand"
@@ -37,6 +67,8 @@ func _process(_d: float) -> bool:
 		if d == 40 and not shots.has(key + "a"):
 			shots[key + "a"] = true
 			_snap(key + "_hand")
+			if key == "r0":
+				_measure()
 		elif d == 45 and not shots.has(key + "s"):
 			shots[key + "s"] = true
 			b.sel = 1
