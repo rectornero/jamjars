@@ -9,6 +9,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:
+		main.save["battle_view"] = "tall"   # this test checks the upright 3-row board (20 Dec: sideways = 2 shared rows)
 		main.show_cards()
 		var b = main.battle_root
 		b.rival_id = "kettlebrand"
