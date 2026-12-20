@@ -1072,6 +1072,10 @@ func _act(a: String, arg) -> void:
 		"battle_view":
 			m.save["battle_view"] = str(arg)
 			m._write_save()
+		"wins_needed":
+			m.save["wins_needed"] = int(arg)
+			m.save["sw_five"] = false   # the Wins row replaces the old "First to 5" switch
+			m._write_save()
 		"lane_clash_dev":
 			m.save["lane_clash_dev"] = str(arg)
 			m._write_save()
@@ -4218,8 +4222,8 @@ func _draw_settings(pr: Rect2) -> void:
 	if not PT:
 		w = (pr.size.x - 72) / 2.0
 	# phone: rows a little tighter so the Hand row (Nero 23:19) and the dev rows still clear the bar
-	var rs := 54.0 if not PT else 49.0
-	var bh := 50.0 if not PT else 45.0
+	var rs := 48.0 if not PT else 49.0   # PC 48 (was 54): the Wins row (20 Dec) still clears the bottom buttons
+	var bh := 44.0 if not PT else 45.0
 	ROW_H = bh
 	var yy := y + 26
 	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
@@ -4268,12 +4272,16 @@ func _draw_settings(pr: Rect2) -> void:
 	# Nero 20 Dec 11:26 "test a horizontal layout": the battle turns sideways (board left, hand open right)
 	_set_row(x, yy, w, "Battle", [["side", "Sideways"], ["tall", "Upright"]], str(m.save.get("battle_view", "side")), "battle_view")
 	yy += rs
+	# Nero 20 Dec 13:14 "an option that changes the number of needed wins, up to 5": round wins to take a match
+	var wn: int = int(m.save.get("wins_needed", 5 if bool(m.save.get("sw_five", false)) else 3))
+	_set_row(x, yy, w, "Wins", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], wn, "wins_needed")
+	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
 	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
 	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
-	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_five", "First to 5"], ["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
+	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
 	yy += rs
 	# Nero 18:09 / 19:09 14 Dec: lane clash and the 0.18.5 long game are dev only, on one row
 	if dev_shown():

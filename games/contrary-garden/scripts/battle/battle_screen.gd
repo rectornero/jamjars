@@ -186,6 +186,14 @@ func _one_screen() -> bool:
 	return LAND == "wide" and str(m.save.get("battle_view", "side")) == "side" and land_ok
 func _wide_land() -> bool:
 	return land_on and LAND == "wide"
+## Lanes for a sideways match, by the window's shape: the garden runs edge to edge with beds of their
+## natural shape (Nero 13:12 "Why are you still cutting side space???", 13:13 "extend the garden").
+func _land_cols() -> int:
+	var vs := get_viewport_rect().size
+	var r := vs.x / maxf(vs.y, 1.0)
+	return 8 if r < 2.0 else 10
+const WIDE_M := 64.0          # side margin of the full-width garden (the water vials stand there)
+var wide_cw := 0.0            # cell width of the full-width garden (canvas units), solved each frame
 
 const LAND_TOP := 250.0      # the hand grid starts under the rival's line and the hint
 func _pc() -> bool:
@@ -361,6 +369,7 @@ func start(a: String) -> void:
 	arch = a
 	# one-screen sideways battle (Nero 20 Dec 12:10): two rows a side; upright keeps three
 	B.ROWS = 2 if _one_screen() else 3
+	B.COLS = _land_cols() if _one_screen() else 5
 	B.SHARED = _one_screen()   # Nero 12:20 "Make the shared row": the two front rows are one middle row
 	R = B.new()
 	R.level = difficulty()
@@ -388,6 +397,9 @@ func start(a: String) -> void:
 	# Card Run switches (Nero 19:26), Settings > Try; never in story battles
 	B.STICKY = false   # Nero 22:52: "sticky plants would be imbalanced, remove" (code kept)
 	B.FIRST_TO_5 = bool(m.save.get("sw_five", false)) and story.is_empty()
+	# Settings > Battle > Wins (1-5); the old "First to 5" switch reads as 5
+	B.WINS = 0 if not story.is_empty() else clampi(int(m.save.get("wins_needed", 5 if B.FIRST_TO_5 else 3)), 1, 5)
+	B.FIRST_TO_5 = B.WINS >= 5   # five wins keeps the longer God hold of the old switch
 	B.KEEP_DRAW = bool(m.save.get("sw_draw2", false)) and story.is_empty()
 	B.PATCHES = bool(m.save.get("sw_patches", false)) and story.is_empty()
 	var ln: Dictionary = story.get("lane", {}) if story.get("lane", null) is Dictionary else {}
@@ -610,6 +622,8 @@ func _beds() -> bool:
 		_bed_ok = 1 if ResourceLoader.exists("res://assets/battle/field/bed_empty.png") else 0
 	return _bed_ok == 1 and FIELD_25D
 func _cellw() -> float:
+	if _wide_land() and wide_cw > 0.0:
+		return wide_cw
 	return CELL * (1.2 if CLOSE_V2 and _beds() and (not _wide() or _pc()) else 1.0)
 
 ## One grid's height in beds mode: three rows of soil and fronts.
@@ -771,7 +785,7 @@ func _land_rect(i: int, n: int) -> Rect2:
 		var l1 := VW + wr - 320.0
 		var hh := LAND_HAND_H - 36.0
 		var ww := hh * FAN_W / FAN_H
-		var g := minf(28.0, (l1 - l0 - n * ww) / maxf(n - 1, 1))
+		var g := minf(ww * 1.4, (l1 - l0 - n * ww) / maxf(n - 1, 1))   # spread out across the row
 		if g < 4.0:
 			g = 4.0
 			ww = (l1 - l0 - g * (n - 1)) / n
@@ -975,8 +989,18 @@ func _process(dt: float) -> void:
 		pc_on = true
 		land_on = true
 		if LAND == "wide":
-			# one screen: the board in the middle at the top, the hand in one row along the bottom
-			var bot2 := _yy() + _grid_h() + 70.0 + LAND_HAND_H
+			# one screen, full width: the garden runs edge to edge (as many lanes as the match has, beds
+			# of their natural shape), the hand in one row along the bottom. The bed size and the zoom
+			# depend on each other, so solve them together (converges in a few steps).
+			var aspect := sz.x / sz.y
+			if wide_cw <= 0.0:
+				wide_cw = CELL * 1.2
+			var bot2 := 0.0
+			for _it in 16:
+				bot2 = _yy() + _grid_h() + 70.0 + LAND_HAND_H
+				var cw_units := aspect * bot2   # canvas width in units
+				wide_cw = (cw_units - 2.0 * WIDE_M) / (B.COLS * ROW_K[0])
+			bot2 = _yy() + _grid_h() + 70.0 + LAND_HAND_H
 			k = sz.y / bot2
 			wing = (sz.x / k - VW) / 2.0
 			off = Vector2(wing * k, 0.0)
@@ -1860,9 +1884,13 @@ func _draw_tip() -> void:
 			_gild(Vector2(r.position.x + padl + m.metal.get_string_size(tip_title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x / 2.0, ty0 + 25.0), tip_title.to_upper(), m.metal, 26, true)
 	draw_multiline_string(m.body, Vector2(r.position.x + padl, ty0 + th + fs), tip, HORIZONTAL_ALIGNMENT_LEFT, bw, fs, -1, ink)
 
+func _rival_vial_wide() -> Rect2:
+	return Rect2(-wing + WIDE_M / 2.0 - 20.0, _ry() + 20.0, 40, (_grid_h() - 10.0) * 0.8)
 func _vial_rect(who: int) -> Rect2:
 	if who == 0:
 		return VIAL
+	if _wide_land():
+		return _rival_vial_wide()
 	if CLOSE_V2 and _beds() and (not _wide() or _pc()):
 		return Rect2(4, _ry() + 20.0, 40, (_grid_h() - 10.0) * 0.8)
 	return Rect2(VW - VIAL.end.x, VIAL.position.y - 520, VIAL.size.x, VIAL.size.y * 0.7)
@@ -4008,7 +4036,7 @@ func _xp_notes() -> void:
 		if p.x >= 0:
 			at = _cell(s, p).get_center() + Vector2(0, -36 - 26 * (i % 2))
 		else:
-			var vr: Rect2 = VIAL if s == 0 else Rect2(4, _ry() + 20.0, 40, 200)
+			var vr: Rect2 = VIAL if s == 0 else (_rival_vial_wide() if _wide_land() else Rect2(4, _ry() + 20.0, 40, 200))
 			at = Vector2(clampf(vr.get_center().x, 90.0, VW - 90.0), vr.position.y - 20)
 		var col: Color = Color("#9fdcff") if str(n.txt).ends_with("WATER") else (GOLD if s == 0 else Color("#ff9a8a"))
 		_float(at, str(n.txt), col, bool(n.get("big", false)))
@@ -4332,7 +4360,9 @@ func _draw() -> void:
 					PackedColorArray([dk, dk, ec[0], ec[0]]))
 				draw_polygon(PackedVector2Array([Vector2(0, VH - 2), Vector2(VW, VH - 2), Vector2(VW, VH + band), Vector2(0, VH + band)]),
 					PackedColorArray([ec[1], ec[1], dk, dk]))
-	if bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
+	if bg == board and _wide_land():
+		pass   # one garden across the whole screen: the full-width backdrop is already down, no phone column
+	elif bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
 		draw_rect(Rect2(0, 15, VW, VH - 15), Color("#140c18"))
 		draw_rect(Rect2(0, 0, VW, 16), _edge_cols(_tex("battle/field/field_back.jpg"))[0])
 		draw_texture_rect(_tex("battle/field/field_back.jpg"), Rect2(0, 15, VW, VH), false)
@@ -4369,7 +4399,7 @@ func _draw() -> void:
 		if land_on and phase != "over" and not focus_view:
 			ba = Vector2(VW + 40.0, 24)
 			if _wide_land():
-				ba = Vector2(VW + wr / 2.0 - 215.0, 10)
+				ba = Vector2(VW + 20.0, 96)
 		_draw_bark(ba)
 	if phase not in ["pick", "over"]:
 		_draw_shows()
@@ -4385,9 +4415,10 @@ func _draw() -> void:
 		if land_on:
 			# horizontal layout: the cut-in plays in the middle of the whole screen, the rest dimmed
 			var ca := clampf(float(cut.t) * 5.0, 0.0, 1.0) * clampf((2.6 - float(cut.t)) * 4.0, 0.0, 1.0)
-			draw_rect(Rect2(0, 0, VW + wr, vh_full), Color(0.02, 0.0, 0.03, 0.7 * ca))
+			draw_rect(Rect2(-wing, 0, VW + wing + wr, vh_full) if _wide_land() else Rect2(0, 0, VW + wr, vh_full), Color(0.02, 0.0, 0.03, 0.7 * ca))
 			var ob := boff
-			boff += Vector2(wr / 2.0 * k, 0.0)
+			if not _wide_land():
+				boff += Vector2(wr / 2.0 * k, 0.0)   # the old board-left layout: centre on the whole screen
 			draw_set_transform(boff, 0.0, Vector2(k, k))
 			_draw_cut()
 			boff = ob
@@ -5226,18 +5257,26 @@ func _draw_board() -> void:
 					sb.bg_color = Color("#2d5a3a") if on else Color("#3a2a3a")
 			_t(FIGHT_R.get_center() + Vector2(0, 13), fl, m.metal, _fit(fl, m.metal, 44, FIGHT_R.size.x - 16), BONE, true)
 	elif phase == "fight":
-		var fast := _speed() > 1.0
-		_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
-		_t(SPEED_R.get_center() + Vector2(0, 12), "2x" if fast else "1x", m.metal, 34, GOLD if fast else BONE, true)
-		_panel(SKIP_R, LILAC, 0.95, 18)
-		_t(SKIP_R.get_center() + Vector2(0, 9), "SKIP", m.rocker, 24, BONE, true)
+		_draw_speed_skip()
 	elif phase == "round":
 		_draw_recap()
 	# the crowd (Nero 12:17 idea 14): bounces on big hits and ultimates
 	var crowd := _tex("battle/crowd/crowd_%s.png" % ("b" if hype > 0.3 and fmod(t_phase * 6.0, 1.0) < 0.5 else "a"))
 	if crowd != null and not (FAN_HAND and phase in ["plant", "rival"]):
 		var cy := 930.0 - hype * 14.0 * absf(sin(t_phase * 12.0))
-		draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
+		if _wide_land():
+			# one screen: the crowd fills the whole bottom edge under the garden (where the hand sits while planting)
+			var chh := 160.0
+			var cw2 := chh * 720.0 / 160.0
+			var cx := -wing
+			var cy2 := vh_full - chh - 6.0 - hype * 18.0 * absf(sin(t_phase * 12.0))
+			while cx < VW + wr:
+				draw_texture_rect(crowd, Rect2(cx, cy2, cw2, chh), false, Color(0.62, 0.55, 0.68, 0.95))
+				cx += cw2 - 2.0
+			if phase == "fight":
+				_draw_speed_skip()   # the buttons stay on top of the crowd
+		else:
+			draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
 	_draw_vial()
 	# the chosen card sits on top of everything at the bottom (crowd included)
 	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel) and show.is_empty():
@@ -5273,7 +5312,9 @@ func _draw_board() -> void:
 			# in the gap beside the board on PC
 			var tr := Rect2(16, _yy() + _grid_h() + 30.0, VW - 32, 58)
 			if _wide_land():
-				tr = Rect2(-wing + 24, 40, wing - 48, 96)
+				# the hint sits under your name plate, between your corner and the header
+				var hs := clampf(_ry() - 40.0, 120.0, 210.0)
+				tr = Rect2(-wing + 24.0 + hs, 98.0, maxf(160.0, wing - hs - 44.0), 110)
 			elif land_on:
 				tr = Rect2(VW + 30, 140, minf(wr - 60, 900.0), 64)
 			elif _pc():
@@ -7531,6 +7572,8 @@ func _cast_glow(kind: String, to: Vector2, t: float, a: float, cw: float) -> voi
 # ------------------------------------------------------------------ the water vial
 var VIAL: Rect2:
 	get:
+		if _wide_land():
+			return Rect2(VW + wr - WIDE_M / 2.0 - 20.0, _yy() + 14.0, 40, _grid_h() - 10.0)
 		if CLOSE_V2 and _beds() and (not _wide() or _pc()):
 			var y0 := _yy() + 4.0
 			return Rect2(VW - 44, y0 + 10.0, 40, _grid_h() - 10.0)
@@ -7584,6 +7627,8 @@ func _draw_one_vial(who: int) -> void:
 		vr = Rect2(VW - VIAL.end.x, VIAL.position.y - 520, VIAL.size.x, VIAL.size.y * 0.7)
 		if CLOSE_V2 and _beds() and (not _wide() or _pc()):
 			vr = Rect2(4, _ry() + 20.0, 40, (_grid_h() - 10.0) * 0.8)
+		if _wide_land():
+			vr = _rival_vial_wide()
 	else:
 		vr.position.x += sin(t_phase * 60.0) * 4.0 * vial_shake
 	var inner := vr.grow(-5)
@@ -8318,6 +8363,13 @@ func _edge_cols(t: Texture2D) -> Array:
 	_edge_cache[key] = res
 	return res
 
+func _draw_speed_skip() -> void:
+	var fast := _speed() > 1.0
+	_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
+	_t(SPEED_R.get_center() + Vector2(0, 12), "2x" if fast else "1x", m.metal, 34, GOLD if fast else BONE, true)
+	_panel(SKIP_R, LILAC, 0.95, 18)
+	_t(SKIP_R.get_center() + Vector2(0, 9), "SKIP", m.rocker, 24, BONE, true)
+
 func _draw_wings_back() -> void:
 	var t := _tex("battle/field/field_back.jpg")
 	if t == null:
@@ -8326,9 +8378,11 @@ func _draw_wings_back() -> void:
 	if t != null:
 		var ts := t.get_size()
 		var sh := ts.x * full.size.y / full.size.x
-		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), Color(0.42, 0.38, 0.46))
+		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), Color(0.78, 0.74, 0.82) if _wide_land() else Color(0.42, 0.38, 0.46))
 	else:
 		draw_rect(full, Color("#140c18"))
+	if _wide_land():
+		return   # one garden across the whole screen: no board column, no side shading
 	var dark := Color(0.02, 0.0, 0.04, 0.0)
 	var edge := Color(0.02, 0.0, 0.04, 0.55)
 	for sd in [-1.0, 1.0]:
@@ -8370,16 +8424,25 @@ func _draw_land_gardeners(mood: String, hop: float) -> void:
 ## One-screen layout: the rival stands right of the board, high; you stand left of it, low; both above
 ## the hand row, facing the board.
 func _draw_wide_gardeners(mood: String, hop: float) -> void:
-	var top := vh_full - LAND_HAND_H - 20.0
-	var s := minf(wing * 0.8, top * 0.6)
-	if s < 120.0:
-		return
-	var rr := Rect2(VW + wr / 2.0 - s / 2.0, 90.0 - hop, s, s)
-	var yr := Rect2(-wing / 2.0 - s / 2.0, maxf(150.0, top - s - 40.0) - hop, s, s)
-	_draw_rival(rr, mood, Color.WHITE, true)
+	# full-width garden: you in the top-left corner, the rival in the top-right one, plates beside them
+	var s := clampf(_ry() - 40.0, 120.0, 210.0)
+	var yr := Rect2(-wing + 14.0, 8.0 - hop, s, s)
+	var rr := Rect2(VW + wr - 14.0 - s, 8.0 - hop, s, s)
 	_draw_you(yr)
-	_wing_plate(Vector2(rr.get_center().x, rr.end.y - s * 0.1), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
-	_wing_plate(Vector2(yr.get_center().x, yr.end.y - s * 0.1), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
+	_draw_rival(rr, mood, Color.WHITE, true)
+	var pw := minf(260.0, wing - s - 40.0)
+	if pw > 120.0:
+		_corner_plate(Rect2(yr.end.x + 10.0, 14.0, pw, 74.0), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
+		_corner_plate(Rect2(rr.position.x - 10.0 - pw, 14.0, pw, 74.0), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+
+func _corner_plate(r: Rect2, nm: String, sub: String, col: Color) -> void:
+	var pq := _tex("battle/ui/plaque_glass_9slice.png")
+	if pq != null:
+		_nine(pq, r, [40, 40, 40, 40], 0.5, Color(1, 1, 1, 0.94))
+	else:
+		_panel(r, col, 0.9, 14)
+	_t(Vector2(r.get_center().x, r.position.y + 36), nm, m.metal, _fit(nm, m.metal, 30, r.size.x - 30), col, true)
+	_t(Vector2(r.get_center().x, r.position.y + 61), sub, m.rocker, 16, BONE, true)
 
 func _wing_plate(top: Vector2, nm: String, sub: String, col: Color) -> void:
 	var r := Rect2(top.x - 170.0, top.y, 340.0, 78.0)
@@ -8926,7 +8989,8 @@ func _draw_cut_slash() -> void:
 		"info": "ADMIT ONE   ·   ROW %d   SEAT %d   ·   No. %06d" % [1 + serial % 9, 1 + (serial / 9) % 40, serial],
 		"stub": [who, "ULTIMATE  ·  LIVE", "No. %06d" % serial], "serial": serial,
 		"fonts": {"metal": m.metal, "rocker": m.rocker}, "base": Transform2D(0.0, Vector2(k, k), 0.0, boff),
-		"view": Rect2(-wing, 0, VW + wing * 2.0, VH), "center": Vector2(VW / 2.0, 560.0), "title_y": 820.0,
+		"view": Rect2(-wing, 0, VW + wing + wr, vh_full) if _wide_land() else Rect2(-wing, 0, VW + wing * 2.0, VH),
+		"center": Vector2(VW / 2.0, vh_full * 0.4 if _wide_land() else 560.0), "title_y": vh_full * 0.62 if _wide_land() else 820.0,
 		"reduce_motion": m.reduce_motion}
 	for beat in CutIn.beats(float(cut.get("t_prev", -1.0)), t):
 		match beat:
