@@ -41,6 +41,8 @@ func _measure() -> void:
 	print("MEASURE %dpx wide, %d lanes: board %d..%d = %.1f%%, hand row %d..%d = %.1f%%, cards %d..%d = %.1f%%, empty left %d px (%.1f%%), empty right %d px (%.1f%%) -> %s" % [
 		sw, b.B.COLS, bl, br, (br - bl) / sw * 100.0, hl, hr, (hr - hl) / sw * 100.0, cl, cr, (cr - cl) / sw * 100.0,
 		lm, lm / sw * 100.0, rm, rm / sw * 100.0, "PASS" if ok else "FAIL"])
+	print("SCALE canvas unit = %.3f screen px, header top %d px, board %d..%d px tall, hand %d px tall (screen %d)" % [b.k * ws,
+		0, (b._ry()) * b.k * ws, (b._yy() + b._grid_h()) * b.k * ws, b._land_rect(0, n).size.y * b.k * ws, DisplayServer.window_get_size().y])
 func _snap(nm: String) -> void:
 	root.get_viewport().get_texture().get_image().save_png("/tmp/land/%s_%s.png" % [tag, nm])
 	print("shot ", nm)

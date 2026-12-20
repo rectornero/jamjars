@@ -83,8 +83,8 @@ var floaters: Array = []
 var kick_fx: Array = []   # giants take room: plants flying back to the hand
 var aims: Array = []          # telegraph: who is about to hit whom (0.45 s line before the prop lands)
 var recap := {}               # this round's numbers for the end-of-round card
-const SPEED_R := Rect2(VW - 214, 1202, 92, 70)
-const SKIP_R := Rect2(VW - 114, 1202, 96, 70)
+var SPEED_R := Rect2(VW - 214, 1202, 92, 70)
+var SKIP_R := Rect2(VW - 114, 1202, 96, 70)
 ## Water vial (Nero 10:45-10:46: water is core, wobbling liquid in a container, vertical on the right).
 var water_shown := -1.0          # eased level the vial shows
 var slosh := 0.0                 # wobble energy: kicks on every change
@@ -638,9 +638,22 @@ func _close() -> bool:
 	return CLOSE_V2 and FIELD_25D and _beds() and (not _wide() or _pc())
 
 ## Top of the rival grid / your grid (the old RIVAL_Y / YOU_Y when the gardens are apart).
+## Nero 20 Dec 14:57 "You need to scale UI up quite a bit": in the full-width garden the top bar, forecast,
+## names, hint, buttons and plant labels are drawn WIDE_UI times bigger (the board already fills the width).
+const WIDE_UI := 1.35
+func _uik() -> float:
+	return WIDE_UI if _wide_land() else 1.0
+## the top bar and forecast are drawn scaled about the top centre; a tap there maps back through this
+func _hdr_v(v: Vector2) -> Vector2:
+	if not _wide_land():
+		return v
+	return Vector2(VW / 2.0 + (v.x - VW / 2.0) / WIDE_UI, v.y / WIDE_UI)
+func _hdr_xf_on() -> void:
+	draw_set_transform(boff + Vector2(VW / 2.0 * k * (1.0 - WIDE_UI), 0.0), 0.0, Vector2(k * WIDE_UI, k * WIDE_UI))
+
 func _ry() -> float:
 	if _wide_land():
-		return 246.0   # under the header and the forecast plaque
+		return 300.0   # under the (scaled) top bar and forecast plaque
 	if not _close():
 		return RIVAL_Y
 	var gh := _grid_h()
@@ -781,8 +794,8 @@ const LAND_HAND_H := 330.0   # the one-screen layout's hand row (card height + l
 func _land_rect(i: int, n: int) -> Rect2:
 	if _wide_land():
 		# one row along the bottom, between AUTO (left) and FIGHT (right), every card whole
-		var l0 := -wing + 140.0
-		var l1 := VW + wr - 320.0
+		var l0 := -wing + 96.0 + 62.0 * WIDE_UI
+		var l1 := VW + wr - 400.0
 		var hh := LAND_HAND_H - 36.0
 		var ww := hh * FAN_W / FAN_H
 		var g := minf(ww * 1.4, (l1 - l0 - n * ww) / maxf(n - 1, 1))   # spread out across the row
@@ -997,10 +1010,10 @@ func _process(dt: float) -> void:
 				wide_cw = CELL * 1.2
 			var bot2 := 0.0
 			for _it in 16:
-				bot2 = _yy() + _grid_h() + 70.0 + LAND_HAND_H
+				bot2 = _yy() + _grid_h() + 34.0 + LAND_HAND_H
 				var cw_units := aspect * bot2   # canvas width in units
 				wide_cw = (cw_units - 2.0 * WIDE_M) / (B.COLS * ROW_K[0])
-			bot2 = _yy() + _grid_h() + 70.0 + LAND_HAND_H
+			bot2 = _yy() + _grid_h() + 34.0 + LAND_HAND_H
 			k = sz.y / bot2
 			wing = (sz.x / k - VW) / 2.0
 			off = Vector2(wing * k, 0.0)
@@ -1030,9 +1043,13 @@ func _process(dt: float) -> void:
 		HAND_LAYOUT = str(m.save.hand_layout)
 	FIGHT_R = Rect2(VW - 214, 1202 + _hand_drop(), 196, 70)
 	UNDO_R = Rect2(VW - 330, 1206 + _hand_drop(), 104, 62)
+	SPEED_R = Rect2(VW - 214, 1202, 92, 70)
+	SKIP_R = Rect2(VW - 114, 1202, 96, 70)
 	if _wide_land():
-		FIGHT_R = Rect2(VW + wr - 290.0, vh_full - LAND_HAND_H / 2.0 - 46.0, 260, 92)
-		UNDO_R = Rect2(VW + wr - 230.0, FIGHT_R.position.y - 80.0, 140, 62)
+		FIGHT_R = Rect2(VW + wr - 372.0, vh_full - LAND_HAND_H / 2.0 - 62.0, 340, 124)
+		UNDO_R = Rect2(VW + wr - 300.0, FIGHT_R.position.y - 104.0, 196, 86)
+		SPEED_R = Rect2(VW / 2.0 - 186.0, vh_full - 150.0, 170, 118)
+		SKIP_R = Rect2(VW / 2.0 + 16.0, vh_full - 150.0, 170, 118)
 	elif land_on:
 		FIGHT_R = Rect2(VW + wr - 290.0, vh_full - 104.0, 260, 92)
 		UNDO_R = Rect2(FIGHT_R.position.x - 170.0, vh_full - 90.0, 140, 62)
@@ -1313,7 +1330,7 @@ var auto_run := false
 var auto_t := 0.0
 func _auto_c() -> Vector2:
 	if _wide_land():
-		return Vector2(-wing + 70.0, vh_full - LAND_HAND_H / 2.0)
+		return Vector2(-wing + 96.0, vh_full - LAND_HAND_H / 2.0)
 	if land_on:
 		return Vector2(VW + 60.0, vh_full - 58.0)
 	if _pc():
@@ -1353,10 +1370,11 @@ func _draw_auto() -> void:
 	if phase != "plant" or R.phase == "patches" or _sd():
 		return
 	var c := _auto_c()
-	_socket(c, 66.0)
+	var u := _uik() * (1.25 if _wide_land() else 1.0)
+	_socket(c, 66.0 * u)
 	if auto_run:
-		draw_arc(c, 36.0, 0, TAU, 32, Color(GOLD, 0.6 + 0.4 * sin(t_phase * 8.0)), 3.0)
-	_gild(c + Vector2(0, 7), "AUTO", m.rocker, 17, true)
+		draw_arc(c, 36.0 * u, 0, TAU, 32, Color(GOLD, 0.6 + 0.4 * sin(t_phase * 8.0)), 3.0 * u)
+	_gild(c + Vector2(0, 7 * u), "AUTO", m.rocker, int(17 * u), true)
 
 func _snapshot() -> Dictionary:
 	return {"side": R.side.duplicate(true), "uid": R.next_uid, "rec": R.rec.size()}
@@ -1504,8 +1522,8 @@ func _tap(v: Vector2) -> void:
 				_tip(lb)
 			_sfx("q_tap", 0.1)
 			return
-	if HDR_V2 and phase in ["plant", "fight", "over"] and v.y < 112.0 and not _sd():
-		var ht := _hdr_hit(v)
+	if HDR_V2 and phase in ["plant", "fight", "over"] and _hdr_v(v).y < 112.0 and not _sd() and (not _wide_land() or absf(v.x - VW / 2.0) < VW / 2.0 * WIDE_UI):
+		var ht := _hdr_hit(_hdr_v(v))
 		if ht != "":
 			if ht == "back" and phase in ["plant", "over"]:
 				_sfx("q_tap")
@@ -1563,7 +1581,7 @@ func _any_playable() -> bool:
 
 func _tap_plant(v: Vector2) -> void:
 	var hand: Array = R.side[0].hand
-	if pmode == "strip" and v.distance_to(_auto_c()) < 36.0 and not _sd() and R.phase != "patches":
+	if pmode == "strip" and v.distance_to(_auto_c()) < 36.0 * _uik() * (1.25 if _wide_land() else 1.0) and not _sd() and R.phase != "patches":
 		auto_run = not auto_run
 		auto_t = 0.0
 		sel = -1
@@ -1904,7 +1922,7 @@ func _label_hit(v: Vector2) -> String:
 	if _vial_rect(1).grow(8).has_point(v):
 		_tip("%d left. The rival spends it on their own cards." % int(R.side[1].water), "%s's water" % _rname(), Vector2(_vial_rect(1).end.x + 200, _vial_rect(1).position.y + 10), "battle/cards_ui/badge_cost.png")
 		return "*"
-	if phase == "plant" and not fc.is_empty() and Rect2(40, 126, 640, 100).has_point(v):
+	if phase == "plant" and not fc.is_empty() and Rect2(40, 126, 640, 100).has_point(_hdr_v(v)):
 		var l: Array = fc.get("left", [0, 0])
 		var h: Array = fc.get("hp", [0, 0])
 		_tip("You'd end with %d plants standing (sprout) and %d health (leaf); %s with %d and %d. It changes as you play." % [int(l[0]), int(h[0]), _rname(), int(l[1]), int(h[1])], "If you fight now", Vector2(360, 196), "battle/cards_ui/icon_grow.png")
@@ -3667,6 +3685,13 @@ func _draw_forecast_v3(r: Rect2, a: float) -> void:
 			_gild(Vector2(r.get_center().x, cy2 + 11.0), head, m.rocker, hs2, win)
 
 func _draw_forecast_tag() -> void:
+	if _wide_land():
+		_hdr_xf_on()
+		_draw_forecast_tag_in()
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+		return
+	_draw_forecast_tag_in()
+func _draw_forecast_tag_in() -> void:
 	var a := clampf(fc_t * 4.0, 0.0, 1.0)
 	var top := 130.0
 	var r := Rect2(100, top, 520, minf(88.0, _ry() + 4.0 - top))
@@ -4937,7 +4962,9 @@ func _draw_pick() -> void:
 func _draw_board() -> void:
 	# header
 	var hb := _tex("battle/ui/battle_header_bar.png")
-	if HDR_V2 and not _sd():
+	if HDR_V2 and not _sd() and _wide_land():
+		pass   # full-width garden: the top bar is drawn after the plants (Nero 14:57 "always on top")
+	elif HDR_V2 and not _sd():
 		if HDR_STYLE == "C":
 			_draw_header_c()
 		else:
@@ -5095,7 +5122,8 @@ func _draw_board() -> void:
 					var ia := clampf((float(u.ice_end) - clock) / TICK, 0.35, 1.0)
 					draw_circle(r.get_center() + Vector2(0, -6), r.size.x * 0.42, Color(0.75, 0.9, 1.0, 0.26 * ia))
 					draw_arc(r.get_center() + Vector2(0, -6), r.size.x * 0.42, 0, TAU, 36, Color(0.86, 0.96, 1.0, 0.75 * ia), 3.0)
-				_bar(Rect2(r.position.x + 12, r.end.y - 16, r.size.x - 24, 9), float(u.hp) / maxf(u.max, 1), _side_col(u.side), SIDE_CUES and u.side == 1)
+				var uk := _uik()
+				_bar(Rect2(r.position.x + 12, r.end.y - 16 * uk, r.size.x - 24, 9 * uk), float(u.hp) / maxf(u.max, 1), _side_col(u.side), SIDE_CUES and u.side == 1)
 				var wind := _windup(u)
 				if wind >= 0.0:
 					var wr := Rect2(r.position.x + 18, r.end.y - 5, r.size.x - 36, 4)
@@ -5127,7 +5155,7 @@ func _draw_board() -> void:
 					var ctr := Vector2(r.get_center().x, r.end.y - 14)
 					for i in 3:
 						draw_arc(ctr, r.size.x * (0.36 + i * 0.07), PI * 0.05, PI * 0.95, 20, Color(Color("#9be36a"), gl * (0.7 - i * 0.2)), 3.0 - i)
-					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % int(round(100.0 * B.ONE_ROOT_K * int(c.stage))), m.rocker, 12, Color("#c8f59a"), true)
+					_t(Vector2(r.get_center().x, r.end.y + 12), "ONE ROOT +%d%%" % int(round(100.0 * B.ONE_ROOT_K * int(c.stage))), m.rocker, int(12 * _uik()), Color("#c8f59a"), true)
 				_draw_merge_pips(r, c, p, s)
 				if c.get("hl", false):
 					# the Headliner wears a gold star on its square
@@ -5147,10 +5175,12 @@ func _draw_board() -> void:
 					draw_rect(gt, LILAC, false, 1.5)
 					_t(Vector2(gt.get_center().x, gt.end.y - 5), "GUEST", m.rocker, 12, LILAC, true)
 				elif c.get("hl", false) and c.stage >= 1:
-					_t(Vector2(r.get_center().x, r.end.y - 6), "HEADLINER", m.rocker, 12, GOLD, true)
+					_t(Vector2(r.get_center().x, r.end.y - 6), "HEADLINER", m.rocker, int(12 * _uik()), GOLD, true)
 				elif c.stage >= 1:
 					var lbl: String = B.STAGES[c.stage]
-					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, 13, GOLD if c.stage >= 3 else BONE, true)
+					if _wide_land():
+						_t(Vector2(r.get_center().x + 1, r.end.y - 4), lbl, m.rocker, int(13 * WIDE_UI), Color(0, 0, 0, 0.8), true)
+					_t(Vector2(r.get_center().x, r.end.y - 6), lbl, m.rocker, int(13 * _uik()), GOLD if c.stage >= 3 else BONE, true)
 	_draw_spot_beams()
 	_draw_patches()
 	if B.war() and phase != "fight":
@@ -5168,8 +5198,12 @@ func _draw_board() -> void:
 		_draw_land_gardeners(mood, hop)
 	if _wide():
 		_draw_wing_gardeners(mood, hop)
+	elif _wide_land():
+		pass   # the gardeners stand in the top corners (above); nothing mid-garden
 	elif _close():
-		# spec 2: round busts in sockets at the rail's ends (rival right, you left)
+		# spec 2: round busts in sockets at the rail's ends (rival right, you left). Not in the full-width
+		# garden (Nero 20 Dec 14:59-15:00 "no idea what the leader drawing on the garden center is for",
+		# "the purply metal plate looks bad"): the rail's ends sat mid-garden; the gardeners are in the corners.
 		var my := MID_Y
 		_socket(Vector2(40, my), 86.0)
 		_socket(Vector2(680, my), 86.0)
@@ -5277,6 +5311,14 @@ func _draw_board() -> void:
 				_draw_speed_skip()   # the buttons stay on top of the crowd
 		else:
 			draw_texture_rect(crowd, Rect2(0, cy, VW, 74), false, Color(0.62, 0.55, 0.68, 0.95))
+	if HDR_V2 and not _sd() and _wide_land():
+		# Nero 20 Dec 14:57 "the top bar should always be on top, or the plants will cover it", and bigger
+		_hdr_xf_on()
+		if HDR_STYLE == "C":
+			_draw_header_c()
+		else:
+			_draw_header_v2()
+		draw_set_transform(boff, 0.0, Vector2(k, k))
 	_draw_vial()
 	# the chosen card sits on top of everything at the bottom (crowd included)
 	if phase == "plant" and pmode == "strip" and sel >= 0 and sel < R.side[0].hand.size() and (drag.is_empty() or drag.card != sel) and show.is_empty():
@@ -5312,18 +5354,29 @@ func _draw_board() -> void:
 			# in the gap beside the board on PC
 			var tr := Rect2(16, _yy() + _grid_h() + 30.0, VW - 32, 58)
 			if _wide_land():
-				# the hint sits under your name plate, between your corner and the header
-				var hs := clampf(_ry() - 40.0, 120.0, 210.0)
-				tr = Rect2(-wing + 24.0 + hs, 98.0, maxf(160.0, wing - hs - 44.0), 110)
+				# the hint sits under your name, between your corner and the top bar: plain text on a soft
+				# dark backing (Nero 15:00: no purple metal plate), WIDE_UI bigger
+				var hx := -wing + 14.0 + _wide_gs() + 12.0
+				var hr := Rect2(hx, 112.0, (-VW / 2.0 * (WIDE_UI - 1.0) - 24.0) - hx, _ry() - 124.0)
+				var hsb := StyleBoxFlat.new()
+				hsb.bg_color = Color(0.03, 0.01, 0.05, 0.62)
+				hsb.set_corner_radius_all(16)
+				draw_style_box(hsb, hr)
+				var hfs := 24
+				while hfs > 16 and m.body.get_multiline_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, hr.size.x - 28.0, hfs).y > hr.size.y - 14.0:
+					hfs -= 1
+				draw_multiline_string(m.body, hr.position + Vector2(14, 10 + hfs), info, HORIZONTAL_ALIGNMENT_LEFT, hr.size.x - 28.0, hfs, -1, BONE)
+				tr = Rect2()
 			elif land_on:
 				tr = Rect2(VW + 30, 140, minf(wr - 60, 900.0), 64)
 			elif _pc():
 				tr = Rect2(VW + 24, 640, _gap_w() - 48, 96)
 			elif tr.end.y > FAN_Y + _hand_drop() - 4.0:
 				tr = Rect2(16, MID_Y - 29.0, VW - 32, 58)
-			_iron_tag(tr, 1.0)
-			var tx := tr.position.x + (56.0 if _tag_art() else 34.0)
-			draw_multiline_string(m.metal, Vector2(tx, tr.position.y + (24 if tr.size.y < 80 else 34)), info, HORIZONTAL_ALIGNMENT_LEFT, tr.end.x - tx - 34.0, 17, 3, Color(0.04, 0.02, 0.03))
+			if tr.size.x > 0.0:
+				_iron_tag(tr, 1.0)
+				var tx := tr.position.x + (56.0 if _tag_art() else 34.0)
+				draw_multiline_string(m.metal, Vector2(tx, tr.position.y + (24 if tr.size.y < 80 else 34)), info, HORIZONTAL_ALIGNMENT_LEFT, tr.end.x - tx - 34.0, 17, 3, Color(0.04, 0.02, 0.03))
 		else:
 			var pq := _tex("battle/ui/plaque_glass_9slice.png")
 			if pq != null:
@@ -8365,10 +8418,11 @@ func _edge_cols(t: Texture2D) -> Array:
 
 func _draw_speed_skip() -> void:
 	var fast := _speed() > 1.0
+	var u := _uik() * (1.3 if _wide_land() else 1.0)
 	_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
-	_t(SPEED_R.get_center() + Vector2(0, 12), "2x" if fast else "1x", m.metal, 34, GOLD if fast else BONE, true)
+	_t(SPEED_R.get_center() + Vector2(0, 12 * u), "2x" if fast else "1x", m.metal, int(34 * u), GOLD if fast else BONE, true)
 	_panel(SKIP_R, LILAC, 0.95, 18)
-	_t(SKIP_R.get_center() + Vector2(0, 9), "SKIP", m.rocker, 24, BONE, true)
+	_t(SKIP_R.get_center() + Vector2(0, 9 * u), "SKIP", m.rocker, int(24 * u), BONE, true)
 
 func _draw_wings_back() -> void:
 	var t := _tex("battle/field/field_back.jpg")
@@ -8425,15 +8479,33 @@ func _draw_land_gardeners(mood: String, hop: float) -> void:
 ## the hand row, facing the board.
 func _draw_wide_gardeners(mood: String, hop: float) -> void:
 	# full-width garden: you in the top-left corner, the rival in the top-right one, plates beside them
-	var s := clampf(_ry() - 40.0, 120.0, 210.0)
+	var s := _wide_gs()
 	var yr := Rect2(-wing + 14.0, 8.0 - hop, s, s)
 	var rr := Rect2(VW + wr - 14.0 - s, 8.0 - hop, s, s)
 	_draw_you(yr)
 	_draw_rival(rr, mood, Color.WHITE, true)
-	var pw := minf(260.0, wing - s - 40.0)
-	if pw > 120.0:
-		_corner_plate(Rect2(yr.end.x + 10.0, 14.0, pw, 74.0), "YOU", "%s band" % B.ARCHETYPES[arch].name, MINT)
-		_corner_plate(Rect2(rr.position.x - 10.0 - pw, 14.0, pw, 74.0), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, Color("#ff9a9a"))
+	# Nero 20 Dec 15:00 "the purply metal plate looks bad": the names stand on their own now, no plate
+	var room := (-VW / 2.0 * (WIDE_UI - 1.0) - 24.0) - (yr.end.x + 18.0)   # up to the scaled top bar
+	if room > 120.0:
+		_corner_name(Vector2(yr.end.x + 18.0, 58.0), room, "YOU", "%s band" % B.ARCHETYPES[arch].name, YOU_COL, false)
+		_corner_name(Vector2(rr.position.x - 18.0, 58.0), room, _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, RIVAL_COL.lerp(Color.WHITE, 0.25), true)
+
+func _wide_gs() -> float:
+	return clampf(_ry() - 110.0, 120.0, 190.0)
+
+## a name and its band in the top corner, gilded text with a dark halo (no plate)
+func _corner_name(at: Vector2, room: float, nm: String, sub: String, col: Color, right: bool) -> void:
+	var fs := _fit(nm, m.metal, int(44 * WIDE_UI / 1.35), room)
+	var w: float = m.metal.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x: float = at.x - w if right else at.x
+	for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 3)]:
+		draw_string(m.metal, Vector2(x, at.y) + o, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.03, 0.0, 0.05, 0.85))
+	draw_string(m.metal, Vector2(x, at.y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	var ss := 24
+	var w2: float = m.rocker.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
+	var x2: float = at.x - w2 if right else at.x
+	draw_string(m.rocker, Vector2(x2, at.y + 34) + Vector2(1, 2), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, Color(0.03, 0.0, 0.05, 0.85))
+	draw_string(m.rocker, Vector2(x2, at.y + 34), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, BONE)
 
 func _corner_plate(r: Rect2, nm: String, sub: String, col: Color) -> void:
 	var pq := _tex("battle/ui/plaque_glass_9slice.png")
