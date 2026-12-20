@@ -179,6 +179,8 @@ const UNIT := {
 ## RARITY (Nero 15 Dec 10:41-12:01): rarity follows strength. Common (not listed) = fair for its cost, Silver a little
 ## above, Gold clearly above (at most 2 Gold copies per deck), Thorn far above (at most 1 per deck; every starter has one).
 ## Thorns are themed on timing: Strangler Fig is best early, Last Call and Hollow Crown late, Standing Ovation any time.
+## a played Thorn stays out of a reshuffle when true; Nero 20 Dec 13:24 picked "Reshuffle everything" (false)
+static var THORN_ONCE := false
 const RARITY := {
 	"sow_strangler_fig": "thorn", "last_call": "thorn", "standing_ovation": "thorn", "hollow_crown": "thorn",
 	"overgrow": "gold", "sow_thistle": "gold", "sow_daisy": "gold", "sow_moss": "gold",
@@ -932,13 +934,24 @@ func _giant_room(s: int) -> void:
 			continue
 		var best: Array = []
 		var best_v := 99999.0
-		for o in _foot_options(st, p, prev):
+		var opts := _foot_options(st, p, prev)
+		if st == 5 and prev.size() < 2:
+			# 20 Dec: a God with no room for 2x2 takes two squares side by side (Colossus room) for now;
+			# it takes the full 2x2 as soon as room frees up (this runs after every growth and fight)
+			opts += _foot_options(4, p, prev)
+		for o in opts:
+			if not best.is_empty() and o.size() < best.size():
+				break
 			var v := 0.0
 			var ok := true
 			for q in o:
 				var t: Vector2i = p + q
 				if t == p:
 					continue
+				# the shared middle row (sideways battle): a giant never spreads onto the other side's square
+				if shared_taken(s, t):
+					ok = false
+					break
 				if cover_of(s, t).x >= 0 and cover_of(s, t) != p:
 					ok = false
 					break
@@ -1022,10 +1035,13 @@ func _draw(s: int, n: int) -> void:
 		if sd.hand.size() >= (SD_HAND_MAX if SHOWDOWN else hand_max()):
 			return
 		if sd.pile.is_empty():
-			if sd.discard.is_empty():
+			# Nero 20 Dec "I got a legendary twice in a game": a Thorn you played stays out when the
+			# discard is shuffled back into a fresh pile (a Thorn is one copy, once a match)
+			var back: Array = sd.discard.filter(func(d): return not (THORN_ONCE and d in sd.get("spent", [])))
+			if back.is_empty():
 				return
-			sd.pile = sd.discard.duplicate()
-			sd.discard.clear()
+			sd.pile = back
+			sd.discard = sd.discard.filter(func(d): return not (d in back))
 			_shuffle(sd.pile)
 		sd.hand.append(sd.pile.pop_back())
 
@@ -1899,6 +1915,10 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 	sd.water -= cost(id)
 	sd.hand.remove_at(i)
 	sd.discard.append(id)
+	if str(RARITY.get(id, "")) == "thorn":
+		if not sd.has("spent"):
+			sd["spent"] = []
+		sd.spent.append(id)
 	if SHOWDOWN:
 		if not sd.has("played"):
 			sd["played"] = []
@@ -3957,6 +3977,14 @@ func _settle_lanes(us: Array, ticks: int) -> void:
 	phase = "over"
 
 ## The whole match as plain text, for Nero to paste into the thread (Nero 14:57).
+## Nero 20 Dec "Also add a resign option": side s gives up; the other side takes the match.
+func resign(s: int) -> void:
+	if phase == "over":
+		return
+	winner = 1 - s
+	phase = "over"
+	rec.append("RESIGN %s at round %d (score you %d rival %d)" % [["you", "rival"][s], round_i + 1, score[0], score[1]])
+
 func match_log(version := "") -> String:
 	var out: PackedStringArray = ["Contrary Garden %s match log" % version]
 	out.append_array(rec)

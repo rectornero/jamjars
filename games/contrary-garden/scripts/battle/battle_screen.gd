@@ -1257,6 +1257,14 @@ func _foot_rect(s: int, p: Vector2i) -> Rect2:
 	var r := _cell(s, p)
 	if R == null or _sd():
 		return r
+	# Nero 20 Dec "a God reverted to a 1-space plant as still a God": the fight is worked out before it
+	# is shown, so a God that falls (or drops back to a Seedling) had already lost its squares while
+	# the replay still drew it as a God. During the replay the squares come from the fight's start.
+	var fk := Vector3i(s, p.x, p.y)
+	if phase == "fight" and fight_foot.has(fk):
+		for q in fight_foot[fk]:
+			r = r.merge(_cell(s, q))
+		return r
 	for q in R.foot(s, p):
 		r = r.merge(_cell(s, q))
 	return r
@@ -1343,7 +1351,44 @@ func undo() -> void:
 	info = "Undone."
 	_sfx("q_tap", 0.1)
 
+## RESIGN (Nero 20 Dec "Also add a resign option"): the back arrow during a match asks first; RESIGN
+## hands the rival the match (the usual end screen, a loss), PLAY ON closes the plate.
+var resign_ask := false
+const RS_R := Rect2(90, 470, 540, 300)
+const RS_YES := Rect2(120, 666, 220, 78)
+const RS_NO := Rect2(380, 666, 220, 78)
+
+func _back() -> void:
+	if phase == "plant" and R != null and R.phase != "over":
+		resign_ask = true
+		_buzz(12)
+		return
+	close()
+
+func _draw_resign() -> void:
+	draw_rect(Rect2(-4000, -4000, 9000, 9000), Color(0.02, 0.0, 0.03, 0.72))
+	_panel(RS_R, Color("#ff6b6b"), 0.97, 18)
+	_t(Vector2(RS_R.get_center().x, RS_R.position.y + 70), "RESIGN THIS MATCH?", m.metal, 38, BONE, true)
+	var rn: String = str(B.RIVALS.get(rival_id, {}).get("name", "The rival")) if B.RIVALS.has(rival_id) else "The rival"
+	_t(Vector2(RS_R.get_center().x, RS_R.position.y + 124), "%s takes it. It counts as a loss." % rn, m.rocker, 22, Color(BONE, 0.85), true)
+	draw_rect(RS_YES.grow(-3), Color(0.3, 0.05, 0.06, 0.95))
+	_panel(RS_YES, Color("#ff6b6b"), 0.0, 14)
+	_t(RS_YES.get_center() + Vector2(0, 11), "RESIGN", m.metal, 30, BONE, true)
+	draw_rect(RS_NO.grow(-3), Color(0.05, 0.16, 0.1, 0.95))
+	_panel(RS_NO, MINT, 0.0, 14)
+	_t(RS_NO.get_center() + Vector2(0, 11), "PLAY ON", m.metal, 30, BONE, true)
+
 func _tap(v: Vector2) -> void:
+	if resign_ask:
+		resign_ask = false
+		if RS_YES.grow(6).has_point(v):
+			_sfx("q_tap")
+			sel = -1
+			R.resign(0)
+			_after_round()
+		else:
+			_sfx("q_tap", 0.1)
+		return
 	if phase == "gig":
 		gig.t = maxf(float(gig.t), GIG_LEN)   # tap skips the after-show
 		return
@@ -1440,13 +1485,13 @@ func _tap(v: Vector2) -> void:
 		if ht != "":
 			if ht == "back" and phase in ["plant", "over"]:
 				_sfx("q_tap")
-				close()
+				_back()
 			elif ht != "back":
 				_tip(ht)
 			return
 	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"]:
 		_sfx("q_tap")
-		close()
+		_back()
 		return
 	match phase:
 		"pick":
@@ -2762,7 +2807,14 @@ func _draw_lane_result(y: float) -> void:
 		draw_arc(c, 34, 0, TAU, 32, col, 4.0)
 		_t(c + Vector2(0, 7), ["YOU", "THEM", "DRAW"][clampi(l, 0, 2)], m.rocker, 17, col, true)
 
+var fight_foot := {}   # Vector3i(side, x, y) -> squares each giant covered as the fight began
 func _begin_fight() -> void:
+	fight_foot.clear()
+	for s0 in 2:
+		for p0 in R.plants(s0):
+			var ft: Array = R.foot(s0, p0)
+			if ft.size() > 1:
+				fight_foot[Vector3i(s0, p0.x, p0.y)] = ft
 	R.fight()
 	units.clear()
 	for u in R.start_units:
@@ -4346,6 +4398,8 @@ func _draw() -> void:
 		_draw_payoff_beat()
 	if not ogc.is_empty():
 		_draw_overgod()
+	if resign_ask:
+		_draw_resign()
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 0.95, 0.85, flash * 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -6275,7 +6329,10 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	var grow: float = [0.85, 0.74, 0.82, 1.0, 1.15, 1.3][stage] * (0.4 + 0.6 * pop)
 	var bob := sin(t_phase * 2.2 + p.x * 1.3 + s) * 2.5
 	# the 192 px models stand in the lower middle of their canvas; giants fill theirs
-	var giant := stage >= 3 and sp2 == "" and _tex("quiet/tiers/%s_t%d.png" % [sp, stage]) != null
+	# Nero 20 Dec "a God ... as still a 1-space plant": species with no painted giant ladder yet (the
+	# B-Sides and Thorn plants) drew their Titan/Colossus/God at plain plant size; they now take the
+	# giant's size with their Final art until the art desk paints quiet/tiers/<sp>_t3..t5
+	var giant := stage >= 3 and sp2 == ""
 	var bk: float = (_cell(s, p).size.x / (CELL - 6.0)) if FIELD_25D else 1.0
 	# Nero 15:07 (first God): giants stay inside their own bed, a God only a little wider than it
 	# Nero 23:41 "plants overlap": models 1.6 squares at most (was 1.95), drawn back to front
@@ -6292,10 +6349,11 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 	if not giant and t != null and stage <= 2 and BASE_BOOST:
 		var fr2 := _alpha_frac(t)
 		var want: float = [0.64, 0.74, 0.88][stage]
-		var boost := clampf(want / maxf(0.2, fr2.y), 1.0, 1.4)
+		var boost := clampf(want / maxf(0.2, fr2.y), 1.0, 1.6)   # 20 Dec "some sprites are small": cap 1.4 -> 1.6
 		boost = minf(boost, maxf(1.0, CELL * 1.5 * bk / maxf(1.0, w * fr2.x)))
 		w *= boost
-	if not giant:
+	if not giant and stage >= 2:
+		# 20 Dec: the fern's seedling and bud were already the smallest on the board; only its Final shrinks
 		w *= float(SP_SCALE.get(sp, 1.0)) if sp2 == "" else 1.0
 	var foot := Vector2(r.get_center().x, r.end.y - (14.0 if FIELD_25D else 8.0) * bk) + o + Vector2(0, bob)
 	var rr := Rect2(foot - Vector2(w / 2, w * (0.98 if giant else 0.97)), Vector2(w, w))
