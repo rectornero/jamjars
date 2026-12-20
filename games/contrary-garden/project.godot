@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="Contrary Garden: My Grass Looks Darker"
 config/description="A Jam Jars game by Artache."
-config/version="0.18.43"
+config/version="0.18.44"
 run/main_scene="res://main.tscn"
 config/icon="res://assets/icon/icon_512.png"
 config/features=PackedStringArray("4.5", "GL Compatibility")
