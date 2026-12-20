@@ -8440,13 +8440,19 @@ func _start_overgod() -> void:
 	var s: int = R.overgod
 	var sp := "daisy"
 	var at := Vector2(VW / 2.0, 700.0)
+	# Nero 20 Dec "Overgod image pre battle end sometimes is wrong": it took the first God found (or
+	# the last when none stood on the Altar), flowers included. Now: the God that earned it, a fighter
+	# on the Altar with the most God fights, before any other God
+	var best := -1
 	for p in R.plants(s):
 		var c: Dictionary = R.at(s, p)
-		if int(c.stage) == 5:
+		if int(c.stage) != 5:
+			continue
+		var v := int(c.get("god_fights", 0)) * 10 + (100 if R.on_altar(s, p) else 0) + (0 if B.is_flower(c.sp) else 1000)
+		if v > best:
+			best = v
 			sp = str(c.sp)
 			at = _foot_rect(s, p).get_center()
-			if R.on_altar(s, p):
-				break
 	ogc = {"t": 0.0, "side": s, "sp": sp, "at": at, "beats": []}
 	_sfx("slam", 0.0)
 
@@ -8542,7 +8548,12 @@ func _draw_overgod() -> void:
 	# the God rises from below and towers
 	var gt: Texture2D = _tex("quiet/tiers/%s_t5.png" % sp)
 	if gt == null:
-		gt = _art(sp, 5)
+		# no painted God yet (or the rival's species you don't own): its God CG, else its board model
+		for ext in ["png", "jpg"]:
+			if gt == null:
+				gt = _tex("quiet/tiers/%s_t5_cg.%s" % [sp, ext])
+		if gt == null:
+			gt = _model(sp, "", 5)
 	if gt != null:
 		var ru2 := clampf((t - 1.4) / 1.6, 0.0, 1.0)
 		ru2 = 1.0 - pow(1.0 - ru2, 3.0)
