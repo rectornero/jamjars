@@ -180,7 +180,10 @@ static var LAND := "wide"   # Nero 12:10 rejected "side" (board left, hand right
 var land_on := false
 ## The match is played sideways on one screen (Settings > Battle: Sideways, the default).
 func _one_screen() -> bool:
-	return LAND == "wide" and str(m.save.get("battle_view", "side")) == "side"
+	# phones turn sideways for it; a PC only when its window is landscape (a portrait window keeps 3 rows)
+	var vs := get_viewport_rect().size
+	var land_ok := OS.has_feature("mobile") or (vs.y > 0.0 and vs.x / vs.y > 1.45)
+	return LAND == "wide" and str(m.save.get("battle_view", "side")) == "side" and land_ok
 func _wide_land() -> bool:
 	return land_on and LAND == "wide"
 
