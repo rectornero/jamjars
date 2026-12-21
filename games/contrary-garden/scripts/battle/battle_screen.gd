@@ -6981,7 +6981,7 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"xp_hex_mirror": "POISON ACROSS", "xp_second_pressing": "LAST SPELL BACK", "xp_drought": "RIVAL -4 WATER", "xp_cuckoo_egg": "HATCHES FOR YOU",
 	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS",
 	# card quality pass 21 Dec: the duel cards and leaders had no short line (stale ones above matched to the rules)
-	"graft": "+1 STAGE, MERGE", "iron_bark": "HALF DAMAGE", "stage_dive": "SLAM AT START", "death_wall": "FRONT ROW +2 ATK",
+	"graft": "+1 STAGE, MERGE", "iron_bark": "HALF DAMAGE", "stage_dive": "SLAM AT START", "death_wall": "FRONT ROW +3 ATK",
 	"choir_harmony": "+1 HP PER KIND", "chorus_line": "SEEDLING COPY", "blight_spores": "POISON COLUMN", "rot_patch": "ROT A SQUARE",
 	"ld_doom": "+1 STAGE", "ld_pit": "SCAR, +6 HEALTH", "ld_epic": "DAISY + CHARGE", "ld_grim": "POISON A GROUP"}
 
