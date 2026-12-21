@@ -4,7 +4,7 @@ var main
 var t := 0.0
 var k := -1
 var mark := 0.0
-var steps := ["shelf", "gifts", "clues", "album", "notes", "calendar", "voicemail", "gacha", "picker", "settings", "hublist", "pocket", "result"]
+var steps := ["calendar", "gifts"]
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _prep() -> void:
 	main.settings.set_value("text_scale", 1.0)
+	main.settings.set_value("high_contrast", false)
 	var s: Dictionary = main.save
 	s["name"] = "Robin"
 	s["evenings"] = 14
