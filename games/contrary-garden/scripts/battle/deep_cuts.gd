@@ -88,11 +88,7 @@ static func band_of(id: String) -> String:
 
 ## The rival plant across from square p of side s: the rival's plant nearest the fence in the same lane.
 static func across(R, s: int, p: Vector2i) -> Vector2i:
-	for y in R.ROWS:
-		var q := Vector2i(p.x, y)
-		if not R.at(1 - s, q).is_empty():
-			return q
-	return Vector2i(-1, -1)
+	return R.across(s, p)   # shared with the B-Sides cards (card-quality pass 21 Dec): giants count, flowers skipped
 
 static func _small(R, c: Dictionary) -> bool:
 	return not c.is_empty() and not R.is_flower(str(c.sp)) and int(c.stage) <= 2 and not c.get("hl", false) and not c.get("dormant", false)

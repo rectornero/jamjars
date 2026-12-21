@@ -54,6 +54,10 @@ const SFX_FALLBACK := {"bell": "chord"}
 var m
 var voices
 var fonts := {}
+## UI/UX pass 21 Dec: the scene's width in stage units. 720 on a phone; on a landscape window the
+## scene spans the whole screen (story_screen calls relayout) instead of a phone column with blurred wings.
+var pw := VW
+var bg_wide: Texture2D
 var reduce_motion := false
 var scene := {}
 var stack: Array = []          # [{steps, i}]
@@ -198,6 +202,30 @@ func _build_ui() -> void:
 	log_text.add_theme_font_size_override("bold_font_size", 26)
 	log_panel.add_child(log_text)
 
+## Lay the scene out for a stage w units wide (VH tall): the box, its text, choices and buttons.
+func relayout(w: float) -> void:
+	pw = maxf(w, VW)
+	size = Vector2(pw, VH)
+	plate_art.size = Vector2(pw, VH)
+	var bw := 680.0 if pw <= VW + 1.0 else minf(pw - 160.0, 1500.0)
+	var bx := (pw - bw) / 2.0
+	box.position = Vector2(bx, 930)
+	box.size = Vector2(bw, 300)
+	text.position = Vector2(bx + 30, 970)
+	text.size = Vector2(bw - 60, 226)
+	nar_text.position = Vector2(bx + 30, 962)
+	nar_text.size = Vector2(bw - 60, 234)
+	more.position = Vector2(bx + bw - 46, 1190)
+	choices.position = Vector2((pw - 600.0) / 2.0, 560)
+	btns.position = Vector2(bx + bw - 320, 1236)
+	var lw := minf(pw - 60.0, 1100.0)
+	log_panel.position = Vector2((pw - lw) / 2.0, 110)
+	log_panel.size = Vector2(lw, 1080)
+	log_text.size = Vector2(lw - 48, 1030)
+	queue_redraw()
+	box.queue_redraw()
+	plate_art.queue_redraw()
+
 func _rich(p: Vector2, s: Vector2, fs: int) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
@@ -288,7 +316,7 @@ func _draw_plate() -> void:
 	var fs := 44
 	var tw := LetT.width(LetT.F.display, nm, fs)
 	var maxw := 520.0
-	var x := 40.0
+	var x := box.position.x + 20.0
 	var r := Rect2(x, 892, minf(tw, maxw) + 60, 62)
 	var sh := StyleBoxFlat.new()
 	sh.bg_color = Color("#1a1320")
@@ -336,6 +364,7 @@ func play(sc: Dictionary, f: Dictionary, player_name: String) -> void:
 	log_panel.visible = false
 	auto = false
 	bg_tex = _load_tex(BG_DEFAULT)
+	bg_wide = null
 	bg_tint = Color(0.62, 0.58, 0.66)
 	visible = true
 	_next()
@@ -403,6 +432,8 @@ func _cmd(c: String, arg: String) -> bool:
 			if not ResourceLoader.exists(p):
 				p = BG_FALLBACK.get(key, BG_DEFAULT)
 			bg_tex = _load_tex(p)
+			# a landscape painting of the same place (assets/story/bg_wide/<key>.jpg), used when the scene is wide
+			bg_wide = _load_tex("res://assets/story/bg_wide/%s.jpg" % key)
 		"cg":
 			if arg == "off":
 				cg_tex = null
@@ -699,32 +730,59 @@ func _process(dt: float) -> void:
 		plate_art.queue_redraw()
 
 func _draw() -> void:
-	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), INK)
-	if bg_tex != null:
-		_cover(bg_tex, Rect2(0, 0, VW, VH), Color(minf(bg_tint.r, 1.0), minf(bg_tint.g, 1.0), minf(bg_tint.b, 1.0)))
+	draw_rect(Rect2(-20, -20, pw + 40, VH + 40), INK)
+	var bt := Color(minf(bg_tint.r, 1.0), minf(bg_tint.g, 1.0), minf(bg_tint.b, 1.0))
+	if pw > VW + 1.0 and bg_wide != null:
+		_cover(bg_wide, Rect2(0, 0, pw, VH), bt)
+	elif pw > VW + 1.0 and bg_tex != null:
+		# no landscape painting yet: the place, dimmed, across the window, and the painting whole in the
+		# middle with soft edges (a portrait painting cropped to 16:9 lost two thirds of it, blurred)
+		_cover(bg_tex, Rect2(0, 0, pw, VH), Color(bt.r * 0.55, bt.g * 0.52, bt.b * 0.6))
+		var ts := Vector2(bg_tex.get_width(), bg_tex.get_height())
+		var bw := VH * ts.x / ts.y
+		var bx := (pw - bw) / 2.0
+		draw_texture_rect(bg_tex, Rect2(bx, 0, bw, VH), false, bt)
+		var ink0 := Color(0.03, 0.01, 0.05, 0.0)
+		var ink1 := Color(0.03, 0.01, 0.05, 0.75)
+		for sd in [0, 1]:
+			var x0: float = bx if sd == 0 else bx + bw
+			var x1: float = x0 + (70.0 if sd == 0 else -70.0)
+			draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, VH), Vector2(x0, VH)]), PackedColorArray([ink1, ink0, ink0, ink1]))
+	elif bg_tex != null:
+		_cover(bg_tex, Rect2(0, 0, pw, VH), bt)
 	# busts: speaker lit in the middle, others dim to the sides
 	var others: Array = shown.filter(func(k): return k != lit)
 	for i in others.size():
-		var x := 150.0 if i % 2 == 0 else VW - 150.0
+		var x := 150.0 if i % 2 == 0 else pw - 150.0
+		if pw > VW + 1.0:
+			x = pw * (0.24 if i % 2 == 0 else 0.76)
 		_draw_bust(others[i], Vector2(x, 960), 0.78, Color(0.42, 0.38, 0.48), i % 2 == 1)
 	if lit in shown:
 		var talking := speaker == lit and _typing()
 		var bob := 0.0 if reduce_motion or not talking else absf(sin(talk_bob * 9.0)) * 6.0
 		var dim := Color.WHITE if speaker == lit or speaker == "you" else Color(0.82, 0.8, 0.86)
-		_draw_bust(lit, Vector2(VW / 2, 960 - bob), 1.0, dim, false)
+		_draw_bust(lit, Vector2(pw / 2, 960 - bob), 1.0, dim, false)
 	if cg_on > 0.0 and cg_tex != null:
 		var z := 1.0 if reduce_motion else 1.0 + minf(cg_t, 14.0) * 0.006
-		var w := VW * z
+		var w := pw * z
 		var h := VH * z
-		draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(0, 0, 0, cg_on))
-		_cover(cg_tex, Rect2((VW - w) / 2, (VH - h) / 2 - 80, w, h), Color(1, 1, 1, cg_on))
-		draw_rect(Rect2(0, 840, VW, VH - 840), Color(0, 0, 0, 0.35 * cg_on))
+		draw_rect(Rect2(-20, -20, pw + 40, VH + 40), Color(0, 0, 0, cg_on))
+		if pw > VW + 1.0:
+			_cover(cg_tex, Rect2(0, 0, pw, VH), Color(0.3, 0.27, 0.34, cg_on))
+			var ts := Vector2(cg_tex.get_width(), cg_tex.get_height())
+			var ch := VH * z
+			var cw := minf(ch * ts.x / ts.y, pw * z)
+			ch = cw * ts.y / ts.x
+			draw_texture_rect(cg_tex, Rect2((pw - cw) / 2, (VH - ch) / 2 - 40, cw, ch), false, Color(1, 1, 1, cg_on))
+		else:
+			_cover(cg_tex, Rect2((pw - w) / 2, (VH - h) / 2 - 80, w, h), Color(1, 1, 1, cg_on))
+		draw_rect(Rect2(0, 840, pw, VH - 840), Color(0, 0, 0, 0.35 * cg_on))
 	if not card.is_empty():
 		_draw_card()
 	if not slam.is_empty():
 		_draw_slam()
 	if flash > 0.0:
-		draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(1, 0.96, 0.9, flash * 0.6))
+		draw_rect(Rect2(-20, -20, pw + 40, VH + 40), Color(1, 0.96, 0.9, flash * 0.6))
 
 func _draw_bust(k: String, foot: Vector2, s: float, col: Color, flip: bool) -> void:
 	var tx := _bust(k)
@@ -747,33 +805,33 @@ func _cover(tx: Texture2D, r: Rect2, col: Color) -> void:
 
 func _draw_card() -> void:
 	var a := clampf(card.t / 0.4, 0.0, 1.0) * clampf((2.2 - card.t) / 0.4 + 0.3, 0.0, 1.0)
-	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(0, 0, 0, 0.55 * a))
-	_text_c(fonts.rocker, str(card.kicker).to_upper(), Vector2(VW / 2, 560), 28, Color(LILAC, a))
+	draw_rect(Rect2(-20, -20, pw + 40, VH + 40), Color(0, 0, 0, 0.55 * a))
+	_text_c(fonts.rocker, str(card.kicker).to_upper(), Vector2(pw / 2, 560), 28, Color(LILAC, a))
 	var sc := 1.0 + maxf(0.0, 0.25 - card.t) * 2.0
-	_text_c(fonts.metal, card.title, Vector2(VW / 2, 650), int(72 * sc), Color(BONE, a), 14)
-	draw_rect(Rect2(VW / 2 - 160 * a, 680, 320 * a, 3), Color(GOLD, a))
+	_text_c(fonts.metal, card.title, Vector2(pw / 2, 650), int(72 * sc), Color(BONE, a), 14)
+	draw_rect(Rect2(pw / 2 - 160 * a, 680, 320 * a, 3), Color(GOLD, a))
 
 func _draw_slam() -> void:
 	var st: float = slam.t
 	var s := 2.6 - minf(st / 0.12, 1.0) * 1.6 + (sin(st * 30.0) * 0.06 * maxf(0.0, 0.5 - st) if not reduce_motion else 0.0)
 	var a := clampf((1.8 - st) / 0.3, 0.0, 1.0)
-	draw_rect(Rect2(-20, -20, VW + 40, VH + 40), Color(0.1, 0, 0.05, 0.45 * a))
+	draw_rect(Rect2(-20, -20, pw + 40, VH + 40), Color(0.1, 0, 0.05, 0.45 * a))
 	# rays
 	for i in 18:
 		var ang := i * TAU / 18.0 + st * 0.6
-		var p1 := Vector2(VW / 2, 600)
+		var p1 := Vector2(pw / 2, 600)
 		var p2 := p1 + Vector2.from_angle(ang) * 900.0
 		var p3 := p1 + Vector2.from_angle(ang + 0.08) * 900.0
 		draw_colored_polygon(PackedVector2Array([p1, p2, p3]), Color(1, 0.4, 0.3, 0.12 * a))
 	var txt: String = slam.text
 	var fs := int(clampf(1100.0 / maxf(6.0, txt.length()), 60.0, 120.0) * s)
-	_text_c(fonts.metal, txt, Vector2(VW / 2 + 6, 640 + 8), fs, Color(0, 0, 0, 0.8 * a), 0)
-	_text_c(fonts.metal, txt, Vector2(VW / 2, 640), fs, Color(Color("#ff5a4a").lerp(BONE, 0.25), a), 18)
+	_text_c(fonts.metal, txt, Vector2(pw / 2 + 6, 640 + 8), fs, Color(0, 0, 0, 0.8 * a), 0)
+	_text_c(fonts.metal, txt, Vector2(pw / 2, 640), fs, Color(Color("#ff5a4a").lerp(BONE, 0.25), a), 18)
 
 func _text_c(f: Font, s: String, p: Vector2, fs: int, col: Color, outline := 8) -> void:
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	if w > VW - 40:
-		fs = int(fs * (VW - 40) / w)
+	if w > pw - 40:
+		fs = int(fs * (pw - 40) / w)
 		w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if outline > 0:
 		draw_string_outline(f, Vector2(p.x - w / 2, p.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, outline, Color(INK, col.a))
