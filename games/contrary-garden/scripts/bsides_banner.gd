@@ -49,7 +49,8 @@ static func banner() -> Dictionary:
 				"blurb": "%s card for %s decks (%s). %s" % [rw, BAND_NAME[b], "plant" if cid.begins_with("sow_") else "spell", str(cd.get("text", ""))]})
 	return {"id": ID, "title": "B-Sides", "tagline": "Twenty-four deep cuts the bands never played live. Until tonight.",
 		"hero": "res://assets/battle/cards/xp_bridge.jpg",
-		"cost": {"mulch": 5, "lumens": 1}, "rates": RATES.duplicate(), "pool": pool}
+		"cost": {"mulch": 5, "lumens": 1}, "rates": RATES.duplicate(), "pool": pool,
+		"pity": preload("res://scripts/featured.gd").PITY.duplicate()}
 
 ## The B-Sides cards owned in this gacha (greenhouse = all).
 static func owned_cards(gacha) -> Array:

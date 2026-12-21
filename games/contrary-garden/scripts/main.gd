@@ -285,6 +285,10 @@ func sync_featured() -> void:
 		# Nero 23:52-23:57: the garden is cut, so Grimgor's pennant-and-seed banner leaves the stand (dev Classic year keeps it)
 		if id == "merch_stand" and not save.get("dev_classic", false):
 			continue
+		# 21 Dec (gacha thread): the Back-Room Wardrobe's skins are drawn over Quiet Plot models only
+		# (dev Classic), never on cards or in duels, and it has no art: it leaves the stand too
+		if id == "wardrobe" and not save.get("dev_classic", false):
+			continue
 		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
 			order.append(id)
 	gacha.banner_order = order
