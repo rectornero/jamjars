@@ -223,8 +223,9 @@ func _initialize() -> void:
 			if String(v.bits) != "":
 				check(d._bits.size() > 0, "%s/%s: its own particles come too, on top of the hearts" % [id, pl])
 			var below := 0
+			var cr: Rect2 = d._cover_rect()   # the cover's own place (a painted cover can sit off the middle)
 			for h in d._hearts:
-				if (h.p as Vector2).x > DN.DOOR.position.x - 10 and (h.p as Vector2).x < DN.DOOR.end.x + 10:
+				if (h.p as Vector2).x > cr.position.x - 10 and (h.p as Vector2).x < cr.end.x + 10:
 					below += 1
 			check(below >= 6, "%s/%s: hearts come from where they are" % [id, pl])
 			d.t = 0.0

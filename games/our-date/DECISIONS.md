@@ -409,3 +409,15 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 14 Dec 10:41 | "Not only field depth, but also interaction depth: the small things" | Nero |
 | 14 Dec 10:47 | Licence check against Danganronpa: clear, general techniques only; never-list in WARM-UI.md, row OD-055 | Nero asked, Claude checked |
 | 14 Dec 12:49 | **Paper theatre, no lens**: "I don't like lens. The rest is fine." The room, her and the painting's cut front layer are three paper planes that slide with the pointer or the phone's tilt; paper shadows; the view leans in toward what you point at; a tap on the room flexes the paper and she glances there. The lens (blur while she talks) is removed. | Nero |
+
+## 21 Dec: Charlotte's door night (*provisional*, Nero has not seen it)
+
+Brief: bring Charlotte's night up to Aria's night v7 (the baseline) in her small, deliberate voice. No new art.
+
+| What | Built | Why |
+|---|---|---|
+| Where | Her rest, life and together nights now play over her own painted places (OD-053), borrowed through `NIGHT_FIT` in `scripts/door_night.gd` (`scene`, `shift`, `night`, `words`): life and together at the furnace-room door from the porch (`charlotte_together.png`), rest at the door off her reading nook (`charlotte_rest.png`). The door is already shut in the painting; the sign hangs on its top band (porch) or its knob (nook); the painting is dimmed to night and warms with the morning. Seaside and springs keep their drawn sets, as for everyone. | Aria's night is the only painted one; this gives Charlotte hers with art we already have. Her old covers were the shared corridor door and a drawn curtain. |
+| Words gather by the door | Both doors sit at the right edge, so the night words gather in the room beside them (`words`) instead of on the door itself. | Centred on an edge door they ran off the screen. |
+| Openings | Rest: "The reading nook, empty now. The door beside it closes slowly, on purpose..." Life: the ward runes drawn one at a time. Together: two cups on the crate and her match beside them, "Tonight it isn't needed." (`night_places.gd`) | Each now matches what the painting shows (the cups and the match are in it). |
+| Her lines | Whispers reworked ("Slowly...", "There."); moment pairs 3 → 5 ("I meant this. All of it. On purpose." / "So did I."; "Nothing's on fire. I checked. ...Only me, a little."); good-night pairs 3 → 5 (a slip for the jar; "I wanted to say it first", after the match that "nobody says it first" in her pillow talk); mornings 6 → 8. Last word kept. | Her voice: small, deliberate, feelings leaking as warmth; callbacks to the jar, the match and "small, on purpose". Nothing explicit; everything stays behind the door. |
+| Tests | `tests/charlotte_night_test.gd` (new); `door_rhythm_test` now checks hearts against the night's own cover instead of the middle door. Stills: `tests/charlotte_night_shots.gd -- <id> <night>` → `/tmp/shots/night_<id>_<place>_<moment>.png`. | |

@@ -80,15 +80,27 @@ const WHISPERS := {
 	"delia": {"her": ["...", "Mm.", "Listen...", "There...", "Hush...", "...yes.", "Slow..."], "you": ["Delia...", "...", "Here."]},
 	"clem": {"her": ["...", "Heh...", "Mm...", "Hey...", "Shh...", "...you.", "Oh..."], "you": ["Clem...", "...", "Here."]},
 	"mara": {"her": ["...", "Mm.", "Still...", "Breathe...", "...you.", "Oh...", "Easy..."], "you": ["Mara...", "...", "Here."]},
-	"charlotte": {"her": ["...", "Mm...", "Warm...", "There...", "...you.", "Oh..."], "you": ["Charlotte...", "...", "Here."]},
+	"charlotte": {"her": ["...", "Mm.", "Slowly...", "There.", "...you.", "Warm...", "Oh..."], "you": ["Charlotte...", "...", "Here."]},
 }
 const WHISPER_EVERY := 2.4   # seconds between two words
 const WHISPER_LIFE := 2.8    # each word: in, a while, then a soft fade
 const DOOR := Rect2(500, 150, 280, 450)
 ## A painted night (assets/night/<id>_<place>.png, 1920 x 1080) shows its cover inside DOOR unless it says otherwise
 ## here (1280 x 720 frame): "cover" = where the cover is, "hook" = where the sign hangs (default: its handle).
+## A fit may also borrow one of their day paintings (assets/scenes/, no new art) when there is no painted night:
+## "scene" = the painting, "shift" = how far left it is drawn (so a door near its edge comes fully into view),
+## "night" = the colour it is dimmed by until the morning, "words" = where the night words gather (default: the
+## middle of the cover, a little low), for a cover near the edge of the screen.
 const NIGHT_FIT := {
 	"aria_rest": {"cover": Rect2(513, 87, 257, 503), "hook": Vector2(750, 200)},   # her door off the corridor; the sign hangs on its brass hook
+	# Charlotte's door night (provisional, 21 Dec): her own porch and reading nook (OD-053), the cover already shut in
+	# the painting. Life and together are both the furnace-room door from the porch; rest is the door off her nook.
+	"charlotte_together": {"scene": "res://assets/scenes/charlotte_together.png", "shift": -40.0, "night": Color(0.8, 0.76, 0.88),
+		"cover": Rect2(1036, 13, 231, 595), "hook": Vector2(1151, 102), "words": Vector2(1000, 430)},
+	"charlotte_life": {"scene": "res://assets/scenes/charlotte_together.png", "shift": -40.0, "night": Color(0.74, 0.7, 0.86),
+		"cover": Rect2(1036, 13, 231, 595), "hook": Vector2(1151, 102), "words": Vector2(1000, 430)},
+	"charlotte_rest": {"scene": "res://assets/scenes/charlotte_rest.png", "shift": -40.0, "night": Color(0.78, 0.74, 0.88),
+		"cover": Rect2(1131, 66, 149, 521), "hook": Vector2(1174, 336), "words": Vector2(960, 420)},
 }
 ## The pictures that open and close a night, when Nero has picked them (9 Dec 11:59): Aria barefoot in the short
 ## lilac gingham top and shorts on the bed first, then reading with her feet up in the morning.
@@ -277,6 +289,8 @@ const MORNING_LINES := {
 		"Ship's log, 06:15. The witch was seen in the corridor at dawn in an old academy jumper and no beret. The beret was seen elsewhere.",
 		"Ship's log, 06:15. The toaster was used without incident. The crew is concerned. Charlotte is delighted.",
 		"Ship's log, 06:15. Charlotte gave the Interstellar Pigeon a very small candle 'for general attitude'. The Pigeon accepted it without comment.",
+		"Ship's log, 06:15. Ward runes found on the furnace-room door at the resort, rubbed out by hand, one at a time. Nobody asked who drew them.",
+		"Ship's log, 06:15. Charlotte carried two cups of barley up from the galley herself, slowly, and spilt none. She was seen smiling at the cups.",
 	],
 	"mara": [
 		"Ship's log, 06:15. Gerald the sandbag found with a towel over his head. Nobody has moved it. Nobody is going to.",
@@ -470,6 +484,10 @@ func _make_plan() -> void:
 					pool.append(load(pth))
 			if pool.size() > 1:
 				_art[k] = pool[(night_no + (1 if k == "after" else 0)) % pool.size()]
+		# no painted night: the fit may borrow their own day painting (Charlotte's door night)
+		var fit_scene := String(_fit().get("scene", ""))
+		if not _art.has("scene") and fit_scene != "" and ResourceLoader.exists(fit_scene):
+			_art["scene"] = load(fit_scene)
 		# Nero's picks win over the rotation (9 Dec 11:59-12:00)
 		for k in NIGHT_PICS.get(who_id, {}):
 			var pick := "res://assets/night/%s.png" % NIGHT_PICS[who_id][k]
@@ -547,6 +565,8 @@ func _plan_whispers() -> void:
 	var dr := _cover_rect()
 	# they come out of the door (Nero 11:33): centred a little under the middle of it, so the eye stays there
 	var mid := dr.get_center() + Vector2(0.0, dr.size.y * 0.2)
+	if _art.has("scene") and _fit().has("words"):   # a cover at the edge: the words gather in the room beside it
+		mid = _fit().words
 	var at := 2.2
 	var n := 0
 	while at + WHISPER_LIFE < _end_beat:
@@ -870,6 +890,10 @@ func _puff(n: int, over := false, push := 1.0) -> void:
 
 ## Where things come out of the cover: [position, velocity]. Hearts always come from where they are (Nero 22:35):
 ## the gap at the bottom, a small opening (the keyhole, a seam, the vent) and the side.
+func _fit() -> Dictionary:
+	return NIGHT_FIT.get("%s_%s" % [who_id, place], {})
+
+
 func _cover_rect() -> Rect2:
 	if _art.has("scene"):
 		var bx = _scg("art", "door_box", [])
@@ -1088,7 +1112,8 @@ const MOMENT_LINES := {
 	"clem": [["No jokes. Just... this.", "Just this."], ["Don't let go. That's not a bit.", "I know."],
 		["I'm not hiding anything. Not one thing.", "I see you."]],
 	"charlotte": [["...Hold on to me.", "Always."], ["Small flame. ...No. Not small.", "I know."],
-		["Too warm? Tell me if it's too—", "It's perfect."]],
+		["Not too warm? Tell me. I'd stop. I'd—", "It's perfect."], ["I meant this. All of it. On purpose.", "So did I."],
+		["Nothing's on fire. I checked. ...Only me, a little.", "I'll allow it."]],
 	"mara": [["Don't let go. I'm... I'm still.", "I've got you."], ["Say my name. Quietly.", "Mara."],
 		["This. This is the quiet.", "Stay in it."]],
 }
@@ -1103,7 +1128,8 @@ const WHITE_LINES := {
 	"clem": [["That's not going on the board.", "Promise."], ["Same time tomorrow? ...I'm asking properly.", "Same time."],
 		["Don't tell anyone I'm happy. Ruins my cover.", "Your secret."]],
 	"charlotte": [["The candle's out. I didn't do that. ...Did you?", "Good night."], ["Don't move. You're warm. I mean— stay.", "Staying."],
-		["Tell me in the morning if I snore. Gently.", "Gently."]],
+		["Tell me in the morning if I snore. Gently.", "Gently."], ["There's a slip for the jar in the morning. A good one.", "Read it to me."],
+		["Good night. ...I wanted to say it first. That's all.", "Good night, Charlotte."]],
 	"mara": [["I'm smiling. In the dark. You can't see it. I am.", "I can tell."], ["Rule four: stay.", "Best rule yet."],
 		["Wake me if I steal the blanket.", "You will."]],
 }
@@ -1177,7 +1203,9 @@ func _draw_whispers() -> void:
 
 func _draw_set(morning: float) -> void:
 	if _art.has("scene"):     # their own painted place, cover closed: a little oversize so the bounce never shows an edge
-		draw_texture_rect(_art.scene, Rect2(-40, -22.5, 1360, 765), false, Color(1, 1, 1).lerp(Color(1.0, 0.92, 0.82), morning))
+		var fit := _fit()
+		var night_col: Color = fit.get("night", Color(1, 1, 1))
+		draw_texture_rect(_art.scene, Rect2(-40.0 + float(fit.get("shift", 0.0)), -22.5, 1360, 765), false, night_col.lerp(Color(1.0, 0.92, 0.82), morning))
 		return
 	match String(_v.get("set", "ship")):
 		"beach":
