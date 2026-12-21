@@ -2145,9 +2145,41 @@ func _shelf() -> void:
 	items.append(_button("Moments album (%d)" % Album.moments(save).size(), _album, false, 16))
 	items.append(_button("Guest card", func(): _guest_card(false), false, 16))
 	items.append(_button("Keepsake Capsule", func(): _open_gacha(true), false, 16))
+	# Q5 follow-up (21 Dec): the log pages are coloured index tabs in pen, not a row of grey pills
+	var tab_cols := ["#f2c6d0", "#c9dcef", "#d9ccec", "#f3dcb4", "#cfe5d2", "#f2c6d0", "#e7d3c1", "#d9ccec"]
+	if not settings.get_value("high_contrast"):
+		for i in range(1, items.size()):
+			_tab_style(items[i], Color(tab_cols[(i - 1) % tab_cols.size()]))
 	var rows := _flow_rows(items, Vector2(130, 682), 1250.0, 10.0, 6.0)
 	if rows < 682.0:
 		items[0].add_theme_color_override("font_color", C_INK)   # the first row sits on the log's paper
+
+
+## A log page's index tab: coloured card with a darker top edge, the name in pen.
+func _tab_style(b: Button, col: Color) -> void:
+	b.add_theme_font_override("font", f_hand)
+	b.add_theme_font_size_override("font_size", _fs(21))
+	for st in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col.lightened(0.12) if st in ["hover", "pressed"] else col
+		sb.set_corner_radius_all(3)
+		sb.corner_radius_bottom_left = 9
+		sb.corner_radius_bottom_right = 9
+		sb.border_width_top = 4
+		sb.border_color = col.darkened(0.25) if st != "focus" else Color("#e8b45a")
+		if st == "focus":
+			sb.draw_center = false
+			sb.set_border_width_all(2)
+		sb.shadow_color = Color(0, 0, 0, 0.25)
+		sb.shadow_size = 0 if st == "focus" else 2
+		sb.shadow_offset = Vector2(1, 2)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		b.add_theme_stylebox_override(st, sb)
+	for cn in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(cn, C_INK)
 
 
 ## What the Ship's Log board shows (scripts/ui/log_board.gd): everything the old lists said, as data.
