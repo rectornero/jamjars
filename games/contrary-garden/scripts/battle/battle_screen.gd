@@ -1034,7 +1034,7 @@ func _process(dt: float) -> void:
 			wr = sz.x / k - VW
 			band = 0.0
 			vh_full = bot
-	elif PC_V2 and sz.y > 0 and sz.x / sz.y > 1.45 and phase != "pick":
+	elif PC_V2 and sz.y > 0 and sz.x / sz.y > 1.45 and phase != "pick" and not (phase == "over" and OVER_V2):
 		var k2 := sz.y * 0.74 / 1000.0
 		var off2 := Vector2(sz.x * 0.37 - VW * k2 / 2.0, 4.0)
 		if off2.x / k2 >= 470.0:
@@ -1557,7 +1557,7 @@ func _tap(v: Vector2) -> void:
 				_tip(lb)
 			_sfx("q_tap", 0.1)
 			return
-	if HDR_V2 and phase in ["plant", "fight", "over"] and _hdr_v(v).y < 112.0 and not _sd() and (not _wide_land() or absf(v.x - VW / 2.0) < VW / 2.0 * WIDE_UI):
+	if HDR_V2 and phase in ["plant", "fight", "over"] and not (phase == "over" and OVER_V2) and _hdr_v(v).y < 112.0 and not _sd() and (not _wide_land() or absf(v.x - VW / 2.0) < VW / 2.0 * WIDE_UI):
 		var ht := _hdr_hit(_hdr_v(v))
 		if ht != "":
 			if ht == "back" and phase in ["plant", "over"]:
@@ -1566,7 +1566,7 @@ func _tap(v: Vector2) -> void:
 			elif ht != "back":
 				_tip(ht)
 			return
-	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"]:
+	if BACK_R.has_point(v) and phase in ["pick", "plant", "over"] and not (phase == "over" and _over_wide()):
 		_sfx("q_tap")
 		_back()
 		return
@@ -1592,6 +1592,23 @@ func _tap(v: Vector2) -> void:
 		"round":
 			t_phase = 99.0
 		"over":
+			if OVER_V2 and R.overgod < 0 and not _sd():
+				if v.distance_to(_over_back_c()) < 46.0:
+					_sfx("q_tap")
+					_back()
+					return
+				if match_text != "" and _over_log_r().has_point(v):
+					DisplayServer.clipboard_set(match_text)
+					log_copied = 3.0
+					_sfx("q_tap")
+					_buzz(15)
+					return
+				if _over_again_r().grow(6).has_point(v):
+					if not story.is_empty():
+						close()
+					else:
+						open()
+				return
 			if LOG_R.has_point(v):
 				DisplayServer.clipboard_set(match_text)
 				log_copied = 3.0
@@ -4436,7 +4453,7 @@ func _draw() -> void:
 					PackedColorArray([dk, dk, ec[0], ec[0]]))
 				draw_polygon(PackedVector2Array([Vector2(0, VH - 2), Vector2(VW, VH - 2), Vector2(VW, VH + band), Vector2(0, VH + band)]),
 					PackedColorArray([ec[1], ec[1], dk, dk]))
-	if (bg == board and _wide_land()) or (phase == "pick" and _pick_wide()):
+	if (bg == board and _wide_land()) or (phase == "pick" and _pick_wide()) or (phase == "over" and _over_wide()):
 		pass   # one garden across the whole screen: the full-width backdrop is already down, no phone column
 	elif bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
 		draw_rect(Rect2(0, 15, VW, VH - 15), Color("#140c18"))
@@ -8237,7 +8254,71 @@ func _draw_poster_half(half: int, art: Texture2D, col: Color, a: float, tear: fl
 			_t(Vector2(0, band.position.y + 62), sp, m.metal, _fit(sp, m.metal, 64, band.size.x - 20), Color(col.lightened(0.25), a), true)
 			_t(Vector2(0, band.position.y + 104), nm + "  ·  LIVE", m.rocker, _fit(nm + "  ·  LIVE", m.rocker, 26, band.size.x - 20), Color(BONE, a), true)
 
+## UI/UX pass 21 Dec: the match end in the forged-iron look (it was flat lilac panels and a "<" box), and
+## on a landscape window spread over the whole screen with the two gardeners facing off at the sides.
+static var OVER_V2 := true
+func _over_wide() -> bool:
+	return OVER_V2 and _wide()
+## the area the result is laid out in (canvas units): the phone canvas, or the whole landscape window
+func _over_area() -> Rect2:
+	if _over_wide():
+		return Rect2(-wing, 0.0, VW + wing * 2.0, VH)
+	return Rect2(0.0, 0.0, VW, VH)
+func _over_back_c() -> Vector2:
+	var a := _over_area()
+	return Vector2(a.position.x + (84.0 if _over_wide() else 50.0), 56.0)
+func _over_again_r() -> Rect2:
+	var a := _over_area()
+	if _over_wide():
+		return Rect2(a.get_center().x - 200.0, 1010.0, 400.0, 124.0)
+	return Rect2(VW / 2 - 170, 1080, 340, 104)
+func _over_log_r() -> Rect2:
+	if _over_wide():
+		var a := _over_area()
+		return Rect2(a.end.x - 420.0, 1180.0, 380.0, 64.0)
+	return Rect2(VW / 2 - 170, 1200, 340, 60)
+
+## A forged button: pewter rim, a hot enamel face, gilded words (PLAY AGAIN and friends).
+func _forge_btn(r: Rect2, txt: String, face: Color, fs: int, lit := 1.0) -> void:
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(0, 0, 0, 0.5)
+	sh.set_corner_radius_all(int(r.size.y * 0.22))
+	draw_style_box(sh, Rect2(r.position + Vector2(4, 7), r.size))
+	var rim := StyleBoxFlat.new()
+	rim.bg_color = Color("#9c8a96")
+	rim.set_corner_radius_all(int(r.size.y * 0.22))
+	rim.border_color = Color("#22161d")
+	rim.set_border_width_all(3)
+	draw_style_box(rim, r)
+	draw_line(r.position + Vector2(r.size.y * 0.22, 4), Vector2(r.end.x - r.size.y * 0.22, r.position.y + 4), Color("#efe4ea", 0.8), 2.0)
+	var inr := r.grow(-9.0)
+	var top := face.lightened(0.18)
+	var bot := face.darkened(0.45)
+	var my := inr.position.y + inr.size.y * 0.5
+	var cr := inr.size.y * 0.18
+	var fb := StyleBoxFlat.new()
+	fb.bg_color = bot
+	fb.set_corner_radius_all(int(cr))
+	draw_style_box(fb, inr)
+	var ft := StyleBoxFlat.new()
+	ft.bg_color = top
+	ft.corner_radius_top_left = int(cr)
+	ft.corner_radius_top_right = int(cr)
+	draw_style_box(ft, Rect2(inr.position, Vector2(inr.size.x, my - inr.position.y)))
+	draw_rect(Rect2(inr.position.x + 6, my - 2, inr.size.x - 12, 4), Color(face, 0.9))
+	if lit > 0.0:
+		draw_rect(Rect2(inr.position.x + 10, inr.position.y + 5, inr.size.x - 20, 3), Color(1, 1, 1, 0.22 * lit))
+	# rivets
+	for cx in [r.position.x + 16.0, r.end.x - 16.0]:
+		draw_circle(Vector2(cx, r.get_center().y), 5.0, Color("#22161d"))
+		draw_circle(Vector2(cx - 1, r.get_center().y - 1), 3.6, Color("#d2c3cb"))
+	var f2 := _fit(txt, m.metal, fs, inr.size.x - 40)
+	_gild(Vector2(r.get_center().x, r.get_center().y + f2 * 0.36), txt, m.metal, f2, true)
+
 func _draw_over() -> void:
+	if OVER_V2 and R.overgod < 0 and not _sd():
+		_draw_over_v2()
+		return
 	_draw_back()
 	var won: bool = R.winner == 0
 	if R.overgod >= 0:
@@ -8281,6 +8362,87 @@ func _draw_over() -> void:
 	if match_text != "":
 		_panel(LOG_R, GOLD if log_copied > 0.0 else LILAC, 0.9, 14)
 		_t(LOG_R.get_center() + Vector2(0, 9), "COPIED: PASTE IT IN THE CHAT" if log_copied > 0.0 else "COPY MATCH LOG", m.rocker, 22 if log_copied <= 0.0 else 18, BONE, true)
+
+func _draw_over_v2() -> void:
+	var a := _over_area()
+	var wide := _over_wide()
+	var cx := a.get_center().x
+	var won: bool = R.winner == 0
+	var draw_game: bool = R.winner == 2
+	var hot := Color("#ffd36b") if won else (BONE if draw_game else Color("#ff5a4a"))
+	# a slow fan of light behind the title: gold for a win, a cold red one for a loss
+	var tc := Vector2(cx, 300.0 if wide else 330.0)
+	var nr := 18
+	for i in nr:
+		var a0 := t_phase * (0.12 if not m.reduce_motion else 0.0) + TAU * i / nr
+		var ray := PackedVector2Array([tc, tc + Vector2.from_angle(a0) * 1400.0, tc + Vector2.from_angle(a0 + TAU / nr * 0.45) * 1400.0])
+		draw_colored_polygon(ray, Color(hot, 0.07 if won else 0.04))
+	draw_circle(tc, 230.0, Color(hot, 0.06))
+	# back socket
+	var bc := _over_back_c()
+	var bs := 1.15 if wide else 1.0
+	_socket(bc, 74.0 * bs)
+	_back_arrow(bc, 44.0 * bs)
+	# title
+	var title := "VICTORY!" if won else ("DEFEAT" if R.winner == 1 else "A DRAW")
+	var tfs := 150 if wide else 112
+	var ty := 290.0 if wide else 330.0
+	if won:
+		_gild(Vector2(cx, ty), title, m.metal, tfs, true)
+	else:
+		_tout(Vector2(cx, ty), title, m.metal, tfs, hot)
+	# the score as round pips: yours left, the rival's right
+	var sy := ty + (70.0 if wide else 64.0)
+	var pw := _tex("battle/ui/pip_won_64.png")
+	var pl := _tex("battle/ui/pip_lost_64.png")
+	var pe := _tex("battle/ui/pip_empty_64.png")
+	var need := B.to_win()
+	var ps := 44.0 if wide else 38.0
+	var gap := ps + 8.0
+	var mid_w := 150.0 if wide else 120.0
+	_tout(Vector2(cx, sy + ps * 0.36), "%d - %d" % [R.score[0], R.score[1]], m.metal, int(ps * 1.15), BONE)
+	for sd in [0, 1]:
+		for i in need:
+			var got: bool = i < int(R.score[sd])
+			var c := Vector2(cx - mid_w / 2.0 - ps / 2.0 - i * gap, sy) if sd == 0 else Vector2(cx + mid_w / 2.0 + ps / 2.0 + i * gap, sy)
+			var tx: Texture2D = (pw if sd == 0 else pl) if got else pe
+			if tx != null:
+				draw_texture_rect(tx, Rect2(c - Vector2(ps, ps) / 2.0, Vector2(ps, ps)), false)
+			else:
+				draw_circle(c, ps * 0.4, (YOU_COL if sd == 0 else RIVAL_COL) if got else Color(0.1, 0.06, 0.12))
+			if got and SIDE_CUES:
+				_pip_mark(c, ps * 0.26, sd == 0)
+	_t(Vector2(cx, sy + ps + 26.0), "against %s, %s band" % [_rname(), B.ARCHETYPES[_rarch()].name], m.rocker, 26 if wide else 22, BONE, true)
+	# the two gardeners face off: the rival gloats or sulks, yours cheers or slumps
+	var bob := sin(t_phase * 3.0) * 6.0 if not m.reduce_motion else 0.0
+	var gs := minf(560.0, a.size.x * 0.24) if wide else 300.0
+	var yr: Rect2
+	var rr: Rect2
+	if wide:
+		yr = Rect2(a.position.x + a.size.x * 0.15 - gs / 2.0, 420.0 + (bob if won else 0.0), gs, gs)
+		rr = Rect2(a.end.x - a.size.x * 0.15 - gs / 2.0, 420.0 + (bob if R.winner == 1 else 0.0), gs, gs)
+	else:
+		yr = Rect2(14, 560 + (bob if won else 0.0), gs, gs)
+		rr = Rect2(VW - 14 - gs, 520 + (bob if R.winner == 1 else 0.0), gs, gs)
+	_draw_rival(rr, "won" if R.winner == 1 else ("lost" if won else ""), Color.WHITE, true)
+	_draw_you(yr, false, Color(1, 1, 1) if won or draw_game else Color(0.7, 0.66, 0.75))
+	if wide:
+		_wing_plate(Vector2(yr.get_center().x, yr.end.y - gs * 0.08), "YOU", "%s band" % B.ARCHETYPES[arch].name, YOU_COL)
+		_wing_plate(Vector2(rr.get_center().x, rr.end.y - gs * 0.08), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, RIVAL_COL.lerp(Color.WHITE, 0.25))
+	# the reward in a socket, as on the Merch Stand
+	var mc := Vector2(cx, 640.0 if wide else 870.0)
+	var md := 150.0 if wide else 130.0
+	_socket(mc, md)
+	_gild(mc + Vector2(0, md * 0.12), "+%d" % reward, m.metal, int(md * 0.34), true)
+	_tout(mc + Vector2(0, md * 0.5 + 30.0), "MULCH", m.rocker, 30 if wide else 26, GOLD)
+	_t(mc + Vector2(0, md * 0.5 + 60.0), "for the Merch Stand", m.body, 22 if wide else 19, BONE, true)
+	if gift_card != "":
+		var gt := "B-SIDE EARNED: " + str(B.card(gift_card).get("name", gift_card)).to_upper()
+		_tout(mc + Vector2(0, -md * 0.5 - 26.0), gt, m.rocker, _fit(gt, m.rocker, 28 if wide else 22, (700.0 if wide else VW - 40)), Color("#7fd08a"))
+	_forge_btn(_over_again_r(), "PLAY AGAIN" if story.is_empty() else "CONTINUE", Color("#8f1d24"), 50 if wide else 44)
+	if match_text != "":
+		var lr := _over_log_r()
+		_forge_btn(lr, "COPIED: PASTE IT IN THE CHAT" if log_copied > 0.0 else "COPY MATCH LOG", Color("#4a3a52") if log_copied <= 0.0 else Color("#6b5a20"), 24, 0.6)
 
 # ------------------------------------------------------------------ GARDEN WAR fight feel (Nero 14 Dec 18:33-18:37)
 
@@ -8745,12 +8907,12 @@ func _draw_wings_back() -> void:
 		var tint := Color(0.42, 0.38, 0.46)
 		if _wide_land():
 			tint = Color(0.78, 0.74, 0.82)
-		elif phase == "pick" and _pick_wide():
+		elif (phase == "pick" and _pick_wide()) or (phase == "over" and _over_wide()):
 			tint = Color(0.6, 0.56, 0.64)   # one hall across the screen, a touch darker so the banners lead
 		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), tint)
 	else:
 		draw_rect(full, Color("#140c18"))
-	if _wide_land() or (phase == "pick" and _pick_wide()):
+	if _wide_land() or (phase == "pick" and _pick_wide()) or (phase == "over" and _over_wide()):
 		return   # one garden across the whole screen: no board column, no side shading
 	var dark := Color(0.02, 0.0, 0.04, 0.0)
 	var edge := Color(0.02, 0.0, 0.04, 0.55)
