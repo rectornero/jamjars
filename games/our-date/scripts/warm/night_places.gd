@@ -57,10 +57,10 @@ const NIGHT := {
 		"seaside": {"cover": "cloth", "sign": [], "bits": "sand", "tint": "#d8b060", "set": "beach", "open": "A striped windbreak by the tide pools. The tide comes in slowly and fills each pool with its own soft note."},
 		"springs": {"cover": "steam", "sign": [], "bits": "notes", "tint": "#6a8a7a", "set": "hills", "open": "The singing spring. The steam rises thick, and the water hums low and warm, the way she does."},
 	},
-	"charlotte": {
-		"rest": {"cover": "cloth", "sign": [], "bits": "paper", "tint": "#5a3a5a", "open": "The reading nook, curtain drawn. A small candle stays lit on the sill, exactly the size she meant it to be."},
-		"life": {"cover": "door", "sign": ["WARDS", "UP"], "bits": "sparks", "tint": "#3a3040", "open": "The furnace room. She draws the ward runes on the frame slowly, carefully, and then the door clicks shut."},
-		"together": {"cover": "door", "sign": ["EXPERIMENT IN", "PROGRESS"], "bits": "sparks", "tint": "#4a3a48", "open": "The furnace room door. The hand lantern beside it glows warm and steady, and her beret hangs on the handle."},
+	"charlotte": {   # rest/life/together play over her own painted porch and nook (door_night.gd NIGHT_FIT); words provisional (21 Dec)
+		"rest": {"cover": "door", "sign": ["DO NOT", "DISTURB"], "bits": "paper", "tint": "#5a3a5a", "open": "The reading nook, empty now. The door beside it closes slowly, on purpose. The lantern by it stays small and steady."},
+		"life": {"cover": "door", "sign": ["WARDS", "UP"], "bits": "sparks", "tint": "#3a3040", "open": "The furnace-room door. She draws the ward runes on the frame one at a time, carefully, and then it clicks shut."},
+		"together": {"cover": "door", "sign": ["EXPERIMENT IN", "PROGRESS"], "bits": "sparks", "tint": "#4a3a48", "open": "The furnace-room door. Two cups wait on the crate outside, and her match lies beside them. Tonight it isn't needed."},
 		"seaside": {"cover": "cloth", "sign": [], "bits": "sparks", "tint": "#c88a50", "set": "beach", "open": "A tent strung from the crooked palm, the only shade on the beach. Tonight it only has to hide two people."},
 		"springs": {"cover": "steam", "sign": [], "bits": "sparks", "tint": "#b08a40", "set": "hills", "open": "The mineral grotto. The mist at its mouth glows a soft gold, the colour of her small flames."},
 	},
