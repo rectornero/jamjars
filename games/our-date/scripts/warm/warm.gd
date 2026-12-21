@@ -15,6 +15,7 @@ extends Node
 
 const Resort := preload("res://scripts/features/resort.gd")
 const Plans := preload("res://scripts/features/plans.gd")
+const Leanings := preload("res://scripts/features/leanings.gd")
 const Portrait := preload("res://scripts/warm/warm_portrait.gd")
 const Overflow := preload("res://scripts/warm/overflow.gd")
 const Heart := preload("res://scripts/warm/heartbeat.gd")
@@ -348,6 +349,12 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 	var inv: Dictionary = Plans.invite(save, id)   # together: her plan for tonight goes at the top
 	if not inv.is_empty():
 		places.push_front({"id": Plans.ID, "name": String(inv.name), "line": String(inv.line), "fav": false, "new": true})
+	var mine := Leanings.yours(save)   # your sort of place, from your guest card (scripts/features/leanings.gd)
+	var yours_hello := ""
+	for pl in places:
+		if String(pl.id) == mine and mine != "":
+			pl["yours"] = true
+			yours_hello = Leanings.hello(save, id, String(pl.name))
 	for npl in NightPlaces.PLACES:
 		night_lines[npl] = String(NightPlaces.of(id, npl).open)
 	var dst: Dictionary = Diary.state(save, id) if DiaryText.has(id) else {}
@@ -372,6 +379,7 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 	return {
 		"id": id, "room": room_id if room_id != "" else id, "name": String(c.name), "color": String(c.get("color", "#e8b45a")),
 		"player": main._pname(), "hearts": main.hearts(id), "places": places,
+		"yours_mode": Leanings.mark_mode, "yours_hello": yours_hello,
 		"help": String(E.CARE.help.title), "rest": String(E.CARE.rest.title),
 		"mini": {"name": String(mi[0]) if mi.size() > 0 else "", "label": String(mi[1]) if mi.size() > 1 else "", "used": used} if not mi.is_empty() else {},
 		"needs": needs,

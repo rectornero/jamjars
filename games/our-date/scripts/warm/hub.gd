@@ -197,6 +197,8 @@ func _build() -> void:
 	var hellos: Array = _line("hello", [])
 	if _open() and String(_line("open", "")) != "":
 		_say(String(_line("open", "")), "", 7.0)
+	elif String(ctx.get("yours_mode", "")) == "B" and String(ctx.get("yours_hello", "")) != "":   # she suggests your sort of place
+		_say(String(ctx.yours_hello), "", 7.0)
 	elif not hellos.is_empty():
 		_hello_i = int(ctx.get("hearts", 0)) % hellos.size()
 		_say(String(hellos[_hello_i]), "", 6.0)
@@ -371,6 +373,12 @@ func _build_options() -> void:
 		o.quiet = style == "spot" and mode == ""   # the place names are written on the board in the picture
 		o.card_a = String(pl.get("line", ""))
 		o.card_b = "Take %s out. Closeness grows; it costs a little rest.%s" % [name, "  Their favourite place: one more heart." if bool(pl.get("fav", false)) else ""]
+		if bool(pl.get("yours", false)) and String(ctx.get("yours_mode", "")) == "A":   # your sort of place (leanings.gd)
+			if mode == "A":
+				o.yours = true   # a pink pen star on the postcard
+			elif o.note == "":
+				o.note = "your sort"
+			o.card_b += "  Your sort of place, from your guest card: closeness grows a little more."
 		if String(pl.id) == "plan":   # she planned tonight (scripts/features/plans.gd)
 			o.note = "her surprise"
 			o.card_b = "%s has planned tonight and won't say where. Go along with it." % name

@@ -17,6 +17,7 @@ const GD := preload("res://scripts/features/gifts_data.gd")
 const D := preload("res://scripts/data.gd")
 const N := preload("res://scripts/needs.gd")
 const LogBook := preload("res://scripts/log_book.gd")
+const Leanings := preload("res://scripts/features/leanings.gd")
 const Self := preload("res://scripts/features/gifts.gd")   # inner classes reach the static helpers through this
 
 const F_TITLE := "res://assets/fonts/Cinzel.ttf"
@@ -127,6 +128,9 @@ static func find_after(save: Dictionary, activity: String) -> String:
 	var total := 0
 	for k in seen:
 		total += int(seen[k])
+	var lean: Array = Leanings.prefer(save, least)   # among the least-found, what your guest card says you'd keep
+	if not lean.is_empty():
+		least = lean
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s:%d:%s" % [str(save.get("seed", 1)), total, g])
 	var it: String = least[rng.randi_range(0, least.size() - 1)]
