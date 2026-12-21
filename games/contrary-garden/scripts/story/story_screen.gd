@@ -23,8 +23,12 @@ const INK := Color("#0c0710")
 var m
 var stage: Control              # the 720x1280 canvas, scaled to fit
 var pstage: Control             # the scene player's canvas: VH tall, as wide as the window allows
+var side: Control               # landscape map: the column beside the map that holds the stage card
+var map_wide := false
 ## Scenes fill a landscape window (false = the phone column with blurred wings, as before 21 Dec)
 static var WIDE_SCENES := true
+## the stage card, results and buttons in the forged iron look (false = lilac outlines)
+static var FORGED := true
 var map
 var player
 var voices
@@ -67,6 +71,11 @@ func setup(main) -> void:
 	card.visible = false
 	results = _panel(Rect2(40, 260, 640, 760))
 	results.visible = false
+	# UI/UX pass 21 Dec: on a landscape window the map stands left of centre and the stage card and
+	# results sit beside it in their own column, instead of covering the map
+	side = Control.new()
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(side)
 	resized.connect(_fit)
 	_fit()
 
@@ -76,6 +85,26 @@ func _fit() -> void:
 		k = 1.0
 	stage.scale = Vector2(k, k)
 	stage.position = ((size - Vector2(VW, VH) * k) / 2).floor()
+	map_wide = WIDE_SCENES and size.y > 0.0 and size.x / size.y > 1.3 and size.x / k >= VW + 700.0
+	if side != null:
+		var want: Control = side if map_wide else stage
+		for pn in [card, results]:
+			if pn.get_parent() != want:
+				pn.reparent(want, false)
+		if map_wide:
+			# the map left of centre, the card column to its right, the pair centred on the window
+			var pair := (VW + 40.0 + 680.0) * k
+			stage.position.x = floorf((size.x - pair) / 2.0)
+			side.scale = Vector2(k, k)
+			side.position = Vector2(stage.position.x + (VW + 40.0) * k, stage.position.y)
+			card.position = Vector2(0, 170)
+			results.position = Vector2(0, 150)
+		else:
+			card.position = Vector2(40, 300)
+			results.position = Vector2(40, 260)
+		move_child(side, get_child_count() - 1)
+		if pstage != null:
+			move_child(pstage, get_child_count() - 1)
 	if pstage != null:
 		var kp := k
 		var w := VW
@@ -179,6 +208,8 @@ func open() -> void:
 	map.visible = true
 	header.visible = true
 	map.focus_current()
+	if map_wide and P.current() != "" and pending.is_empty() and P.data.seen.has("prologue"):
+		_show_card(P.current())   # the column beside the map is never empty
 	# coming back from a duel or a lesson
 	if not pending.is_empty():
 		_resolve_pending()
@@ -556,6 +587,12 @@ func _panel(r: Rect2) -> Panel:
 	sb.set_corner_radius_all(20)
 	sb.shadow_color = Color(0, 0, 0, 0.7)
 	sb.shadow_size = 24
+	if FORGED:
+		# UI/UX pass 21 Dec: the iron of the dialogue box (pewter rim, plum face) instead of a lilac outline
+		sb.bg_color = Color("#1c1124", 0.97)
+		sb.border_color = Color("#9b8fa8")
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(12)
 	p.add_theme_stylebox_override("panel", sb)
 	stage.add_child(p)
 	return p
@@ -583,7 +620,15 @@ func _button(s: String, r: Rect2, fs: int) -> Button:
 	b.add_theme_font_size_override("font_size", fs)
 	b.add_theme_color_override("font_color", BONE)
 	b.add_theme_color_override("font_disabled_color", Color("#5a4a62"))
-	for st in [["normal", Color("#2a1834"), LILAC], ["hover", Color("#3c2448"), GOLD], ["pressed", Color("#4a2c58"), GOLD], ["disabled", Color("#1a1020"), Color("#3a2c44")]]:
+	var looks := [["normal", Color("#2a1834"), LILAC], ["hover", Color("#3c2448"), GOLD], ["pressed", Color("#4a2c58"), GOLD], ["disabled", Color("#1a1020"), Color("#3a2c44")]]
+	if FORGED:
+		var hot := s.begins_with("PLAY")
+		var face := Color("#8f1d24") if hot else Color("#3a2b44")
+		looks = [["normal", face, Color("#9b8fa8")], ["hover", face.lightened(0.12), Color("#d2c3cb")], ["pressed", face.darkened(0.2), Color("#f1cd72")], ["disabled", Color("#1a1020"), Color("#3a2c44")]]
+		b.add_theme_color_override("font_color", Color("#f1cd72") if hot else BONE)
+		b.add_theme_color_override("font_outline_color", Color("#2a1608"))
+		b.add_theme_constant_override("outline_size", 8)
+	for st in looks:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = st[1]
 		sb.border_color = st[2]
