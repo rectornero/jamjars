@@ -409,3 +409,10 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 14 Dec 10:41 | "Not only field depth, but also interaction depth: the small things" | Nero |
 | 14 Dec 10:47 | Licence check against Danganronpa: clear, general techniques only; never-list in WARM-UI.md, row OD-055 | Nero asked, Claude checked |
 | 14 Dec 12:49 | **Paper theatre, no lens**: "I don't like lens. The rest is fine." The room, her and the painting's cut front layer are three paper planes that slide with the pointer or the phone's tilt; paper shadows; the view leans in toward what you point at; a tap on the room flexes the paper and she glances there. The lens (blur while she talks) is removed. | Nero |
+
+## 21 Dec: Mara's phone chats
+
+| When (UTC) | Call | Who |
+|---|---|---|
+| 21 Dec 15:53 | Extend Our Place's functions (the coordinator picked Mara's deep phone chats from the next-work list) | Nero asked |
+| 21 Dec | *provisional:* three more deep chats for Mara at the dating stage and three at the together stage, in her bouncy voice (lowercase bursts, capitals when excited), built on her canon running jokes (Gerald, Nadir's two lines and underlines, Sir the toaster, the pie ribbon, Gerald's Gym, the same hook for two pairs of wraps). Nights are not mentioned. Four new photos wait for GPT Images (briefs in PHONE.md). | Claude |

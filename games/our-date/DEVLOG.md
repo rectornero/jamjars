@@ -12,3 +12,4 @@ One dated line per build. The game never phones home. (The folder is still `game
 - 2026-12-10 19:33 v1.9.3 (cefb503): one game: girls' version, one save, one title, warm afternoon hub, breakfast painted hook.
 - 2026-12-13 17:13 v1.9.4 (24d7033, code 23): Charlotte at full depth, one Keepsake Capsule, VN breakfast figures, crew-day fix. On the Jam Jars shelf.
 - After 1.9.4, not in an APK yet: postcards on her board (Q5 A preview), paper hello cards, Charlotte's 30 talks, GPT breakfast terrace, short guest card + dates ask the rest (Q4 A), she-remembered pen mark, Charlotte's three painted places (OD-053) and Aria's two + Mara's three (OD-054), all waiting for Nero's OK; every girl now has painted rooms; the paper theatre (depth) on every painted place, lens only when her feelings overflow (Nero 14 Dec).
+- 2026-12-21: Mara's phone: six new deep chats (three dating, three together), writing provisional, four photos waiting for paint; tests/mara_chats_test.gd.

@@ -36,8 +36,14 @@ What Mystic Messenger is known for (fan wiki and reviews, not official documenta
 
 Never use: Mystic Messenger's names, characters, RFA, Hourglass, its chatroom layout with large round portraits beside each line, its UI art or its sound. Nothing here copies them.
 
+## Mara's chats (21 Dec 2026, writing provisional)
+
+Mara now has four deep chats at the dating stage and four at the together stage (`lovers` in the data), so the evenings after her first kiss and after your first night bring a chat each time before she goes back to short notes. They play in list order: dating `sitting_still`, `practice_hands` (an egg named Gerald the Fourth, practising gentle hands), `toast` (nine slices, Sir the toaster is innocent), `three_words` (Nadir wants three words about you); together `nadir_wrote_back`, `crab_story` (she fell asleep mid-story; the rules of us), `parcel` (Nadir sends you hand wraps in your size: "softer" underlined), `the_sign` (a motto for Gerald's Gym). The six new ones carry `"draft": "provisional ..."` in `data/chats.json` until Nero reads them. Test: `tests/mara_chats_test.gd`.
+
+Photos waiting for paint (until then they show as a soft card in her colour): `mara_egg.png`, `mara_toast_row.png`, `mara_wraps.png`, `mara_gym_sign.png`. The briefs are the captions in `data/chats.json`.
+
 ## Not built yet
 
 - Incoming late calls inside the vertical phone (they still ring full screen, in landscape).
-- Deep chats for Delia, Clem and Mara at the dating and together stages.
+- More deep chats for Delia and Clem at the dating and together stages (they have one each).
 - Voice messages (Nero: "maybe in the future").
