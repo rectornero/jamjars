@@ -16,7 +16,9 @@ Owner: the thread "Expand Our Place into relationship stages". Code: `scripts/ph
 - Typing: dots in a bubble and "typing…" under her name, for as long as the message would take her (`TYPING` in `phone.gd`). Aria stops and restarts on long messages, Mara sends bursts, Clem types fast, Delia types steadily. After you send, your message shows "Seen", then she starts typing. Your reply types itself into the input bar. A received message chirps in her keyboard voice. A tap or Space hurries the typing; nothing is skipped.
 - No real clock: messages are dated by evening, nothing expires, nothing is missed, nothing is bought, and every reply helps a little (closeness +1).
 - Calls tab: past late calls as transcripts, and voicemails.
-- Art: `assets/phone/ui/wallpaper.png`, `assets/phone/ui/avatar_<id>.png`, `assets/phone/photos/<id>_<key>.png`. Until they exist, everything is drawn in code.
+- Art: `assets/phone/ui/wallpaper.png`, `assets/phone/ui/avatar_<id>.png`, `assets/phone/photos/<id>_<key>.png`. Until the wallpaper and avatars exist they are drawn in code.
+- Photos wait for their paintings (21 Dec): a `{p, c}` message plays only once `assets/phone/photos/<id>_<p>.png` is in the game (`pocket.gd` `_fill_say`). Write the lines around a photo so they read well without it; the photo appears by itself when the art desk delivers it. `tests/phone_delia_test.gd` checks that no node goes silent without its photo.
+- How many: a person sends the next unplayed chat of her stage, in the order of `data/chats.json`, after each evening with her; when her stage's chats are used up she sends short notes again. Delia has four per stage at dating and together (21 Dec); the others have one per stage.
 
 ## Licence check: Mystic Messenger (Cheritz, 2016)
 
@@ -39,5 +41,21 @@ Never use: Mystic Messenger's names, characters, RFA, Hourglass, its chatroom la
 ## Not built yet
 
 - Incoming late calls inside the vertical phone (they still ring full screen, in landscape).
-- Deep chats for Delia, Clem and Mara at the dating and together stages.
+- More deep chats for Clem and Mara at the dating and together stages (Delia's are in, 21 Dec, provisional).
+- Paintings for Delia's six new photos (briefs below). Until then her new chats play without them.
 - Voice messages (Nero: "maybe in the future").
+
+## Delia's chats, 21 Dec 2026 (provisional: Claude's writing, Nero has not read it)
+
+Six new deep chats in her polite voice, after the ones from 9 Dec. Each has 12 to 16 nodes and 35 to 47 messages; 216 paths in all of hers. Every chat carries a `provisional` note in `data/chats.json` until Nero has read it.
+
+| Stage | Key | Title | What happens | Photo waiting (`assets/phone/photos/delia_<key>.png`) |
+|---|---|---|---|---|
+| dating | gallery_piano | Not my piano | A flat G on the old blue piano in the Lighthouse Gallery; she asks you to be firm so she won't fix it on holiday. | `piano_ribbon`: the blue upright piano in a quiet gallery, a sun-hat ribbon tied in a small bow round one key. No people. |
+| dating | page_fifteen | Page fifteen | The apprentices send a fifteenth page of the rest list: "Let someone else choose the evening." You choose. | `page_fifteen`: a handwritten page in four different hands on a bedside table, beside a folded paper bird. No legible words needed. |
+| dating | four_bars | Four bars | She has written four bars of music about the stairs, the first music she has written since she was an apprentice. Bar four is still empty. | `four_bars`: four bars of pencil music on the back of a breakfast menu, the last bar empty. |
+| together | good_morning_sea | Good morning to the sea | She slips out at dawn to greet the sea and leaves the little brass fork on your pillow. | `hat_on_sand`: first light on an empty beach, tide coming in, a straw hat on the sand with a shell on the brim. |
+| together | chalk_scores | Nine out of ten | Clem scores the two of you on the galley board: nine, minus one for checking the kettle twice. | `scoreboard`: the galley chalkboard with a column headed COUPLES, one row, a big 9 and a small chalk kettle. |
+| together | postcard_home | Thirty words | She writes a postcard to the hall and asks how to describe you in thirty words. | `postcard`: a resort postcard on a café table, written edge to edge in small neat handwriting, a gap left at the bottom. |
+
+Photo style: the existing phone photos (`delia_two_loaves.png`): a phone snapshot, painted, warm light, no faces. Paint with GPT Images under the Switchboard lock, register each in `LICENSES.md` (next free OD row) and PH-008.
