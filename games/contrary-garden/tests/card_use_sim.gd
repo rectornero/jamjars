@@ -12,7 +12,9 @@ extends SceneTree
 ## with the shared row, as phones and PCs play it), COLS (wide lanes, default 8), HOLD (comma ids),
 ## ADD (comma ids: each takes the place of SLOT copies: 1 for a Thorn, 2 otherwise), SLOT (default death_wall),
 ## DROP (id: copies leave, the old method), PATCHES=1 (the patch switch: band trait off, 3 patch cards to place),
-## WINS (wins to take the match, default 3), SEED0 (default 52000, the card_power_sim seeds).
+## WINS (wins to take the match, default 3), SEED0 (default 52000, the card_power_sim seeds),
+## RULES (res:// path of a rules copy, to try a fix without touching the game),
+## MINV (id:v,... the card is only played where best_move scores it v or more: a pickier, smarter use).
 ## Prints a summary line, a per-card line (matches played in, win rate when played) and RES: one char per match
 ## (W/L/D) in seed order, so two runs can be compared match by match (paired).
 ## Run: BAND=pit HOLD=mosh N=250 godot --headless --path . -s tests/card_use_sim.gd
@@ -20,9 +22,11 @@ extends SceneTree
 var B
 var hold: Array = []
 var policy := "greedy"
+var minv := {}   # MINV=id:v,... a card is only played where the game's own score for it is v or more (smarter use)
 
 func _init() -> void:
-	B = load("res://scripts/battle/battle_rules.gd")
+	var rp := OS.get_environment("RULES")
+	B = load(rp if rp != "" else "res://scripts/battle/battle_rules.gd")
 	B.SHOWDOWN = false
 	B.LONG_GAME = false
 	B.DUEL20 = true
@@ -38,6 +42,8 @@ func _init() -> void:
 	policy = OS.get_environment("POLICY") if OS.get_environment("POLICY") != "" else "greedy"
 	if OS.get_environment("HOLD") != "":
 		hold = Array(OS.get_environment("HOLD").split(","))
+	for kv in (OS.get_environment("MINV").split(",") if OS.get_environment("MINV") != "" else []):
+		minv[kv.split(":")[0]] = float(kv.split(":")[1])
 	var slot := OS.get_environment("SLOT") if OS.get_environment("SLOT") != "" else "death_wall"
 	var deck: Array = B.archetype_deck(band, B.SWAP.keys())
 	for id in (OS.get_environment("ADD").split(",") if OS.get_environment("ADD") != "" else []):
@@ -140,6 +146,8 @@ func plan(R) -> void:
 						v += 20.0
 					elif policy == "spells_first" and spell:
 						v += 20.0
+				if dir and minv.has(id) and v < float(minv[id]):
+					continue
 				if v > best_v:
 					best_v = v
 					best = {"i": i, "p": p}
