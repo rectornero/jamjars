@@ -413,6 +413,8 @@ class ItemIcon extends Control:
 
 class Picker extends Control:
 	signal picked(item: String)
+	## Short taste words for the tiles (the tooltip has the whole sentence).
+	const TILE_MARK := {"love": "♥ loves it", "like": "likes it", "shrug": "not for them", "": "?"}
 	var buttons: Array = []
 	var keep: Button
 	var _done := false
@@ -433,8 +435,8 @@ class Picker extends Control:
 		sb.border_color = Color(String(D.CAST[id].color))
 		sb.set_content_margin_all(18)
 		pc.add_theme_stylebox_override("panel", sb)
-		pc.position = Vector2(340, 70)
-		pc.custom_minimum_size = Vector2(600, 0)
+		pc.position = Vector2(290, 60)
+		pc.custom_minimum_size = Vector2(700, 0)
 		add_child(pc)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 8)
@@ -442,37 +444,54 @@ class Picker extends Control:
 		var who: String = D.CAST[id].name
 		v.add_child(Self._lbl("Something from your pocket for %s?" % who, 24, F_TITLE, C_PLUM, fs))
 		v.add_child(Self._lbl("One gift an evening. You find out what they like by giving.", 17, F_HAND, Color(C_INK, 0.7), fs))
+		# Q5 follow-up (21 Dec): the pocket is laid out on a cloth as tiles (the thing drawn big, its name and what
+		# you know under it), four across, instead of a column of buttons.
+		var n_items := Self.pocket_list(save).size()
+		var tile_h := 112.0 + 40.0 * (fs - 1.0)
 		var scr := ScrollContainer.new()
-		scr.custom_minimum_size = Vector2(560, minf(420.0, 62.0 * Self.pocket_list(save).size() + 4.0))
+		scr.custom_minimum_size = Vector2(664, minf(440.0, (tile_h + 8.0) * ceilf(n_items / 4.0) + 14.0))
 		scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		v.add_child(scr)
-		var list := VBoxContainer.new()
-		list.custom_minimum_size = Vector2(540, 0)
-		list.add_theme_constant_override("separation", 6)
-		scr.add_child(list)
+		var cloth := PanelContainer.new()
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = Color(String(D.CAST[id].color)).lerp(C_PAPER, 0.78)
+		csb.set_corner_radius_all(10)
+		csb.set_content_margin_all(6)
+		cloth.add_theme_stylebox_override("panel", csb)
+		cloth.custom_minimum_size = Vector2(652, 0)
+		scr.add_child(cloth)
+		var list := GridContainer.new()
+		list.columns = 4
+		list.add_theme_constant_override("h_separation", 8)
+		list.add_theme_constant_override("v_separation", 8)
+		cloth.add_child(list)
 		var p := Self.pocket(save)
 		var k := 0
 		for it in Self.pocket_list(save):
 			k += 1
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 10)
-			list.add_child(row)
-			var ic := ItemIcon.new()
-			ic.it = it
-			ic.custom_minimum_size = Vector2(52, 52)
 			var kn := Self.known(save, id, it)
-			ic.mark = kn
-			row.add_child(ic)
 			var count: int = int(p[it])
 			var b := Button.new()
-			b.text = "%s%s%s   ·   %s" % [("%d  " % k) if k <= 9 else "", GD.ITEMS[it].name, ("  x%d" % count) if count > 1 else "", GD.MARK[kn]]
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(0, 52)
-			b.tooltip_text = Self._cap(String(GD.ITEMS[it].find)) + "."
+			b.text = "%s%s%s\n%s" % [("%d · " % k) if k <= 9 else "", GD.ITEMS[it].name, ("  x%d" % count) if count > 1 else "", TILE_MARK[kn]]
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.custom_minimum_size = Vector2(154, tile_h)
+			b.tooltip_text = "%s. %s: %s." % [Self._cap(String(GD.ITEMS[it].find)), D.CAST[id].name, GD.MARK[kn]]
 			_style(b, fs, kn == "love")
+			b.add_theme_font_size_override("font_size", int(round(14 * fs)))
+			for st in ["normal", "hover", "pressed", "focus"]:   # room for the thing above the words
+				var sb2: StyleBoxFlat = b.get_theme_stylebox(st)
+				sb2.content_margin_top = 58.0
+				sb2.content_margin_left = 6.0
+				sb2.content_margin_right = 6.0
+				sb2.content_margin_bottom = 6.0
 			b.pressed.connect(_pick.bind(it))
-			row.add_child(b)
+			list.add_child(b)
+			var ic := ItemIcon.new()
+			ic.it = it
+			ic.mark = kn
+			ic.position = Vector2(77.0 - 28.0, 3.0)
+			ic.size = Vector2(56, 56)
+			b.add_child(ic)
 			buttons.append(b)
 		keep = Button.new()
 		keep.text = "Keep it in your pocket for now"
@@ -565,6 +584,74 @@ class Board extends Control:
 			draw_string(font, o + Vector2(2, 96), mk, HORIZONTAL_ALIGNMENT_CENTER, CELL.x - 4, int(14 * minf(fs, 1.15)), mc)
 
 
+## One of them on the "What they like" page: her together place as a postcard, her name, what you have learned,
+## her known favourites drawn along the bottom of the picture. The one shown on the right is lifted and ringed.
+class LikeCard extends Button:
+	var page: Control
+	var id := ""
+	var tilt := 0.0
+	var _tex: Texture2D
+
+	func _init() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		for sig in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
+			sig.connect(queue_redraw)
+
+	func _ready() -> void:
+		for pth in ["res://assets/scenes/%s_together.png" % id, "res://assets/art/banner_%s.jpg" % id]:
+			if ResourceLoader.exists(pth):
+				_tex = load(pth)
+				break
+
+	func _draw() -> void:
+		var on: bool = page != null and String(page.sel) == id
+		var lit := on or is_hovered() or has_focus()
+		var fs: float = minf(float(page.fs) if page else 1.0, 1.5)
+		var hand: Font = load(F_HAND)
+		draw_set_transform(size * 0.5, tilt, Vector2.ONE)
+		var r := Rect2(-size * 0.5 + Vector2(0, -5.0 if lit else 0.0), size)
+		draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(0, 0, 0, 0.3))
+		draw_rect(r, Color("#fbf6ec"))
+		var img := Rect2(r.position + Vector2(6, 6), Vector2(r.size.x - 12.0, (r.size.x - 12.0) * 0.56))
+		if _tex:
+			var ts := _tex.get_size()
+			var src := Rect2(Vector2(0, ts.y * 0.05), Vector2(ts.x, ts.x * img.size.y / img.size.x))
+			draw_texture_rect_region(_tex, img, src)
+		draw_rect(Rect2(img.position.x, img.end.y, img.size.x, 3.0), Color(String(D.CAST[id].color)))
+		var favs: Array = Self.favourites(page.save, id) if page else []
+		for k in mini(favs.size(), 4):   # her known favourites, drawn on a strip along the picture's foot
+			var c := Vector2(img.position.x + 18.0 + k * 30.0, img.end.y - 14.0)
+			draw_circle(c, 13.0, Color("#fbf6ec", 0.9))
+			Self.draw_item(self, favs[k], c, 10.0)
+		var lv := 0
+		var lk := 0
+		var sh := 0
+		for it in GD.ORDER:
+			match Self.known(page.save, id, it):
+				"love": lv += 1
+				"like": lk += 1
+				"shrug": sh += 1
+		var y := img.end.y + 6.0
+		var nz := int(round(24 * fs))
+		draw_string(hand, Vector2(r.position.x + 8.0, y + hand.get_ascent(nz)), String(D.CAST[id].name), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16.0, nz, C_INK)
+		y += hand.get_height(nz) * 0.9
+		var sz := int(round(16 * fs))
+		var l1 := "♥ %d   likes %d   shrugs %d" % [lv, lk, sh]
+		while sz > 11 and hand.get_string_size(l1, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > r.size.x - 14.0:
+			sz -= 1
+		draw_string(hand, Vector2(r.position.x + 8.0, y + hand.get_ascent(sz)), l1, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14.0, sz, C_ROSE.darkened(0.2))
+		y += hand.get_height(sz) * 0.9
+		draw_string(hand, Vector2(r.position.x + 8.0, y + hand.get_ascent(sz)), "%d still to learn" % (GD.ORDER.size() - lv - lk - sh), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14.0, sz, Color(C_INK, 0.6))
+		draw_circle(Vector2(0, r.position.y + 3.0), 4.5, C_ROSE)   # the pin
+		if lit:
+			draw_rect(r.grow(2.0), Color("#e8b45a"), false, 2.5 if on else 1.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 class Page extends Control:
 	signal closed
 	var save: Dictionary
@@ -602,29 +689,26 @@ class Page extends Control:
 		add_child(left)
 		left.add_child(Self._lbl("What they like", 26, F_TITLE, C_PLUM, fs))
 		left.add_child(Self._lbl("Give a found thing and their face tells you. Every answer is written here.", 16, F_HAND, Color(C_INK, 0.7), fs))
-		for id in D.ORDER:
-			var b := Button.new()
-			b.flat = true
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(560, 52)
-			b.add_theme_font_override("font", load(F_BODY))
-			b.add_theme_font_size_override("font_size", int(round(17 * minf(fs, 1.25))))
-			b.add_theme_color_override("font_color", C_INK)
-			b.add_theme_color_override("font_hover_color", C_ROSE.darkened(0.3))
-			b.add_theme_color_override("font_focus_color", C_ROSE.darkened(0.3))
+		# Q5 follow-up (21 Dec): the five of them as postcards pinned on the page (it was a list of names and counts).
+		var n := D.ORDER.size()
+		var cols := 3 if n > 4 else maxi(1, n)
+		var cw := 172.0
+		var ch := 186.0 + 26.0 * (minf(fs, 1.5) - 1.0)
+		var top := 166.0 + 20.0 * (minf(fs, 1.5) - 1.0)
+		for i in n:
+			var id: String = D.ORDER[i]
+			var row := i / cols
+			var in_row := mini(cols, n - row * cols)
+			var x0 := 340.0 - (in_row * cw + (in_row - 1) * 16.0) * 0.5
+			var b := LikeCard.new()
+			b.page = self
+			b.id = id
+			b.tilt = [-0.03, 0.025, -0.015, 0.035, -0.025][i % 5]
+			b.position = Vector2(x0 + (i % cols) * (cw + 16.0), top + row * (ch + 16.0))
+			b.size = Vector2(cw, ch)
 			b.pressed.connect(select.bind(id))
-			left.add_child(b)
+			add_child(b)
 			rows[id] = b
-			var favs := HBoxContainer.new()
-			favs.position = Vector2(380, 6)
-			favs.add_theme_constant_override("separation", 2)
-			favs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(favs)
-			for it in Self.favourites(save, id):
-				var ic := ItemIcon.new()
-				ic.it = it
-				ic.custom_minimum_size = Vector2(40, 40)
-				favs.add_child(ic)
 		var right := VBoxContainer.new()
 		right.position = Vector2(680, 80)
 		right.custom_minimum_size = Vector2(520, 0)
@@ -672,8 +756,8 @@ class Page extends Control:
 	func select(id: String) -> void:
 		sel = id
 		for k in rows:
-			rows[k].text = row_text(k)
-			rows[k].add_theme_color_override("font_color", C_ROSE.darkened(0.3) if k == id else C_INK)
+			rows[k].tooltip_text = row_text(k).trim_prefix("▸ ")
+			rows[k].queue_redraw()
 		board.id = id
 		board.queue_redraw()
 		who_lbl.text = D.CAST[id].name

@@ -191,7 +191,8 @@ static func make_page(save: Dictionary) -> Control:
 
 
 ## The log page: a parchment sheet with the thirty evenings as a grid of little squares (code-drawn icons on beat
-## evenings, tonight ringed in rose), and the beats listed on the right. Click "Close" or press Escape.
+## evenings, tonight ringed in rose), and one beat at a time on a pinned note on the right (Q5 follow-up, 21 Dec:
+## it was a list). Click "Close" or press Escape.
 class CalendarPage extends Control:
 	const PAGE := Color("#f3e6cc")
 	const EDGE := Color("#e2cfa9")
@@ -205,11 +206,16 @@ class CalendarPage extends Control:
 	const CELL := Vector2(98, 92)
 	const COLS := 6
 
+	const NOTE := Rect2(748, 146, 410, 360)
+
 	var save: Dictionary = {}
 	var f_title: Font
 	var f_hand: Font
 	var f_body: Font
-	var _list: VBoxContainer
+	var _ents: Array = []
+	var _sel := 0
+	var _n_title: Label
+	var _n_blurb: Label
 
 	func _init() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -239,25 +245,68 @@ class CalendarPage extends Control:
 		sub.add_theme_color_override("font_color", Color(INK, 0.75))
 		sub.position = Vector2(100, 104)
 		add_child(sub)
-		var scr := ScrollContainer.new()
-		scr.position = Vector2(730, 140)
-		scr.size = Vector2(450, 450)
-		scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		add_child(scr)
-		_list = VBoxContainer.new()
-		_list.custom_minimum_size = Vector2(430, 0)
-		_list.add_theme_constant_override("separation", 4)
-		scr.add_child(_list)
-		var ents: Array = Cal.entries(save)
-		var ordered: Array = ents.filter(func(x): return x.status != "seen") + ents.filter(func(x): return x.status == "seen")
-		for e in ordered:   # what's coming first, what's been celebrated after
-			var col := INK if e.status != "seen" else Color(INK, 0.45)
-			if e.status == "tonight":
-				col = ROSE.darkened(0.25)
-			var mark: String = {"seen": "✓ ", "tonight": "♥ ", "soon": "· "}[e.status]
-			_list.add_child(_line("%sEvening %d: %s%s" % [mark, e.evening, e.title, "  (tonight)" if e.status == "tonight" else ""], 18, f_body, col))
-			var blurb: String = CD.BLURBS["birthday" if e.kind == "birthday" else e.key]
-			_list.add_child(_line("    " + blurb, 15, f_hand, Color(col, 0.8)))
+		# Q5 follow-up (21 Dec): no list beside the grid. One beat at a time on a pinned note (tonight's, else the next
+		# one); tap a marked evening, or use the pen arrows or Left/Right, to read another.
+		_ents = Cal.entries(save)
+		_ents.sort_custom(func(a, b): return int(a.evening) < int(b.evening))
+		_sel = 0
+		for i in _ents.size():
+			if _ents[i].status == "tonight":
+				_sel = i
+				break
+		if _ents.size() > 0 and _ents[_sel].status != "tonight":
+			_sel = _ents.size() - 1
+			for i in _ents.size():
+				if _ents[i].status == "soon":
+					_sel = i
+					break
+		var n: int = Cal.cycle_len()
+		for i in _ents.size():
+			var e: Dictionary = _ents[i]
+			var d := int(e.day)
+			var b := Button.new()
+			b.name = "Day%d" % d
+			b.flat = true
+			b.focus_mode = Control.FOCUS_ALL
+			b.tooltip_text = "Evening %d: %s" % [e.evening, e.title]
+			for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+				b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			b.position = GRID_POS + Vector2(((d - 1) % COLS) * CELL.x, ((d - 1) / COLS) * CELL.y)
+			b.size = CELL - Vector2(8, 8)
+			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			b.pressed.connect(_pick.bind(i))
+			b.focus_entered.connect(_pick.bind(i))
+			b.mouse_entered.connect(queue_redraw)
+			b.mouse_exited.connect(queue_redraw)
+			add_child(b)
+		_n_title = _line("", 40, f_hand, PLUM)
+		_n_title.position = NOTE.position + Vector2(28, 150)
+		_n_title.custom_minimum_size = Vector2(NOTE.size.x - 56, 0)
+		_n_title.size = Vector2(NOTE.size.x - 56, 0)
+		add_child(_n_title)
+		_n_blurb = _line("", 26, f_hand, Color(INK, 0.85))
+		_n_blurb.position = NOTE.position + Vector2(28, 210)
+		_n_blurb.custom_minimum_size = Vector2(NOTE.size.x - 56, 0)
+		_n_blurb.size = Vector2(NOTE.size.x - 56, 0)
+		add_child(_n_blurb)
+		for k in [-1, 1]:
+			var a := Button.new()
+			a.name = "Earlier" if k < 0 else "Later"
+			a.text = "‹ earlier" if k < 0 else "later ›"
+			a.flat = true
+			a.add_theme_font_override("font", f_hand)
+			a.add_theme_font_size_override("font_size", 24)
+			for cn in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+				a.add_theme_color_override(cn, ROSE.darkened(0.15) if cn == "font_color" else ROSE.darkened(0.4))
+			a.position = Vector2(NOTE.position.x + 20.0 if k < 0 else NOTE.end.x - 110.0, NOTE.end.y + 6.0)
+			a.pressed.connect(func(): _step(k))
+			add_child(a)
+		var seen_n := _ents.filter(func(x): return x.status == "seen").size()
+		var tally := _line("%d celebrated, %d still to come. Tap a marked evening to read it." % [seen_n, _ents.size() - seen_n], 18, f_hand, Color(INK, 0.65))
+		tally.position = Vector2(NOTE.position.x, NOTE.end.y + 52.0)
+		tally.custom_minimum_size = Vector2(NOTE.size.x, 0)
+		add_child(tally)
+		_show()
 		var close := Button.new()
 		close.text = "Close"
 		close.add_theme_font_override("font", f_body)
@@ -280,6 +329,29 @@ class CalendarPage extends Control:
 		if e.is_pressed() and e is InputEventKey and e.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			queue_free()
+		elif e.is_pressed() and e is InputEventKey and e.keycode in [KEY_LEFT, KEY_RIGHT] and not (get_viewport().gui_get_focus_owner() is Button and String(get_viewport().gui_get_focus_owner().name).begins_with("Day")):
+			get_viewport().set_input_as_handled()
+			_step(-1 if e.keycode == KEY_LEFT else 1)
+
+	func _pick(i: int) -> void:
+		_sel = clampi(i, 0, _ents.size() - 1)
+		_show()
+
+	func _step(k: int) -> void:
+		if _ents.is_empty():
+			return
+		_sel = posmod(_sel + k, _ents.size())
+		_show()
+
+	## Fills the pinned note with the selected beat (its icon and ribbon are drawn in _draw).
+	func _show() -> void:
+		if _ents.is_empty() or _n_title == null:
+			return
+		var e: Dictionary = _ents[_sel]
+		_n_title.text = String(e.title)
+		_n_blurb.text = CD.BLURBS["birthday" if e.kind == "birthday" else e.key]
+		_n_title.add_theme_color_override("font_color", Color(PLUM, 0.55) if e.status == "seen" else PLUM)
+		queue_redraw()
 
 	func _draw() -> void:
 		var Cal = load("res://scripts/features/calendar.gd")
@@ -288,10 +360,7 @@ class CalendarPage extends Control:
 			draw_rect(Rect2(SHEET.position + Vector2(4 - i, 4 - i), SHEET.size), EDGE)
 		draw_rect(SHEET, PAGE)
 		draw_rect(SHEET.grow(-8), Color(ROSE, 0.35), false, 2.0)
-		var y := SHEET.position.y + 46.0
-		while y < SHEET.end.y - 10:
-			draw_line(Vector2(712, y), Vector2(SHEET.end.x - 16, y), Color("#c9b48d", 0.35), 1.0)
-			y += 28.0
+		_draw_note()
 		var ev: int = Cal.evening(save)
 		var rnd: int = Cal.round_of(ev)
 		var today: int = Cal.day_of(ev)
@@ -315,7 +384,31 @@ class CalendarPage extends Control:
 					draw_string(f_body, r.position + Vector2(r.size.x - 20, 20), "✓", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(INK, 0.6))
 			if d == today:
 				draw_rect(r.grow(2), ROSE, false, 3.0)
+			if not _ents.is_empty() and int(_ents[_sel].day) == d:   # the one on the note
+				draw_rect(r.grow(5), GOLD, false, 2.5)
 		draw_string(f_hand, Vector2(GRID_POS.x, GRID_POS.y + 5 * CELL.y + 22), "Ringed: tonight.  Lanterns, storm cloud, steam, cake: crew nights and birthdays.", HORIZONTAL_ALIGNMENT_LEFT, 600, 17, Color(INK, 0.65))
+
+	## The pinned note on the right: a ribbon for when it is, the beat's icon drawn large, a pin.
+	func _draw_note() -> void:
+		if _ents.is_empty():
+			return
+		var e: Dictionary = _ents[_sel]
+		var r := NOTE
+		draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.18))
+		draw_rect(r, Color("#fbf6ec"))
+		draw_rect(r.grow(-6), Color(ROSE, 0.25), false, 1.0)
+		var when := "Tonight" if e.status == "tonight" else ("Celebrated, evening %d" % e.evening if e.status == "seen" else "Evening %d" % e.evening)
+		var rc := ROSE if e.status == "tonight" else (Color(INK, 0.35) if e.status == "seen" else Color("#7fa98e"))
+		var rib := Rect2(r.position + Vector2(-10, 22), Vector2(f_hand.get_string_size(when, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 36.0, 34))
+		draw_rect(rib, rc)
+		draw_colored_polygon(PackedVector2Array([rib.position + Vector2(0, rib.size.y), rib.position + Vector2(10, rib.size.y), rib.position + Vector2(10, rib.size.y + 8)]), rc.darkened(0.4))
+		draw_string(f_hand, rib.position + Vector2(20, 25), when, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#fff6f0"))
+		draw_set_transform(Vector2(r.end.x - 74.0, r.position.y + 76.0), 0.0, Vector2(2.0, 2.0))
+		_icon(e, Vector2.ZERO, e.status == "seen")
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_circle(Vector2(r.get_center().x, r.position.y + 4.0), 6.0, ROSE)
+		draw_circle(Vector2(r.get_center().x - 1.5, r.position.y + 2.5), 2.0, Color(1, 1, 1, 0.7))
+		draw_string(f_hand, Vector2(r.position.x + 28, r.end.y - 20), "%d of %d" % [_sel + 1, _ents.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK, 0.5))
 
 	func _icon(e: Dictionary, c: Vector2, faded: bool) -> void:
 		var a := 0.4 if faded else 1.0
