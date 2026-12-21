@@ -4160,8 +4160,17 @@ const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise":
 	"xp_thousand_year_seed": "icon_grow", "xp_face_off": "icon_attack", "xp_crowd_surfer": "icon_attack", "xp_encore_riff": "icon_attack",
 	"xp_merch_run": "icon_charge", "xp_stage_invasion": "icon_uproot", "xp_setlist": "icon_grow", "xp_lullaby": "icon_freeze",
 	"xp_verse": "icon_charge", "xp_chorus": "icon_heal", "xp_bridge": "icon_charge", "xp_match_point": "icon_attack",
-	"xp_hex_mirror": "icon_bury", "xp_second_pressing": "icon_merge", "xp_drought": "icon_bury", "xp_cuckoo_egg": "icon_bury",
-	"xp_plague_clock": "icon_bury", "xp_ivy_creep": "icon_bury"}
+	"xp_hex_mirror": "icon_poison", "xp_second_pressing": "icon_merge", "xp_drought": "icon_bury", "xp_cuckoo_egg": "icon_bury",
+	"xp_plague_clock": "icon_poison", "xp_ivy_creep": "icon_poison",
+	# card quality pass (21 Dec): every card says what it does on the spine; before, these fell back to the
+	# music-note charge icon (or the grave for rival cards), and the poison icon was never used
+	"death_wall": "icon_attack", "choir_harmony": "icon_heal", "blight_spores": "icon_poison", "rot_patch": "icon_poison",
+	"graft": "icon_merge", "iron_bark": "icon_heal", "stage_dive": "icon_attack", "chorus_line": "icon_grow",
+	"reaper": "icon_uproot", "black_hail": "icon_uproot",
+	"ld_doom": "icon_grow", "ld_pit": "icon_attack", "ld_epic": "icon_charge", "ld_grim": "icon_poison",
+	"pt_root_bed": "icon_grow", "pt_twin_bed": "icon_fuse", "pt_deep_roots": "icon_heal", "pt_mosh_floor": "icon_attack",
+	"pt_spike_pit": "icon_attack", "pt_crowd_surf": "icon_attack", "pt_encore": "icon_charge", "pt_choir_loft": "icon_heal",
+	"pt_sprout_bed": "icon_grow", "pt_creeping_rot": "icon_poison", "pt_lone_shadow": "icon_attack", "pt_venom_well": "icon_poison"}
 
 ## One hand card as a big readable row: the card face on the left, name, cost and the full text.
 func _draw_row(r: Rect2, id: String, on: bool) -> void:
@@ -5686,7 +5695,15 @@ func _focus_data(id: String) -> Dictionary:
 	else:
 		var tg: String = str(cd.get("target", ""))
 		sub = {"foe_plant": "SPELL · ON A RIVAL PLANT", "foe_soil": "SPELL · ON RIVAL SOIL", "foe_flower": "SPELL · ON A RIVAL FLOWER", "none": "SPELL · ANYWHERE", "soil": "SPELL · ON YOUR SOIL", "giant": "SPELL · ON YOUR GIANT", "patch": "PATCH · ON ANY SQUARE OF YOURS"}.get(tg, "SPELL · ON YOUR PLANT")
-		lines.append(["EFFECT", str(cd.text)])
+		var txt := str(cd.text)
+		if cd.has("leader"):
+			sub = sub.replace("SPELL", "LEADER")
+			txt = txt.replace(" Back in your hand every round.", "")
+		lines.append(["EFFECT", card_fact(txt)])
+		if cd.has("leader"):
+			lines.append(["LEADER", "Always in your hand: it comes back every round."])
+		if id in B.XP_KEEP:
+			lines.append(["KEEP", "Stays in your hand from round to round until you play it."])
 		if _payoff_locked(id):
 			lines.push_front(["LOCKED", "NEEDS " + _payoff_needs(id) + " played first."])
 		if int(cd.cost) > R.side[0].water:
@@ -5701,9 +5718,14 @@ func _focus_data(id: String) -> Dictionary:
 func _insp_plant_lines(sp: String, lines: Array) -> void:
 	var u: Dictionary = B.UNIT[sp]
 	if B.is_flower(sp):
-		lines.append(["FLOWER", "Never dies in a fight. " + str(u.get("help", ""))])
+		lines.append([ab_name(str(u.ab)), card_fact(str(u.get("help", "")).replace("Never dies. ", ""))])
+		lines.append(["FLOWER", "Never fights and is never hit. Only a God card (Reaper's Visit, Black Hail) can take it."])
 		return
-	lines.append([str(u.ab).to_upper(), str(u.get("help", ""))])
+	var hd := ab_name(str(u.ab))
+	var hb := card_fact(str(u.get("help", "")))
+	if hb.to_upper().begins_with(hd + ": "):
+		hb = card_fact(hb.substr(hd.length() + 2))   # "First Light: sown in round 1..." under a FIRST LIGHT head
+	lines.append([hd, hb])
 	if str(u.get("ult", "")) != "":
 		lines.append(["ULT " + str(u.ult).to_upper(), str(u.get("ult_help", ""))])
 	if B.POSITIONS:
@@ -6021,6 +6043,28 @@ func _show_ribbons(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 
 ## B (Nero 00:23 pick, 00:24 notes): short iron tags hanging off the card's right edge on chains, one
 ## fact per tag (its first sentence), the stats under the tags. Painted tag: battle/cards_ui/tag_iron.png.
+## Card quality pass (21 Dec): a tag shows the WHOLE rule. Only the rarity / kind words that the sub line
+## already says ("Thorn.", "Gold.", "Patch.", "Leader.") and "Keep." (its own KEEP tag) come off the front.
+const FACT_PREFIX := ["Thorn. ", "Gold. ", "Silver. ", "Patch. ", "Leader. ", "Keep. ", "Support: "]
+static func card_fact(body: String) -> String:
+	var b := body.strip_edges()
+	var again := true
+	while again:
+		again = false
+		for pf in FACT_PREFIX:
+			if b.begins_with(pf):
+				b = b.substr(pf.length()).strip_edges()
+				again = true
+	if b.length() > 0:
+		b = b.substr(0, 1).to_upper() + b.substr(1)
+	return b
+
+## Ability names on a plant's tags, where the rules id would mislead (fern "slow" grows faster each hit).
+const AB_NAME := {"slow": "UNFURL", "sun": "SUNLIGHT", "roots": "FIRST LIGHT", "elder": "ELDER RINGS", "sting": "LATE STING",
+	"amp": "AMP", "riot": "RIOT", "hush": "HUSH", "ballad": "BALLAD", "ward": "REQUIEM"}
+static func ab_name(ab: String) -> String:
+	return str(AB_NAME.get(ab, ab.to_upper()))
+
 func _short_fact(body: String) -> String:
 	var b := body.strip_edges()
 	var cut := b.find(". ")
@@ -6107,10 +6151,10 @@ func _draw_inspector() -> void:
 	var ink := Color(0.04, 0.02, 0.03)
 	for ln in fd.lines:
 		var head: String = ln[0]
-		var body: String = _short_fact(str(ln[1]))
+		var body: String = card_fact(str(ln[1]))
 		var fs := 20
 		var tw := w - 110.0
-		var bh: float = minf(m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y, fs * 2.6)
+		var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
 		var h := bh + (44.0 if head != "" else 20.0) + 10.0
 		if y + h > vh_full - 120.0:
 			break
@@ -6128,7 +6172,7 @@ func _draw_inspector() -> void:
 			draw_style_box(csb, chn)
 			_gild(Vector2(tx + hw / 2.0, ty + 22.0), head, m.rocker, hs, true)
 			ty += 34.0
-		draw_multiline_string(m.metal, Vector2(tx, ty + 16), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, ink)
+		draw_multiline_string(m.metal, Vector2(tx, ty + 16), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, -1, ink)
 		y += h + 10.0
 	var n2: int = fd.stats.size()
 	for i in n2:
@@ -6152,11 +6196,10 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 	var ink := Color(0.13, 0.08, 0.1, ia)
 	for ln in fd.lines:
 		var head: String = ln[0]
-		var body: String = _short_fact(str(ln[1]))
+		var body: String = card_fact(str(ln[1]))
 		var fs := 16
 		var tw := w - (96.0 if _tag_art() else 54.0)
 		var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
-		bh = minf(bh, fs * 2.6)
 		var h := bh + (36.0 if head != "" else 16.0) + (10.0 if _tag_art() else 0.0)
 		if y + h > bot:
 			break
@@ -6205,8 +6248,8 @@ func _show_tags(fd: Dictionary, to: Rect2, ia: float, bc: Color) -> void:
 			draw_line(Vector2(ch.position.x + 4, ch.end.y), Vector2(ch.end.x - 4, ch.end.y), Color(1, 1, 1, 0.35 * ia), 1.0)
 			_gild(Vector2(tx + hw / 2.0, ty + 18.0), head, m.rocker, hs, true)
 			ty += 28.0
-		draw_multiline_string(m.metal, Vector2(tx, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(1, 1, 1, 0.25 * ia))
-		draw_multiline_string(m.metal, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 2, Color(0.04, 0.02, 0.03, ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + 14), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, -1, Color(1, 1, 1, 0.25 * ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + 13), body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, -1, Color(0.04, 0.02, 0.03, ia))
 		y += h + 10.0
 	# the stats under the tags
 	var n2: int = fd.stats.size()
@@ -6232,6 +6275,7 @@ func _back_plate(ar: Rect2, bc: Color) -> void:
 
 ## Flip showcase (Nero 06:48): the iron tags hang inside the card's back, on one chain down the left.
 ## Drawn in the card's own space (under card_xf), after the frame.
+var tag_fs := 0   # the text size the last card back settled on (tests read it)
 func _back_tags(r: Rect2, id: String) -> void:
 	var u := r.size.x / 226.0
 	var win := Rect2(r.position + Vector2(38.0, 29.0) * u, Vector2(175.0, 291.0) * u)
@@ -6243,7 +6287,7 @@ func _back_tags(r: Rect2, id: String) -> void:
 	var cx := win.get_center().x
 	var y := win.position.y + 10.0 * u
 	var NM := str(fd.nm).to_upper()
-	var ns := _fit(NM, m.metal, int(21.0 * u), w)
+	var ns := _fit(NM, m.metal, int(21.0 * u), w - 14.0 * u)
 	_gild(Vector2(cx, y + ns * 0.8), NM, m.metal, ns, true)
 	y += ns * 0.8 + 6.0 * u
 	var sub := str(fd.sub)
@@ -6253,20 +6297,32 @@ func _back_tags(r: Rect2, id: String) -> void:
 	_t(Vector2(cx, y + 8.0 * u), sub, m.rocker, int(maxf(11.0, 7.5 * u)), Color(bc.lerp(Color.WHITE, 0.45), ia), true)
 	y += 18.0 * u
 	var tags: Array = []
-	var fs := int(maxf(13.0, 9.4 * u))
 	var art := _tag_art()
 	var tpad := 72.0 if art else 40.0
-	for ln in fd.lines:
-		var head: String = ln[0]
-		var body: String = _short_fact(str(ln[1]))
-		var tw := w - tpad - 10.0
-		var bh: float = minf(m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y, fs * 3.7)
-		var hs := int(maxf(14.0, 10.4 * u))
-		var h := bh + (hs + 22.0 if head != "" else 14.0) + (6.0 if art else 0.0)
-		if y + h > win.end.y - 6.0 * u:
+	# card quality pass (21 Dec): whole rules on the tags; the text shrinks (down to 70%) until every tag fits
+	var fs := int(maxf(14.0, 11.8 * u))
+	var fs_min := int(maxf(12.0, 8.4 * u))
+	var y0 := y
+	while true:
+		tags.clear()
+		y = y0
+		var hs := int(maxf(13.0, fs * 1.1))
+		var all_in := true
+		for ln in fd.lines:
+			var head: String = ln[0]
+			var body: String = card_fact(str(ln[1]))
+			var tw := w - tpad - 10.0
+			var bh: float = m.metal.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, tw, fs).y
+			var h := bh + (hs + 22.0 if head != "" else 14.0) + (6.0 if art else 0.0)
+			if y + h > win.end.y - 6.0 * u:
+				all_in = false
+				break
+			tags.append([Rect2(x0, y, w, h), head, body])
+			y += h + 6.0 * u
+		if all_in or fs <= fs_min:
 			break
-		tags.append([Rect2(x0, y, w, h), head, body])
-		y += h + 6.0 * u
+		fs -= 1
+	tag_fs = fs
 	# the chain: from the window's top edge down through every tag's ring
 	if not tags.is_empty():
 		var ccx := x0 + (12.0 if art else 16.0)
@@ -6297,7 +6353,7 @@ func _back_tags(r: Rect2, id: String) -> void:
 		var tx := tr.position.x + tpad
 		var tw2 := tr.end.x - tx - 10.0
 		if head != "":
-			var hs := _fit(head, m.rocker, int(maxf(14.0, 10.4 * u)), tw2 - 12.0)
+			var hs := _fit(head, m.rocker, int(maxf(13.0, fs * 1.1)), tw2 - 12.0)
 			var hw: float = m.rocker.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 			var chr := Rect2(tx - 6.0, ty - 1.0, hw + 12.0, hs + 8.0)
 			var csb := StyleBoxFlat.new()
@@ -6307,8 +6363,8 @@ func _back_tags(r: Rect2, id: String) -> void:
 			draw_line(Vector2(chr.position.x + 4, chr.end.y), Vector2(chr.end.x - 4, chr.end.y), Color(1, 1, 1, 0.35 * ia), 1.0)
 			_gild(Vector2(tx + hw / 2.0, ty + hs * 0.95), head, m.rocker, hs, true)
 			ty += hs + 11.0
-		draw_multiline_string(m.metal, Vector2(tx, ty + fs + 1), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, 3, Color(1, 1, 1, 0.25 * ia))
-		draw_multiline_string(m.metal, Vector2(tx, ty + fs), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, 3, Color(0.04, 0.02, 0.03, ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + fs + 1), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, -1, Color(1, 1, 1, 0.25 * ia))
+		draw_multiline_string(m.metal, Vector2(tx, ty + fs), body, HORIZONTAL_ALIGNMENT_LEFT, tw2, fs, -1, Color(0.04, 0.02, 0.03, ia))
 
 ## C: the back of the card is a forged plate: stats in a row, then every fact engraved.
 func _draw_card_back(r: Rect2, id: String) -> void:
@@ -6872,12 +6928,30 @@ func _draw_hand_tile(r: Rect2, id: String, on: bool) -> void:
 	_t(Vector2(nb.get_center().x, nb.end.y - 6), sub_t, m.rocker, fs2, BONE if ok else Color(BONE, 0.5), true)
 	_stat_badge("cost" if ok else "cost_dry", r.position + Vector2(r.size.x * 0.17, r.size.x * 0.17), r.size.x * 0.13, str(cd.cost), ok)
 
+## The band a card belongs to ("" = none, e.g. patches): plants by species, then the deck pools, then
+## leaders (ld_<band>), B-Sides cards (their own band) and cards found only in the long-game decks.
+func _card_band(id: String) -> String:
+	var cd := B.card(id)
+	if cd.has("species"):
+		return str(D.SPECIES[cd.species].type)
+	var bd := DeckB.band_of(id)
+	if bd != "":
+		return bd
+	if cd.has("leader"):
+		return str(cd.leader)
+	if str(cd.get("band", "")) != "":
+		return str(cd.band)
+	for b in B.LONG_DECKS:
+		if id in B.LONG_DECKS[b]:
+			return str(b)
+	return ""
+
 func _card_col(id: String) -> Color:
 	var cd := B.card(id)
 	if cd.has("species"):
 		return TYPE_COL[D.SPECIES[cd.species].type]
 	# Nero 15 Dec 00:09: one colour per band on every card, spells too
-	var bd := DeckB.band_of(id)
+	var bd := _card_band(id)
 	if bd != "":
 		return TYPE_COL[bd]
 	return Color("#ff6a6a") if _frame_kind(id) == "blight" else Color("#c9a6ff")
@@ -7037,7 +7111,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		if cd.has("species"):
 			sk_t = str(D.SPECIES[cd.species].type)
 		else:
-			sk_t = DeckB.band_of(id)
+			sk_t = _card_band(id)
 		var sk_tex: Texture2D = null
 		if cd.get("headliner", false):
 			sk_tex = _tex("battle/cards_ui/headliner_star.png")
@@ -7049,6 +7123,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 		if sk_tex != null:
 			var sz := gsr * 1.95
 			draw_texture_rect(sk_tex, Rect2(gsk - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, Color(1, 1, 1) if ok else Color(0.55, 0.55, 0.55))
+		else:
+			_pewter_cap(gsk, gsr * 0.92)   # bandless cards (patches): a capped socket, not an empty hole
 		# set into the iron: a dark lip on top, a light catch on the bottom edge
 		draw_arc(gsk, gsr, PI * 1.05, PI * 1.95, 14, Color(0, 0, 0, 0.7), maxf(1.0, 1.8 * u))
 		draw_arc(gsk, gsr, PI * 0.15, PI * 0.85, 14, Color(1, 0.95, 0.9, 0.35), maxf(1.0, 1.2 * u))
@@ -7118,7 +7194,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				_stat_badge("atk", Vector2(gx, ay), br, sa, ok)
 				_stat_badge("hp", Vector2(gx, hy), br, sh2, ok)
 				spine_bot = ay - br * 1.15
-		var abn: String = str(un.get("ab", "")).to_upper()
+		var abn: String = ab_name(str(un.get("ab", ""))) if str(un.get("ab", "")) != "" else ""
 		if abn == "":
 			abn = str(B.REACH_NAME.get(B.reach(cd.species), ""))
 		eff = abn
