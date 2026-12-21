@@ -189,9 +189,9 @@ const UNIT := {
 		"help": "Gold. Every time another plant of yours falls, the bell tolls: every plant of yours heals 3.", "ult_help": "Every rival plant loses its charge and takes 2."},
 	"mandrake": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
 		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 1 tick.", "ult_help": "Rival plants in its lane and the lanes beside it wait 2 ticks."},
-	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
-	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
-	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
+	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack (+2 once it is Grown)."},
+	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +1 attack and -1 health (+2 attack once it is Grown)."},
+	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health (+4 once it is Grown)."},
 	"ballad_iris": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ballad", "help": "Plants touching it charge their ultimate twice as fast."},
 	"requiem_orchid": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ward", "help": "Plants touching it survive their first deadly hit with 1 health."},
 }
