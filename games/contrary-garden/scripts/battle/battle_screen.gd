@@ -4735,6 +4735,33 @@ func _draw_header_v2() -> void:
 			if not Geometry2D.is_polygon_clockwise(cres):
 				draw_colored_polygon(cres, Color("#f1cd72"))
 
+## The spine's third socket on cards without a health number (spells, flowers). UX audit 17 Dec + UI thread
+## 21 Dec: the grey pewter cap read as meaningless. SOCKET_FILL "cap" = that cap (0.18.46), "empty" = a dark
+## enamel recess, "target" = where the card goes: YOU (sky blue), RIVAL (red), ANY (gold).
+static var SOCKET_FILL := "target"
+func _socket_fill(c: Vector2, rad: float, id: String) -> void:
+	if SOCKET_FILL == "cap":
+		_pewter_cap(c, rad)
+		return
+	draw_circle(c, rad, Color(0.05, 0.025, 0.045))
+	draw_arc(c, rad * 0.86, PI * 1.05, PI * 1.95, 16, Color(0, 0, 0, 0.6), maxf(1.0, rad * 0.14))
+	draw_arc(c, rad * 0.86, PI * 0.1, PI * 0.9, 16, Color(1, 1, 1, 0.08), maxf(1.0, rad * 0.08))
+	var cd := B.card(id)
+	if SOCKET_FILL != "target" or cd.has("species"):
+		return
+	var tg := str(cd.get("target", ""))
+	var word := "YOU"
+	var col := YOU_COL
+	if tg.begins_with("foe"):
+		word = "RIVAL"
+		col = RIVAL_COL
+	elif tg == "none":
+		word = "ANY"
+		col = GOLD
+	draw_arc(c, rad * 0.8, 0, TAU, 28, Color(col, 0.85), maxf(1.5, rad * 0.1))
+	var fs := _fit(word, m.rocker, int(rad * 0.95), rad * 1.78)
+	_tout(c + Vector2(0, fs * 0.36), word, m.rocker, fs, col)
+
 func _pewter_cap(c: Vector2, rad: float) -> void:
 	var a := Color("#d2c3cb")
 	var b := Color("#5d5459")
@@ -7371,7 +7398,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 			draw_arc(fc, 28.0 * u, 0, TAU, 24, MINT, maxf(2.0, 3.0 * u))
 			_tout(fc + Vector2(0, 8.0 * u), "BUFF", m.rocker, int(15 * u), MINT)
 			if fv2:
-				_pewter_cap(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u)
+				_socket_fill(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u, id)
 		else:
 			var hy := r.end.y - (42.0 if pb else 54.0) * u
 			var ay := hy - (64.0 if pb else 78.0) * u
@@ -7440,7 +7467,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 					draw_circle(cc2, 14.0 * u, Color(0.06, 0.03, 0.06, 0.95))
 					draw_texture_rect(ic, Rect2(cc2 - Vector2(17, 17) * u, Vector2(34, 34) * u), false)
 					# spec 7: the empty health socket gets a domed pewter cap, so it reads as made on purpose
-					_pewter_cap(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u)
+					_socket_fill(Vector2(gx, r.position.y + 276.0 * u), (SOCKET_R - 3.0) * u, id)
 				else:
 					draw_circle(cc2, 30.0 * u, Color(0.08, 0.04, 0.08, 0.92))
 					draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
