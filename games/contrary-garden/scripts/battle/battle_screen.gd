@@ -7515,7 +7515,7 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 				w0 = m.rocker.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
 			cx = minf(1.0, avail / maxf(1.0, w0))
 		var snm := nm
-		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx > avail:
+		while snm.length() > 3 and m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx > avail + 0.5:   # +0.5: cx = avail / w0 rounds a hair over and cut "HEX MIRR."
 			snm = snm.substr(0, snm.length() - 2) + "."
 		var tw: float = m.rocker.get_string_size(snm, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * cx
 		var sx := r.position.x + (_sp_x() * u + sfs * 0.34 if fv2 else (22.0 if pb else 18.0) * u + sfs * 0.36)
