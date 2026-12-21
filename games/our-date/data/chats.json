@@ -4996,6 +4996,560 @@
     }
    },
    {
+    "key": "practice_hands",
+    "stage": "dating",
+    "title": "GERALD THE FOURTH",
+    "draft": "provisional (Claude, 21 Dec 2026): Nero has not read it yet",
+    "nodes": {
+     "start": {
+      "say": [
+       "update",
+       "i have been holding an egg for FORTY MINUTES",
+       "it's not cracked",
+       "~",
+       "his name is gerald the fourth. don't get attached"
+      ],
+      "opts": [
+       [
+        "Why are you holding an egg?",
+        "why"
+       ],
+       [
+        "Gerald the FOURTH?",
+        "name"
+       ],
+       [
+        "Send a picture. I need proof.",
+        "proof"
+       ]
+      ]
+     },
+     "name": {
+      "say": [
+       "the third is a BEAR. keep up",
+       "the fourth is an egg. it's a big family",
+       "laura says naming food is a bad idea. laura is right but it's too late"
+      ],
+      "opts": [
+       [
+        "How's he doing?",
+        "proof"
+       ],
+       [
+        "Why an egg, though?",
+        "why"
+       ]
+      ]
+     },
+     "why": {
+      "say": [
+       "practice",
+       "for hands",
+       "~",
+       "for holding hands. gently. on purpose",
+       "when i held yours tonight i was so careful i forgot to breathe"
+      ],
+      "opts": [
+       [
+        "You held it perfectly.",
+        "perfect"
+       ],
+       [
+        "Practise on me instead.",
+        "me"
+       ]
+      ]
+     },
+     "proof": {
+      "say": [
+       {
+        "p": "egg",
+        "c": "An egg resting in her wrapped palm, not a crack on it, with a small face drawn on in pencil."
+       },
+       "look at him. not a scratch",
+       "normally things get kept safe FROM me"
+      ],
+      "opts": [
+       [
+        "You're gentler than you think.",
+        "gentle"
+       ],
+       [
+        "What happens to him now?",
+        "after"
+       ]
+      ]
+     },
+     "perfect": {
+      "say": [
+       "~",
+       "did i",
+       "i thought about it all through dessert. i didn't taste the dessert. a whole dessert, wasted"
+      ],
+      "opts": [
+       [
+        "Then we'll do dessert again. And hands.",
+        "again"
+       ]
+      ]
+     },
+     "me": {
+      "say": [
+       "YES",
+       "wait",
+       "you're not an egg. you're much more important than an egg",
+       "i'll be twice as careful"
+      ],
+      "opts": [
+       [
+        "Not too careful. I like your grip.",
+        "grip"
+       ],
+       [
+        "Tomorrow, then.",
+        "again"
+       ]
+      ]
+     },
+     "gentle": {
+      "say": [
+       "nadir says i hold a fork like it owes me money",
+       "~",
+       "but you've seen the careful version",
+       "only you and the egg have seen that one"
+      ],
+      "opts": [
+       [
+        "Lucky egg.",
+        "after"
+       ]
+      ]
+     },
+     "after": {
+      "say": [
+       "i'm giving him back to the galley",
+       "with a note. 'this egg was looked after. be kind'",
+       "the cook will think i'm strange. the cook already thinks i'm strange"
+      ],
+      "opts": [
+       [
+        "Goodnight, Mara. Goodnight, Gerald the Fourth.",
+        "end"
+       ]
+      ]
+     },
+     "grip": {
+      "say": [
+       "~",
+       "you LIKE it?",
+       "ok. ok. i'm writing that to nadir",
+       "no i'm not. yes i am. not that part"
+      ],
+      "opts": [
+       [
+        "Goodnight, Mara.",
+        "end"
+       ]
+      ]
+     },
+     "again": {
+      "say": [
+       "dessert AND hands. that's a whole plan",
+       "i'll bring the egg for luck",
+       "no i won't. that's weird",
+       "i might"
+      ],
+      "opts": [
+       [
+        "Bring him.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "night",
+       "gerald the fourth says night too",
+       "he's asleep. eggs sleep a lot"
+      ]
+     }
+    }
+   },
+   {
+    "key": "toast",
+    "stage": "dating",
+    "title": "SIR IS INNOCENT",
+    "draft": "provisional (Claude, 21 Dec 2026): Nero has not read it yet",
+    "nodes": {
+     "start": {
+      "say": [
+       "question",
+       "how do you like your toast",
+       "this is not a trick",
+       "~",
+       "it's a little bit a trick"
+      ],
+      "opts": [
+       [
+        "Golden. Why?",
+        "golden"
+       ],
+       [
+        "Is the galley on fire?",
+        "fire"
+       ],
+       [
+        "However you make it.",
+        "however"
+       ]
+      ]
+     },
+     "fire": {
+      "say": [
+       "NO",
+       "~",
+       "a little smoky",
+       "sir the toaster is not to blame. sir did his best",
+       "i pushed the lever down nine times because i was nervous"
+      ],
+      "opts": [
+       [
+        "Why were you nervous?",
+        "why"
+       ],
+       [
+        "Nine slices?",
+        "photo"
+       ]
+      ]
+     },
+     "golden": {
+      "say": [
+       "GOLDEN",
+       "ok. so not like the first nine",
+       "~",
+       "forget i said nine"
+      ],
+      "opts": [
+       [
+        "Nine?",
+        "photo"
+       ],
+       [
+        "What are you making?",
+        "why"
+       ]
+      ]
+     },
+     "however": {
+      "say": [
+       "that's a lovely answer and no help at all",
+       "i need a COLOUR"
+      ],
+      "opts": [
+       [
+        "Golden.",
+        "golden"
+       ]
+      ]
+     },
+     "photo": {
+      "say": [
+       {
+        "p": "toast_row",
+        "c": "Nine slices of toast in a row on the galley counter, darkest to lightest. At the end, on a plate, one golden slice with a jam heart."
+       },
+       "the last one is the good one",
+       "the jam heart was laura's idea",
+       "~",
+       "the jam heart was not laura's idea"
+      ],
+      "opts": [
+       [
+        "Who's the golden one for?",
+        "why"
+       ],
+       [
+        "I'm eating all nine.",
+        "nine"
+       ]
+      ]
+     },
+     "why": {
+      "say": [
+       "breakfast",
+       "for you. tomorrow",
+       "i wanted to bring you something i made",
+       "i don't really make things. i lift them and carry them",
+       "so this is practice"
+      ],
+      "opts": [
+       [
+        "You don't need practice. I'll love it.",
+        "love"
+       ],
+       [
+        "Can I help tomorrow?",
+        "help"
+       ]
+      ]
+     },
+     "nine": {
+      "say": [
+       "you will NOT",
+       "~",
+       "ok the fourth one is fine if you scrape it",
+       "you'd really eat burnt toast for me"
+      ],
+      "opts": [
+       [
+        "Every slice.",
+        "love"
+       ]
+      ]
+     },
+     "love": {
+      "say": [
+       "~",
+       "ok stop",
+       "my face is hot",
+       "it's the galley. it's the toaster's fault",
+       "sorry sir"
+      ],
+      "opts": [
+       [
+        "Breakfast, then. I'll bring the barley.",
+        "end"
+       ]
+      ]
+     },
+     "help": {
+      "say": [
+       "NO. it's a surprise",
+       "it WAS a surprise. now it's a plan",
+       "you can hold the plate. holding the plate is an important job"
+      ],
+      "opts": [
+       [
+        "I'll hold it very well.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "deal",
+       "one golden slice. one jam heart",
+       "and if it burns we eat it anyway",
+       "sir says goodnight"
+      ]
+     }
+    }
+   },
+   {
+    "key": "three_words",
+    "stage": "dating",
+    "title": "THREE WORDS",
+    "draft": "provisional (Claude, 21 Dec 2026): Nero has not read it yet",
+    "nodes": {
+     "start": {
+      "say": [
+       "emergency",
+       "not a real one",
+       "a letter emergency",
+       "nadir asked what you're like",
+       "he wants THREE WORDS. he always wants three words"
+      ],
+      "opts": [
+       [
+        "Tell him: handsome, clever, modest.",
+        "modest"
+       ],
+       [
+        "What have you got so far?",
+        "sofar"
+       ],
+       [
+        "What did you tell him last time?",
+        "lasttime"
+       ]
+      ]
+     },
+     "modest": {
+      "say": [
+       "HAHAHA",
+       "no. he'll underline 'modest' and put a question mark next to it. he does that"
+      ],
+      "opts": [
+       [
+        "Fine. What have you got so far?",
+        "sofar"
+       ]
+      ]
+     },
+     "lasttime": {
+      "say": [
+       "NOPE",
+       "classified",
+       "~",
+       "ok. one word of it",
+       "'patient'. because you waited while i asked. that first time"
+      ],
+      "opts": [
+       [
+        "I'd wait again.",
+        "wait"
+       ],
+       [
+        "And the other two words?",
+        "sofar"
+       ]
+      ]
+     },
+     "wait": {
+      "say": [
+       "~",
+       "you don't have to. i'll ask faster next time",
+       "not MUCH faster"
+      ],
+      "opts": [
+       [
+        "What have you got so far?",
+        "sofar"
+       ]
+      ]
+     },
+     "sofar": {
+      "say": [
+       "word one: kind. that one was easy",
+       "word two i've crossed out four times",
+       "there are holes in the paper"
+      ],
+      "opts": [
+       [
+        "What were the crossed-out ones?",
+        "crossed"
+       ],
+       [
+        "Want help with word two?",
+        "help"
+       ]
+      ]
+     },
+     "crossed": {
+      "say": [
+       "'warm'. 'calm'. 'nice' (nadir hates nice)",
+       "and one i'm not telling you",
+       "~",
+       "it was 'mine'",
+       "i crossed it out SO fast. it's not even a describing word"
+      ],
+      "opts": [
+       [
+        "You can keep that one.",
+        "keep"
+       ],
+       [
+        "Put 'funny'. I'm very funny.",
+        "funny"
+       ]
+      ]
+     },
+     "help": {
+      "say": [
+       "yes. ok",
+       "what's the word for someone you can sit still with and it doesn't feel like losing"
+      ],
+      "opts": [
+       [
+        "Steady.",
+        "steady"
+       ],
+       [
+        "Comfy.",
+        "comfy"
+       ]
+      ]
+     },
+     "steady": {
+      "say": [
+       "STEADY",
+       "yes. like a floor",
+       "you're like a really good floor",
+       "~",
+       "that sounds bad. it's the nicest thing i know how to say"
+      ],
+      "opts": [
+       [
+        "I'll take good floor.",
+        "done"
+       ]
+      ]
+     },
+     "comfy": {
+      "say": [
+       "comfy is a word for a chair",
+       "~",
+       "you ARE a bit like a good chair",
+       "ok i'm using it. he'll be so confused"
+      ],
+      "opts": [
+       [
+        "Good. Keep him guessing.",
+        "done"
+       ]
+      ]
+     },
+     "keep": {
+      "say": [
+       "~",
+       "ok",
+       "not in the letter. somewhere else"
+      ],
+      "opts": [
+       [
+        "And word two?",
+        "help"
+       ]
+      ]
+     },
+     "funny": {
+      "say": [
+       "you're a LITTLE funny",
+       "fine. funny. he'll put a question mark next to it"
+      ],
+      "opts": [
+       [
+        "That's fair.",
+        "done"
+       ]
+      ]
+     },
+     "done": {
+      "say": [
+       "ok. letter's done. seven pages",
+       "three words on page one",
+       "the other six pages are about the buffet and a normal amount about you",
+       "~",
+       "nadir knows what 'a normal amount' means. he's not stupid"
+      ],
+      "opts": [
+       [
+        "Goodnight, Mara.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "NIGHT",
+       "posting it at dawn",
+       "before i add a page about your hands"
+      ]
+     }
+    }
+   },
+   {
     "key": "nadir_wrote_back",
     "stage": "lovers",
     "title": "Full sentences",
@@ -5130,6 +5684,544 @@
        "STILL"
       ],
       "opts": []
+     }
+    }
+   },
+   {
+    "key": "crab_story",
+    "stage": "lovers",
+    "title": "HOW DID IT END",
+    "draft": "provisional (Claude, 21 Dec 2026): Nero has not read it yet",
+    "nodes": {
+     "start": {
+      "say": [
+       "i fell asleep",
+       "in the middle of a STORY",
+       "the crab story. nobody falls asleep in the crab story",
+       "how did it end"
+      ],
+      "opts": [
+       [
+        "The crab did a handstand. Everyone cheered.",
+        "hand"
+       ],
+       [
+        "You'd got to the part with the bucket.",
+        "bucket"
+       ],
+       [
+        "No idea. I was busy not moving.",
+        "still"
+       ]
+      ]
+     },
+     "hand": {
+      "say": [
+       "THAT'S NOT HOW IT ENDS",
+       "~",
+       "ok it is now. that's a better ending",
+       "you're allowed to finish my stories. that's a rule now"
+      ],
+      "opts": [
+       [
+        "What are the other rules?",
+        "rules"
+       ]
+      ]
+     },
+     "bucket": {
+      "say": [
+       "the BUCKET",
+       "ok so the bucket was the crab's house and then",
+       "~",
+       "no. tomorrow. awake. on purpose",
+       "i want to see your face at the bucket part"
+      ],
+      "opts": [
+       [
+        "I'll make a good face.",
+        "face"
+       ]
+      ]
+     },
+     "face": {
+      "say": [
+       "your pudding face. you know the one",
+       "the one where you try not to laugh and lose"
+      ],
+      "opts": [
+       [
+        "Deal.",
+        "rules"
+       ]
+      ]
+     },
+     "still": {
+      "say": [
+       "for how long"
+      ],
+      "opts": [
+       [
+        "An hour, maybe.",
+        "hour"
+       ],
+       [
+        "Not long enough.",
+        "notlong"
+       ]
+      ]
+     },
+     "hour": {
+      "say": [
+       "AN HOUR",
+       "your arm must be dead",
+       "~",
+       "is your arm dead"
+      ],
+      "opts": [
+       [
+        "It's fine. It's honoured.",
+        "arm"
+       ],
+       [
+        "A bit. Worth it.",
+        "arm"
+       ]
+      ]
+     },
+     "notlong": {
+      "say": [
+       "~",
+       "stop",
+       "you can't say that when i'm lying down. i can't run anywhere"
+      ],
+      "opts": [
+       [
+        "Good.",
+        "rules"
+       ]
+      ]
+     },
+     "arm": {
+      "say": [
+       "i'll fix your arm tomorrow",
+       "there's a shoulder thing nadir taught me. one second of ow and then it's perfect",
+       "gently. i'm good at gently now"
+      ],
+      "opts": [
+       [
+        "You are.",
+        "rules"
+       ]
+      ]
+     },
+     "rules": {
+      "say": [
+       "rules of us",
+       "one: i ask first. always",
+       "two: you're allowed to finish my stories",
+       "three: if i fall asleep on you, you're allowed to stay",
+       "~",
+       "three is the important one"
+      ],
+      "opts": [
+       [
+        "Four: you're allowed to snore.",
+        "snore"
+       ],
+       [
+        "I'll always stay.",
+        "stay"
+       ]
+      ]
+     },
+     "snore": {
+      "say": [
+       "I DON'T SNORE",
+       "~",
+       "nadir says i snore like a ship's engine",
+       "fine. four is allowed",
+       "night. i'm going to sleep again. on purpose this time"
+      ]
+     },
+     "stay": {
+      "say": [
+       "~",
+       "ok",
+       "that's going on the wall",
+       "top of the wall. above the pie ribbon",
+       "night. i'm going to sleep again. on purpose this time"
+      ]
+     }
+    }
+   },
+   {
+    "key": "parcel",
+    "stage": "lovers",
+    "title": "HE CAN'T KNOW",
+    "draft": "provisional (Claude, 21 Dec 2026): Nero has not read it yet",
+    "nodes": {
+     "start": {
+      "say": [
+       "NADIR SENT A PARCEL",
+       "it's for you",
+       "NOT FOR ME. FOR YOU",
+       "my own brother"
+      ],
+      "opts": [
+       [
+        "What's in it?",
+        "what"
+       ],
+       [
+        "He's never even met me.",
+        "met"
+       ],
+       [
+        "Open it! No, wait, I'll open it.",
+        "open"
+       ]
+      ]
+     },
+     "met": {
+      "say": [
+       "he doesn't need to meet you. he reads my letters",
+       "he reads them very closely. like a spy"
+      ],
+      "opts": [
+       [
+        "What's in it, then?",
+        "what"
+       ]
+      ]
+     },
+     "open": {
+      "say": [
+       "too late. opened it",
+       "i'm sorry",
+       "i'm not sorry"
+      ],
+      "opts": [
+       [
+        "What's in it?",
+        "what"
+       ]
+      ]
+     },
+     "what": {
+      "say": [
+       {
+        "p": "wraps",
+        "c": "A pair of new hand wraps, rolled tight, on brown parcel paper beside a note of exactly two lines."
+       },
+       "hand wraps. in YOUR size",
+       "how does he know your size",
+       "~",
+       "i might have told him your size"
+      ],
+      "opts": [
+       [
+        "How do you know my size?",
+        "size"
+       ],
+       [
+        "What does the note say?",
+        "note"
+       ]
+      ]
+     },
+     "size": {
+      "say": [
+       "i've held your hands a LOT",
+       "i measure things when i hold them. it's a fighter thing. don't make it weird",
+       "~",
+       "it's a bit weird"
+      ],
+      "opts": [
+       [
+        "What does the note say?",
+        "note"
+       ]
+      ]
+     },
+     "note": {
+      "say": [
+       "two lines. obviously",
+       "'For the one who holds on. She's softer than she lets you see.'",
+       "and he underlined SOFTER",
+       "~",
+       "he can't know that. nobody knows that. that's ours"
+      ],
+      "opts": [
+       [
+        "He's your brother. He knows.",
+        "knows"
+       ],
+       [
+        "I won't tell him anything else.",
+        "secret"
+       ],
+       [
+        "You are softer. I like it.",
+        "soft"
+       ]
+      ]
+     },
+     "knows": {
+      "say": [
+       "~",
+       "after fights he used to check on me",
+       "not my hands. my face",
+       "i thought he only saw the loud part",
+       "maybe he saw both the whole time"
+      ],
+      "opts": [
+       [
+        "He did. So do I.",
+        "both"
+       ]
+      ]
+     },
+     "secret": {
+      "say": [
+       "thank you",
+       "but i'm going to write back",
+       "'yes. a bit.'",
+       "he's going to underline it twice. he's never done twice"
+      ],
+      "opts": [
+       [
+        "Tell him thank you from me.",
+        "thanks"
+       ]
+      ]
+     },
+     "soft": {
+      "say": [
+       "STOP",
+       "~",
+       "ok don't stop",
+       "but not in front of the crew. in front of the crew i'm a wall"
+      ],
+      "opts": [
+       [
+        "A wall with a soft side.",
+        "both"
+       ],
+       [
+        "Our secret.",
+        "thanks"
+       ]
+      ]
+     },
+     "both": {
+      "say": [
+       "ok. both",
+       "i'm wearing mine tomorrow. you wear yours. we'll match"
+      ],
+      "opts": [
+       [
+        "Matching wraps. Nadir wins.",
+        "end"
+       ]
+      ]
+     },
+     "thanks": {
+      "say": [
+       "i'll tell him. in one line. that's how we do it",
+       "'they say thank you.'",
+       "he'll know what it means"
+      ],
+      "opts": [
+       [
+        "Goodnight, Mara.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "night",
+       "i hung them up. yours and mine",
+       "same hook"
+      ]
+     }
+    }
+   },
+   {
+    "key": "the_sign",
+    "stage": "lovers",
+    "title": "I NEED A VOTE",
+    "draft": "provisional (Claude, 21 Dec 2026): Nero has not read it yet",
+    "nodes": {
+     "start": {
+      "say": [
+       "ok i need a vote",
+       "an important one",
+       "a SIGN one"
+      ],
+      "opts": [
+       [
+        "A sign for what?",
+        "sign"
+       ],
+       [
+        "I vote yes.",
+        "yes"
+       ]
+      ]
+     },
+     "yes": {
+      "say": [
+       "you can't vote yes. it's not a yes vote",
+       "it's a words vote"
+      ],
+      "opts": [
+       [
+        "Show me the sign.",
+        "sign"
+       ]
+      ]
+     },
+     "sign": {
+      "say": [
+       {
+        "p": "gym_sign",
+        "c": "A hand-painted plank: GERALD'S GYM in big green letters, a few drips, a small sandbag in the corner, an empty line below."
+       },
+       "for the gym. GERALD'S GYM",
+       "i painted it on the deck tonight. lucene says the drips are 'expressive'",
+       "it needs a line underneath. a motto"
+      ],
+      "opts": [
+       [
+        "What have you got?",
+        "ideas"
+       ],
+       [
+        "'Hit it till you feel better.'",
+        "hit"
+       ],
+       [
+        "'You're a lot. Not too much.'",
+        "alot"
+       ]
+      ]
+     },
+     "ideas": {
+      "say": [
+       "1. HIT THINGS",
+       "2. HIT THINGS (GENTLY)",
+       "3. no shoes on the mats",
+       "~",
+       "laura says three is a rule, not a motto"
+      ],
+      "opts": [
+       [
+        "'Loud is welcome. So is quiet.'",
+        "loudquiet"
+       ],
+       [
+        "'You're a lot. Not too much.'",
+        "alot"
+       ]
+      ]
+     },
+     "hit": {
+      "say": [
+       "that's what it says on the INSIDE",
+       "the outside needs to be kinder. for the ones who are nervous at the door"
+      ],
+      "opts": [
+       [
+        "'Loud is welcome. So is quiet.'",
+        "loudquiet"
+       ],
+       [
+        "'You're a lot. Not too much.'",
+        "alot"
+       ]
+      ]
+     },
+     "alot": {
+      "say": [
+       "~",
+       "that's what you said to me",
+       "ages ago",
+       "i didn't think you'd remember",
+       "i remember everything you say now. i'm a very good listener. that's new too"
+      ],
+      "opts": [
+       [
+        "Then it goes on the sign.",
+        "paint"
+       ]
+      ]
+     },
+     "loudquiet": {
+      "say": [
+       "LOUD IS WELCOME",
+       "so is quiet",
+       "~",
+       "oh. that's both of me"
+      ],
+      "opts": [
+       [
+        "That's the idea.",
+        "paint"
+       ]
+      ]
+     },
+     "paint": {
+      "say": [
+       "painting it now",
+       "small letters. the steady kind",
+       "~",
+       "ok they're not small. but they're steady"
+      ],
+      "opts": [
+       [
+        "Can I see it?",
+        "see"
+       ],
+       [
+        "Come back when it's dry.",
+        "back"
+       ]
+      ]
+     },
+     "see": {
+      "say": [
+       "tomorrow. it's drying. no touching",
+       "that goes for me too. i've touched it twice"
+      ],
+      "opts": [
+       [
+        "Goodnight, Mara.",
+        "end"
+       ]
+      ]
+     },
+     "back": {
+      "say": [
+       "it takes AGES to dry",
+       "~",
+       "ok i'm coming now. it can dry without me",
+       "first job i've ever left half done on purpose"
+      ],
+      "opts": [
+       [
+        "I'll put the kettle on.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "night",
+       "the sign says night",
+       "it doesn't. it will. i'll paint a tiny one on the back"
+      ]
      }
     }
    }

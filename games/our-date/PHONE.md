@@ -38,11 +38,18 @@ What Mystic Messenger is known for (fan wiki and reviews, not official documenta
 
 Never use: Mystic Messenger's names, characters, RFA, Hourglass, its chatroom layout with large round portraits beside each line, its UI art or its sound. Nothing here copies them.
 
+## Mara's chats (21 Dec 2026, writing provisional)
+
+Mara now has four deep chats at the dating stage and four at the together stage (`lovers` in the data), so the evenings after her first kiss and after your first night bring a chat each time before she goes back to short notes. They play in list order: dating `sitting_still`, `practice_hands` (an egg named Gerald the Fourth, practising gentle hands), `toast` (nine slices, Sir the toaster is innocent), `three_words` (Nadir wants three words about you); together `nadir_wrote_back`, `crab_story` (she fell asleep mid-story; the rules of us), `parcel` (Nadir sends you hand wraps in your size: "softer" underlined), `the_sign` (a motto for Gerald's Gym). The six new ones carry `"draft": "provisional ..."` in `data/chats.json` until Nero reads them. Test: `tests/mara_chats_test.gd`.
+
+Photos waiting for paint (until then they show as a soft card in her colour): `mara_egg.png`, `mara_toast_row.png`, `mara_wraps.png`, `mara_gym_sign.png`. The briefs are the captions in `data/chats.json`.
+
 ## Not built yet
 
 - Incoming late calls inside the vertical phone (they still ring full screen, in landscape).
-- More deep chats for Clem and Mara at the dating and together stages (Delia's are in, 21 Dec, provisional).
-- Paintings for Delia's six new photos (briefs below). Until then her new chats play without them.
+- Paintings for the photos in the 21 Dec deep chats: Delia's six (briefs below; until then her new chats play without them),
+  Clem's five (`clem_lost_sock`, `clem_empty_bar`, `clem_mirror_chalk`, `clem_pin_dish`, `clem_ship_bell`, captions in
+  `data/chats.json`; until then a captioned card) and Mara's four (above; until then a soft card in her colour).
 - Voice messages (Nero: "maybe in the future").
 
 ## Delia's chats, 21 Dec 2026 (provisional: Claude's writing, Nero has not read it)
@@ -59,10 +66,6 @@ Six new deep chats in her polite voice, after the ones from 9 Dec. Each has 12 t
 | together | postcard_home | Thirty words | She writes a postcard to the hall and asks how to describe you in thirty words. | `postcard`: a resort postcard on a café table, written edge to edge in small neat handwriting, a gap left at the bottom. |
 
 Photo style: the existing phone photos (`delia_two_loaves.png`): a phone snapshot, painted, warm light, no faces. Paint with GPT Images under the Switchboard lock, register each in `LICENSES.md` (next free OD row) and PH-008.
-- More deep chats for Delia and Mara at the dating and together stages (each has one per stage, so after that first
-  evening she goes back to short notes). Clem has five per stage since 21 Dec (below).
-- Painted photos for Clem's new chats: `clem_lost_sock`, `clem_empty_bar`, `clem_mirror_chalk`, `clem_pin_dish`,
-  `clem_ship_bell` (captions in `data/chats.json`). Until GPT Images paints them, the phone draws a captioned card.
 
 ## Clem's deep chats (21 Dec 2026, provisional)
 
@@ -71,6 +74,7 @@ chats at the dating stage and five once you are together, so evenings with her k
 They arrive in this order, one per evening with her; when a stage's five are used up, she sends short notes again.
 
 | Stage | Key | Title | What it's about |
+|---|---|---|---|
 | dating | `the_specials` | Read the first letters | (9 Dec) the specials board spells your name |
 | dating | `lost_property` | Lost property | your green sock with anchors in the bar's lost-property box, held to three rules |
 | dating | `pouring_lessons` | Lesson one | a rainy, empty terrace bar, two stools pulled together, pouring taught by text |
