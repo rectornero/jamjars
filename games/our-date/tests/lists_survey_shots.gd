@@ -4,7 +4,7 @@ var main
 var t := 0.0
 var k := -1
 var mark := 0.0
-var steps := ["calendar", "gifts"]
+var steps := ["gifts"]
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
@@ -29,7 +29,10 @@ func _go(n: String) -> void:
 	main._clear()
 	match n:
 		"shelf": main._shelf()
-		"gifts": main._gift_page()
+		"gifts":
+			var GD = load("res://scripts/features/gifts_data.gd")
+			main.save["gift_known"] = {"aria": {GD.ORDER[0]: "love", GD.ORDER[4]: "love", GD.ORDER[3]: "shrug"}, "clem": {GD.ORDER[2]: "like"}}
+			main._gift_page()
 		"clues": main._clues()
 		"album": main._album()
 		"notes": main._notes()
@@ -40,6 +43,14 @@ func _go(n: String) -> void:
 		"settings": main._settings()
 		"hublist": main.save["hub_list"] = true; main._pick_place("aria")
 		"pocket": main._pocket()
+		"giftpick", "giftpick15":
+			var G = load("res://scripts/features/gifts.gd")
+			var GD = load("res://scripts/features/gifts_data.gd")
+			for i in 7:
+				G.add(main.save, GD.ORDER[i * 3], 1 + i % 2)
+			main.save["gift_known"] = {"aria": {GD.ORDER[0]: "love", GD.ORDER[3]: "shrug"}}
+			main._pick_place("aria")
+			main.root.add_child(G.make_picker(main.save, "aria", 1.5 if n == "giftpick15" else 1.0))
 		"result":
 			main._date_id = "aria"; main._place = "shore"; main._scene = {"title": "A Walk"}; main._gained = 3
 			main._result_card("aria", 5)
