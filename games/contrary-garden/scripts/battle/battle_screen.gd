@@ -4739,6 +4739,14 @@ func _draw_header_v2() -> void:
 ## 21 Dec: the grey pewter cap read as meaningless. SOCKET_FILL "cap" = that cap (0.18.46), "empty" = a dark
 ## enamel recess, "target" = where the card goes: YOU (sky blue), RIVAL (red), ANY (gold).
 static var SOCKET_FILL := "target"
+## Short spine names for long card names (12+ letters were condensed to half width and shrunk, so a hand of
+## REAPER'S VISIT and FROST had names of very different sizes). The full name stays on the back and in the tag.
+static var SPINE_SHORT := true
+const SPINE_NAME := {"hollow_crown": "CROWN", "pt_creeping_rot": "ROT", "pt_encore": "ENCORE", "xp_compost_heap": "COMPOST",
+	"xp_crowd_surfer": "SURFER", "xp_plague_clock": "PLAGUE", "death_wall": "DEATH WALL", "ld_grim": "LANTERN",
+	"ripen": "RIPENING", "sow_flytrap": "FLYTRAP", "sow_pitcher": "PITCHER", "sow_strangler_fig": "STRANGLER",
+	"reaper": "REAPER", "sow_requiem_orchid": "ORCHID", "xp_stage_invasion": "INVASION", "xp_second_pressing": "PRESSING",
+	"standing_ovation": "OVATION", "xp_thousand_year_seed": "1000-YR SEED"}
 func _socket_fill(c: Vector2, rad: float, id: String) -> void:
 	if SOCKET_FILL == "cap":
 		_pewter_cap(c, rad)
@@ -7473,6 +7481,8 @@ func _draw_card_spine(r: Rect2, id: String, on: bool) -> void:
 					draw_texture_rect(ic, Rect2(cc2 - Vector2(25, 25) * u, Vector2(50, 50) * u), false)
 					draw_arc(cc2, 30.0 * u, 0, TAU, 24, bc, maxf(1.5, 3.0 * u))
 	var nm: String = str(cd.name).replace("Sow ", "").to_upper()
+	if SPINE_SHORT and SPINE_NAME.has(id) and not back_face:
+		nm = str(SPINE_NAME[id])   # card quality pass 21 Dec: long names squeezed tiny on the spine
 	# name plate: an iron bar with band enamel under the name
 	var np := Rect2(r.position.x + sw - 2.0 * u, r.end.y - 40.0 * u, r.size.x - sw - 10.0 * u, 30.0 * u)
 	if pfr != null:
