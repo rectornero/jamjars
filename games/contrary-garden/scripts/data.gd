@@ -179,6 +179,23 @@ const SPECIES := {
 		"prefix": "Sting", "suffix": "leaf", "duel_only": true,
 		"forms": {"S": "Nettle Sprout", "A": "Nettle Grown", "B": "Nettle in Bloom", "AF": "The Stinging Pit", "BF": "The Stinging Pit", "W": "The Stinging Pit"},
 	},
+	# 21 Dec: DEEP CUTS expansion plants (Card Run only, like the B-Sides plants).
+	"bellflower": {
+		"kind": "plant", "common": "bellflower", "type": "epic", "genre": "Gothic metal", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#8a7ae0"), "heart": Color("#f0e8ff"), "leaf": Color("#4a8a4a"),
+		"trait": "spite", "trait_name": "Toll", "trait_help": "Rings for every friend that falls.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Bell", "suffix": "toll", "duel_only": true,
+		"forms": {"S": "Bellflower Sprout", "A": "Bellflower Grown", "B": "Bellflower in Bloom", "AF": "The Death Knell", "BF": "The Death Knell", "W": "The Death Knell"},
+	},
+	"mandrake": {
+		"kind": "plant", "common": "mandrake", "type": "grim", "genre": "Deathcore", "base": 2, "thirst": 1, "adult": 4, "final": 8,
+		"petal": Color("#c8b0e0"), "heart": Color("#e8d8a0"), "leaf": Color("#3a5a3a"),
+		"trait": "spite", "trait_name": "Scream", "trait_help": "Pulled up, it screams. Planted, it screams anyway.",
+		"wild": "alone", "wild_help": "No plant beside it.", "arrive": "is_stone", "arrive_help": "Counts as a stone from now on.",
+		"prefix": "Scream", "suffix": "root", "duel_only": true,
+		"forms": {"S": "Mandrake Sprout", "A": "Mandrake Grown", "B": "Mandrake in Bloom", "AF": "The Root Scream", "BF": "The Root Scream", "W": "The Root Scream"},
+	},
 	# 14 Dec: banner-only species, Total Eclipse 4★.
 	"sunflower": {
 		"kind": "plant", "common": "sunflower", "type": "doom", "genre": "Stoner doom", "base": 3, "thirst": 1, "adult": 4, "final": 8,

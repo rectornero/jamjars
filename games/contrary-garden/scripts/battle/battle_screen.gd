@@ -291,10 +291,14 @@ const POP := {
 const PROP := {"thistle": "thistle_burr", "rose": "rose_whip", "fern": "fern_scythe", "daisy": "daisy_flare", "moss": "moss_fist",
 	"nightshade": "nightshade_berry", "pitcher": "pitcher_jaws", "dandelion": "dandelion_seeds",
 	"flytrap": "flytrap_bite", "snowdrop": "snowdrop_icicle", "cactus": "cactus_needles", "sunflower": "sunflower_seed",
-	"strangler_fig": "moss_fist", "burdock": "thistle_burr", "clover": "daisy_flare", "bindweed": "rose_whip"}
+	"strangler_fig": "moss_fist", "burdock": "thistle_burr", "clover": "daisy_flare", "bindweed": "rose_whip",
+	# DEEP CUTS plants (21 Dec)
+	"bellflower": "daisy_flare", "mandrake": "nightshade_berry"}
 ## Duel band plants with no painting yet borrow a look until the art desk paints them (Nero 19:31 card).
 const SP_STAND_IN := {"strangler_fig": "pitcher", "burdock": "thistle", "clover": "daisy", "bindweed": "nightshade",
-	"elder_oak": "strangler_fig", "nettle": "burdock"}
+	"elder_oak": "strangler_fig", "nettle": "burdock",
+	# DEEP CUTS plants (21 Dec)
+	"bellflower": "snowdrop", "mandrake": "nightshade"}
 var shown_score := [0, 0]     # the canvas offset this frame (with shake)
 
 func setup(main) -> void:
@@ -4161,7 +4165,9 @@ const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise":
 	"xp_merch_run": "icon_charge", "xp_stage_invasion": "icon_uproot", "xp_setlist": "icon_grow", "xp_lullaby": "icon_freeze",
 	"xp_verse": "icon_charge", "xp_chorus": "icon_heal", "xp_bridge": "icon_charge", "xp_match_point": "icon_attack",
 	"xp_hex_mirror": "icon_bury", "xp_second_pressing": "icon_merge", "xp_drought": "icon_bury", "xp_cuckoo_egg": "icon_bury",
-	"xp_plague_clock": "icon_bury", "xp_ivy_creep": "icon_bury"}
+	"xp_plague_clock": "icon_bury", "xp_ivy_creep": "icon_bury",
+	# DEEP CUTS (21 Dec)
+	"dc_late_bloom": "icon_grow", "dc_rootstock": "icon_heal", "dc_transplant": "icon_merge", "dc_deep_well": "icon_heal", "dc_heartroot": "icon_heal", "dc_pilgrimage": "icon_grow", "dc_shove": "icon_uproot", "dc_headbang": "icon_attack", "dc_pit_call": "icon_charge", "dc_trophy_belt": "icon_attack", "dc_pit_opener": "icon_attack", "dc_king_of_the_pit": "icon_attack", "dc_reprise": "icon_grow", "dc_last_note": "icon_charge", "dc_cover_version": "icon_fuse", "dc_backing_vocals": "icon_heal", "dc_reunion_tour": "icon_grow", "dc_bad_review": "icon_bury", "dc_unplugged": "icon_freeze", "dc_seed_of_rot": "icon_bury", "dc_bootleg_tape": "icon_merge", "dc_drop_tuning": "icon_uproot"}
 
 ## One hand card as a big readable row: the card face on the left, name, cost and the full text.
 func _draw_row(r: Rect2, id: String, on: bool) -> void:
@@ -6668,7 +6674,9 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"xp_merch_run": "DRAW 3, -1 WATER", "xp_stage_invasion": "SWAP ACROSS", "xp_setlist": "FIND NEW KIND", "xp_lullaby": "SLEEP 2 FIGHTS",
 	"xp_verse": "SONG 1: CHARGE", "xp_chorus": "SONG 2: DAISY", "xp_bridge": "SONG 3: +1/+1", "xp_match_point": "x2 ATK ON MATCH PT",
 	"xp_hex_mirror": "POISON ACROSS", "xp_second_pressing": "LAST SPELL BACK", "xp_drought": "RIVAL -3 WATER", "xp_cuckoo_egg": "HATCHES FOR YOU",
-	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS"}
+	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS",
+	# DEEP CUTS (21 Dec)
+	"dc_late_bloom": "+1 STAGE NEXT", "dc_rootstock": "+HEALTH FOR GOOD", "dc_transplant": "FRONT <-> BACK", "dc_deep_well": "SPARE WATER = STRENGTH", "dc_heartroot": "GETS BACK UP", "dc_pilgrimage": "TO THE ALTAR", "dc_shove": "SHOVE BACK", "dc_headbang": "+3 PER KNOCKOUT", "dc_pit_call": "DRAW PER CARD", "dc_trophy_belt": "SCAR PER KNOCKOUT", "dc_pit_opener": "FRONT ROW HITS", "dc_king_of_the_pit": "KING", "dc_reprise": "DAISIES ON POTS", "dc_last_note": "FALL = CHARGE", "dc_cover_version": "COPY ACROSS", "dc_backing_vocals": "FLOWERS x2", "dc_reunion_tour": "THE FALLEN RETURN", "dc_bad_review": "RIVAL DISCARDS", "dc_unplugged": "UNDO BOOSTS", "dc_seed_of_rot": "ROT SPREADS", "dc_bootleg_tape": "COPY RIVAL CARD", "dc_drop_tuning": "ALL RIVALS SHRINK"}
 
 ## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
 const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",
@@ -6683,7 +6691,9 @@ const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_de
 	"xp_merch_run": "fuse", "xp_stage_invasion": "uproot", "xp_setlist": "seed_burst", "xp_lullaby": "frost",
 	"xp_verse": "anthem", "xp_chorus": "seed_burst", "xp_bridge": "choir_harmony", "xp_match_point": "anthem",
 	"xp_hex_mirror": "blight_spores", "xp_second_pressing": "uproot", "xp_drought": "weeds", "xp_cuckoo_egg": "rot_patch",
-	"xp_plague_clock": "black_hail", "xp_ivy_creep": "rot_patch"}
+	"xp_plague_clock": "black_hail", "xp_ivy_creep": "rot_patch",
+	# DEEP CUTS (21 Dec): stand-ins until the art lane paints battle/cards/dc_*.jpg
+	"dc_late_bloom": "overgrow", "dc_rootstock": "baptise", "dc_transplant": "graft", "dc_deep_well": "xp_rain_barrel", "dc_heartroot": "iron_bark", "dc_pilgrimage": "ripen", "dc_shove": "uproot", "dc_headbang": "mosh", "dc_pit_call": "xp_merch_run", "dc_trophy_belt": "xp_encore_riff", "dc_pit_opener": "stage_dive", "dc_king_of_the_pit": "last_call", "dc_reprise": "xp_chorus", "dc_last_note": "anthem", "dc_cover_version": "fuse", "dc_backing_vocals": "choir_harmony", "dc_reunion_tour": "standing_ovation", "dc_bad_review": "xp_drought", "dc_unplugged": "frost", "dc_seed_of_rot": "blight_spores", "dc_bootleg_tape": "xp_second_pressing", "dc_drop_tuning": "black_hail"}
 func _spell_art(id: String) -> Texture2D:
 	var t := _tex("battle/cards/%s.jpg" % id)
 	if t == null and ART_STAND_IN.has(id):

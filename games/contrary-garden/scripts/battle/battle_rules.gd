@@ -11,6 +11,9 @@ extends RefCounted
 ## Pure rules, no drawing: battle_screen.gd shows it, tests/battle_test.gd and battle_sim.gd check it.
 
 const D := preload("res://scripts/data.gd")
+## DEEP CUTS, the second expansion set (21 Dec): its cards, rules hooks and bot values live in deep_cuts.gd
+const DC := preload("res://scripts/battle/deep_cuts.gd")
+static var DEEP_CUTS := true
 
 ## Nero 20 Dec 13:13 "use the extra horizontal space to extend the garden": the one-screen sideways
 ## battle plays more lanes (8 on 16:9, 10 on a phone's 20:9); upright keeps 5.
@@ -88,7 +91,8 @@ static var ROT_POISON := 2
 static var SURVIVOR_CLIMB := true
 const ROLE := {"thistle": "wrestler", "moss": "wrestler", "cactus": "wrestler", "pitcher": "wrestler", "rose": "wrestler",
 	"flytrap": "wrestler", "fern": "wrestler", "nightshade": "shooter", "dandelion": "shooter", "snowdrop": "shooter",
-	"daisy": "shooter", "sunflower": "supporter", "strangler_fig": "wrestler", "burdock": "wrestler", "clover": "shooter", "bindweed": "shooter"}
+	"daisy": "shooter", "sunflower": "supporter", "strangler_fig": "wrestler", "burdock": "wrestler", "clover": "shooter", "bindweed": "shooter",
+	"bellflower": "shooter", "mandrake": "shooter"}
 const ROLE_NAME := {"wrestler": "WRESTLER", "shooter": "SHOOTER", "supporter": "SUPPORTER"}
 const ROLE_HELP := {"wrestler": "Fights on the fence: from the front of its column it hits the rival front of the same column. Behind another plant it waits its turn. An open column lets it hit the rival Skulled One.",
 	"shooter": "Light help from anywhere: hits the weakest rival plant on the fence.",
@@ -180,6 +184,11 @@ const UNIT := {
 		"help": "Gold. Arrives Grown. At the start of every round it climbs one stage on its own, past Final too (it counts as a merge).", "ult_help": "Hits its target for triple damage."},
 	"nettle": {"hp": 7, "atk": 3, "spd": 2, "cost": 2, "ab": "sting", "ult": "Sting Swarm",
 		"help": "Gold. Sown after another card this round, it arrives Final.", "ult_help": "Hits two enemies for double damage."},
+	# DEEP CUTS plants (21 Dec): stand-in art until the art lane paints them.
+	"bellflower": {"hp": 8, "atk": 2, "spd": 3, "cost": 2, "ab": "toll", "ult": "Death Knell",
+		"help": "Gold. Every time another plant of yours falls, the bell tolls: every plant of yours heals 3.", "ult_help": "Every rival plant loses its charge and takes 2."},
+	"mandrake": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
+		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 2 ticks, in the lanes beside it 1.", "ult_help": "Every rival plant waits 2 ticks."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
 	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
@@ -205,6 +214,11 @@ const RARITY := {
 	"xp_encore_riff": "silver", "xp_merch_run": "silver", "sow_nettle": "gold", "xp_stage_invasion": "thorn",
 	"xp_lullaby": "silver", "xp_chorus": "silver", "xp_bridge": "gold", "xp_match_point": "thorn",
 	"xp_drought": "silver", "xp_cuckoo_egg": "silver", "xp_plague_clock": "gold", "xp_ivy_creep": "thorn",
+	# DEEP CUTS (21 Dec): 2 common, 2 silver, 1 gold, 1 Thorn per band (same table as deep_cuts.gd RARITY)
+	"dc_transplant": "silver", "dc_deep_well": "silver", "dc_heartroot": "gold", "dc_pilgrimage": "thorn",
+	"dc_pit_call": "silver", "dc_trophy_belt": "silver", "dc_pit_opener": "gold", "dc_king_of_the_pit": "thorn",
+	"dc_cover_version": "silver", "dc_backing_vocals": "silver", "sow_bellflower": "gold", "dc_reunion_tour": "thorn",
+	"dc_seed_of_rot": "silver", "dc_bootleg_tape": "silver", "sow_mandrake": "gold", "dc_drop_tuning": "thorn",
 }
 
 const SPELLS := {
@@ -592,6 +606,8 @@ static func card(id: String) -> Dictionary:
 			"text": txt + " Sow it on its twin to merge it up a stage."}
 	if XP_SPELLS.has(id):
 		return XP_SPELLS[id]
+	if DC.SPELLS.has(id):
+		return DC.SPELLS[id]
 	if SPELLS.has(id):
 		if SHOWDOWN:
 			var sd_s: Dictionary = SPELLS[id].duplicate()
@@ -1299,6 +1315,8 @@ func _start_round() -> void:
 				wd[k] -= 1
 	if EXPANSION and round_i > 0:
 		_xp_round_start()
+	if DEEP_CUTS and round_i > 0:
+		DC.round_start(self)
 	phase = "plant"
 	rec.append("ROUND %d %s | water you %d rival %d%s | hand you: %s | rival: %s" % [round_i + 1, weather, side[0].water, side[1].water,
 		(" (comeback +3 %s)" % ["you", "rival"][underdog]) if underdog >= 0 else "", ", ".join(side[0].hand), ", ".join(side[1].hand)])
@@ -1500,18 +1518,23 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			if trio(s, p.x) and int(p.y) <= 1:
 				a += TRIO_ATK
 				h += TRIO_HP
+		var vocals: bool = DEEP_CUTS and bool(c.get("vocals", false))   # Deep Cuts' Backing Vocals: flowers lift it twice
 		for q in near:
 			var o: Dictionary = at(s, q)
 			if o.is_empty():
 				continue
-			match UNIT[o.sp].ab:
-				"amp": a += 1 + mini(int(o.stage), 1)
-				"riot":
-					a += 1 + mini(int(o.stage), 1)
-					h -= 1
-				"hush": h += 3 + mini(int(o.stage), 1)
-				"ballad": charge_k = 2
-				"ward": ward = true
+			if vocals and not is_flower(o.sp):
+				h += 2
+				a += 1
+			for _rep in (2 if vocals else 1):
+				match UNIT[o.sp].ab:
+					"amp": a += 1 + mini(int(o.stage), 1)
+					"riot":
+						a += 1 + mini(int(o.stage), 1)
+						h -= 1
+					"hush": h += 3 + mini(int(o.stage), 1)
+					"ballad": charge_k = 2
+					"ward": ward = true
 			if o.get("hl", false):
 				h += 1
 				if side[s].get("headliner", {}).get("big", false):
@@ -1695,6 +1718,8 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 		return false
 	var cd := card(id)
 	var tg: String = str(cd.get("target", ""))
+	if DEEP_CUTS and DC.SPELLS.has(id):
+		return DC.direct(self, s, id, p)
 	if tg == "none":
 		if id in XP_NO_TARGET:
 			return _xp_ok(s, id)
@@ -1802,7 +1827,7 @@ static var POSITIONS := true
 const REACH := {"thistle": "melee", "moss": "melee", "pitcher": "melee", "rose": "melee", "fern": "pierce",
 	"nightshade": "ranged", "dandelion": "ranged", "daisy": "lob", "flytrap": "melee", "snowdrop": "ranged", "cactus": "melee", "sunflower": "lob",
 	"strangler_fig": "melee", "burdock": "melee", "clover": "lob", "bindweed": "ranged",
-	"elder_oak": "melee", "nettle": "melee"}
+	"elder_oak": "melee", "nettle": "melee", "bellflower": "lob", "mandrake": "ranged"}
 const REACH_NAME := {"melee": "MELEE", "pierce": "PIERCE", "ranged": "RANGED", "lob": "LOB"}
 const REACH_HELP := {"melee": "Hits the nearest enemy, front row first.", "pierce": "Hits the nearest enemy, and the one behind it for half.",
 	"ranged": "Hits the weakest enemy, nearest columns first.", "lob": "Lobs over the front: hits the back-most enemy in the nearest column."}
@@ -1991,6 +2016,8 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			c["tw"] = true   # Overgrowth pair (war combo)
 	elif id.begins_with("xp_"):
 		what = _xp_play(s, id, p)
+	elif id.begins_with("dc_"):
+		what = DC.play(self, s, id, p)
 	else:
 		match id:
 			"overgrow":
@@ -2894,6 +2921,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v += maxf(3.0 - round_i, 0.0) * 1.5
 		if sp == "nettle" and int(side[s].get("rcount", 0)) >= 1:
 			v += 5.0
+		if DEEP_CUTS:
+			v += DC.sow_bonus(self, s, sp, p)
 		var tank: bool = u.hp >= 8
 		v += (3.0 if p.y == 0 else 0.0) if tank else (2.0 if p.y == 1 else 0.5)
 		v += 1.5 * row_bonus(sp, p.y)
@@ -2905,6 +2934,8 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		return _patch_value(s, id, p)
 	if id.begins_with("xp_"):
 		return _xp_value(s, id, p)
+	if id.begins_with("dc_"):
+		return DC.value(self, s, id, p)
 	if id == "sow_elder_oak" and c.is_empty():
 		return 6.0 + maxf(3.0 - round_i, 0.0) * 1.5 + (3.0 if p.y == 0 else 0.0) - absf(p.x - 2) * 0.3
 	match id:
@@ -3270,6 +3301,10 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 		log.append({"t": t, "kind": "ward", "to": dst.uid, "hp": 1})
 	if dst.hp <= 0:
 		_die(us, dst, t)
+		if not dst.dead:
+			return   # Heartroot: back up
+		if DEEP_CUTS:
+			DC.on_ko(self, us, src, dst, t)
 		if trait_on(src.side, "pit") and src.hp > 0:
 			src.atk += 1
 			log.append({"t": t, "kind": "pit", "to": src.uid})
@@ -3309,6 +3344,8 @@ func _hit(us: Array, src: Dictionary, dst: Dictionary, amt: int, t: int, kind :=
 func _die(us: Array, u: Dictionary, t: int) -> void:
 	if u.dead:
 		return
+	if DEEP_CUTS and DC.on_fall(self, us, u, t):
+		return   # Heartroot: it got back up
 	u.dead = true
 	log.append({"t": t, "kind": "die", "to": u.uid})
 	for o in us:
@@ -3325,6 +3362,8 @@ func _die(us: Array, u: Dictionary, t: int) -> void:
 			o.hp = mini(o.hp + hl, o.max_hp + hl)
 			o.atk += 1
 			log.append({"t": t, "kind": "heal", "from": u.uid, "to": o.uid, "amt": hl, "hp": o.hp})
+	if DEEP_CUTS:
+		DC.after_fall(self, us, u, t)
 
 func _ult(us: Array, me: Dictionary, t: int) -> void:
 	log.append({"t": t, "kind": "ult", "from": me.uid, "name": me.ult})
@@ -3424,6 +3463,8 @@ func _ult(us: Array, me: Dictionary, t: int) -> void:
 					f.charge = 0
 					f.bound = true
 					log.append({"t": t, "kind": "bind", "from": me.uid, "to": f.uid})
+	if DEEP_CUTS and str(me.sp) in ["bellflower", "mandrake"]:
+		DC.ult(self, us, me, t)
 
 ## Rot Patch: poison for a plant of side s standing in a rotted column.
 func _rot_poison(s: int, p: Vector2i) -> int:
@@ -3487,6 +3528,8 @@ func fight() -> void:
 			elif int(xc.get("xatk", 0)) >= 3:
 				log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "FACE-OFF +%d" % int(xc.xatk), "col": "#ff7a4a"})
 		_xp_fight_start(us)
+	if DEEP_CUTS:
+		DC.fight_start(self, us)
 	# Stage Dive: the diver slams the rival plant across from it (front-most in its column) as the fight starts
 	for u in us:
 		if u.dive and u.hp > 0:
@@ -3528,6 +3571,8 @@ func fight() -> void:
 				if heal > 0:
 					u.hp = mini(u.hp + heal, u.max_hp)
 					log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": heal, "hp": u.hp})
+			if u.poison > 0 and u.get("king", false):
+				u.poison = 0   # King of the Pit shrugs off poison
 			if u.poison > 0 and not is_flower(u.sp):
 				u.poison -= 1
 				u.hp -= 1
@@ -3748,7 +3793,7 @@ func _settle(us: Array, ticks: int) -> void:
 				continue
 			put(u.side, u.pos, {})
 			if GRAVES:
-				side[u.side].graves[u.pos] = true
+				side[u.side].graves[u.pos] = str(c.sp)   # Deep Cuts' Reunion Tour reads who fell here
 			continue
 		var cap := 1 if c.get("hl", false) else 2
 		if c.stage < cap:
