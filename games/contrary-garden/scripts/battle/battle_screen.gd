@@ -5434,8 +5434,11 @@ func _draw_board() -> void:
 				_draw_card(_card_rect(i, hand.size()), hand[i], false)
 		# undo
 		if not undo_stack.is_empty() and phase == "plant":
-			_panel(UNDO_R, LILAC, 0.92, 18)
-			_t(UNDO_R.get_center() + Vector2(0, 9), "UNDO", m.rocker, 22, BONE, true)
+			if BTN_FORGED:
+				_forge_btn(UNDO_R, "UNDO", Color("#4a3a52"), int(minf(UNDO_R.size.y * 0.42, 34.0)), 0.5)
+			else:
+				_panel(UNDO_R, LILAC, 0.92, 18)
+				_t(UNDO_R.get_center() + Vector2(0, 9), "UNDO", m.rocker, 22, BONE, true)
 		for i in (0 if FAN_HAND else R.water_for(R.round_i)):
 			var c := Vector2(36 + i * 34, 1222)
 			var full: bool = i < R.side[0].water
@@ -8047,8 +8050,15 @@ func _draw_one_vial(who: int) -> void:
 	# the count on a little cap
 	# Nero 14:10: the count sits under the vial, where the eye lands after reading the level
 	var cap := Rect2(vr.position.x - 10, vr.end.y + 4, vr.size.x + 20, 40)
-	_panel(cap, WATER, 0.95, 12)
-	_t(cap.get_center() + Vector2(0, 12), "%d" % R.side[who].water, m.metal, 34, WATER, true)
+	if BTN_FORGED:
+		# UI/UX pass 21 Dec: the count sits in a pewter socket (the one UI language), not a blue box
+		var sc := Vector2(vr.get_center().x, vr.end.y + 28.0)
+		_socket(sc, 58.0)
+		_tout(sc + Vector2(0, 11), "%d" % R.side[who].water, m.metal, 32, WATER.lightened(0.25))
+		cap = Rect2(sc.x - 30.0, sc.y - 24.0, 60.0, 50.0)
+	else:
+		_panel(cap, WATER, 0.95, 12)
+		_t(cap.get_center() + Vector2(0, 12), "%d" % R.side[who].water, m.metal, 34, WATER, true)
 	if B.EXPANSION:
 		_xp_vial_chips(who, cap)
 	# the round's refill: rain falls into the open top
@@ -8257,6 +8267,8 @@ func _draw_poster_half(half: int, art: Texture2D, col: Color, a: float, tear: fl
 ## UI/UX pass 21 Dec: the match end in the forged-iron look (it was flat lilac panels and a "<" box), and
 ## on a landscape window spread over the whole screen with the two gardeners facing off at the sides.
 static var OVER_V2 := true
+## UNDO, 1x/2x and SKIP as forged buttons (false = the old flat lilac boxes)
+static var BTN_FORGED := true
 func _over_wide() -> bool:
 	return OVER_V2 and _wide()
 ## the area the result is laid out in (canvas units): the phone canvas, or the whole landscape window
@@ -8891,6 +8903,11 @@ func _edge_cols(t: Texture2D) -> Array:
 func _draw_speed_skip() -> void:
 	var fast := _speed() > 1.0
 	var u := _uik() * (1.3 if _wide_land() else 1.0)
+	if BTN_FORGED:
+		# UI/UX pass 21 Dec: forged buttons like PLAY AGAIN (were flat lilac boxes); 2x glows gold
+		_forge_btn(SPEED_R, "2x" if fast else "1x", Color("#8a6a1c") if fast else Color("#4a3a52"), int(34 * u), 1.0 if fast else 0.5)
+		_forge_btn(SKIP_R, "SKIP", Color("#4a3a52"), int(26 * u), 0.5)
+		return
 	_panel(SPEED_R, GOLD if fast else LILAC, 0.95, 18)
 	_t(SPEED_R.get_center() + Vector2(0, 12 * u), "2x" if fast else "1x", m.metal, int(34 * u), GOLD if fast else BONE, true)
 	_panel(SKIP_R, LILAC, 0.95, 18)

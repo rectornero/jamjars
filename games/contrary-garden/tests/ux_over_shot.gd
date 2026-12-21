@@ -1,5 +1,5 @@
 extends SceneTree
-## UI/UX pass (21 Dec): match-end stills at the window size -> /tmp/ux/over_<TAG>_<won|lost>.png ; env TAG
+## UI/UX pass (21 Dec): match-end stills at the window size -> /tmp/ux/over_<TAG>_<won|lost>.png ; env TAG, OLD=1 (old screen)
 var main
 var b
 var f := 0
@@ -14,6 +14,8 @@ func _shot(n: String) -> void:
 func _process(_d: float) -> bool:
 	f += 1
 	if f == 3:
+		if OS.get_environment("OLD") == "1":
+			load("res://scripts/battle/battle_screen.gd").OVER_V2 = false   # the old screen, for before/after sheets
 		main.show_cards()
 		b = main.battle_root
 		b.rival_id = "kettlebrand"
