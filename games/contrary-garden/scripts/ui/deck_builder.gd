@@ -422,11 +422,18 @@ func _draw_v2() -> void:
 	var W := size.x
 	var H := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
+	# UI/UX pass 21 Dec: the night garden behind the binder (was flat black), dim so the cards lead
+	var bg := _tex("battle/field/field_back.jpg")
+	if bg != null:
+		var bs := bg.get_size()
+		var bk: float = maxf(W / bs.x, H / bs.y)
+		draw_texture_rect(bg, Rect2((size - bs * bk) / 2.0, bs * bk), false, Color(0.3, 0.26, 0.34))
 	var cw := minf(W, 720.0)
 	var x0 := (W - cw) / 2.0
 	var wide := W >= 900.0
-	cw = (W - LIST_W - 24.0) if wide else cw
-	x0 = 0.0 if wide else (W - cw) / 2.0
+	# the spine's gems stick out past a card's left edge: keep a margin so the first column isn't cut
+	cw = (W - LIST_W - 24.0 - 26.0) if wide else cw
+	x0 = 26.0 if wide else (W - cw) / 2.0
 	var cols := 4 if not wide else clampi(int((cw - 20.0) / (CW + 20.0)), 5, 8)
 	var gap := (cw - cols * CW) / (cols + 1)
 	var lst := _list()
