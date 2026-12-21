@@ -8,6 +8,7 @@ extends Control
 const B := preload("res://scripts/battle/battle_rules.gd")
 const BS := preload("res://scripts/battle/battle_screen.gd")
 const D := preload("res://scripts/data.gd")
+const Forge := preload("res://scripts/ui/forge.gd")
 
 const INK := Color("#140c18")
 const BONE := Color("#efe3d3")
@@ -19,9 +20,20 @@ const BANDS := ["doom", "pit", "epic", "grim"]
 ## 15 Dec polish: the Showcase is a card binder in the battle card's frame v2 look (gold frame from
 ## Final, Titan/Colossus art, God CG), not plinths with the old cartoon models. false = plinths.
 static var CARD_TILES := true
+static var FORGED := true
 var ROW_H: float:
 	get:
-		return 292.0 if CARD_TILES else 212.0
+		if CARD_TILES:
+			return (_tile_w() + 10.0) * 668.0 / 452.0 + 34.0
+		return 212.0
+## UI/UX pass 21 Dec: on a landscape window the binder spreads out (a band in one row) instead of a
+## 720-unit phone column with four cards a row.
+func _cw() -> float:
+	return minf(size.x, 720.0) if size.x <= 900.0 else minf(size.x - 80.0, 1500.0)
+func _cols() -> int:
+	return 4 if size.x <= 900.0 else clampi(int((_cw() - 32.0) / 172.0), 4, 8)
+func _tile_w() -> float:
+	return (_cw() - 32.0) / _cols() - 10.0
 
 var m
 var tex := {}
@@ -127,7 +139,7 @@ func _content_h() -> float:
 	var h := 190.0
 	var bb := bands()
 	for band in BANDS:
-		h += 56.0 + ceilf(bb[band].size() / 4.0) * ROW_H
+		h += 56.0 + ceilf(bb[band].size() / float(_cols())) * ROW_H
 	return h + 120.0
 
 func _draw() -> void:
@@ -140,7 +152,8 @@ func _draw() -> void:
 		var bs := bg.get_size()
 		var k: float = maxf(W / bs.x, H / bs.y)
 		draw_texture_rect(bg, Rect2((size - bs * k) / 2.0, bs * k), false, Color(0.42, 0.36, 0.46))
-	var cw := minf(W, 720.0)
+	var cw := _cw()
+	var nc := _cols()
 	var x0 := (W - cw) / 2.0
 	var y := 150.0 - scroll
 	var bb := bands()
@@ -150,12 +163,12 @@ func _draw() -> void:
 		y += 56.0
 		var sps: Array = bb[band]
 		for i in sps.size():
-			var r := Rect2(x0 + 16 + (i % 4) * (cw - 32) / 4.0, y + (i / 4) * ROW_H, (cw - 32) / 4.0 - 10, ROW_H - 12.0)
+			var r := Rect2(x0 + 16 + (i % nc) * (cw - 32) / nc, y + (i / nc) * ROW_H, (cw - 32) / nc - 10, ROW_H - 12.0)
 			if CARD_TILES:
 				_card_tile(r, str(sps[i]), col)
 			else:
 				_plinth(r, str(sps[i]), col)
-		y += ceilf(sps.size() / 4.0) * ROW_H
+		y += ceilf(sps.size() / float(nc)) * ROW_H
 	# header on top of the scrolled plinths
 	draw_rect(Rect2(0, 0, W, 132), Color(INK, 0.94))
 	_t(Vector2(W / 2.0, 58), "SHOWCASE", m.metal, 46, GOLD)
@@ -174,10 +187,15 @@ func _draw() -> void:
 	draw_rect(Rect2(0, by - 10, W, 96), Color(INK, 0.94))
 	var bk := Rect2(x0 + cw - 220, by, 200, 64)
 	var ms := Rect2(x0 + 20, by, 300, 64)
-	_panel(bk, LILAC)
-	_t(bk.get_center() + Vector2(0, 9), "BACK", m.rocker, 26, BONE)
-	_panel(ms, GOLD)
-	_t(ms.get_center() + Vector2(0, 9), "MERCH STAND", m.rocker, 26, GOLD)
+	if FORGED:
+		# UI/UX pass 21 Dec: forged buttons (were flat outlined boxes)
+		Forge.button(self, bk, "BACK", m.metal, Color("#4a3a52"), 28)
+		Forge.button(self, ms, "MERCH STAND", m.metal, Color("#8f1d24"), 28, true)
+	else:
+		_panel(bk, LILAC)
+		_t(bk.get_center() + Vector2(0, 9), "BACK", m.rocker, 26, BONE)
+		_panel(ms, GOLD)
+		_t(ms.get_center() + Vector2(0, 9), "MERCH STAND", m.rocker, 26, GOLD)
 	btns.append([bk, "back"])
 	btns.append([ms, "merch"])
 	if sel != "":
