@@ -22,6 +22,9 @@ const INK := Color("#0c0710")
 
 var m
 var stage: Control              # the 720x1280 canvas, scaled to fit
+var pstage: Control             # the scene player's canvas: VH tall, as wide as the window allows
+## Scenes fill a landscape window (false = the phone column with blurred wings, as before 21 Dec)
+static var WIDE_SCENES := true
 var map
 var player
 var voices
@@ -50,7 +53,12 @@ func setup(main) -> void:
 	map = load("res://scripts/story/story_map.gd").new()
 	stage.add_child(map)
 	player = load("res://scripts/story/story_player.gd").new()
-	stage.add_child(player)
+	# UI/UX pass 21 Dec: scenes get their own stage, as wide as the window (phones: the same 720 column)
+	pstage = Control.new()
+	pstage.clip_contents = true
+	pstage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pstage)
+	pstage.add_child(player)
 	player.setup(m, voices, fonts)
 	player.visible = false
 	player.finished.connect(_scene_done)
@@ -68,6 +76,16 @@ func _fit() -> void:
 		k = 1.0
 	stage.scale = Vector2(k, k)
 	stage.position = ((size - Vector2(VW, VH) * k) / 2).floor()
+	if pstage != null:
+		var kp := k
+		var w := VW
+		if WIDE_SCENES and size.y > 0.0 and size.x / size.y > 1.3:
+			kp = size.y / VH
+			w = size.x / kp
+		pstage.scale = Vector2(kp, kp)
+		pstage.size = Vector2(w, VH)
+		pstage.position = Vector2.ZERO if w > VW + 1.0 else stage.position
+		player.relayout(w)
 	queue_redraw()
 
 func _bg_draw() -> void:
