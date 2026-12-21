@@ -889,6 +889,731 @@
     }
    },
    {
+    "key": "gallery_piano",
+    "stage": "dating",
+    "title": "Not my piano",
+    "provisional": "Provisional: Claude's draft, 21 Dec 2026. Nero has not read it yet.",
+    "nodes": {
+     "start": {
+      "say": [
+       "Good evening, {you}. I need to report something, and I need you to be firm with me.",
+       "There's a piano in the Lighthouse Gallery. Upright, very old, painted blue at some point by somebody optimistic.",
+       "The G above middle C is a quarter tone flat. I've walked past it three times today.",
+       "~",
+       "Four. I went back to check it was still flat. It was."
+      ],
+      "opts": [
+       [
+        "Be firm how?",
+        "firm"
+       ],
+       [
+        "Fix it. You'll sleep better.",
+        "fix"
+       ],
+       [
+        "Is it a nice flat?",
+        "niceflat"
+       ]
+      ]
+     },
+     "firm": {
+      "say": [
+       "Tell me I'm on holiday. In a voice. I'll hear the voice even through text. I've decided that's possible.",
+       "The apprentices' list says 'rest' fourteen times. It doesn't say 'unless there's a piano'. I checked twice."
+      ],
+      "opts": [
+       [
+        "You're on holiday, Delia. Step away from the piano.",
+        "step"
+       ],
+       [
+        "What happens if you fix it?",
+        "ifyoufix"
+       ]
+      ]
+     },
+     "fix": {
+      "say": [
+       "You're supposed to be the firm one.",
+       "~",
+       "You're very bad at it. Thank you. I've been waiting all day for someone to be bad at it.",
+       "But no. I'd have to borrow a tuning hammer from the hotel. They'd ask why. I'd have to say 'a G', and then they'd know what I am, and every piano in Halcyon would be sent to me."
+      ],
+      "opts": [
+       [
+        "What are you, exactly?",
+        "what"
+       ],
+       [
+        "So leave it flat.",
+        "leave"
+       ]
+      ]
+     },
+     "niceflat": {
+      "say": [
+       "That's an unfair question.",
+       "...Yes. It's a warm flat. Like a cello that's had a long day.",
+       "Somebody has played the same tune on it for years. You can tell. That key is worn at the front edge, where a thumb comes down."
+      ],
+      "opts": [
+       [
+        "Then it isn't wrong. It's theirs.",
+        "theirs"
+       ],
+       [
+        "Who do you think played it?",
+        "who"
+       ]
+      ]
+     },
+     "step": {
+      "say": [
+       "Stepping away.",
+       "~",
+       "I'm at the window now. The sea's in D. Mostly. I'm not fixing that either.",
+       "That was very firm. I didn't know you had that voice. I'd like to hear it again some time, when there isn't a piano involved."
+      ],
+      "opts": [
+       [
+        "Any time.",
+        "ribbon"
+       ],
+       [
+        "I'll know if you go back for a fifth look.",
+        "fifth"
+       ]
+      ]
+     },
+     "ifyoufix": {
+      "say": [
+       "Then it's in tune, and I feel wonderful for about four minutes.",
+       "And then I hear the next thing. A door hinge. A teacup. There is always a next thing, {you}. That's the trouble with fixing."
+      ],
+      "opts": [
+       [
+        "And if you don't fix it?",
+        "leave"
+       ],
+       [
+        "Then let's find something you're not allowed to fix.",
+        "leave"
+       ]
+      ]
+     },
+     "what": {
+      "say": [
+       "A warden-conductor. Of a city that sings. It's a long word for a short job: I listen, and I make things right.",
+       "Here I'm trying to be a guest who listens and makes nothing right. It's much harder."
+      ],
+      "opts": [
+       [
+        "You're doing well at it.",
+        "leave"
+       ],
+       [
+        "Nobody here needs to know. I won't tell.",
+        "secret"
+       ]
+      ]
+     },
+     "theirs": {
+      "say": [
+       "~",
+       "Oh.",
+       "I hadn't thought of it like that. I've spent my whole life treating wrong notes as accidents.",
+       "Some of them are just where somebody kept coming back to."
+      ],
+      "opts": [
+       [
+        "Like the low E on Tuesdays.",
+        "tuesday"
+       ],
+       [
+        "Like you, at that piano, four times.",
+        "four"
+       ]
+      ]
+     },
+     "who": {
+      "say": [
+       "Someone who played one song, slowly, every evening. Not well. The pedal squeaks on the third beat, and they kept the squeak in time.",
+       "I'd like to have heard them."
+      ],
+      "opts": [
+       [
+        "Then let's leave it how they left it.",
+        "theirs"
+       ],
+       [
+        "Play it for me. Squeak and all.",
+        "ribbon"
+       ]
+      ]
+     },
+     "leave": {
+      "say": [
+       "Leaving it.",
+       "~",
+       "It's very difficult. My hands want to go back. I've put them in my pockets. One of the pockets has a fork in it, which isn't helping."
+      ],
+      "opts": [
+       [
+        "Put the fork away too.",
+        "ribbon"
+       ],
+       [
+        "Hold my hand instead. Tomorrow.",
+        "ribbon"
+       ]
+      ]
+     },
+     "secret": {
+      "say": [
+       "You'd keep a secret like that? From the whole resort?",
+       "That's either very sweet or very dangerous. I'll decide when I can see your face."
+      ],
+      "opts": [
+       [
+        "Decide tomorrow, at the piano.",
+        "ribbon"
+       ]
+      ]
+     },
+     "tuesday": {
+      "say": [
+       "Exactly like the low E.",
+       "I'll have to write to the hall about this. Not about you. About the theory. Although you'd make it a much longer letter."
+      ],
+      "opts": [
+       [
+        "Write it at the piano. I'll keep you company.",
+        "ribbon"
+       ]
+      ]
+     },
+     "four": {
+      "say": [
+       "I'm not going to answer that. I'm a professional.",
+       "~",
+       "Five. I'll go back a fifth time if you come with me."
+      ],
+      "opts": [
+       [
+        "Deal.",
+        "ribbon"
+       ]
+      ]
+     },
+     "fifth": {
+      "say": [
+       "I would never.",
+       "~",
+       "I would. You know me too well already. It's been very quick."
+      ],
+      "opts": [
+       [
+        "Then come with me, and I'll keep you honest.",
+        "ribbon"
+       ]
+      ]
+     },
+     "ribbon": {
+      "say": [
+       {
+        "p": "piano_ribbon",
+        "c": "The blue gallery piano, with a hat ribbon tied in a small bow round one key."
+       },
+       "I've tied the ribbon off my sun hat round the G. So nobody fixes it by accident. Including me.",
+       "Come and play it with me tomorrow? You don't need to be able to play. I'll put my hands next to yours and we'll both be slightly flat."
+      ],
+      "opts": [
+       [
+        "I'd love to be slightly flat with you.",
+        "end"
+       ],
+       [
+        "Only if you teach me the squeaky song.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "Good.",
+       "Goodnight, {you}. I'll walk past the gallery on the way home and not go in.",
+       "...I'll look once. Once."
+      ]
+     }
+    }
+   },
+   {
+    "key": "page_fifteen",
+    "stage": "dating",
+    "title": "Page fifteen",
+    "provisional": "Provisional: Claude's draft, 21 Dec 2026. Nero has not read it yet.",
+    "nodes": {
+     "start": {
+      "say": [
+       "{you}, the apprentices have sent a page fifteen.",
+       "It came with the evening post, folded into the shape of a bird. Their bird. It's a very worried-looking bird.",
+       "~",
+       "It says one thing, in four different handwritings: 'Let someone else choose the evening.'"
+      ],
+      "opts": [
+       [
+        "Sounds like a job for me.",
+        "me"
+       ],
+       [
+        "Are you going to obey a paper bird?",
+        "bird"
+       ],
+       [
+        "What's on the back?",
+        "back"
+       ]
+      ]
+     },
+     "me": {
+      "say": [
+       "That's what I was hoping. It's also what makes my hands go strange.",
+       "I always choose. The hour, the place, which side of the table has the light. I've been choosing since I was twelve. It's what a warden is for."
+      ],
+      "opts": [
+       [
+        "Then let me choose, and you just turn up.",
+        "choose"
+       ],
+       [
+        "What if I choose badly?",
+        "badly"
+       ]
+      ]
+     },
+     "bird": {
+      "say": [
+       "I obey everything they write. That's the trouble with training people well. They start training you back.",
+       "Rosa's youngest underlined 'someone' twice. I don't know who told them there's a someone."
+      ],
+      "opts": [
+       [
+        "Is there a someone?",
+        "someone"
+       ],
+       [
+        "You told them. In a very long letter.",
+        "letter"
+       ]
+      ]
+     },
+     "back": {
+      "say": [
+       "A drawing of me, I think. Hair up, fork in hand, a little cloud over my head with NO in it.",
+       "And underneath, smaller: 'P.S. Rest is also a skill. Practise.'",
+       "They're using my own words on me. I said that to them about scales."
+      ],
+      "opts": [
+       [
+        "They listened. That's a compliment.",
+        "listened"
+       ],
+       [
+        "So practise. I'll choose.",
+        "choose"
+       ]
+      ]
+     },
+     "someone": {
+      "say": [
+       "~",
+       "Yes.",
+       "I typed 'perhaps' first. Then I deleted it, because it isn't true, and I'm bad at things that aren't true."
+      ],
+      "opts": [
+       [
+        "Then the someone will choose the evening.",
+        "choose"
+       ]
+      ]
+     },
+     "letter": {
+      "say": [
+       "Four pages. About the bread and the dock garden and the sea.",
+       "I may have mentioned somebody who hums a falling third on the stairs. Once. Perhaps twice."
+      ],
+      "opts": [
+       [
+        "So they're right. There's a someone.",
+        "someone"
+       ],
+       [
+        "Then the stair-hummer will choose.",
+        "choose"
+       ]
+      ]
+     },
+     "badly": {
+      "say": [
+       "You can't. That's the thing I've worked out.",
+       "If you pick the pier and it rains, I'm on a rainy pier with you. If you pick the market and it's loud, it's loud with you in it. The evening isn't the part I'm listening for."
+      ],
+      "opts": [
+       [
+        "That's a lovely thing to say.",
+        "lovely"
+       ],
+       [
+        "Then I choose a surprise.",
+        "surprise"
+       ]
+      ]
+     },
+     "listened": {
+      "say": [
+       "They did. I'm rather proud. And slightly outnumbered."
+      ],
+      "opts": [
+       [
+        "Then let me choose tomorrow.",
+        "choose"
+       ]
+      ]
+     },
+     "lovely": {
+      "say": [
+       "It isn't. It's just accurate.",
+       "...All right. It's a little lovely. I heard it as I typed it."
+      ],
+      "opts": [
+       [
+        "So. I'm choosing.",
+        "choose"
+       ]
+      ]
+     },
+     "choose": {
+      "say": [
+       "All right. You choose.",
+       "I won't ask where. I won't ask when. I won't ask whether to bring a coat.",
+       "~",
+       "Should I bring a coat?"
+      ],
+      "opts": [
+       [
+        "Bring a coat. That's all you get.",
+        "coat"
+       ],
+       [
+        "No questions. The fountain, at seven.",
+        "seven"
+       ],
+       [
+        "I choose a surprise.",
+        "surprise"
+       ]
+      ]
+     },
+     "surprise": {
+      "say": [
+       "A surprise.",
+       "I've had two surprises in my life. One was a cake. One was a bird that got into the resonance hall and sang in perfect E for a whole rehearsal.",
+       "Both were good. I'm holding on to that."
+      ],
+      "opts": [
+       [
+        "This one will be good too.",
+        "seven"
+       ]
+      ]
+     },
+     "coat": {
+      "say": [
+       "A coat. So, outdoors. And evening. So somewhere with a view, or wind, or both.",
+       "~",
+       "I'm stopping. That was the warden. She's been sent to her room."
+      ],
+      "opts": [
+       [
+        "Tell her goodnight from me.",
+        "end"
+       ]
+      ]
+     },
+     "seven": {
+      "say": [
+       "Seven. At the fountain. Knowing nothing else.",
+       "I'll be four minutes early. I can't help that part. But I'll stand there not knowing, which is new."
+      ],
+      "opts": [
+       [
+        "Four minutes early is perfect.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       {
+        "p": "page_fifteen",
+        "c": "Page fifteen of the rest list on her bedside table, in four handwritings, next to a folded paper bird."
+       },
+       "I've put page fifteen on top of the other fourteen. It's the only one I've done properly so far.",
+       "Goodnight, {you}. Choose well. No. Choose anything."
+      ]
+     }
+    }
+   },
+   {
+    "key": "four_bars",
+    "stage": "dating",
+    "title": "Four bars",
+    "provisional": "Provisional: Claude's draft, 21 Dec 2026. Nero has not read it yet.",
+    "nodes": {
+     "start": {
+      "say": [
+       "Are you still up? Please don't answer if you're asleep. That would be very confusing.",
+       "~",
+       "I've written something. Not a letter. Music. Four bars.",
+       "I haven't written music since I was an apprentice. Wardens keep songs. We don't write them."
+      ],
+      "opts": [
+       [
+        "I'm up. What's it about?",
+        "about"
+       ],
+       [
+        "Can I hear it?",
+        "hear"
+       ],
+       [
+        "Why now?",
+        "why"
+       ]
+      ]
+     },
+     "about": {
+      "say": [
+       "It isn't about anything. Music doesn't have to be about things.",
+       "~",
+       "It's about the stairs. It starts with a falling third."
+      ],
+      "opts": [
+       [
+        "My falling third?",
+        "mine"
+       ],
+       [
+        "What happens after the third?",
+        "after"
+       ]
+      ]
+     },
+     "hear": {
+      "say": [
+       "Not yet. It's on the back of a breakfast menu, in pencil. It's barely music. It's music's handwriting.",
+       "But I can tell you how it goes, in words. It's a very silly thing to do, and I want to."
+      ],
+      "opts": [
+       [
+        "Tell me in words.",
+        "words"
+       ],
+       [
+        "Hum it to me tomorrow instead.",
+        "tomorrow"
+       ]
+      ]
+     },
+     "why": {
+      "say": [
+       "Because I can't tune you.",
+       "~",
+       "That came out wrong. I mean: everything I care about, I can strike and listen to and put right. You I can only listen to. So I wrote down what I heard."
+      ],
+      "opts": [
+       [
+        "What did you hear?",
+        "words"
+       ],
+       [
+        "I don't need tuning?",
+        "tuning"
+       ]
+      ]
+     },
+     "mine": {
+      "say": [
+       "Yours. Don't be smug. You can't help how you walk downstairs.",
+       "Then it goes up again. Somebody answering."
+      ],
+      "opts": [
+       [
+        "Who answers?",
+        "answer"
+       ],
+       [
+        "Tell me the rest.",
+        "words"
+       ]
+      ]
+     },
+     "after": {
+      "say": [
+       "It goes up. Somebody answering. Then they both hold the same note for a while, which any composition teacher would call lazy.",
+       "I don't care. It's the best part."
+      ],
+      "opts": [
+       [
+        "Holding the same note sounds right.",
+        "same"
+       ],
+       [
+        "Who's answering?",
+        "answer"
+       ]
+      ]
+     },
+     "words": {
+      "say": [
+       "Bar one: a falling third. Someone on the stairs.",
+       "Bar two: the same notes, upside down. Someone who heard them coming.",
+       "Bar three: both of them on one note. A warm F. It goes on longer than it should.",
+       "~",
+       "Bar four I haven't written yet."
+      ],
+      "opts": [
+       [
+        "Why not?",
+        "four"
+       ],
+       [
+        "Leave it empty for now.",
+        "empty"
+       ]
+      ]
+     },
+     "tomorrow": {
+      "say": [
+       "Tomorrow, at the dock garden. I'll hum it once. If you laugh, I'll hum it again, louder, until you stop.",
+       "~",
+       "Actually, I'll tell you now. I'm not good at waiting for things. I'm improving, slowly."
+      ],
+      "opts": [
+       [
+        "Go on, then.",
+        "words"
+       ]
+      ]
+     },
+     "tuning": {
+      "say": [
+       "Nobody does. That's my secret, and the apprentices are slowly finding it out. Things are allowed to be a little out.",
+       "You're not out. You're just yours. That's harder to write down."
+      ],
+      "opts": [
+       [
+        "You wrote it down anyway.",
+        "words"
+       ]
+      ]
+     },
+     "answer": {
+      "say": [
+       "~",
+       "You know who.",
+       "I'm not writing my own name on a piece of music. It isn't done. It's like signing a painting on the front."
+      ],
+      "opts": [
+       [
+        "Sign it on the back, then.",
+        "back"
+       ],
+       [
+        "Tell me the whole thing.",
+        "words"
+       ]
+      ]
+     },
+     "same": {
+      "say": [
+       "It does, doesn't it. Two people humming one note don't sound like two people. They sound like one slightly bigger person."
+      ],
+      "opts": [
+       [
+        "How does it end?",
+        "four"
+       ]
+      ]
+     },
+     "back": {
+      "say": [
+       "On the back of the menu. Under 'eggs, any style'. Very small.",
+       "That will do."
+      ],
+      "opts": [
+       [
+        "How does it end?",
+        "four"
+       ]
+      ]
+     },
+     "four": {
+      "say": [
+       "I don't know what comes next. With us. In a good way.",
+       "I've always known what comes next in a piece. I can hear the end before the start. Not this one.",
+       "I'd like to find out at the speed it goes. Not faster."
+      ],
+      "opts": [
+       [
+        "Same speed. I'm in no hurry.",
+        "end"
+       ],
+       [
+        "Then we'll write bar four together.",
+        "together"
+       ]
+      ]
+     },
+     "empty": {
+      "say": [
+       "Empty. Yes. A bar's rest.",
+       "The apprentices would be thrilled. 'Rest', in my own handwriting, on a page."
+      ],
+      "opts": [
+       [
+        "Count it as page sixteen.",
+        "end"
+       ]
+      ]
+     },
+     "together": {
+      "say": [
+       "Together. You'll have to learn to read music.",
+       "~",
+       "No. You won't. You hum, and I write. That's how it's always been done in the best halls."
+      ],
+      "opts": [
+       [
+        "I'll hum. You write.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       {
+        "p": "four_bars",
+        "c": "Four bars in pencil on the back of a breakfast menu, the last bar left empty."
+       },
+       "Good. Thank you for staying up.",
+       "Goodnight, {you}. I'm going to sleep on my left side. It's quieter, and I can hear the sea from there."
+      ]
+     }
+    }
+   },
+   {
     "key": "late_to_the_fountain",
     "stage": "lovers",
     "title": "Four minutes late",
@@ -1025,6 +1750,655 @@
        "Worth it."
       ],
       "opts": []
+     }
+    }
+   },
+   {
+    "key": "good_morning_sea",
+    "stage": "lovers",
+    "title": "Good morning to the sea",
+    "provisional": "Provisional: Claude's draft, 21 Dec 2026. Nero has not read it yet.",
+    "nodes": {
+     "start": {
+      "say": [
+       "Good morning. You're asleep. I know you're asleep, because I could hear you from the window. Still in D.",
+       "I've gone down to the beach. I didn't want to wake you. I stood at the door for a whole minute deciding whether not waking you was rude.",
+       "~",
+       "I decided it was kind. Then I decided it was both."
+      ],
+      "opts": [
+       [
+        "It was kind. Good morning.",
+        "kind"
+       ],
+       [
+        "You could have woken me.",
+        "woken"
+       ],
+       [
+        "Did you say good morning to the sea?",
+        "sea"
+       ]
+      ]
+     },
+     "kind": {
+      "say": [
+       "Good morning! You're awake. You typed that with one eye open, I can tell. There's a spelling in it I'm choosing to forgive.",
+       "I left you something on the pillow, by the way."
+      ],
+      "opts": [
+       [
+        "The little fork?",
+        "fork"
+       ],
+       [
+        "I'm looking. I can't see it.",
+        "look"
+       ]
+      ]
+     },
+     "woken": {
+      "say": [
+       "I nearly did. I had my hand out.",
+       "You were holding the blanket as if it owed you money. I couldn't. It would have been like stopping a piece in the middle of a good bar."
+      ],
+      "opts": [
+       [
+        "Next time, stop the piece.",
+        "nexttime"
+       ],
+       [
+        "Fair. What are you doing down there?",
+        "sea"
+       ]
+      ]
+     },
+     "sea": {
+      "say": [
+       "I did. It's been up all night. It seems rude not to.",
+       "~",
+       "Then I said good morning from you as well. I hope that's all right. I didn't want it to think you'd stopped."
+      ],
+      "opts": [
+       [
+        "What did the sea say?",
+        "said"
+       ],
+       [
+        "That's perfectly all right.",
+        "said"
+       ]
+      ]
+     },
+     "fork": {
+      "say": [
+       "The little brass one. Tuned to the ship's hum. Strike it on the bedpost and it sounds like home.",
+       "I thought you might wake up and wonder where I'd gone. It doesn't tell you that. But it's the sort of thing I'd leave."
+      ],
+      "opts": [
+       [
+        "Striking it now.",
+        "strike"
+       ],
+       [
+        "I'd rather have you than the fork.",
+        "rather"
+       ]
+      ]
+     },
+     "look": {
+      "say": [
+       "Under your cheek. You've slept on it.",
+       "~",
+       "That's fine. It's brass. It's had worse. You're probably the nicest thing that's ever happened to it."
+      ],
+      "opts": [
+       [
+        "Found it. It's warm.",
+        "strike"
+       ]
+      ]
+     },
+     "nexttime": {
+      "say": [
+       "Then I need a rule. I'm good with rules.",
+       "If the sea is very beautiful, I wake you. If it's only ordinary beautiful, I let you sleep.",
+       "This morning it's very beautiful. So I've already broken it."
+      ],
+      "opts": [
+       [
+        "Then come and get me.",
+        "back"
+       ],
+       [
+        "Then tell me what it looks like.",
+        "picture"
+       ]
+      ]
+     },
+     "said": {
+      "say": [
+       "Nothing. A long wave. Every seventh one goes a little sharp, and this was the seventh.",
+       "I've decided that was a yes."
+      ],
+      "opts": [
+       [
+        "Definitely a yes.",
+        "picture"
+       ],
+       [
+        "Is it cold down there?",
+        "cold"
+       ]
+      ]
+     },
+     "strike": {
+      "say": [
+       "~",
+       "I heard it.",
+       "I didn't. It's a long way. But I know what it sounds like, and I know you did it, and at this hour that's the same thing."
+      ],
+      "opts": [
+       [
+        "Come back up?",
+        "back"
+       ],
+       [
+        "Stay. Enjoy the sea. I'll keep the warm side.",
+        "stay"
+       ]
+      ]
+     },
+     "rather": {
+      "say": [
+       "That's a very unfair thing to send someone standing in the sea up to her ankles.",
+       "My hat nearly blew off. I'm blaming you."
+      ],
+      "opts": [
+       [
+        "Come back up, then.",
+        "back"
+       ],
+       [
+        "Where's your hat now?",
+        "picture"
+       ]
+      ]
+     },
+     "cold": {
+      "say": [
+       "Freezing. My feet are in a key I didn't know existed.",
+       "It's wonderful. Don't tell the apprentices. Their list says nothing about cold feet, and I'd like to keep it that way."
+      ],
+      "opts": [
+       [
+        "Come back and warm them on me.",
+        "back"
+       ]
+      ]
+     },
+     "picture": {
+      "say": [
+       {
+        "p": "hat_on_sand",
+        "c": "First light on an empty beach, the tide coming in, her straw hat on the sand with a shell on the brim."
+       },
+       "The tide's coming in pink. My hat is on the sand with a shell on the brim, holding my place.",
+       "I'm told that's what hats are for, on a beach."
+      ],
+      "opts": [
+       [
+        "Come back before it gets lonely.",
+        "back"
+       ],
+       [
+        "Stay as long as you like.",
+        "stay"
+       ]
+      ]
+     },
+     "back": {
+      "say": [
+       "Coming.",
+       "~",
+       "I'll be the one with sand on her feet and a cold nose. Don't flinch. I'm warning you in writing."
+      ],
+      "opts": [
+       [
+        "I won't flinch.",
+        "end"
+       ],
+       [
+        "I'll flinch. Then I'll warm you up.",
+        "end"
+       ]
+      ]
+     },
+     "stay": {
+      "say": [
+       "Ten more minutes. Then I'll come back with bread. The bakery opens at six and the first loaves crackle.",
+       "I'll bring two. You know which one is yours."
+      ],
+      "opts": [
+       [
+        "The one with the fork in it.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "Good.",
+       "Tomorrow I might wake you. Or I might stay. I haven't decided.",
+       "I'll decide at five. I'm good at deciding at five."
+      ]
+     }
+    }
+   },
+   {
+    "key": "chalk_scores",
+    "stage": "lovers",
+    "title": "Nine out of ten",
+    "provisional": "Provisional: Claude's draft, 21 Dec 2026. Nero has not read it yet.",
+    "nodes": {
+     "start": {
+      "say": [
+       "{you}. Have you seen the board in the galley?",
+       "Clem has started a new column. It's called 'Couples'. There is one couple on it.",
+       "~",
+       "We got a nine."
+      ],
+      "opts": [
+       [
+        "Only a nine?",
+        "only"
+       ],
+       [
+        "How did she find out?",
+        "find"
+       ],
+       [
+        "Nine is very good.",
+        "good"
+       ]
+      ]
+     },
+     "only": {
+      "say": [
+       "Thank you! That's exactly what I said. Out loud, at breakfast, in front of Mara.",
+       "Then Mara said 'only a nine' as well, louder, and now the whole ship knows we've been scored."
+      ],
+      "opts": [
+       [
+        "What did we lose the point for?",
+        "point"
+       ]
+      ]
+     },
+     "find": {
+      "say": [
+       "She says she didn't need to. She says we 'hum at the same time over the porridge'.",
+       "~",
+       "We do. I checked. I listened this morning and we were both humming. Different songs, same key. That's worse."
+      ],
+      "opts": [
+       [
+        "That's not worse. That's lovely.",
+        "lovely"
+       ],
+       [
+        "What did we lose the point for?",
+        "point"
+       ]
+      ]
+     },
+     "good": {
+      "say": [
+       "It's very good. I'm being polite about it.",
+       "I'm also not, slightly. I've been a nine at things before. I've never been a nine at something I wanted to be a ten at."
+      ],
+      "opts": [
+       [
+        "What did we lose the point for?",
+        "point"
+       ]
+      ]
+     },
+     "lovely": {
+      "say": [
+       "Clem said that too, and then took a point off for it. 'Too lovely before nine in the morning.'",
+       "~",
+       "No. That was a joke. She told me the real one after."
+      ],
+      "opts": [
+       [
+        "Which was?",
+        "point"
+       ]
+      ]
+     },
+     "point": {
+      "say": [
+       "It says, in chalk: 'Minus one. Delia checked the kettle twice while {you} was talking.'",
+       "~",
+       "It's true. I did. You were telling me about the gulls, and the kettle started to sing flat, and my hand went out on its own.",
+       "I was listening to you. I was also listening to the kettle. I can do both. Clem doesn't believe me."
+      ],
+      "opts": [
+       [
+        "I noticed. I didn't mind.",
+        "mind"
+       ],
+       [
+        "We'll win it back.",
+        "win"
+       ],
+       [
+        "Ten is overrated.",
+        "overrated"
+       ]
+      ]
+     },
+     "mind": {
+      "say": [
+       "You didn't?",
+       "I mind. A little. Not because of the board. Because you were halfway through the gulls.",
+       "Finish the gulls for me tomorrow? I'll sit on my hands."
+      ],
+      "opts": [
+       [
+        "Deal. Gulls, uninterrupted.",
+        "gulls"
+       ],
+       [
+        "You can check the kettle. I'll wait.",
+        "wait"
+       ]
+      ]
+     },
+     "win": {
+      "say": [
+       "How? I've been thinking about it since breakfast. I made a list. It's short.",
+       "One: I don't check the kettle. Two: I check it once. Three: you check the kettle, so I don't have to."
+      ],
+      "opts": [
+       [
+        "Three. I'll be on kettle duty.",
+        "kettle"
+       ],
+       [
+        "Four: we bribe Clem with a better joke.",
+        "joke"
+       ]
+      ]
+     },
+     "overrated": {
+      "say": [
+       "...Is it?",
+       "~",
+       "I've spent my whole life on tens. Perfect pitch. Perfect hall. I'm not sure what a nine feels like. Let me find out.",
+       "It feels like breakfast. It feels quite nice."
+      ],
+      "opts": [
+       [
+        "Then let's stay a nine.",
+        "nine"
+       ]
+      ]
+     },
+     "gulls": {
+      "say": [
+       "Uninterrupted. If the kettle sings, it can sing to itself."
+      ],
+      "opts": [
+       [
+        "And if it goes flat?",
+        "nine"
+       ]
+      ]
+     },
+     "wait": {
+      "say": [
+       "That's the nicest thing anyone has ever said about a kettle.",
+       "No. It's the nicest thing anyone has said about me, and the kettle happened to be there."
+      ],
+      "opts": [
+       [
+        "You're both lovely.",
+        "nine"
+       ]
+      ]
+     },
+     "kettle": {
+      "say": [
+       "You'll be terrible at it. You don't know what B flat sounds like.",
+       "~",
+       "I'll teach you. Strike, listen, let it ring. We can do it at breakfast, in front of the board."
+      ],
+      "opts": [
+       [
+        "A lesson in front of Clem. Brave.",
+        "nine"
+       ]
+      ]
+     },
+     "joke": {
+      "say": [
+       "I don't know any jokes. I know one about a tuba and it isn't funny. It's just a tuba.",
+       "You tell it. Clem will give the joke a two and your face a ten while you tell it. That's how she scores."
+      ],
+      "opts": [
+       [
+        "I'll practise the tuba joke.",
+        "nine"
+       ]
+      ]
+     },
+     "nine": {
+      "say": [
+       {
+        "p": "scoreboard",
+        "c": "The galley chalkboard: a new column headed COUPLES, one row, a big 9, and a small chalk kettle drawn beside it."
+       },
+       "Clem has drawn a little kettle next to our nine. It's a very good kettle. I'm going to forgive her.",
+       "Goodnight, {you}. Breakfast tomorrow. I'll sit on the side away from the stove."
+      ]
+     }
+    }
+   },
+   {
+    "key": "postcard_home",
+    "stage": "lovers",
+    "title": "Thirty words",
+    "provisional": "Provisional: Claude's draft, 21 Dec 2026. Nero has not read it yet.",
+    "nodes": {
+     "start": {
+      "say": [
+       "May I ask you something difficult? It isn't serious. It's only difficult.",
+       "I'm writing a postcard to the hall. The apprentices asked whether I'm resting. The honest answer has you in it.",
+       "~",
+       "How do I describe you on a postcard? There's room for about thirty words, and I've used eleven on the weather."
+      ],
+      "opts": [
+       [
+        "What did you say about the weather?",
+        "weather"
+       ],
+       [
+        "Just say 'someone kind'.",
+        "kind"
+       ],
+       [
+        "Tell them the truth.",
+        "truth"
+       ]
+      ]
+     },
+     "weather": {
+      "say": [
+       "'The sea is in D. The sun is very loud. I have a hat.'",
+       "~",
+       "That's eleven. I counted twice. I'm aware."
+      ],
+      "opts": [
+       [
+        "So there are nineteen left for me.",
+        "nineteen"
+       ],
+       [
+        "Cut the hat. I'm more important.",
+        "hat"
+       ]
+      ]
+     },
+     "kind": {
+      "say": [
+       "I tried 'someone kind'. It looked like a reference letter.",
+       "Then I tried 'a guest'. Then I remembered Rosa's youngest reads the post now, and she'd write back WHICH GUEST in capitals."
+      ],
+      "opts": [
+       [
+        "So say which guest.",
+        "truth"
+       ],
+       [
+        "Read me your other drafts.",
+        "drafts"
+       ]
+      ]
+     },
+     "truth": {
+      "say": [
+       "The truth is long. The truth needs a letter, and a chair, and probably a pot of tea.",
+       "On a postcard I'd have to choose one true thing."
+      ],
+      "opts": [
+       [
+        "Choose one, then.",
+        "drafts"
+       ],
+       [
+        "What would you choose?",
+        "drafts"
+       ]
+      ]
+     },
+     "nineteen": {
+      "say": [
+       "Nineteen. I can do a great deal with nineteen. Some hymns are shorter."
+      ],
+      "opts": [
+       [
+        "Read me what you've got.",
+        "drafts"
+       ]
+      ]
+     },
+     "hat": {
+      "say": [
+       "Cut the hat. The hat goes.",
+       "~",
+       "That leaves you twenty-three words. I counted twice. I'm being generous, and the apprentices will notice."
+      ],
+      "opts": [
+       [
+        "Read me what you've got.",
+        "drafts"
+       ]
+      ]
+     },
+     "drafts": {
+      "say": [
+       "Draft one: 'I have met someone who hums on the stairs.'",
+       "Draft two: 'Someone here makes the evenings go slower, in a good way.'",
+       "Draft three: 'I have been late four times and I'm not sorry.'",
+       "~",
+       "Draft three is the true one. Draft three is also the one that starts a second ledger."
+      ],
+      "opts": [
+       [
+        "Send draft one. Keep them guessing.",
+        "one"
+       ],
+       [
+        "Send draft three. Let them have their ledger.",
+        "three"
+       ],
+       [
+        "None of them. Write something about you.",
+        "you"
+       ]
+      ]
+     },
+     "one": {
+      "say": [
+       "A mystery. They'll love that. They'll start guessing the key.",
+       "And one day you'll walk down the stairs in the hall and forty people will go quiet to listen. I'd like to see your face when that happens."
+      ],
+      "opts": [
+       [
+        "I'll hum louder than ever.",
+        "sent"
+       ]
+      ]
+     },
+     "three": {
+      "say": [
+       "They'll have a ledger by Friday.",
+       "~",
+       "Good. I'll come home to the ledger. I'll read every page."
+      ],
+      "opts": [
+       [
+        "Every page.",
+        "sent"
+       ]
+      ]
+     },
+     "you": {
+      "say": [
+       "About me.",
+       "~",
+       "That's harder. Nobody has asked me for that before. The hall usually wants to know about the forks.",
+       "All right. 'I am resting. Someone is helping.' That's six words."
+      ],
+      "opts": [
+       [
+        "That's perfect.",
+        "sent"
+       ],
+       [
+        "That's the truest one yet.",
+        "sent"
+       ]
+      ]
+     },
+     "sent": {
+      "say": [
+       {
+        "p": "postcard",
+        "c": "A postcard of Halcyon Springs on a café table, written edge to edge in small careful handwriting, with a gap left at the bottom."
+       },
+       "I've written it. I left a gap at the bottom.",
+       "If you like, add a word in the gap when you see me. Any word. I won't read it before it's in the post. That's a very big promise, for me."
+      ],
+      "opts": [
+       [
+        "One word. You'll have to guess it.",
+        "end"
+       ],
+       [
+        "I'll draw a small fork.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "Good.",
+       "I'll post it in the morning, after the sea and before the bread.",
+       "Goodnight, {you}. Thirty words wasn't nearly enough. I'll write the letter as well."
+      ]
      }
     }
    }

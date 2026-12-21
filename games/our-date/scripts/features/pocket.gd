@@ -381,7 +381,7 @@ static func after_evening(save: Dictionary, ctx := {}) -> Dictionary:
 		var ch := chat_pick(save, id)
 		if not ch.is_empty():
 			st.inbox.append({"t": "chat", "id": id, "key": ch.key, "ev": ev, "node": "start", "log": [],
-				"pend": _fill_say(save, ch.nodes.start.say), "read": false, "done": false})
+				"pend": _fill_say(save, ch.nodes.start.say, id), "read": false, "done": false})
 			var cdn: Array = st.chats_done.get(id, [])
 			cdn.append(ch.key)
 			st.chats_done[id] = cdn
@@ -512,6 +512,10 @@ static func chat_pick(save: Dictionary, id: String) -> Dictionary:
 	return {}
 
 
+static func photo_path(id: String, key: String) -> String:
+	return "res://assets/phone/photos/%s_%s.png" % [id, key]
+
+
 static func chat_data(id: String, key: String) -> Dictionary:
 	for ch in CD.CHATS.get(id, []):
 		if ch.key == key:
@@ -519,10 +523,14 @@ static func chat_data(id: String, key: String) -> Dictionary:
 	return {}
 
 
-static func _fill_say(save: Dictionary, say: Array) -> Array:
+## A photo plays only once its painting is in assets/phone/photos/<id>_<key>.png (21 Dec): chats are written so the
+## lines around a photo still read well without it, and the photo appears by itself when the art desk delivers it.
+static func _fill_say(save: Dictionary, say: Array, id := "") -> Array:
 	var out: Array = []
 	for m in say:
 		if m is Dictionary:
+			if id != "" and not ResourceLoader.exists(photo_path(id, str(m.p))):
+				continue
 			out.append({"p": str(m.p), "c": _fill(save, str(m.c))})
 		else:
 			out.append(_fill(save, str(m)))
@@ -574,7 +582,9 @@ static func chat_reply(save: Dictionary, i: int, k: int) -> bool:
 	var o: Array = ch.nodes[str(e.node)].opts[k]
 	(e.log as Array).append({"f": "me", "m": opts[k]})
 	e.node = str(o[1])
-	e.pend = _fill_say(save, ch.nodes[e.node].say)
+	e.pend = _fill_say(save, ch.nodes[e.node].say, str(e.id))
+	if (e.pend as Array).is_empty() and (ch.nodes[e.node].get("opts", []) as Array).is_empty():
+		e.done = true   # a last node that was only a photo still waiting for its painting
 	if D.CAST.has(str(e.id)):
 		N.nudge(save, str(e.id), "closeness", 1)
 	Callbacks.record(save, str(e.id), "chat:%s:%s" % [e.key, e.node], opts[k])
