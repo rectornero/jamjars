@@ -36,20 +36,20 @@ const SPELLS := {
 	"dc_pit_call": {"name": "Pit Call", "cost": 0, "target": "none", "band": "pit",
 		"text": "Draw a card for every card you played before this one this round (up to 3)."},
 	"dc_trophy_belt": {"name": "Trophy Belt", "cost": 1, "target": "plant", "band": "pit",
-		"text": "A plant of yours takes a scar (+2 attack for the match), and one more every time it knocks a rival plant out, for the rest of the match."},
+		"text": "A plant of yours takes two scars (+4 attack for the match), and one more every time it knocks a rival plant out, for the rest of the match."},
 	"dc_pit_opener": {"name": "Pit Opener", "cost": 2, "target": "none", "band": "pit",
 		"text": "As the next fight starts, every plant of yours in the front row hits the rival plant across from it for its attack. Play it before you sow: it counts the front row when the fight starts."},
-	"dc_king_of_the_pit": {"name": "King of the Pit", "cost": 3, "target": "plant", "band": "pit",
-		"text": "Thorn. For the rest of the match a plant of yours gets +2 attack and +6 health, shrugs off poison, starts every fight with a 6 shield, and gets +1 attack every time any plant falls."},
+	"dc_king_of_the_pit": {"name": "King of the Pit", "cost": 2, "target": "plant", "band": "pit",
+		"text": "Thorn. For the rest of the match a plant of yours gets +4 attack and +10 health, shrugs off poison, starts every fight with an 8 shield, and gets +2 attack every time any plant falls."},
 	# Choir: pots that sing again, charge when it falls, covers
 	"dc_reprise": {"name": "Reprise", "cost": 1, "target": "none", "band": "epic",
 		"text": "A daisy seedling sprouts on up to 3 Pots of Shame in your garden."},
-	"dc_last_note": {"name": "Last Note", "cost": 1, "target": "plant", "band": "epic",
-		"text": "This round, the first time a plant of yours falls, every plant of yours gets its ultimate fully charged."},
-	"dc_cover_version": {"name": "Cover Version", "cost": 1, "target": "plant", "band": "epic",
+	"dc_last_note": {"name": "Last Note", "cost": 0, "target": "plant", "band": "epic",
+		"text": "This round, the first time a plant of yours falls, every plant of yours gets its ultimate fully charged and +2 attack for the fight."},
+	"dc_cover_version": {"name": "Cover Version", "cost": 0, "target": "plant", "band": "epic",
 		"text": "A plant of yours (Final or smaller) becomes the same kind as the rival plant across from it and climbs one stage (Final at most). It gets +2 health this round."},
-	"dc_backing_vocals": {"name": "Backing Vocals", "cost": 1, "target": "plant", "band": "epic",
-		"text": "This round a plant of yours gets +2 health and +1 attack for every plant of yours touching it, and the flowers touching it lift it twice."},
+	"dc_backing_vocals": {"name": "Backing Vocals", "cost": 0, "target": "plant", "band": "epic",
+		"text": "This round a plant of yours gets +3 health and +2 attack for every plant of yours touching it, and the flowers touching it lift it twice."},
 	"dc_reunion_tour": {"name": "Reunion Tour", "cost": 3, "target": "none", "band": "epic",
 		"text": "Thorn. Every Pot of Shame in your garden: the plant that fell there comes back, Grown. Every plant of yours starts the next fight with its ultimate half charged."},
 	# Blight: the rival's hand, rot that spreads when a plant falls, a big wilt
@@ -57,12 +57,12 @@ const SPELLS := {
 		"text": "Next round the rival starts with 2 cards fewer: two random cards leave its new hand (never its leader)."},
 	"dc_unplugged": {"name": "Unplugged", "cost": 1, "target": "foe_plant", "band": "grim",
 		"text": "A rival plant loses what cards gave it this round and one scar, fights with 2 less attack, and starts the next fight 1 tick late."},
-	"dc_seed_of_rot": {"name": "Seed of Rot", "cost": 1, "target": "foe_plant", "band": "grim",
-		"text": "A rival plant starts the next fight poisoned (4). When it falls in that fight, every rival plant touching it is poisoned 4."},
+	"dc_seed_of_rot": {"name": "Seed of Rot", "cost": 0, "target": "foe_plant", "band": "grim",
+		"text": "A rival plant starts the next fight poisoned (6). When it falls in that fight, every rival plant touching it is poisoned 6."},
 	"dc_bootleg_tape": {"name": "Bootleg Tape", "cost": 1, "target": "none", "band": "grim",
 		"text": "Steal the costliest card from the rival's hand into yours (never its leader)."},
-	"dc_drop_tuning": {"name": "Drop Tuning", "cost": 3, "target": "none", "band": "grim",
-		"text": "Thorn. Every rival plant Final or smaller drops one stage; rival Seedlings are pulled up. Flowers stay."},
+	"dc_drop_tuning": {"name": "Drop Tuning", "cost": 1, "target": "none", "band": "grim",
+		"text": "Thorn. Every rival plant Final or smaller drops one stage and starts the next fight 2 ticks late; rival Seedlings are pulled up. Flowers stay."},
 }
 ## New plants (Gold): their numbers live in battle_rules UNIT, their look in data.gd. Rarity: battle_rules RARITY.
 const PLANTS := ["sow_bellflower", "sow_mandrake"]
@@ -239,15 +239,15 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 			return "search"
 		"dc_trophy_belt":
 			c["belt"] = true
-			c.scars = int(c.scars) + 1
+			c.scars = int(c.scars) + 2
 			return "mosh"
 		"dc_pit_opener":
 			sd["opener"] = true
 			return "mosh"
 		"dc_king_of_the_pit":
 			c["king"] = true
-			c["boost_atk"] = int(c.get("boost_atk", 0)) + 2
-			c["perm_hp"] = int(c.get("perm_hp", 0)) + 6
+			c["boost_atk"] = int(c.get("boost_atk", 0)) + 4
+			c["perm_hp"] = int(c.get("perm_hp", 0)) + 10
 			return "mosh"
 		"dc_reprise":
 			var n := 0
@@ -305,7 +305,7 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 			return "frost"
 		"dc_seed_of_rot":
 			var f6: Dictionary = R.at(1 - s, p)
-			f6["blight"] = int(f6.get("blight", 0)) + 4
+			f6["blight"] = int(f6.get("blight", 0)) + 6
 			f6["rotseed"] = true
 			return "blight"
 		"dc_bootleg_tape":
@@ -326,6 +326,7 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 				else:
 					o2.stage = int(o2.stage) - 1
 					o2.pts = 0
+					o2.frost = maxi(int(o2.get("frost", 0)), 2)
 			R.xp_notes.append({"s": 1 - s, "p": Vector2i(-1, -1), "txt": "DROP TUNING", "big": true})
 			return "uproot"
 	return ""
@@ -382,7 +383,7 @@ static func fight_start(R, us: Array) -> void:
 		if int(c.get("heart", 0)) == 1:
 			u["heart"] = true
 		if c.get("king", false):
-			u.shield = int(u.shield) + 6
+			u.shield = int(u.shield) + 8
 			u.poison = 0
 			R.log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "KING OF THE PIT", "col": "#ffd36b"})
 		if c.get("rotseed", false):
@@ -404,8 +405,10 @@ static func fight_start(R, us: Array) -> void:
 			continue
 		R.log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "MANDRAKE SCREAM", "col": "#b07ae0"})
 		for f in us:
-			if f.side != u.side and f.hp > 0 and not R.is_flower(str(f.sp)) and absi(int(f.pos.x) - int(u.pos.x)) <= 1 and not R._giant_guard(f):
-				var w := 2 if int(f.pos.x) == int(u.pos.x) else 1
+			if f.side != u.side and f.hp > 0 and not R.is_flower(str(f.sp)) and not R._giant_guard(f):
+				if int(f.pos.x) != int(u.pos.x):
+					continue
+				var w := 1
 				f.cd += w
 				R.log.append({"t": 0, "kind": "chill", "from": u.uid, "to": f.uid, "amt": w})
 
@@ -444,19 +447,20 @@ static func after_fall(R, us: Array, u: Dictionary, t: int) -> void:
 		for o in us:
 			if o.side == u.side and o.hp > 0 and not R.is_flower(str(o.sp)) and not o.get("bound", false):
 				o.charge = maxi(int(o.charge), R.CHARGE_MAX)
+				o.atk += 2
 		for o in us:
 			o.erase("note")   # once per fight
 	if u.get("rotseed", false):
 		R.log.append({"t": t, "kind": "tag", "to": u.uid, "txt": "THE ROT SPREADS", "col": "#b07ae0"})
 		for o in us:
 			if o.side == u.side and o.hp > 0 and not R.is_flower(str(o.sp)) and absi(o.pos.x - u.pos.x) + absi(o.pos.y - u.pos.y) == 1:
-				o.poison += 4
-				R.log.append({"t": t, "kind": "poison", "from": u.uid, "to": o.uid, "amt": 4})
+				o.poison += 6
+				R.log.append({"t": t, "kind": "poison", "from": u.uid, "to": o.uid, "amt": 6})
 	for o in us:
 		if o.hp <= 0 or o == u:
 			continue
 		if o.get("king", false):
-			o.atk += 1
+			o.atk += 2
 		if str(o.sp) == "bellflower" and o.side == u.side:
 			R.log.append({"t": t, "kind": "tag", "to": o.uid, "txt": "THE BELL TOLLS", "col": "#c8a8ff"})
 			for a in us:
@@ -490,9 +494,9 @@ static func ult(R, us: Array, me: Dictionary, t: int) -> void:
 			for f in foes:
 				f.charge = 0
 				R._hit(us, me, f, maxi(1, int(me.atk)), t, "ult_hit")
-		"mandrake":     # Root Scream: every rival plant waits 2 ticks
+		"mandrake":     # Root Scream: rival plants in its lane and the lanes beside it wait 2 ticks
 			for f in foes:
-				if R._giant_guard(f):
+				if R._giant_guard(f) or absi(int(f.pos.x) - int(me.pos.x)) > 1:
 					continue
 				f.cd += 2
 				R.log.append({"t": t, "kind": "chill", "from": me.uid, "to": f.uid, "amt": 2})
@@ -539,7 +543,7 @@ static func value(R, s: int, id: String, p: Vector2i) -> float:
 			for q in R.plants(s):
 				if not R.is_flower(str(R.at(s, q).sp)):
 					nf += 1
-			return 1.0 + nf * 1.0 if not _has_flag(R, s, "note") else 0.0
+			return 0.5 + nf * 0.6 if not _has_flag(R, s, "note") else 0.0
 		"dc_cover_version":
 			var f2: Dictionary = R.at(1 - s, across(R, s, p))
 			var mine := float(R.UNIT[c.sp].hp) + float(R.UNIT[c.sp].atk) * 3.0
@@ -578,7 +582,7 @@ static func value(R, s: int, id: String, p: Vector2i) -> float:
 				var o2: Dictionary = R.at(1 - s, q)
 				if _small(R, o2):
 					v += 2.0 + int(o2.stage) * 1.0
-			return v - 2.0
+			return v - 1.0
 	return 1.0
 
 static func _has_flag(R, s: int, k: String) -> bool:
@@ -595,7 +599,7 @@ static func sow_bonus(R, s: int, sp: String, p: Vector2i) -> float:
 		"mandrake":
 			var n := 0
 			for q in R.plants(1 - s):
-				if absi(q.x - p.x) <= 1 and not R.is_flower(str(R.at(1 - s, q).sp)):
+				if q.x == p.x and not R.is_flower(str(R.at(1 - s, q).sp)):
 					n += 1
-			return n * 0.8
+			return n * 1.2
 	return 0.0

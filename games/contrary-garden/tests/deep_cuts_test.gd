@@ -195,7 +195,7 @@ func run_layout(wide: bool) -> void:
 	plant(R, 0, Vector2i(0, 0), "thistle")
 	hv0 = int(R.stats(0, Vector2i(1, 0)).hp)
 	playc(R, "dc_backing_vocals", Vector2i(1, 0))
-	ok(int(R.stats(0, Vector2i(1, 0)).hp) == hv0 + 3 + 2, "vocals doubles the tulip (%d -> %d)" % [hv0, R.stats(0, Vector2i(1, 0)).hp])
+	ok(int(R.stats(0, Vector2i(1, 0)).hp) == hv0 + 3 + 3, "vocals doubles the tulip (%d -> %d)" % [hv0, R.stats(0, Vector2i(1, 0)).hp])
 	# Bellflower tolls
 	R = fresh("epic")
 	plant(R, 0, Vector2i(1, back), "bellflower")
@@ -246,6 +246,13 @@ func run_layout(wide: bool) -> void:
 	var g = plant(R, 1, Vector2i(4, back), "fern", 3)
 	ok(playc(R, "dc_drop_tuning", Vector2i(0, back)) == "uproot", "drop tuning plays")
 	ok(R.at(1, Vector2i(1, 0)).is_empty() and int(w2.stage) == 1 and int(g.stage) == 3, "drop tuning: seedling up, final -1, titan holds")
+	ok(int(w2.frost) == 2 and int(g.frost) == 0, "drop tuning: dropped plants start late")
+	fight(R)
+	var chilled := 0
+	for e in R.log:
+		if str(e.kind) == "chill" and int(e.get("from", 0)) == -1:
+			chilled += 1
+	ok(chilled >= 1, "drop tuning: the late start shows in the fight (%d)" % chilled)
 	# a full match with every Deep Cuts card in both decks runs clean
 	for band in ["doom", "pit", "epic", "grim"]:
 		for k in 6:

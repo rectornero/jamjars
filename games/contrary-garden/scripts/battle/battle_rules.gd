@@ -187,8 +187,8 @@ const UNIT := {
 	# DEEP CUTS plants (21 Dec): stand-in art until the art lane paints them.
 	"bellflower": {"hp": 8, "atk": 2, "spd": 3, "cost": 2, "ab": "toll", "ult": "Death Knell",
 		"help": "Gold. Every time another plant of yours falls, the bell tolls: every plant of yours heals 3.", "ult_help": "Every rival plant loses its charge and takes 2."},
-	"mandrake": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
-		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 2 ticks, in the lanes beside it 1.", "ult_help": "Every rival plant waits 2 ticks."},
+	"mandrake": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
+		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 1 tick.", "ult_help": "Rival plants in its lane and the lanes beside it wait 2 ticks."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
 	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
@@ -1524,8 +1524,8 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			if o.is_empty():
 				continue
 			if vocals and not is_flower(o.sp):
-				h += 2
-				a += 1
+				h += 3
+				a += 2
 			for _rep in (2 if vocals else 1):
 				match UNIT[o.sp].ab:
 					"amp": a += 1 + mini(int(o.stage), 1)
