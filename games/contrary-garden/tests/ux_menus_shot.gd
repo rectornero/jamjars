@@ -32,6 +32,7 @@ func _process(_d: float) -> bool:
 		if ph == 0:
 			steps[i][1].call()
 		elif ph == 28:
+			DirAccess.make_dir_recursive_absolute("/tmp/ux")
 			root.get_viewport().get_texture().get_image().save_png("/tmp/ux/menu_%s_%s.png" % [tag, steps[i][0]])
 	if f > 10 + steps.size() * 30:
 		quit()
