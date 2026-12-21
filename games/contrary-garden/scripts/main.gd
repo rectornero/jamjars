@@ -2281,6 +2281,12 @@ func open_settings() -> void:
 	show_quiet()
 	quiet_root.panel = "settings"
 	quiet_root.set_meta("settings_back", true)
+	# Nero 21 Dec 15:55 "from settings, I can still get to the old garden": with the Quiet Plot retired
+	# (dev_classic off) Settings is its own screen: no plot behind it, nothing leads into the garden.
+	quiet_root.solo_settings = not bool(save.get("dev_classic", false))
+	if quiet_root.solo_settings:
+		quiet_root.away_lines.clear()
+		play_music("title")
 	quiet_root.queue_redraw()
 
 ## Story mode (story thread owns scripts/story/): lazy-loaded like the battle screen.
