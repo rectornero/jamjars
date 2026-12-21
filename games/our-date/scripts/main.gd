@@ -11,6 +11,7 @@ const LightsOut := preload("res://scripts/lights_out.gd")
 const Closer := preload("res://scripts/closer.gd")
 const LN := preload("res://scripts/last_night.gd")
 const LogBook := preload("res://scripts/log_book.gd")
+const LogBoard := preload("res://scripts/ui/log_board.gd")   # the Ship's Log front spread: tags, seals, postcards
 const Warm := preload("res://scripts/warm/warm.gd")  # warm UI facade (scripts/warm/, see WARM-UI.md)
 const N := preload("res://scripts/needs.gd")
 const WarmNight := preload("res://scripts/warm_night.gd")
@@ -2101,66 +2102,23 @@ func _shelf() -> void:
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.position = Vector2(30, 18)
 	root.add_child(head)
-	var grid := GridContainer.new()
-	grid.columns = 1
-	grid.position = Vector2(60, 84)
-	grid.size = Vector2(560, 560)
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 8)
-	root.add_child(grid)
-	for b in gacha.banners.values():
-		for it in b.pool:
-			var own: bool = gacha.owns(it.id)
-			var t := ("%s  ·  %s" % [it.name, G.RARITIES[it.rarity].shape + " " + G.RARITIES[it.rarity].word]) if own else "??? (%s)" % (G.RARITIES[it.rarity].shape + " " + G.RARITIES[it.rarity].word)
-			var l := _label(t, 17, f_body, C_INK if own else Color(C_INK, 0.4))
-			l.custom_minimum_size = Vector2(360, 0)
-			if own:
-				l.tooltip_text = it.get("blurb", "")
-			grid.add_child(l)
-	var scr := ScrollContainer.new()
-	scr.position = Vector2(672, 80)
-	scr.size = Vector2(560, 576)
-	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scr)
-	var mem := VBoxContainer.new()
-	mem.custom_minimum_size = Vector2(530, 0)
-	mem.add_theme_constant_override("separation", 4)
-	scr.add_child(mem)
-	mem.add_child(_label("Memories", 26, f_title, C_PLUM))
-	for id in D.ORDER:
-		var e: String = save.ended.get(id, "")
-		var rl: int = D.route(id).size()
-		var t := "%s: %d hearts, %d of %d evenings%s" % [D.CAST[id].name, hearts(id), min(step(id), rl), rl, ("  ·  " + ending_name(id, save.ending.get(id, ""))) if e != "" else ""]
-		mem.add_child(_label(t, 16, f_body, C_INK))
-		var ml := Milestones.list(save, id)
-		if ml != "":
-			mem.add_child(_label(ml, 14, f_hand, C_ROSE.darkened(0.3)))
-		for k in min(step(id), rl + (0 if e == "friends" else 1)):
-			var sc: Dictionary = D.route(id)[k] if k < rl else D.epilogue(id)
-			var rb := _button("Replay: %s" % sc.title, func(): _replay_scene(id, k), false, 13)
-			rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			mem.add_child(rb)
-	mem.add_child(_label("\nEndings found: %d of %d" % [found_count(), D.ORDER.size() * ENDING_KEYS.size()], 24, f_title, C_PLUM))
-	for id in D.ORDER:
-		var fl: Array = save.found.get(id, [])
-		var parts: Array = []
-		for k in ENDING_KEYS:
-			parts.append(ending_name(id, k) if fl.has(k) else "???")
-		var el := _label("%s: %s" % [D.CAST[id].name, ", ".join(parts)], 15, f_body, C_INK)
-		el.custom_minimum_size = Vector2(530, 0)
-		mem.add_child(el)
-	var lf: Array = save.get("leave_found", [])
-	mem.add_child(_label("Shore leave endings: %d of %d" % [lf.size(), LN.ORDER.size()], 20, f_title, C_PLUM))
-	for k in LN.ORDER:
-		var kl := _label(("♥ " + LN.NAMES[k]) if lf.has(k) else ("??? · " + LN.HINTS[k]), 14, f_body, C_INK if lf.has(k) else Color(C_INK, 0.55))
-		kl.custom_minimum_size = Vector2(530, 0)
-		mem.add_child(kl)
-	mem.add_child(_label("Hints: how many hearts you reach, your answer on the last night, and the way you've been with them (sweet, daring or teasing) all change the ending.", 15, f_hand, Color(C_INK, 0.7)))
-	mem.add_child(_label("\nEvenings together: %d  ·  Shore leave no. %d" % [int(save.evenings), int(save.get("leaves", 1))], 16, f_hand, C_INK))
-	var nl := _button("Are you sure? Hearts and routes reset; keepsakes, Postcards and endings stay" if _new_leave_armed else "Start a new shore leave", _new_leave, _new_leave_armed, 14)
+	# Q5 follow-up (21 Dec): keepsakes, endings and memories pinned in the book, not listed (scripts/ui/log_board.gd)
+	var board := LogBoard.new()
+	board.name = "LogBoard"
+	board.setup(_board_ctx())
+	root.add_child(board)
+	board.replay.connect(_replay_scene)
+	var nl := _button("Yes, start a new shore leave" if _new_leave_armed else "Start a new shore leave", _new_leave, _new_leave_armed, 14)   # armed: the board says what resets
+	nl.name = "NewLeave"
+	# top right of the screen, like "Unchain time" on the evening picker; wraps when it asks "Are you sure?"
+	var nl_f: Font = nl.get_theme_font("font")
+	var nl_room := 1240.0 - 24.0 - (30.0 + head.get_combined_minimum_size().x)
+	var nl_w := minf(nl_f.get_string_size(nl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, nl.get_theme_font_size("font_size")).x + 48.0, nl_room)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nl.custom_minimum_size = Vector2(530, 0)
-	mem.add_child(nl)
+	nl.custom_minimum_size = Vector2(nl_w, 0)
+	root.add_child(nl)
+	nl.size = nl.get_combined_minimum_size()
+	nl.position = Vector2(1240.0 - nl.size.x, maxf(6.0, 34.0 - nl.size.y * 0.5))
 	var back := _button("Back", func():
 		_new_leave_armed = false
 		if _shelf_back.is_valid():
@@ -2190,8 +2148,46 @@ func _shelf() -> void:
 	var rows := _flow_rows(items, Vector2(130, 682), 1250.0, 10.0, 6.0)
 	if rows < 682.0:
 		items[0].add_theme_color_override("font_color", C_INK)   # the first row sits on the log's paper
-	scr.size.y = minf(scr.size.y, rows - 8.0 - scr.position.y)   # the memories end above the rows
-	grid.size.y = minf(grid.size.y, rows - 8.0 - grid.position.y)
+
+
+## What the Ship's Log board shows (scripts/ui/log_board.gd): everything the old lists said, as data.
+func _board_ctx() -> Dictionary:
+	var ks: Array = []
+	for b in gacha.banners.values():
+		for it in b.pool:
+			var rr: Dictionary = G.RARITIES[it.rarity]
+			ks.append({"name": it.name, "shape": rr.shape, "word": rr.word, "rarity": it.rarity, "own": gacha.owns(it.id), "blurb": it.get("blurb", "")})
+	var lf: Array = save.get("leave_found", [])
+	var lv: Array = []
+	for k in LN.ORDER:
+		lv.append({"name": LN.NAMES[k], "found": lf.has(k), "hint": LN.HINTS[k]})
+	var dates: Array = []
+	for id in D.ORDER:
+		var e: String = save.ended.get(id, "")
+		var rl: int = D.route(id).size()
+		var chs: Array = []
+		for k in min(step(id), rl + (0 if e == "friends" else 1)):
+			var scn: Dictionary = D.route(id)[k] if k < rl else D.epilogue(id)
+			chs.append({"k": k, "title": scn.title})
+		var fl: Array = save.found.get(id, [])
+		var ends: Array = []
+		for k in ENDING_KEYS:
+			ends.append({"name": ending_name(id, k), "found": fl.has(k)})
+		var places: Array = []
+		for scn in ["together", "life", "rest"]:
+			var pth := "res://assets/scenes/%s_%s.png" % [id, scn]
+			if ResourceLoader.exists(pth):
+				places.append(pth)
+		if places.is_empty():
+			places.append("res://assets/art/banner_%s.jpg" % id)
+		dates.append({"id": id, "name": D.CAST[id].name, "color": D.CAST[id].color, "hearts": hearts(id), "step": step(id),
+			"total": rl, "ending": ending_name(id, save.ending.get(id, "")) if e != "" else "", "thumb": places[0], "places": places,
+			"chapters": chs, "slots": rl + (0 if e == "friends" else 1), "endings": ends, "milestones": Milestones.list(save, id)})
+	return {"fonts": {"title": f_title, "body": f_body, "hand": f_hand}, "scale": _fs(100) / 100.0, "reduced": _reduced(),
+		"keepsakes": ks, "leave": lv, "leave_hint": "Tap a seal to read it. Each one is a different way the whole shore leave can end.",
+		"dates": dates, "found": found_count(), "found_max": D.ORDER.size() * ENDING_KEYS.size(),
+		"evenings": int(save.evenings), "leave_no": int(save.get("leaves", 1)), "player": _pname(),
+		"ask": "Start again? Hearts and routes reset; keepsakes, Postcards and endings stay. Back keeps everything as it is." if _new_leave_armed else ""}
 
 
 ## Lays controls out left to right in rows that end at max_x, the last row's top at bottom_left.y; more rows go
