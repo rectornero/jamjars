@@ -310,6 +310,16 @@ def rip(v, r):
     place(b, click(0.004, 1500), 0, 0.5)
     return b
 variants("rip", 3, rip)
+# 21 Dec fight feel: a melee blow whipping through the air just before it lands (short, airy, rising)
+def swish(v, r):
+    d = 0.17; b = Z(0.24)
+    x = T(d) / d
+    env = (x ** 2.2) * np.exp(-((x - 0.78) ** 2) / 0.02)
+    env = env / (env.max() + 1e-9)
+    place(b, bp(noise(d), glide(600 * jit(r, 0.15), 3400 * jit(r, 0.1), d, 1.6), 1.8) * env, 0, 1.0)
+    place(b, hp(noise(0.03), 4000) * expd(0.03, 0.008, 0.001), d * 0.8, 0.35)           # the tip snapping past
+    return b
+variants("swish", 3, swish)
 
 # ------------------------------------------------------------------ support
 def sup_heal(v, r):

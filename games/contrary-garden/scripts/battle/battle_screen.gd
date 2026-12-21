@@ -248,6 +248,56 @@ var kos: Array = []          # 20 Dec fights: knocked-out plants flying off (or 
 const MELEE_FX := {"thistle": "stab", "cactus": "stab", "nettle": "stab", "rose": "slash", "burdock": "slash",
 	"bindweed": "slash", "clover": "slash", "flytrap": "chomp", "moss": "slam", "strangler_fig": "slam",
 	"pitcher": "slam", "elder_oak": "slam"}
+## 21 Dec fight feel pass (Nero "and more": melee, effects, juice, sound). The fight effects were sized for
+## the old 110 px portrait squares; on the full-width board a square is ~2.2x that, so blows, marks, knocks,
+## particles and numbers looked tiny and brawlers stood on top of their target. FEEL false = the 0.18.46 look.
+static var FEEL := true
+var stamps: Array = []       # big local call-outs on the board {p, s, col, t, life, rot}: K.O., FIGHT!
+## True for a point over the garden beds (card plays, fights), false for the hand, vial and header.
+func _on_board(v: Vector2) -> bool:
+	if R == null or not FEEL:
+		return false
+	var br := _cell(0, Vector2i.ZERO)
+	for s0 in 2:
+		for c0 in [Vector2i(0, 0), Vector2i(B.COLS - 1, 0), Vector2i(0, B.ROWS - 1), Vector2i(B.COLS - 1, B.ROWS - 1)]:
+			br = br.merge(_cell(s0, c0))
+	return br.grow(40.0).has_point(v)
+## How much bigger fight effects draw on this board than on the 110 px portrait squares (1 in portrait).
+func _fxk() -> float:
+	if not FEEL or R == null:
+		return 1.0
+	return clampf(_cell(0, Vector2i.ZERO).size.x / 126.0, 1.0, 2.6)
+## A damage number: big, outlined, coloured by who took it (gold = the rival's plant, red = yours).
+func _dmg(at: Vector2, amt: int, to_side: int, big := false, heal := false) -> void:
+	if not FEEL:
+		_float(at, ("+%d" if heal else "-%d") % amt, MINT if heal else Color("#ff8a8a"), big)
+		return
+	var fk := _fxk()
+	var p := at
+	var col := MINT if heal else (Color("#ffd75a") if to_side == 1 else Color("#ff4a3a"))
+	# blows landing on the same plant in quick succession add up on ONE number that pops again
+	# (-1 -1 -2 reads as -4), instead of a cloud of small numbers
+	for f in floaters:
+		if f.get("dmg", false) and f.col == col and float(f.t) < 0.45 and (f.p as Vector2).distance_to(p) < 70.0 * fk:
+			f.amt = int(f.amt) + amt
+			f.s = ("+%d" if heal else "-%d") % int(f.amt)
+			f.t = 0.0
+			f.big = f.big or big
+			return
+	floaters.append({"p": p, "s": ("+%d" if heal else "-%d") % amt, "col": col, "t": 0.0, "big": big, "dmg": true,
+		"amt": amt, "vx": randf_range(-1.0, 1.0) * 40.0 * fk, "rot": randf_range(-0.12, 0.12)})
+## A stamp: a word slammed onto the board, popping in big and settling.
+func _stamp(at: Vector2, s: String, col: Color, life := 0.9, size := 1.0) -> void:
+	stamps.append({"p": at, "s": s, "col": col, "t": 0.0, "life": life, "rot": randf_range(-0.14, 0.06), "size": size})
+	if stamps.size() > 4:
+		stamps.pop_front()
+## A plant goes down: K.O. slammed where it stood (gold when the rival loses one, red when you do) and the crowd.
+func _ko_stamp(to: Dictionary) -> void:
+	if not FEEL or phase != "fight":
+		return
+	var fk := _fxk()
+	_stamp(_upos(to) + Vector2(0, -70.0 * fk), "K.O.", Color("#ffd75a") if int(to.side) == 1 else Color("#ff4a3a"), 0.85, 0.9)
+	_sfx("crowd", 0.04, -2.0)
 var fans: Array = []         # the skeleton fan crowd in the middle (painted, battle/stage/fan<n>_<pose>.png)
 var surfers: Array = []      # crowd-surfers riding across on KOs
 const FAN_BASE := 646.0
@@ -482,7 +532,7 @@ func _tex(rel: String) -> Texture2D:
 ## Everyday sounds play on the Duckable bus; STINGERS play on SFX and dip the rest (main.duck).
 const MIX := {
 	"hit_doom": -5.0, "hit_grim": -5.0, "hit_pit": -5.0, "hit_epic": -6.0, "hit_big": -3.0, "ko": -4.0,
-	"rip": -10.0, "conf_pop": -13.0, "shot_throw": -12.0, "shot_whip": -12.0, "shot_scythe": -13.0,
+	"rip": -10.0, "swish": -12.0, "conf_pop": -13.0, "shot_throw": -12.0, "shot_whip": -12.0, "shot_scythe": -13.0,
 	"shot_flare": -13.0, "shot_fist": -12.0, "shot_spit": -12.0, "shot_jaws": -11.0, "shot_darts": -13.0,
 	"mv_leap": -10.0, "mv_burrow": -9.0, "mv_burst": -7.0, "mv_swing": -10.0, "mv_morph": -9.0,
 	"mv_dash": -10.0, "mv_hop": -11.0, "mv_fling": -10.0, "mv_land": -9.0,
@@ -1108,7 +1158,10 @@ func _process(dt: float) -> void:
 	bits = bits.filter(func(b): return b.t < 2.8)
 	for f in floaters:
 		f.t += dt
-	floaters = floaters.filter(func(f): return f.t < 1.7)
+	floaters = floaters.filter(func(f): return f.t < (0.85 if f.get("dmg", false) else 1.7))
+	for st in stamps:
+		st.t += dt
+	stamps = stamps.filter(func(st): return st.t < float(st.life))
 	if R != null and not _sd() and R.side.size() == 2:
 		for s4 in 2:
 			var kl: Array = R.side[s4].get("kicked", [])
@@ -2134,7 +2187,7 @@ func _spell_act(id: String, s: int, p: Vector2i) -> void:
 			at = Vector2(c.x, r.end.y + 4.0)
 		"above":
 			at = Vector2(c.x, r.position.y - 20.0)
-	acts.append({"id": id, "t": 0.0, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s, "z": 1.3 if s == 1 else 1.0})
+	acts.append({"id": id, "t": 0.0, "at": at, "sq": c, "flip": flip, "fxd": false, "s": s, "z": minf((1.3 if s == 1 else 1.0) * _fxk(), 2.2)})
 
 func _tick_acts(dt: float) -> void:
 	for a in acts:
@@ -2262,7 +2315,8 @@ func _score_hit(side: int, amt: int, big: bool, kill: bool) -> void:
 	board_live.chain_t = clock
 	if kill:
 		board_live.ko[side] += 1
-		_stage_call("KO!", Color("#ff5a4a") if side == 1 else GOLD)
+		if not FEEL:
+			_stage_call("KO!", Color("#ff5a4a") if side == 1 else GOLD)   # FEEL: the K.O. stamp on the plant says it
 		if not m.reduce_motion and surfers.size() < 2:
 			surfers.append({"t": 0.0, "dir": 1.0 if side == 0 else -1.0})
 		_stage_fx("pyro", Color("#ff8a3a"))
@@ -2475,7 +2529,7 @@ func _draw_stage_front() -> void:
 	# clash bursts
 	for c in clashes:
 		var u: float = c.t / 0.6
-		var rr: float = (40.0 if not c.big else 70.0) * (0.4 + u)
+		var rr: float = (40.0 if not c.big else 70.0) * (0.4 + u) * _fxk()
 		draw_circle(c.p, rr * 0.6, Color(1, 1, 1, 0.8 * (1.0 - u)))
 		draw_arc(c.p, rr, 0, TAU, 40, Color(c.ca, 1.0 - u), 5.0)
 		draw_arc(c.p, rr * 1.35, 0, TAU, 40, Color(c.cb, 0.8 * (1.0 - u)), 3.0)
@@ -2609,20 +2663,20 @@ func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 			flash = 0.4
 			hype = 1.0
 			_sfx("crowd", 0.03)
-			_float(r.get_center(), "HEADLINER!", GOLD, true)
+			_call_big(r, "HEADLINER!")
 		"titan", "colossus", "god":
 			_emit(r.get_center(), 70 + 30 * (c.stage - 3), "chunk", cols, 520, 360, 1.4)
 			_splat(cols, 4 + 2 * (c.stage - 3))
 			shake = 0.6 + 0.2 * (c.stage - 3)
 			flash = 0.6
 			_sfx("q_titan")
-			_float(r.get_center(), what.to_upper() + "!", GOLD, true)
+			_call_big(r, what.to_upper() + "!")
 		"fuse":
 			_emit(r.get_center(), 60, "chunk", cols + _sap(c.get("sp2", "daisy")), 460, 320, 1.2)
 			_splat(cols, 4)
 			shake = 0.5
 			_sfx("q_fuse")
-			_float(r.get_center(), "FUSED WITH %s!" % str(c.get("sp2", "")).replace("_", " ").to_upper(), GOLD, true)
+			_call_big(r, "FUSED WITH %s!" % str(c.get("sp2", "")).replace("_", " ").to_upper())
 		"patch":
 			_emit(r.get_center(), 30, "spark", [GOLD, Color("#c9a86a"), BONE], 300, 120, 1.0)
 			_float(r.get_center(), str(B.card(id).get("name", "PATCH")).to_upper() + "!", GOLD, true)
@@ -2650,9 +2704,22 @@ func _played_fx(what: String, s: int, p: Vector2i, id: String) -> void:
 		_sfx("crowd", 0.04)
 	info = "%s." % B.card(id).name
 
+## A big card moment (a giant, a fusion, the Headliner): stamped over its square (FEEL), else the old float.
+func _call_big(r: Rect2, txt: String) -> void:
+	if FEEL and not m.reduce_motion:
+		_stamp(r.get_center() - Vector2(0, r.size.y * 0.55), txt, GOLD, 1.1, 0.75)
+	else:
+		_float(r.get_center(), txt, GOLD, true)
+
 func _emit(at: Vector2, n: int, kind: String, cols: Array, speed: float, up := 0.0, sz := 1.0) -> void:
 	if m.reduce_motion:
 		n = int(ceil(n * 0.3))
+	# 21 Dec fight feel: on the big full-width board a fight's sparks, chunks and dirt scale with the squares
+	# (speed, lift, size and gravity together, so every arc is the same shape, just bigger)
+	var gk := _fxk() if (phase == "fight" or _on_board(at)) else 1.0
+	speed *= gk
+	up *= gk
+	sz *= gk
 	for i in n:
 		var v := Vector2.from_angle(randf() * TAU) * speed * randf_range(0.35, 1.0)
 		v.y -= up * randf_range(0.6, 1.0)
@@ -2660,7 +2727,7 @@ func _emit(at: Vector2, n: int, kind: String, cols: Array, speed: float, up := 0
 		if kind == "chunk":
 			t = _tex("quiet/juice/frag_%s_%d.png" % [["leaf", "petal", "stem"][i % 3], 1 + i % 8])
 		fx.append({"p": at, "v": v, "t": 0.0, "life": randf_range(0.6, 1.2), "col": cols[i % cols.size()], "sz": sz * randf_range(0.6, 1.3),
-			"kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9), "tex": t, "g": 0.0 if kind == "spark" else (380.0 if kind == "conf" else 900.0)})
+			"kind": kind, "rot": randf() * TAU, "vr": randf_range(-9, 9), "tex": t, "g": (0.0 if kind == "spark" else (380.0 if kind == "conf" else 900.0)) * gk})
 
 func _splat(cols: Array, n: int) -> void:
 	if m.reduce_motion:
@@ -2969,6 +3036,18 @@ func _begin_fight() -> void:
 	t_phase = 0.0
 	info = ""
 	_sfx("fight_bell", 0.0)   # sound pass 15 Dec: was the 2.6 s riff every round
+	if FEEL and not m.reduce_motion:
+		# 21 Dec fight feel: the bell isn't dead air any more: FIGHT! slams onto the board and every plant
+		# squats and springs up ready, kicking dust off its bed
+		var fk := _fxk()
+		var c0 := _cell(0, Vector2i(0, 0)).get_center()
+		var c1 := _cell(0, Vector2i(B.COLS - 1, 0)).get_center()
+		_stamp(Vector2((c0.x + c1.x) * 0.5, _mid_y()), "FIGHT!", GOLD, 0.95, 1.7)
+		shake = maxf(shake, 0.3)
+		for u in units.values():
+			u.sq = Vector2(1.22, 0.8)
+			u.knock = Vector2(0, -34.0 * fk)
+			_emit(_hpos(u) + Vector2(0, 30.0 * fk), 6, "dirt", [Color("#5a3a2a"), Color("#7a5a3a")], 150, 90, 0.8)
 
 ## How far a fighter is into its wind-up to the next swing (0..1), or -1 when it never swings again.
 func _windup(u: Dictionary) -> float:
@@ -3139,7 +3218,7 @@ func _play_event(e: Dictionary) -> void:
 			if not to.is_empty():
 				to.flash = 1.0
 				_emit(_upos(to), 8, "chunk", [Color("#7a8a3a"), BONE], 220, 120, 0.6)
-				_float(_upos(to) + Vector2(randf_range(-14, 14), -30), "-%d" % e.amt, Color("#ffb08a"))
+				_dmg(_upos(to) + Vector2(randf_range(-14, 14), -30.0 * _fxk()), int(e.amt), int(to.side))
 		"ult":
 			if not fr.is_empty():
 				var key := "%d:%s" % [fr.side, fr.sp]
@@ -3178,6 +3257,7 @@ func _play_event(e: Dictionary) -> void:
 					return
 			if not to.is_empty():
 				to.dead = true
+				_ko_stamp(to)
 				_emit(_upos(to), 60, "chunk", _sap(to.sp), 520, 340, 1.3)
 				_splat(_sap(to.sp), 3)
 				shake = 0.45
@@ -3248,8 +3328,10 @@ func _impact(sh: Dictionary) -> void:
 			_throw_parts(sh.b, str(to.sp), 2 if big else 1, 0.55)
 			_emit(sh.b + Vector2(0, 20), 8, "dirt", [Color("#5a3a2a"), Color("#3a2a1a")], 260, 200, 0.9)
 			var kd: Vector2 = (sh.b - sh.a).normalized()
-			to.knock = kd * (34.0 if big else 22.0)
-			shake = maxf(shake, 0.3 if big else 0.22)
+			# 21 Dec fight feel: heavier blows knock further, shake more and hold longer
+			var wt := clampf(float(sh.amt) / 6.0, 0.0, 1.0) if FEEL else 0.0
+			to.knock = kd * (34.0 if big else 22.0) * _fxk() * (1.0 + 0.5 * wt)
+			shake = maxf(shake, (0.3 if big else 0.22) + 0.12 * wt)
 			# Nero 20 Dec 14:57 "better melee fights": the blow lands with its own mark, the target reels
 			# back, the world holds for a beat, and two plants trading blows strike sparks off each other
 			var fx: String = MELEE_FX.get(str(sh.sp), "slash")
@@ -3260,7 +3342,7 @@ func _impact(sh: Dictionary) -> void:
 			to.recoil = 1.0
 			to.rdir = signf(kd.x) if absf(kd.x) > 0.15 else (1.0 if int(to.uid) % 2 == 0 else -1.0)
 			if not m.reduce_motion:
-				freeze = maxf(freeze, 0.09 if big else 0.05)
+				freeze = maxf(freeze, (0.09 if big else 0.05) + 0.05 * wt)
 			var fr: Dictionary = units.get(int(sh.get("from", -1)), {})
 			if not fr.is_empty() and int(to.get("foe", -1)) == int(fr.get("uid", -2)):
 				var mid: Vector2 = _upos(fr).lerp(_upos(to), 0.5) + Vector2(0, -24)
@@ -3279,7 +3361,7 @@ func _impact(sh: Dictionary) -> void:
 		hits.append({"p": sh.b, "t": 0.0, "big": big, "rot": 0.0, "col": Color("#ff5050") if int(sh.get("side", 0)) == 1 else GOLD, "shape": "ring"})
 		if B.reach(str(sh.sp)) in ["ranged", "lob"]:
 			_emit(sh.b, 10, "conf", [GOLD, Color("#ff6b8a"), LILAC, MINT, Color("#8fd0ff")], 260, 220, 0.9)
-	_float(sh.b + Vector2(randf_range(-14, 14), -34), "-%d" % sh.amt, Color("#ff8a8a"), big)
+	_dmg(sh.b + Vector2(randf_range(-14, 14), -40.0 * _fxk()), int(sh.amt), int(to.side), big)
 	_score_hit(int(sh.get("side", 0)), int(sh.amt), big, bool(sh.kill))
 	# layered: the band's own hit, a sub boom under big ones, torn fibre in a brawl, a confetti pop on a snipe
 	_sfx("hit_" + str(D.SPECIES[sh.sp].type), 0.08, 1.5 if big else 0.0)
@@ -3296,8 +3378,10 @@ func _impact(sh: Dictionary) -> void:
 			# 20 Dec fights: a knocked-out plant is sent flying (a giant topples over) instead of blinking out
 			var kv: Vector2 = (sh.b - sh.a) if sh.has("a") else Vector2(0, -1)
 			var kx: float = signf(kv.x) if absf(kv.x) > 4.0 else (1.0 if randf() < 0.5 else -1.0)
-			kos.append({"u": to.duplicate(), "o": _roam(to), "v": Vector2(kx * 280.0, -640.0), "t": 0.0, "spin": kx,
+			var kf := _fxk()
+			kos.append({"u": to.duplicate(), "o": _roam(to), "v": Vector2(kx * 280.0, -640.0) * kf, "g": 1500.0 * kf, "t": 0.0, "spin": kx,
 				"giant": int(to.stage) >= 3})
+		_ko_stamp(to)
 		_emit(sh.b, 60, "chunk", _sap(to.sp), 520, 340, 1.3)
 		_splat(_sap(to.sp), 3)
 		shake = 0.5
@@ -3412,8 +3496,9 @@ func _draw_shots() -> void:
 			continue
 		if h.get("shape", "") == "ring":
 			var rq: float = h.t / 0.3
-			draw_arc(h.p, lerpf(58.0, 22.0, rq), 0, TAU, 32, Color(h.col, a2), 5.0)
-			draw_arc(h.p, lerpf(20.0, 46.0, rq), 0, TAU, 32, Color(1, 1, 1, a2 * 0.9), 3.0)
+			var rk := sqrt(_fxk())
+			draw_arc(h.p, lerpf(58.0, 22.0, rq) * rk, 0, TAU, 32, Color(h.col, a2), 5.0 * rk)
+			draw_arc(h.p, lerpf(20.0, 46.0, rq) * rk, 0, TAU, 32, Color(1, 1, 1, a2 * 0.9), 3.0 * rk)
 			continue
 		var tex2 := _prop("impact_burst")
 		var r2: float = (40.0 + 80.0 * h.t / 0.3) * (1.6 if h.big else 1.0)
@@ -5264,7 +5349,7 @@ func _draw_board() -> void:
 		live.sort_custom(func(a2, b2): return _foot_rect(a2.side, a2.pos).end.y + _roam(a2).y < _foot_rect(b2.side, b2.pos).end.y + _roam(b2).y)
 		for u in live:
 			_draw_hop_shadow(u)
-			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0 + _roam(u)
+			var off2: Vector2 = u.dir * sin(u.lunge * PI) * 26.0 * _fxk() + _roam(u)
 			var gp := sin(clampf(float(u.get("grip", 0.0)), 0.0, 1.0) * PI)
 			if gp > 0.0:
 				# locked in a grapple: lean into the fence and strain
@@ -7729,6 +7814,68 @@ func _tout(p: Vector2, s2: String, f: Font, fs: int, col: Color) -> void:
 	draw_string_outline(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, int(w * 2.0), Color(0.04, 0.01, 0.05, 0.95))
 	draw_string(f, p - Vector2(4000, 0), s2, HORIZONTAL_ALIGNMENT_CENTER, 8000, fs, col)
 
+## 21 Dec fight feel: a damage number pops in big with a white flash, hops up, then sinks and fades.
+func _draw_dmg(f: Dictionary) -> void:
+	var fk := _fxk()
+	var t: float = f.t
+	var amt: int = int(f.get("amt", 1))
+	var fs0: float = (24.0 + 3.5 * minf(float(amt), 8.0)) * fk * (1.25 if f.big else 1.0)
+	var pop := 1.0
+	if t < 0.07:
+		pop = lerpf(1.8, 0.88, t / 0.07)
+	elif t < 0.17:
+		pop = lerpf(0.88, 1.0, (t - 0.07) / 0.1)
+	var a := clampf((0.85 - t) / 0.25, 0.0, 1.0)
+	var fsz := maxi(8, int(fs0 * pop))
+	var sink := maxf(0.0, t - 0.5)
+	var fp: Vector2 = f.p + Vector2(float(f.get("vx", 0.0)) * t, -46.0 * fk * minf(t / 0.16, 1.0) + 60.0 * fk * sink * sink)
+	var font: Font = m.metal
+	var s: String = f.s
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+	draw_set_transform(boff + fp * k, float(f.get("rot", 0.0)), Vector2(k, k))
+	if f.big:
+		var star := PackedVector2Array()
+		for i in 14:
+			star.append(Vector2.from_angle(i * TAU / 14.0 + 0.2) * (fs0 * (0.95 if i % 2 == 0 else 0.62)) * Vector2(1.25, 0.9))
+		draw_colored_polygon(star, Color(0.12, 0.02, 0.05, 0.85 * a))
+		draw_polyline(star + PackedVector2Array([star[0]]), Color(f.col, a), 3.0 * fk)
+	var base := Vector2(-w / 2.0, fsz * 0.36)
+	draw_string_outline(font, base + Vector2(0, fsz * 0.06), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, maxi(4, fsz / 5), Color(0, 0, 0, 0.55 * a))
+	draw_string_outline(font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, maxi(4, fsz / 6), Color(0.07, 0.02, 0.05, a))
+	draw_string(font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(f.col, a))
+	if t < 0.08:
+		draw_string(font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(1, 1, 1, a * (1.0 - t / 0.08)))
+	draw_set_transform(boff, 0.0, Vector2(k, k))
+
+## 21 Dec fight feel: K.O. and FIGHT! slammed onto the board: in at 2.4x, a dark jagged plate, settles, fades.
+func _draw_stamps() -> void:
+	for st in stamps:
+		var t: float = st.t
+		var fk := _fxk()
+		var pop := 1.0
+		if t < 0.1:
+			pop = lerpf(2.4, 0.9, t / 0.1)
+		elif t < 0.2:
+			pop = lerpf(0.9, 1.0, (t - 0.1) / 0.1)
+		var a := clampf((float(st.life) - t) / 0.25, 0.0, 1.0) * clampf(t / 0.04, 0.0, 1.0)
+		var fsz := maxi(10, int(44.0 * fk * float(st.size) * pop))
+		var font: Font = m.metal
+		var s: String = st.s
+		var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+		draw_set_transform(boff + (st.p as Vector2) * k, float(st.rot), Vector2(k, k))
+		var hw := w * 0.5 + fsz * 0.45
+		var hh := fsz * 0.62
+		var plate := PackedVector2Array([Vector2(-hw, -hh), Vector2(-hw * 0.3, -hh * 1.12), Vector2(hw, -hh * 0.9),
+			Vector2(hw * 1.06, hh * 0.2), Vector2(hw * 0.92, hh), Vector2(hw * 0.1, hh * 1.1), Vector2(-hw * 1.04, hh * 0.86)])
+		draw_colored_polygon(plate, Color(0.08, 0.02, 0.06, 0.88 * a))
+		draw_polyline(plate + PackedVector2Array([plate[0]]), Color(st.col, a), 4.0 * fk)
+		var base := Vector2(-w / 2.0, fsz * 0.36)
+		draw_string_outline(font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, maxi(4, fsz / 6), Color(0, 0, 0, a))
+		draw_string(font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(st.col, a))
+		if t < 0.1:
+			draw_string(font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(1, 1, 1, a * (1.0 - t / 0.1)))
+		draw_set_transform(boff, 0.0, Vector2(k, k))
+
 func _draw_fx() -> void:
 	_draw_casts()
 	_draw_acts()
@@ -7762,12 +7909,16 @@ func _draw_fx() -> void:
 	for f in floaters:
 		if f.t < 0.0:
 			continue   # a staggered call-out still waiting its turn
+		if f.get("dmg", false):
+			_draw_dmg(f)
+			continue
 		# pop in big, hold, then drift and fade: numbers stay readable for a beat (feel pass)
 		var a: float = clampf((1.7 - f.t) / 0.6, 0.0, 1.0)
 		var pop := 1.0 + maxf(0.0, 0.18 - f.t) * 3.0
-		var fsz := int((40 if f.big else 28) * pop)
+		var fl_k := minf(_fxk(), 1.7)   # 21 Dec fight feel: call-outs as big on the wide board as on a phone
+		var fsz := int((40 if f.big else 28) * pop * fl_k)
 		# long lines (COMEBACK: ...) shrink to fit the board instead of running off both edges
-		fsz = mini(fsz, int(_fit(str(f.s), m.metal if f.big else m.rocker, fsz, VW - 40)))
+		fsz = mini(fsz, int(_fit(str(f.s), m.metal if f.big else m.rocker, fsz, (VW - 40) * fl_k)))
 		var fp: Vector2 = f.p + Vector2(0, -22.0 * minf(f.t, 0.3) / 0.3 - 30.0 * maxf(0.0, f.t - 0.9))
 		_t(fp + Vector2(2, 3), f.s, m.metal if f.big else m.rocker, fsz, Color(0, 0, 0, 0.7 * a), true)
 		_t(fp, f.s, m.metal if f.big else m.rocker, fsz, Color(f.col, a), true)
@@ -7806,6 +7957,7 @@ func _draw_fx() -> void:
 		var tip: Vector2 = ap.lerp(bp, minf(1.0, u2 * 2.5))
 		draw_line(ap, tip, Color(col, 0.55 * (1.0 - u2)), 4.0)
 		draw_arc(bp, 26.0 + 10.0 * (1.0 - u2), 0, TAU, 24, Color(col, 0.8 * (1.0 - u2)), 3.0)
+	_draw_stamps()
 	_draw_shouts()
 
 ## The card flies to its square (0.24 s), then each kind of card has its own look for 0.9 s.
@@ -7848,7 +8000,7 @@ func _draw_casts() -> void:
 			var u: float = 1.0 + c.t / 0.24
 			var e: float = u * u * (3.0 - 2.0 * u)
 			var pos: Vector2 = c.from.lerp(to, e) + Vector2(0, -90.0 * sin(PI * e))
-			var sz := lerpf(1.0, 0.35, e)
+			var sz := lerpf(1.0, 0.35 * minf(_fxk(), 2.0), e)
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(k, k), 0.0, boff) * Transform2D(e * 0.6, pos))
 			var cr := Rect2(-Vector2(FAN_W, FAN_H) * sz / 2.0, Vector2(FAN_W, FAN_H) * sz)
 			_draw_card(cr, c.id, true)
@@ -7857,6 +8009,10 @@ func _draw_casts() -> void:
 		var t: float = c.t
 		var a := clampf(1.0 - t / 0.9, 0.0, 1.0)
 		var cw := CELL * 0.5
+		# 21 Dec fight feel: every activation drawn about its square at the board's scale (cell-sized on the
+		# wide board instead of a portrait-sized speck)
+		var cs := _fxk()
+		draw_set_transform(boff + to * k * (1.0 - cs), 0.0, Vector2(k * cs, k * cs))
 		_cast_glow(c.kind, to, t, a, cw)
 		match c.kind:
 			"column", "column_big":
@@ -7878,10 +8034,10 @@ func _draw_casts() -> void:
 					var x := to.x - cw + fmod(i * 37.0, cw * 2.0)
 					var y := to.y - 160.0 + fmod(t * 520.0 + i * 41.0, 170.0)
 					draw_line(Vector2(x, y), Vector2(x, y + 22), Color(WATER.lightened(0.25), a), 5.0)
-				draw_set_transform(boff + to * k, 0.0, Vector2(k, k * 0.4))
+				draw_set_transform(boff + to * k, 0.0, Vector2(k, k * 0.4) * cs)
 				for i in 3:
 					draw_arc(Vector2.ZERO, cw * (0.3 + fmod(t * 2.0 + i * 0.33, 1.0)) * 1.4, 0, TAU, 32, Color(WATER.lightened(0.25), a), 6.0)
-				draw_set_transform(boff, 0.0, Vector2(k, k))
+				draw_set_transform(boff + to * k * (1.0 - cs), 0.0, Vector2(k * cs, k * cs))
 			"frost":
 				for i in 6:
 					var d := Vector2.from_angle(i * TAU / 6.0 + 0.3)
@@ -7889,7 +8045,8 @@ func _draw_casts() -> void:
 					draw_line(to, to + d * l, Color("#e8f8ff", a), 4.0)
 					draw_line(to + d * l * 0.55, to + d * l * 0.55 + d.rotated(0.7) * l * 0.3, Color("#cfefff", a), 2.5)
 					draw_line(to + d * l * 0.55, to + d * l * 0.55 + d.rotated(-0.7) * l * 0.3, Color("#cfefff", a), 2.5)
-				draw_rect(_cell(c.s, c.p), Color(0.75, 0.9, 1.0, 0.35 * a))
+				var fr := _cell(c.s, c.p)
+				draw_rect(Rect2(to + (fr.position - to) / cs, fr.size / cs), Color(0.75, 0.9, 1.0, 0.35 * a))
 			"vines":
 				for i in 4:
 					var st := to + Vector2(-cw + i * cw * 0.66, cw * 0.6)
@@ -7912,15 +8069,16 @@ func _draw_casts() -> void:
 				var fall := minf(1.0, t * 4.0)
 				draw_circle(to + Vector2(0, -80.0 * (1.0 - fall)), 11.0, Color("#e0b070", a))
 				if fall >= 1.0:
-					draw_set_transform(boff + (to + Vector2(0, 18)) * k, 0.0, Vector2(k, k * 0.4))
+					draw_set_transform(boff + (to + Vector2(0, 18) * cs) * k, 0.0, Vector2(k, k * 0.4) * cs)
 					draw_arc(Vector2.ZERO, cw * (t - 0.25) * 3.0, 0, TAU, 32, Color("#e0b070", a), 7.0)
-					draw_set_transform(boff, 0.0, Vector2(k, k))
+					draw_set_transform(boff + to * k * (1.0 - cs), 0.0, Vector2(k * cs, k * cs))
 			"dirt":
-				draw_set_transform(boff + (to + Vector2(0, 18)) * k, 0.0, Vector2(k, k * 0.4))
+				draw_set_transform(boff + (to + Vector2(0, 18) * cs) * k, 0.0, Vector2(k, k * 0.4) * cs)
 				draw_arc(Vector2.ZERO, cw * t * 3.0, 0, TAU, 32, Color("#b08a5a", a), 9.0)
-				draw_set_transform(boff, 0.0, Vector2(k, k))
+				draw_set_transform(boff + to * k * (1.0 - cs), 0.0, Vector2(k * cs, k * cs))
 			_:
 				draw_arc(to, cw * t * 3.0, 0, TAU, 40, Color(BONE, a), 7.0)
+		draw_set_transform(boff, 0.0, Vector2(k, k))
 
 const CAST_TINT := {"column": Color("#ffd27a"), "column_big": Color("#ffe9a8"), "orbit": Color("#c89cff"), "rain": Color("#6fc8ff"), "frost": Color("#d8f4ff"), "vines": Color("#8fd65a"), "slash": Color("#ff4a5a"), "waves": Color("#ff6b8a"), "seed": Color("#e0b070"), "dirt": Color("#b08a5a"), "ring": Color("#f2e6cf")}
 ## Shared under-layer for every activation: a soft bloom on the square and a burst of sparks,
@@ -9263,6 +9421,13 @@ func _away() -> bool:
 ## so two invaders on one plant don't stand inside each other.
 func _brawl_spot(fr: Dictionary, to: Dictionary) -> Vector2:
 	var toward := 1.0 if int(to.side) == 1 else -1.0   # rival garden is on top: you stand below it
+	if FEEL:
+		# 21 Dec fight feel: stand BESIDE the target (on the side you came from), not on top of it, so both
+		# plants, both health bars and the blow between them read; sized to the square
+		var cr := _cell(int(to.side), to.pos)
+		var dx: float = _hpos(fr).x - _hpos(to).x
+		var lr: float = signf(dx) if absf(dx) > 8.0 else (1.0 if int(fr.get("uid", 0)) % 2 == 0 else -1.0)
+		return _hpos(to) + to.get("off", Vector2.ZERO) + Vector2(lr * cr.size.x * 0.4, toward * cr.size.y * 0.18)
 	var slot := float(int(fr.get("uid", 0)) % 3 - 1) * 26.0
 	return _hpos(to) + to.get("off", Vector2.ZERO) + Vector2(slot, toward * 34.0)
 
@@ -9386,7 +9551,8 @@ func _tick_brawl(dt: float) -> void:
 		var dv: Vector2 = fr.get("dir", Vector2.ZERO)
 		var dx: float = signf(dv.x) if absf(dv.x) > 0.15 else 0.0
 		var big: bool = sh.get("big", false)
-		var pull := 22.0 if big else 15.0
+		var fk := _fxk()
+		var pull := (22.0 if big else 15.0) * fk
 		if q < 0.62:
 			var w := q / 0.62
 			w = w * w * (3.0 - 2.0 * w)
@@ -9395,7 +9561,14 @@ func _tick_brawl(dt: float) -> void:
 			fr.rot = -dx * 0.2 * w
 		else:
 			var w2 := sqrt((q - 0.62) / 0.38)
-			want_sx[fr.uid] = dv * lerpf(-pull, 34.0 if big else 26.0, w2)
+			want_sx[fr.uid] = dv * lerpf(-pull, (34.0 if big else 26.0) * fk, w2)
+			if FEEL and not sh.get("swished", false):
+				# 21 Dec fight feel: the blow whips through the air before it lands (a smear and a swish)
+				sh.swished = true
+				var sp0: Vector2 = _upos(fr) + fr.get("sx", Vector2.ZERO) + Vector2(0, -26.0 * fk)
+				hits.append({"p": sp0.lerp(sh.b, 0.45), "t": 0.0, "big": big, "rot": dv.angle(), "col": TYPE_COL[D.SPECIES[fr.sp].type].lerp(Color.WHITE, 0.5),
+					"shape": "smear", "life": 0.2, "flip": dx if dx != 0.0 else 1.0})
+				_sfx("swish", 0.08, 1.5 if big else 0.0, 0.85 if big else 1.0)
 			fr.sq = Vector2(0.88, 1.15)
 			fr.rot = dx * 0.3 * w2
 		fr.striking = true
@@ -9489,14 +9662,32 @@ func _tick_brawl(dt: float) -> void:
 ## 20 Dec fights: a melee blow's mark. Returns false for shapes it doesn't draw.
 func _draw_melee_hit(h: Dictionary, a2: float) -> bool:
 	var shape: String = h.get("shape", "")
-	if not shape in ["slash", "stab", "chomp", "slam"]:
+	if not shape in ["slash", "stab", "chomp", "slam", "smear"]:
 		return false
 	var q: float = 1.0 - a2
 	var c: Color = h.get("col", BONE)
-	var sc := 1.45 if h.big else 1.0
+	var sc := (1.45 if h.big else 1.0) * _fxk()
 	var p: Vector2 = h.p
 	var ang: float = h.rot
 	match shape:
+		"smear":
+			# 21 Dec fight feel: the swing's motion smear, a crescent that sweeps open and thins out
+			var R0 := 46.0 * sc
+			var sweep := clampf(q * 2.2, 0.15, 1.0)
+			var fl: float = h.get("flip", 1.0)
+			var a0 := ang - fl * 1.25
+			var a1 := a0 + fl * 2.5 * sweep
+			var outer := PackedVector2Array()
+			var inner := PackedVector2Array()
+			var cb := p - Vector2.from_angle(ang) * R0 * 0.28
+			for i in 13:
+				var aa := lerpf(a0, a1, float(i) / 12.0)
+				outer.append(p + Vector2.from_angle(aa) * R0)
+				inner.append(cb + Vector2.from_angle(aa) * R0 * 0.86)
+			inner.reverse()
+			var poly := outer + inner
+			draw_colored_polygon(poly, Color(c, 0.55 * a2))
+			draw_polyline(outer, Color(1, 1, 1, 0.9 * a2), 3.0 * sc * a2 + 1.0)
 		"slash":
 			# three claw arcs swept across the target
 			var sweep := clampf(q * 3.0, 0.0, 1.0)
@@ -9554,11 +9745,12 @@ func _draw_kos() -> void:
 			var tip := clampf(t / 0.6, 0.0, 1.0)
 			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, ko.o + Vector2(0, 30.0 * tip * tip), 0.6 * al, 1.0, 1.0, float(ko.spin) * 1.35 * tip * tip, Vector2.ONE, al)
 		else:
-			var o: Vector2 = ko.o + ko.v * t + Vector2(0, 0.5 * 1500.0 * t * t)
+			var o: Vector2 = ko.o + ko.v * t + Vector2(0, 0.5 * float(ko.get("g", 1500.0)) * t * t)
 			_draw_plant(u.side, u.pos, u.sp, u.sp2, u.stage, o, 0.8 * al, 1.0, 1.0, float(ko.spin) * t * 9.0, Vector2(0.9, 0.9), al)
 			if t < 0.25:
 				var pc := _cell(u.side, u.pos).get_center() + o
-				draw_arc(pc, 30.0 + 120.0 * t, 0, TAU, 24, Color(1, 1, 1, (0.25 - t) * 3.0), 4.0)
+				var rk := _fxk()
+				draw_arc(pc, (30.0 + 120.0 * t) * rk, 0, TAU, 24, Color(1, 1, 1, (0.25 - t) * 3.0), 4.0 * rk)
 
 func _draw_hop_shadow(u: Dictionary) -> void:
 	var hp: Dictionary = u.get("hop", {})
@@ -9620,7 +9812,7 @@ func _support_fx(fr: Dictionary, to: Dictionary, kind: String, amt: int) -> void
 			war_beams.append({"p": p, "t": 0.0})
 		_war_sprite("heal/leaf_whirl" if self_help else "heal/dew_bloom", p, 0.8, 60.0, 150.0, 4.0 if self_help else 0.0)
 		_emit(p, 14, "spark", [MINT, Color("#e8ffe8"), Color("#fff6b0")], 170, 120)
-		_float(p + Vector2(0, -44), "+%d" % amt, MINT, true)
+		_dmg(p + Vector2(0, -44.0 * _fxk()), amt, int(to.side), false, true)
 		_sfx("sup_heal", 0.03)
 	else:
 		shields.append({"uid": int(to.get("uid", -1)), "t": 0.0})
