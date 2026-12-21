@@ -35,6 +35,7 @@ var contrast := false
 var reduced := false
 var thumb: Texture2D = null    # postcard: the place's painting (null: a sealed envelope, her plan)
 var f_hand: Font = null        # postcard: the handwritten caption
+var yours := false             # postcard: your sort of place (from your guest card), a pink pen star in its corner
 
 var _h := 0.0
 var _on := false
@@ -225,6 +226,8 @@ func _postcard(hs: Vector2) -> void:
 		draw_string(f, Vector2(r.end.x - pad - 15.0, r.end.y - pad - 3.0), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, int(minf(cap_h, 26.0) * 0.8), Color("#d0587a"))
 	elif note != "":
 		draw_circle(Vector2(r.end.x - pad - 7.0, r.end.y - cap_h * 0.5 - pad + 1.0), 4.0, Color("#d0587a"))
+	if yours:   # drawn in pink pen over the picture's top-left corner, like a note somebody added
+		_pen_star(r.position + Vector2(pad + 13.0, pad + 13.0), 10.0, a)
 	draw_circle(Vector2(0, r.position.y + 3.0), 4.5, Color("#d0587a"))   # the pin
 	draw_circle(Vector2(-1, r.position.y + 2.0), 1.6, Color(1, 1, 1, 0.7))
 	if _h > 0.02:
@@ -550,3 +553,14 @@ func _plain(hs: Vector2) -> void:
 	if w > 1.0:
 		draw_line(Vector2(-hs.x + 6, hs.y - 5), Vector2(-hs.x + 6 + w, hs.y - 5), Color(c("light", "#e8a54b"), 0.9), 1.5, true)
 	_focus_ring(hs, Color(c("chip_ink", "#efe6d6"), 0.8))
+
+
+## A five-point star in pink pen on a cream dot, a little uneven, for your sort of place on her board.
+func _pen_star(c: Vector2, rad: float, a: float) -> void:
+	draw_circle(c, rad + 4.0, Color(Color("#fbf6ec"), 0.92 * a))
+	var pts := PackedVector2Array()
+	for i in 11:
+		var ang := -PI / 2.0 + i * PI / 5.0 + 0.08
+		var rr := rad if i % 2 == 0 else rad * 0.45
+		pts.append(c + Vector2(cos(ang), sin(ang)) * rr * (1.0 + 0.06 * sin(i * 2.3)))
+	draw_polyline(pts, Color(Color("#d0587a"), a), 2.2, true)

@@ -409,3 +409,16 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 14 Dec 10:41 | "Not only field depth, but also interaction depth: the small things" | Nero |
 | 14 Dec 10:47 | Licence check against Danganronpa: clear, general techniques only; never-list in WARM-UI.md, row OD-055 | Nero asked, Claude checked |
 | 14 Dec 12:49 | **Paper theatre, no lens**: "I don't like lens. The rest is fine." The room, her and the painting's cut front layer are three paper planes that slide with the pointer or the phone's tilt; paper shadows; the view leans in toward what you point at; a tap on the room flexes the paper and she glances there. The lens (blur while she talks) is removed. | Nero |
+
+## 21 Dec: the card steers (guest-card answers change places, finds, flirting and her gift)
+
+Next work after Q4: the answers now change what happens, not only what is said. Code `scripts/features/leanings.gd`, words `leanings_data.gd`, test `tests/leanings_test.gd`, pictures `tests/leanings_shots.gd` (copies in `/mnt/project-files/our-place/leanings/`). All of it is Claude's call inside the Q4 pick, *provisional* until Nero has seen it.
+
+| Call | Choice |
+|---|---|
+| Your sort of place | 45 answers point at places (rowing: the dock and the pier; waves at night: the shore and her seaside spot). The open place two or more answers point at most is yours (ties: first on her board). A date there gives +3 closeness (never hearts, so her favourite stays the heart place), and the first time each leave she says why she thought of you there, with the "she remembered" mark. |
+| How her board shows it | `Leanings.mark_mode`: "A" a pink pen star on its postcard (default, recommended), "B" she suggests it in her hello, "" nothing on the board. Asked on a card, 21 Dec. |
+| Finds | Among the things you've found least, the ones your answers lean to come first (keep pebbles: pebbles, sea glass, warm stones). Finds still spread across all 24. |
+| Her flirting | Your "tease", "compliment" and "touch" answers pick her flirt lines: one every 2 evenings from her second date, each once a leave, in turn. Tease has a before- and after-first-kiss line; touch (a walking-back narration and her line) only after the first kiss. 80 lines across the five. |
+| Her gift back | Once a leave, after your first kiss and two things you've given her, she gives you something in the shape your "gift" answer asked for (handmade, your favourite food, a note, a thing with a story). 20 beats. |
+| Rules | No wrong answer, nothing lost, no clock, no randomness. Lines don't say "your card says": the pen mark already does. |

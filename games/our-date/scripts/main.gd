@@ -41,6 +41,7 @@ const Pocket := preload("res://scripts/features/pocket.gd")          # messages 
 const Calls := preload("res://scripts/features/calls.gd")            # late calls: a date rings your bunk some nights
 const Notes := preload("res://scripts/features/notes.gd")            # notes under your door, some mornings
 const CardAsks := preload("res://scripts/features/card_asks.gd")      # Q4: they ask the rest of your guest card on dates
+const Leanings := preload("res://scripts/features/leanings.gd")       # your card steers places, finds, her flirting, her gift back
 const Asks := preload("res://scripts/features/asks.gd")              # they ask about you; weeks later they remember
 const Glimpses := preload("res://scripts/features/glimpses.gd")      # someone doing their own thing, seen from the date picker
 const Voices := preload("res://scripts/features/voices.gd")          # keyboard voices + typewriter (stages thread)
@@ -1064,8 +1065,9 @@ func _pick_place(id: String) -> void:
 	for pid in D.PLACE_ORDER + Resort.open_places(save):
 		var pl: Dictionary = warm.place(id, pid)
 		var fav: bool = c.fav == pid or Resort.loves(id, pid)
-		var b := _button(pl.name + (" ♥" if fav else ""), func(): _start_date(id, pid), fav, 17)
-		b.tooltip_text = pl.line + ("  (their favourite: +1 heart)" if fav else "")
+		var mine: bool = pid == Leanings.yours(save) and Leanings.mark_mode == "A"
+		var b := _button(pl.name + (" ♥" if fav else "") + (" ✦" if mine else ""), func(): _start_date(id, pid), fav, 17)
+		b.tooltip_text = pl.line + ("  (their favourite: +1 heart)" if fav else "") + ("  (your sort of place: a little more closeness)" if mine else "")
 		places.add_child(b)
 	v.add_child(_label("Look after them", 18, f_title, C_GOLD))
 	var hb := _button("Help: %s" % E.CARE.help.title, func(): _start_care(id, "help"), false, 17)
@@ -1275,6 +1277,8 @@ func _start_date(id: String, place: String) -> void:
 	# relationship stage (scripts/features/stages.gd): a greeting in the tone of where you are, then a talk that plays once
 	_queue.append_array(Stages.steps(save, id, "greet"))
 	if _kind != "friends":
+		_queue.append_array(Leanings.place_steps(save, id, place))   # your sort of place (from your guest card): why she thought of you
+		_queue.append_array(Leanings.steps(save, id, int(save.evenings)))   # her gift back, or a flirt line in the style your card asked for
 		_queue.append_array(Arcs.steps(save, id))   # the next chapter of her story, if a night together opened one
 		_queue.append_array(Jealousy.steps(save, id))   # the crew day, or the other one you're seeing (at most one beat)
 		_queue.append_array(Stages.steps(save, id, "talk"))
