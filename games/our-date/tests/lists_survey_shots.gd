@@ -4,7 +4,7 @@ var main
 var t := 0.0
 var k := -1
 var mark := 0.0
-var steps := ["gifts"]
+var steps := ["calendar", "giftpick", "gifts"]
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
