@@ -31,9 +31,11 @@ signal night_at(place: String)   # where tonight's night happens (sent just befo
 signal talked(scene: String)     # heard the talk about the thing near them in this place
 signal diary_open                # their diary, in their rest place
 signal log_open                  # the Ship's Log (clues, what they like, album, notes); Back comes here again
+signal nook_heard(key: String, count: int)   # "<scene>_<thing>": a small thing in the picture said its line (scripts/warm/nooks.gd)
 
 const Talk := preload("res://scripts/warm/talk_card.gd")
 const Overflow := preload("res://scripts/warm/overflow.gd")
+const Nooks := preload("res://scripts/warm/nooks.gd")
 
 const Option := preload("res://scripts/warm/hub_option.gd")
 const Figure := preload("res://scripts/warm/hub_figure.gd")
@@ -97,6 +99,17 @@ var _keys := false
 var _hello_i := 0
 var _skew: FontVariation
 var _bold: FontVariation
+## The small things (scripts/warm/nooks.gd): things in the painting that only answer a tap.
+var nooks: Array = []
+var ink: Control                  # the pink-pen ring around the thing you touched, and the hint dots
+var _ink_r := Rect2()
+var _ink_t := 0.0                 # 1 when drawn, down to 0 as it fades
+var _glance_key := ""             # the thing she glanced at on her own, and until when that counts as shared
+var _glance_until := -100.0
+var _glance_next := 12.0
+var _settle_at := -1.0           # when her glance comes home (a newer glance moves it)
+var _pokes: Array = []            # when you last tapped her (three quick taps and she looks away)
+var _nook_i := -1                 # the N key walks through the small things
 
 
 static func has_room(room_id: String) -> bool:
@@ -181,6 +194,17 @@ func _build() -> void:
 	front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	front.draw.connect(func(): room.paint_front(front))
 	add_child(front)
+	nooks = []
+	if room.has_method("scene") and room.has_method("painted_place") and room.painted_place():
+		nooks = Nooks.of(rid, String(room.scene()))
+	ink = Control.new()
+	ink.name = "Ink"
+	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ink.draw.connect(_draw_ink)
+	add_child(ink)
+	_ink_t = 0.0
+	_glance_next = _t + randf_range(Nooks.GLANCE_EVERY.x, Nooks.GLANCE_EVERY.y)
 	_build_top()
 	_build_spots()
 	_build_options()
@@ -678,7 +702,7 @@ func _build_corner(name: String) -> void:
 	hint.position = Vector2(18, 676)
 	hint.size = Vector2(fs(200), 30)
 	hint.card_a = "Names everything in the picture you can touch."
-	hint.card_b = "Tab and the number keys work too."
+	hint.card_b = "Tab and the number keys work too." + (" N tries the small things around %s." % name if not nooks.is_empty() else "")
 	_add(hint)
 	var lg := _opt("log", "", "chip")
 	lg.title = "Ship's Log"
@@ -857,11 +881,14 @@ func _gui_input(e: InputEvent) -> void:
 			if said != "":
 				_say(said, "", 4.0)
 		elif figure.body().has_point(at):
-			var hellos: Array = _line("hello", [])
-			if not hellos.is_empty():
-				_hello_i = (_hello_i + 1) % hellos.size()
-				heart.thump(1)
-				_say(String(hellos[_hello_i]), "", 5.0)
+			if not _poked():
+				var hellos: Array = _line("hello", [])
+				if not hellos.is_empty():
+					_hello_i = (_hello_i + 1) % hellos.size()
+					heart.thump(1)
+					_say(String(hellos[_hello_i]), "", 5.0)
+		elif not nook_at(at).is_empty():
+			touch_nook(nook_at(at), at)
 		else:
 			_paper_tap(at)
 		accept_event()
@@ -881,6 +908,12 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				o.choose()
 				get_viewport().set_input_as_handled()
 				return
+	if e.keycode == KEY_N and not nooks.is_empty():   # the small things, one by one, for keys and switches
+		_nook_i = (_nook_i + 1) % nooks.size()
+		var n: Dictionary = nooks[_nook_i]
+		touch_nook(n, (n.rect as Rect2).get_center())
+		get_viewport().set_input_as_handled()
+		return
 	if e.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		_show_keys()
 		if get_viewport().gui_get_focus_owner() == null and not options.is_empty():
@@ -896,6 +929,7 @@ func _toggle_keys(o: Control) -> void:
 			x.queue_redraw()
 	o.title = "Hide the names" if _keys else "Show what I can touch"
 	o.queue_redraw()
+	ink.queue_redraw()
 
 
 func _show_keys() -> void:
@@ -904,6 +938,7 @@ func _show_keys() -> void:
 	_keys = true
 	for o in options:
 		o.show_num = true
+	ink.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -928,6 +963,7 @@ func _process(delta: float) -> void:
 		card.fade()
 	front.queue_redraw()
 	_depth(delta, mp)
+	_small_things(delta)
 
 
 ## Depth A, the paper theatre: three planes (the room far, her in the middle, the cut front layer near) slide
@@ -985,6 +1021,124 @@ func _paper_tap(at: Vector2) -> void:
 			if is_instance_valid(figure) and _hot == null:
 				figure.look_home())
 
+
+
+# --- the small things (scripts/warm/nooks.gd) ----------------------------------------------
+## Things in the painting that are not options. A tap flexes the paper there, a pink-pen ring circles the thing,
+## she glances at it and says her line about it. Nothing is counted or collected; no lens here (lens = overflow only).
+
+func nook_at(at: Vector2) -> Dictionary:
+	for n in nooks:
+		if (n.rect as Rect2).has_point(at):
+			return n
+	return {}
+
+
+func touch_nook(n: Dictionary, at: Vector2) -> void:
+	var r: Rect2 = n.rect
+	var id := String(ctx.get("id", ""))
+	if depth_mode == "A":
+		_flex = 1.0
+		_flex_at = at
+	sound.emit(String(n.get("sfx", "rustle")), float(n.get("pitch", 1.0)))
+	_ink_r = r
+	_ink_t = 1.0
+	figure.look_toward(r.get_center().x)
+	var shared := _glance_key == String(n.key) and _t < _glance_until
+	_glance_key = ""
+	if shared:     # you tapped the very thing she had just looked at
+		var ss: Array = Nooks.seen(id)
+		heart.thump(1)
+		figure.set_mood("bright")
+		_say(String(ss[randi() % ss.size()]), "", 4.5)
+	else:
+		var heard: Dictionary = ctx.get("nooks_heard", {})
+		var hk := "%s_%s" % [String(room.scene()), String(n.key)]   # one count per thing per place, across evenings
+		var count := int(heard.get(hk, 0))
+		var lines := Nooks.lines_for(n, int(ctx.get("hearts", 0)))
+		if lines.is_empty():
+			return
+		figure.set_mood(String(n.get("mood", "neutral")))
+		_say(String(lines[count % lines.size()]), "", 5.0)
+		heard[hk] = count + 1
+		ctx["nooks_heard"] = heard
+		nook_heard.emit(hk, count + 1)
+	_settle_later(3.2)
+
+
+## After a glance: she looks back at you and her face settles, unless something newer took her attention.
+func _settle_later(seconds: float) -> void:
+	_settle_at = _t + seconds
+
+
+## Three quick taps on her: she looks away from your hand, flustered. True when that happened.
+func _poked() -> bool:
+	_pokes.append(_t)
+	while not _pokes.is_empty() and _t - float(_pokes[0]) > 2.5:
+		_pokes.pop_front()
+	if _pokes.size() < 3:
+		return false
+	_pokes.clear()
+	var lines: Array = Nooks.fuss(String(ctx.get("id", "")))
+	sound.emit("pop", 1.25)
+	heart.thump(1)
+	figure.set_mood("flustered")
+	var away := -1.0 if get_local_mouse_position().x >= figure.feet.x else 1.0
+	figure.look_toward(figure.feet.x + away * 520.0)
+	_say(String(lines[randi() % lines.size()]), "", 3.5)
+	_settle_later(2.2)
+	return true
+
+
+## Left alone for a while, she glances at one of her small things on her own (not with Reduce motion).
+func _small_things(delta: float) -> void:
+	if _settle_at >= 0.0 and _t >= _settle_at:
+		_settle_at = -1.0
+		if _hot == null:
+			figure.look_home()
+			figure.set_mood("neutral")
+	if _ink_t > 0.0:
+		_ink_t = maxf(0.0, _ink_t - delta / (2.6 if not reduced else 1.6))
+		ink.queue_redraw()
+	if reduced or nooks.is_empty() or _hot != null or _t < _idle_until or card.shown() or _t < _glance_next:
+		return
+	var n: Dictionary = nooks[randi() % nooks.size()]
+	_glance_key = String(n.key)
+	_glance_until = _t + 4.0
+	_glance_next = _t + randf_range(Nooks.GLANCE_EVERY.x, Nooks.GLANCE_EVERY.y)
+	figure.look_toward((n.rect as Rect2).get_center().x)
+	_settle_later(1.8)
+
+
+## Pink pen: a loose hand-drawn ring around the thing you touched (drawn in, held, faded), and with "Show what
+## I can touch" on, a small pen dot on each of the small things.
+func _draw_ink() -> void:
+	var pink := Color("#e0789a")
+	if _keys:
+		for n in nooks:
+			var c := (n.rect as Rect2).get_center()
+			ink.draw_circle(c, 7.0, Color(pink, 0.28))
+			ink.draw_arc(c, 7.0, 0.0, TAU, 18, Color("#c25478", 0.9), 2.0, true)
+	if _ink_t <= 0.0:
+		return
+	var r := _ink_r
+	var c2 := r.get_center()
+	var rx := r.size.x * 0.5 + 10.0
+	var ry := r.size.y * 0.5 + 8.0
+	var drawn := clampf((1.0 - _ink_t) / 0.18, 0.0, 1.0) if not reduced else 1.0
+	var alpha := clampf(_ink_t / 0.35, 0.0, 1.0)
+	var seed_f := r.position.x * 0.013 + r.position.y * 0.007
+	var pts := PackedVector2Array()
+	var steps := 40
+	var sweep := TAU * 1.08 * drawn          # a pen ring overshoots its start a little
+	for i in steps + 1:
+		var a := -2.2 + sweep * i / float(steps)
+		var wob := 1.0 + 0.045 * sin(a * 3.0 + seed_f) + 0.025 * sin(a * 7.0 + seed_f * 2.0)
+		var grow := 1.0 + 0.06 * (a + 2.2) / TAU
+		pts.append(c2 + Vector2(cos(a) * rx * wob * grow, sin(a) * ry * wob * grow))
+	if pts.size() >= 2:
+		ink.draw_polyline(pts, Color(0.1, 0.02, 0.06, 0.35 * alpha), 4.5, true)
+		ink.draw_polyline(pts, Color(pink, 0.95 * alpha), 2.6, true)
 
 
 # --- a spot over a need object: no action, only what it is and how it stands -------------
