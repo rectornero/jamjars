@@ -1396,6 +1396,930 @@
     }
    },
    {
+    "key": "lost_property",
+    "stage": "dating",
+    "title": "Lost property",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "emergency",
+       "not a real one. sit down",
+       "the lost property box at the terrace bar has a sock in it",
+       "it's yours"
+      ],
+      "opts": [
+       [
+        "How do you know it's mine?",
+        "how"
+       ],
+       [
+        "I've never lost a sock in my life.",
+        "never"
+       ],
+       [
+        "Is it the green one?",
+        "green"
+       ]
+      ]
+     },
+     "how": {
+      "say": [
+       "i know everybody's socks",
+       "~",
+       "that sounded worse than it is. i notice things. it's a habit i can't sell back",
+       "you sat on the end stool on tuesday with one ankle on the rail. green, little anchors",
+       "this is a green sock with little anchors"
+      ],
+      "opts": [
+       [
+        "That's either very romantic or very alarming.",
+        "alarming"
+       ],
+       [
+        "Okay. It's mine.",
+        "mine"
+       ]
+      ]
+     },
+     "never": {
+      "say": [
+       "{you}",
+       "everyone has lost a sock",
+       "every bar on sonnet has a box with forty single socks in it. nobody ever comes back for them",
+       "it's the saddest furniture in the world"
+      ],
+      "opts": [
+       [
+        "Fine. Is it green, with anchors?",
+        "green"
+       ],
+       [
+        "Why would a sock end up in a bar?",
+        "why"
+       ]
+      ]
+     },
+     "green": {
+      "say": [
+       "YES",
+       "anchors and everything",
+       "you admit it. good. that saves me a whole interrogation and i'd planned it out"
+      ],
+      "opts": [
+       [
+        "What was the plan?",
+        "plan"
+       ],
+       [
+        "Can I come and get it?",
+        "hostage"
+       ]
+      ]
+     },
+     "alarming": {
+      "say": [
+       "both. i'm both",
+       "~",
+       "mostly the first one. i don't write down anybody's socks anymore. i just remembered yours"
+      ],
+      "opts": [
+       [
+        "Only mine?",
+        "only"
+       ],
+       [
+        "Then I'll take romantic.",
+        "hostage"
+       ]
+      ]
+     },
+     "mine": {
+      "say": [
+       "thank you. finally an honest customer",
+       "lost property rules are very strict though"
+      ],
+      "opts": [
+       [
+        "What rules?",
+        "hostage"
+       ]
+      ]
+     },
+     "why": {
+      "say": [
+       "people take their shoes off when they're happy",
+       "beach, then a drink, then they forget they ever had feet",
+       "it's a good sign really. sad furniture, happy reason"
+      ],
+      "opts": [
+       [
+        "So I was happy on Tuesday.",
+        "tuesday"
+       ]
+      ]
+     },
+     "tuesday": {
+      "say": [
+       "you were",
+       "you laughed at the cork thing. nobody laughs at the cork thing",
+       "seven for that laugh. i didn't tell you at the time"
+      ],
+      "opts": [
+       [
+        "Can I have my sock back?",
+        "hostage"
+       ]
+      ]
+     },
+     "plan": {
+      "say": [
+       "step one: lamp in your eyes",
+       "step two: i ask where you were on tuesday at nine",
+       "step three: i forget the question because you're doing the face",
+       "it's not a great plan. it falls apart after step two"
+      ],
+      "opts": [
+       [
+        "What face?",
+        "face"
+       ],
+       [
+        "I'd confess at step one.",
+        "hostage"
+       ]
+      ]
+     },
+     "face": {
+      "say": [
+       "the patient one",
+       "like you'd wait all night for me to finish a sentence",
+       "~",
+       "you would, wouldn't you. that's a very annoying face"
+      ],
+      "opts": [
+       [
+        "I would.",
+        "hostage"
+       ]
+      ]
+     },
+     "only": {
+      "say": [
+       "~",
+       "...only yours",
+       "don't make a thing of it. i'm holding a sock. i'm not in a position to be dignified"
+      ],
+      "opts": [
+       [
+        "No thing made. Can I come and get it?",
+        "hostage"
+       ]
+      ]
+     },
+     "hostage": {
+      "say": [
+       {
+        "p": "lost_sock",
+        "c": "A green sock with little anchors, pinned to the chalk board like a wanted poster."
+       },
+       "rule one: lost property goes back to its owner in person",
+       "rule two: the owner buys the barkeep a drink",
+       "rule three: the barkeep drinks half of the owner's drink anyway. tax"
+      ],
+      "opts": [
+       [
+        "That's three rules for one sock.",
+        "rules"
+       ],
+       [
+        "Tomorrow, then. In person.",
+        "end"
+       ],
+       [
+        "What if I don't want it back?",
+        "keep"
+       ]
+      ]
+     },
+     "rules": {
+      "say": [
+       "it's a very valuable sock",
+       "it's the only thing of yours i've got",
+       "~",
+       "that came out plainer than i meant. i'm leaving it there"
+      ],
+      "opts": [
+       [
+        "Leave it. I liked it.",
+        "end"
+       ]
+      ]
+     },
+     "keep": {
+      "say": [
+       "then it stays on the board",
+       "people will ask. i'll say it's a sock of great importance and walk off",
+       "i'm going to enjoy that more than i should"
+      ],
+      "opts": [
+       [
+        "Keep it, then. I'll still come by.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "good",
+       "close is at eleven. the sock and i will be waiting",
+       "~",
+       "the sock less than me"
+      ]
+     }
+    }
+   },
+   {
+    "key": "pouring_lessons",
+    "stage": "dating",
+    "title": "Lesson one",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "it's raining",
+       "nobody's at the terrace bar. not one person. the umbrellas are just standing there being sad",
+       {
+        "p": "empty_bar",
+        "c": "The terrace bar in the rain: clean glasses in rows, two stools pulled up close, chalk on the counter."
+       },
+       "so. lesson one. by text"
+      ],
+      "opts": [
+       [
+        "Lesson one of what?",
+        "what"
+       ],
+       [
+        "Shouldn't you be closing up?",
+        "close"
+       ],
+       [
+        "Why two stools?",
+        "stools"
+       ]
+      ]
+     },
+     "what": {
+      "say": [
+       "pouring. you pour like the boardwalk man. it hurts me",
+       "~",
+       "that's mean. you pour like someone who thinks the glass is judging them"
+      ],
+      "opts": [
+       [
+        "It is judging me.",
+        "judge"
+       ],
+       [
+        "Teach me, then.",
+        "lesson"
+       ]
+      ]
+     },
+     "close": {
+      "say": [
+       "i AM closed. that's why there's time for a lesson",
+       "closed means the till's shut. it doesn't mean i stop being a barkeep. i've tried. it doesn't come off"
+      ],
+      "opts": [
+       [
+        "Fine. Teach me.",
+        "lesson"
+       ]
+      ]
+     },
+     "stools": {
+      "say": [
+       "one's for the student",
+       "the other one's mine. obviously",
+       "~",
+       "i pulled them together without thinking and now i've noticed and i'm not moving them back"
+      ],
+      "opts": [
+       [
+        "Don't move them.",
+        "lesson"
+       ],
+       [
+        "Which one's mine?",
+        "which"
+       ]
+      ]
+     },
+     "which": {
+      "say": [
+       "the left one. it wobbles",
+       "you keep it steady by sitting very still and paying attention to me",
+       "that's lesson zero"
+      ],
+      "opts": [
+       [
+        "I'm paying attention.",
+        "lesson"
+       ]
+      ]
+     },
+     "judge": {
+      "say": [
+       "glasses don't judge",
+       "glasses REMEMBER. it's different",
+       "every glass in this bar knows i pour a bit extra for people i like. they've kept quiet for weeks"
+      ],
+      "opts": [
+       [
+        "Who gets the extra?",
+        "extra"
+       ],
+       [
+        "Okay, teacher. Lesson one.",
+        "lesson"
+       ]
+      ]
+     },
+     "extra": {
+      "say": [
+       "the band. aria on a bad day. the old man who feeds the gulls",
+       "~",
+       "you. since about the second night",
+       "the glasses are going to tell everyone now"
+      ],
+      "opts": [
+       [
+        "I'd noticed the glass was fuller.",
+        "noticed"
+       ],
+       [
+        "Your secret's safe with the glasses.",
+        "lesson"
+       ]
+      ]
+     },
+     "noticed": {
+      "say": [
+       "you did NOT",
+       "~",
+       "you did. you looked at it and looked at me and didn't say anything",
+       "four for subtlety. nine for not saying anything"
+      ],
+      "opts": [
+       [
+        "Lesson one, then.",
+        "lesson"
+       ]
+      ]
+     },
+     "lesson": {
+      "say": [
+       "lesson one",
+       "hold the glass like a hand. not a doorknob. a hand",
+       "tilt it towards you. like it's leaning in to hear something",
+       "slow at the start, quicker in the middle, slow again at the end. like a good story"
+      ],
+      "opts": [
+       [
+        "That's three lessons.",
+        "three"
+       ],
+       [
+        "Is this still about pouring?",
+        "about"
+       ],
+       [
+        "Can I practise on you?",
+        "practise"
+       ]
+      ]
+     },
+     "three": {
+      "say": [
+       "it's one lesson with three parts",
+       "~",
+       "don't ask how the forecaster joke ends"
+      ],
+      "opts": [
+       [
+        "How does the forecaster joke end?",
+        "joke"
+       ],
+       [
+        "I'll come and practise.",
+        "come"
+       ]
+      ]
+     },
+     "joke": {
+      "say": [
+       "NOT BY TEXT",
+       "you get the end of that joke in person or never",
+       "probably never"
+      ],
+      "opts": [
+       [
+        "I'll come and not hear it, then.",
+        "come"
+       ]
+      ]
+     },
+     "about": {
+      "say": [
+       "it's about pouring",
+       "~",
+       "it's a bit about holding hands",
+       "you're going to be insufferable now"
+      ],
+      "opts": [
+       [
+        "Only a bit insufferable.",
+        "come"
+       ],
+       [
+        "Lesson two?",
+        "two"
+       ]
+      ]
+     },
+     "two": {
+      "say": [
+       "lesson two is in person",
+       "it needs a demonstration and the demonstration needs a hand and i'm only bringing one of mine"
+      ],
+      "opts": [
+       [
+        "I'll bring the other.",
+        "come"
+       ]
+      ]
+     },
+     "practise": {
+      "say": [
+       "on ME",
+       "~",
+       "with a glass. you mean with a glass",
+       "come and pour me a drink. i'll mark it. out of ten. like always"
+      ],
+      "opts": [
+       [
+        "With a glass. Mostly.",
+        "come"
+       ]
+      ]
+     },
+     "come": {
+      "say": [
+       "the side door's open",
+       "bring the rain in with you. the floor's seen worse",
+       "~",
+       "left stool. it's warm. i've been sitting on it to keep it warm"
+      ]
+     }
+    }
+   },
+   {
+    "key": "laura_frowned",
+    "stage": "dating",
+    "title": "Laura frowned",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "{you}",
+       "laura saw us",
+       "on the steps. with the hands",
+       "she frowned"
+      ],
+      "opts": [
+       [
+        "Laura frowns at everything.",
+        "everything"
+       ],
+       [
+        "What kind of frown?",
+        "kind"
+       ],
+       [
+        "Is that bad?",
+        "bad"
+       ]
+      ]
+     },
+     "everything": {
+      "say": [
+       "no. laura frowns at things she likes. i told you that",
+       "this was a NEW frown",
+       "i know all her frowns. i've had three years of them"
+      ],
+      "opts": [
+       [
+        "What kind, then?",
+        "kind"
+       ]
+      ]
+     },
+     "bad": {
+      "say": [
+       "i don't know!!",
+       "i used to know what everything meant. every face in the room",
+       "~",
+       "since you, i can't read anyone. i walked into a pillar this morning"
+      ],
+      "opts": [
+       [
+        "Are you all right?",
+        "pillar"
+       ],
+       [
+        "Then let me read it. Describe the frown.",
+        "kind"
+       ]
+      ]
+     },
+     "pillar": {
+      "say": [
+       "the pillar's fine. i apologised to it",
+       "my nose is a tiny bit pink. you'll see it tonight and you're not allowed to comment"
+      ],
+      "opts": [
+       [
+        "I'll comment very quietly.",
+        "kind"
+       ]
+      ]
+     },
+     "kind": {
+      "say": [
+       "eyebrows down. mouth sideways. then she wrote something in the log",
+       "the SHIP'S log",
+       "{you}, we're in the ship's log"
+      ],
+      "opts": [
+       [
+        "What did she write?",
+        "write"
+       ],
+       [
+        "We're history now.",
+        "history"
+       ]
+      ]
+     },
+     "history": {
+      "say": [
+       "don't. i'm going to be a footnote forever",
+       "'day twelve. clem held hands on the steps. weather fair'",
+       "~",
+       "actually that sounds nice. i'd frame that"
+      ],
+      "opts": [
+       [
+        "Ask her what she wrote.",
+        "ask"
+       ]
+      ]
+     },
+     "write": {
+      "say": [
+       "i don't know! i'm not going to READ it. it's private. it's the ship's",
+       "~",
+       "i do read upside down very well though. old habit",
+       "i got one word"
+      ],
+      "opts": [
+       [
+        "Which word?",
+        "word"
+       ]
+      ]
+     },
+     "word": {
+      "say": [
+       "'finally'",
+       "...",
+       "that's all i got. then she shut it and frowned at me again"
+      ],
+      "opts": [
+       [
+        "So that's a happy frown.",
+        "happy"
+       ],
+       [
+        "Finally what?",
+        "finally"
+       ]
+      ]
+     },
+     "finally": {
+      "say": [
+       "i've been asking myself that for an hour",
+       "finally some peace. finally clem stops pacing the galley. finally the captain notices it's raining",
+       "~",
+       "finally you two. it's that one. i know it's that one"
+      ],
+      "opts": [
+       [
+        "It's that one.",
+        "happy"
+       ]
+      ]
+     },
+     "ask": {
+      "say": [
+       "i'm not asking laura anything. she'd look at me over her glasses",
+       "you ask her",
+       "no wait don't. she'd say something true and kind and i'd have to hear it second hand"
+      ],
+      "opts": [
+       [
+        "Then let's just let her write.",
+        "happy"
+       ]
+      ]
+     },
+     "happy": {
+      "say": [
+       "yeah",
+       "~",
+       "i think it is. a happy one. i think she's been waiting to write that",
+       "everyone on this ship is so annoyingly kind"
+      ],
+      "opts": [
+       [
+        "Hold my hand on the steps again tomorrow?",
+        "again"
+       ],
+       [
+        "Want to give her something better to write?",
+        "better"
+       ]
+      ]
+     },
+     "again": {
+      "say": [
+       "yes",
+       "in the middle of the day. where the log can see",
+       "i'm not hiding anything anymore. hiding things was my whole job",
+       "~",
+       "that came out serious. it's fine. it can stay serious"
+      ],
+      "opts": [
+       [
+        "It can stay.",
+        "end"
+       ]
+      ]
+     },
+     "better": {
+      "say": [
+       "like what",
+       "~",
+       "no. don't tell me. surprise me. i want to see her frown again",
+       "and then you tell me what it meant, because i can't read anyone anymore and i don't even mind"
+      ],
+      "opts": [
+       [
+        "Deal.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "see you on the steps, trouble",
+       "nine. for the hand. i forgot to score it at the time"
+      ]
+     }
+    }
+   },
+   {
+    "key": "same_thing_said_early",
+    "stage": "dating",
+    "title": "Ordering for her",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "breakfast question",
+       "what do i order at the caf\u00e9 on the pier",
+       "don't look it up. you've seen me order four times"
+      ],
+      "opts": [
+       [
+        "Whatever the person next to you has.",
+        "same"
+       ],
+       [
+        "The lemon pastry.",
+        "lemon"
+       ],
+       [
+        "Black coffee and nothing else.",
+        "coffee"
+       ]
+      ]
+     },
+     "same": {
+      "say": [
+       "~",
+       "...yeah",
+       "i do that. i always have. on the job you don't have favourites. favourites are something people can find out",
+       "so i order what the other person orders and it's just polite"
+      ],
+      "opts": [
+       [
+        "What would you order if nobody was watching?",
+        "watching"
+       ],
+       [
+        "You don't have to do that with me.",
+        "notwithme"
+       ]
+      ]
+     },
+     "lemon": {
+      "say": [
+       "WRONG",
+       "~",
+       "wait. am i wrong",
+       "you had the lemon thing on monday. i had the lemon thing on monday because you had it"
+      ],
+      "opts": [
+       [
+        "Did you like it?",
+        "liked"
+       ],
+       [
+        "So what do you actually like?",
+        "watching"
+       ]
+      ]
+     },
+     "coffee": {
+      "say": [
+       "that's laura",
+       "you've mixed me up with laura. i'm telling her",
+       "she'll be flattered and pretend she isn't"
+      ],
+      "opts": [
+       [
+        "Sorry. What do you order, then?",
+        "same"
+       ]
+      ]
+     },
+     "liked": {
+      "say": [
+       "i liked it a LOT",
+       "i had a second one when you went to the washroom",
+       "~",
+       "i've never told anyone i liked a pastry before. it feels like a confession"
+      ],
+      "opts": [
+       [
+        "Then that's your order now.",
+        "order"
+       ]
+      ]
+     },
+     "watching": {
+      "say": [
+       "i don't know",
+       "~",
+       "honestly. i don't know",
+       "i've ordered for other people's faces for so long i forgot to have one"
+      ],
+      "opts": [
+       [
+        "Let's find out. I'll order nothing, you pick first.",
+        "test"
+       ],
+       [
+        "Then we try everything on the menu.",
+        "menu"
+       ]
+      ]
+     },
+     "notwithme": {
+      "say": [
+       "i know",
+       "that's the strange part. i know i don't",
+       "it's like a coat you forget to take off indoors"
+      ],
+      "opts": [
+       [
+        "Then take it off tomorrow. You order first.",
+        "test"
+       ]
+      ]
+     },
+     "test": {
+      "say": [
+       "me first",
+       "out loud. at the counter. with you standing there not ordering anything",
+       "~",
+       "this is the scariest date you've ever asked me on and it's breakfast"
+      ],
+      "opts": [
+       [
+        "I'll hold your hand under the counter.",
+        "hand"
+       ],
+       [
+        "You can do it. I'll score you.",
+        "score"
+       ]
+      ]
+     },
+     "menu": {
+      "say": [
+       "the WHOLE menu",
+       "there are nineteen things on that menu. i counted. of course i counted",
+       "~",
+       "ok. four a day. we'll be done by the time the ship sails"
+      ],
+      "opts": [
+       [
+        "And then you'll know.",
+        "order"
+       ]
+      ]
+     },
+     "order": {
+      "say": [
+       "the lemon thing",
+       "~",
+       "i like the lemon thing",
+       "that's all. i just wanted to type it"
+      ],
+      "opts": [
+       [
+        "Noted. Not in a file.",
+        "end"
+       ],
+       [
+        "Same thing, said early.",
+        "early"
+       ]
+      ]
+     },
+     "hand": {
+      "say": [
+       "that's cheating",
+       "do it anyway"
+      ],
+      "opts": [
+       [
+        "See you at the pier.",
+        "end"
+       ]
+      ]
+     },
+     "score": {
+      "say": [
+       "you score ME?",
+       "~",
+       "fine. once. be honest. i can take it"
+      ],
+      "opts": [
+       [
+        "See you at the pier.",
+        "end"
+       ]
+      ]
+     },
+     "early": {
+      "say": [
+       "~",
+       "where did you get that",
+       "that's mine. you can't have my lines",
+       "...you can have that one"
+      ],
+      "opts": [
+       [
+        "See you at the pier.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "eight sharp",
+       "i'm ordering first. you're ordering second. you're ordering whatever you want",
+       "and i'm going to have half of it anyway. tax"
+      ]
+     }
+    }
+   },
+   {
     "key": "off_the_record",
     "stage": "lovers",
     "title": "No jokes allowed",
@@ -1517,6 +2441,837 @@
        "the whole tab. never settle it"
       ],
       "opts": []
+     }
+    }
+   },
+   {
+    "key": "read_the_mirror",
+    "stage": "lovers",
+    "title": "Read the mirror",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "did you look in the mirror yet",
+       "don't answer. go and look in the mirror",
+       "~",
+       "i'm behind the bar. i can't see you. i'm imagining you walking to the mirror"
+      ],
+      "opts": [
+       [
+        "I'm looking. There's chalk on it.",
+        "chalk"
+       ],
+       [
+        "Still in bed. Five more minutes.",
+        "bed"
+       ],
+       [
+        "You left before I woke up?",
+        "left"
+       ]
+      ]
+     },
+     "bed": {
+      "say": [
+       "NO",
+       "get up. it's important. it's chalk and the steam will smudge it",
+       "go before your shower. GO"
+      ],
+      "opts": [
+       [
+        "Going. There's chalk on the mirror.",
+        "chalk"
+       ]
+      ]
+     },
+     "left": {
+      "say": [
+       "early shift. the delivery boat comes at six and the man counts the bottles wrong on purpose",
+       "you were asleep on your side with one arm out. i didn't want to move the arm",
+       "~",
+       "i moved the arm. very carefully. you said 'mm' and that was all",
+       "now go to the mirror"
+      ],
+      "opts": [
+       [
+        "Going.",
+        "chalk"
+       ]
+      ]
+     },
+     "chalk": {
+      "say": [
+       {
+        "p": "mirror_chalk",
+        "c": "The washroom mirror: four short lines in quick chalk capitals, the first letters bigger than the rest."
+       },
+       "you know the rule",
+       "first letters. read down"
+      ],
+      "opts": [
+       [
+        "S, T, A, Y.",
+        "stay"
+       ],
+       [
+        "I can't read your handwriting.",
+        "handwriting"
+       ],
+       [
+        "Give me a hint.",
+        "hint"
+       ]
+      ]
+     },
+     "handwriting": {
+      "say": [
+       "my handwriting is PERFECT",
+       "it's the best handwriting on two planets. important people used to read it",
+       "~",
+       "first letters. read down. you're doing this on purpose"
+      ],
+      "opts": [
+       [
+        "S, T, A, Y.",
+        "stay"
+       ]
+      ]
+     },
+     "hint": {
+      "say": [
+       "it's four letters",
+       "and it's what i want and i'm terrible at saying it, so i wrote it on glass in a room you'd be alone in",
+       "that's not a hint, that's a confession. fine"
+      ],
+      "opts": [
+       [
+        "S, T, A, Y.",
+        "stay"
+       ]
+      ]
+     },
+     "stay": {
+      "say": [
+       "yeah",
+       "~",
+       "it doesn't mean anything big. it means stay for breakfast. don't rush off",
+       "...it means the big thing a bit too. it's chalk. chalk is allowed to mean two things"
+      ],
+      "opts": [
+       [
+        "I'm staying.",
+        "staying"
+       ],
+       [
+        "Both meanings received.",
+        "both"
+       ],
+       [
+        "What do the other words say?",
+        "words"
+       ]
+      ]
+     },
+     "words": {
+      "say": [
+       "you're asking about the OTHER words",
+       "~",
+       "'sleep. tea's in the pot. any jam is fine. you snore (a bit)'",
+       "it's very hard to write one of those at six in the morning. i had to do things to the grammar"
+      ],
+      "opts": [
+       [
+        "I do not snore.",
+        "snore"
+       ],
+       [
+        "It's a perfect poem.",
+        "poem"
+       ]
+      ]
+     },
+     "snore": {
+      "say": [
+       "you do a tiny bit",
+       "like a cat that's thinking about something",
+       "nine out of ten. lost a point for volume"
+      ],
+      "opts": [
+       [
+        "Fine. I'm staying anyway.",
+        "staying"
+       ]
+      ]
+     },
+     "poem": {
+      "say": [
+       "it's a terrible poem",
+       "laura would take it apart in three seconds",
+       "~",
+       "but you're the only one who's going to read it, so it gets to be a ten"
+      ],
+      "opts": [
+       [
+        "It's a ten. I'm staying.",
+        "staying"
+       ]
+      ]
+     },
+     "both": {
+      "say": [
+       "good",
+       "keep both. don't give either of them back",
+       "~",
+       "i'm going to pour something now so i stop smiling at a delivery man who thinks i'm smiling at him"
+      ],
+      "opts": [
+       [
+        "Tell him it's not for him.",
+        "staying"
+       ]
+      ]
+     },
+     "staying": {
+      "say": [
+       "good",
+       "don't wipe it off",
+       "i mean, it'll come off. it's chalk. but leave it a day",
+       "i want to come back tonight and see that you saw it"
+      ]
+     }
+    }
+   },
+   {
+    "key": "the_silver_pin",
+    "stage": "lovers",
+    "title": "The silver pin",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "can i ask you something boring",
+       "it's not boring. it's a bit boring",
+       "~",
+       "it's about the pin"
+      ],
+      "opts": [
+       [
+        "The silver sun?",
+        "sun"
+       ],
+       [
+        "Nothing about you is boring.",
+        "boring"
+       ]
+      ]
+     },
+     "boring": {
+      "say": [
+       "you haven't seen me do a stock count",
+       "~",
+       "ok. the pin. the little silver sun in the dish behind the bar"
+      ],
+      "opts": [
+       [
+        "I remember it.",
+        "sun"
+       ]
+      ]
+     },
+     "sun": {
+      "say": [
+       "i brought it on holiday. i don't know why. it was in my bag next to the chalk",
+       "i used to wear it for the job. people on the job knew what it meant",
+       "i haven't done the job in ages. but it's still in the dish",
+       {
+        "p": "pin_dish",
+        "c": "A small silver sun pin in a saucer of bottle caps on the back counter."
+       }
+      ],
+      "opts": [
+       [
+        "What do you want to do with it?",
+        "want"
+       ],
+       [
+        "You don't have to decide anything.",
+        "nodecide"
+       ]
+      ]
+     },
+     "nodecide": {
+      "say": [
+       "i know. that's why it's still in the dish",
+       "~",
+       "but i look at it every morning and i'd like to stop looking at it every morning"
+      ],
+      "opts": [
+       [
+        "Then what do you want?",
+        "want"
+       ]
+      ]
+     },
+     "want": {
+      "say": [
+       "that's the problem. i've got options. i made a column",
+       "one: throw it in the sea",
+       "two: keep it in the dish forever and be a bit annoyed every morning",
+       "three: i haven't got a three. that's why i'm texting you"
+      ],
+      "opts": [
+       [
+        "Throw it in the sea. Together.",
+        "sea"
+       ],
+       [
+        "Make it into something new.",
+        "new"
+       ],
+       [
+        "Give it to me. I'll keep it where you don't have to see it.",
+        "give"
+       ]
+      ]
+     },
+     "sea": {
+      "say": [
+       "dramatic",
+       "i like it",
+       "~",
+       "the thing is, i'd feel bad for the fish. it's a very pointy sun"
+      ],
+      "opts": [
+       [
+        "Fair. Something else, then.",
+        "new"
+       ],
+       [
+        "Then give it to me.",
+        "give"
+       ]
+      ]
+     },
+     "give": {
+      "say": [
+       "you'd do that?",
+       "carry an old thing of mine around so i didn't have to",
+       "~",
+       "that's very kind and i'm saying no. it should go somewhere. it shouldn't just change pockets"
+      ],
+      "opts": [
+       [
+        "Then make it into something new.",
+        "new"
+       ]
+      ]
+     },
+     "new": {
+      "say": [
+       "like what",
+       "~",
+       "oh",
+       "oh. the band's drummer makes little metal things. she made the bells on the bar door",
+       "she could make it into a hook. for a sign. for a little bar sign"
+      ],
+      "opts": [
+       [
+        "For your bar.",
+        "bar"
+       ],
+       [
+        "A hook's a good job for a sun.",
+        "bar"
+       ]
+      ]
+     },
+     "bar": {
+      "say": [
+       "the sign i haven't got a name for yet",
+       "hanging off the thing i used to wear for somebody else",
+       "~",
+       "that's a bit poetic. laura's going to be unbearable"
+      ],
+      "opts": [
+       [
+        "She'll do the happy frown.",
+        "frown"
+       ],
+       [
+        "It's a good ending for it.",
+        "ending"
+       ]
+      ]
+     },
+     "frown": {
+      "say": [
+       "she will. she'll frown and then write something in the log",
+       "fine. let her. i'll frame that too"
+      ],
+      "opts": [
+       [
+        "Want me to come with you to the drummer?",
+        "drummer"
+       ]
+      ]
+     },
+     "ending": {
+      "say": [
+       "it's not an ending. it's a hook. you hang things off a hook. it's a start really",
+       "~",
+       "sorry. i'm being deep at nine in the morning. that's your fault"
+      ],
+      "opts": [
+       [
+        "Want me to come with you to the drummer?",
+        "drummer"
+       ]
+      ]
+     },
+     "drummer": {
+      "say": [
+       "yes",
+       "she plays on the boardwalk at four. we'll go after",
+       "you carry the saucer. i carry the chalk. we look like a very small parade"
+      ],
+      "opts": [
+       [
+        "A parade of two.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "best parade on halcyon",
+       "~",
+       "thank you. for the three. i'd have been looking at that dish all week",
+       "ten. obviously"
+      ]
+     }
+    }
+   },
+   {
+    "key": "your_bell",
+    "stage": "lovers",
+    "title": "I know your bell",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "guess what i can hear",
+       "no. not a fair question",
+       "~",
+       "i'll tell you. i can hear your ship"
+      ],
+      "opts": [
+       [
+        "From the bar?",
+        "bar"
+       ],
+       [
+        "What does she sound like?",
+        "sound"
+       ],
+       [
+        "Which ship?",
+        "which"
+       ]
+      ]
+     },
+     "which": {
+      "say": [
+       "THE contrary",
+       "you think i don't know my own ship. our ship. the one i'm on holiday from",
+       "she's got a bell like nobody else's"
+      ],
+      "opts": [
+       [
+        "What does she sound like?",
+        "sound"
+       ]
+      ]
+     },
+     "bar": {
+      "say": [
+       "from everywhere. i used to know every ship in sonnet's harbour by her bell. it was half the job",
+       "the patient mabel goes CLANK. the little ferry goes ding ding like it's apologising",
+       "the contrary goes up a bit at the end. like a question"
+      ],
+      "opts": [
+       [
+        "Like a question?",
+        "question"
+       ],
+       [
+        "What's she asking?",
+        "question"
+       ]
+      ]
+     },
+     "sound": {
+      "say": [
+       "low. then a little higher at the end",
+       "like someone saying 'you there?' across a room",
+       "~",
+       "i didn't used to like ship bells. a bell meant a ship was leaving"
+      ],
+      "opts": [
+       [
+        "And now?",
+        "now"
+       ],
+       [
+        "Why was that bad?",
+        "leaving"
+       ]
+      ]
+     },
+     "question": {
+      "say": [
+       "'you there?'",
+       "that's what she sounds like. every time the watch changes",
+       "and every time, now, i go: yeah. i'm here",
+       "out loud. at the bar. people look"
+      ],
+      "opts": [
+       [
+        "Do you mind them looking?",
+        "look"
+       ],
+       [
+        "I'll say it back next time.",
+        "back"
+       ]
+      ]
+     },
+     "leaving": {
+      "say": [
+       "on the job, a ship leaving meant somebody had gone and i had to say where",
+       "~",
+       "i don't do that anymore. so a bell is just a bell now. and that one's yours"
+      ],
+      "opts": [
+       [
+        "And now?",
+        "now"
+       ]
+      ]
+     },
+     "now": {
+      "say": [
+       "now it means you're nearby",
+       "every half hour, you're nearby",
+       "it's very good for my concentration. i only drop one glass an hour now"
+      ],
+      "opts": [
+       [
+        "Only one?",
+        "one"
+       ],
+       [
+        "I'll say it back next time.",
+        "back"
+       ]
+      ]
+     },
+     "look": {
+      "say": [
+       "a bit",
+       "~",
+       "no. not really. a man at the end asked who i was talking to. i said my ship",
+       "he said 'which ship' and i said 'the one you're on'. he didn't get it. it was a ten line though"
+      ],
+      "opts": [
+       [
+        "It was a ten.",
+        "back"
+       ]
+      ]
+     },
+     "one": {
+      "say": [
+       "always the same glass. it's got a chip. it's on its last life",
+       "it bounces. it's a very loyal glass"
+      ],
+      "opts": [
+       [
+        "I'll say it back next time.",
+        "back"
+       ]
+      ]
+     },
+     "back": {
+      "say": [
+       "you'll do what",
+       "~",
+       "when the bell goes you'll say 'yeah' wherever you are?",
+       "on the bridge? in front of the captain?"
+      ],
+      "opts": [
+       [
+        "In front of everyone.",
+        "everyone"
+       ],
+       [
+        "Quietly. Just for you.",
+        "quiet"
+       ]
+      ]
+     },
+     "everyone": {
+      "say": [
+       "nero will think you're answering him",
+       "he'll say 'yeah what?' and you'll have to make something up",
+       "i'm going to make sure i'm in the room the first time"
+      ],
+      "opts": [
+       [
+        "Deal.",
+        "end"
+       ]
+      ]
+     },
+     "quiet": {
+      "say": [
+       "quietly is better",
+       "~",
+       "quietly is the best one",
+       "i'll hear the bell and know you're saying it somewhere"
+      ],
+      "opts": [
+       [
+        "Every half hour.",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "i went down to the dock on my break",
+       {
+        "p": "ship_bell",
+        "c": "The Contrary's bell on its bracket, and a row of chalk tally marks on the post below it."
+       },
+       "i put a mark on the post every time i hear it",
+       "there are a lot of marks. don't count them",
+       "~",
+       "yeah. i'm here"
+      ]
+     }
+    }
+   },
+   {
+    "key": "day_off",
+    "stage": "lovers",
+    "title": "A whole day",
+    "draft": "Claude, 21 Dec 2026: provisional, not yet seen by Nero",
+    "nodes": {
+     "start": {
+      "say": [
+       "i've got a day off",
+       "a WHOLE day",
+       "the owner says i've worked every shift since we docked and he's 'concerned'",
+       "what do people do with a day"
+      ],
+      "opts": [
+       [
+        "Nothing. That's the point.",
+        "nothing"
+       ],
+       [
+        "Spend it with me.",
+        "me"
+       ],
+       [
+        "What do you want to do?",
+        "want"
+       ]
+      ]
+     },
+     "nothing": {
+      "say": [
+       "nothing",
+       "~",
+       "i tried that for twenty minutes. i sorted the shells on the windowsill by size",
+       "that counts as nothing, right?"
+      ],
+      "opts": [
+       [
+        "That's very much something.",
+        "something"
+       ],
+       [
+        "It counts. Barely.",
+        "something"
+       ]
+      ]
+     },
+     "something": {
+      "say": [
+       "i know. i'm bad at days off",
+       "on the old job there weren't any. there was work and there was waiting for work",
+       "~",
+       "i don't want to wait for anything today. i want to do something nobody needs from me"
+      ],
+      "opts": [
+       [
+        "Like what?",
+        "want"
+       ]
+      ]
+     },
+     "want": {
+      "say": [
+       "i don't know. nobody's ever asked",
+       "~",
+       "ok. ok. one: sit on the beach and not count the ships",
+       "two: eat something i didn't pour",
+       "three: you. that's not a plan. you're just on the list"
+      ],
+      "opts": [
+       [
+        "Three is my favourite.",
+        "three"
+       ],
+       [
+        "Let's do all three.",
+        "all"
+       ],
+       [
+        "You start with one. I'll bring two.",
+        "all"
+       ]
+      ]
+     },
+     "me": {
+      "say": [
+       "yes",
+       "obviously yes. that was always going to be the answer",
+       "but what do we DO. you can't just be with someone for a whole day",
+       "~",
+       "can you?"
+      ],
+      "opts": [
+       [
+        "You can. People do it all the time.",
+        "people"
+       ],
+       [
+        "Let's find out.",
+        "all"
+       ]
+      ]
+     },
+     "people": {
+      "say": [
+       "people are strange",
+       "~",
+       "ok. let's be people"
+      ],
+      "opts": [
+       [
+        "Beach first?",
+        "all"
+       ]
+      ]
+     },
+     "three": {
+      "say": [
+       "mine too",
+       "i keep putting you on lists by accident",
+       "laura asked me for a shopping list yesterday and i wrote 'bread, lemons, {you}'"
+      ],
+      "opts": [
+       [
+        "Did she buy me?",
+        "buy"
+       ],
+       [
+        "Let's do the whole list.",
+        "all"
+       ]
+      ]
+     },
+     "buy": {
+      "say": [
+       "she frowned. the happy one",
+       "she said 'that one's not for sale' and gave the list back"
+      ],
+      "opts": [
+       [
+        "She's right.",
+        "all"
+       ]
+      ]
+     },
+     "all": {
+      "say": [
+       "ok",
+       "beach. food someone else makes. you",
+       "~",
+       "i'm already nervous. it's a day with no shift in it. it's like walking out without my apron"
+      ],
+      "opts": [
+       [
+        "I'll hold your hand. It's like an apron.",
+        "apron"
+       ],
+       [
+        "You don't have to be on today.",
+        "perform"
+       ]
+      ]
+     },
+     "apron": {
+      "say": [
+       "it is NOT like an apron",
+       "~",
+       "it's a bit like an apron. it's warm and i know where it is",
+       "eight. you lost two for the comparison"
+      ],
+      "opts": [
+       [
+        "Meet you at the steps?",
+        "end"
+       ]
+      ]
+     },
+     "perform": {
+      "say": [
+       "...",
+       "how did you know that's the thing",
+       "the regulars keep saying i'm 'quieter'. like a bulb's gone",
+       "with you i don't have to be on. i can be clem who's a bit tired and likes lemons"
+      ],
+      "opts": [
+       [
+        "That's my favourite Clem.",
+        "fav"
+       ]
+      ]
+     },
+     "fav": {
+      "say": [
+       "don't",
+       "~",
+       "ok, do. say it again tonight. i'll pretend i'm not listening"
+      ],
+      "opts": [
+       [
+        "Meet you at the steps?",
+        "end"
+       ]
+      ]
+     },
+     "end": {
+      "say": [
+       "ten minutes",
+       "i'm bringing the chalk. i'm not going to use it. i just want it in my pocket",
+       "~",
+       "ok. five minutes. i'm already on the steps"
+      ]
      }
     }
    }

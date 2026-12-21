@@ -409,3 +409,11 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 14 Dec 10:41 | "Not only field depth, but also interaction depth: the small things" | Nero |
 | 14 Dec 10:47 | Licence check against Danganronpa: clear, general techniques only; never-list in WARM-UI.md, row OD-055 | Nero asked, Claude checked |
 | 14 Dec 12:49 | **Paper theatre, no lens**: "I don't like lens. The rest is fine." The room, her and the painting's cut front layer are three paper planes that slide with the pointer or the phone's tilt; paper shadows; the view leans in toward what you point at; a tap on the room flexes the paper and she glances there. The lens (blur while she talks) is removed. | Nero |
+
+## 21 Dec: Clem's phone deep chats
+
+| When (UTC) | Call | Who |
+|---|---|---|
+| 21 Dec 15:53 | "Can you work on Our Place, via extending its functions?" The next-work item taken here: phone deep chats for Clem at the dating and together stages (PHONE.md). | Nero asked; coordinator picked the item |
+| 21 Dec | Reading: Clem already had one deep chat per stage (9 Dec), so "deep chats at the dating and together stages" is taken as *more* of them: four new ones per stage, five each in all, arriving in order, then short notes again. Topics, order and photo captions in PHONE.md. Marked `"draft"` in `data/chats.json`. | *provisional* (Claude) |
+| 21 Dec | Five new photo keys stay code-drawn captioned cards until GPT Images paints them (no art made, no Switchboard claim). | *provisional* (Claude) |

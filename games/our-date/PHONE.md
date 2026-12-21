@@ -39,5 +39,32 @@ Never use: Mystic Messenger's names, characters, RFA, Hourglass, its chatroom la
 ## Not built yet
 
 - Incoming late calls inside the vertical phone (they still ring full screen, in landscape).
-- Deep chats for Delia, Clem and Mara at the dating and together stages.
+- More deep chats for Delia and Mara at the dating and together stages (each has one per stage, so after that first
+  evening she goes back to short notes). Clem has five per stage since 21 Dec (below).
+- Painted photos for Clem's new chats: `clem_lost_sock`, `clem_empty_bar`, `clem_mirror_chalk`, `clem_pin_dish`,
+  `clem_ship_bell` (captions in `data/chats.json`). Until GPT Images paints them, the phone draws a captioned card.
 - Voice messages (Nero: "maybe in the future").
+
+## Clem's deep chats (21 Dec 2026, provisional)
+
+Claude's writing, not yet seen by Nero; each of these chats carries `"draft"` in `data/chats.json`. Clem now has five
+chats at the dating stage and five once you are together, so evenings with her keep bringing a new chat for longer.
+They arrive in this order, one per evening with her; when a stage's five are used up, she sends short notes again.
+
+| Stage | Key | Title | What it's about |
+|---|---|---|---|
+| dating | `the_specials` | Read the first letters | (9 Dec) the specials board spells your name |
+| dating | `lost_property` | Lost property | your green sock with anchors in the bar's lost-property box, held to three rules |
+| dating | `pouring_lessons` | Lesson one | a rainy, empty terrace bar, two stools pulled together, pouring taught by text |
+| dating | `laura_frowned` | Laura frowned | Laura saw you holding hands on the steps; one word in the ship's log: "finally" |
+| dating | `same_thing_said_early` | Ordering for her | she always orders what the other person has; she finds out she likes the lemon thing |
+| together | `off_the_record` | No jokes allowed | (9 Dec) what she looks like asleep |
+| together | `read_the_mirror` | Read the mirror | a chalk note on your mirror before her early shift; first letters read STAY |
+| together | `the_silver_pin` | The silver pin | what to do with the old job's pin: it becomes the hook for her bar sign, one day |
+| together | `your_bell` | I know your bell | she knows the Contrary's bell and answers it: "yeah. i'm here" |
+| together | `day_off` | A whole day | her first day off; beach, food someone else made, and you |
+
+Voice: lowercase, fast, capitals for emphasis, scores out of ten; the plain true line comes after a pause (`"~"`).
+Every path ends without looping and has at least three replies; `tests/clem_chats_test.gd` checks the order, every
+path (290) and the stage hand-off.
+
