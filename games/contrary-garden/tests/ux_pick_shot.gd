@@ -11,6 +11,7 @@ func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 func _shot(n: String) -> void:
+	DirAccess.make_dir_recursive_absolute("/tmp/ux")
 	root.get_viewport().get_texture().get_image().save_png("/tmp/ux/pick_%s_%s.png" % [tag, n])
 func _process(_d: float) -> bool:
 	f += 1
