@@ -12,7 +12,8 @@ extends SceneTree
 ##   DROP  comma list of cards whose copies all leave the deck,
 ##   MUTE  comma list of cards the player never plays (dead in hand); "spells" = every non-plant card but the leader,
 ##   POLICY greedy (default) | stock (R.bot_plan, ignores MUTE) | plants_first (sow every plant before any spell)
-##          | spell_bar (a spell must score >= BAR, default 4, to be played; else it is banked at the end),
+##          | spell_bar (a spell must score >= BAR, default 4, to be played; else it is banked at the end)
+##          | leader_last (the band leader only with water left after every other play),
 ##   PATCHES=1 (Settings > Try > patches on; MUTE can name a patch), RIVALS (comma subset), LEVEL (0/1/2).
 ## Prints one JSON line: win rate, per rival, and per card: drawn / played / banked per match, win rate when played.
 ## Run: BAND=grim MUTE=rot_patch N=300 godot --headless --path . -s tests/blight_value_sim.gd
@@ -61,6 +62,8 @@ func _pick(R, s: int, spells_ok: bool) -> Dictionary:
 				v += 100.0
 			if policy in ["plants_first", "spell_bar"] and dir and _is_spell(id) and not spells_ok:
 				continue
+			if policy == "leader_last" and dir and id.begins_with("ld_") and not spells_ok:
+				continue
 			if policy == "spell_bar" and dir and _is_spell(id) and v < bar:
 				v = 0.6   # treat it like a bank: only after everything useful
 			if v > best_v:
@@ -75,12 +78,12 @@ func _plan(R, s: int) -> void:
 		R.bot_plan(s)
 		return
 	var guard := 0
-	var spells_ok := policy == "greedy" or policy == "spell_bar"
+	var spells_ok := policy == "greedy" or policy == "spell_bar"   # leader_last: false until nothing else is left
 	while guard < 40:
 		guard += 1
 		var bm := _pick(R, s, spells_ok)
 		if bm.is_empty():
-			if policy == "plants_first" and not spells_ok:
+			if policy in ["plants_first", "leader_last"] and not spells_ok:
 				spells_ok = true
 				continue
 			return
