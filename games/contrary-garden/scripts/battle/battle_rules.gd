@@ -273,14 +273,14 @@ const XP_SPELLS := {
 	"xp_rain_barrel": {"name": "Rain Barrel", "cost": 1, "target": "none", "band": "doom",
 		"text": "Next round you get 3 more water."},
 	"xp_sun_gap": {"name": "Sun Gap", "cost": 2, "target": "plant", "band": "doom",
-		"text": "A plant of yours climbs one stage, two if its mirror square in the rival garden is empty. Counts as a merge."},
+		"text": "A plant of yours climbs one stage, two if no rival plant stands across from it in its lane. Counts as a merge."},
 	"xp_compost_heap": {"name": "Compost Heap", "cost": 0, "target": "none", "band": "doom",
 		"text": "Throw away every flower card in your hand: +2 water and draw a card for each."},
 	"xp_thousand_year_seed": {"name": "Thousand-Year Seed", "cost": 2, "target": "soil", "band": "doom",
 		"text": "Thorn. Keep. Plant a sleeping seed: it doesn't fight. At the start of round 3 (or of the next round, if you plant it later) it wakes as an Elder Oak God. A rival can still pull up the seed."},
 	# Mosh
 	"xp_face_off": {"name": "Face-Off", "cost": 1, "target": "plant", "band": "pit",
-		"text": "This round a plant of yours gets +3 attack if a rival plant stands on its mirror square, +1 if not."},
+		"text": "This round a plant of yours gets +3 attack if a rival plant stands across from it in its lane, +1 if not."},
 	"xp_crowd_surfer": {"name": "Crowd Surfer", "cost": 2, "target": "foe_soil", "band": "pit",
 		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 5, then surfs back: this card returns to your hand next round."},
 	"xp_encore_riff": {"name": "Encore Riff", "cost": 0, "target": "plant", "band": "pit",
@@ -288,7 +288,7 @@ const XP_SPELLS := {
 	"xp_merch_run": {"name": "Merch Run", "cost": 0, "target": "none", "band": "pit",
 		"text": "Draw 3 cards. Next round you get 1 less water."},
 	"xp_stage_invasion": {"name": "Stage Invasion", "cost": 3, "target": "plant", "band": "pit",
-		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival plant on its mirror square, whatever its size: each fights for its new side."},
+		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival plant across from it in its lane, whatever its size: each fights for its new side."},
 	# Choir
 	"xp_setlist": {"name": "Setlist", "cost": 0, "target": "none", "band": "epic",
 		"text": "Search your deck for a plant card of a kind you don't have in your garden yet and put it in your hand."},
@@ -304,7 +304,7 @@ const XP_SPELLS := {
 		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack. Any other round: +1 attack this round."},
 	# Blight
 	"xp_hex_mirror": {"name": "Hex Mirror", "cost": 1, "target": "plant", "band": "grim",
-		"text": "The rival plant on the mirror square of a plant of yours starts the next fight poisoned (3, +3 per stage of your plant) and 2 ticks late."},
+		"text": "The rival plant across from a plant of yours (same lane, nearest the fence) starts the next fight poisoned (3, +3 per stage of your plant) and 2 ticks late."},
 	"xp_second_pressing": {"name": "Second Pressing", "cost": 0, "target": "none", "band": "grim",
 		"text": "Take the last spell card you played this match (not a Second Pressing) back from your discard into your hand."},
 	"xp_drought": {"name": "Drought", "cost": 1, "target": "none", "band": "grim",
@@ -851,6 +851,29 @@ func shared_taken(s: int, p: Vector2i) -> bool:
 	if not SHARED or p.y != 0 or side.size() < 2:
 		return false
 	return not at(1 - s, p).is_empty() or cover_of(1 - s, p).x >= 0
+
+## ACROSS (card quality pass 21 Dec): the rival fighter facing square p of side s = the rival plant nearest
+## the fence in the same lane (a giant's covered square counts as the giant). Replaces the B-Sides "mirror
+## square" (at(1 - s, p)), which on the shared-row board is the SAME square as yours, so it was always empty:
+## Sun Gap always climbed 2, Face-Off was always +1, Hex Mirror / Stage Invasion could not pick front plants.
+## Vector2i(-1, -1) = nobody across. Flowers never count (they don't fight).
+func across(s: int, p: Vector2i) -> Vector2i:
+	for y in ROWS:
+		var q := Vector2i(p.x, y)
+		var f: Dictionary = at(1 - s, q)
+		if f.is_empty():
+			var cv := cover_of(1 - s, q)
+			if cv.x < 0:
+				continue
+			q = cv
+			f = at(1 - s, q)
+		if not f.is_empty() and not is_flower(str(f.sp)):
+			return q
+	return Vector2i(-1, -1)
+
+func across_plant(s: int, p: Vector2i) -> Dictionary:
+	var q := across(s, p)
+	return {} if q.x < 0 else at(1 - s, q)
 
 func plantable(s: int, p: Vector2i) -> bool:
 	var t := tile(p)
@@ -1746,11 +1769,11 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 		"xp_face_off", "xp_encore_riff", "xp_verse":
 			return not is_flower(c.sp) and not c.get("dormant", false)
 		"xp_stage_invasion":
-			var fo: Dictionary = at(1 - s, p)
+			var fo: Dictionary = across_plant(s, p)
 			return not is_flower(c.sp) and int(c.stage) <= 2 and not c.get("hl", false) and not c.get("dormant", false) \
 				and not fo.is_empty() and not is_flower(fo.sp) and not fo.get("hl", false) and not fo.get("dormant", false)
 		"xp_hex_mirror":
-			var fh: Dictionary = at(1 - s, p)
+			var fh: Dictionary = across_plant(s, p)
 			return not is_flower(c.sp) and not fh.is_empty() and not is_flower(fh.sp)
 		"overgrow":
 			return c.stage < (4 if SHOWDOWN else 5)
@@ -2307,7 +2330,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			return "water"
 		"xp_sun_gap":
 			var w1 := _climb(c, true)
-			if at(1 - s, p).is_empty() and int(c.stage) < 5:
+			if across(s, p).x < 0 and int(c.stage) < 5:
 				var w2 := _climb(c, true)
 				if w2 in ["titan", "colossus", "god"]:
 					w1 = w2
@@ -2330,7 +2353,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			put(s, p, seed)
 			return "sow"
 		"xp_face_off":
-			var fo: Dictionary = at(1 - s, p)
+			var fo: Dictionary = across_plant(s, p)
 			c["xatk"] = int(c.get("xatk", 0)) + (3 if not fo.is_empty() and not is_flower(fo.sp) else 1)
 			return "mosh"
 		"xp_crowd_surfer":
@@ -2347,9 +2370,10 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			return "search"
 		"xp_stage_invasion":
 			var mine := c
-			var theirs: Dictionary = at(1 - s, p)
+			var tq := across(s, p)
+			var theirs: Dictionary = at(1 - s, tq)
 			put(s, p, theirs)
-			put(1 - s, p, mine)
+			put(1 - s, tq, mine)
 			return "uproot"
 		"xp_lullaby":
 			_squat_put(1 - s, p, "lullaby", s)
@@ -2398,7 +2422,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 					o["xatk"] = int(o.get("xatk", 0)) + 1
 			return "chorus"
 		"xp_hex_mirror":
-			var f: Dictionary = at(1 - s, p)
+			var f: Dictionary = across_plant(s, p)
 			f["blight"] = int(f.get("blight", 0)) + 3 + 3 * int(c.stage)
 			f.frost = maxi(int(f.frost), 2)
 			return "blight"
@@ -2559,7 +2583,7 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 		"xp_seed_vault": return 4.0 + (1.5 if int(sd.water) >= 3 else 0.0)
 		"xp_setlist": return 3.5 + (1.5 if int(sd.water) >= 3 else 0.0)
 		"xp_rain_barrel": return -1.0 if round_i >= rounds() - 1 else 3.0 + (1.0 if round_i <= 1 else 0.0)
-		"xp_sun_gap": return 6.0 + c.stage * 1.5 + (2.5 if at(1 - s, p).is_empty() else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
+		"xp_sun_gap": return 6.0 + c.stage * 1.5 + (2.5 if across(s, p).x < 0 else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
 		"xp_compost_heap":
 			var n := 0
 			for h in sd.hand:
@@ -2571,13 +2595,13 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 				return -1.0
 			return 9.0 + (2.0 if p.y == 2 else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
 		"xp_face_off":
-			var fo: Dictionary = at(1 - s, p)
+			var fo: Dictionary = across_plant(s, p)
 			return 2.0 + (3.0 if not fo.is_empty() and not is_flower(fo.sp) else 0.5) + (1.0 if p.y == 0 else 0.0)
 		"xp_crowd_surfer": return 2.0 + foe_touch.call(1 - s) * 1.5
 		"xp_encore_riff": return 3.5 + (2.5 if int(sd.get("rcount", 0)) >= 1 else 0.0) + (1.5 if p.y == 0 else 0.0)
 		"xp_merch_run": return -1.0 if int(sd.hand.size()) >= hand_max() else 3.0 + (1.0 if int(sd.water) >= 3 else -1.0)
 		"xp_stage_invasion":
-			var them := stats(1 - s, p)
+			var them := stats(1 - s, across(s, p))
 			var me := stats(s, p)
 			var gain := (float(them.hp + them.atk * 3) - float(me.hp + me.atk * 3)) * 0.35
 			return gain if gain >= 6.0 or round_i >= rounds() - 1 else -1.0   # Keep: wait for a big swing
@@ -2602,7 +2626,7 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 					nf2 += 1
 			return (2.0 + nf2 * 3.0) if xp_match_point() else -1.0   # Keep: hold it for match point
 		"xp_hex_mirror":
-			var f: Dictionary = at(1 - s, p)
+			var f: Dictionary = across_plant(s, p)
 			return 2.0 + f.stage * 1.5 + c.stage * 1.0
 		"xp_second_pressing": return 2.5
 		"xp_drought": return -1.0 if round_i >= rounds() - 1 else 3.5

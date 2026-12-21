@@ -6975,11 +6975,15 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED",
 	"last_call": "CLEAR 1 / ROUND", "standing_ovation": "FILL WITH DAISIES", "hollow_crown": "STEAL A PLANT",
 	"xp_seed_vault": "FIND A PLANT", "xp_rain_barrel": "+3 WATER NEXT", "xp_sun_gap": "+1/+2 STAGES", "xp_compost_heap": "FLOWERS TO WATER",
-	"xp_thousand_year_seed": "GOD IN ROUND 3", "xp_face_off": "+3 IF FACED", "xp_crowd_surfer": "SLAM 4, COMES BACK", "xp_encore_riff": "SCAR (2 IF 3RD)",
-	"xp_merch_run": "DRAW 3, -1 WATER", "xp_stage_invasion": "SWAP ACROSS", "xp_setlist": "FIND NEW KIND", "xp_lullaby": "SLEEP 2 FIGHTS",
+	"xp_thousand_year_seed": "GOD IN ROUND 3", "xp_face_off": "+3 IF FACED", "xp_crowd_surfer": "SLAM 5, COMES BACK", "xp_encore_riff": "SCAR, 2 IF NOT FIRST",
+	"xp_merch_run": "DRAW 3, -1 WATER", "xp_stage_invasion": "SWAP ACROSS", "xp_setlist": "FIND NEW KIND", "xp_lullaby": "SLEEP 2 TICKS",
 	"xp_verse": "SONG 1: CHARGE", "xp_chorus": "SONG 2: DAISY", "xp_bridge": "SONG 3: +1/+1", "xp_match_point": "x2 ATK ON MATCH PT",
-	"xp_hex_mirror": "POISON ACROSS", "xp_second_pressing": "LAST SPELL BACK", "xp_drought": "RIVAL -3 WATER", "xp_cuckoo_egg": "HATCHES FOR YOU",
-	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS"}
+	"xp_hex_mirror": "POISON ACROSS", "xp_second_pressing": "LAST SPELL BACK", "xp_drought": "RIVAL -4 WATER", "xp_cuckoo_egg": "HATCHES FOR YOU",
+	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS",
+	# card quality pass 21 Dec: the duel cards and leaders had no short line (stale ones above matched to the rules)
+	"graft": "+1 STAGE, MERGE", "iron_bark": "HALF DAMAGE", "stage_dive": "SLAM AT START", "death_wall": "FRONT ROW +2 ATK",
+	"choir_harmony": "+1 HP PER KIND", "chorus_line": "SEEDLING COPY", "blight_spores": "POISON COLUMN", "rot_patch": "ROT A SQUARE",
+	"ld_doom": "+1 STAGE", "ld_pit": "SCAR, +6 HEALTH", "ld_epic": "DAISY + CHARGE", "ld_grim": "POISON A GROUP"}
 
 ## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
 const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",

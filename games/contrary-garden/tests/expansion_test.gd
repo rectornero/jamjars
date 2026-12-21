@@ -223,5 +223,35 @@ func _init() -> void:
 	R._start_round()
 	var nts: Array = R.xp_notes.map(func(n): return str(n.txt))
 	ok("ELDER OAK GROWS" in nts and "+3 WATER" in nts, "round notes: %s" % [nts])
+	# 21 Dec card quality: "across" on the shared-row board (front squares are ONE square for both sides).
+	# The mirror of a front plant used to be its own square (always empty): Sun Gap always +2, Face-Off +1.
+	var rows0: int = B.ROWS
+	B.ROWS = 2
+	B.SHARED = true
+	R = fresh("doom")
+	R.put(0, Vector2i(1, 0), R._new_plant("fern"))
+	R.put(1, Vector2i(1, 1), R._new_plant("thistle"))
+	ok(R.across(0, Vector2i(1, 0)) == Vector2i(1, 1), "shared: across a front plant = rival back plant in the lane")
+	playc(R, "xp_sun_gap", Vector2i(1, 0))
+	ok(int(R.at(0, Vector2i(1, 0)).stage) == 1, "shared: sun gap faced -> 1")
+	R = fresh("pit")
+	R.put(0, Vector2i(2, 0), R._new_plant("thistle"))
+	var a2: int = R.stats(0, Vector2i(2, 0)).atk
+	R.put(1, Vector2i(2, 1), R._new_plant("moss"))
+	playc(R, "xp_face_off", Vector2i(2, 0))
+	ok(int(R.stats(0, Vector2i(2, 0)).atk) == a2 + 3, "shared: face-off +3 when faced")
+	R = fresh("grim")
+	R.put(0, Vector2i(3, 0), R._new_plant("nightshade"))
+	R.put(1, Vector2i(3, 1), R._new_plant("thistle"))
+	ok(R.can_play(0, "xp_hex_mirror", Vector2i(3, 0)), "shared: hex mirror can pick a front plant")
+	playc(R, "xp_hex_mirror", Vector2i(3, 0))
+	ok(int(R.at(1, Vector2i(3, 1)).get("blight", 0)) == 3, "shared: hex mirror poisons the plant across")
+	R = fresh("pit")
+	R.put(0, Vector2i(1, 0), R._new_plant("dandelion"))
+	R.put(1, Vector2i(1, 1), R._new_plant("moss"))
+	playc(R, "xp_stage_invasion", Vector2i(1, 0))
+	ok(str(R.at(0, Vector2i(1, 0)).sp) == "moss" and str(R.at(1, Vector2i(1, 1)).sp) == "dandelion", "shared: stage invasion swaps across")
+	B.SHARED = false
+	B.ROWS = rows0
 	print("expansion_test: %s (%d fails)" % ["OK" if fails == 0 else "FAILED", fails])
 	quit(1 if fails > 0 else 0)
