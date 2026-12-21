@@ -309,6 +309,13 @@ func hub(id: String) -> bool:
 			seen.append(sc)
 		main.save.keepsakes_seen[id] = seen
 		main._save())
+	hub_page.nook_heard.connect(func(key, count):     # the small things: which line comes next time (nothing else)
+		if not (main.save.get("nooks") is Dictionary):
+			main.save["nooks"] = {}
+		var mine: Dictionary = main.save.nooks.get(id, {})
+		mine[key] = count
+		main.save.nooks[id] = mine
+		main._save())
 	hub_page.diary_open.connect(func(): open_diary(id))
 	hub_page.log_open.connect(func(): main._open_log(func(): main._pick_place(id)))
 	hub_page.outfit.connect(func(o): main._set_outfit(id, o))
@@ -383,10 +390,19 @@ func hub_ctx(id: String, room_id := "") -> Dictionary:
 		"scene": String((save.get("hub_scene", {}) as Dictionary).get(id, "together")) if save.get("hub_scene") is Dictionary else "together",
 		"shore_names": shore_names, "night_lines": night_lines,
 		"items": Keep.ITEMS.get(id, {}),
+		"nooks_heard": nooks_heard(id),
 		"seen": ((save.get("keepsakes_seen", {}) as Dictionary).get(id, []) as Array).duplicate() if save.get("keepsakes_seen") is Dictionary else [],
 		"diary": {"mode": dmode, "count": (dst.get("entries", []) as Array).size(),
 			"unread": maxi(0, (dst.get("entries", []) as Array).size() - int(dst.get("read", 0))), "hide": String(DiaryText.of(id).get("hide", ""))},
 	}
+
+
+## How many lines of each small thing you have heard, keyed "<scene>_<key>" (save.nooks[id]).
+func nooks_heard(id: String) -> Dictionary:
+	var all = main.save.get("nooks", {})
+	if not (all is Dictionary) or not (all.get(id, {}) is Dictionary):
+		return {}
+	return (all.get(id, {}) as Dictionary).duplicate()
 
 
 # --- Shore leave places and the diary -------------------------------------------------

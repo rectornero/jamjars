@@ -409,3 +409,10 @@ This log stopped at v1.6.1 while the build went on. The calls below are copied f
 | 14 Dec 10:41 | "Not only field depth, but also interaction depth: the small things" | Nero |
 | 14 Dec 10:47 | Licence check against Danganronpa: clear, general techniques only; never-list in WARM-UI.md, row OD-055 | Nero asked, Claude checked |
 | 14 Dec 12:49 | **Paper theatre, no lens**: "I don't like lens. The rest is fine." The room, her and the painting's cut front layer are three paper planes that slide with the pointer or the phone's tilt; paper shadows; the view leans in toward what you point at; a tap on the room flexes the paper and she glances there. The lens (blur while she talks) is removed. | Nero |
+
+## 21 Dec: the small things
+
+| When (UTC) | Call | Who |
+|---|---|---|
+| 21 Dec 15:53 | "Can you work on Our Place, via extending its functions?" Read as: carry on Nero's 14 Dec 10:41 ask ("interaction depth: the small things") inside the paper theatre he picked, no new art, no lens outside overflow moments | Nero asked, the coordinator scoped |
+| 21 Dec | **Built, waiting for Nero's look**: 77 small things in the 15 painted places (`scripts/warm/nooks.gd`), each with her lines (plus a close line at 12 hearts); tap = paper flex + pink-pen ring + her glance + her line; her own glances when left alone, a shared moment when you tap what she looked at; three quick taps and she looks away, flustered. Nothing counted or collected. Licence check added to OD-055 (clear). Test `tests/nooks_test.gd`, shots `tests/nooks_shots.gd` | Claude |
