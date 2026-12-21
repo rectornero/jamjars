@@ -112,6 +112,7 @@ static func _patched(save: Dictionary, b: String, saved: Array) -> Array:
 ## Cards a band's pool keeps after the starter dropped them (15 Dec: Thorns replaced them in the starters);
 ## they stay yours and collectible as commons of that band.
 const BSideT := preload("res://scripts/bsides_banner.gd")
+const DeepT := preload("res://scripts/deep_cuts_banner.gd")
 const KEEP_IN_POOL := {"epic": ["seed_burst"], "grim": ["uproot"]}
 static func home_cards(b: String) -> Array:
 	return B.DUEL_DECKS.get(b, []) + KEEP_IN_POOL.get(b, []) + (B.EXPANSION_CARDS.get(b, []) if B.EXPANSION else []) \
@@ -129,7 +130,9 @@ static func owns(save: Dictionary, id: String) -> bool:
 	# Nero 17 Dec: B-Sides cards come from the gacha (main._sync_pulls mirrors them into save.bsides)
 	if B.EXPANSION and BSideT.is_bside(id):
 		return id in save.get("bsides", []) or bool(save.get("greenhouse", false))
-	# DEEP CUTS (21 Dec): every player owns them until Nero picks how they unlock (band_of below says yes)
+	# DEEP CUTS: their own gacha banner (Nero 21 Dec 15:46; main._sync_pulls mirrors them into save.deepcuts)
+	if B.DEEP_CUTS and DeepT.is_deep_cut(id):
+		return id in save.get("deepcuts", []) or bool(save.get("greenhouse", false))
 	if band_of(id) != "":
 		return true
 	var cd: Dictionary = B.card(id)
@@ -656,7 +659,7 @@ func _tile(r: Rect2, id: String) -> void:
 
 func _tap_card(id: String) -> void:
 	if not owns(m.save, id):
-		msg = "Not owned yet: pull it on the B-Sides banner or take it at the Merch Table." if BSideT.is_bside(id) else "Not owned yet: pull it or take it at the Merch Stand."
+		msg = "Not owned yet: pull it on the B-Sides banner or take it at the Merch Table." if BSideT.is_bside(id) else ("Not owned yet: pull it on the Deep Cuts banner or take it at the Merch Table." if DeepT.is_deep_cut(id) else "Not owned yet: pull it or take it at the Merch Stand.")
 		return
 	var n := deck.count(id)
 	var home: bool = id in home_cards(band)

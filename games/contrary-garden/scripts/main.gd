@@ -11,6 +11,7 @@ const StageT := preload("res://scripts/stage.gd")
 const MerchT := preload("res://scripts/merch.gd")
 const FeatT := preload("res://scripts/featured.gd")  # v0.14.4 weekly featured banners
 const BSideT := preload("res://scripts/bsides_banner.gd")  # 17 Dec: B-Sides cards at the Merch Stand
+const DeepT := preload("res://scripts/deep_cuts_banner.gd")  # 21 Dec: Deep Cuts cards on their own banner
 const WardT := preload("res://scripts/skins.gd")  # Grimgor's Back-Room Wardrobe (cosmetic plant skins)
 const SkinT := preload("res://scripts/ui/skin.gd")
 const TutT := preload("res://scripts/tutorial.gd")
@@ -190,6 +191,7 @@ func _setup_gacha() -> void:
 	gacha.add_banner(MerchT.BANNER.duplicate(true))
 	gacha.add_banner(WardT.BANNER.duplicate(true))
 	gacha.add_banner(BSideT.banner())   # Nero 17 Dec: B-Sides cards come from the gacha
+	gacha.add_banner(DeepT.banner())    # Nero 21 Dec 15:46: Deep Cuts get their own banner too
 	sync_featured()
 	gacha.from_dict(save.get("gacha", {}))
 	gacha.greenhouse = save.greenhouse
@@ -261,6 +263,7 @@ func _sync_pulls() -> void:
 	save["pull_seen"] = seen
 	# B-Sides cards owned at the stand, mirrored into the save so the deck builder can read them
 	save["bsides"] = BSideT.owned_cards(gacha)
+	save["deepcuts"] = DeepT.owned_cards(gacha)
 	if add > 0:
 		gacha.resources["coins"] = int(gacha.resources.get("coins", 0)) + add
 
@@ -277,6 +280,7 @@ func sync_featured() -> void:
 	var order: Array = shown.duplicate()
 	# B-Sides sits right after this week's banner (it never ends, so it never leads the stand)
 	order.insert(mini(1, order.size()), BSideT.ID)
+	order.insert(mini(2, order.size()), DeepT.ID)   # Deep Cuts right after the B-Sides
 	for id in gacha.banner_order:
 		# Nero 23:52-23:57: the garden is cut, so Grimgor's pennant-and-seed banner leaves the stand (dev Classic year keeps it)
 		if id == "merch_stand" and not save.get("dev_classic", false):
