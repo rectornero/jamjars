@@ -1485,26 +1485,31 @@ func _tap(v: Vector2) -> void:
 		_tap_friends(v)
 		return
 	if phase == "pick" and _pick_v2():
-		if v.distance_to(Vector2(48, 50)) < 44.0:
+		var wk := 1.2 if _pick_wide() else 1.0
+		if v.distance_to(_pk_back()) < 44.0 * wk:
 			_sfx("q_tap")
 			close()
 			return
-		if v.distance_to(PICK_FRIEND_C) < 38.0:
+		if v.distance_to(_pk_friend()) < 38.0 * wk:
 			friends_open = true
 			friend_msg = ""
 			_sfx("q_open")
 			return
-		if v.distance_to(PICK_YOU_C) < 38.0:
+		var you_hit := v.distance_to(_pk_you()) < 38.0
+		if _pick_wide():
+			var sw := _pk_side_w()
+			you_hit = Rect2(_pk_l(), 470.0, sw, minf(sw, 460.0)).has_point(v)
+		if you_hit:
 			wardrobe = true
 			_sfx("q_open")
 			return
 		var bids: Array = B.ARCHETYPES.keys()
 		if PICK_STYLE == "banners":
-			if v.distance_to(BAN_PEN) < 36.0 or BAN_DECK.has_point(v):
+			if v.distance_to(_pk_pen()) < 36.0 * wk or _pk_deck().has_point(v):
 				_sfx("q_open")
 				m.show_decks(_pick_band())
 				return
-			if BAN_FIGHT.grow(8).has_point(v):
+			if _pk_fight().grow(8).has_point(v):
 				start(_pick_band())
 				return
 			for i in bids.size():
@@ -4431,7 +4436,7 @@ func _draw() -> void:
 					PackedColorArray([dk, dk, ec[0], ec[0]]))
 				draw_polygon(PackedVector2Array([Vector2(0, VH - 2), Vector2(VW, VH - 2), Vector2(VW, VH + band), Vector2(0, VH + band)]),
 					PackedColorArray([ec[1], ec[1], dk, dk]))
-	if bg == board and _wide_land():
+	if (bg == board and _wide_land()) or (phase == "pick" and _pick_wide()):
 		pass   # one garden across the whole screen: the full-width backdrop is already down, no phone column
 	elif bg == board and bg != null and _beds() and _tex("battle/field/field_back.jpg") != null:
 		draw_rect(Rect2(0, 15, VW, VH - 15), Color("#140c18"))
@@ -4608,12 +4613,16 @@ func _draw_header_v2() -> void:
 	else:
 		# clear night: a gold crescent until the art desk paints weather_clear.png
 		# a gold crescent drawn as a shape (no dark disc now that the header floats over the scene)
-		var cres := PackedVector2Array()
-		for i in 25:
-			cres.append(wc + Vector2.from_angle(lerpf(0.55, TAU - 0.95, i / 24.0)) * 24.0)
-		for i in 25:
-			cres.append(wc + Vector2(10, -7) + Vector2.from_angle(lerpf(TAU - 1.35, 1.05, i / 24.0)) * 21.0)
-		draw_colored_polygon(cres, Color("#f1cd72"))
+		# built as disc minus offset disc (the old hand-made outline crossed itself: "Invalid polygon data" every frame)
+		var outer := PackedVector2Array()
+		var inner := PackedVector2Array()
+		for i in 32:
+			var d := Vector2.from_angle(TAU * i / 32.0)
+			outer.append(wc + d * 24.0)
+			inner.append(wc + Vector2(10, -7) + d * 21.0)
+		for cres in Geometry2D.clip_polygons(outer, inner):
+			if not Geometry2D.is_polygon_clockwise(cres):
+				draw_colored_polygon(cres, Color("#f1cd72"))
 
 func _pewter_cap(c: Vector2, rad: float) -> void:
 	var a := Color("#d2c3cb")
@@ -4718,7 +4727,48 @@ func _draw_back() -> void:
 static var PICK_V2 := true
 const PICK_FACE := {"doom": "fern", "pit": "thistle", "epic": "daisy", "grim": "nightshade"}
 func _pick_v2() -> bool:
-	return PICK_V2 and not _wide()
+	return PICK_V2 and (PICK_STYLE == "banners" or not _wide())
+## UI/UX pass 21 Dec: on a landscape window the band pick spreads over the whole screen (the old wide pick
+## was the 2x2 phone panel in a centre column with the gardeners standing in empty wings).
+func _pick_wide() -> bool:
+	return PICK_V2 and PICK_STYLE == "banners" and _wide()
+func _pk_l() -> float:
+	return -wing + 40.0
+func _pk_r() -> float:
+	return VW + wing - 40.0
+func _pk_side_w() -> float:
+	return clampf((_pk_r() - _pk_l()) * 0.17, 260.0, 420.0)
+func _pk_back() -> Vector2:
+	return Vector2(_pk_l() + 44.0, 62.0) if _pick_wide() else Vector2(48, 50)
+func _pk_you() -> Vector2:
+	return Vector2(_pk_l() + _pk_side_w() / 2.0, 1000.0) if _pick_wide() else PICK_YOU_C
+func _pk_friend() -> Vector2:
+	return Vector2(_pk_r() - 44.0, 62.0) if _pick_wide() else PICK_FRIEND_C
+func _pk_mid() -> Rect2:
+	# the banner hall between the two gardeners
+	var l := _pk_l() + _pk_side_w() + 30.0
+	return Rect2(l, 0.0, _pk_r() - _pk_side_w() - 30.0 - l, VH)
+func _pk_line() -> Rect2:
+	if not _pick_wide():
+		return BAN_LINE
+	var md := _pk_mid()
+	return Rect2(md.position.x + 30.0, 1032.0, md.size.x - 60.0, 64.0)
+func _pk_deck() -> Rect2:
+	if not _pick_wide():
+		return BAN_DECK
+	var md := _pk_mid()
+	return Rect2(md.get_center().x - 300.0, 1128.0, 520.0, 64.0)
+func _pk_pen() -> Vector2:
+	if not _pick_wide():
+		return BAN_PEN
+	var d := _pk_deck()
+	return Vector2(d.end.x + 50.0, d.get_center().y)
+func _pk_fight() -> Rect2:
+	if not _pick_wide():
+		return BAN_FIGHT
+	return Rect2(_pk_r() - _pk_side_w() / 2.0 - 160.0, 1100.0, 320.0, 122.0)
+func _pk_ban_top() -> float:
+	return 300.0 if _pick_wide() else BAN_TOP
 func _pick_card(i: int) -> Rect2:
 	return Rect2(44 + (i % 2) * 330, 236 + (i / 2) * 508, 310, 458)
 func _pick_pen(i: int) -> Vector2:
@@ -4827,6 +4877,13 @@ const BAN_H := 520.0
 func _ban_rect(i: int) -> Rect2:
 	var ids: Array = B.ARCHETYPES.keys()
 	var low := 40.0 if str(ids[i]) == _pick_band() else 0.0
+	if _pick_wide():
+		var md := _pk_mid()
+		var n := ids.size()
+		var gap := 34.0
+		var bw := minf((md.size.x - gap * (n - 1)) / n, 440.0)
+		var x0 := md.get_center().x - (bw * n + gap * (n - 1)) / 2.0
+		return Rect2(x0 + i * (bw + gap), _pk_ban_top(), bw, 650.0 + low)
 	return Rect2(40 + i * 168, BAN_TOP, BAN_W, BAN_H + low)
 func _pick_band() -> String:
 	if pick_sel == "":
@@ -4840,6 +4897,48 @@ const BAN_PEN := Vector2(552, 1001)
 const BAN_FIGHT := Rect2(250, 1066, 220, 84)
 
 func _draw_pick_banners() -> void:
+	if _pick_wide():
+		_draw_pick_head_wide()
+	else:
+		_draw_pick_head()
+	_draw_pick_hall()
+
+func _draw_pick_head_wide() -> void:
+	var bk := _pk_back()
+	_socket(bk, 84.0)
+	_back_arrow(bk, 50.0)
+	var fc := _pk_friend()
+	_socket(fc, 72.0)
+	_gild(fc + Vector2(0, 10), "VS", m.rocker, 26, true)
+	_t(fc + Vector2(-80, 10), "friends" if friend.is_empty() else "loaded!", m.rocker, 20, GOLD if not friend.is_empty() else MINT, true)
+	var cx := VW / 2.0
+	_channel(Vector2(cx, 66), "CHOOSE YOUR BAND", 52, 900)
+	# tonight's line: rival, then the round pips
+	var an := str(B.ARCHETYPES[_rarch()].name)
+	var tl := "Tonight: %s and %s %s deck  ·  first to" % [_rname(), "an" if an.substr(0, 1).to_lower() in ["a", "e", "i", "o", "u"] else "a", an]
+	_t(Vector2(cx, 158), tl, m.body, 26, BONE, true)
+	var lw: float = m.body.get_string_size(tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	for i in B.to_win():
+		var pt := _tex("battle/ui/pip_empty_64.png")
+		var c := Vector2(cx + lw / 2.0 + 30.0 + i * 42, 149)
+		if pt != null:
+			draw_texture_rect(pt, Rect2(c - Vector2(17, 17), Vector2(34, 34)), false)
+	# you on the left, the rival on the right, both big and facing the hall
+	var sw := _pk_side_w()
+	var s := minf(sw, 460.0)
+	var yr := Rect2(_pk_l() + sw / 2.0 - s / 2.0, 470.0, s, s)
+	var rr := Rect2(_pk_r() - sw / 2.0 - s / 2.0, 300.0, s, s)
+	_draw_you(yr)
+	_draw_rival(rr, "", Color.WHITE, true)
+	_wing_plate(Vector2(yr.get_center().x, yr.end.y - s * 0.1), "YOU", "tap to change your look", YOU_COL)
+	_wing_plate(Vector2(rr.get_center().x, rr.end.y - s * 0.1), _rname().to_upper(), "%s band" % B.ARCHETYPES[_rarch()].name, RIVAL_COL.lerp(Color.WHITE, 0.25))
+	var rc := _tex("battle/cards_ui/badge_%s.png" % _rarch())
+	if rc != null:
+		var bc := Vector2(rr.end.x - 30.0, rr.position.y + 40.0)
+		_socket(bc, 70.0)
+		draw_texture_rect(rc, Rect2(bc - Vector2(25, 25), Vector2(50, 50)), false)
+
+func _draw_pick_head() -> void:
 	_socket(Vector2(48, 50), 74.0)
 	_back_arrow(Vector2(48, 50), 44.0)
 	_socket(PICK_YOU_C, 64.0)
@@ -4861,8 +4960,16 @@ func _draw_pick_banners() -> void:
 	if rc != null:
 		_socket(Vector2(560, 120), 50.0)
 		draw_texture_rect(rc, Rect2(Vector2(560, 120) - Vector2(18, 18), Vector2(36, 36)), false)
+
+func _draw_pick_hall() -> void:
 	# the rail the banners hang from
-	_rail(Rect2(30, BAN_TOP - 12, 660, 14))
+	var btop := _pk_ban_top()
+	if _pick_wide():
+		var r0 := _ban_rect(0)
+		var r3 := _ban_rect(B.ARCHETYPES.size() - 1)
+		_rail(Rect2(r0.position.x - 20.0, btop - 14, r3.end.x - r0.position.x + 40.0, 16))
+	else:
+		_rail(Rect2(30, BAN_TOP - 12, 660, 14))
 	var ids: Array = B.ARCHETYPES.keys()
 	var selb := _pick_band()
 	for i in ids.size():
@@ -4904,37 +5011,45 @@ func _draw_pick_banners() -> void:
 			draw_colored_polygon(pts, TYPE_COL[a.type].darkened(0.6))
 		# chains up to the rail
 		for cx in [r.position.x + 22, r.end.x - 22]:
-			draw_line(Vector2(cx, BAN_TOP - 6), Vector2(cx, r.position.y + 6), Color("#9c8a96"), 3.0)
+			draw_line(Vector2(cx, btop - 6), Vector2(cx, r.position.y + 6), Color("#9c8a96"), 3.0)
 		# crest socket on top
-		var cc := Vector2(r.get_center().x, r.position.y + 14)
-		_socket(cc, 62.0)
+		var big := 1.0 + float(_pick_wide()) * 0.35
+		var cc := Vector2(r.get_center().x, r.position.y + 14 * big)
+		_socket(cc, 62.0 * big)
 		var bt := _tex("battle/cards_ui/badge_%s.png" % a.type)
 		if bt != null:
-			draw_texture_rect(bt, Rect2(cc - Vector2(22, 22), Vector2(44, 44)), false)
+			draw_texture_rect(bt, Rect2(cc - Vector2(22, 22) * big, Vector2(44, 44) * big), false)
 		var nm := str(a.name).to_upper()
-		_channel(Vector2(r.get_center().x, r.position.y + body - 30), nm, 22, r.size.x - 10)
+		_channel(Vector2(r.get_center().x, r.position.y + body - 30 * big), nm, int(22 * big * (1.25 if _pick_wide() else 1.0)), r.size.x - 10)
 	var sa: Dictionary = B.ARCHETYPES[selb]
-	_iron_tag(BAN_LINE, 1.0)
+	var bl := _pk_line()
+	var bd := _pk_deck()
+	var tfs := 26 if _pick_wide() else 19
+	_iron_tag(bl, 1.0)
 	var how := str(sa.how).to_upper()
-	_t(Vector2(BAN_LINE.position.x + 56, BAN_LINE.position.y + 34), how, m.metal, _fit(how, m.metal, 19, BAN_LINE.size.x - 100), Color(0.04, 0.02, 0.03), false)
-	_iron_tag(BAN_DECK, 1.0)
+	_t(Vector2(bl.position.x + 56, bl.position.y + bl.size.y * 0.63), how, m.metal, _fit(how, m.metal, tfs, bl.size.x - 100), Color(0.04, 0.02, 0.03), false)
+	_iron_tag(bd, 1.0)
 	var ds: Dictionary = m.save.get("decks", {})
 	var saved = ds.get(selb, null)
 	var mine: bool = saved is Array and DeckB.valid(m.save, selb, saved) == ""
 	var n: int = (saved as Array).size() if mine else DeckB.deck_for(m.save, selb).size()
-	_t(Vector2(BAN_DECK.position.x + 56, BAN_DECK.position.y + 34), ("MY DECK · %d CARDS" if mine else "STARTER DECK · %d CARDS") % n, m.metal, 19, Color(0.04, 0.02, 0.03), false)
-	_socket(BAN_PEN, 62.0)
-	draw_line(BAN_PEN + Vector2(-10, 10), BAN_PEN + Vector2(9, -9), Color("#120a0e"), 7.0)
-	draw_line(BAN_PEN + Vector2(-10, 10), BAN_PEN + Vector2(9, -9), Color("#f0c95a"), 4.0)
+	var dt := ("MY DECK · %d CARDS" if mine else "STARTER DECK · %d CARDS") % n
+	_t(Vector2(bd.position.x + 56, bd.position.y + bd.size.y * 0.63), dt, m.metal, _fit(dt, m.metal, tfs, bd.size.x - 90), Color(0.04, 0.02, 0.03), false)
+	var pen := _pk_pen()
+	var ps := 1.25 if _pick_wide() else 1.0
+	_socket(pen, 62.0 * ps)
+	draw_line(pen + Vector2(-10, 10) * ps, pen + Vector2(9, -9) * ps, Color("#120a0e"), 7.0 * ps)
+	draw_line(pen + Vector2(-10, 10) * ps, pen + Vector2(9, -9) * ps, Color("#f0c95a"), 4.0 * ps)
+	var bf := _pk_fight()
 	var fi := _tex("battle/ui/fight_idle.png")
 	if fi != null:
 		var gl2 := _tex("battle/ui/fight_glow.png")
 		if gl2 != null:
-			draw_texture_rect(gl2, BAN_FIGHT.grow(6), false, Color(1, 1, 1, 0.45 + 0.55 * (0.5 + 0.5 * sin(t_phase * 4.0))))
-		draw_texture_rect(fi, BAN_FIGHT, false)
+			draw_texture_rect(gl2, bf.grow(6), false, Color(1, 1, 1, 0.45 + 0.55 * (0.5 + 0.5 * sin(t_phase * 4.0))))
+		draw_texture_rect(fi, bf, false)
 	else:
-		_panel(BAN_FIGHT, GOLD, 0.95, 16)
-		_t(BAN_FIGHT.get_center() + Vector2(0, 14), "FIGHT!", m.metal, 40, GOLD, true)
+		_panel(bf, GOLD, 0.95, 16)
+		_t(bf.get_center() + Vector2(0, 14), "FIGHT!", m.metal, 40, GOLD, true)
 
 func _draw_pick() -> void:
 	if _pick_v2() and PICK_STYLE == "banners":
@@ -8627,10 +8742,15 @@ func _draw_wings_back() -> void:
 	if t != null:
 		var ts := t.get_size()
 		var sh := ts.x * full.size.y / full.size.x
-		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), Color(0.78, 0.74, 0.82) if _wide_land() else Color(0.42, 0.38, 0.46))
+		var tint := Color(0.42, 0.38, 0.46)
+		if _wide_land():
+			tint = Color(0.78, 0.74, 0.82)
+		elif phase == "pick" and _pick_wide():
+			tint = Color(0.6, 0.56, 0.64)   # one hall across the screen, a touch darker so the banners lead
+		draw_texture_rect_region(t, full, Rect2(0, ts.y * 0.62 - sh / 2.0, ts.x, sh), tint)
 	else:
 		draw_rect(full, Color("#140c18"))
-	if _wide_land():
+	if _wide_land() or (phase == "pick" and _pick_wide()):
 		return   # one garden across the whole screen: no board column, no side shading
 	var dark := Color(0.02, 0.0, 0.04, 0.0)
 	var edge := Color(0.02, 0.0, 0.04, 0.55)
