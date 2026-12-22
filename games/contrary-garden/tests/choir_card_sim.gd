@@ -13,7 +13,8 @@ extends SceneTree
 ##          LEADER_K=x      same for the leader card.
 ##   random  every match a fresh deck: the starter with SWAPS (default 6) random card swaps from the Choir pool
 ##          (legal: 16-20 cards, max 2 copies, 2 Gold, 1 Thorn). Seeds by match, so runs split by SEED0.
-## Env: N (matches per rival, default 100), SEED0 (default 70000), PATCHES=1 (the patch switch on), LEVEL (1).
+## Env: N (matches per rival, default 100), SEED0 (default 70000), PATCHES=1 (the patch switch on), LEVEL (1),
+##   SET="NAME=value;..." (tune a static var of battle_rules for the run).
 ## Run: MODE=deck NOPLAY=sow_hush_tulip N=300 LAY=wide godot --headless --path . -s tests/choir_card_sim.gd
 const POOL := ["sow_daisy", "sow_rose", "sow_flytrap", "sow_clover", "sow_bellflower", "sow_hush_tulip", "sow_ballad_iris",
 	"anthem", "baptise", "choir_harmony", "chorus_line", "seed_burst", "standing_ovation",
@@ -62,14 +63,23 @@ func _random_deck(B, base: Array, swaps: int, rng: RandomNumberGenerator) -> Arr
 				break
 	return d
 
-## The player's next move: Rules.best_move(0, 2) with the NOPLAY ban and the spell weight.
+## The player's next move: Rules.best_move(0, 2) with the NOPLAY ban and the spell weight (leaders last,
+## as the bot does when Rules.LEADERS_LAST is on).
 func _move(R, ban: Array, spell_k: float, leader_k: float) -> Dictionary:
+	if R.LEADERS_LAST:
+		var bm := _move_of(R, ban, spell_k, leader_k, false)
+		return bm if not bm.is_empty() else _move_of(R, ban, spell_k, leader_k, true)
+	return _move_of(R, ban, spell_k, leader_k, null)
+
+func _move_of(R, ban: Array, spell_k: float, leader_k: float, leaders) -> Dictionary:
 	var best := {}
 	var best_v := -1.0
 	var sd: Dictionary = R.side[0]
 	for i in sd.hand.size():
 		var id: String = sd.hand[i]
 		if id in ban:
+			continue
+		if leaders != null and id.begins_with("ld_") != bool(leaders):
 			continue
 		for p in R.targets(0, id):
 			var v: float = R._value(0, id, p)
@@ -102,6 +112,19 @@ func _init() -> void:
 	B.COLS = (int(OS.get_environment("COLS")) if OS.get_environment("COLS") != "" else 8) if wide else 5
 	B.SHARED = wide
 	B.PATCHES = OS.get_environment("PATCHES") == "1"
+	B.WINS = 3
+	B.FIRST_TO_5 = false
+	# SET="NAME=value;NAME2=value": tune a static var of the rules for a test run
+	for kv in OS.get_environment("SET").split(";", false):
+		var parts := kv.split("=")
+		var v: Variant = parts[1]
+		if parts[1].is_valid_int():
+			v = int(parts[1])
+		elif parts[1].is_valid_float():
+			v = float(parts[1])
+		elif parts[1] in ["true", "false"]:
+			v = parts[1] == "true"
+		B.set(parts[0], v)
 	var mode := OS.get_environment("MODE") if OS.get_environment("MODE") != "" else "deck"
 	var N := int(OS.get_environment("N")) if OS.get_environment("N") != "" else 100
 	var seed0 := int(OS.get_environment("SEED0")) if OS.get_environment("SEED0") != "" else 70000
