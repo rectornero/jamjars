@@ -110,9 +110,10 @@ static var EPIC_KIN_CAP := 0        # Choir band: an Epic plant gets +1 health p
 ## Blight: a Grim plant with nothing touching it gets +BLIGHT_ATK attack and +BLIGHT_HP health.
 static var BLIGHT_ATK := 2
 static var BLIGHT_HP := 3
-## Rot Patch: rots an empty rival square for ROT_ROUNDS rounds; rival plants in that column start fights poisoned.
+## Rot Patch: rots an empty rival square for ROT_ROUNDS rounds; rival plants in that lane and the lanes beside it
+## start fights poisoned (Blight rework 22 Dec: one column of a 2-row board held 1-2 plants, worth +0.8 a copy).
 static var ROT_ROUNDS := 3
-static var ROT_POISON := 2
+static var ROT_POISON := 3
 static var SURVIVOR_CLIMB := true
 const ROLE := {"thistle": "wrestler", "moss": "wrestler", "cactus": "wrestler", "pitcher": "wrestler", "rose": "wrestler",
 	"flytrap": "wrestler", "fern": "wrestler", "nightshade": "shooter", "dandelion": "shooter", "snowdrop": "shooter",
@@ -149,8 +150,8 @@ const LEADERS := {
 		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match). Back in your hand every round."},
 	"ld_epic": {"name": "Choirmaster", "cost": 3, "target": "none", "leader": "epic",
 		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
-	"ld_grim": {"name": "Black Lantern", "cost": 2, "target": "foe_plant", "leader": "grim",
-		"text": "Leader. A rival plant and every rival plant touching it start the next fight poisoned (1 a tick for 3 ticks). Back in your hand every round."},
+	"ld_grim": {"name": "Black Lantern", "cost": 0, "target": "foe_plant", "leader": "grim",
+		"text": "Leader. A rival plant and every rival plant touching it start the next fight poisoned (1 a tick for 6 ticks). Back in your hand every round."},
 }
 
 ## 25-card band decks for the long game: at most 2 copies of any card (Nero 18:11 "make it 25").
@@ -280,7 +281,7 @@ const SPELLS := {
 		"text": "Thorn. The rival loses one plant for every round already played, weakest first. Flowers stay. Round 1 does nothing."},
 	"standing_ovation": {"name": "Standing Ovation", "cost": 3, "target": "none",
 		"text": "Thorn. Daisies fill every empty square of your garden. The crowd leaves after this round's fight."},
-	"hollow_crown": {"name": "Hollow Crown", "cost": 5, "target": "foe_plant",
+	"hollow_crown": {"name": "Hollow Crown", "cost": 8, "target": "foe_plant",
 		"text": "Thorn. Steal any rival plant: it moves to the same square of your garden (or your nearest free one) and fights for you."},
 	# Duel band cards (Nero 19:31 card): Overgrowth, Mosh, Choir, Blight.
 	"graft": {"name": "Graft", "cost": 1, "target": "plant",
@@ -296,18 +297,18 @@ const SPELLS := {
 	"chorus_line": {"name": "Chorus Line", "cost": 2, "target": "plant",
 		"text": "A seedling copy of one of your plants pops up on an empty square touching it."},
 	"blight_spores": {"name": "Spore Cloud", "cost": 1, "target": "foe_plant",
-		"text": "Every rival plant in one column starts the next fight poisoned (1 a tick for 3 ticks)."},
+		"text": "Every rival plant in one lane and the lanes beside it starts the next fight 3 ticks late, poisoned (2), and can't charge its ultimate in that fight."},
 	"rot_patch": {"name": "Rot Patch", "cost": 1, "target": "foe_soil",
-		"text": "Rot an empty square in the rival's garden for 3 rounds: nothing grows there, and rival plants in that column start every fight poisoned."},
+		"text": "Rot an empty square in the rival's garden for 3 rounds: nothing grows there, and rival plants in that lane and the lanes beside it start every fight poisoned (3)."},
 	"weeds": {"name": "Weeds", "cost": 1, "target": "foe_soil",
 		"text": "Weeds choke an empty square in the rival's garden: nothing can be sown there for a round."},
 	"frost": {"name": "Frost", "cost": 1, "target": "foe_plant",
 		"text": "A rival plant starts the next fight frozen: it waits 4 ticks and loses its charge."},
 	# Environment cards (Nero 11:32): the only way to touch a flower. A God of Destruction drops by.
-	"reaper": {"name": "Reaper's Visit", "cost": 2, "target": "foe_flower", "env": true,
-		"text": "A God of Destruction stops by for a chat and, very politely, takes one rival flower with them."},
-	"black_hail": {"name": "Black Hail", "cost": 3, "target": "foe_flower", "env": true,
-		"text": "A God of Destruction sneezes. Every rival flower in that column is gone."},
+	"reaper": {"name": "Reaper's Visit", "cost": 1, "target": "foe_flower", "env": true,
+		"text": "A God of Destruction stops by for a chat and, very politely, takes one rival flower or Seedling with them."},
+	"black_hail": {"name": "Black Hail", "cost": 2, "target": "foe_flower", "env": true,
+		"text": "A God of Destruction sneezes. Every rival flower and Seedling in that lane is gone."},
 	"uproot": {"name": "Uproot", "cost": 3, "target": "foe_plant",
 		"text": "Pull up a rival Seedling, or knock a Grown rival plant back to a Seedling. Final and bigger plants hold on."},
 }
@@ -356,10 +357,10 @@ const XP_SPELLS := {
 	"xp_match_point": {"name": "Match Point", "cost": 0, "target": "none", "band": "epic",
 		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack and double health. Any other round: +2 attack this round."},
 	# Blight
-	"xp_hex_mirror": {"name": "Hex Mirror", "cost": 1, "target": "plant", "band": "grim",
-		"text": "The rival plant across from a plant of yours (same lane, nearest the fence) starts the next fight poisoned (3, +3 per stage of your plant) and 2 ticks late."},
+	"xp_hex_mirror": {"name": "Hex Mirror", "cost": 0, "target": "foe_plant", "band": "grim",
+		"text": "Hold up the mirror to a rival plant: it starts the next fight poisoned for twice its own attack, and 3 ticks late."},
 	"xp_second_pressing": {"name": "Second Pressing", "cost": 0, "target": "none", "band": "grim",
-		"text": "Take the last spell card you played this match (not a Second Pressing) back from your discard into your hand."},
+		"text": "Take the last card you played this match, plant or spell (not a Thorn or a Second Pressing), back from your discard into your hand."},
 	"xp_drought": {"name": "Drought", "cost": 1, "target": "none", "band": "grim",
 		"text": "Next round the rival gets 4 less water."},
 	"xp_cuckoo_egg": {"name": "Cuckoo Egg", "cost": 2, "target": "foe_soil", "band": "grim",
@@ -1264,9 +1265,9 @@ const PATCH_CARDS := {
 	"pt_encore": {"name": "Encore Stage", "short": "ENCORE", "text": "Patch. A plant here fights with +3 attack and starts every fight with its ultimate fully charged: it unleashes it on its first move."},
 	"pt_choir_loft": {"name": "Choir Loft", "short": "LOFT", "text": "Patch. The plant here and the plants touching it get +1 health for each kind you have (up to +3)."},
 	"pt_sprout_bed": {"name": "Sprout Bed", "short": "SPROUT", "text": "Patch. Every round, if this square is empty, a daisy seedling sprouts here."},
-	"pt_creeping_rot": {"name": "Creeping Rot", "short": "ROT", "text": "Patch. Rival plants in this column start every fight poisoned (2)."},
-	"pt_lone_shadow": {"name": "Lone Shadow", "short": "LONE", "text": "Patch. A plant here with nothing touching it gets +3 attack and +3 health."},
-	"pt_venom_well": {"name": "Venom Well", "short": "VENOM", "text": "Patch. The hits of the plant here poison for 2 more."},
+	"pt_creeping_rot": {"name": "Creeping Rot", "short": "ROT", "text": "Patch. Rival plants in this lane and the lanes beside it start every fight poisoned (3)."},
+	"pt_lone_shadow": {"name": "Lone Shadow", "short": "LONE", "text": "Patch. A plant here gets +2 attack and +3 health; with nothing touching it, +4 attack and +6 health instead."},
+	"pt_venom_well": {"name": "Venom Well", "short": "VENOM", "text": "Patch. The hits of the plant here and of the plants touching it poison for 2 more and slow their target by 1 tick."},
 }
 
 ## Card rework 22 Dec: Overgrowth's patches reach past their own square: Deep Roots holds its lane, Root Bed and
@@ -1275,6 +1276,15 @@ const PATCH_LANES := {"pt_deep_roots": 0, "pt_root_bed": 1, "pt_twin_bed": 1}
 func patch_reach(s: int, p: Vector2i, id: String) -> bool:
 	for q in side[s].get("patches", {}).keys():
 		if str(side[s].patches[q]) == id and absi(int(q.x) - p.x) <= int(PATCH_LANES.get(id, 0)) and PATCHES and not SHOWDOWN:
+			return true
+	return false
+
+## Venom Well (rework 22 Dec): the plant on it and the plants touching it poison for 2 more.
+func _venom_well_near(s: int, p: Vector2i) -> bool:
+	if not PATCHES:
+		return false
+	for q in [p] + around(p):
+		if patch_at(s, q) == "pt_venom_well":
 			return true
 	return false
 
@@ -1367,6 +1377,7 @@ func _start_round() -> void:
 			c.charge0 = ANTHEM_KEEP if c.get("anthem", false) else 0   # Choir rework: Anthem lasts the match
 			c.frost = 0
 			c.erase("blight")
+			c.erase("spored")
 			c.erase("bark")
 			c.erase("dive")
 			c.erase("rm")
@@ -1640,9 +1651,10 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 					break
 		if ptc == "pt_encore":
 			a += ENCORE_ATK   # Choir rework
-		if ptc == "pt_lone_shadow" and _alone(s, p):
-			a += 3
-			h += 3
+		if ptc == "pt_lone_shadow":
+			var lone := _alone(s, p)
+			a += 4 if lone else 2
+			h += 6 if lone else 3
 		if PATCHES:
 			for q in [p] + around(p):
 				if patch_at(s, q) == "pt_choir_loft":
@@ -1683,7 +1695,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		a += 1
 		h -= 2
 	h += int(c.boost_hp) + int(c.get("fed", 0)) + int(c.get("perm_hp", 0))
-	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0)) + int(c.get("xatk", 0)) + int(c.get("perm_atk", 0))
+	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0)) + int(c.get("xatk", 0)) + int(c.get("perm_atk", 0)) - int(c.get("sour", 0))
 	if c.get("face", false) and side.size() > 1 and across(s, p).x >= 0:
 		a += 3   # Face-Off (card rework 22 Dec): +3 attack for the match while a rival stands across
 		h += 3
@@ -1826,7 +1838,8 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 				return false
 			return f.is_empty() and not side[1 - s].weeds.has(p) and plantable(1 - s, p)
 		if tg == "foe_flower":
-			return not f.is_empty() and is_flower(f.sp)
+			# Blight rework 22 Dec: Reaper's Visit and Black Hail also take Seedlings (flowers only found a target in 12-20% of matches)
+			return not f.is_empty() and (is_flower(f.sp) or (id in SMALL_TAKERS and _small_one(f)))
 		if id == "uproot":
 			return not f.is_empty() and not is_flower(f.sp) and f.stage <= (2 if SHOWDOWN else 1)
 		if SHOWDOWN and id == "spore_cloud":
@@ -1870,9 +1883,6 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 			var fo: Dictionary = at(1 - s, iq) if iq.x >= 0 else {}
 			return not is_flower(c.sp) and int(c.stage) <= 2 and not c.get("hl", false) and not c.get("dormant", false) \
 				and not fo.is_empty() and not is_flower(fo.sp) and not fo.get("hl", false) and not fo.get("dormant", false)
-		"xp_hex_mirror":
-			var fh: Dictionary = across_plant(s, p)
-			return not is_flower(c.sp) and not fh.is_empty() and not is_flower(fh.sp)
 		"overgrow":
 			return c.stage < (4 if SHOWDOWN else 5)
 		"ripen":
@@ -1903,6 +1913,19 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 					return true
 			return false
 	return true
+
+## Reaper's Visit / Black Hail: they take flowers and rival Seedlings (a Headliner or a sleeping seed holds on).
+const SMALL_TAKERS := ["reaper", "black_hail"]
+static func _small_one(f: Dictionary) -> bool:
+	return not f.is_empty() and (is_flower(str(f.sp)) or (int(f.stage) == 0 and not f.get("hl", false) and not f.get("dormant", false)))
+
+## Lanes p.x-1 .. p.x+1 that are on the board (Spore Cloud).
+static func _lanes3(x: int) -> Array:
+	var out: Array = []
+	for xx in range(x - 1, x + 2):
+		if xx >= 0 and xx < COLS:
+			out.append(xx)
+	return out
 
 func free_soil(s: int) -> Array:
 	var out: Array = []
@@ -2158,7 +2181,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				for q in [p] + around(p):
 					var f: Dictionary = at(1 - s, q)
 					if not f.is_empty() and not is_flower(f.sp):
-						f["blight"] = 3
+						f["blight"] = int(f.get("blight", 0)) + 6   # Blight rework 22 Dec: 6, stacks (was 3, set)
 				what = "blight"
 			"anthem":
 				# Choir rework: fires on its first move, then half charged every later fight
@@ -2218,7 +2241,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 			"black_hail":
 				for y in ROWS:
 					var f: Dictionary = at(1 - s, Vector2i(p.x, y))
-					if not f.is_empty() and is_flower(f.sp):
+					if _small_one(f):
 						put(1 - s, Vector2i(p.x, y), {})
 				what = "hail"
 			"uproot":
@@ -2345,10 +2368,13 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 					put(s, spots[0], _new_plant(str(c.sp)))
 				what = "burst"
 			"blight_spores":
-				for y in ROWS:
-					var f: Dictionary = at(1 - s, Vector2i(p.x, y))
-					if not f.is_empty() and not is_flower(f.sp):
-						f["blight"] = int(f.get("blight", 0)) + 3
+				for x in _lanes3(p.x):
+					for y in ROWS:
+						var f: Dictionary = at(1 - s, Vector2i(x, y))
+						if not f.is_empty() and not is_flower(f.sp):
+							f["blight"] = int(f.get("blight", 0)) + 2
+							f.frost = maxi(int(f.get("frost", 0)), 3)   # Blight rework 22 Dec: poison alone was worth nothing
+							f["spored"] = true   # no ultimate charge next fight
 				what = "blight"
 	return what
 
@@ -2407,8 +2433,8 @@ func _xp_dig(s: int) -> String:
 	var pl: Array = side[s].get("plog", [])
 	for k in range(pl.size() - 1, -1, -1):
 		var id := str(pl[k])
-		if id != "xp_second_pressing" and not id.begins_with("sow_") and not id.begins_with("ld_") and not id.begins_with("hl_") \
-				and not id.begins_with("pt_") and id in side[s].discard:
+		if id != "xp_second_pressing" and not id.begins_with("ld_") and not id.begins_with("hl_") \
+				and not id.begins_with("pt_") and str(RARITY.get(id, "")) != "thorn" and id in side[s].discard:
 			return id
 	return ""
 
@@ -2522,9 +2548,9 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 					o["xatk"] = int(o.get("xatk", 0)) + MP_OTHER_ATK
 			return "chorus"
 		"xp_hex_mirror":
-			var f: Dictionary = across_plant(s, p)
-			f["blight"] = int(f.get("blight", 0)) + 3 + 3 * int(c.stage)
-			f.frost = maxi(int(f.frost), 2)
+			var f: Dictionary = at(1 - s, p)
+			f["blight"] = int(f.get("blight", 0)) + 2 * int(stats(1 - s, p).atk)
+			f.frost = maxi(int(f.frost), 3)
 			return "blight"
 		"xp_second_pressing":
 			var dg := _xp_dig(s)
@@ -2733,9 +2759,8 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 					nf2 += 1
 			return (2.0 + nf2 * 3.0) if xp_match_point() else -1.0   # Keep: hold it for match point
 		"xp_hex_mirror":
-			var f: Dictionary = across_plant(s, p)
-			return 2.0 + f.stage * 1.5 + c.stage * 1.0
-		"xp_second_pressing": return 2.5
+			return 1.5 + float(stats(1 - s, p).atk) * 0.6
+		"xp_second_pressing": return 4.0 if _xp_dig(s).begins_with("sow_") else 2.5
 		"xp_drought": return -1.0 if round_i >= rounds() - 1 else 3.5
 		"xp_cuckoo_egg": return (1.5 if round_i >= rounds() - 2 else 4.0) + foe_touch.call(1 - s) * 0.6
 		"xp_plague_clock": return 2.0 + (rounds() - round_i) * 1.0 + plants(1 - s).size() * 0.5
@@ -3032,6 +3057,9 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			v += 1.0
 		if side[s].graves.has(p) and sp == "moss":
 			v += 2.0
+		# Blight rework 22 Dec: the bot sowed past its own plant patches (Lone Shadow, Venom Well), so they rarely held a plant
+		if PATCHES and patch_at(s, p) in ["pt_lone_shadow", "pt_venom_well"]:
+			v += 1.5
 		if sp == "strangler_fig":
 			v += maxf(4.0 - round_i, 0.0) * 3.0
 		if sp == "elder_oak":
@@ -3083,20 +3111,21 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return 3.5 + (1.5 if p.y == 0 else 0.0) - absf(p.x - 2) * 0.3
 		"rot_patch":
 			var nf := 0
-			for y in ROWS:
-				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
-				if not f.is_empty() and not is_flower(f.sp):
-					nf += 1
-			return 3.0 + nf * 2.0 + (1.0 if p.y == 0 else 0.0)
+			for x in _lanes3(p.x):
+				for y in ROWS:
+					var f: Dictionary = at(1 - s, Vector2i(x, y))
+					if not f.is_empty() and not is_flower(f.sp):
+						nf += 1
+			return 3.0 + nf * 1.5 + (1.0 if p.y == 0 else 0.0)
 		"frost":
 			var f: Dictionary = at(1 - s, p)
 			return 3.0 + f.stage * 1.5
 		"reaper", "black_hail":
-			var n := 0
+			var n := 0.0
 			for y in ROWS:
 				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
-				if not f.is_empty() and is_flower(f.sp) and (id == "black_hail" or y == p.y):
-					n += 1 + int(f.stage)
+				if _small_one(f) and (id == "black_hail" or y == p.y):
+					n += (1.0 + int(f.stage)) if is_flower(f.sp) else 2.5
 			return 2.0 + n * 2.0
 		"uproot":
 			var f: Dictionary = at(1 - s, p)
@@ -3123,11 +3152,12 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		"chorus_line": return 3.5 + c.stage * 0.5
 		"blight_spores":
 			var nb := 0
-			for y in ROWS:
-				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
-				if not f.is_empty() and not is_flower(f.sp):
-					nb += 1 + int(f.stage)
-			return 1.5 + nb * 1.5
+			for x in _lanes3(p.x):
+				for y in ROWS:
+					var f: Dictionary = at(1 - s, Vector2i(x, y))
+					if not f.is_empty() and not is_flower(f.sp):
+						nb += 1 + int(f.stage)
+			return 1.0 + nb * 0.9   # Blight rework 22 Dec: scored under a sow, so it doesn't take a plant's water
 		"deep_graft": return 5.0 + c.stage * 1.5 + (3.0 if tile(p) == "altar" else 0.0)
 		"crowning_night": return 12.0 if int(c.stage) >= 4 and tile(p) == "altar" else 2.0 + c.stage
 		"wall_of_death": return 1.5
@@ -3173,11 +3203,12 @@ func _patch_value(s: int, id: String, p: Vector2i) -> float:
 			return 4.0 if c.is_empty() else 0.5
 		"pt_creeping_rot":
 			var n := 0
-			for y in ROWS:
-				var f: Dictionary = at(1 - s, Vector2i(p.x, y))
-				if not f.is_empty() and not is_flower(f.sp):
-					n += 1
-			return 1.0 + n * 2.0 - (0.5 if not c.is_empty() else 0.0)
+			for x in _lanes3(p.x):
+				for y in ROWS:
+					var f: Dictionary = at(1 - s, Vector2i(x, y))
+					if not f.is_empty() and not is_flower(f.sp):
+						n += 1
+			return 1.0 + n * 1.5 - (0.5 if not c.is_empty() else 0.0) - absf(p.x - (COLS - 1) / 2.0) * 0.2
 		"pt_choir_loft":
 			var n2 := 0
 			for q in [p] + around(p):
@@ -3187,7 +3218,9 @@ func _patch_value(s: int, id: String, p: Vector2i) -> float:
 		"pt_spike_pit":
 			return (4.0 + (2.0 if p.y == 0 else 0.0) + c.stage) if fighter else 0.5
 		"pt_lone_shadow":
-			return (3.0 + (3.0 if _alone(s, p) else 0.0) + c.stage) if fighter else 0.5
+			return (3.0 + (3.0 if _alone(s, p) else 0.0) + c.stage) if fighter else (1.0 - absf(p.x - (COLS - 1) / 2.0) * 0.1)
+		"pt_venom_well":
+			return (4.0 + c.stage * 1.5) if fighter else (1.0 - absf(p.x - (COLS - 1) / 2.0) * 0.1)
 	return (4.0 + c.stage * 1.5 + (1.0 if p.y == 0 else 0.0)) if fighter else 0.5
 
 ## GARDEN WAR bot: wrestlers to the fence (cover the columns the rival attacks, or open ones to breach),
@@ -3601,7 +3634,7 @@ func _rot_poison(s: int, p: Vector2i) -> int:
 	if rot.is_empty() or is_flower(str(at(s, p).sp)):
 		return 0
 	for q in rot.keys():
-		if int(q.x) == p.x and side[s].weeds.has(q):
+		if absi(int(q.x) - p.x) <= 1 and side[s].weeds.has(q):
 			return ROT_POISON
 	return 0
 
@@ -3635,9 +3668,9 @@ func fight() -> void:
 				continue   # Thousand-Year Seed sleeps
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
-				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if patch_at(s, p) == "pt_venom_well" else 0), "abs": st.abs, "charge": maxi(maxi(int(c.charge0), ENCORE_START if patch_at(s, p) == "pt_encore" else 0), BALLAD_START if st.get("ballad", false) else 0),
-				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)) + _rot_poison(s, p), "dead": false,
-				"ult": st.ult, "bonus": 0, "bark": c.get("bark", false), "dive": c.get("dive", false), "grudge": 0, "bound": false, "pt": patch_at(s, p)})
+				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (3 if int(c.get("rotm", 0)) > 0 else 0) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if _venom_well_near(s, p) else 0), "abs": st.abs, "charge": maxi(maxi(int(c.charge0), ENCORE_START if patch_at(s, p) == "pt_encore" else 0), BALLAD_START if st.get("ballad", false) else 0),
+				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)) + _rot_poison(s, p) + int(c.get("rotm", 0)), "dead": false,
+				"ult": st.ult, "bonus": 0, "bark": c.get("bark", false), "dive": c.get("dive", false), "grudge": 0, "bound": bool(c.get("spored", false)), "pt": patch_at(s, p), "vwell": _venom_well_near(s, p)})
 	if not puzzle.is_empty():
 		_puzzle_fight_start(us)
 	start_units = us.duplicate(true)
@@ -3661,9 +3694,9 @@ func fight() -> void:
 			for q in side[s].get("patches", {}).keys():
 				if side[s].patches[q] == "pt_creeping_rot":
 					for f in us:
-						if f.side != s and f.pos.x == q.x and not is_flower(f.sp):
-							f.poison += 2
-							log.append({"t": 0, "kind": "poison", "from": -1, "to": f.uid, "amt": 2})
+						if f.side != s and absi(int(f.pos.x) - q.x) <= 1 and not is_flower(f.sp):
+							f.poison += 3
+							log.append({"t": 0, "kind": "poison", "from": -1, "to": f.uid, "amt": 3})
 	if EXPANSION:
 		for u in us:
 			var xc: Dictionary = at(u.side, u.pos)
@@ -3776,7 +3809,7 @@ func fight() -> void:
 				_hit(us, u, tg, dmg, t, "snap")
 			if _giant_guard(tg) and int(tg.poison) > 2:
 				tg.poison = 2
-			if "chill" in u.abs and tg.hp > 0 and not _giant_guard(tg):
+			if ("chill" in u.abs or u.get("vwell", false)) and tg.hp > 0 and not _giant_guard(tg):
 				tg.cd += 1
 				log.append({"t": t, "kind": "chill", "from": u.uid, "to": tg.uid, "amt": 1})
 			if "sun" in u.abs:

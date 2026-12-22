@@ -226,7 +226,10 @@ func run_layout(wide: bool) -> void:
 	f["xatk"] = 3
 	f.boost_hp = 4
 	playc(R, "dc_unplugged", Vector2i(1, 0))
-	ok(int(f.scars) == 1 and int(f.get("xatk", 0)) == -2 and int(f.boost_hp) == 0 and int(f.frost) >= 1, "unplugged")
+	ok(int(f.scars) == 1 and int(f.get("xatk", 0)) == 0 and int(f.get("sour", 0)) == 2 and int(f.boost_hp) == 0 and int(f.frost) >= 1, "unplugged")
+	R.round_i += 1
+	R._start_round()
+	ok(int(f.get("sour", 0)) == 2, "unplugged: -2 attack lasts the match (Blight rework 22 Dec)")
 	# Seed of Rot spreads
 	R = fresh("grim")
 	plant(R, 1, Vector2i(1, 0), "dandelion")
