@@ -46,6 +46,13 @@ func _init() -> void:
 	R.put(1, Vector2i(1, 0), R._new_plant("thistle"))
 	playc(R, "xp_sun_gap", Vector2i(1, 0))
 	ok(int(R.at(0, Vector2i(1, 0)).stage) == 1, "sun gap filled mirror -> 1")
+	# card rework 22 Dec: a Final plant climbs one stage only, even on an empty lane
+	R = fresh()
+	var sg: Dictionary = R._new_plant("fern")
+	sg.stage = 2
+	R.put(0, Vector2i(1, 0), sg)
+	playc(R, "xp_sun_gap", Vector2i(1, 0))
+	ok(int(R.at(0, Vector2i(1, 0)).stage) == 3, "sun gap on a Final -> Titan only (%d)" % R.at(0, Vector2i(1, 0)).stage)
 	# Rain Barrel / Drought / Merch Run water across rounds
 	R = fresh()
 	R.put(0, Vector2i(2, 0), R._new_plant("thistle"))
@@ -149,7 +156,7 @@ func _init() -> void:
 	var hp0: int = R.stats(0, Vector2i(2, 0)).hp
 	var at0: int = R.stats(0, Vector2i(2, 0)).atk
 	playc(R, "xp_bridge", Vector2i(0, 2))
-	ok(int(R.stats(0, Vector2i(2, 0)).atk) == at0 + 1 and int(R.stats(0, Vector2i(2, 0)).hp) == hp0 + 1, "bridge full song")
+	ok(int(R.stats(0, Vector2i(2, 0)).atk) == at0 + 3 and int(R.stats(0, Vector2i(2, 0)).hp) == hp0 + 3, "bridge full song")   # Choir rework: +3/+3 with the song
 	# Match Point doubles attack at match point
 	R = fresh("epic")
 	R.put(0, Vector2i(2, 0), R._new_plant("rose"))

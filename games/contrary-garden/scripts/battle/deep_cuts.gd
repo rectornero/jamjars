@@ -17,15 +17,15 @@ extends RefCounted
 const SPELLS := {
 	# Overgrowth: water loans, a plant that gets back up, the walk to the Altar
 	"dc_late_bloom": {"name": "Late Bloom", "cost": 0, "target": "plant", "band": "doom",
-		"text": "Next round, as it starts, a plant of yours climbs one stage (it counts as a merge). Next round you get 1 less water."},
-	"dc_rootstock": {"name": "Rootstock", "cost": 1, "target": "plant", "band": "doom",
-		"text": "A plant of yours gets +2 health for the rest of the match, +2 more for every stage above Seedling."},
-	"dc_transplant": {"name": "Transplant", "cost": 1, "target": "plant", "band": "doom",
-		"text": "A plant of yours (Final or smaller) moves to the other end of its lane, front to back or back to front, swapping with whatever plant of yours stands there. It gets +3 health this round."},
-	"dc_deep_well": {"name": "Deep Well", "cost": 1, "target": "plant", "band": "doom",
-		"text": "This round a plant of yours gets +2 health and +1 attack for every water you have left after playing this (up to 5)."},
-	"dc_heartroot": {"name": "Heartroot", "cost": 2, "target": "plant", "band": "doom",
-		"text": "A Grown or bigger plant of yours: the first time it falls in this match, it gets straight back up with half its health."},
+		"text": "Next round, as it starts, a plant of yours climbs one stage (it counts as a merge)."},
+	"dc_rootstock": {"name": "Rootstock", "cost": 0, "target": "plant", "band": "doom",
+		"text": "For the rest of the match a plant of yours gets +3 health, +3 more for every stage above Seedling (it grows with the plant)."},
+	"dc_transplant": {"name": "Transplant", "cost": 0, "target": "plant", "band": "doom",
+		"text": "A plant of yours (Final or smaller) moves to the other end of its lane, front to back or back to front, swapping with whatever plant of yours stands there. Fresh soil: it climbs one stage (Final at most) and gets +3 health for the rest of the match."},
+	"dc_deep_well": {"name": "Deep Well", "cost": 0, "target": "plant", "band": "doom",
+		"text": "For the rest of the match a plant of yours gets +1 health and +1 attack for every water you have as you play this (up to 5)."},
+	"dc_heartroot": {"name": "Heartroot", "cost": 1, "target": "plant", "band": "doom",
+		"text": "For the rest of the match, the first time a plant of yours falls in each fight, it gets straight back up with half its health."},
 	"dc_pilgrimage": {"name": "Pilgrimage", "cost": 2, "target": "plant", "band": "doom",
 		"text": "Thorn. A plant of yours (Final or smaller) walks onto the Altar (a small plant of yours standing there takes its old square) and climbs two stages. It counts as a merge."},
 	# Mosh: shoves, knockouts, a big opening blow
@@ -66,6 +66,8 @@ const SPELLS := {
 }
 ## New plants (Gold): their numbers live in battle_rules UNIT, their look in data.gd. Rarity: battle_rules RARITY.
 const PLANTS := ["sow_bellflower", "sow_mandrake"]
+## Rootstock (card rework 22 Dec): health a stage, for the match (stats() adds ROOTSTOCK_HP x (1 + stage)).
+const ROOTSTOCK_HP := 3
 const CARDS := {
 	"doom": ["dc_late_bloom", "dc_rootstock", "dc_transplant", "dc_deep_well", "dc_heartroot", "dc_pilgrimage"],
 	"pit": ["dc_shove", "dc_headbang", "dc_pit_call", "dc_trophy_belt", "dc_pit_opener", "dc_king_of_the_pit"],
@@ -166,10 +168,12 @@ static func direct(R, s: int, id: String, p: Vector2i) -> bool:
 		return false
 	match id:
 		"dc_late_bloom": return int(c.stage) < 5 and not c.get("bloom", false) and not c.get("hl", false)
-		"dc_heartroot": return int(c.stage) >= 1 and int(c.get("heart", 0)) == 0
+		"dc_heartroot": return int(c.get("heart", 0)) == 0
 		"dc_transplant":
 			var q := _other_end(R, p)
-			return _small(R, c) and q != p and _room(R, s, q)
+			# card rework 22 Dec: it may also swap with a flower of yours (it banked half the time behind one)
+			var fq: Dictionary = R.at(s, q)
+			return _small(R, c) and q != p and (_room(R, s, q) or (not fq.is_empty() and R.is_flower(str(fq.sp)) and R.cover_of(s, q).x < 0))
 		"dc_pilgrimage":
 			var a := altar(R)
 			return a.x >= 0 and a != p and _small(R, c) and _room(R, s, a)
@@ -188,23 +192,23 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 	var c: Dictionary = R.at(s, p)
 	match id:
 		"dc_late_bloom":
-			c["bloom"] = true
-			sd["debt"] = int(sd.get("debt", 0)) + 1
+			c["bloom"] = true   # card rework 22 Dec: no water loan any more
 			return "grow"
 		"dc_rootstock":
-			c["perm_hp"] = int(c.get("perm_hp", 0)) + 2 + 2 * mini(int(c.stage), 2)
-			c["rootstock"] = true
+			c["rootstock"] = true   # battle_rules stats(): +ROOTSTOCK_HP x (1 + stage), for the match
 			return "baptise"
 		"dc_transplant":
 			var q := _other_end(R, p)
 			_swap(R, s, p, q)
-			c.boost_hp = int(c.boost_hp) + 3
+			c["perm_hp"] = int(c.get("perm_hp", 0)) + 3
+			if int(c.stage) < 2:
+				c.stage = int(c.stage) + 1   # card rework 22 Dec: fresh soil (not a merge, so no road to a God)
 			R.xp_notes.append({"s": s, "p": q, "txt": "TRANSPLANTED"})
 			return "move"
 		"dc_deep_well":
-			var w := mini(int(sd.water), 5)
-			c.boost_hp = int(c.boost_hp) + 2 * w
-			c["xatk"] = int(c.get("xatk", 0)) + w
+			var w := mini(int(sd.water) + R.cost(id), 5)   # the water you had as you played it
+			c["perm_hp"] = int(c.get("perm_hp", 0)) + w
+			c["perm_atk"] = int(c.get("perm_atk", 0)) + w
 			return "baptise"
 		"dc_heartroot":
 			c["heart"] = 1
@@ -375,15 +379,15 @@ static func fight_start(R, us: Array) -> void:
 		for k in ["bang", "note", "rotseed", "belt", "king"]:
 			if c.get(k, false):
 				u[k] = true
-		if int(c.get("heart", 0)) == 1:
-			u["heart"] = true
+		if int(c.get("heart", 0)) >= 1:
+			u["heart"] = true   # card rework 22 Dec: every fight, not once a match
 		if c.get("king", false):
 			u.shield = int(u.shield) + 8
 			u.poison = 0
 			R.log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "KING OF THE PIT", "col": "#ffd36b"})
 		if c.get("rotseed", false):
 			R.log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "SEED OF ROT", "col": "#b07ae0"})
-		if c.get("heart", 0) == 1:
+		if int(c.get("heart", 0)) >= 1:
 			R.log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "HEARTROOT", "col": "#c9a86a"})
 	for s in 2:
 		if not R.side[s].get("opener", false):
@@ -418,9 +422,6 @@ static func _across_unit(R, us: Array, u: Dictionary) -> Dictionary:
 static func on_fall(R, us: Array, u: Dictionary, t: int) -> bool:
 	if u.get("heart", false):
 		u.erase("heart")
-		var c := _plant_of(R, u)
-		if not c.is_empty():
-			c["heart"] = 2   # used for this match
 		u.hp = maxi(1, int(u.max_hp) / 2)
 		R.log.append({"t": t, "kind": "heal", "from": u.uid, "to": u.uid, "amt": u.hp, "hp": u.hp})
 		R.log.append({"t": t, "kind": "tag", "to": u.uid, "txt": "HEARTROOT: BACK UP!", "col": "#c9a86a", "hp": u.hp})
@@ -507,16 +508,16 @@ static func value(R, s: int, id: String, p: Vector2i) -> float:
 	var last: bool = R.round_i >= R.rounds() - 1
 	match id:
 		"dc_late_bloom": return -1.0 if last else 5.0 + int(c.stage) * 1.5 + (3.0 if R.tile(p) == "altar" else 0.0)
-		"dc_rootstock": return 2.0 + int(c.stage) * 1.5 + (1.5 if p.y == 0 else 0.0) + (R.rounds() - R.round_i) * 0.4
+		"dc_rootstock": return 3.0 + int(c.stage) * 1.5 + (1.5 if p.y == 0 else 0.0) + (R.rounds() - R.round_i) * 0.4
 		"dc_transplant":
 			var q := _other_end(R, p)
 			var me_front: bool = R.reach(str(c.sp)) in ["melee", "pierce"]
 			var good: bool = (q.y == 0) == me_front
-			return (4.0 if good else 0.5) + int(c.stage) * 0.5
+			return (4.0 if good else 1.5) + int(c.stage) * 0.5 + (3.0 if int(c.stage) < 2 else 0.0)
 		"dc_deep_well":
-			var w := mini(int(sd.water) - 1, 5)
-			return 0.5 + w * 1.4 + (1.0 if p.y == 0 else 0.0)
-		"dc_heartroot": return 3.0 + int(c.stage) * 2.0 + (R.rounds() - R.round_i) * 0.3
+			var w := mini(int(sd.water), 5)
+			return 1.0 + w * 1.4 + (R.rounds() - R.round_i) * 0.3
+		"dc_heartroot": return 3.0 + int(c.stage) * 2.0 + (R.rounds() - R.round_i) * 0.6
 		"dc_pilgrimage": return 6.0 + int(c.stage) * 2.5 + (3.0 if R.arch_of(s) == "doom" else 0.0)
 		"dc_shove":
 			var f: Dictionary = R.at(1 - s, p)

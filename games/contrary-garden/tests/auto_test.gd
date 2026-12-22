@@ -18,7 +18,7 @@ func _process(_d: float) -> bool:
 		if b.phase != "plant":
 			print("not in plant phase: ", b.phase)
 		b.auto_run = true
-	if f > 8 and f < 400 and not b.auto_run:
+	if f > 8 and f < 900 and not b.auto_run:
 		var n: int = b.undo_stack.size()
 		if n == 0:
 			fails += 1
@@ -29,7 +29,7 @@ func _process(_d: float) -> bool:
 		print("auto played %d moves, water left %d, info: %s" % [n, b.R.side[0].water, b.info])
 		print("auto_test: %d failures" % fails)
 		quit()
-	if f == 400:
+	if f == 900:   # card rework 22 Dec: 0-water flowers mean more AUTO moves at 0.65 s each
 		print("FAIL: auto never stopped")
 		print("auto_test: 1 failures")
 		quit()

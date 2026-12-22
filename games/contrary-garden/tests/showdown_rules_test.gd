@@ -109,7 +109,12 @@ func _init() -> void:
 	R6.setup(11, "vex")
 	R6.side[0].hand = ["weeds"]
 	R6.side[0].water = 9
-	var wp := Vector2i(0, 0) if R6.tile(Vector2i(0, 0)) != "altar" else Vector2i(1, 0)
+	# an empty rival square (the rival's opening guest daisy can stand on 0,0)
+	var wp := Vector2i(-1, -1)
+	for q in R6.free_soil(1):
+		if R6.tile(q) != "altar":
+			wp = q
+			break
 	R6.play(0, 0, wp)
 	for k in 3:
 		R6.next_turn()

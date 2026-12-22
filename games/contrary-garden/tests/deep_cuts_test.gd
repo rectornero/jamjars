@@ -61,7 +61,7 @@ func run_layout(wide: bool) -> void:
 	for b in B.DC.CARDS:
 		for id in B.DC.CARDS[b]:
 			ok(not B.card(id).is_empty() and str(B.card(id).get("text", "")) != "", "card %s" % id)
-	# Late Bloom: next round +1 stage and 2 less water
+	# Late Bloom: next round +1 stage (card rework 22 Dec: no water loan)
 	R = fresh()
 	c = plant(R, 0, Vector2i(1, 0), "fern")
 	plant(R, 1, Vector2i(1, back), "thistle")
@@ -71,29 +71,31 @@ func run_layout(wide: bool) -> void:
 	var c2: Dictionary = R.at(0, Vector2i(1, 0))
 	if not c2.is_empty():
 		ok(int(c2.stage) >= st0 + 1, "late bloom climbs (%d -> %d)" % [st0, c2.stage])
-	var wexp: int = R.water_for(R.round_i) + (3 if R.underdog == 0 else 0) - 1
-	ok(int(R.side[0].water) == wexp, "late bloom costs 1 water next round (%d vs %d)" % [R.side[0].water, wexp])
+	var wexp: int = R.water_for(R.round_i) + (3 if R.underdog == 0 else 0)
+	ok(int(R.side[0].water) == wexp, "late bloom costs no water next round (%d vs %d)" % [R.side[0].water, wexp])
 	# Rootstock: +3 health, +3 more per stage, for good
 	R = fresh()
 	c = plant(R, 0, Vector2i(1, 0), "fern", 1)
 	var h0 = int(R.stats(0, Vector2i(1, 0)).hp)
 	playc(R, "dc_rootstock", Vector2i(1, 0))
-	ok(int(R.stats(0, Vector2i(1, 0)).hp) == h0 + 4, "rootstock +4 on Grown (%d -> %d)" % [h0, R.stats(0, Vector2i(1, 0)).hp])
+	ok(int(R.stats(0, Vector2i(1, 0)).hp) == h0 + 6, "rootstock +6 on Grown (%d -> %d)" % [h0, R.stats(0, Vector2i(1, 0)).hp])
+	R._climb(c, true)
+	ok(int(R.stats(0, Vector2i(1, 0)).hp) >= h0 + 9, "rootstock grows with the plant (%d)" % R.stats(0, Vector2i(1, 0)).hp)
 	# Transplant: front <-> back
 	R = fresh()
 	c = plant(R, 0, Vector2i(2, 0), "daisy")
 	var cb = plant(R, 0, Vector2i(2, back), "thistle")
 	ok(playc(R, "dc_transplant", Vector2i(2, 0)) == "move", "transplant plays")
 	ok(R.at(0, Vector2i(2, back)) == c and R.at(0, Vector2i(2, 0)) == cb, "transplant swapped")
-	# Deep Well: +2 health +1 attack per water left
+	# Deep Well: +1 health +1 attack for the match per water you had as you played it
 	R = fresh()
 	c = plant(R, 0, Vector2i(1, 0), "thistle")
 	R.side[0].water = 4
 	var s0: Dictionary = R.stats(0, Vector2i(1, 0))
 	playc(R, "dc_deep_well", Vector2i(1, 0))
 	var s1: Dictionary = R.stats(0, Vector2i(1, 0))
-	ok(int(s1.hp) == int(s0.hp) + 6 and int(s1.atk) == int(s0.atk) + 3, "deep well 3 water left -> +6/+3 (%s -> %s)" % [s0, s1])
-	# Heartroot: gets back up once
+	ok(int(s1.hp) == int(s0.hp) + 4 and int(s1.atk) == int(s0.atk) + 4, "deep well with 4 water -> +4/+4 (%s -> %s)" % [s0, s1])
+	# Heartroot: gets back up (every fight since the card rework)
 	R = fresh()
 	c = plant(R, 0, Vector2i(1, 0), "fern", 1)
 	playc(R, "dc_heartroot", Vector2i(1, 0))
@@ -101,7 +103,7 @@ func run_layout(wide: bool) -> void:
 		plant(R, 1, Vector2i(x, back), "thistle", 2)
 	fight(R)
 	ok("HEARTROOT: BACK UP!" in tags(R), "heartroot rises: %s" % [tags(R)])
-	ok(int(c.get("heart", 0)) == 2, "heartroot used once")
+	ok(int(c.get("heart", 0)) == 1, "heartroot stays for the next fight")
 	# Pilgrimage: walks onto the Altar, +2 stages
 	R = fresh()
 	c = plant(R, 0, Vector2i(0, 0), "fern")

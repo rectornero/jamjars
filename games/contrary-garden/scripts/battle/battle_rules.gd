@@ -82,6 +82,31 @@ static var LONE_K := 1.0
 static var CHOIR_CAP := 1
 static var CHOIR_HP := 1
 static var CHOIR_ATK_EVERY := 0   # +1 attack per this many kinds (0 = none)
+## CHOIR REWORK (Nero 22 Dec 15:23 "Rework them, then rebalance"). The usefulness sims (21 Dec) showed one-fight
+## health and ultimate charge never changed who wins; bodies on the board and lasting effects did. These cards now
+## last the match, fire at once or reach further. Tunables for tests/choir_card_sim.gd (SET=...).
+static var ANTHEM_KEEP := 50        # Anthem: the plant starts every later fight this charged (CHARGE_MAX = full)
+static var HUSH_HP := 3             # Hush Tulip: + health (+1 more once the tulip is Grown)
+static var BALLAD_START := 100      # Ballad Iris: the plants it lifts start every fight this charged
+static var BAPTISE_HP := 7          # Baptise: + health for the match on the plant ...
+static var BAPTISE_NEAR := 3        # ... and on each plant touching it
+static var HARMONY_CAP := 2         # Harmony: kinds counted, up to this; per kind, for the match:
+static var HARMONY_HP := 1          # ... + health
+static var HARMONY_ATK := 1         # ... + attack
+static var VERSE_HP := 3            # Verse: + health for the match on the plant and each plant touching it
+static var LULLABY_ROUNDS := 3      # Lullaby: fights it stays for
+static var LULLABY_WAIT := 2        # Lullaby: ticks the rival plants in its lane or touching it wait
+static var BRIDGE_HALF := 1         # The Bridge: +attack and +health for the match without the song ...
+static var BRIDGE_FULL := 3         # ... and with Verse and Chorus played earlier
+static var MP_HP_K := 2.0           # Match Point: health multiplier on match point (attack doubles too)
+static var MP_OTHER_ATK := 2        # Match Point: + attack this round on any other round
+static var ENCORE_START := 100      # Encore Stage patch: a plant there starts every fight this charged ...
+static var ENCORE_ATK := 3          # ... and fights with this much more attack
+static var ANTHEM_ATK := 3          # Anthem: + attack for the match
+static var BALLAD_ATK := 2          # Ballad Iris: + attack to the plants it lifts
+static var ROSE_DIVA := 1           # Rose: + attack whenever an ally falls
+static var EPIC_KIN_CAP := 0        # Choir band: an Epic plant gets +1 health per other Epic plant of yours, up to this
+
 ## Blight: a Grim plant with nothing touching it gets +BLIGHT_ATK attack and +BLIGHT_HP health.
 static var BLIGHT_ATK := 2
 static var BLIGHT_HP := 3
@@ -97,6 +122,20 @@ const ROLE_NAME := {"wrestler": "WRESTLER", "shooter": "SHOOTER", "supporter": "
 const ROLE_HELP := {"wrestler": "Fights on the fence: from the front of its column it hits the rival front of the same column. Behind another plant it waits its turn. An open column lets it hit the rival Skulled One.",
 	"shooter": "Light help from anywhere: hits the weakest rival plant on the fence.",
 	"supporter": "Never attacks and is never hit. Lifts every plant in its column."}
+## Flower abilities that reach every plant of yours in the flower's lane and the lanes beside it (not only the
+## squares it touches). Card rework 22 Dec: Amp Lily. Other bands' threads may add theirs.
+const LANE_FLOWERS := ["amp", "hush", "ballad"]   # Choir rework adds Hush Tulip and Ballad Iris
+## Squares of side s a flower at p lifts: touching ones, or its lane and the lanes beside it for LANE_FLOWERS.
+func flower_reach(s: int, p: Vector2i, sp: String) -> Array:
+	var out: Array = around(p)
+	if str(UNIT[sp].ab) in LANE_FLOWERS:
+		for y in ROWS:
+			for x in range(p.x - 1, p.x + 2):
+				var q := Vector2i(x, y)
+				if q != p and inside(q) and not (q in out):
+					out.append(q)
+	return out
+
 static func role(sp: String) -> String:
 	if is_flower(sp):
 		return "supporter"
@@ -146,14 +185,14 @@ static func giant_need(c: Dictionary) -> int:
 
 ## Battle numbers per species. hp/atk are the seedling's; spd = ticks between actions.
 const UNIT := {
-	"daisy": {"hp": 6, "atk": 2, "spd": 3, "cost": 1, "ab": "martyr", "ult": "Dawn Burst",
+	"daisy": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "martyr", "ult": "Dawn Burst",
 		"help": "When it dies, plants touching it heal 3 and get +1 attack.", "ult_help": "Heals every ally 3."},
 	"fern": {"hp": 7, "atk": 2, "spd": 3, "cost": 2, "ab": "slow", "ult": "Frond Lash",
 		"help": "+1 attack every time it attacks (up to +5). Sown in round 1 or 2 it arrives Grown.", "ult_help": "Hits the whole enemy front row."},
 	"thistle": {"hp": 9, "atk": 3, "spd": 3, "cost": 2, "ab": "thorns", "ult": "Burr Charge",
 		"help": "Whoever hits it takes 1 back.", "ult_help": "Hits its target for triple damage."},
-	"rose": {"hp": 7, "atk": 2, "spd": 2, "cost": 2, "ab": "diva", "ult": "Encore Slash",
-		"help": "+2 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
+	"rose": {"hp": 7, "atk": 2, "spd": 2, "cost": 3, "ab": "diva", "ult": "Encore Slash",
+		"help": "+1 attack whenever an ally dies.", "ult_help": "Hits two enemies for double damage."},
 	"moss": {"hp": 12, "atk": 3, "spd": 4, "cost": 2, "ab": "taunt", "ult": "Overgrowth",
 		"help": "Enemies in its column and the two beside it must hit the moss first. Sown on a Pot of Shame it arrives one stage up.", "ult_help": "Shields every plant touching it for 4."},
 	"nightshade": {"hp": 7, "atk": 3, "spd": 3, "cost": 2, "ab": "poison", "ult": "Nightfall",
@@ -189,10 +228,10 @@ const UNIT := {
 		"help": "Gold. Every time another plant of yours falls, the bell tolls: every plant of yours heals 3.", "ult_help": "Every rival plant loses its charge and takes 2."},
 	"mandrake": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
 		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 1 tick.", "ult_help": "Rival plants in its lane and the lanes beside it wait 2 ticks."},
-	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack (+2 once it is Grown)."},
+	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 0, "ab": "amp", "help": "Never dies. Plants of yours in its lane and the lanes beside it get +2 attack (+3 once it is Grown)."},
 	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 0, "ab": "riot", "help": "Never dies. Plants touching it get +1 attack and -1 health (+2 attack once it is Grown). Free to sow."},
-	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health (+4 once it is Grown)."},
-	"ballad_iris": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ballad", "help": "Plants touching it charge their ultimate twice as fast."},
+	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 0, "ab": "hush", "help": "Never dies. Your plants in its lane and the lanes beside it get +3 health (+4 once it is Grown)."},
+	"ballad_iris": {"hp": 3, "atk": 0, "spd": 0, "cost": 0, "ab": "ballad", "help": "Your plants in its lane and the lanes beside it get +2 attack, start every fight with their ultimate fully charged, and charge it twice as fast."},
 	"requiem_orchid": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ward", "help": "Plants touching it survive their first deadly hit with 1 health."},
 }
 
@@ -226,14 +265,14 @@ const SPELLS := {
 		"text": "A plant grows one stage and gets +2 attack and +2 health this round. On a Final or bigger plant it counts as a merge."},
 	"ripen": {"name": "Long Ripening", "cost": 3, "target": "giant",
 		"text": "A Final or bigger plant counts two merges at once. The road to a God."},
-	"baptise": {"name": "Baptise", "cost": 1, "target": "plant",
-		"text": "This round: +4 health here and +2 on each plant touching it."},
+	"baptise": {"name": "Baptise", "cost": 0, "target": "plant",
+		"text": "For the rest of the match: +7 health here and +3 on each plant touching it."},
 	"mosh": {"name": "Mosh", "cost": 0, "target": "plant",
 		"text": "A plant takes a scar (+2 attack for the rest of the match) and gets +2 health this round."},
 	"fuse": {"name": "Fuse", "cost": 2, "target": "plant",
 		"text": "A plant fuses with a plant of another kind touching it. Nothing touching? It pulls one from your deck. Both skills, both bodies."},
-	"anthem": {"name": "Anthem", "cost": 1, "target": "plant",
-		"text": "A plant starts the fight with its ultimate half charged."},
+	"anthem": {"name": "Anthem", "cost": 0, "target": "plant",
+		"text": "A plant gets +3 attack for the rest of the match, unleashes its ultimate on its first move, and starts every later fight with its ultimate half charged."},
 	"seed_burst": {"name": "Seed Burst", "cost": 3, "target": "none",
 		"text": "Two daisy seedlings pop up on empty squares of your garden."},
 	# Thorns (Nero 15 Dec 11:24-12:01)
@@ -244,8 +283,8 @@ const SPELLS := {
 	"hollow_crown": {"name": "Hollow Crown", "cost": 5, "target": "foe_plant",
 		"text": "Thorn. Steal any rival plant: it moves to the same square of your garden (or your nearest free one) and fights for you."},
 	# Duel band cards (Nero 19:31 card): Overgrowth, Mosh, Choir, Blight.
-	"graft": {"name": "Graft", "cost": 2, "target": "plant",
-		"text": "Pull a copy of a plant from your deck and graft it on: the plant climbs one stage and gets +3 health this round. It counts as a merge."},
+	"graft": {"name": "Graft", "cost": 1, "target": "plant",
+		"text": "Take a cutting from a copy of the plant still in your deck (the copy stays): the plant climbs one stage. It counts as a merge."},
 	"iron_bark": {"name": "Iron Bark", "cost": 1, "target": "plant",
 		"text": "A Final or bigger plant takes half damage in the next fight."},
 	"stage_dive": {"name": "Stage Dive", "cost": 1, "target": "plant",
@@ -253,7 +292,7 @@ const SPELLS := {
 	"death_wall": {"name": "Wall of Death", "cost": 1, "target": "plant",
 		"text": "Every fighter of yours takes a scar: +2 attack for the rest of the match."},
 	"choir_harmony": {"name": "Harmony", "cost": 2, "target": "plant",
-		"text": "This round, every plant of yours gets +1 health for each different kind you have (up to +2)."},
+		"text": "For the rest of the match, every plant of yours gets +1 attack and +1 health for each different kind you have (up to +2 and +2)."},
 	"chorus_line": {"name": "Chorus Line", "cost": 2, "target": "plant",
 		"text": "A seedling copy of one of your plants pops up on an empty square touching it."},
 	"blight_spores": {"name": "Spore Cloud", "cost": 1, "target": "foe_plant",
@@ -282,12 +321,12 @@ const SPELLS := {
 static var EXPANSION := true
 const XP_SPELLS := {
 	# Overgrowth
-	"xp_seed_vault": {"name": "Seed Vault", "cost": 1, "target": "none", "band": "doom",
+	"xp_seed_vault": {"name": "Seed Vault", "cost": 0, "target": "none", "band": "doom",
 		"text": "Search your deck for a plant card and put it in your hand: one that matches a plant in your garden if you can (so you can merge it)."},
-	"xp_rain_barrel": {"name": "Rain Barrel", "cost": 1, "target": "none", "band": "doom",
+	"xp_rain_barrel": {"name": "Rain Barrel", "cost": 0, "target": "none", "band": "doom",
 		"text": "Next round you get 3 more water."},
 	"xp_sun_gap": {"name": "Sun Gap", "cost": 2, "target": "plant", "band": "doom",
-		"text": "A plant of yours climbs one stage, two if no rival plant stands across from it in its lane. Counts as a merge."},
+		"text": "A plant of yours climbs one stage, two if it is Grown or smaller and no rival plant stands across from it in its lane. Counts as a merge."},
 	"xp_compost_heap": {"name": "Compost Heap", "cost": 0, "target": "none", "band": "doom",
 		"text": "Throw away every flower card in your hand: +2 water and draw a card for each."},
 	"xp_thousand_year_seed": {"name": "Thousand-Year Seed", "cost": 2, "target": "soil", "band": "doom",
@@ -306,16 +345,16 @@ const XP_SPELLS := {
 	# Choir
 	"xp_setlist": {"name": "Setlist", "cost": 0, "target": "none", "band": "epic",
 		"text": "Search your deck for a plant card of a kind you don't have in your garden yet and put it in your hand."},
-	"xp_lullaby": {"name": "Lullaby", "cost": 2, "target": "foe_soil", "band": "epic",
-		"text": "Plant a lullaby on an empty rival square for 1 fight: rival plants touching it start that fight asleep (they wait 2 ticks)."},
-	"xp_verse": {"name": "Verse", "cost": 1, "target": "plant", "band": "epic",
-		"text": "A plant and every plant touching it start the fight half charged and get +1 health this round. Song part 1 of The Bridge."},
+	"xp_lullaby": {"name": "Lullaby", "cost": 1, "target": "foe_soil", "band": "epic",
+		"text": "Plant a lullaby on an empty rival square for 3 fights: rival plants in its lane or touching it start those fights asleep (they wait 2 ticks)."},
+	"xp_verse": {"name": "Verse", "cost": 0, "target": "plant", "band": "epic",
+		"text": "A plant and every plant touching it get +3 health for the rest of the match and start this fight half charged. Song part 1 of The Bridge."},
 	"xp_chorus": {"name": "Chorus", "cost": 1, "target": "none", "band": "epic",
 		"text": "A daisy seedling sprouts on an empty square of yours. Song part 2 of The Bridge."},
-	"xp_bridge": {"name": "The Bridge", "cost": 2, "target": "none", "band": "epic",
-		"text": "Keep. If you played a Verse and a Chorus earlier this match (any rounds), every plant of yours gets +1 attack and +1 health for the rest of the match. If not, +1 attack and +2 health this round."},
-	"xp_match_point": {"name": "Match Point", "cost": 1, "target": "none", "band": "epic",
-		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack. Any other round: +1 attack this round."},
+	"xp_bridge": {"name": "The Bridge", "cost": 1, "target": "none", "band": "epic",
+		"text": "Keep. Every plant of yours gets +1 attack and +1 health for the rest of the match: +3 and +3 if you played a Verse and a Chorus earlier this match (any rounds)."},
+	"xp_match_point": {"name": "Match Point", "cost": 0, "target": "none", "band": "epic",
+		"text": "Thorn. Keep. On match point (either side one round win from the match) or the last round: every plant of yours fights with double attack and double health. Any other round: +2 attack this round."},
 	# Blight
 	"xp_hex_mirror": {"name": "Hex Mirror", "cost": 1, "target": "plant", "band": "grim",
 		"text": "The rival plant across from a plant of yours (same lane, nearest the fence) starts the next fight poisoned (3, +3 per stage of your plant) and 2 ticks late."},
@@ -633,7 +672,11 @@ static func base_stats(sp: String) -> Dictionary:
 static func is_flower(sp: String) -> bool:
 	return D.SPECIES.has(sp) and D.SPECIES[sp].kind == "flower"
 
+## Sims only (tests/choir_card_sim.gd SET): water costs to try before they go into the card tables. Empty in the game.
+static var COST_TUNE := {}
 static func cost(id: String) -> int:
+	if COST_TUNE.has(id):
+		return int(COST_TUNE[id])
 	return int(card(id).get("cost", 9))
 
 # ------------------------------------------------------------------ state
@@ -1212,19 +1255,28 @@ const PATCH_SETS := {"doom": ["pt_root_bed", "pt_twin_bed", "pt_deep_roots"],
 	"epic": ["pt_encore", "pt_choir_loft", "pt_sprout_bed"],
 	"grim": ["pt_creeping_rot", "pt_lone_shadow", "pt_venom_well"]}
 const PATCH_CARDS := {
-	"pt_root_bed": {"name": "Root Bed", "short": "ROOT", "text": "Patch. A plant here that wins its fight climbs one more stage. It counts as a merge."},
-	"pt_twin_bed": {"name": "Twin Bed", "short": "TWIN", "text": "Patch. A plant here gets +50% health and attack while you have another of its kind."},
-	"pt_deep_roots": {"name": "Deep Roots", "short": "ROOTS", "text": "Patch. A plant here that falls drops back to a Seedling instead of leaving."},
+	"pt_root_bed": {"name": "Root Bed", "short": "ROOT", "text": "Patch. A plant of yours in this lane or the lanes beside it that is still standing when a fight ends climbs one more stage. It counts as a merge."},
+	"pt_twin_bed": {"name": "Twin Bed", "short": "TWIN", "text": "Patch. A plant of yours in this lane or the lanes beside it gets +50% health and attack while you have another of its kind."},
+	"pt_deep_roots": {"name": "Deep Roots", "short": "ROOTS", "text": "Patch. A plant of yours in this lane that falls drops back to a Seedling instead of leaving."},
 	"pt_mosh_floor": {"name": "Mosh Floor", "short": "MOSH", "text": "Patch. A plant here gets +2 attack for the match every time it knocks out a rival."},
 	"pt_spike_pit": {"name": "Spike Pit", "short": "SPIKES", "text": "Patch. Whoever hits the plant here takes 2 back."},
 	"pt_crowd_surf": {"name": "Crowd Surf", "short": "SURF", "text": "Patch. When the plant here knocks out a rival, it slams another rival for half its attack."},
-	"pt_encore": {"name": "Encore Stage", "short": "ENCORE", "text": "Patch. A plant here starts every fight with its ultimate half charged."},
+	"pt_encore": {"name": "Encore Stage", "short": "ENCORE", "text": "Patch. A plant here fights with +3 attack and starts every fight with its ultimate fully charged: it unleashes it on its first move."},
 	"pt_choir_loft": {"name": "Choir Loft", "short": "LOFT", "text": "Patch. The plant here and the plants touching it get +1 health for each kind you have (up to +3)."},
 	"pt_sprout_bed": {"name": "Sprout Bed", "short": "SPROUT", "text": "Patch. Every round, if this square is empty, a daisy seedling sprouts here."},
 	"pt_creeping_rot": {"name": "Creeping Rot", "short": "ROT", "text": "Patch. Rival plants in this column start every fight poisoned (2)."},
 	"pt_lone_shadow": {"name": "Lone Shadow", "short": "LONE", "text": "Patch. A plant here with nothing touching it gets +3 attack and +3 health."},
 	"pt_venom_well": {"name": "Venom Well", "short": "VENOM", "text": "Patch. The hits of the plant here poison for 2 more."},
 }
+
+## Card rework 22 Dec: Overgrowth's patches reach past their own square: Deep Roots holds its lane, Root Bed and
+## Twin Bed their lane and the lanes beside it (a one-square patch was worth +2 to +4; the band trait outweighed all three).
+const PATCH_LANES := {"pt_deep_roots": 0, "pt_root_bed": 1, "pt_twin_bed": 1}
+func patch_reach(s: int, p: Vector2i, id: String) -> bool:
+	for q in side[s].get("patches", {}).keys():
+		if str(side[s].patches[q]) == id and absi(int(q.x) - p.x) <= int(PATCH_LANES.get(id, 0)) and PATCHES and not SHOWDOWN:
+			return true
+	return false
 
 func patch_at(s: int, p: Vector2i) -> String:
 	return str(side[s].get("patches", {}).get(p, "")) if PATCHES and not SHOWDOWN else ""
@@ -1312,7 +1364,7 @@ func _start_round() -> void:
 				continue
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
-			c.charge0 = 0
+			c.charge0 = ANTHEM_KEEP if c.get("anthem", false) else 0   # Choir rework: Anthem lasts the match
 			c.frost = 0
 			c.erase("blight")
 			c.erase("bark")
@@ -1370,7 +1422,7 @@ func _start_showdown() -> void:
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
-			c.charge0 = 0
+			c.charge0 = ANTHEM_KEEP if c.get("anthem", false) else 0   # Choir rework: Anthem lasts the match
 			c.frost = 0
 	sort_hand(0)
 	phase = "plant"
@@ -1530,6 +1582,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		h = int(round(h * [1.0, 1.0, 1.0, 1.5, 1.8, 2.0][c.stage]))
 	var charge_k := 1
 	var ward := false
+	var ballad := false
 	if not is_flower(c.sp):
 		var near: Array = around(p)
 		if war():
@@ -1541,6 +1594,12 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			if trio(s, p.x) and int(p.y) <= 1:
 				a += TRIO_ATK
 				h += TRIO_HP
+		# card rework 22 Dec (Nero "A: Rework them"): Amp Lily reaches its lane and the
+		# lanes beside it (a 2-row board's flower touched 3 squares at most); other flowers still lift what they touch.
+		# Requiem Orchid was tried with the same reach and left as it was: +5.6 already, and the band went over 55%
+		for q in plants(s):
+			if q != p and not (q in near) and absi(q.x - p.x) <= 1 and is_flower(at(s, q).sp) and str(UNIT[at(s, q).sp].ab) in LANE_FLOWERS:
+				near.append(q)
 		var vocals: bool = DEEP_CUTS and bool(c.get("vocals", false))   # Deep Cuts' Backing Vocals: flowers lift it twice
 		for q in near:
 			var o: Dictionary = at(s, q)
@@ -1551,13 +1610,16 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 				a += 2
 			for _rep in (2 if vocals else 1):
 				match UNIT[o.sp].ab:
-					"amp": a += 1 + mini(int(o.stage), 1)
+					"amp": a += 2 + mini(int(o.stage), 1)
 					"riot":
 						a += 1 + mini(int(o.stage), 1)
 						h -= 1
-					"hush": h += 3 + mini(int(o.stage), 1)
-					"ballad": charge_k = 2
 					"ward": ward = true
+					"hush": h += HUSH_HP + mini(int(o.stage), 1)   # Choir rework
+					"ballad":
+						charge_k = 2
+						ballad = true
+						a += BALLAD_ATK
 			if o.get("hl", false):
 				h += 1
 				if side[s].get("headliner", {}).get("big", false):
@@ -1570,12 +1632,14 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			a += 2
 		var mates := bandmates(s, p)
 		var ptc := patch_at(s, p)
-		if ptc == "pt_twin_bed":
+		if patch_reach(s, p, "pt_twin_bed"):
 			for q in plants(s):
 				if q != p and str(at(s, q).sp) == str(c.sp):
 					h = int(round(h * 1.5))
 					a = int(round(a * 1.5))
 					break
+		if ptc == "pt_encore":
+			a += ENCORE_ATK   # Choir rework
 		if ptc == "pt_lone_shadow" and _alone(s, p):
 			a += 3
 			h += 3
@@ -1592,7 +1656,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 			"doom": pass   # balance thread 16:44: the +2 health per doom mate paid for going wide; One Root instead
 			"epic":
 				if not war():
-					h += mini(epic_count(s) - 1, 2)
+					h += mini(epic_count(s) - 1, EPIC_KIN_CAP)
 	a = maxi(0, a + row_bonus(c.sp, p.y))
 	# balance thread 16:00: back-row melee/pierce keep their attack and get health x1.25 instead
 	if POSITIONS and not war() and p.y == ROWS - 1 and reach(c.sp) in ["melee", "pierce"] and not is_flower(c.sp):
@@ -1619,12 +1683,15 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		a += 1
 		h -= 2
 	h += int(c.boost_hp) + int(c.get("fed", 0)) + int(c.get("perm_hp", 0))
-	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0)) + int(c.get("xatk", 0))
+	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0)) + int(c.get("xatk", 0)) + int(c.get("perm_atk", 0))
 	if c.get("face", false) and side.size() > 1 and across(s, p).x >= 0:
 		a += 3   # Face-Off (card rework 22 Dec): +3 attack for the match while a rival stands across
 		h += 3
+	if c.get("rootstock", false) and not is_flower(c.sp):
+		h += DC.ROOTSTOCK_HP * (1 + int(c.stage))   # Deep Cuts' Rootstock grows with the plant
 	if c.get("finale", false):
 		a *= 2
+		h = int(round(h * MP_HP_K))   # Choir rework: Match Point doubles health too
 	if c.sp == "clover":
 		for q in around(p):
 			if not at(s, q).is_empty():
@@ -1634,7 +1701,7 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		var base_a := int(round(atk * m))
 		a = base_a + mini(a - base_a, 3)
 	return {"hp": maxi(h, 1), "atk": maxi(a, 0), "spd": spd, "abs": abs_, "charge_k": charge_k, "ward": ward,
-		"ult": UNIT[c.sp].get("ult", ""), "venom": venom}
+		"ult": UNIT[c.sp].get("ult", ""), "venom": venom, "ballad": ballad}
 
 ## SHOWDOWN stats, as the grey-box counts them: the seedling's numbers times the stage multiplier,
 ## plus what cards added (boost_atk / boost_hp), plus every flower of yours in the same lane, plus the
@@ -2059,10 +2126,12 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 					if w2 in ["titan", "colossus", "god"]:
 						what = w2
 			"baptise":
-				c.boost_hp = int(c.boost_hp) + 4
+				# Choir rework: the health lasts the match
+				c["perm_hp"] = int(c.get("perm_hp", 0)) + BAPTISE_HP
 				for q in around(p):
-					if not at(s, q).is_empty():
-						at(s, q).boost_hp = int(at(s, q).boost_hp) + 2
+					var bo: Dictionary = at(s, q)
+					if not bo.is_empty() and not is_flower(bo.sp):
+						bo["perm_hp"] = int(bo.get("perm_hp", 0)) + BAPTISE_NEAR
 				what = "water"
 			"mosh":
 				c.scars = int(c.scars) + 1
@@ -2092,7 +2161,10 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 						f["blight"] = 3
 				what = "blight"
 			"anthem":
-				c.charge0 = CHARGE_MAX / 2
+				# Choir rework: fires on its first move, then half charged every later fight
+				c.charge0 = CHARGE_MAX
+				c["anthem"] = true
+				c["boost_atk"] = int(c.get("boost_atk", 0)) + ANTHEM_ATK
 				what = "anthem"
 			"last_call":
 				var vic: Array = []
@@ -2237,13 +2309,8 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				sd["rot"] = true
 				what = "rot"
 			"graft":
-				c.boost_hp = int(c.boost_hp) + 3   # Silver
-				var gid := "sow_" + str(c.sp)
-				for src in ["pile", "discard"]:
-					var gi: int = side[s][src].rfind(gid)
-					if gi >= 0:
-						side[s][src].remove_at(gi)
-						break
+				# card rework 22 Dec: the cutting no longer takes the copy out of the deck (it ate a future plant,
+				# usually a Fern: worth +0.9 in the sims); now 1 water
 				what = _climb(c, true)
 			"iron_bark":
 				c["bark"] = true
@@ -2261,11 +2328,12 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				var kd := {}
 				for q in plants(s):
 					kd[str(at(s, q).sp)] = true
-				var add := mini(kd.size(), 2)
+				var add := mini(kd.size(), HARMONY_CAP)
 				for q in plants(s):
 					var o: Dictionary = at(s, q)
 					if not is_flower(o.sp):
-						o.boost_hp = int(o.boost_hp) + add
+						o["perm_hp"] = int(o.get("perm_hp", 0)) + add * HARMONY_HP   # Choir rework: for the match
+						o["boost_atk"] = int(o.get("boost_atk", 0)) + add * HARMONY_ATK
 				what = "chorus"
 			"chorus_line":
 				var spots: Array = []
@@ -2362,7 +2430,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			return "water"
 		"xp_sun_gap":
 			var w1 := _climb(c, true)
-			if across(s, p).x < 0 and int(c.stage) < 5:
+			if across(s, p).x < 0 and int(c.stage) <= 2:   # (stage after the first climb) card rework 22 Dec: was +11 for a Silver
 				var w2 := _climb(c, true)
 				if w2 in ["titan", "colossus", "god"]:
 					w1 = w2
@@ -2417,7 +2485,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 				var o: Dictionary = at(s, q)
 				if not o.is_empty() and not is_flower(o.sp):
 					o.charge0 = maxi(int(o.charge0), CHARGE_MAX / 2)
-					o.boost_hp = int(o.boost_hp) + 1
+					o["perm_hp"] = int(o.get("perm_hp", 0)) + VERSE_HP   # Choir rework: for the match
 			if not ("verse" in sd.song):
 				sd.song.append("verse")
 			return "anthem"
@@ -2435,12 +2503,10 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 				var o: Dictionary = at(s, q)
 				if is_flower(o.sp):
 					continue
-				if full:
-					o["boost_atk"] = int(o.get("boost_atk", 0)) + 1
-					o["perm_hp"] = int(o.get("perm_hp", 0)) + 1
-				else:
-					o.boost_hp = int(o.boost_hp) + 2
-					o["xatk"] = int(o.get("xatk", 0)) + 1
+				# Choir rework: both halves last the match
+				var bk := BRIDGE_FULL if full else BRIDGE_HALF
+				o["boost_atk"] = int(o.get("boost_atk", 0)) + bk
+				o["perm_hp"] = int(o.get("perm_hp", 0)) + bk
 			if full:
 				rec.append("  BRIDGE %s: the song is complete" % ["you", "rival"][s])
 			return "chorus"
@@ -2453,7 +2519,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 				if mp:
 					o["finale"] = true
 				else:
-					o["xatk"] = int(o.get("xatk", 0)) + 1
+					o["xatk"] = int(o.get("xatk", 0)) + MP_OTHER_ATK
 			return "chorus"
 		"xp_hex_mirror":
 			var f: Dictionary = across_plant(s, p)
@@ -2512,7 +2578,7 @@ func _xp_round_start() -> void:
 			side[v].weeds[p] = 99
 			match str(e.k):
 				"lullaby":
-					if int(e.age) >= 1:
+					if int(e.age) >= LULLABY_ROUNDS:
 						_squat_clear(v, p)
 				"surfer":
 					_squat_clear(v, p)
@@ -2575,12 +2641,13 @@ func _xp_fight_start(us: Array) -> void:
 			for u in us:
 				if u.side != v or is_flower(u.sp) or u.hp <= 0:
 					continue
-				if not (u.pos in around(p)):
+				# Choir rework: Lullaby also reaches its whole lane
+				if not (u.pos in around(p)) and not (str(e.k) == "lullaby" and u.pos.x == p.x):
 					continue
 				match str(e.k):
 					"lullaby":
-						u.cd += 2
-						log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": 2})
+						u.cd += LULLABY_WAIT
+						log.append({"t": 0, "kind": "chill", "from": -1, "to": u.uid, "amt": LULLABY_WAIT})
 						log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "LULLABY: SLOW START", "col": "#c8a8ff"})
 					"cuckoo":
 						u.max_hp = maxi(1, int(u.max_hp) - 2)
@@ -2617,7 +2684,7 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 		"xp_seed_vault": return 4.0 + (1.5 if int(sd.water) >= 3 else 0.0)
 		"xp_setlist": return 3.5 + (1.5 if int(sd.water) >= 3 else 0.0)
 		"xp_rain_barrel": return -1.0 if round_i >= rounds() - 1 else 3.0 + (1.0 if round_i <= 1 else 0.0)
-		"xp_sun_gap": return 6.0 + c.stage * 1.5 + (2.5 if across(s, p).x < 0 else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
+		"xp_sun_gap": return 6.0 + c.stage * 1.5 + (2.5 if across(s, p).x < 0 and int(c.stage) <= 1 else 0.0) + (3.0 if tile(p) == "altar" else 0.0)
 		"xp_compost_heap":
 			var n := 0
 			for h in sd.hand:
@@ -2639,20 +2706,26 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 			var me := stats(s, p)
 			var gain := (float(them.hp + them.atk * 3) - float(me.hp + me.atk * 3)) * 0.35
 			return 3.0 + gain if gain >= 1.0 or round_i >= rounds() - 1 else -1.0   # Keep: play it once the swap gains something
-		"xp_lullaby": return 1.5 + foe_touch.call(1 - s) * 1.2
+		"xp_lullaby":
+			var nl := 0
+			for y in ROWS:
+				var fl: Dictionary = at(1 - s, Vector2i(p.x, y))
+				if not fl.is_empty() and not is_flower(fl.sp) and not (Vector2i(p.x, y) in around(p)):
+					nl += 1 + int(fl.stage)
+			return 1.5 + (foe_touch.call(1 - s) + nl) * 1.2
 		"xp_verse":
 			var n := 0
 			for q in [p] + around(p):
 				if not at(s, q).is_empty() and not is_flower(at(s, q).sp):
 					n += 1
-			return 1.0 + n * 1.0 + (1.0 if not ("verse" in sd.song) else 0.0)
+			return 1.0 + n * VERSE_HP * 0.4 + (1.0 if not ("verse" in sd.song) else 0.0)
 		"xp_chorus": return 3.0 + (2.0 if not ("chorus" in sd.song) else 0.0)
 		"xp_bridge":
 			var nf := 0
 			for q in plants(s):
 				if not is_flower(at(s, q).sp):
 					nf += 1
-			return (1.0 + nf * 2.5) if "verse" in sd.song and "chorus" in sd.song else (-1.0 if round_i < rounds() - 1 else 1.0 + nf * 0.8)
+			return 1.0 + nf * (BRIDGE_FULL if "verse" in sd.song and "chorus" in sd.song else BRIDGE_HALF) * 1.0
 		"xp_match_point":
 			var nf2 := 0
 			for q in plants(s):
@@ -2946,7 +3019,7 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return _war_sow_value(s, sp, p)
 		if is_flower(sp):
 			var n := 0
-			for q in around(p):
+			for q in flower_reach(s, p, sp):
 				if not at(s, q).is_empty() and not is_flower(at(s, q).sp):
 					n += 1
 			return 1.0 + n * 2.5
@@ -2997,8 +3070,9 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 		"ripen": return 7.0 + c.stage * 2.0 + (4.0 if tile(p) == "altar" else 0.0)
 		"fuse": return 8.0
 		"mosh": return 4.0 + (2.0 if p.y == 0 else 0.0)
-		"baptise": return 3.0 + (2.0 if p.y == 0 else 0.0)
-		"anthem": return 2.5 + c.stage
+		# Choir rework: scored by the health they add for the match, so they don't crowd out plants (21 Dec sims)
+		"baptise": return 1.0 + 0.4 * _touch_hp(s, p, BAPTISE_HP, BAPTISE_NEAR) + (1.0 if p.y == 0 else 0.0)
+		"anthem": return 2.0 + c.stage + (1.5 if not c.get("anthem", false) else -1.0)
 		"seed_burst": return 5.5
 		"standing_ovation": return 2.0 + free_soil(s).size() * 1.0
 		"last_call": return -1.0 if round_i < 1 else 4.0 * mini(round_i, plants(1 - s).size())
@@ -3040,9 +3114,12 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return 0.5 + nf2 * 1.2
 		"choir_harmony":
 			var kd2 := {}
+			var nf3 := 0
 			for q in plants(s):
 				kd2[str(at(s, q).sp)] = true
-			return 1.0 + mini(kd2.size(), 2) * plants(s).size() * 0.5
+				if not is_flower(at(s, q).sp):
+					nf3 += 1
+			return 0.5 + mini(kd2.size(), HARMONY_CAP) * nf3 * (0.4 * HARMONY_HP + 1.0 * HARMONY_ATK)
 		"chorus_line": return 3.5 + c.stage * 0.5
 		"blight_spores":
 			var nb := 0
@@ -3076,6 +3153,15 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 					n += 1
 			return 1.0 + n * 3.0 if not side[s].get("rot", false) else 0.0
 	return 1.0
+
+## Bot (Choir rework): health for the match that a card puts on p (here) and on each fighter touching it (near).
+func _touch_hp(s: int, p: Vector2i, here: int, near: int) -> int:
+	var n := here
+	for q in around(p):
+		var o: Dictionary = at(s, q)
+		if not o.is_empty() and not is_flower(o.sp):
+			n += near
+	return n
 
 ## Bot: where a patch does most. Plant patches go under your biggest fighters; Sprout Bed on empty soil;
 ## Creeping Rot across from the rival's fullest column.
@@ -3395,7 +3481,7 @@ func _die(us: Array, u: Dictionary, t: int) -> void:
 		if o.side != u.side or o.hp <= 0:
 			continue
 		if "diva" in o.abs:
-			o.atk += 2
+			o.atk += ROSE_DIVA
 		if "martyr" in u.abs and absi(o.pos.x - u.pos.x) + absi(o.pos.y - u.pos.y) == 1:
 			var by_grave := false
 			for q in around(u.pos):
@@ -3549,7 +3635,7 @@ func fight() -> void:
 				continue   # Thousand-Year Seed sleeps
 			var st := stats(s, p)
 			us.append({"uid": c.uid, "side": s, "pos": p, "sp": c.sp, "sp2": c.sp2, "stage": c.stage, "hp": st.hp, "max_hp": st.hp,
-				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if patch_at(s, p) == "pt_venom_well" else 0), "abs": st.abs, "charge": maxi(int(c.charge0), CHARGE_MAX / 2 if patch_at(s, p) == "pt_encore" else 0),
+				"atk": st.atk, "spd": st.spd, "cd": st.spd + (p.x % 2) + int(c.get("frost", 0)) + (2 if weather == "fog" else 0), "venom": st.venom + (1 if trait_on(s, "grim") else 0) + (2 if patch_at(s, p) == "pt_venom_well" else 0), "abs": st.abs, "charge": maxi(maxi(int(c.charge0), ENCORE_START if patch_at(s, p) == "pt_encore" else 0), BALLAD_START if st.get("ballad", false) else 0),
 				"charge_k": st.charge_k, "ward": st.ward, "warded": false, "shield": 0, "poison": int(c.get("blight", 0)) + _rot_poison(s, p), "dead": false,
 				"ult": st.ult, "bonus": 0, "bark": c.get("bark", false), "dive": c.get("dive", false), "grudge": 0, "bound": false, "pt": patch_at(s, p)})
 	if not puzzle.is_empty():
@@ -3826,7 +3912,7 @@ func _settle(us: Array, ticks: int) -> void:
 			continue
 		if STICKY and not is_flower(c.sp):
 			# knocked out: it stays, hurt pride and all, and doesn't grow this round
-			if u.hp > 0 and u.side == w and patch_at(u.side, u.pos) == "pt_root_bed" and not c.get("hl", false):
+			if u.hp > 0 and patch_reach(u.side, u.pos, "pt_root_bed") and not c.get("hl", false):
 				_cs = u.side
 				_climb(c, true)
 			if u.hp > 0 and u.side == w:
@@ -3838,7 +3924,7 @@ func _settle(us: Array, ticks: int) -> void:
 				c.god_fights = int(c.god_fights) + 1
 				gods[u.side] = maxi(gods[u.side], c.god_fights)
 			continue
-		if u.hp <= 0 and patch_at(u.side, u.pos) == "pt_deep_roots" and not is_flower(c.sp):
+		if u.hp <= 0 and patch_reach(u.side, u.pos, "pt_deep_roots") and not is_flower(c.sp):
 			c.stage = 0
 			c.pts = 0
 			c.god_fights = 0
@@ -3857,7 +3943,7 @@ func _settle(us: Array, ticks: int) -> void:
 		if c.stage < cap:
 			c.stage = mini(c.stage + (2 if tile(u.pos) == "compost" else 1), cap)
 			grew.append(c.uid)
-		if patch_at(u.side, u.pos) == "pt_root_bed" and u.side == w and not c.get("hl", false):
+		if patch_reach(u.side, u.pos, "pt_root_bed") and not c.get("hl", false):
 			_cs = u.side
 			if _climb(c, true) != "":
 				grew.append(c.uid)
@@ -4168,7 +4254,7 @@ func _puzzle_round() -> void:
 		for p in plants(s):
 			var c: Dictionary = at(s, p)
 			c.boost_hp = 0
-			c.charge0 = 0
+			c.charge0 = ANTHEM_KEEP if c.get("anthem", false) else 0   # Choir rework: Anthem lasts the match
 			c.frost = 0
 			for k2 in ["blight", "bark", "dive", "rm", "wall"]:
 				c.erase(k2)
