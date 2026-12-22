@@ -292,7 +292,7 @@ func _draw() -> void:
 	var H := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), VELVET)
 	# v0.15.0: the art desk's realistic night stall behind every banner (falls back on the hero)
-	var bt: Texture2D = _tex("res://assets/merch/stall_backdrop.jpg")
+	var bt: Texture2D = _tex(preload("res://scripts/featured.gd").styled("res://assets/merch/stall_backdrop.jpg"))
 	var ba := 0.55
 	if bt == null:
 		bt = _tex(str(_b().get("hero", "")))
@@ -810,7 +810,7 @@ func _draw_forge() -> void:
 	var hc: Color = panel._rcol(lu.head.rarity)
 	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
 	# full-colour scene: the stall at night, warm, not washed out
-	var bt: Texture2D = _tex("res://assets/merch/stall_backdrop.jpg")
+	var bt: Texture2D = _tex(preload("res://scripts/featured.gd").styled("res://assets/merch/stall_backdrop.jpg"))
 	if bt != null:
 		var bs := bt.get_size()
 		var kk := maxf(W / bs.x, H / bs.y) * (1.04 + 0.02 * sin(age * 0.2))
@@ -824,8 +824,8 @@ func _draw_forge() -> void:
 	var hero: Rect2
 	var col: Rect2
 	if pt:
-		hero = Rect2(44, 236, W - 88, H * 0.43)
-		col = Rect2(28, hero.end.y + 176, W - 56, H - hero.end.y - 186)
+		hero = Rect2(44, 236, W - 88, H * 0.41)
+		col = Rect2(28, hero.end.y + 166, W - 56, H - hero.end.y - 176)
 	else:
 		var hh := H - 320.0
 		hero = Rect2(150, 176, minf(hh * 1.4, W * 0.56), hh)
@@ -890,9 +890,13 @@ func _draw_forge() -> void:
 	var sub := "NEW SPECIES" if lu.head.has("unlock") else ""
 	_f_stars(Vector2(cx, ny + 40), STARS[lu.head.rarity], 11.0, Color.WHITE if lu.head.rarity == "legend" else hc.lerp(GOLD_FACE, 0.3))
 	if sub != "":
-		_f_chan(Vector2(hero.end.x - 90, hero.end.y - 26), sub, _fa, 17)
+		_f_chan(Vector2(hero.position.x + 96, hero.position.y + 64), sub, _fa, 17)   # 21 Dec: off the guest card
 	if g_owns(lu.head.id):
 		_f_owned(Vector2(hero.end.x - 70, hero.position.y + 34))
+	else:
+		var cc := _collected()
+		if cc.y > 1:
+			_f_chan(Vector2(hero.end.x - 96, hero.position.y + 26), "%d / %d YOURS" % [cc.x, cc.y], _fa, 18)
 	# arrows and banner sockets
 	var order: Array = panel.gacha.banner_order
 	var idx: int = order.find(panel.current)
@@ -952,6 +956,9 @@ func _f_pulls(col: Rect2, pt: bool) -> void:
 			var r := Rect2(col.position.x + (i * (bw + gap) if pt else 0.0), y + (0.0 if pt else i * (bh + gap)), bw, bh)
 			_f_plate(r, i == 1, ok, "PULL ×%d" % n, "%d %s" % [price, _cname(main_c).to_upper()])
 			hits.append([r, _pull.bind(main_c, n)])
+			# GUARANTEES: a ten-pull always holds a 4★ or better while one is left to find
+			if n == 10 and _pity_n("rare") > 0 and _pity_n("rare") <= 10 and g.pity_live(panel.current, "rare"):
+				_f_chan(Vector2(r.get_center().x, r.position.y + 4), "4★ OR BETTER INSIDE", _fa, 15, r.size.x - 40.0)
 		y += (bh + gap) if pt else 2.0 * (bh + gap)
 		if cur.size() > 1:
 			var c2: String = cur[1]
@@ -964,15 +971,22 @@ func _f_pulls(col: Rect2, pt: bool) -> void:
 				_f_ink(Vector2(r2.position.x + 34, r2.position.y + 35), "×%d for %d %s" % [n, price, _cname(c2)], 18, w2 - 46)
 				hits.append([r2, _pull.bind(c2, n)])
 			y += 68.0
+	if g.pulls_enabled and not g.pity(panel.current).is_empty():
+		var gr := Rect2(col.position.x, y + 8.0, col.size.x, 84.0 if pt else 104.0)
+		_f_guarantee(gr)
+		y += gr.size.y + 20.0
 	# the Merch Table: an iron tag with a gilded title
-	var tr := Rect2(col.position.x, y, col.size.x, 92)
+	var tr := Rect2(col.position.x, y, col.size.x, 62 if pt else 92)
 	_f_tag(tr)
 	_f_chan(Vector2(tr.position.x + 34 + 150, tr.position.y + 32), "THE MERCH TABLE", _fa, 24, 300)
-	_f_ink(Vector2(tr.position.x + 34, tr.position.y + 76), "Take anything directly. No chance, fixed prices.", 18, tr.size.x - 50)
+	if pt:
+		_f_ink(Vector2(tr.position.x + 350, tr.position.y + 38), "No chance, fixed prices.", 17, tr.size.x - 360)
+	else:
+		_f_ink(Vector2(tr.position.x + 34, tr.position.y + 76), "Take anything directly. No chance, fixed prices.", 18, tr.size.x - 50)
 	hits.append([tr, func(): table_open = true; table_scroll = 0.0])
-	y += 104.0
+	y += tr.size.y + 12.0
 	# odds and the spotlight, small, as one tag
-	var foot := "No pity · no expiry · "
+	var foot := ("Guarantees never expire · " if not g.pity(panel.current).is_empty() else "No expiry · ")
 	for row in panel.gacha.odds_table(panel.current):
 		foot += "%s %.0f%%  " % [row.shape, row.percent]
 	if y + 46.0 <= col.end.y + 10.0:
@@ -983,6 +997,84 @@ func _f_pulls(col: Rect2, pt: bool) -> void:
 		_f_socket(oc, 56)
 		_f_gold(oc + Vector2(0, 6), "%", _fa, 22)
 		hits.append([Rect2(oc - Vector2(30, 30), Vector2(60, 60)), func(): panel._show_odds()])
+
+
+func _pity_n(rar: String) -> int:
+	return int(panel.gacha.pity(panel.current).get(rar, 0))
+
+
+## Cards and outfits of this banner you own / all of them (coins don't count).
+func _collected() -> Vector2i:
+	var n := 0
+	var have := 0
+	for it in _b().pool:
+		if it.get("once", false):
+			n += 1
+			if g_owns(it.id):
+				have += 1
+	return Vector2i(have, n)
+
+
+## GUARANTEES (Nero 21 Dec 15:55): one string of beads per guarantee, one bead per pull since the last
+## hit; the last bead is the guaranteed pull, a gold socket that pulses when it is the next one.
+func _f_guarantee(r: Rect2) -> void:
+	var g = panel.gacha
+	var p: Dictionary = g.pity(panel.current)
+	var rows: Array = p.keys()
+	rows.sort_custom(func(a, b): return ORDER[a] > ORDER[b])
+	draw_rect(Rect2(r.position + Vector2(4, 8), r.size), Color(0, 0, 0, 0.45))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#1b0f1c")
+	sb.set_corner_radius_all(8)
+	sb.border_color = Color(GOLD_FACE, 0.55)
+	sb.set_border_width_all(2)
+	draw_style_box(sb, r)
+	_f_chan(Vector2(r.position.x + 118, r.position.y), "GUARANTEED", _fa, 16)
+	# the odds stay printed on the face (kit rule) even where the footer has no room: tap for the table
+	var ot := ""
+	for row in g.odds_table(panel.current):
+		ot += "%s %.0f%%  " % [row.shape, row.percent]
+	var orr := _f_chan(Vector2(r.end.x - 150, r.position.y), "ODDS  " + ot.strip_edges(), _fa, 15, 280)
+	hits.append([orr.grow(8), func(): panel._show_odds()])
+	var top := r.position.y + 16.0
+	var rh := (r.size.y - 22.0) / maxf(1.0, rows.size())
+	for k in rows.size():
+		var rar: String = rows[k]
+		var n := int(p[rar])
+		var left: int = g.pity_left(panel.current, rar)
+		var live: bool = g.pity_live(panel.current, rar)
+		var done := n - left
+		var cy := top + (k + 0.5) * rh
+		var rc: Color = GOLD_FACE if rar == "legend" else panel._rcol(rar)
+		var lab := "%d★%s" % [STARS[rar], "" if rar == "legend" else "+"]
+		_f_gold(Vector2(r.position.x + 44, cy + 8), lab, _ft, 24, 64)
+		var x0 := r.position.x + 86.0
+		var x1 := r.end.x - 150.0
+		var sp := (x1 - x0) / float(n)
+		var rad := minf(sp * 0.34, rh * 0.3)
+		for i in n:
+			var c := Vector2(x0 + (i + 0.5) * sp, cy)
+			var last := i == n - 1
+			var rr := rad * (1.45 if last else 1.0)
+			draw_circle(c + Vector2(0, 2), rr, Color(0, 0, 0, 0.5))
+			draw_circle(c, rr, PEW_EDGE)
+			if not live:
+				draw_circle(c, rr * 0.7, Color(MINT, 0.55))
+			elif i < done:
+				draw_circle(c, rr * 0.72, rc.darkened(0.15))
+				draw_circle(c - Vector2(rr, rr) * 0.22, rr * 0.28, Color(1, 1, 1, 0.45))
+			elif last:
+				var glow := 0.5 + 0.5 * sin(age * 4.0) if left == 1 else 0.25
+				draw_circle(c, rr * 1.5, Color(rc, 0.18 * glow))
+				draw_circle(c, rr * 0.72, Color("#2f2130"))
+				_f_stars(c + Vector2(0, 1), 1, rr * 0.62, rc if left == 1 else rc.darkened(0.35))
+			else:
+				draw_circle(c, rr * 0.66, Color("#2f2130"))
+			draw_arc(c, rr, 0, TAU, 18, GOLD_FACE if last else PEW_MID, 2.0 if last else 1.5)
+		var txt := "ALL YOURS" if not live else ("NEXT PULL!" if left == 1 else "IN %d PULLS" % left)
+		var fs := _fit(txt, _fa, 20, 136)
+		draw_string_outline(_fa, Vector2(r.end.x - 144, cy + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_CENTER, 136, fs, 5, Color(0.03, 0.01, 0.02))
+		draw_string(_fa, Vector2(r.end.x - 144, cy + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_CENTER, 136, fs, (MINT if not live else (GOLD_FACE if left == 1 else Color("#fff3df"))))
 
 
 func _f_plate(r: Rect2, lacquer: bool, ok: bool, top: String, big: String) -> void:

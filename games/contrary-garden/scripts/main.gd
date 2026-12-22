@@ -285,6 +285,10 @@ func sync_featured() -> void:
 		# Nero 23:52-23:57: the garden is cut, so Grimgor's pennant-and-seed banner leaves the stand (dev Classic year keeps it)
 		if id == "merch_stand" and not save.get("dev_classic", false):
 			continue
+		# 21 Dec (gacha thread): the Back-Room Wardrobe's skins are drawn over Quiet Plot models only
+		# (dev Classic), never on cards or in duels, and it has no art: it leaves the stand too
+		if id == "wardrobe" and not save.get("dev_classic", false):
+			continue
 		if not order.has(id) and FeatT.BANNERS.all(func(x): return x.id != id):
 			order.append(id)
 	gacha.banner_order = order
@@ -2281,6 +2285,12 @@ func open_settings() -> void:
 	show_quiet()
 	quiet_root.panel = "settings"
 	quiet_root.set_meta("settings_back", true)
+	# Nero 21 Dec 15:55 "from settings, I can still get to the old garden": with the Quiet Plot retired
+	# (dev_classic off) Settings is its own screen: no plot behind it, nothing leads into the garden.
+	quiet_root.solo_settings = not bool(save.get("dev_classic", false))
+	if quiet_root.solo_settings:
+		quiet_root.away_lines.clear()
+		play_music("title")
 	quiet_root.queue_redraw()
 
 ## Story mode (story thread owns scripts/story/): lazy-loaded like the battle screen.
