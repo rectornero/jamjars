@@ -6979,7 +6979,7 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 
 ## Card face (Nero 12:22: nice, easy to understand). Art desk frames in assets/battle/cards_ui/
 ## (512x768: art 92,102-423,430; ribbon 70,435-445,498; text plate 80,530-435,665; gem 84,82 r30).
-const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+6 HEALTH", "mosh": "+2 ATTACK", "fuse": "FUSE 2",
+const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+7 HEALTH", "mosh": "+2 ATTACK", "fuse": "FUSE 2",
 	"anthem": "+3 ATK, ULT NOW", "seed_burst": "2 DAISIES", "weeds": "BLOCK SQUARE", "frost": "FREEZE 4", "uproot": "PULL UP",
 	"reaper": "TAKE FLOWER", "black_hail": "FLOWERS IN COL.",
 	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
@@ -6996,7 +6996,7 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+6 HEA
 	"choir_harmony": "+1/+1 PER KIND", "chorus_line": "SEEDLING COPY", "blight_spores": "POISON COLUMN", "rot_patch": "ROT A SQUARE",
 	"ld_doom": "+1 STAGE", "ld_pit": "SCAR, +6 HEALTH", "ld_epic": "DAISY + CHARGE", "ld_grim": "POISON A GROUP",
 	# DEEP CUTS (21 Dec)
-	"dc_late_bloom": "+1 STAGE NEXT", "dc_rootstock": "+HEALTH FOR GOOD", "dc_transplant": "FRONT <-> BACK", "dc_deep_well": "SPARE WATER = STRENGTH", "dc_heartroot": "GETS BACK UP", "dc_pilgrimage": "TO THE ALTAR", "dc_shove": "SHOVE BACK", "dc_headbang": "+3 PER KNOCKOUT", "dc_pit_call": "DRAW PER CARD", "dc_trophy_belt": "SCAR PER KNOCKOUT", "dc_pit_opener": "FRONT ROW HITS", "dc_king_of_the_pit": "KING", "dc_reprise": "DAISIES ON POTS", "dc_last_note": "FALL = CHARGE", "dc_cover_version": "COPY ACROSS", "dc_backing_vocals": "FLOWERS x2", "dc_reunion_tour": "THE FALLEN RETURN", "dc_bad_review": "RIVAL DISCARDS", "dc_unplugged": "UNDO BOOSTS", "dc_seed_of_rot": "ROT SPREADS", "dc_bootleg_tape": "COPY RIVAL CARD", "dc_drop_tuning": "ALL RIVALS SHRINK"}
+	"dc_late_bloom": "+1 STAGE NEXT", "dc_rootstock": "+HEALTH FOR GOOD", "dc_transplant": "SWAP ENDS, +1 STAGE", "dc_deep_well": "WATER = STRENGTH", "dc_heartroot": "UP AGAIN EVERY FIGHT", "dc_pilgrimage": "TO THE ALTAR", "dc_shove": "SHOVE BACK", "dc_headbang": "+3 PER KNOCKOUT", "dc_pit_call": "DRAW PER CARD", "dc_trophy_belt": "SCAR PER KNOCKOUT", "dc_pit_opener": "FRONT ROW HITS", "dc_king_of_the_pit": "KING", "dc_reprise": "DAISIES ON POTS", "dc_last_note": "FALL = CHARGE", "dc_cover_version": "COPY ACROSS", "dc_backing_vocals": "FLOWERS x2", "dc_reunion_tour": "THE FALLEN RETURN", "dc_bad_review": "RIVAL DISCARDS", "dc_unplugged": "UNDO BOOSTS", "dc_seed_of_rot": "ROT SPREADS", "dc_bootleg_tape": "COPY RIVAL CARD", "dc_drop_tuning": "ALL RIVALS SHRINK"}
 
 ## Spell art, with stand-ins until the art desk paints the leaders and Rot Patch (never lane-clash art).
 const ART_STAND_IN := {"pt_root_bed": "overgrow", "pt_twin_bed": "ripen", "pt_deep_roots": "overgrow", "pt_mosh_floor": "mosh",

@@ -46,6 +46,13 @@ func _init() -> void:
 	R.put(1, Vector2i(1, 0), R._new_plant("thistle"))
 	playc(R, "xp_sun_gap", Vector2i(1, 0))
 	ok(int(R.at(0, Vector2i(1, 0)).stage) == 1, "sun gap filled mirror -> 1")
+	# card rework 22 Dec: a Final plant climbs one stage only, even on an empty lane
+	R = fresh()
+	var sg: Dictionary = R._new_plant("fern")
+	sg.stage = 2
+	R.put(0, Vector2i(1, 0), sg)
+	playc(R, "xp_sun_gap", Vector2i(1, 0))
+	ok(int(R.at(0, Vector2i(1, 0)).stage) == 3, "sun gap on a Final -> Titan only (%d)" % R.at(0, Vector2i(1, 0)).stage)
 	# Rain Barrel / Drought / Merch Run water across rounds
 	R = fresh()
 	R.put(0, Vector2i(2, 0), R._new_plant("thistle"))
