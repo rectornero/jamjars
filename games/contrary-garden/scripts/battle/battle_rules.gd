@@ -335,11 +335,11 @@ const XP_SPELLS := {
 	"xp_face_off": {"name": "Face-Off", "cost": 0, "target": "plant", "band": "pit",
 		"text": "For the rest of the match, a plant of yours gets +3 attack and +3 health while a rival plant stands across from it in its lane."},
 	"xp_crowd_surfer": {"name": "Crowd Surfer", "cost": 1, "target": "foe_soil", "band": "pit",
-		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 7, then surfs back: this card returns to your hand next round."},
+		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 5, then surfs back: this card returns to your hand next round."},
 	"xp_encore_riff": {"name": "Encore Riff", "cost": 0, "target": "plant", "band": "pit",
 		"text": "A plant takes a scar (+2 attack for the match). Played after another card this round, it takes two."},
 	"xp_merch_run": {"name": "Merch Run", "cost": 0, "target": "none", "band": "pit",
-		"text": "Draw 3 cards. Next round you get 1 less water."},
+		"text": "Draw 2 cards. Next round you get 2 less water."},
 	"xp_stage_invasion": {"name": "Stage Invasion", "cost": 2, "target": "plant", "band": "pit",
 		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival's biggest fighter, wherever it stands and whatever its size: each fights for its new side."},
 	# Choir
@@ -2465,8 +2465,8 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			c.scars = int(c.scars) + (2 if int(sd.get("rcount", 0)) >= 1 else 1)
 			return "mosh"
 		"xp_merch_run":
-			_draw(s, 3)
-			sd["debt"] = int(sd.get("debt", 0)) + 1
+			_draw(s, 2)
+			sd["debt"] = int(sd.get("debt", 0)) + 2   # card rework 22 Dec: was draw 3, debt 1 (+22 once the deck got cheaper)
 			return "search"
 		"xp_stage_invasion":
 			var mine := c
@@ -2664,7 +2664,7 @@ func _xp_fight_start(us: Array) -> void:
 							log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "IVY: -2 ATK", "col": "#7fd08a", "hp": u.hp})
 					"surfer":
 						log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "CROWD SURFER!", "col": "#ff7a4a"})
-						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 7}, u, 7, 0, "dive")
+						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 5}, u, 5, 0, "dive")
 			if str(e.k) == "surfer":
 				side[int(e.o)].ret.append("xp_crowd_surfer")
 				_squat_clear(v, p)

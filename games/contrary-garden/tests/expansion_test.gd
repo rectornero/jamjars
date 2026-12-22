@@ -123,7 +123,7 @@ func _init() -> void:
 	R = fresh("pit", [])
 	R.side[0].pile = ["mosh", "fuse", "mosh", "fuse"]
 	playc(R, "xp_merch_run", Vector2i(0, 2))
-	ok(R.side[0].hand.size() == 3 and int(R.side[0].debt) == 1, "merch run draws 2, debt 1")
+	ok(R.side[0].hand.size() == 2 and int(R.side[0].debt) == 2, "merch run draws 2, debt 2")
 	# Crowd Surfer slams, then comes back
 	R = fresh("pit")
 	R.put(0, Vector2i(0, 0), R._new_plant("thistle"))
