@@ -13,6 +13,16 @@ extends RefCounted
 ## Nero 23:57: the garden is cut, so 3★ = MERCH COINS (1, 2 or 3 at random, as three equal items), and
 ## the Merch Table (take anything directly) is paid in coins, never Mulch: TAKE_COINS per rarity.
 const TAKE_COINS := {"rare": 10, "legend": 25}
+## GUARANTEES (Nero 21 Dec 15:55 "add guarantees to the gacha"): on every banner at the stand, a 4★ or
+## better at least once in every 10 pulls (so every ×10 holds one) and a 5★ at least once in every 20.
+## Counters are per banner, never expire and never reset with time; a guarantee only stands while
+## an item of that rarity is still unowned. Printed on the stand and in the odds.
+const PITY := {"legend": 20, "rare": 10}
+## ONE ART STYLE at the stand (Nero 21 Dec 15:55 "all painterly, or all drawings"): "drawn" = the cel
+## drawings the cards use. New species show their cel card (assets/merch/cards/<sp>.jpg); outfits use
+## <name>_cel.jpg / <name>_cel_model_192.png beside the painting once the art desk delivers them.
+## "painted" = the 9-13 Dec paintings.
+static var ART := "drawn"
 ## Item keys the game reads: "skin" (a Wardrobe outfit, for "species"), "seeds" (+ "n").
 ## New species so far: Pitcher Plant (week 0), Dandelion (week 1).
 ## Weeks 2-5: Masquerade Ball, Frostbite Ballet, Thrash Rodeo, Total Eclipse (Nero card 14 Dec 08:49),
@@ -108,6 +118,9 @@ static func banners(now_unix: float, unchained: bool) -> Array:
 			continue
 		var d: Dictionary = b.duplicate(true)
 		d.erase("week")
+		d["pity"] = PITY.duplicate()
+		for i in d.pool.size():
+			d.pool[i] = drawn(d.pool[i])
 		if not unchained:
 			d["highlight"] = {"label": "week of " + Time.get_date_string_from_unix_time(int(start)), "ends_unix": start + WEEK}
 		out.append(d)
@@ -134,8 +147,39 @@ static func banners(now_unix: float, unchained: bool) -> Array:
 static func all_items() -> Array:
 	var out: Array = []
 	for b in BANNERS:
-		out.append_array(b.pool)
+		for it in b.pool:
+			out.append(drawn(it))
 	return out
+
+
+## A stand picture in the one art style: <name>_cel.<ext> beside it when ART is "drawn" and it exists.
+static func styled(path: String) -> String:
+	if ART != "drawn":
+		return path
+	var i := path.rfind(".")
+	var cp := path.substr(0, i) + "_cel" + path.substr(i)
+	return cp if ResourceLoader.exists(cp) else path
+
+
+## The item in the stand's one art style (ART): its cel card or cel outfit when they exist.
+static func drawn(it: Dictionary) -> Dictionary:
+	if ART != "drawn":
+		return it
+	var d: Dictionary = it.duplicate()
+	if it.has("unlock"):
+		var cp := "res://assets/merch/cards/%s.jpg" % str(it.unlock)
+		if ResourceLoader.exists(cp):
+			d["painting"] = it.art
+			d["art"] = cp
+	elif it.get("skin", false):
+		var cp := str(it.art).replace("_full.jpg", "_cel.jpg")
+		if ResourceLoader.exists(cp):
+			d["painting"] = it.art
+			d["art"] = cp
+		var mp := str(it.get("model", "")).replace("_model_192.png", "_cel_model_192.png")
+		if mp != "" and ResourceLoader.exists(mp):
+			d["model"] = mp
+	return d
 
 
 static func item(id: String) -> Dictionary:

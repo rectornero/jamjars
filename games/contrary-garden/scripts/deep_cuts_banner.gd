@@ -38,7 +38,8 @@ static func banner() -> Dictionary:
 				"blurb": "%s card for %s decks (%s). %s" % [rw, BS.BAND_NAME[b], "plant" if cid.begins_with("sow_") else "spell", str(cd.get("text", ""))]})
 	return {"id": ID, "title": "Deep Cuts", "tagline": "Album tracks for the fans who stay until the lights come on.",
 		"hero": "res://assets/battle/cards/dc_reunion_tour.jpg",
-		"cost": {"mulch": 5, "lumens": 1}, "rates": BS.RATES.duplicate(), "pool": pool}
+		"cost": {"mulch": 5, "lumens": 1}, "rates": BS.RATES.duplicate(), "pool": pool,
+		"pity": preload("res://scripts/featured.gd").PITY.duplicate()}
 
 ## The Deep Cuts cards owned in this gacha.
 static func owned_cards(gacha) -> Array:
