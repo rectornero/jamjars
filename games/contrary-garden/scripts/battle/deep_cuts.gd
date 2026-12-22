@@ -55,10 +55,10 @@ const SPELLS := {
 	# Blight: the rival's hand, rot that spreads when a plant falls, a big wilt
 	"dc_bad_review": {"name": "Bad Review", "cost": 1, "target": "none", "band": "grim",
 		"text": "Next round the rival starts with 2 cards fewer: two random cards leave its new hand (never its leader)."},
-	"dc_unplugged": {"name": "Unplugged", "cost": 1, "target": "foe_plant", "band": "grim",
-		"text": "A rival plant loses what cards gave it this round and one scar, fights with 2 less attack, and starts the next fight 1 tick late."},
+	"dc_unplugged": {"name": "Unplugged", "cost": 0, "target": "foe_plant", "band": "grim",
+		"text": "A rival plant loses what cards gave it this round and one scar, fights with 2 less attack for the rest of the match, and starts the next fight 1 tick late."},
 	"dc_seed_of_rot": {"name": "Seed of Rot", "cost": 0, "target": "foe_plant", "band": "grim",
-		"text": "A rival plant starts the next fight poisoned (6). When it falls in that fight, every rival plant touching it is poisoned 6."},
+		"text": "A rival plant starts every fight for the rest of the match poisoned (6) and 3 ticks late. When it falls, every rival plant touching it is poisoned 6."},
 	"dc_bootleg_tape": {"name": "Bootleg Tape", "cost": 1, "target": "none", "band": "grim",
 		"text": "Steal the costliest card from the rival's hand into yours (never its leader)."},
 	"dc_drop_tuning": {"name": "Drop Tuning", "cost": 1, "target": "none", "band": "grim",
@@ -297,11 +297,11 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 			f5.charge0 = 0
 			f5.scars = maxi(0, int(f5.scars) - 1)
 			f5.frost = maxi(int(f5.frost), 1)
-			f5["xatk"] = -2
+			f5["sour"] = int(f5.get("sour", 0)) + 2   # Blight rework 22 Dec: -2 attack for the rest of the match
 			return "frost"
 		"dc_seed_of_rot":
 			var f6: Dictionary = R.at(1 - s, p)
-			f6["blight"] = int(f6.get("blight", 0)) + 6
+			f6["rotm"] = int(f6.get("rotm", 0)) + 6   # Blight rework 22 Dec: every fight for the rest of the match
 			f6["rotseed"] = true
 			return "blight"
 		"dc_bootleg_tape":
@@ -351,7 +351,7 @@ static func round_start(R) -> void:
 			R.xp_notes.append({"s": s, "p": Vector2i(-1, -1), "txt": "BAD REVIEW: -%d CARDS" % rv})
 		for q in R.plants(s):
 			var c: Dictionary = R.at(s, q)
-			for k in ["bang", "note", "vocals", "rotseed"]:
+			for k in ["bang", "note", "vocals"]:   # Seed of Rot stays for the match (Blight rework 22 Dec)
 				c.erase(k)
 			if c.get("bloom", false):
 				c.erase("bloom")
@@ -558,7 +558,7 @@ static func value(R, s: int, id: String, p: Vector2i) -> float:
 			var f3: Dictionary = R.at(1 - s, p)
 			var b := int(f3.get("xatk", 0)) * 1.0 + int(f3.boost_hp) * 0.3 + int(f3.scars) * 1.5 + int(f3.charge0) / 25.0 \
 				+ (3.0 if f3.get("finale", false) else 0.0) + (1.5 if f3.get("dive", false) or f3.get("bark", false) else 0.0)
-			return 1.0 + b + int(f3.stage) * 0.5
+			return 2.5 + b + int(f3.stage) * 0.8 + float(R.round_i < R.rounds() - 1) * 1.0
 		"dc_seed_of_rot":
 			var f4: Dictionary = R.at(1 - s, p)
 			var n2 := 0
@@ -566,7 +566,7 @@ static func value(R, s: int, id: String, p: Vector2i) -> float:
 				var o: Dictionary = R.at(1 - s, q)
 				if not o.is_empty() and not R.is_flower(str(o.sp)):
 					n2 += 1
-			return 1.5 + n2 * 1.5 + (1.5 if int(f4.stage) == 0 else 0.0) + (1.0 if p.y == 0 else 0.0)
+			return (0.0 if f4.get("rotseed", false) else 2.0 + (R.rounds() - R.round_i) * 0.8) + n2 * 1.5 + (1.0 if p.y == 0 else 0.0)
 		"dc_bootleg_tape":
 			var best := 0
 			for h in _rival_cards(R, s):

@@ -78,6 +78,9 @@ func _plan(R, s: int) -> void:
 		R.bot_plan(s)
 		return
 	var guard := 0
+	# greedy follows best_move: with B.LEADERS_LAST (22 Dec) the leader waits until nothing else is left
+	if policy == "greedy" and B.LEADERS_LAST:
+		policy = "leader_last"
 	var spells_ok := policy == "greedy" or policy == "spell_bar"   # leader_last: false until nothing else is left
 	while guard < 40:
 		guard += 1
