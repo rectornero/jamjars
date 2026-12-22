@@ -11,6 +11,14 @@ func _init() -> void:
 	B.SHOWDOWN = false
 	B.LONG_GAME = false
 	B.DUEL20 = true
+	# BOARD=wide (default since 21 Dec): the board players get on PC and sideways phones (2 rows a side, shared
+	# middle row, 8 lanes, first to 3 wins). BOARD=tall: the old upright 3x5 board the earlier sims used.
+	var board := OS.get_environment("BOARD") if OS.get_environment("BOARD") != "" else "wide"
+	B.ROWS = 2 if board == "wide" else 3
+	B.COLS = 8 if board == "wide" else 5
+	B.SHARED = board == "wide"
+	B.WINS = 3 if board == "wide" else 0
+	B.FIRST_TO_5 = false
 	var band := OS.get_environment("BAND") if OS.get_environment("BAND") != "" else "doom"
 	var N := int(OS.get_environment("N")) if OS.get_environment("N") != "" else 150
 	var drop := OS.get_environment("DROP")

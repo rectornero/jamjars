@@ -204,6 +204,10 @@ func open() -> void:
 	queue_redraw()
 
 func close() -> void:
+	if solo_settings:
+		solo_settings = false
+		remove_meta("settings_back")
+		panel = ""
 	_save()
 	visible = false
 	player.stop()
@@ -895,6 +899,8 @@ func _click(p: Vector2) -> void:
 			return
 	if not perf.is_empty():
 		return
+	if solo_settings:
+		return
 	if panel != "":
 		panel = ""
 		return
@@ -927,6 +933,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:
 		return
 	get_viewport().set_input_as_handled()
+	if solo_settings:
+		if e.keycode == KEY_ESCAPE:
+			_act("close_panel", null)
+		return
 	match e.keycode:
 		KEY_ESCAPE:
 			if not perf.is_empty():
@@ -1027,6 +1037,12 @@ func _act(a: String, arg) -> void:
 			ring = Vector2i(-1, -1)
 			list_page = 0
 		"close_panel":
+			if solo_settings:
+				if panel == "help":
+					panel = "settings"
+				else:
+					close()
+				return
 			if panel == "settings" and has_meta("settings_back"):
 				remove_meta("settings_back")
 				if away_lines.is_empty():
@@ -1543,6 +1559,12 @@ func _draw() -> void:
 		code_edit.visible = panel == "friends" and perf.is_empty() and reveal.is_empty()
 	_lay()
 	var W := size.x
+	if solo_settings:
+		_draw_solo_back()
+		if panel not in ["settings", "help"]:
+			panel = "settings"
+		_draw_panel()
+		return
 	if not perf.is_empty():
 		_draw_perform()
 		return
@@ -1591,6 +1613,17 @@ func _draw() -> void:
 		_draw_ceremony()
 	if not reveal.is_empty():
 		_draw_reveal()
+
+## Solo Settings' backdrop: the dim night garden (the deck builder's), no plot.
+var solo_bg: Texture2D
+func _draw_solo_back() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), INK)
+	if solo_bg == null and ResourceLoader.exists("res://assets/battle/field/field_back.jpg"):
+		solo_bg = load("res://assets/battle/field/field_back.jpg")
+	if solo_bg != null:
+		var bs := solo_bg.get_size()
+		var bk: float = maxf(size.x / bs.x, H() / bs.y)
+		draw_texture_rect(solo_bg, Rect2((Vector2(size.x, H()) - bs * bk) / 2.0, bs * bk), false, Color(0.26, 0.22, 0.3))
 
 ## The ground around the plot, only inside r (10 Dec polish: no more flat purple). The painted
 ## thorn hedge, tiled on a screen-aligned grid so every strip lines up, under a night gradient.
@@ -2450,9 +2483,13 @@ func _icon(k: String, c: Vector2, s: float, col: Color) -> void:
 
 
 func _draw_panel() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+	if not solo_settings:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var pr := Rect2(24, 140, 672, 900) if PT else Rect2(200, 40, 880, 640)
-	if panel == "tree":
+	if solo_settings:
+		# its own screen: the panel takes (nearly) the whole screen, rows grow
+		pr = Rect2(10, 14, size.x - 20, H() - 28) if PT else Rect2(30, 8, size.x - 60, H() - 16)
+	elif panel == "tree":
 		pr = Rect2(10, 108, 700, 1160) if PT else Rect2(60, 20, 1160, 680)
 	elif panel == "settings":
 		pr = Rect2(14, 96, 692, 1120) if PT else Rect2(90, 10, 1100, 700)
@@ -4150,7 +4187,8 @@ const MANUAL := [
 		"Every plant you reach unlocks its song in the Songbook. Tap Sing on a plant to watch it perform.",
 		"Skin on a plant's ring (or Plant Skins in More) changes its look. Looks never change strength."]],
 	["CARD BATTLES", [
-		"Play cards to plant on your 5 by 3 grid, then press FIGHT. Plants fight on their own; best of five rounds wins. Survivors stay and grow.",
+		"Play cards to plant in your garden, then press FIGHT. Plants fight on their own. Win rounds to take the match (first to 3; Settings > Wins to take changes it). Survivors stay and grow.",
+		"Sideways (the usual view) both gardens share the middle row: a square there holds one plant of either side. Upright, each side has its own 5 by 3 grid.",
 		"Each round gives water to spend on cards (4 + the round, up to 8) and a fresh hand. Sow onto a twin to merge it, right there on the grid.",
 		"The FRONT row is for brawlers (melee +1). The BACK row is for shooters (ranged and lob +1 attack; melee and pierce get +25% health there). Tap a plant card once to see who it will hit, tap again to plant.",
 		"Raise a God and keep it on the Altar through a fight: its Overgod rises and you win outright."]],
@@ -4158,44 +4196,61 @@ const MANUAL := [
 		"Story: the Skulled One's garden and the rivals next door. Each chapter ends in a card battle.",
 		"The Merch Stand sells seed packets for Mulch. Every plant can also be picked directly, and banners never close.",
 		"Mulch comes from battles, time passing, watering thirsty plants, requests over the fence and little garden events.",
-		"Settings: sound, text size and speed, reduce motion, reveal animations, Unchain time and the tutorial."]],
+		"Settings: sound, text size and speed, motion, vibration, big reveals, Unchain time, tips, and the duel options (card hint, battle view, wins to take, rival skill)."]],
 ]
 func _draw_manual(pr: Rect2) -> void:
 	var x := pr.position.x + 24
 	var y := pr.position.y + 56
 	var w := pr.size.x - 48
-	list_page = clampi(list_page, 0, MANUAL.size() - 1)
-	var pg: Array = MANUAL[list_page]
+	var pages := _manual_pages()
+	list_page = clampi(list_page, 0, pages.size() - 1)
+	var pg: Array = pages[list_page]
 	_t(Vector2(x, y), str(pg[0]), m.metal, 40, SPECTRE)
 	var yy := y + 34
 	var fs := 18 if PT else 14
+	if solo_settings:
+		fs = 19 if PT else 19   # Settings accessibility: readable on its own screen
 	for ln in pg[1]:
 		var s2: String = ln
 		draw_circle(Vector2(x + 6, yy + 12), 5.0, EMBER)
 		_wrap(Vector2(x + 22, yy + 20), s2, fs, BONE, w - 22)
 		yy += (_fs(fs) * 1.3) * ceilf(m.body.get_string_size(s2, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x / (w - 30)) + 26
-	_pager(pr, MANUAL.size())
+	_pager(pr, pages.size())
 	_button(Rect2(pr.end.x - 200, pr.end.y - 76, 176, 56), "Done", "close_panel", null, true)
 
 ## QA 1.0 (10 Dec): the ONE Settings, from the title and from More. Sound, text, motion, reveals,
 ## Unchain time, tips, How it works. Dev tools hide until the word SETTINGS is tapped 7 times
 ## (or a debug build); F9 still opens them on a keyboard.
 var dev_taps := 0
+## Nero 21 Dec 15:55 "from settings, I can still get to the old garden": Settings opened from the title
+## (with the Quiet Plot retired, dev_classic off) is a screen of its own. Nothing of the plot is drawn or
+## tappable behind it, a tap outside does nothing, Escape / Close / To the title go back to the title.
+var solo_settings := false
+func _dev_rows() -> bool:
+	return dev_shown() and (not solo_settings or bool(m.save.get("dev_unlocked", false)))
+func _manual_pages() -> Array:
+	return MANUAL.slice(3) if solo_settings else MANUAL   # solo: only Card Battles + Story and the Stand
 var clear_armed := 0.0   # "Clear exported" needs a second tap within 3 s
 func dev_shown() -> bool:
 	return OS.is_debug_build() or bool(m.save.get("dev_unlocked", false))
 
 var ROW_H := 50.0
+## Settings accessibility (Nero 21 Dec 15:56): solo Settings uses bigger rows, labels and buttons
+var SET_LF := 18      # row label size
+var SET_BF := 17      # button text size
+var SET_LW := 0.0     # label column width (0 = old 150 phone / 170 PC)
+func _lw() -> float:
+	return SET_LW if SET_LW > 0.0 else (150.0 if PT else 170.0)
 func _set_row(x: float, y: float, w: float, label: String, opts: Array, cur, action: String) -> void:
-	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
-	var lw := 150.0 if PT else 170.0
+	_t(Vector2(x, y + ROW_H * 0.5 + SET_LF * 0.45), label, m.rocker, SET_LF, BONE)
+	var lw := _lw()
 	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
 	for i in opts.size():
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, ROW_H), opts[i][1], action, opts[i][0], cur == opts[i][0], true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, ROW_H), opts[i][1], action, opts[i][0], cur == opts[i][0], true, SET_BF)
 
 func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
-	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
-	var lw := 150.0 if PT else 170.0
+	_t(Vector2(x, y + ROW_H * 0.5 + SET_LF * 0.45), label, m.rocker, SET_LF, BONE)
+	var lw := _lw()
 	var v: int = m.vol(bus)
 	var bh := ROW_H
 	_button(Rect2(x + lw, y, 54, bh), "-", "vol", [bus, v - 1], false, v > 0, 24)
@@ -4204,16 +4259,24 @@ func _vol_row(x: float, y: float, w: float, label: String, bus: String) -> void:
 	var bwid := w - lw - 128
 	var sw := bwid / 10.0
 	for i in 10:
-		var r := Rect2(bx + i * sw + 2, y + 10, sw - 4, 34)
+		var r := Rect2(bx + i * sw + 2, y + (bh - 34.0) / 2.0, sw - 4, 34)
 		draw_rect(r, Color(EMBER, 0.95) if i < v else Color(0, 0, 0, 0.45))
 		draw_rect(r, Color(LILAC, 0.4), false, 1.0)
 		btns.append([Rect2(bx + i * sw, y, sw, 54), "vol", [bus, i + 1]])
-	_t(Vector2(bx + bwid / 2.0, y + 35), "OFF" if v == 0 else "%d" % (v * 10) + "%", m.rocker, 16, BONE, true)
+	# the level sits on a dark plate so it reads over the lit and the dark segments alike
+	var lvl: String = "OFF" if v == 0 else "%d" % (v * 10) + "%"
+	if solo_settings:
+		var tw: float = m.rocker.get_string_size(lvl, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(SET_BF)).x + 16.0
+		draw_rect(Rect2(bx + bwid / 2.0 - tw / 2.0, y + bh / 2.0 - 14.0, tw, 28.0), Color(INK, 0.85))
+	_t(Vector2(bx + bwid / 2.0, y + bh / 2.0 + 7.0), lvl, m.rocker, SET_BF if solo_settings else 16, BONE, true)
 
 func _draw_settings(pr: Rect2) -> void:
 	# 14 Dec 19:55 (Nero "Settings is broken: the interface cuts it"): rows ran under the bottom bar.
 	# PC: two columns (sound, text, motion | tips, Card Run, logs) on a taller panel; phone: one column,
 	# the dropped Ten-packs row hidden and the dev modes share one row, so all rows clear the bar.
+	# 21 Dec (Nero "improve Settings' accessibility"): opened from the title it is its own screen, so the
+	# rows, labels and buttons grow, every label says what it sets, and only player buttons sit at the bottom.
+	var big := solo_settings
 	var x := pr.position.x + 24
 	var y := pr.position.y + 52
 	var w := pr.size.x - 48
@@ -4224,91 +4287,115 @@ func _draw_settings(pr: Rect2) -> void:
 	# phone: rows a little tighter so the Hand row (Nero 23:19) and the dev rows still clear the bar
 	var rs := 48.0 if not PT else 49.0   # PC 48 (was 54): the Wins row (20 Dec) still clears the bottom buttons
 	var bh := 44.0 if not PT else 45.0
+	var hf := 18   # section heading size
+	SET_LF = 18
+	SET_BF = 17
+	SET_LW = 0.0
+	if big:
+		rs = 51.0 if not PT else 54.0
+		bh = 46.0 if not PT else 50.0
+		hf = 20
+		SET_LF = 20
+		SET_BF = 19
+		SET_LW = 196.0 if not PT else 178.0
 	ROW_H = bh
+	var hd := 30.0 if big else 28.0
 	var yy := y + 26
-	_t(Vector2(x, yy + 18), "SOUND", m.rocker, 18, EMBER)
-	yy += 28
+	_set_head(x, yy, w, "SOUND", hf, big)
+	yy += hd
 	for r in [["Music", "Music"], ["Sounds", "SFX"], ["Voices", "Voice"]]:
 		_vol_row(x, yy, w, r[0], r[1])
 		yy += rs
 	yy += 6
-	_t(Vector2(x, yy + 18), "TEXT", m.rocker, 18, EMBER)
-	yy += 28
-	_set_row(x, yy, w, "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
+	_set_head(x, yy, w, "TEXT", hf, big)
+	yy += hd
+	_set_row(x, yy, w, "Text size" if big else "Size", [[0, "Normal"], [1, "Large"], [2, "Larger"]], m.text_size(), "text_size")
 	yy += rs
-	_set_row(x, yy, w, "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
+	_set_row(x, yy, w, "Text speed" if big else "Speed", [[0, "Slow"], [1, "Normal"], [2, "Fast"], [3, "Instant"]], m.text_speed(), "text_speed")
 	yy += rs + 6
-	_t(Vector2(x, yy + 18), "MOTION", m.rocker, 18, EMBER)
-	yy += 28
+	_set_head(x, yy, w, "MOTION", hf, big)
+	yy += hd
 	var rm: bool = m.reduce_motion
-	_set_row(x, yy, w, "Reduce", [[false, "Full motion"], [true, "Reduce motion"]], rm, "reduce_motion")
+	_set_row(x, yy, w, "Motion" if big else "Reduce", [[false, "Full motion"], [true, "Reduce motion"]], rm, "reduce_motion")
 	yy += rs
-	_set_row(x, yy, w, "Buzz", [[false, "Phone buzz on"], [true, "No buzz"]], bool(m.save.get("haptics_off", false)), "haptics_off")
+	_set_row(x, yy, w, "Vibration" if big else "Buzz", [[false, "Phone buzz on"], [true, "No buzz"]], bool(m.save.get("haptics_off", false)), "haptics_off")
 	yy += rs
 	var mode: String = m.save.get("evo_anim", "first")
-	_set_row(x, yy, w, "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
+	_set_row(x, yy, w, "Big reveals" if big else "Reveals", [["always", "Every time"], ["day", "Once a day"], ["first", "First time"]], mode, "evo")
 	yy += rs
 	if not PT:
 		x += w + 24
 		yy = y + 26
-	_t(Vector2(x, yy + 18), "BANNERS AND TIPS", m.rocker, 18, EMBER)
-	yy += 28
+	_set_head(x, yy, w, "BANNERS AND TIPS", hf, big)
+	yy += hd
 	var un: bool = m.save.get("unchain_time", false)
-	_button(Rect2(x, yy, w, bh), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, 18)
+	_button(Rect2(x, yy, w, bh), "Time unchained: every banner open, no dates" if un else "Unchain time (open every banner now)", "unchain", not un, un, true, SET_BF + 1)
 	yy += rs
 	var tips: bool = m.save.get("tips", true)
 	_set_row(x, yy, w, "Tips", [[true, "Sister Vex helps"], [false, "No tips"]], tips, "tips")
 	yy += rs
 	# Ten-packs row hidden: packs are dropped (Nero 15:52 "don't use packs!"); pack_mode code kept
-	if not PT:
+	if not PT or big:
 		yy += 6
-		_t(Vector2(x, yy + 18), "CARD RUN", m.rocker, 18, EMBER)
-		yy += 28
+		_set_head(x, yy, w, "DUELS" if big else "CARD RUN", hf, big)
+		yy += hd
 	_set_row(x, yy, w, "Card hint", [[true, "Glow the best card"], [false, "No hint"]], bool(m.save.get("suggest_card", true)), "suggest_card")
 	yy += rs
-	# Nero 23:19 "cards in hand are still pretty hard to read": hand layout; Nero 23:42 picked the fan moved down
-	_set_row(x, yy, w, "Hand", [["fan", "Fan"], ["rows", "Two rows"], ["tiles", "Tiles"]], str(m.save.get("hand_layout", "fan")), "hand_layout")
-	yy += rs
 	# Nero 20 Dec 11:26 "test a horizontal layout": the battle turns sideways (board left, hand open right)
-	_set_row(x, yy, w, "Battle", [["side", "Sideways"], ["tall", "Upright"]], str(m.save.get("battle_view", "side")), "battle_view")
+	_set_row(x, yy, w, "Battle view" if big else "Battle", [["side", "Sideways"], ["tall", "Upright"]], str(m.save.get("battle_view", "side")), "battle_view")
+	yy += rs
+	# Nero 23:19 "cards in hand are still pretty hard to read": hand layout; Nero 23:42 picked the fan moved down
+	_set_row(x, yy, w, "Upright hand" if big else "Hand", [["fan", "Fan"], ["rows", "Two rows"], ["tiles", "Tiles"]], str(m.save.get("hand_layout", "fan")), "hand_layout")
 	yy += rs
 	# Nero 20 Dec 13:14 "an option that changes the number of needed wins, up to 5": round wins to take a match
 	var wn: int = int(m.save.get("wins_needed", 5 if bool(m.save.get("sw_five", false)) else 3))
-	_set_row(x, yy, w, "Wins", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], wn, "wins_needed")
+	_set_row(x, yy, w, "Wins to take" if big else "Wins", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], wn, "wins_needed")
 	yy += rs
 	# Nero 14:59: rival difficulty (until set: Easy for the first 3 matches, then Normal)
 	var lv: int = int(m.save.get("difficulty", 0 if int(m.save.get("battles_played", 0)) < 3 else 1))
-	_set_row(x, yy, w, "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
+	_set_row(x, yy, w, "Rival skill" if big else "Rival", [[0, "Easy"], [1, "Normal"], [2, "Hard"]], lv, "difficulty")
 	yy += rs
 	# Nero 19:26 14 Dec: Card Run switches, all off by default, each tried on its own
-	_toggle_row(x, yy, w, "Try", [["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
+	_toggle_row(x, yy, w, "Extra rules" if big else "Try", [["sw_toggle", "sw_draw2", "Keep + draw 2"], ["sw_toggle", "sw_patches", "Patches"]])
 	yy += rs
 	# Nero 18:09 / 19:09 14 Dec: lane clash and the 0.18.5 long game are dev only, on one row
-	if dev_shown():
+	if _dev_rows():
 		_toggle_row(x, yy, w, "Dev modes", [["dev_mode", "lane_clash_dev", "Lane clash"], ["dev_mode", "long_game_dev", "Long game"]])
 		yy += rs
-	_set_row(x, yy, w, "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
+	_set_row(x, yy, w, "Match logs" if big else "Export logs", [["new", "Only new"], ["all", "All"], ["clear", "Clear exported" if clear_armed <= 0.0 else "Tap to clear"]], str(m.save.get("log_export", "new")), "log_export")
 	yy += rs
 	var ex := [["How it works", "panel", "help"], ["Replay tutorial", "tut_again", null], ["Export logs", "export_logs", null], ["To the title", "back", null]]
-	if dev_shown():
+	if big:
+		# solo: no Quiet Plot tutorial, and Close already goes to the title
+		ex = [["How it works", "panel", "help"], ["Export match logs", "export_logs", null]]
+	if _dev_rows():
 		ex.append(["Dev tools", "panel", "dev"])
 	var cols := ex.size() + 1
 	var full := pr.size.x - 48
 	var bw := (full - 8.0 * (cols - 1)) / cols
+	var by := pr.end.y - (80.0 if big else 76.0)
+	var bhh := 62.0 if big else 56.0
 	for i in ex.size():
-		_button(Rect2(pr.position.x + 24 + i * (bw + 8), pr.end.y - 76, bw, 56), ex[i][0], ex[i][1], ex[i][2], false, true, 16)
-	_button(Rect2(pr.position.x + 24 + ex.size() * (bw + 8), pr.end.y - 76, bw, 56), "Close", "close_panel", null, false, true, 18)
+		_button(Rect2(pr.position.x + 24 + i * (bw + 8), by, bw, bhh), ex[i][0], ex[i][1], ex[i][2], false, true, 19 if big else 16)
+	_button(Rect2(pr.position.x + 24 + ex.size() * (bw + 8), by, bw, bhh), "Back to the title" if big else "Close", "close_panel", null, big, true, 19 if big else 18)
+
+## A section heading in Settings; solo Settings adds a thin rule under it so the groups read apart.
+func _set_head(x: float, y: float, w: float, txt: String, fs: int, rule: bool) -> void:
+	_t(Vector2(x, y + 18), txt, m.rocker, fs, EMBER)
+	if rule:
+		var tw: float = m.rocker.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(fs)).x
+		draw_line(Vector2(x + tw + 12, y + 12), Vector2(x + w, y + 12), Color(EMBER, 0.35), 2.0)
 
 ## A row of on/off toggles that each flip their own save key: [action, key, label]. "dev_mode" keys
 ## hold "on"/"off", the rest bools.
 func _toggle_row(x: float, y: float, w: float, label: String, opts: Array) -> void:
-	_t(Vector2(x, y + 36), label, m.rocker, 18, BONE)
-	var lw := 150.0 if PT else 170.0
+	_t(Vector2(x, y + ROW_H * 0.5 + SET_LF * 0.45), label, m.rocker, SET_LF, BONE)
+	var lw := _lw()
 	var bw := (w - lw - 8.0 * (opts.size() - 1)) / opts.size()
 	for i in opts.size():
 		var o: Array = opts[i]
 		var on: bool = str(m.save.get(o[1], "off")) == "on" if o[0] == "dev_mode" else bool(m.save.get(o[1], false))
-		_button(Rect2(x + lw + i * (bw + 8), y, bw, ROW_H), o[2], o[0], o[1], on, true, 17)
+		_button(Rect2(x + lw + i * (bw + 8), y, bw, ROW_H), o[2], o[0], o[1], on, true, SET_BF)
 
 func _draw_shouts() -> void:
 	for sh in shouts:

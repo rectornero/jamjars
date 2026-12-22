@@ -135,9 +135,11 @@ func setup(p, res: Array, _taken := false) -> void:
 	_fa = panel.style.get("accent_font") if panel.style.get("accent_font") != null else _ft
 	_crack = load("res://assets/audio/crack.wav") if ResourceLoader.exists("res://assets/audio/crack.wav") else null
 	_pk_tex = _tex("res://assets/merch/rip/seed_packet.png")
-	_god_tex = _tex("res://assets/merch/rip/god_peek.png")
-	_god_eyes = _tex("res://assets/merch/rip/god_peek_eyes.png")
-	_stall = _tex("res://assets/merch/stall_backdrop.jpg")
+	_god_tex = _tex(preload("res://scripts/featured.gd").styled("res://assets/merch/rip/god_peek.png"))
+	var _ge := preload("res://scripts/featured.gd").styled("res://assets/merch/rip/god_peek_eyes.png")
+	# the glowing eyes sit on the painting's face: a drawn God without its own eyes layer goes without
+	_god_eyes = _tex(_ge) if _ge.contains("_cel") or not preload("res://scripts/featured.gd").styled("res://assets/merch/rip/god_peek.png").contains("_cel") else null
+	_stall = _tex(preload("res://scripts/featured.gd").styled("res://assets/merch/stall_backdrop.jpg"))
 	_sting = load("res://assets/audio/legend_moment.wav") if ResourceLoader.exists("res://assets/audio/legend_moment.wav") else null
 	for r in order:
 		var c := {"r": r, "rank": RANK[r.rarity], "col": panel._rcol(r.rarity), "state": "fly", "t": 0.0, "flip": 0.0, "line": _line_for(r), "done_focus": false}

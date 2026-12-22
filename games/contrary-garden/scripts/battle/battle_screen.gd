@@ -851,14 +851,19 @@ const PC_FAN_Y := 1012.0
 ## The open hand of the horizontal layout: two rows (three past 10 cards), as big as the right side allows,
 ## the pointed or chosen card lifts and grows a little.
 const LAND_HAND_H := 330.0   # the one-screen layout's hand row (card height + lift room)
+static var HAND_RISE := 120.0   # wide hand cards reach this far up over the near beds (0 = old size)
+static var HAND_GAP := 0.5      # widest gap between hand cards, in card widths (was 1.4)
 func _land_rect(i: int, n: int) -> Rect2:
 	if _wide_land():
 		# one row along the bottom, between AUTO (left) and FIGHT (right), every card whole
 		var l0 := -wing + 96.0 + 62.0 * WIDE_UI
 		var l1 := VW + wr - 400.0
-		var hh := LAND_HAND_H - 36.0
+		# Nero 21 Dec 15:55 "cards in hand are too small": the cards stand taller than the hand row and
+		# rise over the near beds' front planks (HAND_RISE units); with a card chosen a square still wins
+		# the tap (sq_first / on_sq), so planting on the near row is unaffected.
+		var hh := LAND_HAND_H - 36.0 + HAND_RISE
 		var ww := hh * FAN_W / FAN_H
-		var g := minf(ww * 1.4, (l1 - l0 - n * ww) / maxf(n - 1, 1))   # spread out across the row
+		var g := minf(ww * HAND_GAP, (l1 - l0 - n * ww) / maxf(n - 1, 1))   # spread out across the row
 		if g < 4.0:
 			g = 4.0
 			ww = (l1 - l0 - g * (n - 1)) / n

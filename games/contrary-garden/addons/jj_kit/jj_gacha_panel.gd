@@ -711,7 +711,7 @@ func _show_odds() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
-	v.add_child(_label("Odds, every pull, no exceptions", 26, "title", style.spectre))
+	v.add_child(_label("Odds, every pull", 26, "title", style.spectre))
 	for r in gacha.odds_table(current):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -721,7 +721,13 @@ func _show_odds() -> void:
 		row.add_child(w)
 		row.add_child(_label("%d item%s, %.2f%% each" % [r.items, "" if r.items == 1 else "s", r.each_percent], 16, "body", Color(style.bone, 0.85)))
 		v.add_child(row)
-	v.add_child(_label("No pity, no spark, no rate-ups. Ten pulls cost exactly ten times one.", 14, "body", Color(style.spectre, 0.85)))
+	var pity: Dictionary = gacha.pity(current)
+	for r in pity:
+		var left: int = gacha.pity_left(current, r)
+		var lw := "%s or better: at least one in every %d pulls on this banner. %s" % [G.RARITIES[r].word, int(pity[r]),
+			("Next one within %d." % left) if gacha.pity_live(current, r) else "You own them all."]
+		v.add_child(_label(lw, 16, "body", Color(style.bone, 0.9)))
+	v.add_child(_label(("Guarantees never expire and never reset. " if not pity.is_empty() else "") + "No spark, no rate-ups. Ten pulls cost exactly ten times one.", 14, "body", Color(style.spectre, 0.85)))
 	v.add_child(_center(_button("Close", _close_overlay)))
 	box.add_child(_center(p))
 

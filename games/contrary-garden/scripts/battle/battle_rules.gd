@@ -189,9 +189,9 @@ const UNIT := {
 		"help": "Gold. Every time another plant of yours falls, the bell tolls: every plant of yours heals 3.", "ult_help": "Every rival plant loses its charge and takes 2."},
 	"mandrake": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
 		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 1 tick.", "ult_help": "Rival plants in its lane and the lanes beside it wait 2 ticks."},
-	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack."},
-	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +2 attack and -2 health."},
-	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health."},
+	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack (+2 once it is Grown)."},
+	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +1 attack and -1 health (+2 attack once it is Grown)."},
+	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health (+4 once it is Grown)."},
 	"ballad_iris": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ballad", "help": "Plants touching it charge their ultimate twice as fast."},
 	"requiem_orchid": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ward", "help": "Plants touching it survive their first deadly hit with 1 health."},
 }
@@ -2867,12 +2867,25 @@ func bot_plan(s: int) -> void:
 ## The move the bot would make next for side s (smarts 2 = the strongest CPU), or {} when it would stop.
 ## Nero 01:28 "auto best move": the player's AUTO button plays these one by one.
 func best_move(s: int, smarts := 2) -> Dictionary:
+	# Leader cards go last (21 Dec usefulness sims): a 2-water leader played first starved the band of plants
+	# (Black Lantern was worth -3.2 played first, +0.5 played last). Plants and spells first, then the leader.
+	if smarts > 0 and LEADERS_LAST:
+		var bm := _best_move_of(s, smarts, false)
+		return bm if not bm.is_empty() else _best_move_of(s, smarts, true)
+	return _best_move_of(s, smarts, null)
+
+static var LEADERS_LAST := true
+
+## leaders: null = every card, false = every card but the leader, true = only the leader
+func _best_move_of(s: int, smarts: int, leaders) -> Dictionary:
 	if true:
 		var best := {}
 		var best_v := -1.0
 		var sd: Dictionary = side[s]
 		for i in sd.hand.size():
 			var id: String = sd.hand[i]
+			if leaders != null and id.begins_with("ld_") != bool(leaders):
+				continue
 			for p in targets(s, id):
 				var v := _value(s, id, p) if smarts > 0 else rng.randf() * 10.0
 				if smarts > 0 and direct(s, id, p):
