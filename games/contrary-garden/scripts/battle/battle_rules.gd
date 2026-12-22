@@ -147,7 +147,7 @@ const LEADERS := {
 	"ld_doom": {"name": "Old Root", "cost": 3, "target": "plant", "leader": "doom",
 		"text": "Leader. A plant of yours climbs one stage; on a Final or bigger plant it counts as a merge. Back in your hand every round."},
 	"ld_pit": {"name": "Pit Boss", "cost": 1, "target": "plant", "leader": "pit",
-		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +5 health this round. Back in your hand every round."},
+		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +3 health this round. Back in your hand every round."},
 	"ld_epic": {"name": "Choirmaster", "cost": 3, "target": "none", "leader": "epic",
 		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
 	"ld_grim": {"name": "Black Lantern", "cost": 0, "target": "foe_plant", "leader": "grim",
@@ -222,7 +222,7 @@ const UNIT := {
 	# B-SIDES expansion plants (16 Dec): art desk paints them; stand-in art until then.
 	"elder_oak": {"hp": 12, "atk": 3, "spd": 4, "cost": 3, "ab": "elder", "ult": "Ring Slam",
 		"help": "Gold. Arrives Grown. At the start of every round it climbs one stage on its own, past Final too (it counts as a merge).", "ult_help": "Hits its target for triple damage."},
-	"nettle": {"hp": 6, "atk": 3, "spd": 2, "cost": 3, "ab": "sting", "ult": "Sting Swarm",
+	"nettle": {"hp": 5, "atk": 3, "spd": 2, "cost": 3, "ab": "sting", "ult": "Sting Swarm",
 		"help": "Gold. Sown after another card this round, it arrives Final.", "ult_help": "Hits two enemies for double damage."},
 	# DEEP CUTS plants (21 Dec): stand-in art until the art lane paints them.
 	"bellflower": {"hp": 8, "atk": 2, "spd": 3, "cost": 2, "ab": "toll", "ult": "Death Knell",
@@ -269,7 +269,7 @@ const SPELLS := {
 	"baptise": {"name": "Baptise", "cost": 0, "target": "plant",
 		"text": "For the rest of the match: +7 health here and +3 on each plant touching it."},
 	"mosh": {"name": "Mosh", "cost": 0, "target": "plant",
-		"text": "A plant takes a scar (+2 attack for the rest of the match) and gets +2 health this round."},
+		"text": "A plant takes a scar (+2 attack for the rest of the match) and gets +4 health this round."},
 	"fuse": {"name": "Fuse", "cost": 2, "target": "plant",
 		"text": "A plant fuses with a plant of another kind touching it. Nothing touching? It pulls one from your deck. Both skills, both bodies."},
 	"anthem": {"name": "Anthem", "cost": 0, "target": "plant",
@@ -2158,13 +2158,13 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = "water"
 			"mosh":
 				c.scars = int(c.scars) + 1
-				c.boost_hp = int(c.boost_hp) + 2
+				c.boost_hp = int(c.boost_hp) + 4
 				what = "mosh"
 			"ld_doom":
 				what = _climb(c, true)
 			"ld_pit":
 				c.scars = int(c.scars) + 1
-				c.boost_hp = int(c.boost_hp) + 5
+				c.boost_hp = int(c.boost_hp) + 3
 				what = "mosh"
 			"ld_epic":
 				var free2 := free_soil(s)

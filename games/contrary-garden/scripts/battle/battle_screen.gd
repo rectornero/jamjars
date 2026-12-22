@@ -6979,7 +6979,7 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 
 ## Card face (Nero 12:22: nice, easy to understand). Art desk frames in assets/battle/cards_ui/
 ## (512x768: art 92,102-423,430; ribbon 70,435-445,498; text plate 80,530-435,665; gem 84,82 r30).
-const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+7 HEALTH", "mosh": "SCAR, +2 HEALTH", "fuse": "FUSE 2",
+const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+7 HEALTH", "mosh": "SCAR, +4 HEALTH", "fuse": "FUSE 2",
 	"anthem": "+3 ATK, ULT NOW", "seed_burst": "2 DAISIES", "weeds": "BLOCK SQUARE", "frost": "FREEZE 4", "uproot": "PULL UP",
 	"reaper": "FLOWER OR SEEDLING", "black_hail": "SMALL ONES IN LANE",
 	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
@@ -6994,7 +6994,7 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+7 HEA
 	# card quality pass 21 Dec: the duel cards and leaders had no short line (stale ones above matched to the rules)
 	"graft": "+1 STAGE, MERGE", "iron_bark": "HALF DAMAGE", "stage_dive": "SLAM AT START", "death_wall": "SCAR ALL",
 	"choir_harmony": "+1/+1 PER KIND", "chorus_line": "SEEDLING COPY", "blight_spores": "3 LANES: LATE, NO ULT", "rot_patch": "ROT 3 LANES",
-	"ld_doom": "+1 STAGE", "ld_pit": "SCAR, +5 HEALTH", "ld_epic": "DAISY + CHARGE", "ld_grim": "POISON A GROUP",
+	"ld_doom": "+1 STAGE", "ld_pit": "SCAR, +3 HEALTH", "ld_epic": "DAISY + CHARGE", "ld_grim": "POISON A GROUP",
 	# DEEP CUTS (21 Dec)
 	"dc_late_bloom": "+1 STAGE NEXT", "dc_rootstock": "+HEALTH FOR GOOD", "dc_transplant": "SWAP ENDS, +1 STAGE", "dc_deep_well": "WATER = STRENGTH", "dc_heartroot": "UP AGAIN EVERY FIGHT", "dc_pilgrimage": "TO THE ALTAR", "dc_shove": "SHOVE BACK", "dc_headbang": "SCAR, +3 PER KNOCKOUT", "dc_pit_call": "DRAW PER CARD", "dc_trophy_belt": "SCAR PER KNOCKOUT", "dc_pit_opener": "ALL HIT, EVERY FIGHT", "dc_king_of_the_pit": "KING", "dc_reprise": "DAISIES ON POTS", "dc_last_note": "FALL = CHARGE", "dc_cover_version": "COPY ACROSS", "dc_backing_vocals": "FLOWERS x2", "dc_reunion_tour": "THE FALLEN RETURN", "dc_bad_review": "RIVAL DISCARDS", "dc_unplugged": "-2 ATTACK FOR GOOD", "dc_seed_of_rot": "POISON EVERY FIGHT", "dc_bootleg_tape": "COPY RIVAL CARD", "dc_drop_tuning": "ALL RIVALS SHRINK"}
 

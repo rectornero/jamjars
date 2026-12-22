@@ -41,7 +41,7 @@ func _init() -> void:
 		"xp_crowd_surfer": 1, "xp_stage_invasion": 2, "sow_nettle": 3, "dc_shove": 0, "dc_headbang": 0, "dc_trophy_belt": 0, "dc_pit_opener": 0}
 	for id in costs:
 		ok(B.cost(id) == int(costs[id]), "%s costs %d (is %d)" % [id, costs[id], B.cost(id)])
-	ok(int(B.UNIT.nettle.hp) == 6, "nettle 6 health")
+	ok(int(B.UNIT.nettle.hp) == 5, "nettle 5 health")
 	var R
 	# Riot Poppy: +1 attack, no health lost
 	R = fresh()
@@ -105,7 +105,7 @@ func _init() -> void:
 	R = fresh()
 	R.put(0, Vector2i(2, 1), R._new_plant("thistle"))
 	playc(R, "ld_pit", Vector2i(2, 1))
-	ok(int(R.at(0, Vector2i(2, 1)).scars) == 1 and int(R.at(0, Vector2i(2, 1)).boost_hp) == 5, "pit boss: scar, +5 health")
+	ok(int(R.at(0, Vector2i(2, 1)).scars) == 1 and int(R.at(0, Vector2i(2, 1)).boost_hp) == 3, "pit boss: scar, +3 health")
 	# Shove: the shoved plant starts 4 ticks late
 	R = fresh()
 	R.put(1, Vector2i(4, 0), R._new_plant("thistle"))
