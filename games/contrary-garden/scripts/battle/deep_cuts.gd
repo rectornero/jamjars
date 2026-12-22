@@ -29,16 +29,16 @@ const SPELLS := {
 	"dc_pilgrimage": {"name": "Pilgrimage", "cost": 2, "target": "plant", "band": "doom",
 		"text": "Thorn. A plant of yours (Final or smaller) walks onto the Altar (a small plant of yours standing there takes its old square) and climbs two stages. It counts as a merge."},
 	# Mosh: shoves, knockouts, a big opening blow
-	"dc_shove": {"name": "Shove", "cost": 1, "target": "foe_plant", "band": "pit",
+	"dc_shove": {"name": "Shove", "cost": 0, "target": "foe_plant", "band": "pit",
 		"text": "A rival plant (Final or smaller, not in its back row) is shoved one row back, swapping with whatever stands there, and starts the next fight 2 ticks late."},
-	"dc_headbang": {"name": "Headbang", "cost": 1, "target": "plant", "band": "pit",
-		"text": "This round, every time a plant of yours knocks a rival plant out, it gets +3 attack and heals 3."},
+	"dc_headbang": {"name": "Headbang", "cost": 0, "target": "plant", "band": "pit",
+		"text": "This round, every time this plant knocks a rival plant out, it gets +3 attack, heals 3 and takes a scar (+2 attack for the rest of the match)."},
 	"dc_pit_call": {"name": "Pit Call", "cost": 0, "target": "none", "band": "pit",
 		"text": "Draw a card for every card you played before this one this round (up to 3)."},
-	"dc_trophy_belt": {"name": "Trophy Belt", "cost": 1, "target": "plant", "band": "pit",
+	"dc_trophy_belt": {"name": "Trophy Belt", "cost": 0, "target": "plant", "band": "pit",
 		"text": "A plant of yours takes two scars (+4 attack for the match), and one more every time it knocks a rival plant out, for the rest of the match."},
-	"dc_pit_opener": {"name": "Pit Opener", "cost": 2, "target": "none", "band": "pit",
-		"text": "As the next fight starts, every plant of yours in the front row hits the rival plant across from it for its attack. Play it before you sow: it counts the front row when the fight starts."},
+	"dc_pit_opener": {"name": "Pit Opener", "cost": 0, "target": "none", "band": "pit",
+		"text": "For the rest of the match, as every fight starts, each plant of yours hits the rival plant across from it in its lane for its attack. Once per match."},
 	"dc_king_of_the_pit": {"name": "King of the Pit", "cost": 2, "target": "plant", "band": "pit",
 		"text": "Thorn. For the rest of the match a plant of yours gets +4 attack and +10 health, shrugs off poison, starts every fight with an 8 shield, and gets +2 attack every time any plant falls."},
 	# Choir: pots that sing again, charge when it falls, covers
@@ -334,7 +334,6 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 ## Round start (from round 2): Late Bloom climbs, round-only flags end. Call after the B-Sides round start.
 static func round_start(R) -> void:
 	for s in 2:
-		R.side[s].erase("opener")
 		var rv := int(R.side[s].get("review", 0))
 		if rv > 0:
 			R.side[s].erase("review")
@@ -390,7 +389,7 @@ static func fight_start(R, us: Array) -> void:
 		if not R.side[s].get("opener", false):
 			continue
 		for u in us:
-			if u.side != s or u.hp <= 0 or R.is_flower(str(u.sp)) or int(u.pos.y) != 0:
+			if u.side != s or u.hp <= 0 or R.is_flower(str(u.sp)):
 				continue
 			var tg := _across_unit(R, us, u)
 			if not tg.is_empty():
@@ -471,6 +470,9 @@ static func on_ko(R, us: Array, src: Dictionary, dst: Dictionary, t: int) -> voi
 	if src.get("bang", false):
 		src.atk += 3
 		src.hp = mini(int(src.hp) + 3, int(src.max_hp) + 3)
+		var bc := _plant_of(R, src)
+		if not bc.is_empty():
+			bc.scars = int(bc.scars) + 1
 		R.log.append({"t": t, "kind": "tag", "to": src.uid, "txt": "HEADBANG +3", "col": "#ff7a4a"})
 	if src.get("belt", false):
 		src.atk += 2

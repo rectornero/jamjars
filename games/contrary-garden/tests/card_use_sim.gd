@@ -122,35 +122,47 @@ func plan(R) -> void:
 	var guard := 0
 	while guard < 30:
 		guard += 1
-		var best := {}
-		var best_v := -1.0
-		var sd: Dictionary = R.side[0]
-		for i in sd.hand.size():
-			var id: String = sd.hand[i]
-			if id in hold:
-				continue
-			var spell: bool = not (id.begins_with("sow_") or id.begins_with("pt_") or id.begins_with("hl_") or id.begins_with("ld_"))
-			if policy == "no_spells" and spell:
-				continue
-			for p in R.targets(0, id):
-				var v: float = R._value(0, id, p)
-				var dir: bool = R.direct(0, id, p)
-				if dir:
-					for cb in B.combos_of(id):
-						var other: String = cb.b if cb.a == id else cb.a
-						if other in R.side[0].get("rplayed", []) and not (str(cb.id) in R.side[0].get("combos_done", [])):
-							v += 6.0
-						elif other in R.side[0].hand and B.cost(id) + B.cost(other) <= int(R.side[0].water):
-							v += 2.5
-					if policy == "plants_first" and id.begins_with("sow_"):
-						v += 20.0
-					elif policy == "spells_first" and spell:
-						v += 20.0
-				if dir and minv.has(id) and v < float(minv[id]):
-					continue
-				if v > best_v:
-					best_v = v
-					best = {"i": i, "p": p}
-		if best.is_empty() or best_v <= 0.0:
+		# the game's bot plays leader cards last (B.LEADERS_LAST): everything else first, then the leader
+		var bm := _pick(R, false) if bool(B.get("LEADERS_LAST")) else {}
+		if bm.is_empty():
+			bm = _pick(R, true if bool(B.get("LEADERS_LAST")) else null)
+		if bm.is_empty():
 			return
-		R.play(0, best.i, best.p)
+		R.play(0, bm.i, bm.p)
+
+## leaders: null = every card, false = all but the leader, true = only the leader
+func _pick(R, leaders) -> Dictionary:
+	var best := {}
+	var best_v := -1.0
+	var sd: Dictionary = R.side[0]
+	for i in sd.hand.size():
+		var id: String = sd.hand[i]
+		if id in hold:
+			continue
+		if leaders != null and id.begins_with("ld_") != bool(leaders):
+			continue
+		var spell: bool = not (id.begins_with("sow_") or id.begins_with("pt_") or id.begins_with("hl_") or id.begins_with("ld_"))
+		if policy == "no_spells" and spell:
+			continue
+		for p in R.targets(0, id):
+			var v: float = R._value(0, id, p)
+			var dir: bool = R.direct(0, id, p)
+			if dir:
+				for cb in B.combos_of(id):
+					var other: String = cb.b if cb.a == id else cb.a
+					if other in R.side[0].get("rplayed", []) and not (str(cb.id) in R.side[0].get("combos_done", [])):
+						v += 6.0
+					elif other in R.side[0].hand and B.cost(id) + B.cost(other) <= int(R.side[0].water):
+						v += 2.5
+				if policy == "plants_first" and id.begins_with("sow_"):
+					v += 20.0
+				elif policy == "spells_first" and spell:
+					v += 20.0
+			if dir and minv.has(id) and v < float(minv[id]):
+				continue
+			if v > best_v:
+				best_v = v
+				best = {"i": i, "p": p}
+	if best.is_empty() or best_v <= 0.0:
+		return {}
+	return best

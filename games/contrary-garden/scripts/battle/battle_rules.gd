@@ -106,8 +106,8 @@ static func role(sp: String) -> String:
 const LEADERS := {
 	"ld_doom": {"name": "Old Root", "cost": 3, "target": "plant", "leader": "doom",
 		"text": "Leader. A plant of yours climbs one stage; on a Final or bigger plant it counts as a merge. Back in your hand every round."},
-	"ld_pit": {"name": "Pit Boss", "cost": 2, "target": "plant", "leader": "pit",
-		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +6 health this round. Back in your hand every round."},
+	"ld_pit": {"name": "Pit Boss", "cost": 1, "target": "plant", "leader": "pit",
+		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match). Back in your hand every round."},
 	"ld_epic": {"name": "Choirmaster", "cost": 3, "target": "none", "leader": "epic",
 		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
 	"ld_grim": {"name": "Black Lantern", "cost": 2, "target": "foe_plant", "leader": "grim",
@@ -160,7 +160,7 @@ const UNIT := {
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
 	"pitcher": {"hp": 10, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
-	"dandelion": {"hp": 4, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
+	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
 	"flytrap": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
 		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
@@ -182,7 +182,7 @@ const UNIT := {
 	# B-SIDES expansion plants (16 Dec): art desk paints them; stand-in art until then.
 	"elder_oak": {"hp": 12, "atk": 3, "spd": 4, "cost": 3, "ab": "elder", "ult": "Ring Slam",
 		"help": "Gold. Arrives Grown. At the start of every round it climbs one stage on its own, past Final too (it counts as a merge).", "ult_help": "Hits its target for triple damage."},
-	"nettle": {"hp": 7, "atk": 3, "spd": 2, "cost": 2, "ab": "sting", "ult": "Sting Swarm",
+	"nettle": {"hp": 6, "atk": 3, "spd": 2, "cost": 3, "ab": "sting", "ult": "Sting Swarm",
 		"help": "Gold. Sown after another card this round, it arrives Final.", "ult_help": "Hits two enemies for double damage."},
 	# DEEP CUTS plants (21 Dec): stand-in art until the art lane paints them.
 	"bellflower": {"hp": 8, "atk": 2, "spd": 3, "cost": 2, "ab": "toll", "ult": "Death Knell",
@@ -190,7 +190,7 @@ const UNIT := {
 	"mandrake": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "scream", "ult": "Root Scream",
 		"help": "Gold. As the fight starts it screams: rival plants in its lane wait 1 tick.", "ult_help": "Rival plants in its lane and the lanes beside it wait 2 ticks."},
 	"amp_lily": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "amp", "help": "Never dies. Plants touching it get +1 attack (+2 once it is Grown)."},
-	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "riot", "help": "Never dies. Plants touching it get +1 attack and -1 health (+2 attack once it is Grown)."},
+	"riot_poppy": {"hp": 3, "atk": 0, "spd": 0, "cost": 0, "ab": "riot", "help": "Never dies. Plants touching it get +1 attack and -1 health (+2 attack once it is Grown). Free to sow."},
 	"hush_tulip": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "hush", "help": "Never dies. Plants touching it get +3 health (+4 once it is Grown)."},
 	"ballad_iris": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ballad", "help": "Plants touching it charge their ultimate twice as fast."},
 	"requiem_orchid": {"hp": 3, "atk": 0, "spd": 0, "cost": 1, "ab": "ward", "help": "Plants touching it survive their first deadly hit with 1 health."},
@@ -228,8 +228,8 @@ const SPELLS := {
 		"text": "A Final or bigger plant counts two merges at once. The road to a God."},
 	"baptise": {"name": "Baptise", "cost": 1, "target": "plant",
 		"text": "This round: +4 health here and +2 on each plant touching it."},
-	"mosh": {"name": "Mosh", "cost": 1, "target": "plant",
-		"text": "A plant takes a scar: +2 attack for the rest of the match."},
+	"mosh": {"name": "Mosh", "cost": 0, "target": "plant",
+		"text": "A plant takes a scar (+2 attack for the rest of the match) and gets +2 health this round."},
 	"fuse": {"name": "Fuse", "cost": 2, "target": "plant",
 		"text": "A plant fuses with a plant of another kind touching it. Nothing touching? It pulls one from your deck. Both skills, both bodies."},
 	"anthem": {"name": "Anthem", "cost": 1, "target": "plant",
@@ -250,8 +250,8 @@ const SPELLS := {
 		"text": "A Final or bigger plant takes half damage in the next fight."},
 	"stage_dive": {"name": "Stage Dive", "cost": 1, "target": "plant",
 		"text": "When the fight starts, a plant slams the rival plant across from it for its attack."},
-	"death_wall": {"name": "Wall of Death", "cost": 2, "target": "plant",
-		"text": "Your whole front row gets +3 attack in the next fight."},
+	"death_wall": {"name": "Wall of Death", "cost": 1, "target": "plant",
+		"text": "Every fighter of yours takes a scar: +2 attack for the rest of the match."},
 	"choir_harmony": {"name": "Harmony", "cost": 2, "target": "plant",
 		"text": "This round, every plant of yours gets +1 health for each different kind you have (up to +2)."},
 	"chorus_line": {"name": "Chorus Line", "cost": 2, "target": "plant",
@@ -293,16 +293,16 @@ const XP_SPELLS := {
 	"xp_thousand_year_seed": {"name": "Thousand-Year Seed", "cost": 2, "target": "soil", "band": "doom",
 		"text": "Thorn. Keep. Plant a sleeping seed: it doesn't fight. At the start of round 3 (or of the next round, if you plant it later) it wakes as an Elder Oak God. A rival can still pull up the seed."},
 	# Mosh
-	"xp_face_off": {"name": "Face-Off", "cost": 1, "target": "plant", "band": "pit",
-		"text": "This round a plant of yours gets +3 attack if a rival plant stands across from it in its lane, +1 if not."},
-	"xp_crowd_surfer": {"name": "Crowd Surfer", "cost": 2, "target": "foe_soil", "band": "pit",
-		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 5, then surfs back: this card returns to your hand next round."},
+	"xp_face_off": {"name": "Face-Off", "cost": 0, "target": "plant", "band": "pit",
+		"text": "For the rest of the match, a plant of yours gets +3 attack and +3 health while a rival plant stands across from it in its lane."},
+	"xp_crowd_surfer": {"name": "Crowd Surfer", "cost": 1, "target": "foe_soil", "band": "pit",
+		"text": "Throw a surfer onto an empty rival square. As the fight starts it slams every rival plant touching it for 7, then surfs back: this card returns to your hand next round."},
 	"xp_encore_riff": {"name": "Encore Riff", "cost": 0, "target": "plant", "band": "pit",
 		"text": "A plant takes a scar (+2 attack for the match). Played after another card this round, it takes two."},
 	"xp_merch_run": {"name": "Merch Run", "cost": 0, "target": "none", "band": "pit",
 		"text": "Draw 3 cards. Next round you get 1 less water."},
-	"xp_stage_invasion": {"name": "Stage Invasion", "cost": 3, "target": "plant", "band": "pit",
-		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival plant across from it in its lane, whatever its size: each fights for its new side."},
+	"xp_stage_invasion": {"name": "Stage Invasion", "cost": 2, "target": "plant", "band": "pit",
+		"text": "Thorn. Keep. A plant of yours (Final or smaller) jumps the fence and swaps places with the rival's biggest fighter, wherever it stands and whatever its size: each fights for its new side."},
 	# Choir
 	"xp_setlist": {"name": "Setlist", "cost": 0, "target": "none", "band": "epic",
 		"text": "Search your deck for a plant card of a kind you don't have in your garden yet and put it in your hand."},
@@ -1620,6 +1620,9 @@ func stats(s: int, p: Vector2i) -> Dictionary:
 		h -= 2
 	h += int(c.boost_hp) + int(c.get("fed", 0)) + int(c.get("perm_hp", 0))
 	a += int(c.get("boost_atk", 0)) + int(c.get("wall", 0)) + int(c.get("xatk", 0))
+	if c.get("face", false) and side.size() > 1 and across(s, p).x >= 0:
+		a += 3   # Face-Off (card rework 22 Dec): +3 attack for the match while a rival stands across
+		h += 3
 	if c.get("finale", false):
 		a *= 2
 	if c.sp == "clover":
@@ -1791,10 +1794,13 @@ func direct(s: int, id: String, p: Vector2i) -> bool:
 	match id:
 		"xp_sun_gap":
 			return not is_flower(c.sp) and c.stage < 5 and not c.get("dormant", false)
-		"xp_face_off", "xp_encore_riff", "xp_verse":
+		"xp_face_off":
+			return not is_flower(c.sp) and not c.get("dormant", false) and not c.get("face", false)
+		"xp_encore_riff", "xp_verse":
 			return not is_flower(c.sp) and not c.get("dormant", false)
 		"xp_stage_invasion":
-			var fo: Dictionary = across_plant(s, p)
+			var iq := _invade_target(s)
+			var fo: Dictionary = at(1 - s, iq) if iq.x >= 0 else {}
 			return not is_flower(c.sp) and int(c.stage) <= 2 and not c.get("hl", false) and not c.get("dormant", false) \
 				and not fo.is_empty() and not is_flower(fo.sp) and not fo.get("hl", false) and not fo.get("dormant", false)
 		"xp_hex_mirror":
@@ -2066,7 +2072,6 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = _climb(c, true)
 			"ld_pit":
 				c.scars = int(c.scars) + 1
-				c.boost_hp = int(c.boost_hp) + 6   # balance thread 18:42
 				what = "mosh"
 			"ld_epic":
 				var free2 := free_soil(s)
@@ -2247,10 +2252,10 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				c["dive"] = true
 				what = "mosh"
 			"death_wall":
-				for x in COLS:
-					var o: Dictionary = at(s, Vector2i(x, 0))
-					if not o.is_empty() and not is_flower(o.sp):
-						o["wall"] = int(o.get("wall", 0)) + 3
+				for q in plants(s):
+					var o: Dictionary = at(s, q)
+					if not is_flower(o.sp):
+						o.scars = int(o.scars) + 1
 				what = "mosh"
 			"choir_harmony":
 				var kd := {}
@@ -2381,7 +2386,7 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			return "sow"
 		"xp_face_off":
 			var fo: Dictionary = across_plant(s, p)
-			c["xatk"] = int(c.get("xatk", 0)) + (3 if not fo.is_empty() and not is_flower(fo.sp) else 1)
+			c["face"] = true
 			return "mosh"
 		"xp_crowd_surfer":
 			_squat_put(1 - s, p, "surfer", s)
@@ -2397,8 +2402,10 @@ func _xp_play(s: int, id: String, p: Vector2i) -> String:
 			return "search"
 		"xp_stage_invasion":
 			var mine := c
-			var tq := across(s, p)
+			var tq := _invade_target(s)
 			var theirs: Dictionary = at(1 - s, tq)
+			mine.erase("face")   # Face-Off is for the side that played it
+			theirs.erase("face")
 			put(s, p, theirs)
 			put(1 - s, tq, mine)
 			return "uproot"
@@ -2590,7 +2597,7 @@ func _xp_fight_start(us: Array) -> void:
 							log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "IVY: -2 ATK", "col": "#7fd08a", "hp": u.hp})
 					"surfer":
 						log.append({"t": 0, "kind": "tag", "to": u.uid, "txt": "CROWD SURFER!", "col": "#ff7a4a"})
-						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 5}, u, 5, 0, "dive")
+						_hit(us, {"uid": -1, "side": o, "hp": 1, "pos": p, "sp": "", "abs": [], "atk": 7}, u, 7, 0, "dive")
 			if str(e.k) == "surfer":
 				side[int(e.o)].ret.append("xp_crowd_surfer")
 				_squat_clear(v, p)
@@ -2628,10 +2635,10 @@ func _xp_value(s: int, id: String, p: Vector2i) -> float:
 		"xp_encore_riff": return 3.5 + (2.5 if int(sd.get("rcount", 0)) >= 1 else 0.0) + (1.5 if p.y == 0 else 0.0)
 		"xp_merch_run": return -1.0 if int(sd.hand.size()) >= hand_max() else 3.0 + (1.0 if int(sd.water) >= 3 else -1.0)
 		"xp_stage_invasion":
-			var them := stats(1 - s, across(s, p))
+			var them := stats(1 - s, _invade_target(s))
 			var me := stats(s, p)
 			var gain := (float(them.hp + them.atk * 3) - float(me.hp + me.atk * 3)) * 0.35
-			return gain if gain >= 6.0 or round_i >= rounds() - 1 else -1.0   # Keep: wait for a big swing
+			return 3.0 + gain if gain >= 1.0 or round_i >= rounds() - 1 else -1.0   # Keep: play it once the swap gains something
 		"xp_lullaby": return 1.5 + foe_touch.call(1 - s) * 1.2
 		"xp_verse":
 			var n := 0
@@ -3027,11 +3034,10 @@ func _value(s: int, id: String, p: Vector2i) -> float:
 			return 2.0 + float(st2.atk) * 0.8 + (1.0 if p.y == 0 else 0.0)
 		"death_wall":
 			var nf2 := 0
-			for x in COLS:
-				var o: Dictionary = at(s, Vector2i(x, 0))
-				if not o.is_empty() and not is_flower(o.sp):
+			for q in plants(s):
+				if not is_flower(at(s, q).sp):
 					nf2 += 1
-			return 1.0 + nf2 * 2.0
+			return 0.5 + nf2 * 1.2
 		"choir_harmony":
 			var kd2 := {}
 			for q in plants(s):
@@ -3514,6 +3520,21 @@ func _rot_poison(s: int, p: Vector2i) -> int:
 	return 0
 
 ## Run the fight to the end and settle the round. Fills `log`.
+## Stage Invasion (card rework 22 Dec): the rival's biggest fighter (most health + 3 x attack); (-1, -1) if none.
+func _invade_target(s: int) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var bv := -1.0
+	for q in plants(1 - s):
+		var f: Dictionary = at(1 - s, q)
+		if is_flower(f.sp) or f.get("hl", false) or f.get("dormant", false):
+			continue
+		var st := stats(1 - s, q)
+		var v := float(st.hp + st.atk * 3)
+		if v > bv:
+			bv = v
+			best = q
+	return best
+
 func fight() -> void:
 	if SHOWDOWN:
 		_fight_lanes()
