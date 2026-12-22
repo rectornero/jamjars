@@ -5,7 +5,9 @@ extends RefCounted
 ## - Pulls cost an in-game resource the game earns by play, or Lumens converted in
 ##   from the player's wallet. Nothing here is ever sold for money.
 ## - Odds are exact, computed from the banner and always printed on its face.
-## - No pity, no spark, no rate-up tricks: every pull has the same odds.
+## - No spark, no rate-up tricks. Guarantees (pity) are opt-in per banner, key "pity" {rarity: N}:
+##   at least one item of that rarity OR BETTER in every N pulls on that banner. Counters never
+##   expire, never reset with time and never cost anything (Contrary Garden, Nero 21 Dec 15:55).
 ## - Every item can also be TAKEN directly at a fixed price, which is always cheaper
 ##   than pulling for that item on average. Pulling is for the ceremony.
 ## - "Open the greenhouse" (unlock_all) shows everything as owned, without seals.
@@ -44,6 +46,8 @@ var greenhouse := false
 var pulls_enabled := true
 var gag_seen := {}
 var pulls_total := 0
+## Guarantees: banner id -> {rarity: pulls since the last item of that rarity or better}.
+var since := {}
 var wallet = null  # a jj_lumens_stub.gd instance, or null when the jar has no Lumens
 var rng := RandomNumberGenerator.new()
 var _items := {}  # item id -> item dictionary (with banner id)
@@ -177,7 +181,8 @@ func add_resource(currency: String, amount: int) -> void:
 # --- Pulling and taking -----------------------------------------------------
 
 ## Pull n times (1 or 10). Returns [] when the player can't pay.
-## Each result: {id, name, rarity, new: bool}. Order is the reveal order. Odds are the same on every pull.
+## Each result: {id, name, rarity, new: bool, guaranteed: bool}. Order is the reveal order. Odds are the
+## same on every pull, except that a due guarantee rolls only among its rarity and better.
 func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 	if not pulls_enabled or not _pay(currency, pull_price(banner_id, currency, n)):
 		return []
@@ -185,6 +190,18 @@ func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 	for i in n:
 		# odds again on every roll: a card or skin pulled earlier in a ten-pull has left the pool
 		var per_item := odds(banner_id)
+		var forced := _forced_tier(banner_id)
+		var was_forced := forced != ""
+		if was_forced:
+			# a guarantee is due: same odds, only among the guaranteed rarity and better
+			var tier: int = RARITIES[forced].order
+			var sum := 0.0
+			for it in banners[banner_id].pool:
+				if RARITIES[it.rarity].order < tier:
+					per_item[it.id] = 0.0
+				sum += float(per_item.get(it.id, 0.0))
+			for k in per_item:
+				per_item[k] = float(per_item[k]) / sum if sum > 0.0 else 0.0
 		var roll := rng.randf()
 		var picked := ""
 		var acc := 0.0
@@ -198,10 +215,57 @@ func pull(banner_id: String, currency: String, n: int = 1) -> Array:
 			for it in banners[banner_id].pool:
 				if float(per_item.get(it.id, 0.0)) > 0.0:
 					picked = it.id
-		out.append(_grant(picked, "pulled", banner_id))
+		_count(banner_id, str(item(picked).get("rarity", "common")))
+		var g := _grant(picked, "pulled", banner_id)
+		g["guaranteed"] = was_forced
+		out.append(g)
 	pulls_total += n
 	changed.emit()
 	return out
+
+
+# --- Guarantees (pity) -------------------------------------------------------
+
+## The banner's guarantees {rarity: N}, {} when it has none.
+func pity(banner_id: String) -> Dictionary:
+	return banners[banner_id].get("pity", {}) if banners.has(banner_id) else {}
+
+
+## True while an item of this rarity or better is still in the pool (owned "once" items leave it).
+func pity_live(banner_id: String, rarity: String) -> bool:
+	var tier: int = RARITIES[rarity].order
+	for it in banners[banner_id].pool:
+		if RARITIES[it.rarity].order >= tier and _live(it) and float(banners[banner_id].rates.get(it.rarity, 0.0)) > 0.0:
+			return true
+	return false
+
+
+## Pulls until the guarantee lands: 1 = the very next pull. 0 when the banner has no such guarantee.
+func pity_left(banner_id: String, rarity: String) -> int:
+	var n := int(pity(banner_id).get(rarity, 0))
+	if n <= 0:
+		return 0
+	return maxi(1, n - int(since.get(banner_id, {}).get(rarity, 0)))
+
+
+## The highest guaranteed rarity that is due on this pull, or "".
+func _forced_tier(banner_id: String) -> String:
+	var best := ""
+	for r in pity(banner_id):
+		if pity_left(banner_id, r) == 1 and pity_live(banner_id, r):
+			if best == "" or RARITIES[r].order > RARITIES[best].order:
+				best = r
+	return best
+
+
+func _count(banner_id: String, got: String) -> void:
+	var p := pity(banner_id)
+	if p.is_empty():
+		return
+	var s: Dictionary = since.get(banner_id, {})
+	for r in p:
+		s[r] = 0 if RARITIES[got].order >= RARITIES[r].order else int(s.get(r, 0)) + 1
+	since[banner_id] = s
 
 
 ## Take one item directly, no chance involved.
@@ -284,7 +348,7 @@ func take_ended_gag(banner_id: String, now_unix: float = -1.0) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"v": 1, "resources": resources.duplicate(), "owned": owned.duplicate(true), "greenhouse": greenhouse,
-		"gag_seen": gag_seen.duplicate(), "pulls_total": pulls_total, "rng_seed": str(rng.seed), "rng_state": str(rng.state)}
+		"gag_seen": gag_seen.duplicate(), "pulls_total": pulls_total, "since": since.duplicate(true), "rng_seed": str(rng.seed), "rng_state": str(rng.state)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -293,6 +357,7 @@ func from_dict(d: Dictionary) -> void:
 	greenhouse = bool(d.get("greenhouse", false))
 	gag_seen = d.get("gag_seen", {}).duplicate()
 	pulls_total = int(d.get("pulls_total", 0))
+	since = d.get("since", {}).duplicate(true)
 	if d.has("rng_seed"):
 		rng.seed = int(d.rng_seed)
 		rng.state = int(d.rng_state)
