@@ -149,7 +149,7 @@ func _init() -> void:
 	var hp0: int = R.stats(0, Vector2i(2, 0)).hp
 	var at0: int = R.stats(0, Vector2i(2, 0)).atk
 	playc(R, "xp_bridge", Vector2i(0, 2))
-	ok(int(R.stats(0, Vector2i(2, 0)).atk) == at0 + 1 and int(R.stats(0, Vector2i(2, 0)).hp) == hp0 + 1, "bridge full song")
+	ok(int(R.stats(0, Vector2i(2, 0)).atk) == at0 + 3 and int(R.stats(0, Vector2i(2, 0)).hp) == hp0 + 3, "bridge full song")   # Choir rework: +3/+3 with the song
 	# Match Point doubles attack at match point
 	R = fresh("epic")
 	R.put(0, Vector2i(2, 0), R._new_plant("rose"))

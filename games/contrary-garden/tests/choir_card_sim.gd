@@ -14,7 +14,7 @@ extends SceneTree
 ##   random  every match a fresh deck: the starter with SWAPS (default 6) random card swaps from the Choir pool
 ##          (legal: 16-20 cards, max 2 copies, 2 Gold, 1 Thorn). Seeds by match, so runs split by SEED0.
 ## Env: N (matches per rival, default 100), SEED0 (default 70000), PATCHES=1 (the patch switch on), LEVEL (1),
-##   SET="NAME=value;..." (tune a static var of battle_rules for the run).
+##   SET="NAME=value;..." (tune a static var of battle_rules for the run), COST="id=n,..." (try water costs).
 ## Run: MODE=deck NOPLAY=sow_hush_tulip N=300 LAY=wide godot --headless --path . -s tests/choir_card_sim.gd
 const POOL := ["sow_daisy", "sow_rose", "sow_flytrap", "sow_clover", "sow_bellflower", "sow_hush_tulip", "sow_ballad_iris",
 	"anthem", "baptise", "choir_harmony", "chorus_line", "seed_burst", "standing_ovation",
@@ -125,6 +125,10 @@ func _init() -> void:
 		elif parts[1] in ["true", "false"]:
 			v = parts[1] == "true"
 		B.set(parts[0], v)
+	# COST="id=n,id=n": try water costs (Rules.COST_TUNE)
+	for kv in OS.get_environment("COST").split(",", false):
+		var cp := kv.split("=")
+		B.COST_TUNE[cp[0]] = int(cp[1])
 	var mode := OS.get_environment("MODE") if OS.get_environment("MODE") != "" else "deck"
 	var N := int(OS.get_environment("N")) if OS.get_environment("N") != "" else 100
 	var seed0 := int(OS.get_environment("SEED0")) if OS.get_environment("SEED0") != "" else 70000

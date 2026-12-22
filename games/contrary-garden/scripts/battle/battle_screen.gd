@@ -4275,7 +4275,7 @@ const EFFECT_ICON := {"overgrow": "icon_grow", "ripen": "icon_merge", "baptise":
 	"xp_seed_vault": "icon_grow", "xp_rain_barrel": "icon_heal", "xp_sun_gap": "icon_grow", "xp_compost_heap": "icon_bury",
 	"xp_thousand_year_seed": "icon_grow", "xp_face_off": "icon_attack", "xp_crowd_surfer": "icon_attack", "xp_encore_riff": "icon_attack",
 	"xp_merch_run": "icon_charge", "xp_stage_invasion": "icon_uproot", "xp_setlist": "icon_grow", "xp_lullaby": "icon_freeze",
-	"xp_verse": "icon_charge", "xp_chorus": "icon_heal", "xp_bridge": "icon_charge", "xp_match_point": "icon_attack",
+	"xp_verse": "icon_heal", "xp_chorus": "icon_heal", "xp_bridge": "icon_charge", "xp_match_point": "icon_attack",
 	"xp_hex_mirror": "icon_poison", "xp_second_pressing": "icon_merge", "xp_drought": "icon_bury", "xp_cuckoo_egg": "icon_bury",
 	"xp_plague_clock": "icon_poison", "xp_ivy_creep": "icon_poison",
 	# card quality pass (21 Dec): every card says what it does on the spine; before, these fell back to the
@@ -6979,8 +6979,8 @@ func _draw_plant(s: int, p: Vector2i, sp: String, sp2: String, stage: int, o: Ve
 
 ## Card face (Nero 12:22: nice, easy to understand). Art desk frames in assets/battle/cards_ui/
 ## (512x768: art 92,102-423,430; ribbon 70,435-445,498; text plate 80,530-435,665; gem 84,82 r30).
-const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEALTH", "mosh": "+2 ATTACK", "fuse": "FUSE 2",
-	"anthem": "ULT HALF FULL", "seed_burst": "2 DAISIES", "weeds": "BLOCK SQUARE", "frost": "FREEZE 4", "uproot": "PULL UP",
+const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+6 HEALTH", "mosh": "+2 ATTACK", "fuse": "FUSE 2",
+	"anthem": "+3 ATK, ULT NOW", "seed_burst": "2 DAISIES", "weeds": "BLOCK SQUARE", "frost": "FREEZE 4", "uproot": "PULL UP",
 	"reaper": "TAKE FLOWER", "black_hail": "FLOWERS IN COL.",
 	"deep_graft": "+1 STAGE", "crowning_night": "CROWN A GOD", "wall_of_death": "SWAP LANES", "circle_pit": "HIT TWICE",
 	"harmony": "+1/+1 ALL", "grand_chorus": "+N/+N ALL", "spore_cloud": "POISON LANE", "rot_bloom": "HALVE POISONED",
@@ -6988,12 +6988,12 @@ const SHORT := {"overgrow": "+1 STAGE", "ripen": "+2 MERGES", "baptise": "+4 HEA
 	"xp_seed_vault": "FIND A PLANT", "xp_rain_barrel": "+3 WATER NEXT", "xp_sun_gap": "+1/+2 STAGES", "xp_compost_heap": "FLOWERS TO WATER",
 	"xp_thousand_year_seed": "GOD IN ROUND 3", "xp_face_off": "+3 IF FACED", "xp_crowd_surfer": "SLAM 5, COMES BACK", "xp_encore_riff": "SCAR, 2 IF NOT FIRST",
 	"xp_merch_run": "DRAW 3, -1 WATER", "xp_stage_invasion": "SWAP ACROSS", "xp_setlist": "FIND NEW KIND", "xp_lullaby": "SLEEP 2 TICKS",
-	"xp_verse": "SONG 1: CHARGE", "xp_chorus": "SONG 2: DAISY", "xp_bridge": "SONG 3: +1/+1", "xp_match_point": "x2 ATK ON MATCH PT",
+	"xp_verse": "SONG 1: +3 HP", "xp_chorus": "SONG 2: DAISY", "xp_bridge": "SONG 3: +3/+3", "xp_match_point": "x2 ON MATCH PT",
 	"xp_hex_mirror": "POISON ACROSS", "xp_second_pressing": "LAST SPELL BACK", "xp_drought": "RIVAL -4 WATER", "xp_cuckoo_egg": "HATCHES FOR YOU",
 	"xp_plague_clock": "POISON 3,6,9", "xp_ivy_creep": "CREEPS, POISONS",
 	# card quality pass 21 Dec: the duel cards and leaders had no short line (stale ones above matched to the rules)
 	"graft": "+1 STAGE, MERGE", "iron_bark": "HALF DAMAGE", "stage_dive": "SLAM AT START", "death_wall": "FRONT ROW +3 ATK",
-	"choir_harmony": "+1 HP PER KIND", "chorus_line": "SEEDLING COPY", "blight_spores": "POISON COLUMN", "rot_patch": "ROT A SQUARE",
+	"choir_harmony": "+1/+1 PER KIND", "chorus_line": "SEEDLING COPY", "blight_spores": "POISON COLUMN", "rot_patch": "ROT A SQUARE",
 	"ld_doom": "+1 STAGE", "ld_pit": "SCAR, +6 HEALTH", "ld_epic": "DAISY + CHARGE", "ld_grim": "POISON A GROUP",
 	# DEEP CUTS (21 Dec)
 	"dc_late_bloom": "+1 STAGE NEXT", "dc_rootstock": "+HEALTH FOR GOOD", "dc_transplant": "FRONT <-> BACK", "dc_deep_well": "SPARE WATER = STRENGTH", "dc_heartroot": "GETS BACK UP", "dc_pilgrimage": "TO THE ALTAR", "dc_shove": "SHOVE BACK", "dc_headbang": "+3 PER KNOCKOUT", "dc_pit_call": "DRAW PER CARD", "dc_trophy_belt": "SCAR PER KNOCKOUT", "dc_pit_opener": "FRONT ROW HITS", "dc_king_of_the_pit": "KING", "dc_reprise": "DAISIES ON POTS", "dc_last_note": "FALL = CHARGE", "dc_cover_version": "COPY ACROSS", "dc_backing_vocals": "FLOWERS x2", "dc_reunion_tour": "THE FALLEN RETURN", "dc_bad_review": "RIVAL DISCARDS", "dc_unplugged": "UNDO BOOSTS", "dc_seed_of_rot": "ROT SPREADS", "dc_bootleg_tape": "COPY RIVAL CARD", "dc_drop_tuning": "ALL RIVALS SHRINK"}
