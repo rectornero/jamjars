@@ -32,7 +32,10 @@ func _init() -> void:
 	c.side[1].hand = ["reaper"]
 	c.side[1].water = 5
 	ok(c.can_play(1, "reaper", Vector2i(0, 0)), "reaper targets a rival flower")
-	ok(not c.can_play(1, "reaper", Vector2i(1, 0)), "reaper does not target plants")
+	ok(c.can_play(1, "reaper", Vector2i(1, 0)), "reaper also takes a rival Seedling (Blight rework 22 Dec)")
+	c.at(0, Vector2i(1, 0)).stage = 1
+	ok(not c.can_play(1, "reaper", Vector2i(1, 0)), "reaper does not take a Grown plant")
+	c.at(0, Vector2i(1, 0)).stage = 0
 	c.side[0].hand.clear()
 	c.side[1].hand.clear()
 	c.fight()
