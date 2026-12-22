@@ -30,9 +30,9 @@ const SPELLS := {
 		"text": "Thorn. A plant of yours (Final or smaller) walks onto the Altar (a small plant of yours standing there takes its old square) and climbs two stages. It counts as a merge."},
 	# Mosh: shoves, knockouts, a big opening blow
 	"dc_shove": {"name": "Shove", "cost": 0, "target": "foe_plant", "band": "pit",
-		"text": "A rival plant (Final or smaller, not in its back row) is shoved one row back, swapping with whatever stands there, and starts the next fight 2 ticks late."},
+		"text": "A rival plant (Final or smaller, not in its back row) is shoved one row back, swapping with whatever stands there, and starts the next fight 4 ticks late."},
 	"dc_headbang": {"name": "Headbang", "cost": 0, "target": "plant", "band": "pit",
-		"text": "This round, every time this plant knocks a rival plant out, it gets +3 attack, heals 3 and takes a scar (+2 attack for the rest of the match)."},
+		"text": "This plant takes a scar now (+2 attack for the rest of the match). This round, every time it knocks a rival plant out, it gets +3 attack, heals 3 and takes another scar."},
 	"dc_pit_call": {"name": "Pit Call", "cost": 0, "target": "none", "band": "pit",
 		"text": "Draw a card for every card you played before this one this round (up to 3)."},
 	"dc_trophy_belt": {"name": "Trophy Belt", "cost": 0, "target": "plant", "band": "pit",
@@ -228,11 +228,12 @@ static func play(R, s: int, id: String, p: Vector2i) -> String:
 			var f: Dictionary = R.at(1 - s, p)
 			var q2 := p + Vector2i(0, 1)
 			_swap(R, 1 - s, p, q2)
-			f.frost = maxi(int(f.frost), 2)
+			f.frost = maxi(int(f.frost), 4)
 			R.xp_notes.append({"s": 1 - s, "p": q2, "txt": "SHOVED!"})
 			return "uproot"
 		"dc_headbang":
 			c["bang"] = true
+			c.scars = int(c.scars) + 1
 			return "mosh"
 		"dc_pit_call":
 			R._draw(s, mini(int(sd.get("rcount", 0)), 3))
@@ -522,7 +523,7 @@ static func value(R, s: int, id: String, p: Vector2i) -> float:
 		"dc_shove":
 			var f: Dictionary = R.at(1 - s, p)
 			return 2.5 + int(f.stage) * 1.0 + (2.0 if R.SHARED and p.y == 0 else 0.0)
-		"dc_headbang": return 2.0 + float(R.stats(s, p).atk) * 0.25 + (1.5 if p.y == 0 else 0.0)
+		"dc_headbang": return 4.0 + float(R.stats(s, p).atk) * 0.25 + (1.5 if p.y == 0 else 0.0)
 		"dc_pit_call": return -1.0 if int(sd.hand.size()) >= R.hand_max() else 1.0 + mini(int(sd.get("rcount", 0)), 3) * 1.5
 		"dc_trophy_belt": return 2.5 + float(R.stats(s, p).atk) * 0.3 + (1.5 if p.y == 0 else 0.0) + (R.rounds() - R.round_i) * 0.3
 		"dc_pit_opener":

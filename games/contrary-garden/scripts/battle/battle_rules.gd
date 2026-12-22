@@ -147,7 +147,7 @@ const LEADERS := {
 	"ld_doom": {"name": "Old Root", "cost": 3, "target": "plant", "leader": "doom",
 		"text": "Leader. A plant of yours climbs one stage; on a Final or bigger plant it counts as a merge. Back in your hand every round."},
 	"ld_pit": {"name": "Pit Boss", "cost": 1, "target": "plant", "leader": "pit",
-		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match). Back in your hand every round."},
+		"text": "Leader. A plant of yours takes a scar (+2 attack for the rest of the match) and gets +5 health this round. Back in your hand every round."},
 	"ld_epic": {"name": "Choirmaster", "cost": 3, "target": "none", "leader": "epic",
 		"text": "Leader. A daisy seedling sprouts on an empty square of yours, and every plant of yours starts the next fight with its ultimate a quarter charged. Back in your hand every round."},
 	"ld_grim": {"name": "Black Lantern", "cost": 0, "target": "foe_plant", "leader": "grim",
@@ -200,7 +200,7 @@ const UNIT := {
 		"help": "Its hits poison (1 a tick for 3 ticks). +2 attack with nobody touching it.", "ult_help": "Poisons every enemy for 3."},
 	"pitcher": {"hp": 10, "atk": 2, "spd": 3, "cost": 2, "ab": "digest", "ult": "Swallow",
 		"help": "Heals 1 every time it hits.", "ult_help": "Swallows the weakest enemy below half health."},
-	"dandelion": {"hp": 3, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
+	"dandelion": {"hp": 4, "atk": 1, "spd": 1, "cost": 1, "ab": "fast", "ult": "Seed Storm",
 		"help": "Acts every tick.", "ult_help": "Hits every enemy for 1."},
 	"flytrap": {"hp": 6, "atk": 2, "spd": 3, "cost": 2, "ab": "snap", "ult": "Masked Feast",
 		"help": "Bites a second time when its target is below half health.", "ult_help": "Bites its target for triple damage."},
@@ -288,7 +288,7 @@ const SPELLS := {
 		"text": "Take a cutting from a copy of the plant still in your deck (the copy stays): the plant climbs one stage. It counts as a merge."},
 	"iron_bark": {"name": "Iron Bark", "cost": 1, "target": "plant",
 		"text": "A Final or bigger plant takes half damage in the next fight."},
-	"stage_dive": {"name": "Stage Dive", "cost": 1, "target": "plant",
+	"stage_dive": {"name": "Stage Dive", "cost": 0, "target": "plant",
 		"text": "When the fight starts, a plant slams the rival plant across from it for its attack."},
 	"death_wall": {"name": "Wall of Death", "cost": 1, "target": "plant",
 		"text": "Every fighter of yours takes a scar: +2 attack for the rest of the match."},
@@ -2164,6 +2164,7 @@ func _play(s: int, i: int, p: Vector2i) -> String:
 				what = _climb(c, true)
 			"ld_pit":
 				c.scars = int(c.scars) + 1
+				c.boost_hp = int(c.boost_hp) + 5
 				what = "mosh"
 			"ld_epic":
 				var free2 := free_soil(s)

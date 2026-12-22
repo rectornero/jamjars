@@ -37,7 +37,7 @@ func _init() -> void:
 	B.SHARED = true
 	B.WINS = 3
 	# water costs
-	var costs := {"mosh": 0, "ld_pit": 1, "death_wall": 1, "stage_dive": 1, "sow_riot_poppy": 0, "xp_face_off": 0,
+	var costs := {"mosh": 0, "ld_pit": 1, "death_wall": 1, "stage_dive": 0, "sow_riot_poppy": 0, "xp_face_off": 0,
 		"xp_crowd_surfer": 1, "xp_stage_invasion": 2, "sow_nettle": 3, "dc_shove": 0, "dc_headbang": 0, "dc_trophy_belt": 0, "dc_pit_opener": 0}
 	for id in costs:
 		ok(B.cost(id) == int(costs[id]), "%s costs %d (is %d)" % [id, costs[id], B.cost(id)])
@@ -97,8 +97,19 @@ func _init() -> void:
 	R.put(0, Vector2i(2, 1), R._new_plant("thistle"))
 	playc(R, "dc_headbang", Vector2i(2, 1))
 	var c: Dictionary = R.at(0, Vector2i(2, 1))
+	ok(int(c.scars) == 1, "headbang scars at once")
 	var src := {"uid": c.uid, "side": 0, "pos": Vector2i(2, 1), "hp": 5, "max_hp": 10, "atk": 3, "bang": true}
 	R.DC.on_ko(R, [src], src, {"uid": -5, "side": 1}, 1)
-	ok(int(c.scars) == 1 and int(src.atk) == 6, "headbang knockout: +3 now and a scar")
+	ok(int(c.scars) == 2 and int(src.atk) == 6, "headbang knockout: +3 now and another scar")
+	# Pit Boss: a scar and +5 health this round
+	R = fresh()
+	R.put(0, Vector2i(2, 1), R._new_plant("thistle"))
+	playc(R, "ld_pit", Vector2i(2, 1))
+	ok(int(R.at(0, Vector2i(2, 1)).scars) == 1 and int(R.at(0, Vector2i(2, 1)).boost_hp) == 5, "pit boss: scar, +5 health")
+	# Shove: the shoved plant starts 4 ticks late
+	R = fresh()
+	R.put(1, Vector2i(4, 0), R._new_plant("thistle"))
+	playc(R, "dc_shove", Vector2i(4, 0))
+	ok(int(R.at(1, Vector2i(4, 1)).frost) >= 4, "shove: 4 ticks late")
 	print("mosh_rework_test: %d failures" % fails)
 	quit(1 if fails > 0 else 0)
